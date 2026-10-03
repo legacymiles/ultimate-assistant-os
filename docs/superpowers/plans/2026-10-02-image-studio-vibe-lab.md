@@ -670,6 +670,69 @@ git commit -m "The gate: a model may reuse a category, never invent one, and nev
 
 ---
 
+### Amendment to Task 2, after review (commit `23d3824`)
+
+The code above shipped verbatim and then needed eight changes. An adversarial probe of 27 malformed
+payloads found that both headline rules worked on the paths the 12 tests covered and leaked on the
+paths they did not. The shipped `vibes.ts` is the corrected version; this section is the record of
+why it differs from the block above.
+
+**Four holes, all in the design rather than the transcription:**
+
+1. **The gate only fired on a non-empty string `vibeId`.** A `vibeId` of `42`, `{}` or `[]`, or a
+   `match` sent as a bare string — all of which models emit — took the silent path with no problem
+   recorded, and if a proposal was present a near-duplicate was minted with nothing on screen. That
+   is the exact failure the gate exists to stop, arriving through a different door. Now any truthy
+   `match` that yields no usable id pushes a `match.vibeId` problem.
+2. **`Number(null)`, `Number("")` and `Number([])` are all `0`, and `0` is finite,** so an
+   explicitly null confidence never reached its fallback — it read as "certain it is wrong" and
+   would have painted an empty confidence bar in Task 14 that looked like a CSS bug. A `numOrNaN`
+   helper now accepts only a real number or a non-blank numeric string; `num01` and `hueNum` both
+   go through it. Same fix covers `hue: [null, null]`, which was becoming red rather than the
+   `[210, 280]` fallback.
+3. **`rivals` was capped before blanks were filtered,** so a model leading with four empty labels
+   lost every real rival and left an empty rivals row — which reads as a broken UI rather than a
+   quiet model. `palette` already filtered before slicing; `rivals` now matches it.
+4. **The hard-failure path discarded `problems`.** When the model invented an id and proposed
+   nothing, the gate fired correctly and then returned "The model neither matched an existing vibe
+   nor proposed a new one" — which is false, and is the string both routes and the Lab surface
+   directly. The failure now composes the problems already found, so it names the invented id.
+   Rejected alternative: widening the return to `{ error, problems }`, which would ripple through
+   Tasks 8, 12 and 14 for no behavioural gain.
+
+**Four smaller corrections:**
+
+5. `str()` is now surrogate-safe and word-boundary-safe. A plain slice cut mid-word, and that
+   mangled sentence flowed into the shared taxonomy, the Generate picker's `pitch` and the style
+   suffix; it could also split a surrogate pair, which is invalid UTF-8 and which Postgres rejects
+   inside a `jsonb` payload — a verbose model becoming a 500 from the vibe store, against this
+   repo's own rule. It now backs up to the last word boundary that survives past `max * 0.6`.
+6. A proposal dropped for having no `name` pushes a `proposal.name` problem instead of vanishing.
+7. The `ladder.vibe` problem message truncates the rung it quotes; it was interpolating the full
+   400 characters and producing a 463-character message.
+8. `goodRaw()` in the test file is typed `Record<string, any>`. Typed as the *validated* shape it
+   forced an `as never` cast on the percentage test — switching off type-checking exactly where a
+   test is trying to be wrong on purpose — and every malformed-input case the probe wanted was a
+   TS2322 against it.
+
+**Known limits, accepted deliberately:**
+
+- The word floor is structural, not semantic: six words of garbage pass. `"a - b - c - d"` counts
+  as seven words. The gate stops a one-word label, which is what it is for; judging meaning is the
+  model's job.
+- A confidence in `(1, 10]` reads as near-zero, because `n > 1 → n / 100` cannot tell a percentage
+  from a 0–10 scale. Genuinely ambiguous, left as specified.
+- `icon` is length-capped but not shape-validated, so `"xxxxxxxx"` is accepted where a glyph
+  belongs.
+
+**One test premise in the block above was impossible** and was replaced: six words of `repeat(20)`
+total 665 characters, so six of them cannot survive a 400-character cap under any boundary logic.
+The replacement uses 60 six-character words (419 characters), which truncates to 398 characters
+ending at `word56` with 57 words surviving — the case that actually matters, where truncation bites
+but the rung stays readable.
+
+---
+
 ## Task 3: The five agents as seed vibes
 
 **Files:**
