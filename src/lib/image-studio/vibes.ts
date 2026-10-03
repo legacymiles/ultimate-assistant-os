@@ -59,6 +59,7 @@ export function toCandidate(v: Vibe): VibeCandidate {
   return { id: v.id, name: v.name, family: v.family, style: v.style, vibe: v.vibe };
 }
 
+/** Words, not characters. The filter is what makes a blank string count 0. */
 export function wordCount(s: string): number {
   return s.trim().split(/\s+/).filter(Boolean).length;
 }
@@ -66,12 +67,18 @@ export function wordCount(s: string): number {
 export function slugify(name: string): string {
   const slug = name
     .toLowerCase()
+    // NFKD splits an accented letter into its base plus a combining mark, so
+    // dropping the marks leaves "Cinéma" as "cinema" instead of "cinma".
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/['’]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
+    // Apostrophes are removed BEFORE the hyphenation below, or "90's" slugs
+    // as "90-s".
+    .replace(/['\u2019]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48)
+    // Trimmed a second time: the slice can cut mid-separator and leave the
+    // slug ending in a hyphen, which the trim above ran too early to catch.
     .replace(/-+$/g, "");
   return slug || "vibe";
 }
@@ -93,6 +100,12 @@ export function uniqueSlug(base: string, taken: Iterable<string>): string {
   return `${base}-${Date.now()}`;
 }
 
+/**
+ * How far a vibe's dataset is from being worth training on.
+ *
+ * The `|| 0` absorbs a NaN count, and the floor stops a fractional row count
+ * from reading as a fraction of an image.
+ */
 export function datasetProgress(datasetCount: number): { count: number; needed: number; trainable: boolean } {
   const count = Math.max(0, Math.floor(datasetCount || 0));
   return { count, needed: Math.max(0, TRAINABLE_AT - count), trainable: count >= TRAINABLE_AT };
