@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AGENTS } from "./agents";
-import { MIN_VIBE_WORDS, slugify, uniqueSlug, validateVerdict, vibeToAgent, wordCount } from "./vibes";
+import { MIN_VIBE_WORDS, slugify, toCandidate, uniqueSlug, validateVerdict, vibeToAgent, wordCount } from "./vibes";
+import { argumentTurns, readSystem, readUser, type ArgumentTurn } from "./vibe-prompt";
 import { seedVibes } from "./vibes-seed";
 
 describe("slugify", () => {
@@ -329,5 +330,67 @@ describe("seedVibes", () => {
     expect(back.brief).toBe(nostalgia.brief);
     expect(back.hue).toEqual(nostalgia.hue);
     expect(back.icon).toBe(nostalgia.icon);
+  });
+});
+
+describe("readSystem", () => {
+  const candidates = seedVibes().map(toCandidate);
+
+  it("lists every candidate id the model is allowed to match", () => {
+    const sys = readSystem(candidates);
+    for (const c of candidates) expect(sys).toContain(c.id);
+  });
+
+  it("states the word floor for the deepest rung", () => {
+    expect(readSystem(candidates)).toContain("at least 6 words");
+  });
+
+  it("forbids inventing an id", () => {
+    expect(readSystem(candidates)).toMatch(/exactly as written|not in the list/i);
+  });
+
+  it("works with an empty library", () => {
+    const sys = readSystem([]);
+    expect(sys).toContain("The library is empty");
+  });
+});
+
+describe("readUser", () => {
+  it("attaches the image after the text", () => {
+    const parts = readUser("I think this is 90s", "data:image/png;base64,AAA");
+    expect(parts[0].type).toBe("text");
+    expect(parts[1]).toEqual({ type: "image_url", image_url: { url: "data:image/png;base64,AAA" } });
+  });
+
+  it("marks the steer as a hint, not an answer", () => {
+    const parts = readUser("I think this is 90s", "data:image/png;base64,AAA");
+    expect(parts[0].type === "text" && parts[0].text).toContain("hint");
+  });
+
+  it("says plainly when no steer was given", () => {
+    const parts = readUser("", "data:image/png;base64,AAA");
+    expect(parts[0].type === "text" && parts[0].text).toContain("no hint");
+  });
+});
+
+describe("argumentTurns", () => {
+  const turns: ArgumentTurn[] = [
+    { role: "user", text: "no, more Ghibli than cartoon" },
+    { role: "assistant", text: '{"ladder":{"family":"animation"}}' },
+  ];
+
+  it("keeps the order of the argument", () => {
+    const msgs = argumentTurns(turns);
+    expect(msgs.map((m) => m.role)).toEqual(["user", "assistant"]);
+  });
+
+  it("keeps only the last 12 turns, so a long argument cannot grow unbounded", () => {
+    const many: ArgumentTurn[] = Array.from({ length: 30 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      text: `turn ${i}`,
+    }));
+    const msgs = argumentTurns(many);
+    expect(msgs).toHaveLength(12);
+    expect(msgs[11].content).toContain("turn 29");
   });
 });
