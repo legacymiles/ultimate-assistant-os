@@ -12,6 +12,7 @@ import {
   type VibeRowLike,
 } from "./vibes";
 import { argumentTurns, readSystem, readUser, type ArgumentTurn } from "./vibe-prompt";
+import { parseLoose } from "./prompt";
 import { seedVibes } from "./vibes-seed";
 
 describe("slugify", () => {
@@ -498,5 +499,31 @@ describe("mergeWithSeed", () => {
   it("puts a built-in ahead of an equally-unused community vibe", () => {
     const merged = mergeWithSeed([row({ id: "zzz-newcomer", uses: 0 })], seed);
     expect(merged[merged.length - 1].id).toBe("zzz-newcomer");
+  });
+});
+
+describe("parseLoose", () => {
+  it("reads a bare JSON object", () => {
+    expect(parseLoose('{"a":1}')).toEqual({ a: 1 });
+  });
+
+  it("reads an object inside a fenced block", () => {
+    expect(parseLoose('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+  });
+
+  it("reads an object a model wrapped in chat", () => {
+    expect(parseLoose('Sure! Here is the read:\n{"a":1}\nHope that helps.')).toEqual({ a: 1 });
+  });
+
+  it("returns null for prose with no object in it", () => {
+    expect(parseLoose("I can't help with analysing images of people.")).toBeNull();
+  });
+
+  it("returns null for a literal null", () => {
+    expect(parseLoose("null")).toBeNull();
+  });
+
+  it("returns null for a truncated object", () => {
+    expect(parseLoose('{"a":1')).toBeNull();
   });
 });

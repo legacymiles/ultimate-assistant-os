@@ -169,3 +169,33 @@ export function placeholderImage(agent: ImageAgent, prompt: string, variant = 0)
     `</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
+
+/**
+ * JSON out of a model's reply, or null when there is none.
+ *
+ * `response_format: json_object` is asked for, but not every model on the hub's
+ * fallback chain honours it, and the ones that do not wrap the object in a
+ * fence or a sentence — so the widest brace span is tried before giving up.
+ *
+ * Null is the useful failure: a model that answered in prose is usually
+ * declining, and the caller wants to show what it said rather than report that
+ * nothing arrived. A literal `null` from the model is treated as failure too,
+ * since it is not a verdict either way.
+ */
+export function parseLoose(text: string): unknown | null {
+  const cleaned = text.trim().replace(/^```[a-z]*\s*|\s*```$/g, "");
+  try {
+    const direct = JSON.parse(cleaned);
+    if (direct !== null) return direct;
+  } catch {
+    /* fall through to the brace scan */
+  }
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
