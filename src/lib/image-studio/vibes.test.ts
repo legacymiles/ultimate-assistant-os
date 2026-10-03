@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MIN_VIBE_WORDS, slugify, uniqueSlug, validateVerdict, wordCount } from "./vibes";
+import { AGENTS } from "./agents";
+import { MIN_VIBE_WORDS, slugify, uniqueSlug, validateVerdict, vibeToAgent, wordCount } from "./vibes";
+import { seedVibes } from "./vibes-seed";
 
 describe("slugify", () => {
   it("lowercases and hyphenates a display name", () => {
@@ -288,5 +290,44 @@ describe("validateVerdict", () => {
         expect(code >= 0xdc00 && code <= 0xdfff).toBe(false);
       }
     }
+  });
+});
+
+describe("seedVibes", () => {
+  const seed = seedVibes();
+
+  it("produces one vibe per built-in agent, keeping its id", () => {
+    expect(seed.map((v) => v.id)).toEqual(AGENTS.map((a) => a.id));
+  });
+
+  it("marks every seed row builtin with an empty dataset", () => {
+    for (const v of seed) {
+      expect(v.kind).toBe("builtin");
+      expect(v.datasetCount).toBe(0);
+    }
+  });
+
+  it("carries each brief over untouched", () => {
+    for (const agent of AGENTS) {
+      const vibe = seed.find((v) => v.id === agent.id)!;
+      expect(vibe.brief).toBe(agent.brief);
+      expect(vibe.styleBlock).toBe(agent.styleBlock);
+      expect(vibe.aspect).toBe(agent.aspect);
+      expect(vibe.model).toBe(agent.model);
+    }
+  });
+
+  it("gives every seed row a deepest rung that passes our own gate", () => {
+    for (const v of seed) {
+      expect(wordCount(v.vibe)).toBeGreaterThanOrEqual(MIN_VIBE_WORDS);
+    }
+  });
+
+  it("round-trips back into the agent the composer reads", () => {
+    const nostalgia = AGENTS.find((a) => a.id === "nostalgia")!;
+    const back = vibeToAgent(seed.find((v) => v.id === "nostalgia")!);
+    expect(back.brief).toBe(nostalgia.brief);
+    expect(back.hue).toEqual(nostalgia.hue);
+    expect(back.icon).toBe(nostalgia.icon);
   });
 });
