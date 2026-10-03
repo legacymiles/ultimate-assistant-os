@@ -17,6 +17,14 @@ describe("slugify", () => {
   it("never returns an empty slug", () => {
     expect(slugify("!!!")).toBe("vibe");
   });
+
+  it("caps at 48 characters without leaving a trailing hyphen", () => {
+    // The 48th character of this name is the separator, so a naive cap would
+    // return a slug ending in "-".
+    const slug = slugify(`${"x".repeat(47)} yyyy`);
+    expect(slug).toBe("x".repeat(47));
+    expect(slug.endsWith("-")).toBe(false);
+  });
 });
 
 describe("uniqueSlug", () => {
