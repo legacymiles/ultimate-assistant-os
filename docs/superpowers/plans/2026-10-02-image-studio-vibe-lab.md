@@ -26,6 +26,10 @@ This is the owner's standing rule in `CLAUDE.md`, not optional, and the look mus
    `node scripts/dev-preview.mjs <port> --no-auth`, which sets its own `NEXT_DIST_DIR`.
 3. **Missing keys degrade visibly, never 500.** Every route below has a keyless path and a
    Supabase-less path, and each says so on screen.
+4. **`npx vitest run` does not type-check.** A test fixture that passes its tests can still
+   break `npx tsc --noEmit`, which is how Task 2 shipped a fixture needing two annotations.
+   Run BOTH before every commit, and when a fixture is reassigned by a later test, annotate
+   its field types rather than letting them be inferred.
 
 **One deviation from the spec, decided while planning.** The spec's contract had the model return
 `lora.needed`. It does not: a model should not be doing arithmetic we can do exactly. The contract
@@ -276,7 +280,15 @@ for in a prompt, because a prompt instruction regresses silently and a gate does
 Append to `src/lib/image-studio/vibes.test.ts`:
 
 ```ts
-import { validateVerdict, MIN_VIBE_WORDS } from "./vibes";
+import {
+  validateVerdict,
+  MIN_VIBE_WORDS,
+  type VibeMatch,
+  type VibeProposal,
+} from "./vibes";
+
+// Merge these names into the test file's existing `./vibes` import rather than
+// adding a second one.
 
 /** A verdict the model got right, used as the base for each case below. */
 function goodRaw() {
@@ -298,7 +310,11 @@ function goodRaw() {
       framing: "wide establishing",
       subject: "landscape, no figures",
     },
-    match: null,
+    // Annotated, not inferred: four tests below reassign these, and the
+    // inferred types (`null` and a complete proposal) reject that with
+    // TS2322. Vitest never type-checks, so an un-annotated fixture passes
+    // its tests and fails `npx tsc --noEmit`.
+    match: null as VibeMatch | null,
     proposal: {
       name: "Ghibli-esque Pastoral",
       slug: "Ghibli-esque Pastoral",
@@ -307,7 +323,7 @@ function goodRaw() {
       styleBlock: "hand-painted gouache skies, soft ambient light",
       aspect: "landscape",
       hue: [95, 200],
-    },
+    } as Partial<VibeProposal> | null,
     lora: { verdict: "distinctive", why: "the sky treatment alone is identifiable" },
   };
 }
@@ -1430,7 +1446,14 @@ Append to `src/lib/image-studio/vibes.test.ts`:
 ```ts
 import { mergeWithSeed } from "./vibes";
 
-/** A community row, as Supabase would hand it back. */
+/**
+ * A community row, as Supabase would hand it back.
+ *
+ * `Record<string, unknown>` for the overrides on purpose: tests below pass
+ * `{ hue: null }` and `{ uses: 0 }`, which a fixture with inferred field types
+ * would reject under `tsc` even though vitest runs it happily. If `tsc`
+ * complains here, widen the annotation rather than changing a test.
+ */
 function row(over: Record<string, unknown> = {}) {
   return {
     id: "spy-glasses-pov",
