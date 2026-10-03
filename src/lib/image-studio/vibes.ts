@@ -412,3 +412,90 @@ export function validateVerdict(
 
   return { verdict: { ladder, confidence, rivals, evidence, match, proposal, lora }, problems };
 }
+
+// ---------------------------------------------------------------------------
+// The seed merge.
+//
+// Kept here rather than in vibe-store.ts because it is that file's only real
+// rule, and a rule deserves a test. The rule: for a built-in, code wins on
+// identity, and counters come from the row.
+// ---------------------------------------------------------------------------
+
+/** A row's shape, structurally — so this file never imports a server module. */
+export interface VibeRowLike {
+  id: string;
+  name: string;
+  family: string;
+  style: string;
+  vibe: string;
+  brief: string;
+  style_block: string;
+  aspect: string;
+  model: string;
+  hue: number[] | null;
+  icon: string;
+  kind: string;
+  uses: number;
+  dataset_count: number;
+  cover_path: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+function rowToVibe(r: VibeRowLike): Vibe {
+  const hue = Array.isArray(r.hue) && r.hue.length >= 2 ? r.hue : [210, 280];
+  return {
+    id: r.id,
+    name: r.name,
+    family: r.family ?? "",
+    style: r.style ?? "",
+    vibe: r.vibe ?? "",
+    brief: r.brief ?? "",
+    styleBlock: r.style_block ?? "",
+    aspect: ASPECTS.find((a) => a === r.aspect) ?? "portrait",
+    model: r.model ?? "",
+    hue: [hueNum(hue[0], 210), hueNum(hue[1], 280)],
+    icon: r.icon || "✦",
+    // Never read from the row. A forged `builtin` must gain nothing by it;
+    // only an id present in the seed is built-in, and mergeWithSeed decides.
+    kind: "community",
+    uses: Number(r.uses) || 0,
+    datasetCount: Number(r.dataset_count) || 0,
+    coverPath: r.cover_path ?? null,
+    createdBy: r.created_by ?? null,
+    createdAt: Date.parse(r.created_at ?? "") || 0,
+  };
+}
+
+/**
+ * The registry as the app sees it: every seed vibe, plus every stored row.
+ *
+ * A stored row whose id is in the seed is a MATERIALISED BUILT-IN — created so
+ * samples could be filed against one of the five agents — and contributes only
+ * its counters, cover and dates. Its name, ladder, brief and style block come
+ * from the seed, so a brief has exactly one home and cannot drift.
+ */
+export function mergeWithSeed(rows: VibeRowLike[], seed: Vibe[]): Vibe[] {
+  const seedById = new Map(seed.map((v) => [v.id, v]));
+  const out = new Map<string, Vibe>();
+
+  for (const v of seed) out.set(v.id, { ...v });
+
+  for (const r of rows) {
+    const fromRow = rowToVibe(r);
+    const builtin = seedById.get(r.id);
+    if (builtin) {
+      out.set(r.id, {
+        ...builtin,
+        uses: fromRow.uses,
+        datasetCount: fromRow.datasetCount,
+        coverPath: fromRow.coverPath ?? builtin.coverPath,
+        createdAt: fromRow.createdAt || builtin.createdAt,
+      });
+    } else {
+      out.set(r.id, fromRow);
+    }
+  }
+
+  return [...out.values()].sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
+}

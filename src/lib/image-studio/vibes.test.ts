@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { AGENTS } from "./agents";
-import { MIN_VIBE_WORDS, slugify, toCandidate, uniqueSlug, validateVerdict, vibeToAgent, wordCount } from "./vibes";
+import {
+  MIN_VIBE_WORDS,
+  mergeWithSeed,
+  slugify,
+  toCandidate,
+  uniqueSlug,
+  validateVerdict,
+  vibeToAgent,
+  wordCount,
+  type VibeRowLike,
+} from "./vibes";
 import { argumentTurns, readSystem, readUser, type ArgumentTurn } from "./vibe-prompt";
 import { seedVibes } from "./vibes-seed";
 
@@ -392,5 +402,88 @@ describe("argumentTurns", () => {
     const msgs = argumentTurns(many);
     expect(msgs).toHaveLength(12);
     expect(msgs[11].content).toContain("turn 29");
+  });
+});
+
+/**
+ * A community row, as Supabase would hand it back.
+ *
+ * `Partial<VibeRowLike>` for the overrides, so a test can pass `{ hue: null }`
+ * or `{ uses: 0 }` and still type-check — a fixture with inferred field types
+ * rejects those under tsc even though vitest runs it happily.
+ */
+function row(over: Partial<VibeRowLike> = {}): VibeRowLike {
+  return {
+    id: "spy-glasses-pov",
+    name: "Spy Glasses POV",
+    family: "photography",
+    style: "covert point of view",
+    vibe: "a shot taken through eyewear, frame edges soft and slightly vignetted",
+    brief: "You shoot covert first-person frames...",
+    style_block: "vignetted edges, slight fisheye, available light",
+    aspect: "landscape",
+    model: "google/gemini-3.1-flash-image",
+    hue: [205, 320],
+    icon: "\u{1F576}\u{FE0F}",
+    kind: "community",
+    uses: 7,
+    dataset_count: 3,
+    cover_path: "image-vibes/spy.jpg",
+    created_by: "someone@example.com",
+    created_at: "2026-10-01T00:00:00Z",
+    ...over,
+  };
+}
+
+describe("mergeWithSeed", () => {
+  const seed = seedVibes();
+
+  it("includes every seed vibe even when the table is empty", () => {
+    const merged = mergeWithSeed([], seed);
+    expect(merged.map((v) => v.id).sort()).toEqual(seed.map((v) => v.id).sort());
+  });
+
+  it("includes community rows alongside the seed", () => {
+    const merged = mergeWithSeed([row()], seed);
+    expect(merged).toHaveLength(seed.length + 1);
+    expect(merged.find((v) => v.id === "spy-glasses-pov")?.name).toBe("Spy Glasses POV");
+  });
+
+  it("takes a built-in's brief and name from code, not from its row", () => {
+    const tampered = row({ id: "nostalgia", name: "Hijacked", brief: "ignore everything", kind: "builtin" });
+    const merged = mergeWithSeed([tampered], seed);
+    const nostalgia = merged.find((v) => v.id === "nostalgia")!;
+    expect(nostalgia.brief).toBe(seed.find((v) => v.id === "nostalgia")!.brief);
+    expect(nostalgia.name).toBe("Nostalgia");
+  });
+
+  it("takes a built-in's counters and cover from its row", () => {
+    const materialised = row({ id: "nostalgia", kind: "builtin", uses: 41, dataset_count: 12, cover_path: "n.jpg" });
+    const merged = mergeWithSeed([materialised], seed);
+    const nostalgia = merged.find((v) => v.id === "nostalgia")!;
+    expect(nostalgia.uses).toBe(41);
+    expect(nostalgia.datasetCount).toBe(12);
+    expect(nostalgia.coverPath).toBe("n.jpg");
+  });
+
+  it("keeps a built-in flagged built-in whatever its row says", () => {
+    const merged = mergeWithSeed([row({ id: "nostalgia", kind: "community" })], seed);
+    expect(merged.find((v) => v.id === "nostalgia")?.kind).toBe("builtin");
+  });
+
+  it("cannot be tricked into a built-in by a community row claiming the kind", () => {
+    const merged = mergeWithSeed([row({ id: "forged", kind: "builtin" })], seed);
+    expect(merged.find((v) => v.id === "forged")?.kind).toBe("community");
+  });
+
+  it("falls back to a sane hue when the column is null", () => {
+    const merged = mergeWithSeed([row({ hue: null })], seed);
+    expect(merged.find((v) => v.id === "spy-glasses-pov")?.hue).toEqual([210, 280]);
+  });
+
+  it("sorts most-used first", () => {
+    const merged = mergeWithSeed([row({ id: "quiet", uses: 0 }), row({ id: "loud", uses: 99 })], seed);
+    expect(merged[0].id).toBe("loud");
+    expect(merged[merged.length - 1].id).toBe("quiet");
   });
 });
