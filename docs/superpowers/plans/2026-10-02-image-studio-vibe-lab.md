@@ -1273,6 +1273,47 @@ git commit -m "The read prompt: three depths, rivals that are real, and no inven
 
 ---
 
+### Amendment to Task 5, after review
+
+**Corrections to the block above:**
+
+- The test count is **45**, not 46. The three describe blocks hold 4 + 3 + 2 = 9 tests; the "10" was
+  arithmetic error. Do not invent a tenth test to reach it.
+- `readSystem` gained prose for `proposal.hue`, `proposal.icon` and `proposal.aspect`, and a stated
+  0–1 scale for the confidences. All three authoring fields were listed in `SHAPE` with nothing
+  telling the model what they meant, and `validateVerdict` defaults each of them silently —
+  `[210, 280]`, `"✦"`, `"portrait"` — so a bad guess produced no error and no problem entry. Those
+  three fields are drawn on every row of the Vibe Library, which made this a visible defect with no
+  trace back to its cause. The prompt now names the hue angles, insists on one emoji, and says what
+  each aspect is for.
+
+**Measured prompt cost, for a decision a later task has to make.** `readSystem` is about 2.7k
+characters of fixed instruction, plus roughly 170 characters per vibe in the library listing:
+
+| Library size | System prompt | Approx. tokens |
+|---|---|---|
+| 5 (the seed) | ~3.5k chars | ~0.9k |
+| 200 vibes | ~36k chars | ~9k |
+| 200 vibes, each at the 400-char cap | ~96k chars | ~25k |
+
+**Task 8 re-sends this on every read AND every argument turn**, so a long argument over a large
+library multiplies it. Deliberately not solved here — the fix belongs where the catalog is loaded,
+not where the prompt is assembled, and the shape of it (send only the top N by `uses`, or only the
+vibes whose `family` the model has already settled on, or a two-pass narrow-then-match) is a real
+design choice rather than a tweak. Revisit at Task 8 if the seed library has grown, and at the
+latest before the library is opened to other people.
+
+**Known gaps left in place on purpose.** The prompt asks for a 60–120 word brief, 2–3 rivals, and a
+one-sentence `lora.why`; the validator enforces none of those, only that the brief is non-empty.
+That is the belt-and-braces split working as intended — the prompt makes the right answer likely,
+the validator guarantees only what must never be wrong. Enforcing a word count on a brief would
+reject otherwise good reads for a style nit.
+
+One residual risk: the in-prompt exemplar "Soft gouache skies over a hand-painted pastoral valley"
+is a phrase a model may copy verbatim. If that sentence ever appears in a real read, this is why.
+
+---
+
 ## Task 6: The vibe store
 
 **Files:**
