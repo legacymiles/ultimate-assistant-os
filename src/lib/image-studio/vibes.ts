@@ -126,3 +126,221 @@ export function vibeToAgent(v: Vibe): ImageAgent {
     hue: v.hue,
   };
 }
+
+// ---------------------------------------------------------------------------
+// The verdict contract, and the gate on it.
+// ---------------------------------------------------------------------------
+
+export interface VibeLadder {
+  family: string;
+  style: string;
+  vibe: string;
+}
+
+export interface VibeRival {
+  label: string;
+  depth: "family" | "style" | "vibe";
+  confidence: number;
+  why: string;
+}
+
+export interface VibeEvidence {
+  /** Hex colours, already filtered to the ones that parse. */
+  palette: string[];
+  grain: string;
+  lighting: string;
+  era: string;
+  framing: string;
+  subject: string;
+}
+
+export interface VibeMatch {
+  vibeId: string;
+  confidence: number;
+  why: string;
+}
+
+export interface VibeProposal {
+  name: string;
+  slug: string;
+  icon: string;
+  brief: string;
+  styleBlock: string;
+  aspect: Aspect;
+  hue: [number, number];
+}
+
+export type LoraVerdictKind = "distinctive" | "borderline" | "generic";
+
+export interface LoraVerdict {
+  verdict: LoraVerdictKind;
+  why: string;
+}
+
+export interface VibeVerdict {
+  ladder: VibeLadder;
+  confidence: { family: number; style: number; vibe: number };
+  rivals: VibeRival[];
+  evidence: VibeEvidence;
+  match: VibeMatch | null;
+  proposal: VibeProposal | null;
+  lora: LoraVerdict;
+}
+
+/** Something survivable the model got wrong. Shown, not thrown. */
+export interface VerdictProblem {
+  field: string;
+  message: string;
+}
+
+const ASPECTS: Aspect[] = ["portrait", "square", "landscape"];
+const DEPTHS = ["family", "style", "vibe"] as const;
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function str(v: unknown, max: number): string {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+
+/**
+ * A confidence, however the model expressed it. Models answer 0.94 and 94 with
+ * equal conviction, and a 94 read as a probability pins every bar to full.
+ */
+function num01(v: unknown, fallback: number): number {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(1, Math.max(0, n > 1 ? n / 100 : n));
+}
+
+function hueNum(v: unknown, fallback: number): number {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? ((Math.round(n) % 360) + 360) % 360 : fallback;
+}
+
+/**
+ * Turns whatever the model returned into a verdict, or says why it could not.
+ *
+ * A string back is a hard failure and the turn is retried or surfaced. An
+ * object back is usable, with `problems` listing what was corrected on the
+ * way — the UI shows those rather than hiding them, because a silently
+ * downgraded answer is how "cartoon" gets back in.
+ *
+ * @param candidateIds Every vibe id we showed the model. An id outside this
+ *   list is dropped: the model may reuse a category, never invent one, and
+ *   this is the only thing keeping the shared taxonomy from filling with six
+ *   spellings of the same decade.
+ */
+export function validateVerdict(
+  raw: unknown,
+  candidateIds: string[],
+): { verdict: VibeVerdict; problems: VerdictProblem[] } | string {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const problems: VerdictProblem[] = [];
+
+  const ladderRaw = (r.ladder ?? {}) as Record<string, unknown>;
+  const ladder: VibeLadder = {
+    family: str(ladderRaw.family, 60),
+    style: str(ladderRaw.style, 120),
+    vibe: str(ladderRaw.vibe, 400),
+  };
+  if (!ladder.family || !ladder.style || !ladder.vibe) {
+    return "The model didn't return all three rungs of the ladder.";
+  }
+  if (wordCount(ladder.vibe) < MIN_VIBE_WORDS) {
+    problems.push({
+      field: "ladder.vibe",
+      message: `The deepest rung came back as "${ladder.vibe}" — that is a label, not a read.`,
+    });
+  }
+
+  const confRaw = (r.confidence ?? {}) as Record<string, unknown>;
+  const confidence = {
+    family: num01(confRaw.family, 0.6),
+    style: num01(confRaw.style, 0.5),
+    vibe: num01(confRaw.vibe, 0.4),
+  };
+
+  const rivals: VibeRival[] = (Array.isArray(r.rivals) ? r.rivals : [])
+    .slice(0, 4)
+    .map((x) => {
+      const o = (x ?? {}) as Record<string, unknown>;
+      return {
+        label: str(o.label, 120),
+        depth: DEPTHS.find((d) => d === o.depth) ?? "style",
+        confidence: num01(o.confidence, 0.3),
+        why: str(o.why, 300),
+      };
+    })
+    .filter((x) => x.label.length > 0);
+
+  const evRaw = (r.evidence ?? {}) as Record<string, unknown>;
+  const evidence: VibeEvidence = {
+    palette: (Array.isArray(evRaw.palette) ? evRaw.palette : [])
+      .map((h) => str(h, 9))
+      .filter((h) => HEX.test(h))
+      .slice(0, 8),
+    grain: str(evRaw.grain, 200),
+    lighting: str(evRaw.lighting, 200),
+    era: str(evRaw.era, 200),
+    framing: str(evRaw.framing, 200),
+    subject: str(evRaw.subject, 200),
+  };
+
+  const allowed = new Set(candidateIds);
+  let match: VibeMatch | null = null;
+  const matchRaw = (r.match ?? null) as Record<string, unknown> | null;
+  const claimedId = matchRaw ? str(matchRaw.vibeId, 80) : "";
+  if (claimedId) {
+    if (allowed.has(claimedId)) {
+      match = {
+        vibeId: claimedId,
+        confidence: num01(matchRaw?.confidence, 0.6),
+        why: str(matchRaw?.why, 300),
+      };
+    } else {
+      problems.push({
+        field: "match.vibeId",
+        message: `The model matched "${claimedId}", which is not a vibe that exists. Treated as a new vibe instead.`,
+      });
+    }
+  }
+
+  let proposal: VibeProposal | null = null;
+  const propRaw = (r.proposal ?? null) as Record<string, unknown> | null;
+  const proposedName = propRaw ? str(propRaw.name, 80) : "";
+  if (proposedName) {
+    const hueRaw = Array.isArray(propRaw?.hue) ? (propRaw!.hue as unknown[]) : [];
+    proposal = {
+      name: proposedName,
+      slug: slugify(str(propRaw?.slug, 80) || proposedName),
+      icon: str(propRaw?.icon, 8) || "✦",
+      brief: str(propRaw?.brief, 4000),
+      styleBlock: str(propRaw?.styleBlock, 800),
+      aspect: ASPECTS.find((a) => a === propRaw?.aspect) ?? "portrait",
+      hue: [hueNum(hueRaw[0], 210), hueNum(hueRaw[1], 280)],
+    };
+    if (!proposal.brief || !proposal.styleBlock) {
+      problems.push({
+        field: "proposal",
+        message: "The proposed vibe came back without a brief, so it cannot become an agent until it is read again.",
+      });
+    }
+  }
+
+  // Reusing a vibe always beats minting a near-duplicate of it, so when the
+  // model hedged by sending both, the match wins.
+  if (match && proposal) proposal = null;
+  if (!match && !proposal) {
+    return "The model neither matched an existing vibe nor proposed a new one.";
+  }
+
+  const loraRaw = (r.lora ?? {}) as Record<string, unknown>;
+  const lora: LoraVerdict = {
+    verdict:
+      loraRaw.verdict === "distinctive" || loraRaw.verdict === "generic"
+        ? loraRaw.verdict
+        : "borderline",
+    why: str(loraRaw.why, 400),
+  };
+
+  return { verdict: { ladder, confidence, rivals, evidence, match, proposal, lora }, problems };
+}
