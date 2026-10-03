@@ -486,4 +486,17 @@ describe("mergeWithSeed", () => {
     expect(merged[0].id).toBe("loud");
     expect(merged[merged.length - 1].id).toBe("quiet");
   });
+
+  it("keeps the curated order among equally-unused vibes, so the default does not drift", () => {
+    const merged = mergeWithSeed([], seed);
+    expect(merged.map((v) => v.id)).toEqual(seed.map((v) => v.id));
+    // Nostalgia is AGENTS[0] and the app's default; an alphabetical tiebreak
+    // would put it last of the five.
+    expect(merged[0].id).toBe("nostalgia");
+  });
+
+  it("puts a built-in ahead of an equally-unused community vibe", () => {
+    const merged = mergeWithSeed([row({ id: "zzz-newcomer", uses: 0 })], seed);
+    expect(merged[merged.length - 1].id).toBe("zzz-newcomer");
+  });
 });

@@ -497,5 +497,17 @@ export function mergeWithSeed(rows: VibeRowLike[], seed: Vibe[]): Vibe[] {
     }
   }
 
-  return [...out.values()].sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
+  // Most-used first, which is what the library is for. The tiebreak matters
+  // more than it looks: on a fresh install every row has `uses: 0`, so the
+  // tiebreak alone decides what the Generate picker shows first and what
+  // `vibes[0]` is. Alphabetical would put Cartoon → Real at the head and
+  // Nostalgia — AGENTS[0], and this app's default since it shipped — last,
+  // silently changing the default for every caller. Seed order wins instead,
+  // and a built-in outranks an equally-unused community vibe because the five
+  // are the curated set.
+  const seedOrder = new Map(seed.map((v, i) => [v.id, i]));
+  const rank = (v: Vibe) => seedOrder.get(v.id) ?? seedOrder.size;
+  return [...out.values()].sort(
+    (a, b) => b.uses - a.uses || rank(a) - rank(b) || a.name.localeCompare(b.name),
+  );
 }
