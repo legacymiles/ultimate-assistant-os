@@ -1750,6 +1750,51 @@ Expected from `tsc`: clean.
 
 ---
 
+### Amendment to Tasks 6 and 7, after review
+
+**One defect, found by asking what order an empty table produces.** `mergeWithSeed` sorted by
+`uses` then `name.localeCompare`. On a fresh install every row has `uses: 0`, so the tiebreak alone
+decided the registry order — and alphabetically the five built-ins come out Cartoon → Real, Family
+Portrait, Glamour, GTA Life, **Nostalgia last**. Nostalgia is `AGENTS[0]` and has been this app's
+default since it shipped, so `vibes[0]` and the Generate picker's first card would both have
+changed silently, and Task 15 would have had to carry a special case to undo it.
+
+Fixed in the sort rather than in the picker: equal-use vibes now fall back to **seed order**, with a
+built-in outranking an equally-unused community vibe, because the five are the curated set. Two
+tests pin it, including a direct assertion that `merged[0].id === "nostalgia"`.
+
+**Three answers accepted as-is, recorded so they are not rediscovered as bugs:**
+
+1. **The second `if (!supabase) return vibe` in `saveProposal` is unreachable** — `stored` is only
+   true when `listVibes` already got a client. It stays as type narrowing. The real cost of that
+   function is the extra `listVibes` call per save, which selects up to 500 rows to settle one slug.
+2. **`fileSample` is two round trips, not a transaction.** If the materialising upsert succeeds and
+   the rpc fails, a built-in is left with a row at `uses: 0, dataset_count: 0` and no sample. The
+   user sees "The image was not filed", and the registry looks untouched — because a built-in's
+   identity comes from code and its counters are still zero. The stray row is inert and the retry
+   is an idempotent no-op upsert plus a normal rpc, so this is left alone deliberately.
+3. **`Number(r.uses) || 0` differs from `hueNum`'s `numOrNaN` on purpose.** For a counter, a null
+   reading as 0 is the right answer; for a hue it would mean red. A `uses` of `null`, `""`, `0` and
+   a non-numeric string are all indistinguishable here, which is fine.
+
+**Two ceilings worth knowing, neither fixed:**
+
+- `listVibes` orders by `uses` and limits to 500. Past 500 community rows the least-used silently
+  fall out of the registry — including a materialised built-in sitting at 0 uses, whose counters
+  would then revert to the seed's zeros. Far off, but it is the same place the prompt-size problem
+  from Task 5 lands, so both get solved together when the catalog load is reworked.
+- A materialised built-in takes `createdAt` from its row's insert time rather than 0, so it dates
+  from first use rather than from the app. Harmless unless a "newest" sort is added later.
+
+**What the merge does and does not protect.** The rule holds on every read: for a seed id the
+output is `{ ...builtin, uses, datasetCount, coverPath, createdAt }`, so identity comes from code
+and only those four fields come from the row. `rowToVibe` hardcodes `kind: "community"`, so a
+forged `builtin` row for a non-seed id stays community. It protects reads only — `fileSample`'s
+upsert does write the seed's brief into the row on first materialisation, but nothing ever reads it
+back, so that copy is inert and cannot drift into effect.
+
+---
+
 ## Task 8: The read-and-argue route
 
 **Files:**
