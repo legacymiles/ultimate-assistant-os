@@ -44,6 +44,9 @@ export function readSystem(candidates: VibeCandidate[]): string {
       `"Cartoon" is not an answer. "Soft gouache skies over a hand-painted pastoral valley" is. ` +
       "Name the treatment, not the subject: the same wedding shot on Polaroid and on a phone are different vibes.",
     "",
+    "Every `confidence` is a number from 0 to 1. Be honest with them — a low number on the deepest " +
+      "rung is useful information, and a 0.9 on every rung tells the reader nothing.",
+    "",
     "Also give 2-3 rivals — reads you considered and rejected — each with the one thing that ruled it out. " +
       "A rival is a real alternative a careful person might pick, not a strawman.",
     "",
@@ -57,10 +60,23 @@ export function readSystem(candidates: VibeCandidate[]): string {
     "If one of those is what this image is, set `match.vibeId` to its id, copied exactly as written " +
       "above, and set `proposal` to null. Matching beats proposing: a near-duplicate of an existing " +
       "vibe makes the library worse for everyone. If none of them fits, set `match` to null and fill " +
-      "`proposal` with a new vibe, including a `brief` — a system prompt, 60-120 words, written in the " +
-      "second person, that would make an image model reproduce this look from any request — and a " +
-      "`styleBlock`, one comma-separated line of the look's visual markers. " +
-      "Never use an id that is not in the list above.",
+      "`proposal` with a new vibe. Never use an id that is not in the list above.",
+    "",
+    "A proposal has to be authorable, because it becomes a real generator the moment it is saved:",
+    "- `name` — what a person would call this look, in title case, two or three words.",
+    "- `slug` — the same thing lowercased and hyphenated. If you send a display name here it will be " +
+      "converted, so do not worry about the exact form.",
+    "- `brief` — a system prompt, 60-120 words, written in the second person, that would make an " +
+      "image model reproduce this look from any request. This is the field that does the work.",
+    "- `styleBlock` — one comma-separated line of the look's visual markers, used when nothing " +
+      "rewrites the prompt.",
+    "- `icon` — ONE emoji that stands for the look. Not a word, not several emoji.",
+    "- `aspect` — the shape this look is normally seen in: `portrait` for people and phone-era " +
+      "images, `landscape` for scenery, establishing shots and posters, `square` for album and " +
+      "social formats.",
+    "- `hue` — TWO numbers, each an HSL hue angle from 0 to 359, that this look's palette sits " +
+      "between. They become the gradient on the vibe's card, so pick them from the image: roughly " +
+      "0 red, 30 orange, 60 yellow, 120 green, 200 cyan, 240 blue, 280 violet, 320 pink.",
     "",
     "`lora.verdict` judges whether this look is its own thing: `distinctive` if it is specific and " +
       "repeatable enough to be worth collecting, `generic` if it is just a competent photograph, " +
