@@ -12,7 +12,8 @@ import {
   stricterRetry,
   type ArgumentTurn,
 } from "@/lib/image-studio/vibe-prompt";
-import { toCandidate, validateVerdict, type VerdictProblem } from "@/lib/image-studio/vibes";
+import { keepRetry, kindFromError, speakFailure } from "@/lib/image-studio/vibe-failure";
+import { toCandidate, validateVerdict } from "@/lib/image-studio/vibes";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
     console.error("[image-studio] vibe read failed:", message);
     const kind = kindFromError(message);
     return NextResponse.json(
-      { error: SPEAKABLE[kind] ?? "The model didn't answer. Try again in a moment.", kind, candidates, stored },
+      { error: speakFailure(kind), kind, candidates, stored },
       { status: 502 },
     );
   }
@@ -111,8 +112,16 @@ export async function POST(req: Request) {
   const labelled = typeof checked !== "string" && checked.problems.some((p) => p.field === "ladder.vibe");
   if (typeof checked === "string" || labelled) {
     const nudge = typeof checked === "string" ? checked : stricterRetry(checked.verdict.ladder.vibe);
+    // The label nudge already quotes the offending rung, so the model knows
+    // what it said. A hard-failure nudge is a bare validator sentence, and
+    // without its own answer in front of it the model is being corrected about
+    // something it cannot see — so that one path pays for the echo.
+    const retryMessages =
+      typeof checked === "string"
+        ? [...messages, { role: "assistant" as const, content: JSON.stringify(answer.json) }, { role: "user" as const, content: nudge }]
+        : [...messages, { role: "user" as const, content: nudge }];
     try {
-      const again = await askOnce([...messages, { role: "user" as const, content: nudge }]);
+      const again = await askOnce(retryMessages);
       if (again.ok) {
         const rechecked = validateVerdict(again.json, candidateIds);
         if (typeof rechecked !== "string" && keepRetry(checked, rechecked)) checked = rechecked;
@@ -146,53 +155,3 @@ async function askOnce(messages: { role: "system" | "user" | "assistant"; conten
   const parsed = parseLoose(text);
   return parsed === null ? { ok: false, text } : { ok: true, json: parsed };
 }
-
-/**
- * Is the second read better than the first?
- *
- * The retry is asked for one specific improvement, but it re-emits the whole
- * verdict at temperature 0.4 and can drift — fixing the rung while inventing a
- * match, or coming back labelled again. Taking it unconditionally meant the
- * user could be shown something worse than what was already in hand, so the
- * problem count decides, and a tie goes to the retry as the more specific ask.
- */
-function keepRetry(first: { problems: VerdictProblem[] } | string, retry: { problems: VerdictProblem[] }): boolean {
-  return typeof first === "string" || retry.problems.length <= first.problems.length;
-}
-
-/**
- * The `kind` aiFetch put in the failure body.
- *
- * Classified on the provider's own field rather than by matching words in the
- * message: aiFetch prefixes a multi-model failure with "All N models the router
- * tried refused", so a regex for "refus" turned a rate limit or an empty
- * balance into "the model wouldn't read that image" — an outage reported as a
- * content refusal, which sends the owner to look at their picture instead of
- * their credit.
- *
- * The status fallback matters because `chat()` truncates the body to 400
- * characters and the diagnosis sentence can run longer than that, cutting the
- * kind off. The mapping deliberately mirrors `kindOf` in lib/ai/trouble.ts;
- * that function takes an Attempt we do not have here.
- */
-function kindFromError(message: string): string {
-  const named = /"kind"\s*:\s*"([a-z-]+)"/.exec(message);
-  if (named) return named[1];
-  const status = Number(/^(\d{3}):/.exec(message)?.[1] ?? 0);
-  if (status === 402) return "no-credit";
-  if (status === 401 || status === 403) return "credit-or-key";
-  if (status === 429) return "rate-limit";
-  if (status === 413) return "too-big";
-  if (status >= 500) return "provider-down";
-  return "unknown";
-}
-
-/** What a transport failure is worth saying. Anything unlisted gets the generic line. */
-const SPEAKABLE: Record<string, string> = {
-  "no-credit": "The AI provider is out of credit, so nothing could read the image.",
-  "credit-or-key": "The AI key was rejected, so nothing could read the image.",
-  "rate-limit": "The AI provider is rate-limiting right now. Try again in a moment.",
-  "too-big": "That image was too large for the model. Try a smaller one.",
-  "provider-down": "The AI provider is down right now. Try again in a moment.",
-  network: "The AI provider could not be reached.",
-};
