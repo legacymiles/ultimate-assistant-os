@@ -197,8 +197,52 @@ const ASPECTS: Aspect[] = ["portrait", "square", "landscape"];
 const DEPTHS = ["family", "style", "vibe"] as const;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
+/**
+ * A trimmed, length-capped string out of anything.
+ *
+ * `max` is not cosmetic. It is applied BEFORE the invented-id comparison and
+ * before the word count on the deepest rung, so a careless cap changes what
+ * the gate decides. Two hazards it has to avoid:
+ *
+ *   A plain slice cuts mid-word, and the mangled sentence flows on into the
+ *   shared taxonomy, the Generate picker's pitch and the style suffix — so an
+ *   over-long value is backed up to its last word boundary instead. That also
+ *   stops truncation dropping a long rung under the six-word floor and
+ *   manufacturing a "that is a label" problem that the model did not earn.
+ *
+ *   Slicing counts UTF-16 units, so a cut between a surrogate pair leaves a
+ *   lone surrogate. That is not valid UTF-8, renders as a replacement glyph,
+ *   and Postgres rejects it outright inside a jsonb payload — turning a
+ *   verbose model into a 500 from the vibe store, which this app may not do.
+ */
 function str(v: unknown, max: number): string {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
+  if (typeof v !== "string") return "";
+  const trimmed = v.trim();
+  if (trimmed.length <= max) return trimmed;
+
+  let cut = trimmed.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) cut = cut.slice(0, -1);
+
+  // Only back up to a boundary that survives reasonably late, or a single
+  // very long token would be erased down to nothing.
+  const space = cut.lastIndexOf(" ");
+  if (space > max * 0.6) cut = cut.slice(0, space);
+  return cut.trimEnd();
+}
+
+/**
+ * A number out of a model's answer, or NaN when there wasn't one.
+ *
+ * `Number()` on its own is wrong here: `Number(null)`, `Number("")` and
+ * `Number([])` are all 0, and 0 is finite, so the fallbacks below would never
+ * fire for an explicitly null field. A null confidence would then paint an
+ * empty bar — "certain it is wrong" — where the model actually said nothing.
+ */
+function numOrNaN(v: unknown): number {
+  if (typeof v === "number") return v;
+  if (typeof v === "string" && v.trim()) return Number(v);
+  return NaN;
 }
 
 /**
@@ -206,13 +250,13 @@ function str(v: unknown, max: number): string {
  * equal conviction, and a 94 read as a probability pins every bar to full.
  */
 function num01(v: unknown, fallback: number): number {
-  const n = typeof v === "number" ? v : Number(v);
+  const n = numOrNaN(v);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(1, Math.max(0, n > 1 ? n / 100 : n));
 }
 
 function hueNum(v: unknown, fallback: number): number {
-  const n = typeof v === "number" ? v : Number(v);
+  const n = numOrNaN(v);
   return Number.isFinite(n) ? ((Math.round(n) % 360) + 360) % 360 : fallback;
 }
 
@@ -248,7 +292,7 @@ export function validateVerdict(
   if (wordCount(ladder.vibe) < MIN_VIBE_WORDS) {
     problems.push({
       field: "ladder.vibe",
-      message: `The deepest rung came back as "${ladder.vibe}" — that is a label, not a read.`,
+      message: `The deepest rung came back as "${str(ladder.vibe, 80)}" — that is a label, not a read.`,
     });
   }
 
@@ -259,8 +303,10 @@ export function validateVerdict(
     vibe: num01(confRaw.vibe, 0.4),
   };
 
+  // Filtered before capping, not after: a model that leads with blank labels
+  // would otherwise spend the whole budget on them and leave an empty rivals
+  // row, which reads as a broken UI rather than a quiet model.
   const rivals: VibeRival[] = (Array.isArray(r.rivals) ? r.rivals : [])
-    .slice(0, 4)
     .map((x) => {
       const o = (x ?? {}) as Record<string, unknown>;
       return {
@@ -270,7 +316,8 @@ export function validateVerdict(
         why: str(o.why, 300),
       };
     })
-    .filter((x) => x.label.length > 0);
+    .filter((x) => x.label.length > 0)
+    .slice(0, 4);
 
   const evRaw = (r.evidence ?? {}) as Record<string, unknown>;
   const evidence: VibeEvidence = {
@@ -289,19 +336,25 @@ export function validateVerdict(
   let match: VibeMatch | null = null;
   const matchRaw = (r.match ?? null) as Record<string, unknown> | null;
   const claimedId = matchRaw ? str(matchRaw.vibeId, 80) : "";
-  if (claimedId) {
-    if (allowed.has(claimedId)) {
-      match = {
-        vibeId: claimedId,
-        confidence: num01(matchRaw?.confidence, 0.6),
-        why: str(matchRaw?.why, 300),
-      };
-    } else {
-      problems.push({
-        field: "match.vibeId",
-        message: `The model matched "${claimedId}", which is not a vibe that exists. Treated as a new vibe instead.`,
-      });
-    }
+  if (claimedId && allowed.has(claimedId)) {
+    match = {
+      vibeId: claimedId,
+      confidence: num01(matchRaw?.confidence, 0.6),
+      why: str(matchRaw?.why, 300),
+    };
+  } else if (r.match) {
+    // Any truthy `match` that did not yield a usable id is still an attempt to
+    // reuse a category and has to be reported as one. Without this branch a
+    // vibeId of 42, {} or [] — or a `match` sent as a bare string, which
+    // models do emit — drops silently and a near-duplicate gets minted with
+    // nothing on screen. That is the exact failure this gate exists to stop,
+    // arriving through a different door than the id-not-in-the-list case.
+    problems.push({
+      field: "match.vibeId",
+      message: claimedId
+        ? `The model matched "${claimedId}", which is not a vibe that exists. Treated as a new vibe instead.`
+        : "The model's match didn't name a vibe that exists. Treated as a new vibe instead.",
+    });
   }
 
   let proposal: VibeProposal | null = null;
@@ -324,13 +377,28 @@ export function validateVerdict(
         message: "The proposed vibe came back without a brief, so it cannot become an agent until it is read again.",
       });
     }
+  } else if (r.proposal) {
+    // `name` is the key this block keys off, so an unnamed proposal vanishes.
+    // Say so, or the caller is told nothing was proposed when something was.
+    problems.push({
+      field: "proposal.name",
+      message: "The model proposed a vibe without naming it, so there was nothing to save it as.",
+    });
   }
 
   // Reusing a vibe always beats minting a near-duplicate of it, so when the
   // model hedged by sending both, the match wins.
   if (match && proposal) proposal = null;
   if (!match && !proposal) {
-    return "The model neither matched an existing vibe nor proposed a new one.";
+    // The problems found above are the only account of WHY this turn failed,
+    // and a bare sentence throws them away — so a caller would be told
+    // "neither matched nor proposed" when what actually happened is that the
+    // model named a vibe that does not exist. Both routes and the Lab surface
+    // this string directly, so it has to be the real reason.
+    const found = problems.map((p) => p.message).join(" ");
+    return found
+      ? `${found} Nothing was left to save.`
+      : "The model neither matched an existing vibe nor proposed a new one.";
   }
 
   const loraRaw = (r.lora ?? {}) as Record<string, unknown>;

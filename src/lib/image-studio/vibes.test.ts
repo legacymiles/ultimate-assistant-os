@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_VIBE_WORDS, slugify, uniqueSlug, validateVerdict, wordCount, type VibeMatch, type VibeProposal } from "./vibes";
+import { MIN_VIBE_WORDS, slugify, uniqueSlug, validateVerdict, wordCount } from "./vibes";
 
 describe("slugify", () => {
   it("lowercases and hyphenates a display name", () => {
@@ -51,8 +51,15 @@ describe("wordCount", () => {
   });
 });
 
-/** A verdict the model got right, used as the base for each case below. */
-function goodRaw() {
+/**
+ * A verdict the model got right, used as the base for each case below.
+ *
+ * Deliberately typed loose. This function's whole job is accepting input a
+ * model made up, so the fixture has to be able to hold malformed values — a
+ * fixture typed as the validated shape forces `as never` casts that switch
+ * type-checking off exactly where a test is trying to be wrong on purpose.
+ */
+function goodRaw(): Record<string, any> {
   return {
     ladder: {
       family: "animation",
@@ -71,7 +78,7 @@ function goodRaw() {
       framing: "wide establishing",
       subject: "landscape, no figures",
     },
-    match: null as VibeMatch | null,
+    match: null,
     proposal: {
       name: "Ghibli-esque Pastoral",
       slug: "Ghibli-esque Pastoral",
@@ -80,7 +87,7 @@ function goodRaw() {
       styleBlock: "hand-painted gouache skies, soft ambient light",
       aspect: "landscape",
       hue: [95, 200],
-    } as Partial<VibeProposal> | null,
+    },
     lora: { verdict: "distinctive", why: "the sky treatment alone is identifiable" },
   };
 }
@@ -140,7 +147,7 @@ describe("validateVerdict", () => {
 
   it("reads a confidence given as a percentage", () => {
     const raw = goodRaw();
-    raw.confidence = { family: 95, style: 80, vibe: 62 } as never;
+    raw.confidence = { family: 95, style: 80, vibe: 62 };
     const out = validateVerdict(raw, []);
     if (typeof out === "string") throw new Error(out);
     expect(out.verdict.confidence.family).toBeCloseTo(0.95);
@@ -180,5 +187,106 @@ describe("validateVerdict", () => {
     const out = validateVerdict(raw, []);
     if (typeof out === "string") throw new Error(out);
     expect(out.problems.map((p) => p.field)).toContain("proposal");
+  });
+
+  it("reports a non-string vibeId instead of dropping it silently", () => {
+    const raw = goodRaw();
+    raw.match = { vibeId: 42, confidence: 0.9, why: "looks like it" };
+    const out = validateVerdict(raw, ["nostalgia"]);
+    if (typeof out === "string") throw new Error(out);
+    expect(out.verdict.match).toBeNull();
+    expect(out.problems.map((p) => p.field)).toContain("match.vibeId");
+  });
+
+  it("reports a match sent as a bare string", () => {
+    const raw = goodRaw();
+    raw.match = "nostalgia";
+    const out = validateVerdict(raw, ["nostalgia"]);
+    if (typeof out === "string") throw new Error(out);
+    expect(out.problems.map((p) => p.field)).toContain("match.vibeId");
+  });
+
+  it("says which id was invented when there is nothing left to save", () => {
+    const raw = goodRaw();
+    raw.match = { vibeId: "retro-90s-film-look", confidence: 0.9, why: "looks like it" };
+    raw.proposal = null;
+    const out = validateVerdict(raw, ["nostalgia"]);
+    expect(typeof out).toBe("string");
+    // The reason has to survive, or the caller reports the wrong failure.
+    expect(out).toContain("retro-90s-film-look");
+  });
+
+  it("falls back rather than reading an explicitly null confidence as zero", () => {
+    const raw = goodRaw();
+    raw.confidence = { family: null, style: "", vibe: [] };
+    const out = validateVerdict(raw, []);
+    if (typeof out === "string") throw new Error(out);
+    expect(out.verdict.confidence.family).toBeCloseTo(0.6);
+    expect(out.verdict.confidence.style).toBeCloseTo(0.5);
+    expect(out.verdict.confidence.vibe).toBeCloseTo(0.4);
+  });
+
+  it("falls back rather than reading a null hue as red", () => {
+    const raw = goodRaw();
+    raw.proposal.hue = [null, null];
+    const out = validateVerdict(raw, []);
+    if (typeof out === "string") throw new Error(out);
+    expect(out.verdict.proposal?.hue).toEqual([210, 280]);
+  });
+
+  it("keeps the real rivals when the model leads with blank ones", () => {
+    const raw = goodRaw();
+    raw.rivals = [
+      { label: "", depth: "style", confidence: 0.1, why: "" },
+      { label: "", depth: "style", confidence: 0.1, why: "" },
+      { label: "", depth: "style", confidence: 0.1, why: "" },
+      { label: "", depth: "style", confidence: 0.1, why: "" },
+      { label: "a real rival", depth: "family", confidence: 0.4, why: "worth considering" },
+    ];
+    const out = validateVerdict(raw, []);
+    if (typeof out === "string") throw new Error(out);
+    expect(out.verdict.rivals.map((r) => r.label)).toEqual(["a real rival"]);
+  });
+
+  it("reports a proposal that arrived without a name", () => {
+    const raw = goodRaw();
+    raw.proposal.name = "";
+    const out = validateVerdict(raw, ["nostalgia"]);
+    expect(typeof out).toBe("string");
+    expect(out).toContain("without naming it");
+  });
+
+  it("does not manufacture a label problem by truncating a long rung", () => {
+    const raw = goodRaw();
+    // 60 six-character words: 419 characters, so the 400-cap bites — but far
+    // more than six words survive it, which is the case that matters. A rung
+    // whose first six words alone exceed the cap genuinely IS unreadable, and
+    // flagging that one is correct.
+    raw.ladder.vibe = Array.from({ length: 60 }, (_, i) => `word${String(i).padStart(2, "0")}`).join(" ");
+    const out = validateVerdict(raw, []);
+    if (typeof out === "string") throw new Error(out);
+    expect(out.problems).toEqual([]);
+    // Cut at the boundary, so the last word is whole and the next is absent.
+    expect(out.verdict.ladder.vibe.endsWith("word56")).toBe(true);
+    expect(out.verdict.ladder.vibe).not.toContain("word57");
+    expect(out.verdict.ladder.vibe.length).toBeLessThanOrEqual(400);
+  });
+
+  it("never leaves a lone surrogate for Postgres to reject", () => {
+    const raw = goodRaw();
+    raw.proposal.icon = "\u{1F33E}".repeat(8);
+    const out = validateVerdict(raw, []);
+    if (typeof out === "string") throw new Error(out);
+    const icon = out.verdict.proposal!.icon;
+    for (let i = 0; i < icon.length; i++) {
+      const code = icon.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff) {
+        const next = icon.charCodeAt(i + 1);
+        expect(next >= 0xdc00 && next <= 0xdfff).toBe(true);
+        i++;
+      } else {
+        expect(code >= 0xdc00 && code <= 0xdfff).toBe(false);
+      }
+    }
   });
 });
