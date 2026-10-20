@@ -422,3 +422,188 @@
   .ag *, .ag *::before, .ag *::after { animation: none !important; transition: none !important; }
   .ag-orbit[data-moving="true"] .ag-orbit__comet { opacity: 1; }
 }
+
+/* ===========================================================================
+   The hangar (v2 layout): big agent cards, a "needs you" strip, and a
+   full-screen focus view. Same state colours and motion rules as above.
+   =========================================================================== */
+
+.ag-hangar {
+  background:
+    radial-gradient(70% 50% at 15% 0%, color-mix(in oklab, var(--ag-work) 7%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 100% 10%, color-mix(in oklab, var(--color-brand) 6%, transparent), transparent 70%);
+}
+
+.ag-pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  border: 1px solid color-mix(in oklab, var(--tone) 35%, var(--color-line));
+  background: color-mix(in oklab, var(--tone) 8%, var(--color-panel));
+}
+
+/* --- cards ------------------------------------------------------------------ */
+
+.ag-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 236px;
+  padding: 16px 16px 12px;
+  text-align: left;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--tone) 22%, var(--color-line));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-panel) 92%, white 2%), var(--color-panel));
+  box-shadow: 0 1px 0 0 color-mix(in oklab, white 4%, transparent) inset, 0 18px 40px -28px color-mix(in oklab, var(--tone) 55%, black);
+  transition: transform 260ms var(--ag-ease), border-color 200ms, box-shadow 260ms var(--ag-ease);
+  animation: ag-rise 520ms var(--ag-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.ag-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--tone) 55%, var(--color-line));
+  box-shadow: 0 1px 0 0 color-mix(in oklab, white 5%, transparent) inset, 0 26px 50px -26px color-mix(in oklab, var(--tone) 70%, black);
+}
+.ag-card:focus-visible { outline: 2px solid var(--tone); outline-offset: 3px; }
+@keyframes ag-rise {
+  from { opacity: 0.4; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.ag-card__glow {
+  position: absolute;
+  inset: -40% 30% auto -30%;
+  height: 220px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tone) 22%, transparent), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 300ms;
+}
+.ag-card:hover .ag-card__glow { opacity: 0.9; }
+.ag-card[data-tone="need"] .ag-card__glow,
+.ag-card[data-tone="bad"] .ag-card__glow { opacity: 0.9; }
+
+.ag-card__now {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 11px;
+  color: color-mix(in oklab, var(--tone) 55%, var(--color-ink));
+  background: color-mix(in oklab, var(--color-canvas) 75%, black);
+  border: 1px solid color-mix(in oklab, var(--tone) 16%, var(--color-line-soft));
+  min-width: 0;
+}
+.ag-card__now > span:first-child { min-width: 0; }
+
+.ag-bar--thin { height: 4px; }
+
+/* the "new agent" slot that closes the grid */
+.ag-slot {
+  display: flex;
+  min-height: 236px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--color-line);
+  color: var(--color-ink-muted);
+  transition: border-color 200ms, background-color 200ms, transform 260ms var(--ag-ease);
+}
+.ag-slot:hover {
+  border-color: color-mix(in oklab, var(--ag-work) 60%, transparent);
+  background: color-mix(in oklab, var(--ag-work) 5%, transparent);
+  transform: translateY(-2px);
+}
+.ag-slot__plus {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+  border-radius: 99px;
+  color: var(--ag-work);
+  border: 1px solid color-mix(in oklab, var(--ag-work) 40%, transparent);
+  background: color-mix(in oklab, var(--ag-work) 10%, transparent);
+}
+
+/* --- needs you ------------------------------------------------------------------ */
+
+.ag-needs {
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, var(--ag-need) 42%, var(--color-line));
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in oklab, var(--ag-need) 12%, transparent), transparent 60%),
+    var(--color-panel);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ag-need) 6%, transparent);
+  animation: ag-in 420ms var(--ag-ease) both;
+}
+.ag-needs__title {
+  --tone: var(--ag-need);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ag-need);
+  border-bottom: 1px solid color-mix(in oklab, var(--ag-need) 18%, var(--color-line));
+}
+
+/* --- focus overlay ------------------------------------------------------------------ */
+
+.ag-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(2 4 8 / 0.72);
+  backdrop-filter: blur(6px);
+  animation: ag-fade 200ms ease both;
+}
+@media (min-width: 640px) {
+  .ag-focus { align-items: center; padding: 20px; }
+}
+@keyframes ag-fade { from { opacity: 0; } }
+.ag-focus__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 94dvh;
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  border: 1px solid var(--color-line);
+  background: var(--color-canvas);
+  box-shadow: 0 40px 120px -40px black;
+  animation: ag-pop 320ms var(--ag-ease) both;
+}
+@media (min-width: 640px) {
+  .ag-focus__panel { height: min(88dvh, 940px); border-radius: 20px; }
+}
+@keyframes ag-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.ag-focus__hero {
+  border-bottom: 1px solid var(--color-line);
+  background:
+    radial-gradient(60% 140% at 0% 0%, color-mix(in oklab, var(--tone) 14%, transparent), transparent 70%),
+    var(--color-panel);
+}
+.ag-focus .ag-live__lines { max-height: min(46dvh, 460px); min-height: 160px; }

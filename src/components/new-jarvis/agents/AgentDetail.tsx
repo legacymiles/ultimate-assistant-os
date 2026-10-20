@@ -48,28 +48,29 @@ export function AgentDetail({ agent, api, onClose }: { agent: Agent; api: UseAge
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-tone={tone}>
-      {/* --- header ------------------------------------------------------- */}
-      <div className="flex shrink-0 flex-wrap items-start gap-3 border-b border-line px-4 py-3">
-        <Orbit agent={agent} now={now} size={58} />
+      {/* --- the hero: the orbit big, the name, what it's doing ------------- */}
+      <header className="ag-focus__hero relative flex shrink-0 flex-wrap items-center gap-4 px-5 pb-4 pt-5" data-tone={tone}>
+        <Orbit agent={agent} now={now} size={84} />
         <div className="min-w-[200px] flex-1 basis-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="deck-display truncate text-[17px] font-semibold text-ink">{agent.name}</h2>
+            <h2 className="deck-display truncate text-[22px] font-semibold leading-tight text-ink">{agent.name}</h2>
+            {agent.level > 0 && <span className="ag-level" title={`The bar has been raised ${agent.level} time${agent.level === 1 ? "" : "s"}`}>LEVEL {agent.level}</span>}
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-2">
             <span className="ag-chip" data-tone={tone}>
               {PHASE_LABEL[phase]}
               {phase === "working" && agent.inFlight && <span className="font-mono font-normal" data-num>· {clock(agent.inFlight.startedAt, now)}</span>}
               {phase === "resting" && <span className="font-normal">· next step {until(agent.notBefore, now)}</span>}
             </span>
-            {agent.level > 0 && <span className="ag-level" title={`The bar has been raised ${agent.level} time${agent.level === 1 ? "" : "s"}`}>LEVEL {agent.level}</span>}
-          </div>
-          <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-muted" title={agent.goal}>
+            <span className="font-mono text-[10.5px] text-ink-faint" data-num>
+              {agent.workspace} · step {agent.inFlight ? agent.inFlight.step : agent.steps} · {agent.stepsToday}/{agent.budget.stepsPerDay} today
+            </span>
+          </p>
+          <p className="mt-1.5 line-clamp-2 max-w-[90ch] text-[12.5px] leading-relaxed text-ink-muted" title={agent.goal}>
             {agent.goal}
           </p>
-          <p className="mt-1 font-mono text-[10px] text-ink-faint" data-num>
-            {agent.workspace} · step {agent.steps}
-            {agent.inFlight ? ` → ${agent.inFlight.step}` : ""} · {agent.stepsToday}/{agent.budget.stepsPerDay} today · last {ago(agent.lastStepAt, now)}
-          </p>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           {(agent.status === "running" || agent.status === "waiting") && (
             <button type="button" className="ag-btn" disabled={busy} onClick={() => act(() => api.control(agent.id, "pause"))}>
               <Icon.Pause width={12} height={12} aria-hidden /> Pause
@@ -81,56 +82,57 @@ export function AgentDetail({ agent, api, onClose }: { agent: Agent; api: UseAge
             </button>
           )}
           {agent.status !== "stopped" && (
-            <button type="button" className="ag-btn" disabled={busy} onClick={() => act(() => api.control(agent.id, "stop"))} title="Stop for good (you can resume later)">
-              <Icon.Square width={11} height={11} aria-hidden />
-              <span className="sr-only sm:not-sr-only">Stop</span>
+            <button type="button" className="ag-btn" disabled={busy} onClick={() => act(() => api.control(agent.id, "stop"))} title="Stop it (you can resume later)">
+              <Icon.Square width={11} height={11} aria-hidden /> Stop
             </button>
           )}
           {onClose && (
-            <button type="button" className="ag-btn md:hidden" onClick={onClose} aria-label="Back to the list">
-              <Icon.ArrowLeft width={12} height={12} />
+            <button type="button" className="ag-btn" onClick={onClose} aria-label="Close">
+              <Icon.Close width={12} height={12} />
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-24 pt-3">
-        {/* --- approval cards, always first --------------------------------- */}
-        {pending.map((p) => (
-          <ApprovalCard key={p.id} agentId={agent.id} approval={p} api={api} />
-        ))}
+      {/* --- body: the work on the left, the judge on the right ------------- */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="grid gap-4 px-5 pb-24 pt-1 lg:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0 space-y-3">
+            {pending.map((p) => (
+              <ApprovalCard key={p.id} agentId={agent.id} approval={p} api={api} />
+            ))}
 
-        {/* --- interrupted ---------------------------------------------------- */}
-        {agent.status === "interrupted" && agent.interrupted && (
-          <section className="ag-broken p-3" data-tone="bad">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--ag-bad)_18%,transparent)] font-mono text-[12px] font-bold text-[var(--ag-bad)]">!</span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-[13px] font-semibold text-ink">Step {agent.interrupted.step} was interrupted</h3>
-                <p className="mt-0.5 text-[12px] text-ink-muted">{agent.interrupted.reason}</p>
-                <p className="mt-1.5 text-[11px] text-ink-faint">
-                  Part of that step may already have happened, so it won&apos;t restart on its own. Check the live view below for what it got
-                  through, then retry — the agent is told to check the current state before redoing anything.
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <button type="button" className="ag-btn ag-btn--go" disabled={busy} onClick={() => act(() => api.control(agent.id, "retry"))}>
-                    <Icon.Refresh width={12} height={12} aria-hidden /> Retry after review
-                  </button>
-                  <button type="button" className="ag-btn" disabled={busy} onClick={() => act(() => api.control(agent.id, "stop"))}>
-                    Stop it
-                  </button>
+            {agent.status === "interrupted" && agent.interrupted && (
+              <section className="ag-broken p-3.5" data-tone="bad">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--ag-bad)_18%,transparent)] font-mono text-[12px] font-bold text-[var(--ag-bad)]">!</span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-[13.5px] font-semibold text-ink">Step {agent.interrupted.step} was interrupted</h3>
+                    <p className="mt-0.5 text-[12px] text-ink-muted">{agent.interrupted.reason}</p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+                      Part of that step may already have happened, so it won&apos;t restart on its own. Look at what it got through below, then
+                      retry — it&apos;s told to check the current state before redoing anything.
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      <button type="button" className="ag-btn ag-btn--go" disabled={busy} onClick={() => act(() => api.control(agent.id, "retry"))}>
+                        <Icon.Refresh width={12} height={12} aria-hidden /> Retry after review
+                      </button>
+                      <button type="button" className="ag-btn" disabled={busy} onClick={() => act(() => api.control(agent.id, "stop"))}>
+                        Stop it
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </section>
-        )}
+              </section>
+            )}
 
-        <LiveView agent={agent} now={now} />
+            <LiveView agent={agent} now={now} />
+            <TalkBox agent={agent} api={api} />
+            <Activity agent={agent} now={now} />
+          </div>
 
-        <Scorecard agent={agent} />
-
-        {(agent.best || agent.next) && (
-          <section className="grid gap-2 sm:grid-cols-2">
+          <aside className="min-w-0 space-y-3">
+            <Scorecard agent={agent} />
             {agent.best && (
               <div className="rounded-xl border border-line bg-panel p-3" data-tone="met">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--ag-met)]">★ Best so far · step {agent.best.step}</p>
@@ -144,14 +146,9 @@ export function AgentDetail({ agent, api, onClose }: { agent: Agent; api: UseAge
                 <p className="mt-1 text-[12px] leading-relaxed text-ink">{agent.next}</p>
               </div>
             )}
-          </section>
-        )}
-
-        <TalkBox agent={agent} api={api} />
-
-        <Activity agent={agent} now={now} />
-
-        <Settings agent={agent} api={api} />
+            <Settings agent={agent} api={api} />
+          </aside>
+        </div>
       </div>
     </div>
   );
@@ -159,7 +156,7 @@ export function AgentDetail({ agent, api, onClose }: { agent: Agent; api: UseAge
 
 // --- approval card ---------------------------------------------------------------
 
-function ApprovalCard({ agentId, approval, api }: { agentId: string; approval: Agent["approvals"][number]; api: UseAgents }) {
+export function ApprovalCard({ agentId, approval, api }: { agentId: string; approval: Agent["approvals"][number]; api: UseAgents }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const go = async (yes: boolean) => {
@@ -260,8 +257,8 @@ function Scorecard({ agent }: { agent: Agent }) {
   return (
     <section className="rounded-xl border border-line bg-panel">
       <header className="flex items-center gap-2 border-b border-line-soft px-3 py-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">Scorecard</h3>
-        <span className="text-[10.5px] text-ink-faint">the outside judge — measured, never self-graded</span>
+        <h3 className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">Scorecard</h3>
+        <span className="min-w-0 truncate text-[10.5px] text-ink-faint">measured, never self-graded</span>
         <span className="ml-auto font-mono text-[12px] font-semibold text-ink" data-num>
           {pct}%
         </span>
@@ -401,7 +398,7 @@ function Settings({ agent, api }: { agent: Agent; api: UseAgents }) {
     <section className="rounded-xl border border-line bg-panel">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 px-3 py-2 text-left" aria-expanded={open}>
         <Icon.Settings width={12} height={12} className="text-ink-faint" aria-hidden />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">Brief & rules</span>
+        <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">Brief & rules</span>
         <span className="truncate text-[10.5px] text-ink-faint">
           asks before {agent.askBefore.length ? agent.askBefore.map((r) => RISK_LABEL[r].toLowerCase()).join(", ") : "nothing"}
         </span>
