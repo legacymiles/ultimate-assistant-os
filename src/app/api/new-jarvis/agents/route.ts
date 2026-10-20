@@ -15,6 +15,7 @@ import {
 } from "@/lib/new-jarvis/agents";
 import { readAgents, updateAgents } from "@/lib/new-jarvis/server/agentsStore";
 import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
+import { noteAccount, runCloudTick } from "@/lib/new-jarvis/server/cloudRunner";
 
 // ---------------------------------------------------------------------------
 // 24/7 Agents, for the browser.
@@ -31,6 +32,8 @@ import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// A "tick" runs a website step here, which can take ~40 s on a slow free model.
+export const maxDuration = 60;
 
 function signIn() {
   return NextResponse.json({ error: "Sign in to see your agents." }, { status: 401 });
@@ -62,6 +65,17 @@ export async function POST(req: Request) {
   const id = typeof body.id === "string" ? body.id : "";
   const action = String(body.action ?? "");
 
+  // The open 24/7 Agents page nudging its own website agents between the
+  // 15-minute ticks, so they visibly move while the owner watches.
+  if (action === "tick") {
+    try {
+      await runCloudTick(40_000, uid);
+      return NextResponse.json({ doc: await readAgents(uid), now: new Date().toISOString() });
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : "The website runner hit a problem." }, { status: 500 });
+    }
+  }
+
   try {
     let created = "";
     const doc = await updateAgents(uid, (d): AgentsDoc => {
@@ -79,6 +93,8 @@ export async function POST(req: Request) {
       if ((CONTROLS as string[]).includes(action)) return control(d, id, action as OwnerAction);
       throw new AgentError("Unknown action.");
     });
+    // The 15-minute tick only visits accounts that have website agents.
+    await noteAccount(uid, doc.agents.some((a) => a.runner === "cloud")).catch(() => {});
     return NextResponse.json({ doc, id: created || undefined, now: new Date().toISOString() });
   } catch (e) {
     if (e instanceof AgentError) return NextResponse.json({ error: e.message }, { status: 400 });

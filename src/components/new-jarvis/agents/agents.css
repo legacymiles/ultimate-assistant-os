@@ -607,3 +607,17 @@
     var(--color-panel);
 }
 .ag-focus .ag-live__lines { max-height: min(46dvh, 460px); min-height: 160px; }
+
+/* where an agent runs: website (free) or the VPS */
+.ag-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+.ag-where[data-runner="cloud"] { color: color-mix(in oklab, var(--ag-work) 70%, var(--color-ink)); border-color: color-mix(in oklab, var(--ag-work) 30%, var(--color-line)); }

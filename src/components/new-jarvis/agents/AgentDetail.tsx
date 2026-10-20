@@ -9,6 +9,7 @@ import {
   ALL_RISKS,
   PHASE_LABEL,
   RISK_LABEL,
+  RUNNER_LABEL,
   fmtTarget,
   fmtValue,
   meets,
@@ -63,7 +64,7 @@ export function AgentDetail({ agent, api, onClose }: { agent: Agent; api: UseAge
               {phase === "resting" && <span className="font-normal">· next step {until(agent.notBefore, now)}</span>}
             </span>
             <span className="font-mono text-[10.5px] text-ink-faint" data-num>
-              {agent.workspace} · step {agent.inFlight ? agent.inFlight.step : agent.steps} · {agent.stepsToday}/{agent.budget.stepsPerDay} today
+              {RUNNER_LABEL[agent.runner]} · {agent.workspace} · step {agent.inFlight ? agent.inFlight.step : agent.steps} · {agent.stepsToday}/{agent.budget.stepsPerDay} today
             </span>
           </p>
           <p className="mt-1.5 line-clamp-2 max-w-[90ch] text-[12.5px] leading-relaxed text-ink-muted" title={agent.goal}>
@@ -145,6 +146,14 @@ export function AgentDetail({ agent, api, onClose }: { agent: Agent; api: UseAge
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Next, it plans to</p>
                 <p className="mt-1 text-[12px] leading-relaxed text-ink">{agent.next}</p>
               </div>
+            )}
+            {agent.runner === "cloud" && agent.pad && (
+              <details className="rounded-xl border border-line bg-panel">
+                <summary className="cursor-pointer px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink">Its notebook</summary>
+                <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap border-t border-line-soft px-3 py-2 font-mono text-[11px] leading-relaxed text-ink-muted">
+                  {agent.pad}
+                </pre>
+              </details>
             )}
             <Settings agent={agent} api={api} />
           </aside>
@@ -233,7 +242,9 @@ function LiveView({ agent, now }: { agent: Agent; now: string }) {
             {working
               ? "Starting Claude Code on the worker…"
               : agent.status === "running"
-                ? "Waiting for the worker to pick up its next step."
+                ? agent.runner === "cloud"
+                  ? "Waiting for its next turn — every 15 minutes, or sooner while this page is open."
+                  : "Waiting for the VPS worker to pick up its next step."
                 : "Nothing running. What it does shows here, line by line, while a step runs."}
             {working && <span className="ag-caret" aria-hidden />}
           </p>
@@ -406,6 +417,23 @@ function Settings({ agent, api }: { agent: Agent; api: UseAgents }) {
       </button>
       {open && (
         <div className="space-y-3 border-t border-line-soft px-3 py-3">
+          <div>
+            <span className="text-[11px] text-ink-muted">Runs on</span>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {(["cloud", "vps"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className="ag-pick"
+                  aria-pressed={agent.runner === r}
+                  disabled={Boolean(agent.inFlight)}
+                  onClick={() => agent.runner !== r && void api.edit(agent.id, { runner: r })}
+                >
+                  {r === "cloud" ? "Website — free models" : "VPS — Claude Code"}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className="block">
             <span className="text-[11px] text-ink-muted">The brief every step reads (Felix + prompt enhancer)</span>
             <textarea value={mission} onChange={(e) => setMission(e.target.value)} rows={9} className="ag-input mt-1 font-mono text-[11px] leading-relaxed" />

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EMPTY_AGENTS,
   countAgents,
+  nextUp,
   normalizeAgents,
   sortAgents,
   workerOnline,
@@ -88,6 +89,29 @@ export function useAgents(): UseAgents {
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [pull, busy]);
+
+  // While the page is open, nudge website agents that are due instead of
+  // waiting for the 15-minute tick — once a minute at most, one at a time.
+  const nudging = useRef(false);
+  const lastNudge = useRef(0);
+  useEffect(() => {
+    if (nudging.current || document.visibilityState !== "visible") return;
+    if (Date.now() - lastNudge.current < 60_000) return;
+    if (!nextUp(doc, now, "cloud")) return;
+    nudging.current = true;
+    lastNudge.current = Date.now();
+    void fetch("/api/new-jarvis/agents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "tick" }),
+    })
+      .then((r) => r.json())
+      .then((data: { doc?: unknown; now?: string }) => take(data))
+      .catch(() => {})
+      .finally(() => {
+        nudging.current = false;
+      });
+  }, [doc, now, take]);
 
   // A one-second clock for timers ("working 1:42"), kept on the server's time.
   useEffect(() => {

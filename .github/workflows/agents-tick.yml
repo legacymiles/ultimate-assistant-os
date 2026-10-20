@@ -1,0 +1,24 @@
+# 24/7 Agents — the website runner's heartbeat.
+# Every 15 minutes GitHub pings the live site, which runs the next step of any
+# website agent that is due (free OpenRouter models only), even with every
+# browser closed. If the AGENTS_TICK_TOKEN secret is set here and on Vercel, it
+# is sent as a bearer token; without it the tick is open (it can only run steps
+# the owner's agents are already due to take).
+name: agents-tick
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run due agent steps
+        env:
+          TOKEN: ${{ secrets.AGENTS_TICK_TOKEN }}
+          SITE: ${{ vars.AGENTS_SITE_URL || 'https://ultimate-assistant-os.vercel.app' }}
+        run: |
+          auth=()
+          if [ -n "$TOKEN" ]; then auth=(-H "Authorization: Bearer $TOKEN"); fi
+          curl -fsS --max-time 70 -X POST "${auth[@]}" "$SITE/api/new-jarvis/agents/tick" || echo "tick failed; next run retries"

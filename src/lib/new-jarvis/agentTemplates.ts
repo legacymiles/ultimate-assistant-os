@@ -9,7 +9,7 @@
 // (/api/new-jarvis/enhance) sharpens it when a model is configured.
 // ---------------------------------------------------------------------------
 
-import type { Criterion, RiskKind } from "./agents";
+import type { Criterion, RiskKind, Runner } from "./agents";
 import { ALL_RISKS, RISK_LABEL } from "./agents";
 
 export type DraftCriterion = Partial<Criterion> & { label: string };
@@ -24,6 +24,8 @@ export interface AgentTemplate {
   workspace: string;
   scorecard: DraftCriterion[];
   askBefore: RiskKind[];
+  /** Where it runs best: website (free, research/writing) or the VPS (code, MT4). */
+  runner: Runner;
   /** Said on the template card when a goal the owner might type is unsafe as typed. */
   caution?: string;
 }
@@ -52,6 +54,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
       { label: "Demo forward-test days", target: 10, better: "higher", unit: "days" },
     ],
     askBefore: ["money", "accounts", "live-trading", "delete"],
+    runner: "vps",
     caution:
       "Targets like 10% a day compound to billions in a year — an agent told to hit that will overfit a backtest to get there. This scorecard is ambitious but survivable, and over-achieve keeps raising it.",
   },
@@ -69,6 +72,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
       { label: "Fixes ready for your review", target: 3, better: "higher", unit: "PRs" },
     ],
     askBefore: ["publish", "delete", "money"],
+    runner: "vps",
   },
   {
     id: "client-site-growth",
@@ -84,6 +88,7 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
       { label: "Largest contentful paint", target: 2.5, better: "lower", unit: "s" },
     ],
     askBefore: ["publish", "money", "accounts", "delete"],
+    runner: "vps",
   },
   {
     id: "research-scout",
@@ -97,6 +102,22 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
       { label: "Claims without a source", target: 0, better: "lower", unit: "claims" },
     ],
     askBefore: ["money", "accounts", "publish"],
+    runner: "cloud",
+  },
+  {
+    id: "lead-finder",
+    name: "Lead Finder",
+    glyph: "✚",
+    blurb: "Finds local businesses that need a better website, with why and how to reach them. Runs free on your website.",
+    goal:
+      "Find small businesses around Columbus, Ohio whose websites are outdated, slow or missing, and build a list I can pitch: business name, what is wrong with their site, and their public contact page. Only public information.",
+    workspace: "The web (research)",
+    scorecard: [
+      { label: "Qualified leads with a reason", target: 20, better: "higher", unit: "leads" },
+      { label: "Leads without a source link", target: 0, better: "lower", unit: "leads" },
+    ],
+    askBefore: ["money", "accounts", "publish"],
+    runner: "cloud",
   },
 ];
 

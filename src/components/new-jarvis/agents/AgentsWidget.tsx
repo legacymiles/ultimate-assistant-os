@@ -23,6 +23,7 @@ const SHOWN = 4;
 export function AgentsWidget({ agents, queue, onExpand }: { agents: UseAgents; queue: UseQueue; onExpand: () => void }) {
   const { counts, online, now, ready } = agents;
   const needs = counts.needYou + counts.interrupted;
+  const vps = agents.agents.some((a) => a.runner === "vps");
   return (
     <Widget
       title="24/7 Agents"
@@ -39,9 +40,11 @@ export function AgentsWidget({ agents, queue, onExpand }: { agents: UseAgents; q
       }
     >
       <div className="ag">
-        <p className="flex items-center gap-1.5 text-[10.5px]" data-tone={online ? "working" : "idle"}>
-          <span className="ag-lamp" data-pulse={online} aria-hidden />
-          <span className="text-ink-muted">{online ? `${agents.doc.worker?.name ?? "Worker"} online` : agents.doc.worker ? "Worker offline" : "Worker not set up"}</span>
+        <p className="flex items-center gap-1.5 text-[10.5px]" data-tone={vps && !online ? "idle" : "working"}>
+          <span className="ag-lamp" data-pulse={!vps || online} aria-hidden />
+          <span className="text-ink-muted">
+            {vps ? (online ? `VPS ${agents.doc.worker?.name ?? ""} online` : agents.doc.worker ? "VPS offline" : "VPS not set up") : "Website · free models"}
+          </span>
           <span className="ml-auto font-mono text-ink-faint" data-num>
             {counts.working} working
           </span>

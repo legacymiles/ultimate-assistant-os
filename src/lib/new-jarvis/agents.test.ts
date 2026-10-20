@@ -16,6 +16,7 @@ import {
   progress,
   raiseBar,
   report,
+  release,
   say,
   scorecardMet,
   sweep,
@@ -274,5 +275,55 @@ describe("normalize and worker", () => {
     const d = noteWorker(EMPTY_AGENTS, { name: "vps" }, T0);
     expect(workerOnline(d, at(1))).toBe(true);
     expect(workerOnline(d, at(10))).toBe(false);
+  });
+});
+
+describe("website agents (runner: cloud)", () => {
+  const cloudAgent = () =>
+    createAgent(EMPTY_AGENTS, { goal: "Research free certifications near me", runner: "cloud", scorecard: [{ label: "Sources", target: 10 }] }, T0);
+
+  it("get the gentle free-model budget and their own prompt", () => {
+    const { doc, agent } = cloudAgent();
+    expect(agent.runner).toBe("cloud");
+    expect(agent.budget.stepsPerDay).toBe(8);
+    const job = claim(doc, "cloud", T0, "cloud").job!;
+    expect(job.prompt).toContain("<search>");
+    expect(job.prompt).toContain("<notebook>");
+    expect(job.prompt).not.toContain("software-factory");
+  });
+
+  it("are never taken by the VPS worker, and VPS agents never by the website", () => {
+    const { doc } = cloudAgent();
+    expect(claim(doc, "vm", T0, "vps").job).toBeNull();
+    const vps = createAgent(EMPTY_AGENTS, { goal: "backtest some bots please", scorecard: [{ label: "PF", target: 1.5 }] }, T0).doc;
+    expect(claim(vps, "cloud", T0, "cloud").job).toBeNull();
+  });
+
+  it("keep their notebook between steps", () => {
+    const { doc, agent } = cloudAgent();
+    let d = claim(doc, "cloud", T0, "cloud").doc;
+    d = report(d, agent.id, "cloud", { summary: "found 3", pad: "Sources:\n- a\n- b\n- c" }, at(1));
+    expect(d.agents[0].pad).toContain("- c");
+    d = report(claim(d, "cloud", at(120), "cloud").doc, agent.id, "cloud", { summary: "no pad this time" }, at(121));
+    expect(d.agents[0].pad).toContain("- c");
+  });
+
+  it("a busy free model releases the step instead of interrupting it", () => {
+    const { doc, agent } = cloudAgent();
+    const c = claim(doc, "cloud", T0, "cloud").doc;
+    let d = release(c, agent.id, "cloud", "Free models are busy — trying again in 15 min.", at(1));
+    const a = d.agents[0];
+    expect(a.status).toBe("running");
+    expect(a.inFlight).toBeUndefined();
+    expect(a.steps).toBe(0);
+    expect(nextUp(d, at(10), "cloud")).toBeNull();
+    expect(nextUp(d, at(17), "cloud")?.id).toBe(agent.id);
+    // The same reason twice is one line in the log.
+    d = release(claim(d, "cloud", at(17), "cloud").doc, agent.id, "cloud", "Free models are busy — trying again in 15 min.", at(18));
+    expect(d.agents[0].log.filter((l) => l.text.startsWith("Free models are busy")).length).toBe(1);
+  });
+
+  it("old agents without a runner are VPS agents", () => {
+    expect(normalizeAgents({ agents: [{ id: "x" }] }).agents[0].runner).toBe("vps");
   });
 });

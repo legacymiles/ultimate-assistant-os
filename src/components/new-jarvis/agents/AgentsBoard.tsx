@@ -18,7 +18,7 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "../../icons";
-import { PHASE_LABEL, RISK_LABEL, fmtValue, meets, phaseOf, progress, type Agent } from "@/lib/new-jarvis/agents";
+import { PHASE_LABEL, RISK_LABEL, RUNNER_LABEL, fmtValue, meets, phaseOf, progress, type Agent } from "@/lib/new-jarvis/agents";
 import type { UseAgents } from "@/lib/new-jarvis/useAgents";
 import { AgentCreate } from "./AgentCreate";
 import { AgentDetail } from "./AgentDetail";
@@ -31,6 +31,9 @@ export function AgentsBoard({ api }: { api: UseAgents }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const open = agents.find((a) => a.id === openId) ?? null;
+  const hasCloud = agents.some((a) => a.runner === "cloud");
+  // The VPS card only matters once there's a VPS agent; website agents need nothing.
+  const hasVps = agents.some((a) => a.runner === "vps");
 
   // An agent removed from inside its own focus view closes the view.
   useEffect(() => {
@@ -51,16 +54,37 @@ export function AgentsBoard({ api }: { api: UseAgents }) {
                   : `${counts.working} active${counts.needYou ? ` · ${counts.needYou} waiting on you` : ""}${counts.met ? ` · ${counts.met} past the bar` : ""}`}
               </p>
             </div>
-            <span className="ag-pulse ml-auto" data-tone={online ? "working" : "idle"} title={doc.worker ? `Last call-in ${ago(doc.worker.at, now)}` : "No worker yet"}>
-              <span className="ag-lamp" data-pulse={online} aria-hidden />
-              {online ? `${doc.worker?.name ?? "Worker"} online` : doc.worker ? "Worker offline" : "No worker yet"}
+            <span className="ml-auto flex flex-wrap items-center gap-2">
+              {hasCloud && (
+                <span
+                  className="ag-pulse"
+                  data-tone={doc.cloud?.note ? "need" : "working"}
+                  title={doc.cloud?.note ?? (doc.cloud ? `Last step ${ago(doc.cloud.at, now)}${doc.cloud.model ? ` on ${doc.cloud.model}` : ""}` : "Runs every 15 minutes")}
+                >
+                  <span className="ag-lamp" data-pulse={!doc.cloud?.note} aria-hidden />
+                  Website · free models
+                </span>
+              )}
+              {hasVps && (
+                <span className="ag-pulse" data-tone={online ? "working" : "idle"} title={doc.worker ? `Last call-in ${ago(doc.worker.at, now)}` : "No worker yet"}>
+                  <span className="ag-lamp" data-pulse={online} aria-hidden />
+                  {online ? `VPS ${doc.worker?.name ?? ""} online` : doc.worker ? "VPS offline" : "VPS not set up"}
+                </span>
+              )}
             </span>
             <button type="button" className="ag-btn ag-btn--go h-9 px-4" onClick={() => setCreating(true)}>
               <Icon.Plus width={13} height={13} aria-hidden /> New agent
             </button>
           </div>
 
-          {ready && !online && (
+          {doc.cloud?.note && hasCloud && (
+            <p className="mt-4 rounded-xl border border-[color-mix(in_oklab,var(--ag-need)_40%,var(--color-line))] bg-[color-mix(in_oklab,var(--ag-need)_7%,var(--color-panel))] px-4 py-2.5 text-[12px] text-ink-muted">
+              <span className="font-semibold text-[var(--ag-need)]">Website runner: </span>
+              {doc.cloud.note}
+            </p>
+          )}
+
+          {ready && hasVps && !online && (
             <div className="mt-4 overflow-hidden rounded-2xl border border-line">
               <WorkerSetup api={api} />
             </div>
@@ -159,7 +183,10 @@ function AgentCard({ agent, now, index, onOpen }: { agent: Agent; now: string; i
                 </span>
               )}
             </span>
-            <span className="truncate font-mono text-[10px] text-ink-faint">{agent.workspace}</span>
+            <span className="ag-where" data-runner={agent.runner}>
+              {agent.runner === "cloud" ? <Icon.Globe width={10} height={10} aria-hidden /> : <Icon.Server width={10} height={10} aria-hidden />}
+              {RUNNER_LABEL[agent.runner]}
+            </span>
           </span>
         </span>
       </span>
@@ -311,7 +338,7 @@ function Empty({ onNew }: { onNew: () => void }) {
       <div>
         <h2 className="deck-display text-[22px] font-semibold text-ink">Agents that don&apos;t clock out</h2>
         <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-relaxed text-ink-muted">
-          Give one a goal and a scorecard. It works on your VPS step after step, asks before anything risky, and raises the bar once it beats it.
+          Give one a goal and a scorecard. It keeps working around the clock — on your website for free, or on your VPS for code and MT4 — asks before anything risky, and raises the bar once it beats it.
         </p>
       </div>
       <button type="button" className="ag-btn ag-btn--go h-10 px-5 text-[13px]" onClick={onNew}>

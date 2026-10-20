@@ -38,7 +38,8 @@ export async function POST(req: Request) {
         let job: Job | null = null;
         await updateAgents(who.uid, (d) => {
           const seen = noteWorker(d, { name: worker, os: str(body.os, 40), version: str(body.version, 20), claude: body.claude === true }, now);
-          const r = claim(seen, worker, now);
+          // The VPS worker only takes VPS agents; website agents run from the tick.
+          const r = claim(seen, worker, now, "vps");
           job = r.job;
           return r.doc;
         });

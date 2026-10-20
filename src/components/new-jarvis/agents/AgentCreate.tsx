@@ -7,7 +7,7 @@
 
 import { useMemo, useState } from "react";
 import { Icon } from "../../icons";
-import { ALL_RISKS, RISK_LABEL, type RiskKind } from "@/lib/new-jarvis/agents";
+import { ALL_RISKS, RISK_LABEL, type RiskKind, type Runner } from "@/lib/new-jarvis/agents";
 import {
   AGENT_QUESTIONS,
   AGENT_TEMPLATES,
@@ -28,7 +28,9 @@ export function AgentCreate({ api, onDone, onCancel }: { api: UseAgents; onDone:
   const [template, setTemplate] = useState<AgentTemplate | null>(null);
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
-  const [workspace, setWorkspace] = useState<string>(WORKSPACES[1]);
+  const [workspace, setWorkspace] = useState<string>(WORKSPACES[3]);
+  // Website by default: free and nothing to set up. The VPS is for code and MT4.
+  const [runner, setRunner] = useState<Runner>("cloud");
   const [beyond, setBeyond] = useState("");
   const [judge, setJudge] = useState("");
   const [cards, setCards] = useState<DraftCriterion[]>([{ ...BLANK_LINE }]);
@@ -45,6 +47,7 @@ export function AgentCreate({ api, onDone, onCancel }: { api: UseAgents; onDone:
     setName(t.name);
     setGoal(t.goal);
     setWorkspace(t.workspace);
+    setRunner(t.runner);
     setCards(t.scorecard.map((c) => ({ ...c })));
     setAskBefore([...t.askBefore]);
   };
@@ -100,6 +103,7 @@ export function AgentCreate({ api, onDone, onCancel }: { api: UseAgents; onDone:
       scorecard: [...usable, ...extra],
       overachieve,
       askBefore,
+      runner,
       start,
     });
     setBusy(false);
@@ -162,6 +166,32 @@ export function AgentCreate({ api, onDone, onCancel }: { api: UseAgents; onDone:
                 className="ag-input mt-1 leading-relaxed"
               />
             </label>
+
+            <div>
+              <span className="text-[11px] text-ink-muted">Where it runs</span>
+              <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                <button type="button" className="ag-template" aria-pressed={runner === "cloud"} onClick={() => setRunner("cloud")}>
+                  <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                    <Icon.Globe width={14} height={14} className="text-[var(--ag-work)]" aria-hidden /> On your website
+                    <span className="ag-chip ml-auto" data-tone="met">
+                      Free
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[11.5px] leading-relaxed text-ink-muted">
+                    Nothing to set up. Runs on free AI models around the clock. Searches the web, reads pages, thinks and writes — research, leads,
+                    plans.
+                  </span>
+                </button>
+                <button type="button" className="ag-template" aria-pressed={runner === "vps"} onClick={() => setRunner("vps")}>
+                  <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                    <Icon.Server width={14} height={14} className="text-[var(--ag-work)]" aria-hidden /> On your VPS
+                  </span>
+                  <span className="mt-1 block text-[11.5px] leading-relaxed text-ink-muted">
+                    Claude Code on your VPS: can change code, run tests, and backtest bots in MT4. Needs a one-time command on the VPS.
+                  </span>
+                </button>
+              </div>
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr]">
               <label className="block">

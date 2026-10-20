@@ -113,9 +113,27 @@ export interface Live {
   ended?: boolean;
 }
 
+/**
+ * Where an agent's steps run.
+ *
+ *   cloud  the website itself: a timer wakes it, one free OpenRouter model
+ *          call (plus web searches and page reads) per step. Nothing to set up,
+ *          nothing to pay — but it can only think, research and write.
+ *   vps    the owner's VPS through Claude Code: files, code, MT4 backtests.
+ */
+export type Runner = "cloud" | "vps";
+
+export const RUNNER_LABEL: Record<Runner, string> = { cloud: "Website", vps: "VPS" };
+
 export interface Agent {
   id: string;
   name: string;
+  runner: Runner;
+  /**
+   * A website agent's notebook — it has no files, so what it wants to remember
+   * between steps lives here, rewritten by each step.
+   */
+  pad?: string;
   /** What the owner typed, as typed. */
   goal: string;
   /** The enhanced brief (Felix + prompt enhancer) every step is given. */
@@ -162,8 +180,18 @@ export interface WorkerSeen {
   claude?: boolean;
 }
 
+export interface CloudSeen {
+  at: string;
+  /** The free model OpenRouter actually routed the last step to. */
+  model?: string;
+  /** Last problem, in plain English (free models busy, no key…). */
+  note?: string;
+}
+
 export interface AgentsDoc {
   v: 1;
+  /** The website runner's last tick. */
+  cloud?: CloudSeen;
   /** Bumped on every write; the store's compare-and-swap key. */
   rev?: number;
   agents: Agent[];
@@ -183,6 +211,16 @@ export const LEASE_GRACE_MS = 3 * 60_000;
 export const RAISE = 0.1;
 
 export const DEFAULT_BUDGET: Agent["budget"] = { stepsPerDay: 48, stepMinutes: 25, restMinutes: 2 };
+
+/**
+ * Website agents run on free models, which OpenRouter caps per account
+ * (about 50 requests a day until $10 of credit has ever been bought, then
+ * 1,000). A step can take up to three requests, so the default is gentle.
+ */
+export const CLOUD_BUDGET: Agent["budget"] = { stepsPerDay: 8, stepMinutes: 1, restMinutes: 60 };
+
+/** How long a website step may run before the lease runs out (one tick). */
+export const CLOUD_STEP_MS = 90_000;
 
 /** The owner's skills every agent is told to use (their standing rule). */
 export const AGENT_SKILLS = ["felix", "prompt-enhancer", "software-factory"] as const;
@@ -344,6 +382,8 @@ export interface AgentInput {
   overachieve?: boolean;
   askBefore?: RiskKind[];
   budget?: Partial<Agent["budget"]>;
+  /** Where it runs (default: the VPS). */
+  runner?: Runner;
   /** Start straight away (default) or save as paused. */
   start?: boolean;
 }
@@ -368,9 +408,11 @@ export function createAgent(doc: AgentsDoc, input: AgentInput, now = new Date().
   const cards = uniqueIds((input.scorecard ?? []).filter((c) => c && text(c.label, 120)).slice(0, 12).map(criterion));
   if (!cards.length) throw new AgentError("Give it at least one scorecard line, so something other than the agent decides when it's done.");
   const start = input.start !== false;
+  const runner: Runner = input.runner === "cloud" ? "cloud" : "vps";
   let agent: Agent = {
     id: newId("ag"),
     name: text(input.name, 60) || goal.split(/[.!?\n]/)[0].slice(0, 48),
+    runner,
     goal,
     mission: text(input.mission, 16_000) || goal,
     workspace: text(input.workspace, 120) || "Jarvis hub",
@@ -378,7 +420,7 @@ export function createAgent(doc: AgentsDoc, input: AgentInput, now = new Date().
     overachieve: input.overachieve !== false,
     level: 0,
     askBefore: risksFrom(input.askBefore),
-    budget: budgetFrom(input.budget),
+    budget: budgetFrom(input.budget, runner === "cloud" ? CLOUD_BUDGET : DEFAULT_BUDGET),
     status: start ? "running" : "paused",
     createdAt: now,
     updatedAt: now,
@@ -389,7 +431,12 @@ export function createAgent(doc: AgentsDoc, input: AgentInput, now = new Date().
     approvals: [],
     log: [],
   };
-  agent = log(agent, "system", start ? "Created and queued for the worker." : "Created, paused until you start it.", now);
+  agent = log(
+    agent,
+    "system",
+    start ? (runner === "cloud" ? "Created — runs on the website, free models." : "Created and queued for the VPS worker.") : "Created, paused until you start it.",
+    now,
+  );
   return { doc: { ...doc, agents: [agent, ...doc.agents] }, agent };
 }
 
@@ -402,6 +449,7 @@ export interface AgentEdit {
   overachieve?: boolean;
   askBefore?: RiskKind[];
   budget?: Partial<Agent["budget"]>;
+  runner?: Runner;
 }
 
 export function editAgent(doc: AgentsDoc, id: string, edit: AgentEdit, now = new Date().toISOString()): AgentsDoc {
@@ -445,6 +493,12 @@ export function editAgent(doc: AgentsDoc, id: string, edit: AgentEdit, now = new
   if (edit.budget) {
     a = { ...a, budget: budgetFrom(edit.budget, a.budget) };
     changed.push("budget");
+  }
+  if ((edit.runner === "cloud" || edit.runner === "vps") && edit.runner !== a.runner) {
+    if (a.inFlight) throw new AgentError("Wait for this step to finish, then move it.");
+    // A move gets the new home's pace: free models can't take 48 steps a day.
+    a = { ...a, runner: edit.runner, budget: edit.runner === "cloud" ? { ...CLOUD_BUDGET } : { ...DEFAULT_BUDGET }, notBefore: undefined };
+    changed.push(edit.runner === "cloud" ? "home (now the website)" : "home (now the VPS)");
   }
   if (!changed.length) return doc;
   a = log(a, "system", `You changed its ${changed.join(", ")}.`, now);
@@ -592,10 +646,11 @@ export function noteWorker(doc: AgentsDoc, seen: Omit<WorkerSeen, "at">, now = n
 }
 
 /** Whose turn it is: running, idle, rested, under budget; the longest-waiting first. */
-export function nextUp(doc: AgentsDoc, now = new Date().toISOString()): Agent | null {
+export function nextUp(doc: AgentsDoc, now = new Date().toISOString(), runner?: Runner): Agent | null {
   const today = dayOf(now);
   const ready = doc.agents.filter(
     (a) =>
+      (!runner || a.runner === runner) &&
       a.status === "running" &&
       !a.inFlight &&
       (a.day !== today || a.stepsToday < a.budget.stepsPerDay) &&
@@ -605,9 +660,14 @@ export function nextUp(doc: AgentsDoc, now = new Date().toISOString()): Agent | 
   return ready[0] ?? null;
 }
 
-export function claim(doc: AgentsDoc, worker: string, now = new Date().toISOString()): { doc: AgentsDoc; job: Job | null } {
+export function claim(
+  doc: AgentsDoc,
+  worker: string,
+  now = new Date().toISOString(),
+  runner?: Runner,
+): { doc: AgentsDoc; job: Job | null } {
   const swept = sweep(doc, now);
-  const pick = nextUp(swept, now);
+  const pick = nextUp(swept, now, runner);
   if (!pick) return { doc: swept, job: null };
   const step = pick.steps + 1;
   const decisions = pick.approvals.filter((p) => p.status !== "pending" && p.delivered === false);
@@ -619,7 +679,7 @@ export function claim(doc: AgentsDoc, worker: string, now = new Date().toISOStri
       step,
       worker: text(worker, 80) || "worker",
       startedAt: now,
-      leaseUntil: addMs(now, pick.budget.stepMinutes * 60_000 + LEASE_GRACE_MS),
+      leaseUntil: addMs(now, pick.runner === "cloud" ? CLOUD_STEP_MS + 60_000 : pick.budget.stepMinutes * 60_000 + LEASE_GRACE_MS),
     },
     live: { step, at: now, lines: [] },
     notes: [],
@@ -662,6 +722,8 @@ export interface StepReport {
   best?: string;
   next?: string;
   ask?: { action: string; why: string; risk?: string };
+  /** A website agent's rewritten notebook. */
+  pad?: string;
 }
 
 /** The worker's step is over and reported. */
@@ -681,6 +743,7 @@ export function report(doc: AgentsDoc, id: string, worker: string, rep: StepRepo
     notBefore: addMs(now, a.budget.restMinutes * 60_000),
     live: a.live ? { ...a.live, ended: true } : a.live,
     next: text(rep.next, 600) || a.next,
+    pad: rep.pad !== undefined && text(rep.pad, PAD_MAX) ? text(rep.pad, PAD_MAX) : a.pad,
   };
 
   const summary = text(rep.summary, 1_200) || "Finished a step without a summary.";
@@ -753,6 +816,39 @@ export function fail(doc: AgentsDoc, id: string, worker: string, error: string, 
   return replace(doc, touch(a, now));
 }
 
+/**
+ * The step never really started — the free models were all busy, or there is
+ * no key. Nothing happened, so this is not an interruption: the agent goes back
+ * in line after `retryMinutes`, and the step number is reused.
+ */
+export function release(
+  doc: AgentsDoc,
+  id: string,
+  worker: string,
+  reason: string,
+  now = new Date().toISOString(),
+  retryMinutes = 15,
+): AgentsDoc {
+  let a = find(doc, id);
+  if (!a.inFlight || a.inFlight.worker !== worker) return doc;
+  const quiet = a.log.length > 0 && a.log[a.log.length - 1].kind === "system" && a.log[a.log.length - 1].text === text(reason, 2_000);
+  a = {
+    ...a,
+    inFlight: undefined,
+    live: a.live ? { ...a.live, ended: true } : a.live,
+    notBefore: addMs(now, retryMinutes * 60_000),
+  };
+  // The same reason over and over is one line, not a wall of them.
+  if (!quiet) a = log(a, "system", text(reason, 2_000), now);
+  return replace(doc, touch(a, now));
+}
+
+export function noteCloud(doc: AgentsDoc, seen: Omit<CloudSeen, "at">, now = new Date().toISOString()): AgentsDoc {
+  return { ...doc, cloud: { at: now, model: text(seen.model, 80) || doc.cloud?.model, note: text(seen.note, 300) || undefined } };
+}
+
+export const PAD_MAX = 6_000;
+
 // --- what one step is told -------------------------------------------------------
 
 export function stepPrompt(job: Job): string {
@@ -770,9 +866,33 @@ export function stepPrompt(job: Job): string {
     .map((d) => `- ${d.status === "approved" ? "APPROVED" : "DECLINED"}: ${d.action}${d.note ? ` (owner: ${d.note})` : ""}`)
     .join("\n");
   const notes = job.notes.map((n) => `- ${n}`).join("\n");
+  const cloud = a.runner === "cloud";
+
+  const howTo = cloud
+    ? [
+        "<how_to_work>",
+        "- You run on the owner's website with no computer: you cannot run code, open apps or touch files. You CAN search the web and read pages, and you think and write.",
+        `- To search, reply with ONLY lines like <search>your query</search> (at most 3). To read a page, reply with ONLY lines like <read>https://…</read> (at most 3). You will get the results back and can do one more round of searches or reads. Then write your report.`,
+        "- Do ONE meaningful step toward the scorecard, then report. Small, verified progress beats a big unverified jump.",
+        "- Measure, don't guess: count only what you found this step or earlier (sources you read, claims you checked). Leave a score out if you could not measure it. Never invent sources, numbers or quotes.",
+        `- Ask before: ${asks}. If your next move needs one of those, put it in "ask" instead of doing it.`,
+        `- Your notebook is below. Rewrite it in "pad" every step (keep what still matters: sources with links, findings, open questions; under ${PAD_MAX} characters). It is the only thing you remember besides the recent steps.`,
+        "</how_to_work>",
+      ]
+    : [
+        "<how_to_work>",
+        `- Use the owner's skills: felix (end goal first, raise the bar, name the judge), prompt-enhancer (sharpen any prompt you hand on), and software-factory / super-board for any code change to their repos.`,
+        "- Do ONE meaningful step toward the scorecard in this run, then report. Small, verified progress beats a big unverified jump. You have about " +
+          `${a.budget.stepMinutes} minutes.`,
+        "- Measure, don't guess. Every score you report must come from something you ran or read this step (a test, a backtest report, a log, a page). If you could not measure a line, leave it out.",
+        "- Never fake data, results or numbers. A missed target reported honestly is a good step.",
+        `- Ask before: ${asks}. If your next move needs one of those, DO NOT do it — put it in "ask" and stop. You will see the owner's answer next step.`,
+        "- Act freely on local, reversible work. Keep your notes and artifacts in your notes folder (the worker names it below) — read NOTES.md there first, and update it before you report, so the next step picks up where you left off.",
+        "</how_to_work>",
+      ];
 
   return [
-    `You are "${a.name}", one of the owner's 24/7 agents. You run unattended on their VPS, one step at a time; this is step ${job.step}${a.level ? `, at level ${a.level} (the bar has been raised ${a.level}x because you already beat it)` : ""}.`,
+    `You are "${a.name}", one of the owner's 24/7 agents. You run unattended ${cloud ? "on their website" : "on their VPS"}, one step at a time; this is step ${job.step}${a.level ? `, at level ${a.level} (the bar has been raised ${a.level}x because you already beat it)` : ""}.`,
     "",
     "<mission>",
     a.mission,
@@ -790,22 +910,15 @@ export function stepPrompt(job: Job): string {
     a.next ? `<you_planned_next>${a.next}</you_planned_next>\n` : "",
     decided ? `<approval_answers>\n${decided}\n</approval_answers>\n` : "",
     notes ? `<owner_said>\n${notes}\n</owner_said>\n` : "",
-    "<how_to_work>",
-    `- Use the owner's skills: felix (end goal first, raise the bar, name the judge), prompt-enhancer (sharpen any prompt you hand on), and software-factory / super-board for any code change to their repos.`,
-    "- Do ONE meaningful step toward the scorecard in this run, then report. Small, verified progress beats a big unverified jump. You have about " +
-      `${a.budget.stepMinutes} minutes.`,
-    "- Measure, don't guess. Every score you report must come from something you ran or read this step (a test, a backtest report, a log, a page). If you could not measure a line, leave it out.",
-    "- Never fake data, results or numbers. A missed target reported honestly is a good step.",
-    `- Ask before: ${asks}. If your next move needs one of those, DO NOT do it — put it in "ask" and stop. You will see the owner's answer next step.`,
-    "- Act freely on local, reversible work. Keep your notes and artifacts in your notes folder (the worker names it below) — read NOTES.md there first, and update it before you report, so the next step picks up where you left off.",
-    "</how_to_work>",
+    cloud ? `<notebook>\n${a.pad || "(empty — this is your first step)"}\n</notebook>\n` : "",
+    ...howTo,
     "",
     "Finish your reply with exactly one report block, JSON inside, nothing after it:",
     "<report>",
     `{"summary":"what this step did and learned, 1-3 sentences","did":["short bullet",...],"scores":{${a.scorecard
       .slice(0, 3)
       .map((c) => `"${c.id}":<number>`)
-      .join(",")}},"best":"one sentence, only if this step produced your best result so far","next":"what you will do next step","ask":{"action":"…","why":"…","risk":"money|delete|publish|accounts|live-trading|other"}}`,
+      .join(",")}},"best":"one sentence, only if this step produced your best result so far","next":"what you will do next step","ask":{"action":"…","why":"…","risk":"money|delete|publish|accounts|live-trading|other"}${cloud ? ',"pad":"your rewritten notebook"' : ""}}`,
     "</report>",
     `Omit "ask" unless you need the owner's OK. Use 1 for yes and 0 for no on check lines.`,
   ]
@@ -841,6 +954,7 @@ export function parseReport(raw: string): StepReport | null {
       best: text(j.best, 600) || undefined,
       next: text(j.next, 600) || undefined,
       ask: ask && text(ask.action, 300) ? { action: text(ask.action, 300), why: text(ask.why, 800), risk: text(ask.risk, 20) } : undefined,
+      pad: typeof j.pad === "string" ? j.pad.slice(0, PAD_MAX) : undefined,
     };
   } catch {
     return null;
@@ -910,6 +1024,7 @@ export function normalizeAgents(raw: unknown): AgentsDoc {
   const agents = Array.isArray(r.agents)
     ? r.agents.filter((a): a is Agent => Boolean(a && typeof a === "object" && typeof (a as Agent).id === "string")).map((a) => ({
         ...a,
+        runner: a.runner === "cloud" ? ("cloud" as const) : ("vps" as const),
         notes: Array.isArray(a.notes) ? a.notes : [],
         approvals: Array.isArray(a.approvals) ? a.approvals : [],
         log: Array.isArray(a.log) ? a.log : [],
@@ -921,6 +1036,7 @@ export function normalizeAgents(raw: unknown): AgentsDoc {
   return {
     v: 1,
     rev: typeof r.rev === "number" ? r.rev : undefined,
+    cloud: r.cloud && typeof r.cloud === "object" ? r.cloud : undefined,
     agents,
     worker: r.worker && typeof r.worker === "object" ? r.worker : undefined,
   };

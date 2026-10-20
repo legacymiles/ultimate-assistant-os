@@ -83,6 +83,9 @@ const TOKEN_AUTH_PATHS = new Set([
   // The 24/7 Agents worker on the VPS (scripts/agents-worker.mjs) — same
   // token and pinned account as the memory MCP, verified in the route.
   "/api/new-jarvis/agents/worker",
+  // The website runner's heartbeat (GitHub Actions every 15 min). It only runs
+  // steps agents are already due to take; optional AGENTS_TICK_TOKEN bearer.
+  "/api/new-jarvis/agents/tick",
 ]);
 
 /** Stamp (or clear) the account id the browser is allowed to render as. */
