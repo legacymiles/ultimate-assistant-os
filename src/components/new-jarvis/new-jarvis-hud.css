@@ -293,12 +293,14 @@
 
 .nj-rail__label {
   font-size: 9.5px;
-  line-height: 1;
+  line-height: 1.1;
   letter-spacing: 0.02em;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Two words ("24/7 Agents") wrap onto two lines instead of being cut off. */
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .nj-rail__more { margin-top: 4px; }

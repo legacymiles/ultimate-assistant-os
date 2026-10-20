@@ -35,7 +35,7 @@ export const WIDGETS: { id: WidgetId; label: string }[] = [
   { id: "camera", label: "Camera Autopilot" },
   { id: "calendar", label: "Calendar" },
   { id: "improvements", label: "Improvements" },
-  { id: "queue", label: "In Queue" },
+  { id: "queue", label: "24/7 Agents" },
   { id: "youtube", label: "YouTube videos" },
 ];
 

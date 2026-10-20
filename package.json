@@ -16,7 +16,10 @@
     "skills:push": "node scripts/skill-sync.mjs push",
     "skills:pull": "node scripts/skill-sync.mjs pull",
     "skills:sync": "node scripts/skill-sync.mjs sync",
-    "timeline:log": "node scripts/timeline-log.mjs"
+    "timeline:log": "node scripts/timeline-log.mjs",
+    "agents:setup": "node scripts/agents-worker.mjs setup",
+    "agents:run": "node scripts/agents-worker.mjs run",
+    "agents:status": "node scripts/agents-worker.mjs status"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.80",

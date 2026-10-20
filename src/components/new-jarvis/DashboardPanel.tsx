@@ -30,7 +30,8 @@ import type { UpdatesApi } from "@/lib/jarvis/useUpdates";
 import type { JarvisStore } from "@/lib/jarvis/types";
 import type { DueReminder } from "@/lib/recall/calendar/reminders";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
-import { QueueBoard } from "./QueueBoard";
+import { AgentsApp } from "./agents/AgentsApp";
+import type { UseAgents } from "@/lib/new-jarvis/useAgents";
 import { Deck } from "./Deck";
 import { FinishSetup, resumeStep, type OnboardingBridge, type OnboardingStep } from "./Onboarding";
 import { Connections, OPEN_CONNECTIONS, takePendingConnections } from "./Connections";
@@ -65,7 +66,7 @@ const PANES: { id: Pane; label: string; icon: keyof typeof Icon }[] = [
   // one hook so both see the same rows and the same verdicts. The dashboard is
   // where the owner lands, and "what have I left unfinished" belongs with
   // "what do I know" and "who am I" rather than only behind its own door.
-  { id: "queue", label: "In Queue", icon: "ListChecks" },
+  { id: "queue", label: "24/7 Agents", icon: "Bot" },
 ];
 
 interface Props {
@@ -86,6 +87,8 @@ interface Props {
    * the dashboard would not be clicked on the tab.
    */
   queue: UseQueue;
+  /** 24/7 Agents, owned by the shell for the same reason as the queue. */
+  agents: UseAgents;
   /** Where a tab-opening update should send the owner. */
   go: (tab: string) => void;
   /** What Jarvis calls the owner, for the Deck's greeting. */
@@ -115,6 +118,7 @@ export function DashboardPanel({
   onDismissReminder,
   bridgeUp,
   queue,
+  agents,
   go,
   ownerName,
   setup,
@@ -180,9 +184,10 @@ export function DashboardPanel({
             store={store}
             audit={improve.collected.proposals}
             queue={queue}
+            agents={agents}
           />
         ) : pane === "queue" ? (
-          <QueueBoard queue={queue} />
+          <AgentsApp agents={agents} queue={queue} />
         ) : pane === "personas" ? (
           <div className="h-full min-h-0">
             <PersonasStudio embedded />

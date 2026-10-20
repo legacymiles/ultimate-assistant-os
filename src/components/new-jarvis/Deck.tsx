@@ -75,9 +75,10 @@ import {
   type WidgetId,
 } from "./Widgets";
 import { ImprovementsExpanded, ImprovementsWidget } from "./Improvements";
-import { QueueExpanded, QueueWidget } from "./QueueWidget";
+import { AgentsExpanded, AgentsWidget } from "./agents/AgentsWidget";
 import { YouTubeVideosExpanded, YouTubeVideosWidget } from "../youtube-videos/YouTubeVideosWidget";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
+import type { UseAgents } from "@/lib/new-jarvis/useAgents";
 import { useIdeas } from "@/lib/new-jarvis/useIdeas";
 import type { AuditProposalLike } from "@/lib/new-jarvis/ideas";
 import type { JarvisStore } from "@/lib/jarvis/types";
@@ -98,6 +99,8 @@ interface Props {
   audit: AuditProposalLike[];
   /** The In Queue board — the shell's one hook, so pips agree everywhere. */
   queue: UseQueue;
+  /** 24/7 Agents — also the shell's one hook, so every count agrees. */
+  agents: UseAgents;
 }
 
 type ActionState = "pending" | "running" | "done" | "declined" | "failed";
@@ -263,7 +266,7 @@ function recentFiled(n: number): Shot[] {
   }
 }
 
-export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camera, store, audit, queue: inQueue }: Props) {
+export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camera, store, audit, queue: inQueue, agents }: Props) {
   const widgets = useWidgetPrefs();
   const ideas = useIdeas({ store, audit });
   const [expanded, setExpanded] = useState<WidgetId | null>(null);
@@ -592,7 +595,7 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
             {!widgets.hidden.has("todo") && <TodoWidget onExpand={() => setExpanded("todo")} />}
             {!widgets.hidden.has("calendar") && <CalendarWidget events={events} onExpand={() => setExpanded("calendar")} />}
             {!widgets.hidden.has("improvements") && <ImprovementsWidget ideas={ideas} onExpand={() => setExpanded("improvements")} />}
-            {!widgets.hidden.has("queue") && <QueueWidget queue={inQueue} onExpand={() => setExpanded("queue")} />}
+            {!widgets.hidden.has("queue") && <AgentsWidget agents={agents} queue={inQueue} onExpand={() => setExpanded("queue")} />}
             {!widgets.hidden.has("youtube") && <YouTubeVideosWidget onExpand={() => setExpanded("youtube")} />}
           </div>
           {widgets.hidden.size === WIDGETS.length && (
@@ -725,7 +728,7 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
       {expanded === "todo" && <TodoExpanded onClose={() => setExpanded(null)} />}
       {expanded === "calendar" && <CalendarExpanded events={events} go={go} onClose={() => setExpanded(null)} />}
       {expanded === "improvements" && <ImprovementsExpanded ideas={ideas} go={go} onClose={() => setExpanded(null)} />}
-      {expanded === "queue" && <QueueExpanded queue={inQueue} go={go} onClose={() => setExpanded(null)} />}
+      {expanded === "queue" && <AgentsExpanded agents={agents} queue={inQueue} go={go} onClose={() => setExpanded(null)} />}
       {expanded === "youtube" && <YouTubeVideosExpanded onClose={() => setExpanded(null)} />}
 
       {(open || openFiled) && (() => {

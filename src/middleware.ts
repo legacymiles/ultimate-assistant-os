@@ -80,6 +80,9 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/new-jarvis/requests/image",
   // The finished video for a request, sent back by that same session.
   "/api/new-jarvis/requests/video",
+  // The 24/7 Agents worker on the VPS (scripts/agents-worker.mjs) — same
+  // token and pinned account as the memory MCP, verified in the route.
+  "/api/new-jarvis/agents/worker",
 ]);
 
 /** Stamp (or clear) the account id the browser is allowed to render as. */

@@ -1,0 +1,424 @@
+/* ---------------------------------------------------------------------------
+   24/7 Agents — mission control.
+
+   One idea carries the whole look: every agent is an ORBIT. The arc is its
+   scorecard (how close to the bar), the comet only moves while a real step is
+   running on the VPS, and every heartbeat that brings new live lines fires a
+   spark. So "is it actually working right now?" is answered by motion, and
+   motion is never decoration: a still orbit is a resting agent.
+
+   State owns colour, as everywhere in Jarvis: cyan working, amber needs you,
+   red interrupted, green goal met. Everything stops under reduced motion.
+   --------------------------------------------------------------------------- */
+
+.ag {
+  --ag-work: var(--color-accent, #00cae0);
+  --ag-need: #f5b544;
+  --ag-bad: #f87171;
+  --ag-met: var(--color-core, #22c55e);
+  --ag-idle: var(--color-ink-faint, #6b7385);
+  --ag-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ag [data-tone="working"], .ag[data-tone="working"] { --tone: var(--ag-work); }
+.ag [data-tone="need"], .ag[data-tone="need"] { --tone: var(--ag-need); }
+.ag [data-tone="bad"], .ag[data-tone="bad"] { --tone: var(--ag-bad); }
+.ag [data-tone="met"], .ag[data-tone="met"] { --tone: var(--ag-met); }
+.ag [data-tone="idle"], .ag[data-tone="idle"] { --tone: var(--ag-idle); }
+
+/* --- the app tabs ---------------------------------------------------------- */
+
+.ag-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--color-canvas) 70%, transparent);
+}
+.ag-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  transition: color 160ms var(--ag-ease), background-color 160ms var(--ag-ease);
+}
+.ag-tab:hover { color: var(--color-ink); }
+.ag-tab[aria-selected="true"] {
+  color: var(--color-ink);
+  background: var(--color-elevated);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ag-work) 30%, transparent);
+}
+.ag-tab em {
+  font-style: normal;
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--tone, var(--ag-work)) 20%, transparent);
+  color: var(--tone, var(--ag-work));
+}
+
+/* --- the header strip: the worker's pulse --------------------------------- */
+
+.ag-head {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-line);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--ag-work) 9%, transparent), transparent 55%),
+    var(--color-panel);
+}
+.ag-head::after {
+  /* a scan line that sweeps only while the worker is online */
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -30%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ag-work) 10%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.ag-head[data-online="true"]::after {
+  opacity: 1;
+  animation: ag-scan 6s linear infinite;
+}
+@keyframes ag-scan { to { transform: translateX(450%); } }
+
+.ag-lamp {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone) 18%, transparent);
+  flex: none;
+}
+.ag-lamp[data-pulse="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 99px;
+  border: 1px solid var(--tone);
+  animation: ag-ping 1.8s var(--ag-ease) infinite;
+}
+@keyframes ag-ping {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+
+.ag-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.ag-stat b {
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tone, var(--color-ink));
+  font-variant-numeric: tabular-nums;
+}
+.ag-stat span { font-size: 10.5px; color: var(--color-ink-muted); }
+
+/* --- the orbit -------------------------------------------------------------- */
+
+.ag-orbit { display: block; overflow: visible; }
+.ag-orbit__track { stroke: color-mix(in oklab, var(--color-line) 90%, transparent); }
+.ag-orbit__arc {
+  stroke: var(--tone);
+  transition: stroke-dashoffset 900ms var(--ag-ease), stroke 300ms;
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--tone) 60%, transparent));
+}
+.ag-orbit__core { fill: color-mix(in oklab, var(--tone) 16%, var(--color-panel)); stroke: color-mix(in oklab, var(--tone) 45%, transparent); }
+.ag-orbit__glyph { fill: var(--tone); font-family: var(--font-mono, ui-monospace); }
+.ag-orbit__comet { transform-origin: 50% 50%; transform-box: view-box; opacity: 0; }
+.ag-orbit[data-moving="true"] .ag-orbit__comet {
+  opacity: 1;
+  animation: ag-spin 2.8s linear infinite;
+}
+.ag-orbit__comet circle { fill: var(--tone); filter: drop-shadow(0 0 4px var(--tone)); }
+@keyframes ag-spin { to { transform: rotate(360deg); } }
+
+/* needs you: the core breathes */
+.ag-orbit[data-tone="need"] .ag-orbit__core { animation: ag-breathe 1.6s ease-in-out infinite; }
+@keyframes ag-breathe {
+  50% { fill: color-mix(in oklab, var(--ag-need) 34%, var(--color-panel)); }
+}
+/* interrupted: the arc is broken */
+.ag-orbit[data-tone="bad"] .ag-orbit__arc { stroke-dasharray: 3 4 !important; }
+
+/* a spark each heartbeat (keyed by React on the live line count) */
+.ag-spark {
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  animation: ag-spark 700ms var(--ag-ease) forwards;
+}
+.ag-spark circle { fill: none; stroke: var(--tone); }
+@keyframes ag-spark {
+  from { transform: scale(0.7); opacity: 0.9; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+/* the bar was raised: one gold shimmer round the ring */
+.ag-raise {
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  animation: ag-raise 1.6s var(--ag-ease) forwards;
+}
+.ag-raise circle { fill: none; stroke: var(--ag-met); }
+@keyframes ag-raise {
+  0% { transform: scale(0.85) rotate(0deg); opacity: 1; stroke-width: 3; }
+  100% { transform: scale(1.6) rotate(120deg); opacity: 0; stroke-width: 0.5; }
+}
+
+/* --- the list ----------------------------------------------------------------- */
+
+.ag-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px 9px 10px;
+  border-bottom: 1px solid var(--color-line-soft);
+  border-left: 2px solid transparent;
+  text-align: left;
+  transition: background-color 160ms var(--ag-ease), border-color 160ms;
+}
+.ag-row:hover { background: color-mix(in oklab, var(--color-panel) 80%, transparent); }
+.ag-row[aria-current="true"] {
+  background: var(--color-panel);
+  border-left-color: var(--tone);
+}
+.ag-row::before {
+  /* the row's own faint wash in its state colour */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 7%, transparent), transparent 40%);
+  opacity: 0;
+  transition: opacity 200ms;
+  pointer-events: none;
+}
+.ag-row[aria-current="true"]::before, .ag-row[data-tone="need"]::before, .ag-row[data-tone="bad"]::before { opacity: 1; }
+
+.ag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tone);
+  background: color-mix(in oklab, var(--tone) 13%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tone) 26%, transparent);
+  white-space: nowrap;
+}
+.ag-level {
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 9.5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: var(--ag-met);
+  border: 1px solid color-mix(in oklab, var(--ag-met) 40%, transparent);
+}
+
+/* --- the scorecard bars --------------------------------------------------------- */
+
+.ag-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--color-line) 80%, transparent);
+}
+.ag-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 55%, transparent), var(--tone));
+  transition: width 900ms var(--ag-ease);
+}
+.ag-bar > b {
+  /* where the best ever measurement sits */
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-ink);
+  opacity: 0.55;
+  transition: left 900ms var(--ag-ease);
+}
+
+/* --- the live view ------------------------------------------------------------- */
+
+.ag-live {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--tone) 28%, var(--color-line));
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--tone) 5%, transparent), transparent 40%),
+    color-mix(in oklab, var(--color-canvas) 92%, black);
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow: hidden;
+}
+.ag-live__lines { max-height: 280px; overflow-y: auto; padding: 8px 12px 10px; scrollbar-width: thin; }
+.ag-live__line {
+  color: var(--color-ink-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  animation: ag-in 380ms var(--ag-ease) both;
+}
+.ag-live__line[data-tool="true"] { color: color-mix(in oklab, var(--tone) 75%, var(--color-ink)); }
+.ag-live__line[data-err="true"] { color: var(--ag-bad); }
+.ag-live__line:last-child { color: var(--color-ink); }
+@keyframes ag-in {
+  /* never from 0: if a renderer ever holds the first frame, the text still reads */
+  from { opacity: 0.35; transform: translateY(4px); filter: blur(1px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.ag-caret {
+  display: inline-block;
+  width: 7px;
+  height: 12px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--tone);
+  animation: ag-blink 1s steps(1) infinite;
+}
+@keyframes ag-blink { 50% { opacity: 0; } }
+
+/* --- approval cards -------------------------------------------------------------- */
+
+.ag-ask {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--ag-need) 45%, var(--color-line));
+  border-radius: 12px;
+  background:
+    radial-gradient(120% 120% at 100% 0%, color-mix(in oklab, var(--ag-need) 14%, transparent), transparent 60%),
+    var(--color-panel);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ag-need) 7%, transparent), 0 12px 36px -18px color-mix(in oklab, var(--ag-need) 50%, transparent);
+  animation: ag-in 420ms var(--ag-ease) both;
+}
+.ag-ask::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ag-need);
+}
+
+.ag-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  transition: background-color 140ms, color 140ms, border-color 140ms, transform 140ms var(--ag-ease);
+}
+.ag-btn:hover:not(:disabled) { background: var(--color-elevated); color: var(--color-ink); }
+.ag-btn:active:not(:disabled) { transform: scale(0.97); }
+.ag-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ag-btn:focus-visible { outline: 2px solid var(--ag-work); outline-offset: 2px; }
+.ag-btn--go {
+  color: #04161a;
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ag-work) 92%, white), var(--ag-work));
+  box-shadow: 0 6px 18px -8px var(--ag-work);
+}
+.ag-btn--go:hover:not(:disabled) { background: var(--ag-work); color: #04161a; }
+.ag-btn--yes { color: #052012; border-color: transparent; background: var(--ag-met); }
+.ag-btn--yes:hover:not(:disabled) { background: color-mix(in oklab, var(--ag-met) 85%, white); color: #052012; }
+.ag-btn--warn { color: var(--ag-bad); border-color: color-mix(in oklab, var(--ag-bad) 40%, transparent); }
+
+/* --- interrupted banner ------------------------------------------------------------ */
+
+.ag-broken {
+  border: 1px dashed color-mix(in oklab, var(--ag-bad) 55%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ag-bad) 6%, var(--color-panel));
+}
+
+/* --- the create sheet --------------------------------------------------------------- */
+
+.ag-template {
+  position: relative;
+  text-align: left;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--color-panel);
+  transition: border-color 160ms, transform 200ms var(--ag-ease), background-color 160ms;
+}
+.ag-template:hover { border-color: color-mix(in oklab, var(--ag-work) 50%, var(--color-line)); transform: translateY(-1px); }
+.ag-template[aria-pressed="true"] {
+  border-color: var(--ag-work);
+  background: color-mix(in oklab, var(--ag-work) 7%, var(--color-panel));
+}
+.ag-pick {
+  padding: 4px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  transition: all 140ms;
+}
+.ag-pick:hover { color: var(--color-ink); border-color: var(--color-ink-faint); }
+.ag-pick[aria-pressed="true"] {
+  color: var(--color-ink);
+  border-color: color-mix(in oklab, var(--ag-work) 60%, transparent);
+  background: color-mix(in oklab, var(--ag-work) 14%, transparent);
+}
+.ag-input {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-canvas);
+  padding: 7px 9px;
+  font-size: 12.5px;
+  color: var(--color-ink);
+}
+.ag-input:focus { outline: none; border-color: color-mix(in oklab, var(--ag-work) 60%, var(--color-line)); }
+.ag-input::placeholder { color: var(--color-ink-faint); }
+
+.ag-step-dot {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-faint);
+  transition: all 200ms var(--ag-ease);
+}
+.ag-step-dot[data-on="true"] { color: #04161a; background: var(--ag-work); border-color: transparent; }
+.ag-step-dot[data-done="true"] { color: var(--ag-work); border-color: var(--ag-work); }
+
+.ag-empty-orbit { animation: ag-float 6s ease-in-out infinite; }
+@keyframes ag-float { 50% { transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ag *, .ag *::before, .ag *::after { animation: none !important; transition: none !important; }
+  .ag-orbit[data-moving="true"] .ag-orbit__comet { opacity: 1; }
+}

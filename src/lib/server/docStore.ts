@@ -114,10 +114,17 @@ export async function writeDoc<T>(name: string, dir: string, data: T): Promise<b
   }
 
   if (!(await ensureDir(dir))) return false;
+  // Write beside, then rename over: a reader that lands mid-write sees the old
+  // document or the new one, never half of one. Half of one parses as "never
+  // written", and a read-change-write on that wipes the document.
+  const file = localPath(name, dir);
+  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
   try {
-    await fs.writeFile(localPath(name, dir), JSON.stringify(data, null, 2), "utf8");
+    await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+    await fs.rename(tmp, file);
     return true;
   } catch {
+    await fs.unlink(tmp).catch(() => {});
     return false;
   }
 }
@@ -162,4 +169,78 @@ export async function persistence(
     persistent: true,
     reason: "Saved to this machine. On a deployed host, set SUPABASE_SERVICE_ROLE_KEY.",
   };
+}
+
+/**
+ * Write only if nobody else wrote since we read — compare-and-swap on a
+ * top-level `rev` number the document carries.
+ *
+ * For documents written by several parties at once (24/7 Agents: the owner's
+ * taps and the VPS worker's heartbeat every few seconds), plain last-write-wins
+ * would quietly drop an Approve tap that lands between a heartbeat's read and
+ * its write. `prevRev` is the rev that was read (undefined = the document did
+ * not exist). Returns "ok", "conflict" (re-read and try again) or "failed".
+ */
+export async function casDoc<T extends { rev?: number }>(
+  name: string,
+  dir: string,
+  prevRev: number | undefined,
+  data: T,
+): Promise<"ok" | "conflict" | "failed"> {
+  const db = remote();
+  if (db) {
+    try {
+      if (prevRev === undefined) {
+        const { error } = await db.from(TABLE).insert({ name, data: data as unknown as object });
+        if (!error) return "ok";
+        // 23505 = the row appeared since we read: someone else created it first.
+        return error.code === "23505" ? "conflict" : "failed";
+      }
+      const { data: rows, error } = await db
+        .from(TABLE)
+        .update({ data: data as unknown as object, updated_at: new Date().toISOString() })
+        .eq("name", name)
+        .eq("data->>rev", String(prevRev))
+        .select("name");
+      if (error) return "failed";
+      return rows && rows.length === 1 ? "ok" : "conflict";
+    } catch {
+      return "failed";
+    }
+  }
+
+  // Local file: the check and the write happen under a lock file, so two
+  // requests (or two route bundles, or two processes) can't both pass the
+  // check and then both write.
+  if (!(await ensureDir(dir))) return "failed";
+  const lock = `${localPath(name, dir)}.lock`;
+  if (!(await takeLock(lock))) return "conflict";
+  try {
+    const current = await readDoc<T>(name, dir);
+    const onDisk = current ? (current.rev ?? 0) : undefined;
+    if (onDisk !== prevRev) return "conflict";
+    return (await writeDoc(name, dir, data)) ? "ok" : "failed";
+  } finally {
+    await fs.unlink(lock).catch(() => {});
+  }
+}
+
+/** Create the lock file exclusively; a lock older than 5 s is a crashed holder's and is broken. */
+async function takeLock(lock: string): Promise<boolean> {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const fh = await fs.open(lock, "wx");
+      await fh.close();
+      return true;
+    } catch {
+      try {
+        const st = await fs.stat(lock);
+        if (Date.now() - st.mtimeMs > 5_000) await fs.unlink(lock).catch(() => {});
+      } catch {
+        /* released between the two calls */
+      }
+      await new Promise((r) => setTimeout(r, 10 + Math.random() * 20));
+    }
+  }
+  return false;
 }

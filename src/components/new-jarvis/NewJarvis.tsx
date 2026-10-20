@@ -28,12 +28,13 @@ import { WorldField } from "./WorldField";
 import { CommandLine } from "./CommandLine";
 import { StatusDock } from "./StatusDock";
 import { VoiceOrb } from "./VoiceOrb";
-import { QueueBoard } from "./QueueBoard";
+import { AgentsApp } from "./agents/AgentsApp";
 import { SiteErrorsPage } from "./SiteErrors";
 import { openConnections } from "./Connections";
 import { GoalCheck } from "./GoalCheck";
 import { TOPIC_LABEL, topicOf } from "@/lib/new-jarvis/felix";
 import { useQueue } from "@/lib/new-jarvis/useQueue";
+import { useAgents } from "@/lib/new-jarvis/useAgents";
 import type { ReactorMode } from "@/lib/new-jarvis/reactor";
 
 import { useBridge } from "@/lib/new-jarvis/useBridge";
@@ -144,9 +145,10 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
     label: "Work",
     icon: "Layers",
     items: [
-      // In Queue answers "what should I work on"; Code is the coding agent
-      // (Claude Code or the DeepSeek harness) on the repo in its own branch.
-      { id: "queue", label: "Queue", icon: "ListChecks" },
+      // 24/7 Agents: agents working goals on the VPS, with In Queue as its
+      // second tab. Code is the coding agent (Claude Code or the DeepSeek
+      // harness) on the repo in its own branch.
+      { id: "queue", label: "24/7 Agents", icon: "Bot" },
       { id: "harness", label: "Code", icon: "Layers" },
       // The crash log. It sat on the Dashboard until 2026-10-19; it is a
       // fix-it list for whoever builds, so it lives with the build tools.
@@ -402,6 +404,8 @@ export function NewJarvis() {
   // dock shows its count at all times: a board that only counted itself once
   // you opened it would be a board you had to remember to go and look at.
   const queue = useQueue(store);
+  // Same reason: an approval card waiting on the VPS must show on every tab.
+  const agents = useAgents();
 
   // What the armory knows, so the self-audit can raise a real gap instead of
   // nothing. Fetched once; a key does not change while the tab is open.
@@ -1082,7 +1086,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
           >
             <Icon.Menu width={16} height={16} />
             <span className="nj-rail__label">More</span>
-            {queue.counts.wip > 0 && <span className="nj-pip nj-pip-wip absolute right-1.5 top-1.5" aria-hidden />}
+            {(queue.counts.wip > 0 || agents.counts.needYou + agents.counts.interrupted > 0) && <span className="nj-pip nj-pip-wip absolute right-1.5 top-1.5" aria-hidden />}
           </button>
         </nav>
 
@@ -1207,6 +1211,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 onDismissReminder={dash.reminders.dismiss}
                 bridgeUp={bridge.health.up && bridge.health.paired}
                 queue={queue}
+                agents={agents}
                 go={goByName}
                 ownerName={onboarding.about.call || profile?.name || onboarding.about.name || undefined}
                 setup={setup}
@@ -1294,7 +1299,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
               // Also ahead of the gate. The board reads the repo and, for the
               // one signal that needs it, a store it treats as optional — so
               // it can draw itself fully while the dashboard is still loading.
-              <QueueBoard queue={queue} />
+              <AgentsApp agents={agents} queue={queue} />
             ) : tab === "site-errors" ? (
               <SiteErrorsPage />
             ) : !store ? (
