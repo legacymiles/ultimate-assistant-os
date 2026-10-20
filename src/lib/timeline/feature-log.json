@@ -1,5 +1,32 @@
 [
  {
+  "id": "b6881d8:jarvis",
+  "date": "2026-10-20",
+  "slug": "jarvis",
+  "title": "24/7 Agents can run on the website for free — no VPS needed",
+  "detail": "Agents can now run on the website itself instead of the VPS. Each agent has a `runner`; \"Website\" is the default for new agents.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "492d209:jarvis",
+  "date": "2026-10-20",
+  "slug": "jarvis",
+  "title": "New 24/7 Agents layout, Ask/Do/Browse bar removed, talk-to-type mic in Studio",
+  "detail": "- 24/7 Agents redesigned: a \"Needs you\" strip you can answer in place, a grid of big agent cards (orbit, what it's doing now, scorecard bars), and a full-screen focus view per agent — live feed left, judge right. New-agent intake opens full-screen too. - The Ask / Do / Browse command bar is gone fro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a2ff054:jarvis",
+  "date": "2026-10-20",
+  "slug": "jarvis",
+  "title": "24/7 Agents — agents that keep working on a goal, with In Queue as its second tab",
+  "detail": "Agents handed a goal and a scorecard keep working on the owner's VPS, one Claude Code step at a time, using their own subscription.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b473c1f:cook-connect",
   "date": "2026-10-20",
   "slug": "cook-connect",
