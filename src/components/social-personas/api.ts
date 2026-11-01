@@ -26,9 +26,24 @@ export interface Status {
   platforms: Record<SocialPlatform, { configured: boolean; env: [string, string]; setupUrl: string }>;
 }
 
-/** What the model needs — chat history and old idea days stay on the device. */
+/**
+ * What the server needs, and nothing else.
+ *
+ * Chat history, old idea days and thumbnails stay on the device. The character
+ * document and the HEAD of the lesson log do travel — they are the two things
+ * the prompt is built from, and sending only the head keeps a long log out of
+ * the request while still carrying everything the agent currently believes.
+ */
 function lean(p: Persona): Persona {
-  return { ...p, chat: [], ideaDays: [], posts: p.posts.map((x) => ({ ...x, thumbnail: null })) };
+  return {
+    ...p,
+    chat: [],
+    ideaDays: [],
+    aboutMeHistory: [],
+    lessonLog: p.lessonLog.slice(0, 1),
+    queue: [],
+    posts: p.posts.map((x) => ({ ...x, thumbnail: null })),
+  };
 }
 
 export const api = {
@@ -45,6 +60,24 @@ export const api = {
     }>("analyze", input),
   brain: (p: Persona) => call<{ brain: Brain; warning?: string }>("brain", { persona: lean(p) }),
   ideas: (p: Persona, opts: { day: string; count?: number; direction?: string; previous?: string[] }) =>
-    call<{ ideas: Idea[]; by: "ai" | "heuristic"; warning?: string }>("ideas", { persona: lean(p), ...opts }),
+    call<{
+      ideas: Idea[];
+      by: "ai" | "heuristic";
+      plan: { exploit: number; explore: number; wildcard: number };
+      warning?: string;
+    }>("ideas", { persona: lean(p), ...opts }),
+  /** Posting is confirmed by the owner before this is ever called (S7). */
+  publish: (input: {
+    connectionId: string;
+    message: string;
+    firstComment?: string;
+    linkUrl?: string;
+    imageUrl?: string;
+    avoid?: string;
+  }) =>
+    call<{ externalId: string; permalink: string; firstCommentPosted: boolean; warning?: string }>("publish", {
+      ...input,
+      confirm: true,
+    }),
   chat: (p: Persona) => call<{ reply: string; offline?: boolean }>("chat", { persona: { ...lean(p) }, messages: p.chat }),
 };

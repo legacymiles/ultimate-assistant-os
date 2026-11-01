@@ -5,21 +5,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { KEY, loadBoard, removePersona, saveBoard, upsertPersona } from "@/lib/social-personas/store";
-import { mergePosts, uid } from "@/lib/social-personas/logic";
+import { localDay, mergePosts, uid } from "@/lib/social-personas/logic";
+import { deriveLessons } from "@/lib/social-personas/learn";
 import { PLATFORM_NAME, type Board, type Persona, type SocialPlatform } from "@/lib/social-personas/types";
 import { api, type Status } from "./api";
-import { PersonaGrid } from "./PersonaGrid";
+import { Shelf } from "./Shelf";
 import { PersonaForm } from "./PersonaForm";
 import { Workspace } from "./Workspace";
 
 export type Mutate = (id: string, fn: (p: Persona) => Persona) => void;
 
 export function SocialPersonas() {
-  const [board, setBoard] = useState<Board>({ version: 1, personas: [] });
+  const [board, setBoard] = useState<Board>({ version: 2, personas: [], nicknameOrder: [] });
   const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [form, setForm] = useState<{ persona?: Persona } | null>(null);
+  const [form, setForm] = useState<{ persona?: Persona; nickname?: string } | null>(null);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
   const boardRef = useRef(board);
   boardRef.current = board;
@@ -49,6 +50,22 @@ export function SocialPersonas() {
     setToast({ text, bad });
     window.setTimeout(() => setToast(null), 5000);
   }, []);
+
+  /**
+   * Re-score the posts and write a new lesson set.
+   *
+   * Pure arithmetic, so it runs instantly and without a key — which is why it
+   * can be called on open rather than being a button the owner has to find.
+   */
+  const rederive = useCallback(
+    (personaId: string) => {
+      const p = boardRef.current.personas.find((x) => x.id === personaId);
+      if (!p) return;
+      const { set } = deriveLessons(p, localDay(), uid);
+      mutate(personaId, (x) => ({ ...x, lessonLog: [set, ...x.lessonLog].slice(0, 40) }));
+    },
+    [mutate],
+  );
 
   /** Pull an account's posts through its stored login, then refresh the brain. */
   const syncAccount = useCallback(
@@ -109,9 +126,25 @@ export function SocialPersonas() {
 
   const open = board.personas.find((p) => p.id === openId) ?? null;
 
+  // Every persona re-derives its rules when the day turns or its post count
+  // moves — not just the one being looked at, because the shelf shows each
+  // agent's rule count and an un-derived persona would sit there reporting
+  // zero, which reads as "this one has learned nothing" rather than "nobody
+  // has opened it today". It is pure arithmetic, so it costs a few
+  // milliseconds and needs no key (checklist A1).
+  useEffect(() => {
+    if (!loaded) return;
+    const today = localDay();
+    for (const p of boardRef.current.personas) {
+      if (!p.autopilot.learnFromEngagement) continue;
+      const head = p.lessonLog[0];
+      if (!head || head.day !== today || head.postsConsidered !== p.posts.length) rederive(p.id);
+    }
+  }, [loaded, board.personas, rederive]);
+
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
-      <div className="flex items-center gap-2 border-b border-line bg-panel px-3 py-2.5 sm:px-4">
+    <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-3 py-2.5 sm:px-4">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
@@ -120,13 +153,21 @@ export function SocialPersonas() {
           <Icon.ArrowLeft width={14} height={14} />
           <span className="hidden sm:inline">Hub</span>
         </Link>
-        <button onClick={() => setOpenId(null)} className="ml-1 text-sm font-semibold text-ink hover:text-brand">
+        <button
+          onClick={() => setOpenId(null)}
+          className="ml-1 shrink-0 whitespace-nowrap text-[13px] font-semibold text-ink transition hover:text-brand"
+        >
           Social Personas
         </button>
         {open && (
           <>
+            <span className="hidden text-ink-faint sm:inline">/</span>
+            <span className="hidden shrink-0 text-[13px] text-ink-muted sm:inline">{open.nickname}</span>
             <span className="text-ink-faint">/</span>
-            <span className="truncate text-sm text-ink-muted">{open.name}</span>
+            <span className="truncate text-[13px] text-ink">
+              {open.name}
+              {open.username && <span className="ml-1 font-mono text-[11px] text-ink-faint">@{open.username}</span>}
+            </span>
           </>
         )}
         <span className="ml-auto flex items-center gap-2 text-[11px] text-ink-faint">
@@ -146,6 +187,7 @@ export function SocialPersonas() {
           mutate={mutate}
           flash={flash}
           syncAccount={syncAccount}
+          onRederive={() => rederive(open.id)}
           onEdit={() => setForm({ persona: open })}
           onDelete={() => {
             for (const a of open.accounts) if (a.connectionId) void api.disconnect(a.connectionId);
@@ -154,12 +196,15 @@ export function SocialPersonas() {
           }}
         />
       ) : (
-        <PersonaGrid personas={board.personas} loaded={loaded} onOpen={setOpenId} onNew={() => setForm({})} />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <Shelf board={board} loaded={loaded} onOpen={setOpenId} onNew={(nickname) => setForm({ nickname })} />
+        </div>
       )}
 
       {form && (
         <PersonaForm
           initial={form.persona}
+          nickname={form.nickname}
           onClose={() => setForm(null)}
           onSave={(p) => {
             commit(upsertPersona(boardRef.current, p));

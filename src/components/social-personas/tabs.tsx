@@ -7,7 +7,7 @@ import { localDay, mergePosts, platformOfUrl, uid } from "@/lib/social-personas/
 import { PLATFORM_NAME, type Idea, type IdeaStatus, type Persona, type Post } from "@/lib/social-personas/types";
 import { api } from "./api";
 import { Btn, PlatformDot, inputCls } from "./bits";
-import { compact } from "./PersonaGrid";
+import { compact } from "./Shelf";
 import type { TabProps } from "./Workspace";
 
 // --- shared ------------------------------------------------------------------
@@ -41,6 +41,7 @@ export function TodayTab(props: TabProps & { onBrainstorm: (seed: string) => voi
   const [busy, setBusy] = useState(false);
   const [direction, setDirection] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [plan, setPlan] = useState<{ exploit: number; explore: number; wildcard: number } | null>(null);
   const started = useRef(false);
 
   const days = useMemo(() => {
@@ -54,10 +55,11 @@ export function TodayTab(props: TabProps & { onBrainstorm: (seed: string) => voi
   const generate = async (more: boolean) => {
     setBusy(true);
     const previous = persona.ideaDays.slice(-7).flatMap((d) => d.ideas.map((i) => i.title));
-    const r = await api.ideas(persona, { day: today, count: 5, direction: more ? direction : "", previous });
+    const r = await api.ideas(persona, { day: today, count: 6, direction: more ? direction : "", previous });
     setBusy(false);
     if (!r.ok) return flash(r.error, true);
     if (r.data.warning) flash(r.data.warning, true);
+    setPlan(r.data.plan ?? null);
     mutate(persona.id, (p) => {
       const cur = p.ideaDays.find((d) => d.date === today);
       const ideaDays = cur
@@ -98,7 +100,12 @@ export function TodayTab(props: TabProps & { onBrainstorm: (seed: string) => voi
             </option>
           ))}
         </select>
-        {entry && <span className="text-[11px] text-ink-faint">{entry.by === "ai" ? "by AI, from your content" : "offline ideas — no AI key"}</span>}
+        {entry && (
+          <span className="font-mono text-[10.5px] text-ink-faint">
+            {entry.by === "ai" ? "written from this page's own rules" : "offline wording — the plan is still real"}
+            {plan && ` · ${plan.exploit} proven, ${plan.explore} on trial, ${plan.wildcard} never tried`}
+          </span>
+        )}
         <span className="ml-auto text-[11px] text-ink-faint">
           {ideas.filter((i) => i.status === "saved").length} saved · {ideas.filter((i) => i.status === "made").length} made
         </span>
@@ -115,7 +122,21 @@ export function TodayTab(props: TabProps & { onBrainstorm: (seed: string) => voi
                 <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === i.id ? null : i.id)}>
                   <div className={"text-sm font-semibold text-ink " + (i.status === "skipped" ? "line-through" : "")}>{i.title}</div>
                   {i.hook && i.hook !== i.title && <div className="mt-0.5 text-xs text-ink-muted">“{i.hook}”</div>}
-                  <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-ink-faint">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-faint">
+                    {i.role && (
+                      <span
+                        className="rounded-sm border border-line px-1 font-mono text-[10px] uppercase tracking-wide"
+                        title={
+                          i.role === "exploit"
+                            ? "Built on a lever this page has proven"
+                            : i.role === "explore"
+                              ? "Re-testing something one result is not enough to believe"
+                              : "A mechanic this page has never tried, so it does not collapse onto one shape"
+                        }
+                      >
+                        {i.role}
+                      </span>
+                    )}
                     {i.format && <span className="rounded bg-panel-2 px-1.5">{i.format}</span>}
                     {i.platform !== "any" && (
                       <span className="inline-flex items-center gap-1">
@@ -137,8 +158,26 @@ export function TodayTab(props: TabProps & { onBrainstorm: (seed: string) => voi
                   </IconBtn>
                 </div>
               </div>
+              {i.blockedReason && (
+                <p className="border-t border-line bg-canvas px-3 py-1.5 pl-10 text-[12px] leading-relaxed text-[var(--color-state-waiting)]">
+                  Held back — this is {i.blockedReason}. It was kept so you can see what was written, but it will
+                  not be drafted.
+                </p>
+              )}
               {open === i.id && (
                 <div className="space-y-2 border-t border-line bg-canvas/40 px-3 py-2.5 pl-10 text-xs">
+                  {i.caption && (
+                    <div>
+                      <p className="mb-0.5 font-mono text-[10px] uppercase tracking-wide text-ink-faint">the post</p>
+                      <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink">{i.caption}</p>
+                    </div>
+                  )}
+                  {i.firstComment && (
+                    <div>
+                      <p className="mb-0.5 font-mono text-[10px] uppercase tracking-wide text-ink-faint">its own first comment</p>
+                      <p className="whitespace-pre-wrap text-ink-muted">{i.firstComment}</p>
+                    </div>
+                  )}
                   {i.outline.length > 0 && (
                     <ol className="list-decimal space-y-0.5 pl-4 text-ink-muted">
                       {i.outline.map((b, k) => (
@@ -172,7 +211,7 @@ export function TodayTab(props: TabProps & { onBrainstorm: (seed: string) => voi
             placeholder={ai ? "Steer the next batch (optional) — e.g. “Halloween”, “more collabs”, “quick 15s ones”" : "Steer the next batch (optional)"}
           />
           <Btn primary disabled={busy} onClick={() => void generate(true)} className="shrink-0">
-            <Icon.Bulb width={13} height={13} /> {busy ? "Thinking…" : "5 more ideas"}
+            <Icon.Bulb width={13} height={13} /> {busy ? "Thinking…" : "6 more ideas"}
           </Btn>
         </div>
       )}

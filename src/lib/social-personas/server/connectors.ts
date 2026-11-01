@@ -51,7 +51,11 @@ export function config(p: SocialPlatform): PlatformConfig {
     id: process.env.FACEBOOK_APP_ID ?? "",
     secret: process.env.FACEBOOK_APP_SECRET ?? "",
     envNames: ["FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET"],
-    scopes: "pages_show_list,pages_read_engagement,pages_read_user_content",
+    // `pages_manage_posts` is what lets the agent publish; `read_insights` is
+    // what gives each post its REACH. Without reach there is no engagement
+    // rate, and without a rate the learning loop can only compare raw counts —
+    // which is the one thing it must never do.
+    scopes: "pages_show_list,pages_read_engagement,pages_read_user_content,pages_manage_posts,read_insights",
     setupUrl: "https://developers.facebook.com/apps",
   };
 }
@@ -334,7 +338,11 @@ export async function syncConnection(input: Connection, max = 60): Promise<SyncR
   const res = await json(
     await fetch(
       `https://graph.facebook.com/${GRAPH}/${page.id}/posts?${new URLSearchParams({
-        fields: "id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count),comments.summary(total_count)",
+        // Reach comes back as a nested insights edge, which costs nothing
+        // extra — asking per post would be one request per row.
+        fields:
+          "id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count),"
+          + "comments.summary(total_count),insights.metric(post_impressions_unique)",
         limit: String(Math.min(max, 50)),
         access_token: page.token,
       })}`,
@@ -350,7 +358,12 @@ export async function syncConnection(input: Connection, max = 60): Promise<SyncR
     thumbnail: m.full_picture ?? null,
     postedAt: m.created_time ?? null,
     addedAt: now,
-    stats: { likes: num(m.reactions?.summary?.total_count), comments: num(m.comments?.summary?.total_count), shares: num(m.shares?.count) },
+    stats: {
+      views: num(m.insights?.data?.find((x: any) => x?.name === "post_impressions_unique")?.values?.[0]?.value),
+      likes: num(m.reactions?.summary?.total_count),
+      comments: num(m.comments?.summary?.total_count),
+      shares: num(m.shares?.count),
+    },
     source: "sync" as const,
   }));
   return {
@@ -359,5 +372,95 @@ export async function syncConnection(input: Connection, max = 60): Promise<SyncR
     url: String(info.link ?? `https://www.facebook.com/${page.id}`),
     followers: num(info.followers_count),
     posts,
+  };
+}
+
+// --- publishing --------------------------------------------------------------
+
+export interface PublishInput {
+  message: string;
+  linkUrl?: string;
+  imageUrl?: string;
+  /** Posted as the Page's own first comment once the post is live. */
+  firstComment?: string;
+}
+
+export interface PublishResult {
+  externalId: string;
+  permalink: string;
+  /** False when the post went out but the seeded comment did not. */
+  firstCommentPosted: boolean;
+  /** Plain English, when the comment failed but the post did not. */
+  warning?: string;
+}
+
+/**
+ * Publish one post to the connected Facebook Page.
+ *
+ * The caller is responsible for having asked the owner first — this function
+ * does the thing, it does not decide whether the thing should be done.
+ *
+ * A seeded first comment is attempted separately and is allowed to fail on its
+ * own: the post is already public by then, so reporting the whole publish as
+ * failed would be a lie that invites the owner to post it twice.
+ */
+export async function publishToFacebook(c: Connection, input: PublishInput): Promise<PublishResult> {
+  const page = c.pages?.find((p) => p.id === c.accountId) ?? c.pages?.[0];
+  if (!page) {
+    throw new Error(
+      "That Facebook login doesn't manage any Pages, so there is nothing to post to. Personal profiles can't be posted to by apps — connect a Page.",
+    );
+  }
+
+  const message = input.message.trim();
+  if (!message) throw new Error("There's no caption to post.");
+
+  let postId: string;
+  if (input.imageUrl) {
+    const res = await json(
+      await fetch(
+        `https://graph.facebook.com/${GRAPH}/${page.id}/photos`,
+        form({ url: input.imageUrl, caption: message, access_token: page.token }),
+      ),
+      "Facebook photo post",
+    );
+    postId = String(res?.post_id ?? res?.id ?? "");
+  } else {
+    const res = await json(
+      await fetch(
+        `https://graph.facebook.com/${GRAPH}/${page.id}/feed`,
+        form({ message, ...(input.linkUrl ? { link: input.linkUrl } : {}), access_token: page.token }),
+      ),
+      "Facebook post",
+    );
+    postId = String(res?.id ?? "");
+  }
+  if (!postId) throw new Error("Facebook accepted the post but didn't say which post it was, so it can't be tracked.");
+
+  const info = await json(
+    await fetch(`https://graph.facebook.com/${GRAPH}/${postId}?${new URLSearchParams({ fields: "permalink_url", access_token: page.token })}`),
+    "Facebook permalink",
+  ).catch(() => ({}));
+
+  let firstCommentPosted = false;
+  let warning: string | undefined;
+  const comment = input.firstComment?.trim();
+  if (comment) {
+    try {
+      await json(
+        await fetch(`https://graph.facebook.com/${GRAPH}/${postId}/comments`, form({ message: comment, access_token: page.token })),
+        "Facebook first comment",
+      );
+      firstCommentPosted = true;
+    } catch (err) {
+      warning = `The post went out, but the first comment didn't: ${(err as Error).message}`;
+    }
+  }
+
+  return {
+    externalId: `facebook:${postId}`,
+    permalink: String(info?.permalink_url ?? `https://www.facebook.com/${postId.replace("_", "/posts/")}`),
+    firstCommentPosted,
+    warning,
   };
 }

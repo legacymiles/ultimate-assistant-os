@@ -6,7 +6,7 @@ import { handleFrom, profileUrl, uid } from "@/lib/social-personas/logic";
 import { PLATFORM_NAME, SOCIAL_PLATFORMS, type Persona, type SocialPlatform } from "@/lib/social-personas/types";
 import { api, type Status } from "./api";
 import { Btn, PlatformDot, inputCls } from "./bits";
-import { compact } from "./PersonaGrid";
+import { compact } from "./Shelf";
 import type { Mutate } from "./SocialPersonas";
 
 const NOTE: Record<SocialPlatform, string> = {
