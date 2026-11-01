@@ -33,6 +33,17 @@ const STRATEGY_LABEL: Record<StrategyClass, string> = {
 
 type SortKey = "score" | "name" | "dd" | "naked" | "trades" | "risk";
 
+// The split that makes the rating mean anything: the older two thirds to fit
+// on, the newest third held back and never used for tuning.
+function testJob(sample: "in-sample" | "out-of-sample") {
+  const now = Date.now();
+  const year = 365 * 86_400_000;
+  const range = sample === "in-sample"
+    ? { from: now - year, to: now - year / 3 }
+    : { from: now - year / 3, to: now };
+  return { sample, model: "every-tick" as const, symbol: "XAUUSD", timeframe: "H1", ...range };
+}
+
 export function EaLab() {
   const [views, setViews] = useState<EaView[] | null>(null);
   const [hp, setHp] = useState<Health | null>(null);
@@ -42,6 +53,7 @@ export function EaLab() {
   const [filter, setFilter] = useState<StrategyClass | "all">("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("score");
+  const [onlyUntested, setOnlyUntested] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [dragging, setDragging] = useState(false);
   const [showTerminals, setShowTerminals] = useState(false);
@@ -79,13 +91,26 @@ export function EaLab() {
     return c;
   }, [views]);
 
-  const rows = useMemo(() => {
+  // What the strategy filter and the search box leave standing. The untested
+  // toggle narrows the table further but not this, so the backlog count does
+  // not drop to zero the moment the toggle is switched on.
+  const scoped = useMemo(() => {
     let r = views ?? [];
     if (filter !== "all") r = r.filter((v) => (v.classification?.strategy ?? "unknown") === filter);
     if (query.trim()) {
       const q = query.toLowerCase();
       r = r.filter((v) => v.ea.name.toLowerCase().includes(q));
     }
+    return r;
+  }, [views, filter, query]);
+
+  // An EA that will not compile is backlog no amount of queueing clears, so it
+  // is counted as untested but never queued.
+  const untested = useMemo(() => scoped.filter((v) => v.runs.length === 0), [scoped]);
+  const queueable = useMemo(() => untested.filter((v) => !v.ea.compileError), [untested]);
+
+  const rows = useMemo(() => {
+    const r = onlyUntested ? untested : scoped;
     const best = (v: EaView) => v.runs[0];
     return [...r].sort((a, b) => {
       switch (sort) {
@@ -101,7 +126,7 @@ export function EaLab() {
           return b.rating.score - a.rating.score;
       }
     });
-  }, [views, filter, query, sort]);
+  }, [scoped, untested, onlyUntested, sort]);
 
   const current = rows.find((v) => v.ea.id === selected) ?? null;
 
@@ -169,17 +194,48 @@ export function EaLab() {
 
   const testEa = async (eaId: string, sample: "in-sample" | "out-of-sample") => {
     setBusy(true);
-    const now = Date.now();
-    const year = 365 * 86_400_000;
-    // The split that makes the rating mean anything: the older two thirds to
-    // fit on, the newest third held back and never used for tuning.
-    const range = sample === "in-sample"
-      ? { from: now - year, to: now - year / 3 }
-      : { from: now - year / 3, to: now };
     try {
-      await queueTest({ eaId, sample, model: "every-tick", symbol: "XAUUSD", timeframe: "H1", ...range });
+      await queueTest({ eaId, ...testJob(sample) });
       await refresh();
     } catch { setDown(true); } finally { setBusy(false); }
+  };
+
+  // Clearing the backlog in one go. The runner already serialises the queue, so
+  // this only has to put the jobs in it -- and one EA the tester chokes on must
+  // not take the other seventeen down with it, hence the inner catch.
+  const testBacklog = async () => {
+    const list = queueable;
+    if (!list.length) return;
+    if (!window.confirm(
+      `Queue ${list.length} out-of-sample backtest${list.length === 1 ? "" : "s"}?\n\n`
+      + "They run one at a time, and the test terminal is closed and reopened for each one, "
+      + "so this will take a while. You can keep using this page while it works.",
+    )) return;
+
+    setBusy(true);
+    let queued = 0;
+    const failed: string[] = [];
+    try {
+      for (const v of list) {
+        try {
+          await queueTest({ eaId: v.ea.id, ...testJob("out-of-sample") });
+          queued++;
+        } catch {
+          failed.push(v.ea.name);
+        }
+      }
+      setNotice(
+        queued === 0
+          ? { tone: "bad", text: `Could not queue any of the ${list.length}. The runner may have stopped — reload the page.` }
+          : {
+            tone: "ok",
+            text: `${queued} backtest${queued === 1 ? "" : "s"} queued`
+              + `${failed.length ? `, ${failed.length} refused (${failed.slice(0, 3).join(", ")}${failed.length > 3 ? "…" : ""})` : ""}`
+              + ". Ratings fill in here as each one finishes.",
+          },
+      );
+      await refresh();
+    } finally { setBusy(false); }
   };
 
   const noRig = !down && hp !== null && !hp.rigs.mt4.present && !hp.rigs.mt5.present;
@@ -240,6 +296,30 @@ export function EaLab() {
               placeholder="Filter by name"
               className="min-w-0 flex-1 rounded-sm bg-canvas px-2 py-1 font-mono text-[11.5px] text-ink outline-none ring-1 ring-inset ring-line placeholder:text-ink-faint focus:ring-brand"
             />
+            {untested.length > 0 && (
+              <button
+                onClick={() => setOnlyUntested((v) => !v)}
+                aria-pressed={onlyUntested}
+                title={onlyUntested ? "Show every EA again" : "Show only the EAs that have never been tested"}
+                className={`shrink-0 rounded-sm px-2 py-1 font-mono text-[11.5px] tabular-nums transition ${
+                  onlyUntested
+                    ? "bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/30"
+                    : "text-ink-muted ring-1 ring-inset ring-line hover:bg-elevated hover:text-ink"
+                }`}
+              >
+                {untested.length} untested
+              </button>
+            )}
+            {queueable.length > 1 && !down && (
+              <button
+                onClick={testBacklog}
+                disabled={busy || noRig}
+                title={noRig ? "Pick a test terminal first" : undefined}
+                className="shrink-0 rounded-sm bg-brand-2 px-2 py-1 text-[11.5px] text-white transition hover:bg-[color-mix(in_oklab,var(--color-brand-2)_82%,black)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Test all {queueable.length}
+              </button>
+            )}
             <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-ink-faint">
               {rows.length}
             </span>
@@ -411,15 +491,21 @@ function Sidebar({ counts, filter, onFilter, inbox, waiting }: {
 
 // ----- table ----------------------------------------------------------------
 
+// Breakpoints here are viewport-wide, but this table lives in the middle of
+// three columns: the 210px strategy list appears at md and the 380px record
+// panel at lg, so the table's own width is roughly viewport - 590 from lg up.
+// Every column therefore earns its place one step later than it looks like it
+// should -- that is what keeps the last column from being clipped by the
+// panel instead of wrapping.
 const COLS: { key: SortKey | null; label: string; className: string }[] = [
   { key: "name", label: "Expert Advisor", className: "min-w-0" },
-  { key: null, label: "Strategy", className: "hidden w-28 lg:table-cell" },
+  { key: null, label: "Strategy", className: "hidden w-28 xl:table-cell" },
   { key: "score", label: "Rating", className: "w-16 text-right" },
   { key: "dd", label: "Max DD", className: "hidden w-20 text-right sm:table-cell" },
   { key: "naked", label: "Naked", className: "w-20 text-right" },
   { key: "risk", label: "Risk", className: "hidden w-14 text-right sm:table-cell" },
-  { key: "trades", label: "Trades", className: "hidden w-16 text-right md:table-cell" },
-  { key: null, label: "Quality", className: "hidden w-24 xl:table-cell" },
+  { key: "trades", label: "Trades", className: "hidden w-16 text-right xl:table-cell" },
+  { key: null, label: "Quality", className: "hidden w-24 2xl:table-cell" },
 ];
 
 function Table({ rows, selected, onSelect, sort, onSort }: {
@@ -427,7 +513,7 @@ function Table({ rows, selected, onSelect, sort, onSort }: {
   sort: SortKey; onSort: (k: SortKey) => void;
 }) {
   return (
-    <table className="w-full table-fixed border-collapse text-[12px] md:min-w-[720px]">
+    <table className="w-full table-fixed border-collapse text-[12px] xl:min-w-[560px]">
       <thead className="sticky top-0 z-10 bg-panel-2">
         <tr className="border-b border-line">
           {COLS.map((c) => (
@@ -483,7 +569,7 @@ function Table({ rows, selected, onSelect, sort, onSort }: {
                   )}
                 </div>
               </td>
-              <td className="hidden px-2 py-1.5 text-ink-muted lg:table-cell">
+              <td className="hidden px-2 py-1.5 text-ink-muted xl:table-cell">
                 <span className="truncate">
                   {v.classification ? STRATEGY_LABEL[v.classification.strategy] : "—"}
                 </span>
@@ -522,10 +608,10 @@ function Table({ rows, selected, onSelect, sort, onSort }: {
                   </span>
                 ) : <span className="text-ink-faint">—</span>}
               </td>
-              <td className="hidden px-2 py-1.5 text-right font-mono text-[11.5px] tabular-nums text-ink-muted md:table-cell">
+              <td className="hidden px-2 py-1.5 text-right font-mono text-[11.5px] tabular-nums text-ink-muted xl:table-cell">
                 {run?.metrics.trades ?? "—"}
               </td>
-              <td className="hidden px-2 py-1.5 xl:table-cell">
+              <td className="hidden px-2 py-1.5 2xl:table-cell">
                 {tier < 0 ? (
                   <span className="font-mono text-[11.5px] text-ink-faint">not tested</span>
                 ) : (
