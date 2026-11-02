@@ -18,8 +18,14 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+// fileURLToPath, not new URL().pathname: on Windows that pathname is
+// "/C:/Users/…", which path.resolve reads as rooted on the current drive and
+// turns into "C:\C:\Users\…". git was then spawned with a cwd that does not
+// exist, and because prebuild runs this with --quiet-fail, every run on the
+// owner's PC failed silently and no app edit reached the timeline.
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "src/lib/timeline/feature-log.json");
 
 /** Code folders whose name differs from the app's slug (see CLAUDE.md). */
