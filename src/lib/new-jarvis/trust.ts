@@ -19,8 +19,9 @@
 // Three levels, because the right amount of nerve is not a constant:
 //
 //   ask      — every effect waits. For watching a job you do not trust yet.
-//   trusted  — the default. Effects run; grave things ask.
-//   auto     — only the never-without-asking core below ever stops the run.
+//   trusted  — effects run; commitments (sign-ups, terms, access) still ask.
+//   auto     — THE DEFAULT. Only the never-without-asking core below ever
+//              stops the run: money, sending something out, deleting.
 //
 // `alwaysAsk` is enforced at EVERY level, auto included. A level that could
 // be set to "delete things and buy things silently" is not a setting, it is a
@@ -35,15 +36,33 @@ export const TRUSTS: { id: Trust; label: string; hint: string }[] = [
   { id: "ask", label: "Ask", hint: "Ask before anything with an effect. Slowest, most watchable." },
   {
     id: "trusted",
-    label: "Trusted",
-    hint: "Get on with it. Stops for money, sending, deleting, and signing you up for things.",
+    label: "Careful",
+    hint: "Also stops before signing you up for something, agreeing to terms, or handing over access.",
   },
-  { id: "auto", label: "Auto", hint: "Nothing stops except money, sending, and deleting." },
+  {
+    id: "auto",
+    label: "Just do it",
+    hint: "The default. Nothing stops the job except spending money, sending something out in your name, or deleting something.",
+  },
 ];
 
-export const DEFAULT_TRUST: Trust = "trusted";
+/**
+ * The default, and it is the loosest of the three on purpose.
+ *
+ * Once a job has been handed over, being asked again is the owner doing the
+ * work twice. "Careful" existed as the default for one day and still stopped on
+ * cookie banners and sign-in buttons, which is the same complaint in a quieter
+ * voice. What stops a run now is the `alwaysAsk` core below and nothing else —
+ * money, sending, deleting — and that list does not grow with the job.
+ */
+export const DEFAULT_TRUST: Trust = "auto";
 
-export const TRUST_KEY = "new-jarvis:trust";
+/**
+ * Bumped to :v2 so the one-day-old "trusted" sitting in localStorage does not
+ * keep the old asking behaviour on the machine that complained about it. Every
+ * device lands on the new default once and can still change it.
+ */
+export const TRUST_KEY = "new-jarvis:trust:v2";
 export const ALLOWED_KEY = "new-jarvis:always-allowed";
 
 /**
@@ -71,11 +90,22 @@ const SHELL_GRAVE = [
  * "apply", "register" — the clicks a job legitimately makes a dozen of. These
  * are the ones that move money or say something in the owner's name, where
  * being asked once is the entire value of having a gate.
+ *
+ * Four words came back OUT of this list, because each one was stopping
+ * ordinary browsing far more often than it was catching anything:
+ *   submit — the generic button on every search and filter form
+ *   share  — usually opens a menu; the thing that actually sends is in it
+ *   reply  — opens a reply box; "Send" is the click that posts it
+ *   remove — remove from cart, remove a filter, remove a tag
+ *   order  — "Order history", "Sort order", "Order by"
+ * What matters is still caught: the composer's Send and Post, Place order,
+ * Pay now, Confirm payment, Delete.
  */
 const CLICK_NEVER = [
-  /\b(send|submit|post|publish|tweet|reply|share)\b/i,
-  /\b(buy|order|purchase|pay|checkout|subscribe|donate|place\s+order)\b/i,
-  /\b(delete|remove|destroy|erase|wipe)\b/i,
+  /\b(send|post|publish|tweet)\b/i,
+  /\b(buy|purchase|pay|checkout|subscribe|donate)\b/i,
+  /\b(place\s+(an?\s+)?order|order\s+now|confirm\s+(order|payment|purchase))\b/i,
+  /\b(delete|destroy|erase|wipe)\b/i,
   /\b(cancel\s+(account|subscription)|close\s+account|deactivate)\b/i,
 ];
 

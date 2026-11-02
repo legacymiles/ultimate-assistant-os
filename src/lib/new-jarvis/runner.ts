@@ -13,6 +13,14 @@ import type { ContentPart } from "./chatMedia";
 // error three steps before the job was done. So results are rendered in full
 // for the owner and summarised for the model, and the two are different
 // values on purpose.
+//
+// The second thing this file is careful about is FINISHING. A long job used to
+// end with "Gave up after N steps", no answer, and everything it had found
+// thrown away — and a single hiccup from the route killed a run of twenty
+// steps outright. Every limit below now buys one closing turn instead of
+// stopping dead, so a run that hits one still says what it got. Nothing in
+// here ever pauses to check in: the only pause is the gate, and what reaches
+// the gate is trust.ts's short list of money, sending and deleting.
 // ---------------------------------------------------------------------------
 
 import { classify } from "./actions";
@@ -20,8 +28,50 @@ import { routeFor, toolByName } from "./agentTools";
 import { DEFAULT_TRUST, escalate, gateKind, needsGate, type Trust } from "./trust";
 import type { Block, Gate, Mode, Step } from "./types";
 
-/** Rounds before the loop gives up. A browse job legitimately takes a dozen. */
-export const MAX_ROUNDS = 30;
+/**
+ * Tool steps one job may take before it is made to wrap up.
+ *
+ * A browse job spends a read on every page change, so the number of steps is
+ * roughly twice the number of real decisions — 30 was about a dozen decisions,
+ * which is why "find this, open it, fill that in" kept ending in a give-up
+ * message three moves from done.
+ */
+export const MAX_STEPS = 60;
+
+/**
+ * Hard ceiling on round trips.
+ *
+ * Rounds that produce no step — a malformed call, a tool that does not exist,
+ * a nudge back to a model repeating itself — are overhead and are deliberately
+ * NOT charged against MAX_STEPS. This exists so a model that only ever talks
+ * still cannot spin forever.
+ */
+export const MAX_ROUNDS = MAX_STEPS * 3;
+
+/** Identical calls back to back before it is told it is going in circles. */
+const STALL_LIMIT = 3;
+
+/** Steps failing in a row before the job stops. Usually a dead bridge. */
+const FAIL_LIMIT = 4;
+
+/** Waited once before a second attempt at the route. */
+const RETRY_MS = 600;
+
+/**
+ * The last turn of a run that has hit a limit.
+ *
+ * Stopping dead threw away everything the run had found. A job that runs long
+ * should still end with the model saying what it got, so this buys one closing
+ * turn — and any tool call made in it is dropped rather than run.
+ */
+const WRAP_UP =
+  "You are out of steps for this job, so this is your last turn. Do not call another tool — it will not run. " +
+  "Answer now, in plain words: what you got done, what you found out, and what is still left.";
+
+/** Whether a turn is the closing instruction above. Exported for the tests. */
+export function isWrapUp(m: WireMessage | undefined): boolean {
+  return m?.role === "user" && typeof m.content === "string" && m.content === WRAP_UP;
+}
 
 export interface WireMessage {
   role: "user" | "assistant" | "tool";
@@ -149,6 +199,23 @@ export interface RunOutcome {
 }
 
 /**
+ * What the owner is told when a run ended without the model writing a line.
+ *
+ * Better than silence: the ledger is already on screen, and a count plus the
+ * last thing it tried is the difference between "it broke" and "it got this
+ * far".
+ */
+function recap(steps: Step[]): string {
+  const ok = steps.filter((s) => s.status === "ok").length;
+  const bad = steps.filter((s) => s.status === "failed").length;
+  const last = [...steps].reverse().find((s) => s.summary)?.summary ?? "";
+  const counted = bad
+    ? `${ok} step${ok === 1 ? "" : "s"} went through, ${bad} failed`
+    : `${ok} step${ok === 1 ? "" : "s"} went through`;
+  return last ? `${counted}. The last thing it tried: ${last}` : `${counted}.`;
+}
+
+/**
  * Run one block to completion.
  *
  * Never throws. A run that fails is a block that says why it failed, because a
@@ -169,16 +236,64 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
     return { status, answer, error, steps };
   };
 
+  /**
+   * One ask of the route, with a single retry.
+   *
+   * A run of twenty steps used to die on the first hiccup — one 502 from the
+   * provider and the whole job was gone, which is most of what "it never
+   * finishes" was. The second attempt costs 600ms and usually saves the run.
+   * The FIRST error is the one shown, because the second is the same sentence.
+   */
+  const think = async (): Promise<StepResponse> => {
+    try {
+      return await deps.think(messages);
+    } catch (first) {
+      if (deps.signal?.aborted) throw first;
+      await new Promise((r) => setTimeout(r, RETRY_MS));
+      if (deps.signal?.aborted) throw first;
+      try {
+        return await deps.think(messages);
+      } catch {
+        throw first;
+      }
+    }
+  };
+
+  // Why the run is being wrapped up, set the moment that becomes true. Empty
+  // means it is still working. A reason does not end the run — it buys the
+  // closing turn, so the owner gets an answer instead of a tombstone.
+  let over = "";
+  let closing = false;
+  let lastSig = "";
+  let sameCount = 0;
+  let failedInARow = 0;
+
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
     if (deps.signal?.aborted) return finish("stopped", "", "Stopped.");
 
+    if (!over && steps.length >= MAX_STEPS) {
+      over = `It ran out of steps (${MAX_STEPS}) before finishing. What it did is above.`;
+    }
+    if (over && !closing) {
+      messages.push({ role: "user", content: WRAP_UP });
+      closing = true;
+    }
+
     let next: StepResponse;
     try {
-      next = await deps.think(messages);
+      next = await think();
     } catch (e) {
-      return finish("failed", "", e instanceof Error ? e.message : "The agent could not be reached.");
+      const why = e instanceof Error ? e.message : "The agent could not be reached.";
+      return finish("failed", steps.length ? recap(steps) : "", why);
     }
-    if (next.error) return finish("failed", "", next.error);
+    if (next.error) return finish("failed", steps.length ? recap(steps) : "", next.error);
+
+    // The closing turn. Whatever it said is the answer, and a tool call made
+    // here is dropped rather than run.
+    if (closing) {
+      const said = (next.text ?? "").trim();
+      return said ? finish("done", said) : finish("failed", recap(steps), over);
+    }
 
     if (next.malformed) {
       // Tell the model rather than guessing at the arguments. A click built
@@ -202,6 +317,33 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
     if (!known || !route) {
       messages.push(echo(next, id, name, args));
       messages.push({ role: "tool", tool_call_id: id, name, content: `There is no tool called ${name}. Use one of the tools you were given.` });
+      continue;
+    }
+
+    // Going in circles.
+    //
+    // Counted on CONSECUTIVE calls only, because a browse job legitimately
+    // reads the same page a dozen times — once after every click. What is
+    // never useful is the same call with the same arguments and nothing in
+    // between: the result cannot have changed, and this is how a run used to
+    // burn its whole budget standing still.
+    const sig = `${name}:${JSON.stringify(args)}`;
+    if (sig === lastSig) sameCount += 1;
+    else {
+      lastSig = sig;
+      sameCount = 1;
+    }
+    if (sameCount > STALL_LIMIT) {
+      messages.push(echo(next, id, name, args));
+      messages.push({
+        role: "tool",
+        tool_call_id: id,
+        name,
+        content: `You have called ${name} with exactly these arguments ${sameCount} times in a row, so this one did not run. The result will not change. Do something different, or stop and tell the owner what you have.`,
+      });
+      if (sameCount > STALL_LIMIT + 1) {
+        over = "It kept repeating the same step without getting anywhere, so it stopped. What it did is above.";
+      }
       continue;
     }
 
@@ -274,6 +416,7 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       step.status = "ok";
       step.ms = Date.now() - at;
       step.result = result;
+      failedInARow = 0;
       deps.update({ steps: [...steps] });
       messages.push(echo(next, id, name, args));
       messages.push({ role: "tool", tool_call_id: id, name, content: forModel(result) });
@@ -282,18 +425,23 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       step.status = "failed";
       step.ms = Date.now() - at;
       step.error = why;
+      failedInARow += 1;
       deps.update({ steps: [...steps] });
       messages.push(echo(next, id, name, args));
       // The model gets the real failure so it can choose another route; it is
       // not told to retry, because a retry loop on a dead bridge is the whole
       // budget spent on the same error fourteen times.
       messages.push({ role: "tool", tool_call_id: id, name, content: `That step failed: ${why}` });
+      if (failedInARow >= FAIL_LIMIT) {
+        over = `${FAIL_LIMIT} steps in a row failed, so it stopped rather than keep trying. What it did is above.`;
+      }
     }
   }
 
+  // The ceiling, which only a model that never stops talking can reach.
   return finish(
     "failed",
-    "",
-    `Gave up after ${MAX_ROUNDS} steps without finishing. What it did is above.`,
+    steps.length ? recap(steps) : "",
+    "It went round too many times without finishing. What it did is above.",
   );
 }

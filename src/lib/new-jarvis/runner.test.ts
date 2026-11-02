@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { forModel, runBlock, MAX_ROUNDS, type RunnerDeps, type StepResponse, type WireMessage } from "./runner";
+import { forModel, isWrapUp, runBlock, MAX_STEPS, type RunnerDeps, type StepResponse, type WireMessage } from "./runner";
 import type { Gate } from "./types";
 
 /** A think() that replays a fixed script and records what it was sent. */
@@ -225,11 +225,87 @@ describe("runBlock", () => {
     expect(out.steps[0].status).toBe("ok");
   });
 
-  it("gives up rather than looping forever", async () => {
+  // --- finishing ----------------------------------------------------------
+  //
+  // Every one of these used to be the same block: no answer, nothing kept, and
+  // "Gave up after N steps" where the work should have been.
+
+  /** A think() that answers the closing turn with words and everything else with a call. */
+  function closer(text: string, call: (n: number) => StepResponse) {
+    let n = 0;
+    return vi.fn(async (messages: WireMessage[]) => {
+      if (isWrapUp(messages[messages.length - 1])) return { toolCall: null, text };
+      n += 1;
+      return call(n);
+    });
+  }
+
+  it("stops a model going in circles within a few rounds, and still answers", async () => {
+    const think = closer("I kept re-reading the same page and got nowhere.", () => ({
+      toolCall: { id: "1", name: "browser_read", args: {} },
+    }));
+    const out = await runBlock({ command: "spin", mode: "browse" }, deps({ think }));
+    expect(out.status).toBe("done");
+    expect(out.answer).toContain("nowhere");
+    // The repeat is caught on its fourth identical call, not at the ceiling.
+    expect(out.steps.length).toBeLessThan(6);
+  });
+
+  it("does not call an ordinary browse job a stall", async () => {
+    // read, click, read, click … is what every browse job looks like, and the
+    // reads are identical. Only CONSECUTIVE repeats count.
+    const think = closer("Opened it.", (n) =>
+      n > 12
+        ? { toolCall: null, text: "Opened it." }
+        : { toolCall: n % 2 ? { id: String(n), name: "browser_read", args: {} } : { id: String(n), name: "browser_click", args: { ref: "r1" } } },
+    );
+    const out = await runBlock({ command: "open it", mode: "browse" }, deps({ think }));
+    expect(out.status).toBe("done");
+    expect(out.steps).toHaveLength(12);
+  });
+
+  it("wraps up with an answer when it runs out of steps, instead of giving up", async () => {
+    const think = closer("Got through most of it; the last page needs you.", (n) => ({
+      toolCall: { id: String(n), name: "browser_read", args: { n } },
+    }));
+    const out = await runBlock({ command: "a long job", mode: "browse" }, deps({ think }));
+    expect(out.status).toBe("done");
+    expect(out.steps).toHaveLength(MAX_STEPS);
+    expect(out.answer).toContain("needs you");
+  });
+
+  it("ends with the ledger rather than an empty block when the model writes nothing", async () => {
     const think = vi.fn(async () => ({ toolCall: { id: "1", name: "browser_read", args: {} } }));
     const out = await runBlock({ command: "spin", mode: "browse" }, deps({ think }));
     expect(out.status).toBe("failed");
-    expect(out.error).toContain(`${MAX_ROUNDS} steps`);
+    expect(out.answer).toContain("went through");
+    expect(out.error).toContain("repeating the same step");
+  });
+
+  it("stops after four failures in a row instead of spending the whole budget", async () => {
+    const think = closer("The bridge is down, so none of it ran.", (n) => ({
+      toolCall: { id: String(n), name: "shell_run", args: { command: `echo ${n}` } },
+    }));
+    const runTool = vi.fn(async () => {
+      throw new Error("The bridge is not running.");
+    });
+    const out = await runBlock({ command: "go", mode: "run" }, deps({ think, runTool }));
+    expect(out.steps).toHaveLength(4);
+    expect(out.status).toBe("done");
+    expect(out.answer).toContain("bridge");
+  });
+
+  it("retries the route once rather than losing a whole run to one hiccup", async () => {
+    let calls = 0;
+    const think = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("Jarvis couldn't reach the AI provider.");
+      return { toolCall: null, text: "Fine." };
+    });
+    const out = await runBlock({ command: "hi", mode: "ask" }, deps({ think }));
+    expect(out.status).toBe("done");
+    expect(out.answer).toBe("Fine.");
+    expect(calls).toBe(2);
   });
 
   it("reports a dead agent route as a failed block, not a thrown error", async () => {
