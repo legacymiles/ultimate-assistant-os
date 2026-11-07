@@ -123,3 +123,10 @@ public/__dump/
 
 # Alex avatar clips rendered locally in WanGP (free to re-render, 22 MB)
 /tools/alex-moves/out/
+
+# Cloudflare: the adapter's build output, wrangler's local state, and the
+# local-only vars for `npm run cf:preview` (see docs/hosting-cloudflare.md).
+.open-next/
+.wrangler/
+.dev.vars
+cloudflare-env.d.ts
