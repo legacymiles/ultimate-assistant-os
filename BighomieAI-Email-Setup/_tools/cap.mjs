@@ -1,0 +1,10 @@
+﻿import { chromium } from 'playwright';
+const [,, outPath] = process.argv;
+const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
+const ctx = browser.contexts()[0];
+const pages = ctx.pages();
+const page = pages[pages.length - 1];
+await page.bringToFront();
+await page.screenshot({ path: outPath, fullPage: false });
+console.log('OK ' + page.url() + ' -> ' + outPath);
+await browser.close();

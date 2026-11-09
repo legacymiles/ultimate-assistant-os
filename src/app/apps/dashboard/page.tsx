@@ -7,7 +7,7 @@ import { callerIsMember } from "@/lib/recall/lists/session";
 export const metadata = {
   title: "Dashboard · Ultimate Assistant OS",
   description:
-    "Your private second brain. Folders you open like pages, one search box that reads inside your files, saved logins, and an agent that reorganises only with your confirmation.",
+    "Your private second brain. Folders you open like pages, profiles for the people and businesses you track, a memory map of how it all connects, one search box that reads inside your files, saved logins, and an agent that reorganises only with your confirmation.",
 };
 
 // The gate is checked here rather than in middleware: the password lives in a

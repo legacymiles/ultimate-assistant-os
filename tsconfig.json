@@ -53,11 +53,13 @@
     ".next-preview-3234/types/**/*.ts",
     ".next-preview-3236/types/**/*.ts",
     ".next-preview-3237/types/**/*.ts",
+    ".next-preview-3238/types/**/*.ts",
+    ".next-sa/types/**/*.ts",
     ".next-ssbuild/types/**/*.ts",
+    ".next-verify-2/types/**/*.ts",
     ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
-    "next-env.d.ts",
-    ".next-preview-3238/types/**/*.ts"
+    "next-env.d.ts"
   ],
   "exclude": [
     "node_modules",

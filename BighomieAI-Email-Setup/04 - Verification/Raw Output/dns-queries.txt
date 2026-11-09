@@ -1,0 +1,27 @@
+﻿DNS queries run 2026-11-04 13:46:38 from this machine
+======================================================================
+
+### TXT bighomieai.com
+  1.1.1.1 : v=spf1 include:zoho.com ~all
+  1.1.1.1 : zoho-verification=zb94090621.zmverify.zoho.com
+  8.8.8.8 : v=spf1 include:zoho.com ~all
+  8.8.8.8 : zoho-verification=zb94090621.zmverify.zoho.com
+
+### TXT zmail._domainkey.bighomieai.com
+  1.1.1.1 : v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5k5H2lcS/wXlxLmMyo7U43obl5E7O3XzcmEArEAZ4M5SMR4o5F7E6VdQS08ubIECqd4QhtKYTmUIeZ1gjY6bOV13uP2vnPclPG9JlhPaeP5mLcZEClccIFGF7xBGZIZmsOkxOF4fZfXQLlKgCXVlbAbZpcdPDrj2HYvyAFj0uLgLMfheeQMbE/qDUxy4b4L/m
+  1.1.1.1 : uWBBxJjbH14WUXD28W4+9q7picTq4Hnje6ZELu9OUui+pnugRXlx3NHDF05T95q6jx+wKOUaeyPTmADM+cKu0LRTl4LZuxjZIdofEi4zS+uM8BXL4Qxx7J6zBk8YwpjydRS7eO/7cjyOocUMjCEywIDAQAB
+  8.8.8.8 : v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5k5H2lcS/wXlxLmMyo7U43obl5E7O3XzcmEArEAZ4M5SMR4o5F7E6VdQS08ubIECqd4QhtKYTmUIeZ1gjY6bOV13uP2vnPclPG9JlhPaeP5mLcZEClccIFGF7xBGZIZmsOkxOF4fZfXQLlKgCXVlbAbZpcdPDrj2HYvyAFj0uLgLMfheeQMbE/qDUxy4b4L/m
+  8.8.8.8 : uWBBxJjbH14WUXD28W4+9q7picTq4Hnje6ZELu9OUui+pnugRXlx3NHDF05T95q6jx+wKOUaeyPTmADM+cKu0LRTl4LZuxjZIdofEi4zS+uM8BXL4Qxx7J6zBk8YwpjydRS7eO/7cjyOocUMjCEywIDAQAB
+
+### TXT _dmarc.bighomieai.com
+  1.1.1.1 : v=DMARC1; p=none; rua=mailto:support@bighomieai.com; pct=100; adkim=r; aspf=r
+  8.8.8.8 : v=DMARC1; p=none; rua=mailto:support@bighomieai.com; pct=100; adkim=r; aspf=r
+
+### MX bighomieai.com (1.1.1.1)
+  10 mx.zoho.com
+  20 mx2.zoho.com
+  50 mx3.zoho.com
+
+### NS bighomieai.com (1.1.1.1)
+  bailey.ns.cloudflare.com
+  yoxall.ns.cloudflare.com

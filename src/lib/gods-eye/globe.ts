@@ -919,7 +919,11 @@ export class GlobeEngine {
       this.layersOn.add(id);
       this.collectionsFor(id).forEach((c) => (c.show = true));
       void this.refresh(id);
-      if (POLL_MS[id]) this.timers.set(id, window.setInterval(() => void this.refresh(id), POLL_MS[id]));
+      if (POLL_MS[id]) this.timers.set(id, window.setInterval(() => {
+        // A background tab was still polling every 20-120s per active layer.
+        // Skip the tick while hidden; the next visible tick catches up.
+        if (!document.hidden) void this.refresh(id);
+      }, POLL_MS[id]));
       return;
     }
 

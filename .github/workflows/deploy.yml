@@ -1,0 +1,53 @@
+# Push to main -> the Oracle VM pulls, rebuilds and restarts itself.
+#
+# This replaces the Vercel Git integration: the same "merge to main and the site
+# updates" behaviour, with no vendor in the serving path.
+#
+# One-time setup (repo Settings -> Secrets and variables -> Actions):
+#   DEPLOY_HOST      public IP of the VM
+#   DEPLOY_USER      ubuntu
+#   DEPLOY_SSH_KEY   the PRIVATE key whose public half is in the VM's
+#                    /home/ubuntu/.ssh/authorized_keys
+#
+# The VM user needs passwordless sudo for /usr/local/bin/website-deploy, which is
+# the default for Oracle's ubuntu image.
+
+name: Deploy to Oracle VM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "supabase/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.mjs"
+      - "postcss.config.mjs"
+      - "deploy/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+# Never let two deploys race on the same box.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            echo "deploying $(hostname)"
+            sudo /usr/local/bin/website-deploy

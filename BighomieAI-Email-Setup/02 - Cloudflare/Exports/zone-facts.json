@@ -1,0 +1,16 @@
+﻿{
+    "domain":  "bighomieai.com",
+    "registrar":  "Cloudflare Registrar",
+    "dns_record_count_before":  0,
+    "captured_at":  "2026-11-04T11:59:01.8227338-05:00",
+    "account_id":  "f494ff1c8fbf76ee945237a9009398fc",
+    "plan":  "Free Website",
+    "nameservers":  [
+                        "bailey.ns.cloudflare.com",
+                        "yoxall.ns.cloudflare.com"
+                    ],
+    "account_email":  "Jackstaxx25@gmail.com",
+    "status":  "active",
+    "zone_id":  "9fdd8c5a70f9518ecbed9e7c056d7acf",
+    "captured_by":  "DSH agent (Playwright/CDP)"
+}

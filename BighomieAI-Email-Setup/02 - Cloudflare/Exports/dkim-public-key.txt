@@ -1,0 +1,9 @@
+﻿DKIM public key — bighomieai.com
+Selector: zmail (2048-bit RSA)
+This is PUBLIC data — it is published in DNS. Safe to share.
+
+Full TXT value:
+v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5k5H2lcS/wXlxLmMyo7U43obl5E7O3XzcmEArEAZ4M5SMR4o5F7E6VdQS08ubIECqd4QhtKYTmUIeZ1gjY6bOV13uP2vnPclPG9JlhPaeP5mLcZEClccIFGF7xBGZIZmsOkxOF4fZfXQLlKgCXVlbAbZpcdPDrj2HYvyAFj0uLgLMfheeQMbE/qDUxy4b4L/muWBBxJjbH14WUXD28W4+9q7picTq4Hnje6ZELu9OUui+pnugRXlx3NHDF05T95q6jx+wKOUaeyPTmADM+cKu0LRTl4LZuxjZIdofEi4zS+uM8BXL4Qxx7J6zBk8YwpjydRS7eO/7cjyOocUMjCEywIDAQAB
+
+
+DNS name: zmail._domainkey.bighomieai.com

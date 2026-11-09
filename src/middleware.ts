@@ -55,6 +55,40 @@ function setUidCookie(response: NextResponse, userId: string | null): NextRespon
   return response;
 }
 
+/**
+ * Absolute URL for a redirect, built from the host the proxy forwarded.
+ *
+ * This app is self-hosted behind a reverse proxy: cloudflared in front of the
+ * loopback server here, Caddy in front of the VM in production. Next derives
+ * request.nextUrl from the address the server bound to (127.0.0.1:3000), so
+ * cloning it sends a visitor on https://bighomieai.com to
+ * http://localhost:3000/login — their own machine. Only the proxy knows the
+ * public name, so take it from the headers the proxy sets.
+ */
+function redirectUrl(request: NextRequest, pathname: string): URL {
+  const url = request.nextUrl.clone();
+  const host = firstHeaderValue(request.headers.get("x-forwarded-host") ?? request.headers.get("host"));
+  const proto = firstHeaderValue(request.headers.get("x-forwarded-proto"));
+  if (host) {
+    url.host = host;
+    // The clone still carries the loopback port, and assigning .host does not
+    // clear it — so https://bighomieai.com:3000/login would leak out. Keep a
+    // port only when the proxy's host header actually names one.
+    const portPart = host.slice(host.lastIndexOf(":") + 1);
+    url.port = host.includes(":") && /^\d+$/.test(portPart) ? portPart : "";
+  }
+  if (proto) url.protocol = `${proto}:`;
+  url.pathname = pathname;
+  return url;
+}
+
+/** A proxy may append a list (e.g. "https, http"); the first value is the original. */
+function firstHeaderValue(value: string | null): string | null {
+  if (!value) return null;
+  const first = value.split(",")[0].trim();
+  return first || null;
+}
+
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
@@ -66,8 +100,7 @@ export async function middleware(request: NextRequest) {
     const cookie = request.cookies.get(gate.cookie)?.value ?? "";
     const expected = await gateHash(gate.password);
     if (!cookie || !constantTimeEqual(cookie, expected)) {
-      const url = request.nextUrl.clone();
-      url.pathname = gate.unlockPath;
+      const url = redirectUrl(request, gate.unlockPath);
       url.searchParams.set("next", path);
       return NextResponse.redirect(url);
     }
@@ -122,14 +155,10 @@ export async function middleware(request: NextRequest) {
         null,
       );
     }
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return setUidCookie(NextResponse.redirect(url), null);
+    return setUidCookie(NextResponse.redirect(redirectUrl(request, "/login")), null);
   }
   if (user && path.startsWith("/login")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    return setUidCookie(NextResponse.redirect(url), user.id);
+    return setUidCookie(NextResponse.redirect(redirectUrl(request, "/")), user.id);
   }
   return setUidCookie(response, user?.id ?? null);
 }
@@ -143,5 +172,12 @@ export const config = {
   //
   // Still skipped: static assets, which carry no data and would only add a
   // Supabase round trip to every image request.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  //
+  // Every extension listed below is a file this app serves straight from
+  // /public. Each one used to run this middleware and therefore a Supabase
+  // auth round trip — invocations and Fluid CPU spent handing back bytes that
+  // need no authentication at all.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|gltf|wasm|json|mq4|ex4|zip|txt|md|csv|css|js|map|woff|woff2|ttf|otf|mp4|webm|mp3|wav)$).*)",
+  ],
 };

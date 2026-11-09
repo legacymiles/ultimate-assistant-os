@@ -25,7 +25,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ feed: string }>
   try {
     const result = await FEEDS[feed as FeedName](url.searchParams);
     return NextResponse.json(result, {
-      headers: { "Cache-Control": "private, max-age=10" },
+      // The per-feed TTL already lives in lib/gods-eye/cache, so this only says
+      // how long a shared cache may reuse the answer. `private` was defeating
+      // the CDN entirely, turning every client poll into an invocation.
+      headers: { "Cache-Control": "public, max-age=15, s-maxage=20, stale-while-revalidate=120" },
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Feed unavailable";

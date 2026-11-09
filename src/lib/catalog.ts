@@ -177,20 +177,23 @@ export const PROJECTS: CatalogProject[] = [
   {
     slug: "dashboard",
     title: "Dashboard",
-    tag: "Personal RAG second brain",
+    tag: "Your second brain — folders, profiles, memory",
     category: "AI",
     overview:
       "A private second brain where a folder is a page, not a filter. Home is a grid of folder tiles and " +
       "nothing else; open one and it holds only the sections you asked for — sub-folders as tiles, notes, " +
       "to-dos, links & files, logins, websites — added from a single + menu, so a folder that holds two " +
-      "things is two lines tall. Drop in PDFs, docs, images or video and Dashboard reads them (everything but " +
-      "video), so one search box finds a phrase that only ever existed inside a document. Saved logins stay " +
-      "on the device and are filtered out of every AI call. The agent " +
-      "answers from your own content with sources and can reorganise across 13 actions — always as a plan " +
-      "you confirm first. Alongside it, a shared Lists board for the daily churn — to-do, to-buy, bills, " +
-      "reminders — colour-coded red/orange/yellow by urgency and by who added each row. Family join through " +
-      "a one-time invite link, get the board and nothing else, and can only delete their own; you can delete " +
-      "anything. Local-first with zero setup; sharper with an AI key.",
+      "things is two lines tall. Profiles make a person or a business a first-class subject: a photo, a " +
+      "folder, structured fields with honest placeholders (legal name, birthday, SSN, renewal date), and " +
+      "accounts that can hold a login, opened date, balance and live JSON feed. Press Add profile, tell " +
+      "Jarvis what you know, and it searches your existing records before building the card. The Memory " +
+      "tab draws the same folders, records and profiles as a connected web — search dims the map to the " +
+      "matches and their neighbours. Drop in PDFs, docs, images or video and Dashboard reads them " +
+      "(everything but video), so one search box finds a phrase that only ever existed inside a document. " +
+      "Saved logins stay on the device and are filtered out of every AI call. The agent answers from your " +
+      "own content with sources and can create profiles, file facts and reorganise — always as a plan you " +
+      "confirm first. Alongside it, a shared Lists board for the daily churn. Local-first with zero setup; " +
+      "sharper with an AI key.",
     status: "live",
     appUrl: "/apps/dashboard",
     iconStyle: "aurora",

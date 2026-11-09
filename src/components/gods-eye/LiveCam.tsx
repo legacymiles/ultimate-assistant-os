@@ -191,6 +191,9 @@ export function LiveCam({
     };
 
     const poll = async () => {
+      // A background tab has no reason to keep pulling a frame a second from
+      // the agency's server. Resume on the next tick after it is visible.
+      if (document.hidden) return again();
       const url = bust(image, Date.now());
       if (!readable) return viaImage(url);
       try {

@@ -14,10 +14,17 @@ export async function GET(_req: Request, ctx: { params: Promise<{ z: string; x: 
   }
   const res = await fetch(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/${z}/${x}/${y}.png?key=${key}&tileSize=256`, {
     signal: AbortSignal.timeout(15_000),
-    cache: "no-store",
   });
   if (!res.ok) return new Response(`TomTom answered ${res.status}`, { status: res.status === 403 ? 403 : 502 });
   return new Response(res.body, {
-    headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=120" },
+    headers: {
+      "Content-Type": "image/png",
+      // A tile is identical for every viewer of the same z/x/y, so it belongs in
+      // the CDN and the browser cache. The old `private, max-age=120` (plus
+      // `cache: "no-store"` on the fetch) made every single tile read a fresh
+      // function invocation streaming bytes out of one region — the largest
+      // bandwidth sink in this app.
+      "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
+    },
   });
 }

@@ -13,7 +13,7 @@ import {
   moveFolder,
   updateFolder,
 } from "@/lib/recall/store";
-import type { Folder, Item, RecallData } from "@/lib/recall/types";
+import type { Folder, Item, ProfileKind, ProfileRole, RecallData } from "@/lib/recall/types";
 import { ALL, FolderTree, UNFILED } from "./FolderTree";
 import { CaptureModal } from "./CaptureModal";
 import { ItemDetailModal } from "./ItemDetailModal";
@@ -28,6 +28,10 @@ import { SecurityDialog } from "./SecurityDialog";
 import { ListsBoard } from "./lists/ListsBoard";
 import { PhotosBoard } from "./photos/PhotosBoard";
 import { CalendarBoard } from "./calendar/CalendarBoard";
+import { ProfilesBoard } from "./ProfilesBoard";
+import { ProfileView } from "./ProfileView";
+import { ProfileWizard } from "./ProfileWizard";
+import { MemoryBoard } from "./MemoryBoard";
 import { ensurePhotosRoot } from "@/lib/recall/store";
 import { pruneOrphans } from "@/lib/recall/files";
 import { getQueue } from "@/lib/recall/photos/store";
@@ -45,6 +49,8 @@ import { useRemotePull } from "@/lib/sync/useSync";
 
 const HOME_TABS = [
   { id: "folders" as const, label: "Folders", icon: Icon.Folder },
+  { id: "profiles" as const, label: "Profiles", icon: Icon.Users },
+  { id: "memory" as const, label: "Memory", icon: Icon.Network },
   { id: "photos" as const, label: "Photos", icon: Icon.Image },
   { id: "calendar" as const, label: "Calendar", icon: Icon.Calendar },
   { id: "lists" as const, label: "Lists", icon: Icon.ListChecks },
@@ -58,7 +64,7 @@ type FolderDialogState =
   | { mode: "edit"; folder: Folder };
 
 export function Recall() {
-  const [data, setData] = useState<RecallData>({ folders: [], items: [] });
+  const [data, setData] = useState<RecallData>({ folders: [], items: [], profiles: [] });
   const [ready, setReady] = useState(false);
   /** null = the home grid; UNFILED = loose items; otherwise a folder id. */
   const [folderId, setFolderId] = useState<string | null>(null);
@@ -82,6 +88,12 @@ export function Recall() {
    * anything on the Lists side.
    */
   const [homeTab, setHomeTab] = useState<HomeTab>("folders");
+  /** A profile is a third kind of page: the card, not a folder workspace. */
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [profileWizard, setProfileWizard] = useState<{
+    kind?: ProfileKind;
+    role?: ProfileRole;
+  } | null>(null);
   /**
    * The calendar, the people list and the folder tree are three separate
    * stores. When the assistant writes to one of the other two, bumping its
@@ -158,6 +170,15 @@ export function Recall() {
 
   const navigate = useCallback((id: string | null) => {
     setFolderId(id);
+    setProfileId(null);
+    setQuery("");
+    setTreeOpen(false);
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const openProfile = useCallback((id: string) => {
+    setProfileId(id);
+    setFolderId(null);
     setQuery("");
     setTreeOpen(false);
     window.scrollTo({ top: 0 });
@@ -217,6 +238,7 @@ export function Recall() {
   }
 
   const searching = query.trim().length > 0;
+  const activeProfile = profileId ? data.profiles.find((p) => p.id === profileId) ?? null : null;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -266,7 +288,7 @@ export function Recall() {
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search everything — notes, files, logins, websites…  (⌘K)"
+              placeholder="Search everything — profiles, notes, files, logins, websites…  (⌘K)"
               className="w-full rounded-xl border border-line bg-canvas py-2 pl-9 pr-8 text-[13px] text-ink outline-none placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/25"
             />
             {searching && (
@@ -371,13 +393,32 @@ export function Recall() {
             onToggleTag={toggleTag}
             onNavigate={navigate}
             onOpenItem={setDetailItem}
+            onOpenProfile={openProfile}
+          />
+        ) : activeProfile ? (
+          <ProfileView
+            profile={activeProfile}
+            data={data}
+            onBack={() => setProfileId(null)}
+            onData={setData}
+            onOpenFolder={(id) => navigate(id)}
+            onOpenItem={setDetailItem}
+            onOpenMemory={() => {
+              setProfileId(null);
+              setHomeTab("memory");
+            }}
+            onAsk={(question) => {
+              setProfileId(null);
+              setAskQuestion(question);
+            }}
+            onToast={setToast}
           />
         ) : folderId === null ? (
           <>
             <div
               role="tablist"
               aria-label="Dashboard home"
-              className="mb-4 inline-flex gap-1 rounded-xl border border-line bg-panel p-1"
+              className="mb-4 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-panel p-1"
             >
               {HOME_TABS.map((tab) => (
                 <button
@@ -412,6 +453,24 @@ export function Recall() {
                 onOpenPhotos={() => setHomeTab("photos")}
               />
               </>
+            )}
+            {homeTab === "profiles" && (
+              <ProfilesBoard
+                data={data}
+                onOpenProfile={openProfile}
+                onAddProfile={(kind, role) => setProfileWizard({ kind, role })}
+                onOpenMemory={() => setHomeTab("memory")}
+                onOpenFolder={navigate}
+              />
+            )}
+            {homeTab === "memory" && (
+              <MemoryBoard
+                data={data}
+                onOpenFolder={navigate}
+                onOpenItem={setDetailItem}
+                onOpenProfile={openProfile}
+                onAsk={(question) => setAskQuestion(question)}
+              />
             )}
             {homeTab === "photos" && (
               <PhotosBoard
@@ -479,6 +538,21 @@ export function Recall() {
           onToast={setToast}
         />
       )}
+
+      <ProfileWizard
+        open={Boolean(profileWizard)}
+        initialKind={profileWizard?.kind}
+        initialRole={profileWizard?.role}
+        data={data}
+        onClose={() => setProfileWizard(null)}
+        onCreated={(next, profile) => {
+          setData(next);
+          setProfileWizard(null);
+          setHomeTab("profiles");
+          openProfile(profile.id);
+          setToast("Profile created — folder and memory node included");
+        }}
+      />
 
       {folderDialog && (
         <FolderDialog
