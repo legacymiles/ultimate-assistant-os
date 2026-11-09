@@ -71,3 +71,22 @@ public/dances/
 # Supabase CLI scratch (version probe, linked-project cache).
 supabase/.temp/
 __pycache__/
+
+# ---------------------------------------------------------------------------
+# Secrets sitting in the workspace. Never commit these.
+# ---------------------------------------------------------------------------
+
+# Windows WLAN exports carry the Wi-Fi passphrase as plain <keyMaterial>.
+# Regenerate when needed with: netsh wlan export profile name="<SSID>" folder=<dir>
+spectrum*.xml
+*-wpa2.xml
+
+# Email / hosting logins. The folder carries this name on purpose, so the
+# pattern is the guard rather than anyone remembering it.
+**/DO NOT COMMIT/
+**/*-password.txt
+**/*-passwords.txt
+
+# Local server + tunnel logs (carry tokens and signed URLs).
+logs/
+shots-live/
