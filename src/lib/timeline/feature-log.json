@@ -1,5 +1,32 @@
 [
  {
+  "id": "1225f3d:baby-no-scroll",
+  "date": "2026-11-09",
+  "slug": "baby-no-scroll",
+  "title": "Make the lock escape-proof — install as a fullscreen app, guide pinning, survive reloads",
+  "detail": "In a Chrome tab, fullscreen belongs to the browser: it says \"swipe down to exit\" and one swipe does. No page can block that or the phone's own home and app-switcher gestures, so the fix is what can:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a211c0a:baby-no-scroll",
+  "date": "2026-11-09",
+  "slug": "baby-no-scroll",
+  "title": "V2 client edits (#27)",
+  "detail": "* Baby No Scroll: make the console background yellow (client edit, v2)",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a211c0a:projects-timeline",
+  "date": "2026-11-09",
+  "slug": "projects-timeline",
+  "title": "V2 client edits (#27)",
+  "detail": "* Baby No Scroll: make the console background yellow (client edit, v2)",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1eee92b:images",
   "date": "2026-11-09",
   "slug": "images",
@@ -158,6 +185,15 @@
   "slug": "ai-rankings",
   "title": "Rebuilt as a public leaderboard with daily new-release checks",
   "detail": "The app was a private three-pane database of every tool worth remembering. It is now a public, owner-curated leaderboard of AI models, organised by the question people actually arrive with: \"what is the best open-source TTS right now\", \"which video model dropped this week\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b48dfea:baby-no-scroll",
+  "date": "2026-11-09",
+  "slug": "baby-no-scroll",
+  "title": "Make the console background yellow (client edit, v2)",
+  "detail": "",
   "group": "supporting",
   "source": "git"
  },
@@ -6736,15 +6772,6 @@
   "date": "2026-06-25",
   "slug": "jarvis",
   "title": "Ultimate Assistant OS hub + Projects Timeline app",
-  "detail": "",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "b48dfea:baby-no-scroll",
-  "date": "2026-11-09",
-  "slug": "baby-no-scroll",
-  "title": "Make the console background yellow (client edit, v2)",
   "detail": "",
   "group": "supporting",
   "source": "git"
