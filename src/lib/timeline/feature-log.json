@@ -1,5 +1,14 @@
 [
  {
+  "id": "1eee92b:images",
+  "date": "2026-11-09",
+  "slug": "images",
+  "title": "Fix the free lane refusing every multi-paragraph prompt",
+  "detail": "Verifying the Image Studio hop end to end found the local lane was never drawing anything: the picture silently went to the paid model instead.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8c0428b:image-studio",
   "date": "2026-11-09",
   "slug": "image-studio",
