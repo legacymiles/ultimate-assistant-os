@@ -1,0 +1,33 @@
+// The typecheck `npm run verify` runs BEFORE `next build`. It sees the source
+// exactly as a fresh clone does: no Next-generated types at all.
+//
+// Why not tsconfig.json. Every Next build or dev server writes
+// <distDir>/types/routes.d.ts, and each one declares the same global
+// LayoutProps/PageProps. TypeScript keeps whichever it loads first, so a cache
+// from a server that has since stopped (or a build of an older tree) fails the
+// typecheck against today's layouts — and because this step runs before the
+// build that would refresh `.next/types`, the gate could never go green again
+// on its own. next-env.d.ts is the same trap: each dev server rewrites it to
+// point at its own distDir.
+//
+// Nothing is lost: `next build`, the last step of verify, regenerates
+// `.next/types` from the current tree and typechecks against them through
+// tsconfig.json.
+//
+// Keep `exclude` a superset of tsconfig.json's (an `exclude` here replaces the
+// one it extends, it does not merge).
+{
+  "extends": "./tsconfig.json",
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": [
+    "node_modules",
+    "claude-home",
+    "skills",
+    "docs",
+    "extension",
+    "tools/cobalt/app",
+    ".next",
+    ".next-*",
+    "next-env.d.ts"
+  ]
+}

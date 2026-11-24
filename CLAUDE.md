@@ -107,6 +107,7 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
   entry to `PROJECTS` always staleness `docs/apps/README.md` (fix with `npm run apps:index` and
   commit it). A red PR is the author's to fix.
 - Never run two dev servers on the same `.next` dir — it corrupts it. Preview servers use their own `NEXT_DIST_DIR` (`.next-preview-<port>`).
+- Other dist dirs never reach the typecheck: `tsconfig.json` excludes `.next-*`, and verify's `tsc` uses `tsconfig.verify.json`, which also leaves out `.next` and `next-env.d.ts` (each dev server repoints it at its own dist dir), so the check sees what a fresh clone sees. Each dist dir's `types/routes.d.ts` declares the same global `LayoutProps`, and a stale one used to turn verify red with no code wrong. `next build` still checks routes against the `.next/types` it has just regenerated. If you add to `tsconfig.json` `exclude`, add the same entry to `tsconfig.verify.json`.
 - A self-contained Next app nested inside this repo must be added to the root `tsconfig.json` `exclude`, or `next build` breaks.
 - The Vercel AI Gateway free tier serves no Anthropic model — keep OpenRouter as the default.
 - Apps must work with no keys set (local demo mode, offline fallback). A missing key degrades visibly, never 500s.

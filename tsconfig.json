@@ -90,6 +90,7 @@
     "skills",
     "docs",
     "extension",
-    "tools/cobalt/app"
+    "tools/cobalt/app",
+    ".next-*"
   ]
 }
