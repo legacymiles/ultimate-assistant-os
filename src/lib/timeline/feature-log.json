@@ -1,5 +1,257 @@
 [
  {
+  "id": "e674e84c:projects-timeline",
+  "date": "2026-11-25",
+  "slug": "projects-timeline",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:ai-rankings",
+  "date": "2026-11-25",
+  "slug": "ai-rankings",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:prompt-architect",
+  "date": "2026-11-25",
+  "slug": "prompt-architect",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:multi-order-calculator",
+  "date": "2026-11-25",
+  "slug": "multi-order-calculator",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:ea-world",
+  "date": "2026-11-25",
+  "slug": "ea-world",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:friends-night-out",
+  "date": "2026-11-25",
+  "slug": "friends-night-out",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:game-creator",
+  "date": "2026-11-25",
+  "slug": "game-creator",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:gods-eye-view",
+  "date": "2026-11-25",
+  "slug": "gods-eye-view",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:jarvis",
+  "date": "2026-11-25",
+  "slug": "jarvis",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:image-studio",
+  "date": "2026-11-25",
+  "slug": "image-studio",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:jarvis-audio-studio",
+  "date": "2026-11-25",
+  "slug": "jarvis-audio-studio",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:realtime-lucy",
+  "date": "2026-11-25",
+  "slug": "realtime-lucy",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:dashboard",
+  "date": "2026-11-25",
+  "slug": "dashboard",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:website-redesigner",
+  "date": "2026-11-25",
+  "slug": "website-redesigner",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:fire-reveal",
+  "date": "2026-11-25",
+  "slug": "fire-reveal",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:search-infrastructure",
+  "date": "2026-11-25",
+  "slug": "search-infrastructure",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:seedance-studio",
+  "date": "2026-11-25",
+  "slug": "seedance-studio",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:skills-library",
+  "date": "2026-11-25",
+  "slug": "skills-library",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:smart-shot-videos",
+  "date": "2026-11-25",
+  "slug": "smart-shot-videos",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:personas-studio",
+  "date": "2026-11-25",
+  "slug": "personas-studio",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:std-safe",
+  "date": "2026-11-25",
+  "slug": "std-safe",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:3d-studio",
+  "date": "2026-11-25",
+  "slug": "3d-studio",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:video-studio-arena",
+  "date": "2026-11-25",
+  "slug": "video-studio-arena",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e674e84c:viral-studio-content",
+  "date": "2026-11-25",
+  "slug": "viral-studio-content",
+  "title": "App plugins is the home, back goes back, and Photos stops filling the browser up",
+  "detail": "The hub's front page is retired. `/` was \"Explore the workshop\", a gallery nobody started a day in — and it was where every app's back button threw you. It is now a redirect to /apps/jarvis?tab=plugins, and the nine apps it still held (Profiles, Smart Shot Videos, Video Studio Arena, 3D Studio, Real",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "54bd56df:jarvis",
+  "date": "2026-11-25",
+  "slug": "jarvis",
+  "title": "Check HEAD in a clean worktree, not the working tree",
+  "detail": "The Stop hook ran `npm run verify` in this checkout, which the 24/7 agents write to every few seconds. In one afternoon it went red six times at a session that had caused none of it:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3341c08e:jarvis",
+  "date": "2026-11-25",
+  "slug": "jarvis",
+  "title": "The whole Claude lineup, on the plan and on the API",
+  "detail": "The shared picker offered two Claudes per route — Opus 5.5 and Opus 5 — so \"my subscription\" looked like a single brain and the API side like OpenRouter's Claude alone. Both routes now carry the same six: Opus 5.5, Opus 5, Sonnet 5.5, Sonnet 5, Haiku 5.5 and Fable 5.2, grouped by who pays (your plan",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3341c08e:client-review",
+  "date": "2026-11-25",
+  "slug": "client-review",
+  "title": "The whole Claude lineup, on the plan and on the API",
+  "detail": "The shared picker offered two Claudes per route — Opus 5.5 and Opus 5 — so \"my subscription\" looked like a single brain and the API side like OpenRouter's Claude alone. Both routes now carry the same six: Opus 5.5, Opus 5, Sonnet 5.5, Sonnet 5, Haiku 5.5 and Fable 5.2, grouped by who pays (your plan",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3341c08e:projects-timeline",
+  "date": "2026-11-25",
+  "slug": "projects-timeline",
+  "title": "The whole Claude lineup, on the plan and on the API",
+  "detail": "The shared picker offered two Claudes per route — Opus 5.5 and Opus 5 — so \"my subscription\" looked like a single brain and the API side like OpenRouter's Claude alone. Both routes now carry the same six: Opus 5.5, Opus 5, Sonnet 5.5, Sonnet 5, Haiku 5.5 and Fable 5.2, grouped by who pays (your plan",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1ab7fa81:realtime-agent",
   "date": "2026-11-25",
   "slug": "realtime-agent",
