@@ -110,9 +110,9 @@ export function NewDashboard({ chromeless = false }: { chromeless?: boolean } = 
         <span className="text-sm font-semibold text-ink">Profile</span>
       ) : (
         <>
-          <Link href="/" className={btn} aria-label="Back to hub">
+          <Link href="/" data-back className={btn} aria-label="Back">
             <Icon.ArrowLeft width={14} height={14} />
-            <span className="hidden sm:inline">Hub</span>
+            <span className="hidden sm:inline">Back</span>
           </Link>
           <span className="ml-1 text-sm font-semibold text-ink">Jarvis</span>
           <span className="hidden text-xs text-ink-faint sm:inline">· your AI Operating System</span>

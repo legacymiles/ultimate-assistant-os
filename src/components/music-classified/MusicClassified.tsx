@@ -474,7 +474,7 @@ export function MusicClassified({ embedded = false }: { embedded?: boolean } = {
 
           <div className="mcl-top__actions">
             {!embedded && (
-              <Link href="/" className="mcl-iconbtn" title="Back to the hub" aria-label="Back to the hub">
+              <Link href="/" data-back className="mcl-iconbtn" title="Back" aria-label="Back">
                 <Icon.Home width={15} height={15} />
               </Link>
             )}

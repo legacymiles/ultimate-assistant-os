@@ -409,7 +409,7 @@ export function Leaderboard() {
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 pt-3 sm:px-6">
           {canEdit && (
-            <Link href="/" className="hidden items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-ink-muted transition hover:text-ink sm:inline-flex" aria-label="Back to the hub">
+            <Link href="/" data-back className="hidden items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-ink-muted transition hover:text-ink sm:inline-flex" aria-label="Back">
               <Icon.ArrowLeft width={12} height={12} aria-hidden="true" /> Hub
             </Link>
           )}

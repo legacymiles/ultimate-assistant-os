@@ -383,7 +383,7 @@ function TopBar({ right }: { right?: React.ReactNode }) {
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3.5">
         <div className="flex items-center gap-3">
-          <Link href="/" className="text-[12px] text-ink-faint transition hover:text-ink-muted">
+          <Link href="/" data-back className="text-[12px] text-ink-faint transition hover:text-ink-muted">
             ← Hub
           </Link>
           <span className="h-4 w-px bg-line" aria-hidden />

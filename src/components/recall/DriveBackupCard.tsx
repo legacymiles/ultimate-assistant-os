@@ -12,6 +12,9 @@ import {
 import { driveTokenLive, ensureLibraries } from "@/lib/recall/drive";
 import { afterBackup, getAccounts, restoreActiveAccount } from "@/lib/dashboard/driveBackup/accounts";
 import { DriveBackupDashboard } from "./DriveBackupDashboard";
+import { updateItem } from "@/lib/recall/store";
+import { runOffload, storageUse, type StorageUse } from "@/lib/dashboard/driveBackup/offload";
+import { offloadTotals } from "@/lib/dashboard/driveBackup/offloadLog";
 import type { RecallData } from "@/lib/recall/types";
 
 // ---------------------------------------------------------------------------
@@ -36,13 +39,27 @@ function ago(iso: string): string {
   return hours < 24 ? `${hours} h ago` : new Date(iso).toLocaleDateString();
 }
 
+/** Bytes as something a person reads: "812 MB", "1.4 GB". */
+export function mb(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const megs = bytes / (1024 * 1024);
+  return megs < 1024 ? `${Math.round(megs)} MB` : `${(megs / 1024).toFixed(1)} GB`;
+}
+
 export function DriveBackupCard({
   data,
   onToast,
+  onStoreChanged,
   variant = "card",
 }: {
   data: RecallData;
   onToast: (msg: string) => void;
+  /**
+   * Freeing space rewrites the attachments it moved, so the screen showing
+   * them has to re-read the store. Without this the gallery keeps thinking it
+   * holds originals it no longer has.
+   */
+  onStoreChanged?: () => void;
   /**
    * "chip": a quiet status chip for a toolbar (Folders, Nov 2026 — picked from
    * three mockups). The full card opens under it; auto-backup keeps running
@@ -51,19 +68,28 @@ export function DriveBackupCard({
   variant?: "card" | "chip";
 }) {
   const [panel, setPanel] = useState(false);
+  // The saved settings are read in an effect, not here: this runs on the
+  // server too, where there is no localStorage to read them from.
   const [settings, setSettings] = useState<DriveBackupSettings>(() => ({
     linked: false,
     auto: true,
     rootId: null,
     last: null,
+    offload: true,
+    offloadStartAt: 0.6,
+    offloadStopAt: 0.4,
   }));
   const [progress, setProgress] = useState<BackupProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const running = useRef(false);
   const [dashboard, setDashboard] = useState(false);
   const [target, setTargetEmail] = useState<string | null>(null);
+  /** What this browser is using, so the card can say so before it is a problem. */
+  const [use, setUse] = useState<StorageUse | null>(null);
+  const [freeing, setFreeing] = useState(false);
 
   useEffect(() => {
+    void storageUse().then(setUse);
     setSettings(getDriveBackupSettings());
     // Back up into the account picked on the Backups dashboard (synced).
     restoreActiveAccount();
@@ -104,10 +130,28 @@ export function DriveBackupCard({
         void afterBackup(summary)
           .then((s) => setTargetEmail(s.target))
           .catch(() => undefined);
-        if (!silent) {
+        // ----- and only now, free space -------------------------------------
+        // After the upload, never instead of it: offloading reads what DRIVE
+        // holds, so it can only ever delete a file the backup just confirmed.
+        // See lib/dashboard/driveBackup/offload.ts.
+        let freedNote = "";
+        if (settings.offload) {
+          const off = await runOffload(data.folders, data.items, {
+            startAt: settings.offloadStartAt,
+            stopAt: settings.offloadStopAt,
+            account: target ?? undefined,
+          });
+          for (const item of off.items) updateItem(item.id, { attachment: item.attachment });
+          if (off.items.length) onStoreChanged?.();
+          if (off.freed) freedNote = `${off.freed} moved to Drive only (${mb(off.bytes)} freed)`;
+        }
+        setUse(await storageUse());
+
+        if (!silent || freedNote) {
           const bits = [`${summary.created} added`, `${summary.updated} updated`];
           if (summary.unchanged) bits.push(`${summary.unchanged} already backed up`);
           if (summary.failed.length) bits.push(`${summary.failed.length} failed`);
+          if (freedNote) bits.push(freedNote);
           onToast(`Google Drive: ${bits.join(" · ")}`);
         }
       } catch (err) {
@@ -118,9 +162,13 @@ export function DriveBackupCard({
         running.current = false;
       }
     },
-    [data.folders, data.items, onToast],
+    [data.folders, data.items, onToast, onStoreChanged, settings.offload, settings.offloadStartAt,
+     settings.offloadStopAt, target],
   );
 
+  // Read straight from the ledger, so the card and the log can never
+  // disagree about how much has left this device.
+  const totals = offloadTotals();
   const tokenLive = driveTokenLive();
   const autoCanRun = settings.linked && settings.auto && tokenLive;
 
@@ -220,6 +268,81 @@ export function DriveBackupCard({
           )}
         </label>
       )}
+      {/* ----- this device's storage --------------------------------------
+          The number that used to only be visible as a crash. A backup that
+          only ever ADDS is what filled this browser up; the line below is the
+          promise that it now also takes things away. */}
+      {settings.linked && use && use.quota > 0 && (
+        <div className="mt-3 rounded-xl border border-line bg-canvas/60 p-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[11px] font-semibold text-ink">This device</span>
+            <span className="text-[10.5px] text-ink-muted">
+              {mb(use.usage)} of {mb(use.quota)} used
+            </span>
+          </div>
+          <div className="mt-1.5 flex h-1.5 w-full overflow-hidden rounded-full bg-panel-2" role="img"
+               aria-label={`${Math.round(use.ratio * 100)}% of this browser's storage used`}>
+            <span
+              className={
+                "h-full rounded-full " +
+                (use.ratio >= settings.offloadStartAt ? "bg-amber-400" : "bg-emerald-400")
+              }
+              style={{ width: `${Math.min(100, Math.round(use.ratio * 100))}%` }}
+            />
+          </div>
+          <label className="mt-2 flex items-start gap-1.5 text-[11px] text-ink-muted">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={settings.offload}
+              onChange={(e) => setSettings(saveDriveBackupSettings({ offload: e.target.checked }))}
+            />
+            <span>
+              Keep this device from filling up — once it passes{" "}
+              {Math.round(settings.offloadStartAt * 100)}% full, originals Drive is confirmed to hold are
+              removed from here, biggest first. The thumbnail, the album and the link stay, and opening one
+              fetches it back from Drive.
+            </span>
+          </label>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              onClick={async () => {
+                if (freeing) return;
+                setFreeing(true);
+                try {
+                  // A quarter of the quota, now, whatever the meter says.
+                  const off = await runOffload(data.folders, data.items, {
+                    force: Math.max(1, Math.round(use.quota * 0.25)),
+                    account: target ?? undefined,
+                  });
+                  for (const item of off.items) updateItem(item.id, { attachment: item.attachment });
+                  if (off.items.length) onStoreChanged?.();
+                  setUse(await storageUse());
+                  onToast(
+                    off.freed
+                      ? `${off.freed} moved to Drive only — ${mb(off.bytes)} freed on this device`
+                      : "Nothing could be freed yet — back up first, so Drive has a confirmed copy",
+                  );
+                } catch (err) {
+                  setError(explainDriveFailure(err instanceof Error ? err.message : "Could not free space"));
+                } finally {
+                  setFreeing(false);
+                }
+              }}
+              disabled={freeing || !tokenLive}
+              className="rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink disabled:opacity-50"
+            >
+              {freeing ? "Freeing space…" : "Free up space now"}
+            </button>
+            {totals.freed > 0 && (
+              <span className="text-[10.5px] text-ink-faint">
+                {totals.freed} file{totals.freed === 1 ? "" : "s"} · {mb(totals.bytes)} moved to Drive so far
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       <p className="mt-1 text-[10px] text-ink-faint">
         Backs up your folders and photo albums. Deleting something here never deletes it from Drive, and saved
         passwords are never uploaded.

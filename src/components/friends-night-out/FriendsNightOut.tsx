@@ -240,7 +240,7 @@ export function FriendsNightOut() {
       <header className="sticky top-0 z-20 border-b border-[#1a1e26] bg-[#0a0b0f]/92 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3">
           <Link
-            href="/"
+            href="/" data-back
             className="text-[12px] text-[#5b6478] transition-colors hover:text-[#9aa3b5]"
           >
             ← OS

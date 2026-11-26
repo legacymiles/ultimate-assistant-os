@@ -128,3 +128,52 @@ export async function updateEntry(
     body: multipart(meta, opts.media),
   });
 }
+
+// ---------------------------------------------------------------------------
+// The two calls the OFFLOAD needs on top of the backup's.
+//
+// Offloading deletes the only copy of a photo this device holds, so it is the
+// one place in the app that must never take "the upload returned 200" as proof.
+// `headEntry` re-reads the file from Drive — its real size, whether it is in
+// the trash — and `downloadEntry` is how the bytes come home again.
+// ---------------------------------------------------------------------------
+
+export interface DriveFileFacts {
+  id: string;
+  /** Bytes Drive is actually holding. 0 for a Google Doc, which has no size. */
+  size: number;
+  trashed: boolean;
+  webViewLink?: string;
+  appProperties?: Record<string, string>;
+}
+
+/** What Drive holds for one file, or null if it is gone. */
+export async function headEntry(id: string): Promise<DriveFileFacts | null> {
+  const token = await accessToken();
+  try {
+    const res = await driveJson(
+      `https://www.googleapis.com/drive/v3/files/${id}?fields=id,size,trashed,webViewLink,appProperties`,
+      token,
+    );
+    return {
+      id: res.id as string,
+      size: Number(res.size ?? 0),
+      trashed: Boolean(res.trashed),
+      webViewLink: res.webViewLink as string | undefined,
+      appProperties: res.appProperties as Record<string, string> | undefined,
+    };
+  } catch (err) {
+    if (/Drive 404/.test(err instanceof Error ? err.message : "")) return null;
+    throw err;
+  }
+}
+
+/** The file's bytes, straight back from Drive. */
+export async function downloadEntry(id: string): Promise<Blob> {
+  const token = await accessToken();
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(`Drive ${res.status} while fetching the file back`);
+  return res.blob();
+}

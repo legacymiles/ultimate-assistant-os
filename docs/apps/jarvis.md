@@ -17,6 +17,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **The hub's front page is gone; App plugins is the home (Nov 25 2026)** — `/` was "Explore the
+  workshop", a gallery nobody started a day in, and it was where every app's back button threw you.
+  It is now a redirect to `/apps/jarvis?tab=plugins`, and the nine apps it still held (Profiles,
+  Smart Shot Videos, Video Studio Arena, 3D Studio, Realtime Lucy, Realtime Agent, 24/7 Queue,
+  Friends Night Out, Tap Safe) moved into `PLUGIN_SLUGS` so each kept a front door.
+  `src/app/favorites`, the hub grid (`HubHome`, `HubShell`, the v2 carousel) and the bottom nav went
+  with it; `/settings` stayed, because Stripe's return URL and the billing emails point at it.
+- **Back means back (Nov 25 2026)** — every app's back button was a hard `href="/"`. They now carry
+  `data-back`, and one interceptor in the root layout (`src/components/BackNav.tsx`) steps the
+  browser back a page instead — but only when this tab has actually been somewhere, so a link
+  opened fresh still lands on App plugins rather than on nothing. Jarvis's own top-left reads
+  "Apps".
+- **Photos and Folders stop filling the browser up (Nov 25 2026)** — the Drive link was a pure
+  backup: it copied every photo up and left every photo here, so storage only ever went one way,
+  and it ran out. After each backup, `src/lib/dashboard/driveBackup/offload.ts` now frees the
+  originals Drive is *verified* to hold — it re-reads each file from Drive (real size, not in the
+  trash) and only then deletes this device's copy, biggest first, starting at 60% of the browser's
+  quota and stopping at 40%. The thumbnail, the album and the link stay, and opening one fetches it
+  back (`fullFile` in `src/lib/recall/files.ts`). Every freed, skipped, failed and restored file is
+  written to a ledger (`offloadLog.ts`) with the reason and the Drive file id. The Backups card
+  grew a storage meter, a "Free up space now" button and a running total. `offload.test.ts` holds
+  the delete rules: nothing unconfirmed, nothing without a recorded size, nothing twice.
+- **The Folders / Photos assistant wears the Jarvis harness (Nov 25 2026)** — it was a generic
+  support-widget chat: two-sided bubbles, brand-blue, nothing of the console about it. It now reads
+  as one column of turns like Jarvis's own chat (`src/components/recall/agent-chat.css`) — your
+  words in a cyan/violet bubble to the right, his answer behind a round avatar with his name over
+  it in the display face, pulsing HUD dots while he thinks, suggestion chips that lift, and a glass
+  chat bar. Its own sheet rather than reused `.njc-*` classes, because that one styles a
+  full-screen view with a conversation rail and this is a floating panel.
 - **Every Claude twice, on the plan and on the API (Nov 25 2026)** — the model menu every Jarvis
   chat shares (`src/lib/new-jarvis/chatModels.ts`, the picker in Chat, Folders, App Builder, the
   Website Studio, the Redesigner, Client Review and In Queue) now carries the WHOLE Claude lineup on

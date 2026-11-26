@@ -179,9 +179,40 @@ export async function pruneOrphans(referenced: Set<string>): Promise<number> {
   return removed;
 }
 
+/**
+ * The full file, wherever it is.
+ *
+ * A file that was offloaded to free space is not on this device any more
+ * (lib/dashboard/driveBackup/offload.ts), so every path that needs the WHOLE
+ * file — opening it, downloading it, re-reading it — comes through here rather
+ * than through getFile, which only ever looks in IndexedDB.
+ *
+ * The bytes are put back as they arrive, so the second open is instant; a
+ * failed write (the very storage pressure that caused the offload) is not an
+ * error, because the blob in hand is still the right answer.
+ */
+export async function fullFile(att: {
+  fileId?: string;
+  driveFileId?: string;
+  offloadedAt?: string;
+}): Promise<Blob | null> {
+  const local = att.fileId ? await getFile(att.fileId) : null;
+  if (local) return local;
+  if (!att.driveFileId) return null;
+
+  const { downloadEntry } = await import("@/lib/dashboard/driveBackup/driveApi");
+  const blob = await downloadEntry(att.driveFileId);
+  if (att.fileId) await putFile(att.fileId, blob).catch(() => {});
+  return blob;
+}
+
 /** Open a stored file in a new tab; the object URL is revoked afterwards. */
-export async function openStoredFile(fileId: string, name: string): Promise<void> {
-  const blob = await getFile(fileId);
+export async function openStoredFile(
+  fileId: string,
+  name: string,
+  att?: { driveFileId?: string },
+): Promise<void> {
+  const blob = await fullFile({ fileId, driveFileId: att?.driveFileId });
   if (!blob) throw new Error("That file is no longer in local storage.");
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -204,8 +235,11 @@ export async function downloadAttachment(att: {
   name: string;
   fileId?: string;
   url?: string;
+  driveFileId?: string;
 }): Promise<"original" | "preview"> {
-  let blob = att.fileId ? await getFile(att.fileId) : null;
+  // fullFile, not getFile: an offloaded original is on Drive, and "it isn't
+  // stored on this device" would be a lie about a file we can still fetch.
+  let blob = await fullFile(att).catch(() => null);
   let kind: "original" | "preview" = "original";
   if (!blob && att.url) {
     blob = await (await fetch(att.url)).blob();

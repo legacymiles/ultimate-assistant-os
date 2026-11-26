@@ -52,7 +52,7 @@ export interface Parts {
 
 function Back({ label = "Hub" }: { label?: string }) {
   return (
-    <Link href="/" className="rdx-back" aria-label="Back to hub">
+    <Link href="/" data-back className="rdx-back" aria-label="Back">
       <Icon.ArrowLeft width={13} height={13} />
       <span>{label}</span>
     </Link>

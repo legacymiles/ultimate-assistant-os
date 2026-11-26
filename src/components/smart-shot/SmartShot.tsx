@@ -23,7 +23,7 @@ export function SmartShot() {
     <div className="ss">
       <header className="ss-head">
         <div className="ss-head-l">
-          <Link href="/" className="ss-back" aria-label="Back to the hub">
+          <Link href="/" data-back className="ss-back" aria-label="Back">
             <Icon.ArrowLeft width={14} height={14} />
           </Link>
           <div>

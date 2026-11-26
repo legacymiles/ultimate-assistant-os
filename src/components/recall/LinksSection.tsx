@@ -206,7 +206,7 @@ export function LinksBody({
             key={it.id}
             trailing={extra(it)}
             onClick={() => {
-              if (att?.fileId) void openStoredFile(att.fileId, att.name).catch((e) => onToast(e.message));
+              if (att?.fileId) void openStoredFile(att.fileId, att.name, att).catch((e) => onToast(e.message));
               else onOpen(it);
             }}
             actions={
@@ -231,7 +231,7 @@ export function LinksBody({
                   <RowAction
                     label="Download"
                     onClick={() =>
-                      void openStoredFile(att.fileId as string, att.name).catch((e) => onToast(e.message))
+                      void openStoredFile(att.fileId as string, att.name, att).catch((e) => onToast(e.message))
                     }
                   >
                     <Icon.Download width={13} height={13} />

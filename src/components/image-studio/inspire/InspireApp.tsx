@@ -165,9 +165,9 @@ function Shell() {
               <span>Agents</span>
             </Link>
           )}
-          <Link href="/" className="insp-rail-item" title="Back to the hub">
+          <Link href="/" data-back className="insp-rail-item" title="Back">
             <ArrowLeft size={18} strokeWidth={1.7} />
-            <span>Hub</span>
+            <span>Back</span>
           </Link>
           <div style={{ marginTop: 10 }}>
             <Account />

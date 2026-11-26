@@ -1,4 +1,3 @@
-import { BottomNav } from "@/components/hub/BottomNav";
 import { Icon } from "@/components/icons";
 
 export const metadata = { title: "Settings · Ultimate Assistant OS" };
@@ -18,7 +17,6 @@ export default function SettingsPage() {
           <SettingRow icon="Layers" title="Modules" value="Projects Timeline" />
         </section>
       </div>
-      <BottomNav />
     </>
   );
 }

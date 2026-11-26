@@ -20,9 +20,28 @@ export interface DriveBackupSettings {
   /** The "Ultimate Assistant OS" folder on Drive, for the Open in Drive link. */
   rootId: string | null;
   last: BackupSummary | null;
+  /**
+   * After a backup, free this device's copy of originals Drive is verified to
+   * hold, once storage is filling up. On by default: the whole reason the
+   * browser ran out of space was that a backup only ever added (see
+   * ./offload.ts). Turning it off brings the old behaviour back.
+   */
+  offload: boolean;
+  /** Share of the browser's quota at which offloading starts. */
+  offloadStartAt: number;
+  /** And the share it stops at, so a run does not strip the device bare. */
+  offloadStopAt: number;
 }
 
-const DEFAULTS: DriveBackupSettings = { linked: false, auto: true, rootId: null, last: null };
+const DEFAULTS: DriveBackupSettings = {
+  linked: false,
+  auto: true,
+  rootId: null,
+  last: null,
+  offload: true,
+  offloadStartAt: 0.6,
+  offloadStopAt: 0.4,
+};
 
 export function getDriveBackupSettings(): DriveBackupSettings {
   try {

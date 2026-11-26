@@ -121,7 +121,7 @@ export function GameCreator({ embedded = false }: { embedded?: boolean }) {
       >
         {!embedded && (
           <Link
-            href="/"
+            href="/" data-back
             className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-elevated hover:text-ink"
           >
             <Icon.ArrowLeft width={13} height={13} />

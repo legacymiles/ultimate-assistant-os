@@ -311,12 +311,12 @@ export function Recall({ section, onSection }: RecallProps = {}) {
         <div className={"mx-auto flex w-full items-center gap-2 px-3 py-2.5 sm:px-5 " + (docked ? "max-w-[1400px]" : "max-w-5xl")}>
           {!embedded && (
             <Link
-              href="/"
+              href="/" data-back
               className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
-              aria-label="Back to hub"
+              aria-label="Back"
             >
               <Icon.ArrowLeft width={14} height={14} />
-              <span className="hidden sm:inline">Hub</span>
+              <span className="hidden sm:inline">Back</span>
             </Link>
           )}
 
@@ -371,7 +371,7 @@ export function Recall({ section, onSection }: RecallProps = {}) {
           </div>
 
           {/* Drive backup as a quiet status chip; the full card opens under it. */}
-          <DriveBackupCard data={data} onToast={setToast} variant="chip" />
+          <DriveBackupCard data={data} onToast={setToast} onStoreChanged={() => setData(getData())} variant="chip" />
 
           <button
             onClick={() => setSecurityOpen(true)}

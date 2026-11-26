@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useVoiceTarget } from "../voice/VoiceProvider";
+import "./agent-chat.css";
 import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
 import { Icon } from "../icons";
 import { askAgent } from "@/lib/recall/agent";
@@ -281,11 +282,8 @@ export function AgentChat({
   if (!open) {
     if (hideLauncher) return null;
     return (
-      <button
-        onClick={onOpen}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-2"
-      >
-        <Icon.Bot width={18} height={18} />
+      <button onClick={onOpen} className="rac rac-launch">
+        <Icon.Bot width={17} height={17} />
         <span className="hidden sm:inline">{label}</span>
       </button>
     );
@@ -294,64 +292,63 @@ export function AgentChat({
   return (
     <div
       className={
-        "fixed bottom-0 right-0 z-40 flex h-[78vh] w-full flex-col border border-line bg-panel shadow-2xl transition-[width,height] sm:bottom-5 sm:right-5 sm:rounded-2xl " +
+        "rac fixed bottom-0 right-0 z-40 h-[78vh] w-full transition-[width,height] sm:bottom-5 sm:right-5 sm:rounded-2xl " +
         (wide ? "max-h-[860px] sm:h-[82vh] sm:w-[620px]" : "max-h-[680px] sm:h-[600px] sm:w-[420px]")
       }
     >
       {/* header */}
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/15 text-brand">
-            <Icon.Bot width={16} height={16} />
-          </span>
-          <span className="text-sm font-semibold text-ink">{label}</span>
-        </div>
-        <div className="flex items-center gap-1">
+      <div className="rac-top">
+        <span className="rac-top__dot" aria-hidden />
+        <span className="rac-top__name">{label}</span>
+        <div className="ml-auto flex items-center gap-1">
           {/* Wrapped: the picker carries order-1 for the main chat's composer. */}
           <div className="flex">
             <ModelPicker value={model} onChange={setModel} />
           </div>
           <button
             onClick={() => setWide((v) => !v)}
-            className="hidden rounded-lg p-1.5 text-ink-faint hover:bg-panel-2 hover:text-ink sm:block"
+            className="rac-icon hidden sm:grid"
             aria-label={wide ? "Make the chat narrower" : "Make the chat wider"}
             title={wide ? "Narrower" : "Wider"}
           >
             <Icon.Sidebar width={15} height={15} />
           </button>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-ink-faint hover:bg-panel-2 hover:text-ink" aria-label="Close chat">
+          <button onClick={onClose} className="rac-icon" aria-label="Close chat">
             <Icon.Close width={16} height={16} />
           </button>
         </div>
       </div>
 
       {/* messages */}
-      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div ref={scrollRef} className="rac-scroll">
+        <div className="rac-stream">
         {messages.length === 0 && (
-          <div className="mt-6 text-center">
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/15 text-brand">
-              <Icon.Sparkles width={20} height={20} />
+          <div className="rac-hero">
+            <div className="rac-hero__core">
+              <Icon.Sparkles width={21} height={21} />
             </div>
-            <p className="text-sm font-medium text-ink">What do you need?</p>
-            <p className="mx-auto mt-1 max-w-[260px] text-xs leading-relaxed text-ink-muted">
+            <p className="rac-hero__title">What do you need?</p>
+            <p className="rac-hero__sub">
               I can see everything you&apos;ve saved — including the text inside your PDFs, docs and
               photos — plus your calendar, your profiles and the people in your photo library. I
               answer with sources, and I can file things, create a profile, put things on your
               calendar and tidy up. Every change is shown for your confirmation first.
             </p>
-            <div className="mt-4 flex flex-col gap-1.5">
+            <div className="rac-hero__tries">
               {[
                 "Where did I save my trading strategy?",
                 "Organise this and find the best place for it: ",
                 "Summarise what's in my biggest folder",
                 "What's on this week?",
                 "Tidy the loose files into the right folders",
-              ].map((s) => (
+              ].map((s, i) => (
                 <button
                   key={s}
                   onClick={() => (s.endsWith(": ") ? setInput(s) : send(s))}
-                  className="rounded-lg border border-line bg-canvas px-3 py-2 text-left text-xs text-ink-muted transition hover:border-brand/40 hover:text-ink"
+                  className="rac-try"
+                  style={{ ["--i" as string]: i }}
                 >
+                  <Icon.ArrowRight width={12} height={12} aria-hidden />
                   {s}
                 </button>
               ))}
@@ -360,12 +357,17 @@ export function AgentChat({
         )}
 
         {messages.map((m) => (
-          <div key={m.id} className={m.role === "user" ? "flex justify-end" : ""}>
+          <div key={m.id} className="rac-turn">
             {m.role === "user" ? (
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3 py-2 text-sm text-white">{m.content}</div>
+              <div className="rac-you">{m.content}</div>
             ) : (
-              <div className="max-w-full">
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{m.content}</p>
+              <div className="rac-him">
+                <span className="rac-avatar" aria-hidden>
+                  <Icon.Bot width={15} height={15} />
+                </span>
+                <div className="rac-him__body">
+                <p className="rac-name">{label}</p>
+                <p className="rac-answer">{m.content}</p>
 
                 {/* citations */}
                 {m.citations && m.citations.length > 0 && (
@@ -498,35 +500,34 @@ export function AgentChat({
                 )}
 
                 {m.engine === "heuristic" && (
-                  <p className="mt-1 text-[10px] text-ink-faint">Search only · no AI is connected for this answer</p>
+                  <p className="rac-note">Search only · no AI is connected for this answer</p>
                 )}
                 {m.engine === "error" && (
-                  <p className="mt-1 text-[10px] text-red-400/80">The AI call failed · {m.model ?? "model"}</p>
+                  <p className="rac-note" data-bad>The AI call failed · {m.model ?? "model"}</p>
                 )}
                 {m.engine === "ai" && m.model && (
-                  <p className="mt-1 text-[10px] text-ink-faint">
+                  <p className="rac-note">
                     {m.brain === "subscription"
                       ? `Your Claude plan, via the PC agent · ${m.model.replace(/^claude-subscription:?/, "") || "default"}`
                       : `Cloud · ${modelLabel(m.model)}`}
                   </p>
                 )}
+                </div>
               </div>
             )}
           </div>
         ))}
 
         {busy && (
-          <div className="flex items-center gap-1.5 text-ink-faint">
-            <span className="h-2 w-2 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.2s]" />
-            <span className="h-2 w-2 animate-bounce rounded-full bg-ink-faint [animation-delay:-0.1s]" />
-            <span className="h-2 w-2 animate-bounce rounded-full bg-ink-faint" />
+          <div className="rac-thinking" role="status" aria-label={`${label} is thinking`}>
+            <i /><i /><i />
           </div>
         )}
+        </div>
       </div>
 
       {/* input */}
-      <div className="border-t border-line p-3">
-        <div className="flex items-end gap-2">
+      <div className="rac-bar">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -539,19 +540,17 @@ export function AgentChat({
             }}
             placeholder="Ask, or paste something to file…"
             rows={1}
-            className="max-h-24 flex-1 resize-none rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/30"
           />
           {/* The one voice button: Jarvis's avatar, talking to this agent. */}
           <ChatVoiceAvatar size="sm" busy={busy} />
           <button
             onClick={() => send(input)}
             disabled={busy || !input.trim()}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white transition hover:bg-brand-2 disabled:opacity-40"
+            className="rac-send"
             aria-label="Send"
           >
             <Icon.Send width={16} height={16} />
           </button>
-        </div>
       </div>
     </div>
   );

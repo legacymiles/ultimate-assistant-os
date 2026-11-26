@@ -1411,9 +1411,12 @@ ${reflex.best.excerpt ?? ""}`.trim()
       </div>
 
       <header className="nj-top flex shrink-0 items-center gap-2.5 px-3 py-2">
-        <Link href="/" className="nj-top__back">
+        {/* Jarvis is the home now that the hub's front page is gone, so this
+            steps back to wherever you came from and otherwise opens the one
+            page every app belongs to: App plugins. */}
+        <Link href="/apps/jarvis?tab=plugins" data-back className="nj-top__back">
           <Icon.ArrowLeft width={13} height={13} />
-          <span className="hidden sm:inline">Hub</span>
+          <span className="hidden sm:inline">Apps</span>
         </Link>
         <span className="nj-wordmark">Jarvis</span>
         <span className="nj-status" data-busy={running || undefined}>

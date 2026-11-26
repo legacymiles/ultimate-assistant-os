@@ -76,7 +76,7 @@ function Header({ embedded }: { embedded: boolean }) {
           // Embedded, the way back out is the shell's own bar; a second link to
           // the hub here would be two answers to one question.
           embedded ? null : (
-            <Link href="/" className="mc-back" aria-label="Back to the hub">
+            <Link href="/" data-back className="mc-back" aria-label="Back">
               <Icon.ArrowLeft width={14} height={14} />
             </Link>
           )

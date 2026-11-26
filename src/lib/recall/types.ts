@@ -53,6 +53,18 @@ export interface Attachment {
   url?: string;
   /** IndexedDB key for the full blob. */
   fileId?: string;
+  /**
+   * Set once this device's copy has been freed because storage was filling up
+   * and Drive was verified to hold the bytes (lib/dashboard/driveBackup/
+   * offload.ts). `url` — the small inline preview — is deliberately kept, so a
+   * gallery of offloaded photos still looks like a gallery; the full file is
+   * fetched back from Drive on demand and never silently lost.
+   */
+  offloadedAt?: string;
+  /** The Drive file holding the original once it has been offloaded. */
+  driveFileId?: string;
+  /** Opens that file in Drive in a browser. */
+  driveUrl?: string;
   /** "image" | "video" | "pdf" | "doc" | "file" — drives the icon and whether we read it. */
   category?: string;
 }

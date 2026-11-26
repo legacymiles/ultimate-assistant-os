@@ -224,7 +224,7 @@ export function FireRevealStudio() {
 
       {/* top bar */}
       <header style={S.header}>
-        <Link href="/" style={S.back}>
+        <Link href="/" data-back style={S.back}>
           ← Hub
         </Link>
         <div>

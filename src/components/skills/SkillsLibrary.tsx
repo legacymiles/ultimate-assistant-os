@@ -267,12 +267,12 @@ export function SkillsLibrary({ chromeless = false }: { chromeless?: boolean } =
       {!chromeless && (
       <div className="flex items-center gap-2 border-b border-line bg-panel px-3 py-2.5 sm:px-4">
         <Link
-          href="/"
+          href="/" data-back
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
-          aria-label="Back to hub"
+          aria-label="Back"
         >
           <Icon.ArrowLeft width={14} height={14} />
-          <span className="hidden sm:inline">Hub</span>
+          <span className="hidden sm:inline">Back</span>
         </Link>
         <span className="ml-1 text-sm font-semibold text-ink">Skills Library</span>
         {local && (

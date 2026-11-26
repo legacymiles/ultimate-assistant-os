@@ -110,7 +110,7 @@ export function Studio3D() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-panel px-3 py-2">
         <Link
-          href="/"
+          href="/" data-back
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-elevated hover:text-ink"
         >
           <Icon.ArrowLeft width={13} height={13} />

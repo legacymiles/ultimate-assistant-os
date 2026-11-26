@@ -54,6 +54,20 @@ export const PLUGIN_SLUGS = [
   "dtf-studio",
   "ai-live-studio",
   "h3-experiments",
+  // The last of the hub grid (owner's call, 2026-11-25). The hub's front page
+  // was a room nobody walked through: every app it still held was reached from
+  // Jarvis anyway, so `/` now sends you here and these came across with it.
+  // `jarvis` itself is deliberately NOT in this list — a card inside Jarvis
+  // that opens Jarvis is a door to the room you are standing in.
+  "profiles",
+  "smart-shot-videos",
+  "video-studio-arena",
+  "3d-studio",
+  "realtime-lucy",
+  "realtime-agent",
+  "queue-247",
+  "friends-night-out",
+  "std-safe",
 ] as const;
 
 /**

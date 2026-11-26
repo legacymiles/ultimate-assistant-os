@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnimatedIcon } from "@/components/hub/AnimatedIcon";
-import { BottomNav } from "@/components/hub/BottomNav";
 import { Icon } from "@/components/icons";
 import { PROJECTS, getProject } from "@/lib/catalog";
 
@@ -31,11 +30,11 @@ export default async function ProjectDetail({
       <div className="mx-auto w-full max-w-3xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
         {/* Back link */}
         <Link
-          href="/"
+          href="/" data-back
           className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
         >
           <Icon.ArrowLeft width={14} height={14} />
-          Back to hub
+          Back
         </Link>
 
         {/* Hero */}
@@ -128,7 +127,6 @@ export default async function ProjectDetail({
           )}
         </section>
       </div>
-      <BottomNav />
     </>
   );
 }

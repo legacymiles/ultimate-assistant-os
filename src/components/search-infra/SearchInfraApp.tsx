@@ -174,7 +174,7 @@ export function SearchInfraApp() {
       <header className="sticky top-0 z-20 border-b border-line bg-panel/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
           <Link
-            href="/"
+            href="/" data-back
             className="inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 text-[11.5px] font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
           >
             <ArrowLeft size={11} aria-hidden /> Hub

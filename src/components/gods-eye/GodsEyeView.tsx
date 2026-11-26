@@ -964,7 +964,7 @@ export function GodsEyeView() {
         <div className={styles.boot}>
           <div className={`${styles.bootTitle} ${display.className}`}>UPLINK FAILED</div>
           <div className={styles.bootLine}>{fatal}</div>
-          <Link href="/" className={styles.btn}>
+          <Link href="/" data-back className={styles.btn}>
             BACK TO HUB
           </Link>
         </div>
@@ -1125,7 +1125,7 @@ export function GodsEyeView() {
           </header>
 
           <div className={styles.topCenter}>
-            <Link href="/" className={styles.iconBtn} title="Back to hub">
+            <Link href="/" data-back className={styles.iconBtn} title="Back">
               ⟵ HUB
             </Link>
             <button className={styles.iconBtn} onClick={() => engineRef.current?.resetGlobe()} title="Reset globe (R)">

@@ -1,0 +1,297 @@
+/* ---------------------------------------------------------------------------
+   The Folders / Photos assistant, wearing the same harness as Jarvis's chat.
+
+   Why a file of its own rather than reusing `.njc-*` from
+   new-jarvis/new-jarvis-chat.css: that sheet styles a FULL-SCREEN view with a
+   conversation rail down the side. This one is a floating panel that sits over
+   a photo library. Same language, different furniture — borrowing the classes
+   would have meant fighting the geometry in every rule.
+
+   What is shared is the part you actually recognise as "the Jarvis chat":
+
+     · the cyan/violet HUD palette, picked up from `.nj.nj-hud` when this runs
+       inside Jarvis (which is where Folders and Photos live), with its own
+       fallbacks so the panel is never unstyled anywhere else;
+     · one column, 26px between turns, answers as plain text rather than a
+       second bubble — a wall of two-sided bubbles is what made this feel like
+       a support widget bolted onto the app;
+     · your words in a cyan gradient bubble, tucked to the right;
+     · his answer behind a round avatar with his name over it in the display
+       face, so you can see at a glance who said what;
+     · pulsing dots while he thinks, and suggestion chips that lift on hover.
+
+   Design skill: interactive-web-studio. The HUD tokens are the Jarvis ones.
+   --------------------------------------------------------------------------- */
+
+.rac {
+  /* Fallbacks only: inside Jarvis every one of these is already set on
+     `.nj.nj-hud` and inherits straight through. */
+  --rac-hud: var(--hud, #47e8ff);
+  --rac-hud-dim: var(--hud-dim, rgb(71 232 255 / 0.32));
+  --rac-plasma: var(--plasma, #8b7cff);
+  --rac-display: var(--font-display, var(--font-sans));
+  --rac-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgb(71 232 255 / 0.07), transparent 70%),
+    rgb(6 10 18 / 0.94);
+  box-shadow: 0 32px 80px -30px rgb(2 4 10 / 0.9), 0 0 0 1px rgb(71 232 255 / 0.06);
+  backdrop-filter: blur(18px);
+}
+
+/* --- header -------------------------------------------------------------- */
+
+.rac-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-line);
+  background: linear-gradient(180deg, rgb(71 232 255 / 0.06), transparent);
+}
+.rac-top__name {
+  font-family: var(--rac-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+}
+.rac-top__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rac-hud);
+  box-shadow: 0 0 10px var(--rac-hud);
+}
+.rac-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--color-ink-faint);
+  transition: color 160ms var(--rac-ease), background-color 160ms var(--rac-ease);
+}
+.rac-icon:hover { color: var(--color-ink); background: rgb(71 232 255 / 0.1); }
+
+/* --- the conversation ---------------------------------------------------- */
+
+.rac-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Turns fade in and out at the edges instead of being guillotined by the
+     panel border — the same trick the Jarvis stream uses. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 20px), transparent 100%);
+}
+.rac-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 18px 14px 28px;
+}
+.rac-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: rac-in 420ms var(--rac-ease) backwards;
+}
+
+.rac-you {
+  align-self: flex-end;
+  max-width: min(86%, 460px);
+  padding: 10px 14px;
+  border: 1px solid var(--rac-hud-dim);
+  border-radius: 18px 18px 6px 18px;
+  background: linear-gradient(160deg, rgb(71 232 255 / 0.16), rgb(139 124 255 / 0.12));
+  box-shadow: 0 10px 30px -22px var(--rac-hud);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+.rac-him { display: flex; gap: 11px; align-items: flex-start; }
+.rac-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: rgb(3 6 12 / 0.7);
+  color: var(--rac-hud);
+  box-shadow: 0 0 18px -8px var(--rac-hud);
+}
+.rac-him__body { flex: 1; min-width: 0; }
+.rac-name {
+  margin-bottom: 3px;
+  font-family: var(--rac-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--rac-hud);
+}
+.rac-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--color-ink);
+}
+.rac-note { margin-top: 5px; font-size: 10.5px; color: var(--color-ink-faint); }
+.rac-note[data-bad] { color: rgb(252 165 165 / 0.85); }
+
+.rac-thinking { display: inline-flex; align-items: center; gap: 5px; padding: 2px 0 2px 41px; }
+.rac-thinking i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rac-hud);
+  box-shadow: 0 0 8px var(--rac-hud);
+  animation: rac-dot 1.2s ease-in-out infinite;
+}
+.rac-thinking i:nth-child(2) { animation-delay: 0.15s; }
+.rac-thinking i:nth-child(3) { animation-delay: 0.3s; }
+
+/* --- the empty state ----------------------------------------------------- */
+
+.rac-hero { display: flex; flex-direction: column; align-items: center; padding: 26px 6px 8px; text-align: center; }
+.rac-hero__core {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--rac-hud-dim);
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 35%, rgb(71 232 255 / 0.22), transparent 70%);
+  color: var(--rac-hud);
+  filter: drop-shadow(0 0 22px rgb(71 232 255 / 0.35));
+}
+.rac-hero__title {
+  margin-top: 12px;
+  font-family: var(--rac-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+}
+.rac-hero__sub { max-width: 19rem; margin-top: 6px; font-size: 11.5px; line-height: 1.6; color: var(--color-ink-muted); }
+.rac-hero__tries { display: flex; flex-direction: column; gap: 7px; width: 100%; margin-top: 18px; }
+.rac-try {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: rgb(8 13 22 / 0.78);
+  font-size: 12.5px;
+  text-align: left;
+  color: var(--color-ink-muted);
+  transition: transform 280ms var(--rac-ease), border-color 160ms var(--rac-ease), color 160ms var(--rac-ease),
+    box-shadow 240ms var(--rac-ease);
+  animation: rac-in 460ms var(--rac-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 160ms);
+}
+.rac-try:hover {
+  transform: translateY(-2px);
+  border-color: var(--rac-hud);
+  color: var(--color-ink);
+  box-shadow: 0 0 22px -8px var(--rac-hud);
+}
+
+/* --- the chat bar -------------------------------------------------------- */
+
+.rac-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--color-line);
+  background: linear-gradient(0deg, rgb(71 232 255 / 0.05), transparent);
+}
+.rac-bar textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 6rem;
+  resize: none;
+  padding: 9px 13px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: rgb(3 6 12 / 0.66);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  outline: none;
+  transition: border-color 160ms var(--rac-ease), box-shadow 160ms var(--rac-ease);
+}
+.rac-bar textarea::placeholder { color: var(--color-ink-faint); }
+.rac-bar textarea:focus { border-color: var(--rac-hud-dim); box-shadow: 0 0 0 3px rgb(71 232 255 / 0.1); }
+.rac-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rac-hud-dim);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgb(71 232 255 / 0.2), rgb(139 124 255 / 0.14));
+  color: var(--color-ink);
+  transition: transform 200ms var(--rac-ease), box-shadow 240ms var(--rac-ease), opacity 160ms var(--rac-ease);
+}
+.rac-send:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 24px -8px var(--rac-hud); }
+.rac-send:disabled { opacity: 0.35; }
+
+/* --- the launcher -------------------------------------------------------- */
+
+.rac-launch {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border: 1px solid var(--rac-hud-dim);
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgb(71 232 255 / 0.2), rgb(139 124 255 / 0.14)), rgb(6 10 18 / 0.9);
+  font-family: var(--rac-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-ink);
+  box-shadow: 0 18px 40px -22px var(--rac-hud);
+  backdrop-filter: blur(10px);
+  transition: transform 240ms var(--rac-ease), box-shadow 240ms var(--rac-ease);
+}
+.rac-launch:hover { transform: translateY(-2px); box-shadow: 0 0 30px -8px var(--rac-hud); }
+
+@keyframes rac-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rac-dot {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rac-turn,
+  .rac-try,
+  .rac-hero__core { animation: none; }
+  .rac-thinking i { animation-duration: 2.4s; }
+  .rac-try:hover,
+  .rac-send:hover:not(:disabled),
+  .rac-launch:hover { transform: none; }
+}

@@ -220,7 +220,7 @@ function Inner() {
         href="/"
         className="mt-4 block text-center text-xs text-ink-faint underline-offset-2 hover:text-ink hover:underline"
       >
-        ← Back to hub
+        ← Back
       </Link>
     </Card>
   );

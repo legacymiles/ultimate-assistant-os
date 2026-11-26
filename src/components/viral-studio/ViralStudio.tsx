@@ -667,7 +667,7 @@ export function ViralStudio({ fontClass = "" }: { fontClass?: string }) {
       onDrop={onDrop}
     >
       <header className="vsc-bar" ref={barRef}>
-        <Link href="/" className="vsc-bar__home" aria-label="Back to the hub">
+        <Link href="/" data-back className="vsc-bar__home" aria-label="Back">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M10 3.5 5.5 8l4.5 4.5" />
           </svg>

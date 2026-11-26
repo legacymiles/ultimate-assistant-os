@@ -300,12 +300,12 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
       <div className="flex items-center gap-2 border-b border-line bg-panel px-3 py-2.5 sm:px-4">
         {!embedded && (
           <Link
-            href="/"
+            href="/" data-back
             className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
-            aria-label="Back to hub"
+            aria-label="Back"
           >
             <Icon.ArrowLeft width={14} height={14} />
-            <span className="hidden sm:inline">Hub</span>
+            <span className="hidden sm:inline">Back</span>
           </Link>
         )}
         <button onClick={() => setOpenId(null)} className="ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-ink hover:text-brand" aria-label="Personas Studio home">

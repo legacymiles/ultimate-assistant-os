@@ -38,7 +38,7 @@ export function VideoStudio() {
     <div className="vsa">
       <header className="vsa-head">
         <div className="vsa-head-l">
-          <Link href="/" className="vsa-back" aria-label="Back to the hub">
+          <Link href="/" data-back className="vsa-back" aria-label="Back">
             <Icon.ArrowLeft width={14} height={14} />
           </Link>
           <button type="button" className="vsa-brand" onClick={() => s.setView("home")}>
