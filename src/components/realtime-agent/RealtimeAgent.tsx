@@ -16,9 +16,11 @@
 // 127.0.0.1:8010 or the pod's address.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleAlert, MonitorPlay, Radio, RefreshCw, Server, Square, Boxes } from "lucide-react";
+import { CircleAlert, MonitorPlay, Radio, RefreshCw, Send, Server, Square, Boxes } from "lucide-react";
 import AvatarScene from "@/components/new-jarvis/avatar/AvatarScene";
-import { LiveTalking, LIVETALKING_URL } from "@/lib/ai-live-studio/livetalking";
+import { LIVETALKING_URL } from "@/lib/ai-live-studio/livetalking";
+import { useFace } from "@/lib/realtime-agent/useFace";
+import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-agent/liveConfig";
 import {
   AGENTS,
   HEALTH_LABEL,
@@ -82,42 +84,12 @@ async function podApi(body: unknown): Promise<PodState & { error?: string }> {
   return { ...POD_IDLE, ...(json as Partial<PodState>) };
 }
 
-/** The WebRTC handshake LiveTalking expects, local or on the pod. */
-async function openFace(base: string, video: HTMLVideoElement): Promise<RTCPeerConnection> {
-  const pc = new RTCPeerConnection();
-  pc.addTransceiver("video", { direction: "recvonly" });
-  pc.addTransceiver("audio", { direction: "recvonly" });
-  const stream = new MediaStream();
-  pc.ontrack = (e) => {
-    stream.addTrack(e.track);
-    video.srcObject = stream;
-  };
-  await pc.setLocalDescription(await pc.createOffer());
-  // LiveTalking wants one complete SDP rather than trickled candidates.
-  if (pc.iceGatheringState !== "complete") {
-    await new Promise<void>((resolve) => {
-      const done = () => {
-        if (pc.iceGatheringState === "complete") {
-          pc.removeEventListener("icegatheringstatechange", done);
-          resolve();
-        }
-      };
-      pc.addEventListener("icegatheringstatechange", done);
-      setTimeout(resolve, 2500);
-    });
-  }
-  const local = pc.localDescription;
-  if (!local) throw new Error("The browser produced no offer.");
-  const answer = await new LiveTalking(base).offer({ sdp: local.sdp, type: local.type });
-  await pc.setRemoteDescription(answer as RTCSessionDescriptionInit);
-  return pc;
-}
-
 export default function RealtimeAgent() {
   const [selected, setSelected] = useState<AgentId>("3d");
   const [pod, setPod] = useState<PodState>(POD_IDLE);
   const [localUp, setLocalUp] = useState<boolean | null>(null);
-  const [faceUp, setFaceUp] = useState(false);
+  const [line, setLine] = useState("");
+  const [localCfg, setLocalCfg] = useState<LiveConfig | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [idleMinutes, setIdleMinutes] = useState<number>(DEFAULT_IDLE_STOP_MINUTES);
   const [busy, setBusy] = useState(false);
@@ -137,7 +109,6 @@ export default function RealtimeAgent() {
   const stage3d = useRef<HTMLDivElement>(null);
 
   const video = useRef<HTMLVideoElement>(null);
-  const peer = useRef<RTCPeerConnection | null>(null);
   const startedAt = useRef<number | null>(null);
 
   useEffect(() => {
@@ -221,22 +192,20 @@ export default function RealtimeAgent() {
     return () => clearInterval(t);
   }, [pod.billing, idleMinutes]);
 
-  // ---- is local LiveTalking up? -----------------------------------------
-  useEffect(() => {
-    let alive = true;
-    void new LiveTalking(LIVETALKING_URL).reachable().then((up) => alive && setLocalUp(up));
-    return () => {
-      alive = false;
-    };
+  // ---- what is local LiveTalking actually serving? ------------------------
+  // Not "is it up" — which avatar and backend. This app shows the agents that
+  // already exist; it does not get to assume which face is running.
+  const readLocal = useCallback(async () => {
+    const cfg = await readLiveConfig(LIVETALKING_URL);
+    setLocalCfg(cfg);
+    setLocalUp(cfg !== null);
   }, []);
 
-  // ---- the face stream ---------------------------------------------------
-  const closeFace = useCallback(() => {
-    peer.current?.close();
-    peer.current = null;
-    if (video.current) video.current.srcObject = null;
-    setFaceUp(false);
-  }, []);
+  useEffect(() => {
+    void readLocal();
+    const t = setInterval(() => void readLocal(), 30_000);
+    return () => clearInterval(t);
+  }, [readLocal]);
 
   const agent = agentById(selected) as AgentDef;
 
@@ -251,36 +220,25 @@ export default function RealtimeAgent() {
     [localUp, pod],
   );
 
-  const faceBase = agent.id === "local-face" ? LIVETALKING_URL : pod.endpoint;
+  // Which LiveTalking this agent talks to — localhost, the pod, or neither.
+  // Null disconnects, which is what makes switching agents hang up cleanly.
+  const faceBase =
+    agent.surface !== "livetalking"
+      ? null
+      : agent.id === "local-face"
+        ? LIVETALKING_URL
+        : pod.endpoint && pod.billing
+          ? pod.endpoint
+          : null;
 
+  const face = useFace(faceBase, agent.name);
+
+  // The stream is state, not a ref, so it has to be attached when it arrives.
   useEffect(() => {
-    if (agent.surface !== "livetalking" || !faceBase || !isTalkable(health(agent))) {
-      closeFace();
-      return;
-    }
-    let cancelled = false;
     const el = video.current;
     if (!el) return;
-    void openFace(faceBase, el)
-      .then((pc) => {
-        if (cancelled) {
-          pc.close();
-          return;
-        }
-        peer.current = pc;
-        setFaceUp(true);
-        setError(null);
-      })
-      .catch(() => {
-        if (!cancelled) setError("That face is reachable but refused the connection. Try again.");
-      });
-    return () => {
-      cancelled = true;
-      closeFace();
-    };
-  }, [agent, faceBase, health, closeFace]);
-
-  useEffect(() => closeFace, [closeFace]);
+    el.srcObject = face.stream;
+  }, [face.stream]);
 
   // ---- picking an agent --------------------------------------------------
   function pick(id: AgentId) {
@@ -318,7 +276,8 @@ export default function RealtimeAgent() {
     setBusy(true);
     setError(null);
     try {
-      closeFace();
+      // No need to hang up by hand: stopping clears `pod.billing`, which makes
+      // `faceBase` null, and useFace closes the peer on its own.
       const next = await podApi({ action: "stop" });
       setPod({ ...next, configured: true });
       startedAt.current = null;
@@ -393,6 +352,13 @@ export default function RealtimeAgent() {
                 </span>
               </div>
               <span className="rta-card-tag">{a.tag}</span>
+              {/* What it is really serving, read from LiveTalking itself. */}
+              {a.id === "local-face" && localCfg && (
+                <span className="rta-card-live" data-sample={localCfg.sample}>
+                  {describeLive(localCfg)}
+                  {localCfg.sample && " — LiveTalking's demo avatar, not yours"}
+                </span>
+              )}
               {a.billed && (
                 <span className="rta-card-cost">
                   {pod.ratePerHour > 0 ? `${formatRate(pod.ratePerHour)} while running` : "billed by the hour"}
@@ -415,8 +381,13 @@ export default function RealtimeAgent() {
           <div className="rta-stage-3d" ref={stage3d}>
             {canvasReady && <AvatarScene key={canvasKey} voice={null} variant="hero" reduced={reduced} />}
           </div>
-        ) : isTalkable(health(agent)) ? (
+        ) : face.stream ? (
           <video ref={video} autoPlay playsInline muted={false} />
+        ) : face.state === "connecting" || face.state === "checking" ? (
+          <div className="rta-empty">
+            <strong>Connecting to {agent.name}</strong>
+            Opening the video channel.
+          </div>
         ) : (
           <div className="rta-empty">
             {health(agent) === "unset" ? (
@@ -442,14 +413,52 @@ export default function RealtimeAgent() {
         )}
       </section>
 
+      {/* Talking to it. Only the photoreal faces can speak — the 3D one has no
+          voice of its own here, so it says so rather than showing a dead box. */}
+      {agent.surface === "livetalking" && (
+        <form
+          className="rta-say"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = line.trim();
+            if (!text || face.state !== "live") return;
+            setLine("");
+            void face.say(text);
+          }}
+        >
+          <input
+            value={line}
+            onChange={(e) => setLine(e.target.value)}
+            placeholder={face.state === "live" ? `Say something to the ${agent.name}…` : "Not connected yet"}
+            disabled={face.state !== "live"}
+            aria-label={`What to say to the ${agent.name}`}
+          />
+          <button className="rta-btn" data-kind="primary" type="submit" disabled={face.state !== "live" || !line.trim()}>
+            <Send size={13} aria-hidden /> Say it
+          </button>
+          {face.speaking && (
+            <button className="rta-btn" type="button" onClick={() => void face.interrupt()}>
+              <Square size={13} aria-hidden /> Cut him off
+            </button>
+          )}
+        </form>
+      )}
+
+      {face.error && (
+        <p className="rta-error" role="alert">
+          <CircleAlert size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
+          {face.error}
+        </p>
+      )}
+
       <div className="rta-field">
         <button className="rta-btn" onClick={() => void readPod()} disabled={busy}>
           <RefreshCw size={13} aria-hidden /> Re-check
         </button>
-        {faceUp && (
-          <span className="rta-state" data-health="ready">
+        {face.state === "live" && (
+          <span className="rta-state" data-health={face.speaking ? "billing" : "ready"}>
             <span className="rta-dot" aria-hidden />
-            <Radio size={12} aria-hidden /> Streaming
+            <Radio size={12} aria-hidden /> {face.speaking ? "Speaking" : "Streaming"}
           </span>
         )}
       </div>

@@ -108,6 +108,17 @@
   color: var(--ink-muted);
 }
 
+/* What LiveTalking is actually serving: avatar · backend, read from it. */
+.rta-card-live {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+/* Running the project's demo face instead of the owner's is a mistake worth
+ * seeing, not a neutral fact. */
+.rta-card-live[data-sample="true"] { color: var(--waiting); }
+
 /* A cost warning on the card itself, so the billed agent is never a surprise. */
 .rta-card-cost {
   font-family: var(--mono);
@@ -278,6 +289,31 @@
   border-radius: 4px;
   padding: 1px 5px;
 }
+
+/* ---- saying something to it -------------------------------------------- */
+
+.rta-say {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rta-say input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: 13px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--panel-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.rta-say input::placeholder { color: var(--ink-faint); }
+.rta-say input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.rta-say input:disabled { opacity: 0.55; }
 
 /* ---- buttons ----------------------------------------------------------- */
 

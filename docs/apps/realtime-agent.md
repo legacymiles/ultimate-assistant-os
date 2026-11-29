@@ -36,6 +36,17 @@ The pod image this app starts is built in the LiveTalking checkout, at
   word (`ready` · `not running` · `starting` · `running — billing` · `not set up`), never a colour
   alone. Each card also says what it needs before it can answer, so none is ever silently broken.
   The billed card shows its hourly rate on its face, before it is ever selected.
+- **Talking to it** — the photoreal agents get a composer: type a line, press Say it, and
+  LiveTalking speaks it in its own voice with the lip sync. While it talks the strip reads
+  "Speaking" and a **Cut him off** button appears, which is LiveTalking's `interrupt_talk` — the
+  barge-in that makes it feel like a conversation rather than a voicemail. The 3D agent has no
+  voice of its own here, so it shows no composer instead of a dead box.
+- **One WebRTC handshake, shared with AI Live Studio** (`src/lib/realtime-agent/useFace.ts`) —
+  deliberately the same as `useStudio.ts`, the one known to work against LiveTalking:
+  `iceServers: []` (a STUN round trip buys nothing for 127.0.0.1 and delays the answer), the
+  stream taken from `e.streams[0]` rather than tracks assembled by hand, and the whole SDP sent in
+  one offer after ICE gathering completes. It keeps the `sessionid` from the answer — without it
+  you can see the face but cannot say anything to it.
 - **The confirm gate** (the point of the app) — choosing the RunPod agent opens a modal that
   quotes RunPod's own reported rate, what an hour would cost, and what the idle auto-stop caps the
   damage at. It says out loud that billing starts when the pod starts, not when you talk to it.
@@ -81,6 +92,19 @@ The pod image this app starts is built in the LiveTalking checkout, at
 - A failed RunPod call explains itself in plain English — rejected key, unknown pod id, no free
   GPU on the host, unreachable — and never echoes the API key.
 - The money figures never render `NaN` or a bare `$0.00` for real spend (`cost.test.ts`).
+- The Local agent card shows the avatar LiveTalking is **actually** serving, read from
+  `/api/admin/config` — never a guess. This app is a window onto agents that already exist, so it
+  does not get to assume which face is running; if it is LiveTalking's bundled
+  `wav2lip256_avatar1`, the card says so in amber, because serving the project's demo face instead
+  of the owner's is a mistake worth seeing.
+- With LiveTalking running on this PC, picking the Local agent streams its face and a typed line
+  is spoken with lip sync. Verified 2026-11-25 against `C:\dev\livetalking` started the way Jarvis
+  starts it — `--model wav2lip --avatar_id alex_live --modelres 256 --customvideo_config
+  data/alex_moves.json` — so it is Alex with his six moves, not the demo avatar:
+  `edge tts time:1.3212s`, `tts audio stream 24000: (99072,)`, `infer fps:43.32`,
+  `final fps:25.06` — above the 25 fps real-time floor the project sets.
+- Switching away from a photoreal agent hangs up: `faceBase` goes null and `useFace` closes the
+  peer. Stopping the pod does the same by clearing `pod.billing`, so nothing hangs up by hand.
 
 ## Requested
 
@@ -138,5 +162,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/realtime-agent/agents.test.ts`
 - `src/lib/realtime-agent/cost.test.ts`
+- `src/lib/realtime-agent/liveConfig.test.ts`
 - `src/lib/realtime-agent/pod.test.ts`
 <!-- code:end -->
