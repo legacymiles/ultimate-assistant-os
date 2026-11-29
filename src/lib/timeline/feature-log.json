@@ -1,5 +1,23 @@
 [
  {
+  "id": "03cb4b08:realtime-agent",
+  "date": "2026-11-29",
+  "slug": "realtime-agent",
+  "title": "Talk to the local face, and show the avatar it is really running",
+  "detail": "The app could show a face but not say anything to it. The WebRTC handshake threw away the sessionid from LiveTalking's answer, which is the only thing that lets you speak to a session - so there was no composer and no way to.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "03cb4b08:projects-timeline",
+  "date": "2026-11-29",
+  "slug": "projects-timeline",
+  "title": "Talk to the local face, and show the avatar it is really running",
+  "detail": "The app could show a face but not say anything to it. The WebRTC handshake threw away the sessionid from LiveTalking's answer, which is the only thing that lets you speak to a session - so there was no composer and no way to.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e674e84c:projects-timeline",
   "date": "2026-11-25",
   "slug": "projects-timeline",
