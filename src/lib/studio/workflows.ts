@@ -251,6 +251,20 @@ export const WORKFLOWS: Workflow[] = [
     hue: 340,
   },
   {
+    id: "faceless-short",
+    name: "Faceless short",
+    medium: "video",
+    category: "creators",
+    blurb: "Narrated vertical short, no presenter",
+    brief:
+      "Narrated vertical short with no on-camera presenter: a hook, three proof beats and a payoff told as a timed voice-over script (recorded or voiced in Audio Studio, not generated here) plus a shot-by-shot b-roll board, no on-screen text.",
+    format: "9:16 · 20–60 s, shots of 4–15 s",
+    keywords: ["documentary", "macro", "vintage", "clay", "dark"],
+    motif: "waveform",
+    hue: 200,
+    isNew: true,
+  },
+  {
     id: "religious-story",
     name: "Religious story video",
     medium: "video",
@@ -1360,6 +1374,20 @@ export const WORKFLOWS: Workflow[] = [
     keywords: ["grounded", "wuxia", "anime", "superhero", "gritty", "stylised"],
     motif: "flash",
     hue: 15,
+    isNew: true,
+  },
+  {
+    id: "action-sequence",
+    name: "Action sequence",
+    medium: "video",
+    category: "film",
+    blurb: "An original set piece with a payoff",
+    brief:
+      "Original multi-shot action set piece: a geography shot first, three escalations, a turn and a payoff that changes the space, written as a storyboard with beats, carried wreckage and continuous shots. Ambient and impact sound only.",
+    format: "16:9 · 20–60 s, shots of 4–15 s",
+    keywords: ["gritty", "glossy", "wuxia", "comic", "wet"],
+    motif: "flash",
+    hue: 25,
     isNew: true,
   },
 

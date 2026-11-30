@@ -13,6 +13,13 @@ import { memoryContext } from "@/lib/jarvis/server/memory";
 import { noteSkillUse } from "@/lib/skills/server/usageStore";
 import { findingsBlock } from "@/lib/memory-rules/rules";
 import { noteLog, readRules } from "@/lib/memory-rules/server/store";
+import { effectsContext } from "@/lib/studio/effects";
+import { viewerUid } from "@/lib/social-personas/server/http";
+import { itemById, resolveSlash, searchItems, ITEMS } from "@/lib/video-hub/catalog";
+import { liveBoard } from "@/lib/video-hub/server/generate";
+import { persistenceNote, readHub, storageReady } from "@/lib/video-hub/server/store";
+import { answerHub, type HubWorld } from "@/lib/video-hub/tools";
+import { aiReady } from "@/lib/social-personas/server/ai";
 
 // Reads the master folder from disk and the memory database per request.
 export const runtime = "nodejs";
@@ -61,6 +68,30 @@ interface Body {
   audio?: unknown;
   /** Which kind of piece the audio is being cut into. */
   audioMode?: unknown;
+  /** The Studio chat: this conversation is Video Studio's production harness. */
+  hub?: unknown;
+  /** Video skills typed as /tokens. Ids only; the direction comes from the catalog here. */
+  effects?: unknown;
+}
+
+/** The account's hub records, read once per request and only when asked for. */
+function hubWorldFor(uid: string): () => Promise<HubWorld> {
+  let cached: Promise<HubWorld> | null = null;
+  return () =>
+    (cached ??= (async () => {
+      const [c, i, l, registry, board, persistence] = await Promise.all([readHub("channels", uid), readHub("ideas", uid), readHub("library", uid), readHub("registry", uid), liveBoard(uid), persistenceNote()]);
+      return { snap: { channels: c.channels, ideas: i.ideas, videos: l.videos, registry, ai: aiReady(), storage: storageReady(), persistence }, board };
+    })());
+}
+
+/** get_video_skill: one workflow, loaded whole, with the rules for running it. */
+async function skillText(raw: string): Promise<string> {
+  const key = raw.trim().toLowerCase().replace(/^@/, "");
+  const item = itemById(key) ?? itemById(`wf:${key}`) ?? searchItems(ITEMS.filter((x) => x.id.startsWith("wf:")), key, 1)[0];
+  if (!item) return `Nothing called "${raw}" is in the studio. Look it up with get_video_studio first.`;
+  if (!item.id.startsWith("wf:")) return `${item.name} is a ${item.system}, not a workflow. Its direction: ${item.prompt}`;
+  const m = resolveMention(item.id.slice(3));
+  return m ? studioContext([m], await loadSkills([m.workflow.id])) : item.prompt;
 }
 
 /** The owner's installed skills as one prompt block, name + what it is for. */
@@ -157,6 +188,18 @@ export async function POST(req: Request) {
     ? studioContext(studio, await loadSkills(studio.map((m) => m.workflow.id)))
     : "";
 
+  // Video skills added with /: directions from the catalog, or from the owner's
+  // own imported entries. Read only when a token was sent.
+  const hubUid = await viewerUid();
+  const world = hubWorldFor(hubUid);
+  const slash = Array.isArray(body.effects) ? body.effects.filter((x): x is string => typeof x === "string").slice(0, 12) : [];
+  let effectsBlock = "";
+  if (slash.length) {
+    const imported = await readHub("registry", hubUid).then((r) => r.imported).catch(() => []);
+    effectsBlock = effectsContext(resolveSlash(slash, imported));
+  }
+  const hub = body.hub === true;
+
   // Memory rule 4: every workflow reads what its past runs learned before it
   // runs again, so a miss is never repeated. Best effort — no findings, or no
   // database, just means no block.
@@ -219,13 +262,20 @@ export async function POST(req: Request) {
         planBlock,
         findings,
         studioBlock,
+        effectsBlock,
         shotBlock,
         skillsBlock(body.skills),
       ]
         .filter(Boolean)
         .join("\n\n"),
       profileId: body.profileId,
-      studio: studio.length > 0,
+      studio: studio.length > 0 || hub,
+      ...(hub
+        ? {
+            runHub: async (name: string, args: Record<string, unknown>) =>
+              name === "get_video_skill" ? skillText(String(args.id ?? "")) : answerHub(args, await world(), body.timezone),
+          }
+        : {}),
       task: {
         app: studio.length ? "Jarvis Studio" : "Jarvis chat",
         models: cleanStudioChain(body.models),

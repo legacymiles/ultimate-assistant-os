@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { uid } from "@/lib/jarvis/store";
+import { getProduction, type Production } from "./production";
 
 const DB = "jarvis-studio-media";
 const STORE = "blobs";
@@ -40,6 +41,8 @@ export interface GalleryItem {
   createdAt: string;
   /** A still for the grid: the image itself, or a frame grabbed from the clip. */
   poster?: string;
+  /** What it was made for and with, so the video library files it by itself. */
+  hub?: Production;
 }
 
 // ---------------------------------------------------------------------------
@@ -246,6 +249,9 @@ export async function saveToGallery(
     createdAt: new Date().toISOString(),
     poster: await posterFor(blob, meta.medium),
   };
+  // Stamped from the command deck unless the caller said what this is.
+  const hub = meta.hub ?? getProduction();
+  if (hub) item.hub = hub;
   writeIndex([item, ...readIndex()]);
   return item;
 }

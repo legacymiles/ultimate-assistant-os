@@ -1,0 +1,113 @@
+/* Video Studio: the library wall and the video sheet. Every rule is under
+   .vh .lb-*, on the tokens in video-hub.css. */
+
+.vh .lb-head-t { display: grid; gap: 8px; min-width: 0; }
+.vh .lb-gap { margin: 0 0 14px; }
+.vh .lb-skel-h { height: 40px; width: min(360px, 70%); margin-bottom: 18px; }
+.vh .lb-skel-b { height: 38px; width: min(680px, 100%); margin-bottom: 20px; }
+
+.vh .lb-filing { display: grid; grid-template-columns: minmax(0, auto) minmax(80px, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 12.5px; color: var(--mut); }
+.vh .lb-filing > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vh .lb-meter { height: 3px; border-radius: 99px; overflow: hidden; background: rgb(255 255 255 / 0.09); }
+.vh .lb-meter i { display: block; height: 100%; background: var(--cy); transform-origin: left; transition: transform 300ms var(--ease); }
+
+/* ---- tools --------------------------------------------------------------- */
+.vh .lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.vh .lb-bar .lb-search { flex: 1 1 280px; }
+.vh .lb-search input::-webkit-search-cancel-button { filter: invert(0.7); }
+.vh .lb-bar .lb-sort { width: 148px; flex: none; }
+.vh .lb-group { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.vh .lb-bar .lb-fbtn { display: none; }
+.vh .lb-sels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.vh .lb-sel { display: grid; gap: 4px; min-width: 0; font-size: 11.5px; color: var(--dim); }
+.vh .lb-sel .vh-input { min-width: 0; text-overflow: ellipsis; }
+.vh .lb-fsheet { display: grid; gap: 14px; }
+.vh .lb-fsheet .lb-sel { font-size: 12px; color: #c3cad8; }
+.vh .lb-active { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 14px; }
+.vh .lb-x { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 30px; padding: 4px 10px; border: 1px solid rgb(71 232 255 / 0.4); border-radius: 9px; font-size: 12px; color: #d9f9ff; background: rgb(71 232 255 / 0.09); transition: background 160ms; }
+.vh .lb-x:hover { background: rgb(71 232 255 / 0.18); }
+.vh .lb-x span { color: var(--mut); }
+
+/* ---- the wall: rows of one height, each clip as wide as its own shape -----
+   Sizes are worked out in LibraryPage (hang); these are what it starts from. */
+.vh .lb-walls { display: grid; gap: 34px; }
+.vh .lb-sec { min-width: 0; }
+.vh .lb-sec h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 18px; font-weight: 640; letter-spacing: -0.02em; }
+.vh .lb-sec h2 i, .vh .lb-chn i, .vh .lb-ch i { flex: none; width: 8px; height: 8px; border-radius: 99px; background: hsl(var(--h) 85% 65%); }
+.vh .lb-sec h2 span { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--dim); }
+.vh .lb-wall { --rh: 292px; display: flex; flex-wrap: wrap; gap: 10px; }
+.vh .lb-tile { --r: 1; position: relative; display: block; flex: none; width: calc(var(--rh) * var(--r)); max-width: 100%; height: var(--rh); overflow: hidden; border-radius: 14px; text-align: left; isolation: isolate; background: #0a101c; outline-offset: 3px; transition: transform 320ms var(--ease), box-shadow 320ms var(--ease); }
+.vh .lb-tile::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); pointer-events: none; transition: box-shadow 220ms; }
+.vh .lb-tile .lb-p { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vh .lb-tile .lb-p img { transition: transform 700ms var(--ease); }
+.vh .lb-tile video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 240ms; }
+.vh .lb-tile.is-live video { opacity: 1; }
+.vh .lb-tile:is(.is-live, :focus-visible)::after { box-shadow: inset 0 0 0 1.5px hsl(var(--h) 80% 65% / 0.9); }
+.vh .lb-tile.is-live { box-shadow: 0 18px 60px -18px hsl(var(--h) 80% 45% / 0.6); z-index: 2; }
+.vh .lb-len { position: absolute; top: 9px; right: 9px; z-index: 3; padding: 2px 7px; border-radius: 7px; font-size: 11px; font-weight: 600; color: #fff; background: rgb(0 0 0 / 0.66); }
+.vh .lb-cap { position: absolute; inset: auto 0 0; z-index: 3; display: grid; gap: 3px; padding: 54px 13px 12px; background: linear-gradient(180deg, transparent, rgb(2 4 9 / 0.86) 72%); }
+.vh .lb-cap b { font-size: 13.5px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: #fff; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.vh .lb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 12px; min-width: 0; }
+.vh .lb-chn { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; color: #c9d0de; }
+.vh .lb-scrub { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: 3px; background: hsl(var(--h) 85% 66%); transform: scaleX(0); transform-origin: left; }
+.vh .lb-more { display: flex; align-items: center; justify-content: center; gap: 14px; }
+
+.vh .lb-drop { position: fixed; inset: 0; z-index: 800; display: grid; place-items: center; background: rgb(2 6 12 / 0.78); pointer-events: none; animation: vh-fade 140ms ease-out; }
+.vh .lb-drop span { display: grid; justify-items: center; gap: 12px; padding: 44px 64px; border: 1.5px dashed rgb(71 232 255 / 0.7); border-radius: 24px; font-size: 18px; font-weight: 620; letter-spacing: -0.02em; background: rgb(71 232 255 / 0.06); }
+
+/* ---- the video sheet ------------------------------------------------------ */
+.vh .lb-player { --ar: 1.778; position: relative; justify-self: center; overflow: hidden; border-radius: 16px; background: #000; max-width: 100%; }
+.vh .lb-player.is-wide { width: 100%; height: min(54dvh, calc((min(760px, 100vw) - 37px) / var(--ar))); }
+.vh .lb-player.is-tall { --ph: min(54dvh, 560px); height: var(--ph); width: calc(var(--ph) * var(--ar)); }
+.vh .lb-player > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vh .lb-player video { object-fit: contain; background: #000; }
+.vh .lb-player .vh-skel { border-radius: 0; }
+.vh .lb-player-no { display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; color: var(--mut); background: linear-gradient(160deg, #111a2b, #070b14); }
+.vh .lb-player-no p { margin: 0; max-width: 40ch; font-size: 12.5px; }
+.vh .lb-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.vh .lb-panel { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: rgb(255 255 255 / 0.035); }
+.vh .lb-panel p { margin: 0; color: var(--mut); }
+.vh .lb-drafts { display: grid; gap: 1px; max-height: 250px; overflow: auto; margin-inline: -9px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.16) transparent; }
+.vh .lb-ch { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; font-weight: 560; }
+.vh .lb-prompt { display: grid; gap: 8px; min-width: 0; }
+.vh .lb-prompt h3 { margin: 0; font-size: 14px; font-weight: 620; letter-spacing: -0.01em; }
+.vh .lb-prompt p { max-height: 190px; overflow: auto; margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.55; color: #c3cad8; white-space: pre-wrap; overflow-wrap: anywhere; background: rgb(4 8 16 / 0.7); }
+
+/* ---- adding ---------------------------------------------------------------- */
+.vh .lb-dropbox { display: grid; justify-items: start; gap: 12px; padding: 22px; border: 1px dashed rgb(255 255 255 / 0.18); border-radius: 16px; transition: border-color 160ms, background 160ms; }
+.vh .lb-dropbox.is-hot { border-color: var(--cy); background: rgb(71 232 255 / 0.06); }
+.vh .lb-dropbox p { margin: 0; color: var(--mut); }
+.vh .lb-files { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.vh .lb-files li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 6px 0; border-bottom: 1px solid var(--line2); }
+.vh .lb-files li > span { display: grid; min-width: 0; }
+.vh .lb-files b { font-weight: 540; overflow-wrap: anywhere; }
+.vh .lb-files small { font-size: 11.5px; color: var(--mut); }
+.vh .lb-files .is-ok small { color: #7fe3bd; }
+.vh .lb-files .is-bad small { color: #ffb3bf; }
+.vh .lb-foot-t { align-self: center; }
+.vh .lb .pl-wrap .vh-chips, .vh .lb-files ~ .vh-field .vh-chips { flex-wrap: wrap; }
+
+@media (hover: hover) {
+  .vh .lb-tile:hover { transform: translateY(-3px); }
+  .vh .lb-tile:hover .lb-p img { transform: scale(1.045); }
+}
+@media (max-width: 1180px) {
+  .vh .lb-sels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .vh .lb-wall { --rh: 236px; }
+}
+@media (max-width: 700px) {
+  .vh .lb-sels { display: none; }
+  .vh .lb-bar .lb-fbtn { display: inline-flex; }
+  .vh .lb-bar .lb-search { flex: 1 1 100%; }
+  .vh .lb-bar .lb-sort { width: auto; flex: 1; }
+  .vh .lb-x { min-height: 40px; }
+  .vh .lb-group { width: 100%; }
+  .vh .lb-group .vh-seg { min-width: 100%; }
+  .vh .lb-group .vh-seg button { flex: 1; padding-inline: 8px; }
+  .vh .lb-walls { gap: 28px; }
+  .vh .lb-tile { border-radius: 12px; }
+  .vh .lb-cap { padding: 44px 10px 10px; }
+  .vh .lb-acts .vh-btn { flex: 1; }
+}

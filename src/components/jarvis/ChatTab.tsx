@@ -18,6 +18,11 @@
 // ---------------------------------------------------------------------------
 
 import { dashboardDigest, isDashboardTool, runDashboardTool } from "@/lib/jarvis/dashboardBridge";
+import { slashTokensIn } from "@/lib/studio/effects";
+import { hubDigest, runHubTool } from "@/lib/video-hub/jarvis";
+import { isHubTool } from "@/lib/video-hub/tools";
+import type { HubItem } from "@/lib/video-hub/catalog";
+import { SkillsPanel, slashAt, useSkillRows, withoutSlash, type SlashState } from "../video-hub/Pickers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { ConfirmCard } from "./ConfirmCard";
@@ -185,6 +190,10 @@ export function ChatTab({
   const [mentionIndex, setMentionIndex] = useState(0);
   const mentionOptions = useMemo(() => (mention ? searchMentions(mention.query, 8) : []), [mention]);
   const used = useMemo(() => mentionsIn(input), [input]);
+  /** The half-typed "/bul" at the caret: the video skills picker (Studio only). */
+  const [slash, setSlash] = useState<SlashState | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const slashRows = useSkillRows(slash?.query ?? "");
   /** The half-typed "#cra" at the caret, while the camera-move menu is open. */
   const [moveMenu, setMoveMenu] = useState<{ start: number; caret: number; query: string } | null>(null);
   const [moveIndex, setMoveIndex] = useState(0);
@@ -325,6 +334,43 @@ export function ChatTab({
     const h = moveQueryAt(el.value, caret);
     setMoveMenu(h ? { ...h, caret } : null);
     if (!h || h.query !== moveMenu?.query) setMoveIndex(0);
+    const sl = embedded ? slashAt(el) : null;
+    setSlash(sl);
+    if (!sl || sl.query !== slash?.query) setSlashIndex(0);
+  };
+
+  /** Skills already named in the box, as registry ids, so the picker can tick them. */
+  const namedSkills = useMemo(
+    () => [...used.map((m) => `wf:${m.workflow.id}`), ...movesIn(input).map((m) => `mv:${m.id}`), ...slashTokensIn(input).flatMap((t) => [`fx:${t}`, `im:${t}`])],
+    [input, used],
+  );
+  /** Toggle a skill's token in the message; the picker stays open for the next one. */
+  const pickSkill = (i: HubItem) => {
+    if (!slash?.at || !i.token) return;
+    const at = slash.at;
+    const has = namedSkills.includes(i.id);
+    const bare = withoutSlash(input, at);
+    const safe = i.token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const body = has ? bare.replace(new RegExp(`(^|\\s)${safe}(?=\\s|$)\\s?`, "i"), "$1") : `${bare.slice(0, at.start)}${i.token} ${bare.slice(at.start)}`;
+    const start = has ? Math.min(at.start, body.length) : at.start + i.token.length + 1;
+    const next = `${body.slice(0, start)}/${body.slice(start)}`;
+    setInput(next);
+    setSlash({ at: { start, caret: start + 1 }, query: "" });
+    setSlashIndex(0);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(start + 1, start + 1);
+    });
+  };
+  const closeSlash = () => {
+    if (!slash?.at) return setSlash(null);
+    const at = slash.at;
+    setInput(withoutSlash(input, at));
+    setSlash(null);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(at.start, at.start);
+    });
   };
 
   /** Swap the half-typed token at the caret for a finished one. */
@@ -341,7 +387,7 @@ export function ChatTab({
   };
 
   /** The @ and # buttons do exactly what typing the character does. */
-  const insertSigil = (sigil: "@" | "#") => {
+  const insertSigil = (sigil: "@" | "#" | "/") => {
     const el = inputRef.current;
     const caret = el?.selectionStart ?? input.length;
     const before = input.slice(0, caret);
@@ -529,11 +575,16 @@ export function ChatTab({
                 .flatMap((t) => movesIn(t.text).map((m) => m.id)),
             ),
           ].slice(0, 8),
+          // Video Studio's chat is its production harness: it can look things up,
+          // load any workflow's skill, and organise, always on the owner's yes.
+          ...(embedded ? { hub: true } : {}),
+          // Video skills typed as /tokens, this message's first.
+          effects: [...new Set([asked, ...[...turns].reverse()].filter((t) => t.role === "you").flatMap((t) => slashTokensIn(t.text)))].slice(0, 8),
           // Who the prompt is about. The sheets live in this browser, so they
           // travel with the message; the route clamps them on arrival.
           characters: cast.map(({ images: _images, avatar: _avatar, ...c }) => c),
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          extraContext: [profileContext(profile), await dashboardDigest(asked.text), brief].filter(Boolean).join("\n\n"),
+          extraContext: [embedded ? await hubDigest() : "", profileContext(profile), await dashboardDigest(asked.text), brief].filter(Boolean).join("\n\n"),
         }),
       });
       const data = (await res.json()) as AgentResponse;
@@ -619,6 +670,12 @@ export function ChatTab({
             ? { ...pending, status: "done", result: result.message }
             : { ...pending, status: "failed", error: result.message },
         );
+        return;
+      }
+      // Video Studio's plans, ideas and library are changed from the browser too.
+      if (isHubTool(pending.tool)) {
+        const result = await runHubTool(pending.tool, args);
+        setPending({ ...pending, status: "done", result });
         return;
       }
       // Folders, the owner's calendar and Lists are written from the browser.
@@ -1247,6 +1304,21 @@ ${board.shots.length} shots, ${runtimeSec(board)}s, cut together.`,
               ))}
             </ul>
           )}
+          {slash && embedded && (
+            <SkillsPanel
+              state={slash}
+              selected={namedSkills}
+              onToggle={pickSkill}
+              onQuery={() => undefined}
+              onClose={closeSlash}
+              onRegistry={() => {
+                window.location.hash = "studio/registry";
+              }}
+              index={Math.min(slashIndex, Math.max(0, slashRows.length - 1))}
+              onIndex={setSlashIndex}
+              placement="above"
+            />
+          )}
           {mention && (
             <MentionMenu
               rows={atRows}
@@ -1371,8 +1443,33 @@ ${board.shots.length} shots, ${runtimeSec(board)}s, cut together.`,
             onBlur={() => {
               setMention(null);
               setMoveMenu(null);
+              if (slash?.at) {
+                setInput(withoutSlash(input, slash.at));
+                setSlash(null);
+              }
             }}
             onKeyDown={(e) => {
+              if (slash?.at) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const step = e.key === "ArrowDown" ? 1 : -1;
+                  setSlashIndex((i) => (i + step + slashRows.length) % Math.max(1, slashRows.length));
+                  return;
+                }
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  const hit = slashRows[slashIndex];
+                  if (hit) pickSkill(hit);
+                  else closeSlash();
+                  return;
+                }
+                if (e.key === "Escape" || e.key === "Tab") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  closeSlash();
+                  return;
+                }
+              }
               if (moveMenu && moveOptions.length) {
                 if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                   e.preventDefault();
@@ -1470,6 +1567,18 @@ ${board.shots.length} shots, ${runtimeSec(board)}s, cut together.`,
             >
               #
             </button>
+            {embedded && (
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => insertSigil("/")}
+                title="Add video skills"
+                aria-label="Add video skills"
+                className="grid h-7 w-7 place-items-center rounded-lg border border-line font-mono text-xs text-ink-muted transition hover:border-ink-faint hover:text-ink"
+              >
+                /
+              </button>
+            )}
             <MicButton dictation={dictation} />
             <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
             <CinemaOutputRow output={output} onOutput={setOutput} />

@@ -10,6 +10,8 @@
 // never seen, so the test has to work on a name and an optional metadata flag.
 // ---------------------------------------------------------------------------
 
+import { summariseHub } from "@/lib/video-hub/tools";
+
 export interface ToolSpec {
   /** Full name as the model will call it, e.g. "gmail.find_email". */
   name: string;
@@ -57,6 +59,8 @@ export function summarise(tool: string, args: Record<string, unknown>): string {
     const v = args[k];
     return typeof v === "string" ? v : "";
   };
+  const hub = summariseHub(tool, args);
+  if (hub) return hub;
   if (tool === "lists_add_item") {
     return `Add "${s("text")}" to your ${s("list") || "To-Do"} list${args.private === true ? " as a private entry" : ""}${s("priority") ? ` (${s("priority")})` : ""}.`;
   }

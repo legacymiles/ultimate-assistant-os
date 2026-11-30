@@ -27,6 +27,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The board controller is shared with Video Studio** (`src/components/social-personas/useBoard.ts`,
+  Nov 30 2026): one board in memory, one account sync, one queue poll. A draft may carry `videoId`,
+  `hubIdeaId` and `recipe` from Video Studio; keep them on every save.
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
 ## Requested, not built yet

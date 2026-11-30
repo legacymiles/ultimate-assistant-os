@@ -113,6 +113,7 @@ import { STORE_KEY, emptyStore } from "@/lib/new-dashboard/model";
 import type { DashboardStore, Profile } from "@/lib/new-dashboard/types";
 import { JARVIS_KEY, loadJarvis, saveJarvis, uid } from "@/lib/jarvis/store";
 import { isDashboardTool, runDashboardTool } from "@/lib/jarvis/dashboardBridge";
+import { isHubTool as isVideoHubTool } from "@/lib/video-hub/tools";
 import { captureToRecord, FieldStash } from "@/lib/new-jarvis/capture";
 import { savedFields } from "@/lib/new-jarvis/savedFields";
 import { getRecord } from "@/lib/jarvis/record/store";
@@ -985,6 +986,11 @@ export function NewJarvis() {
           throw new Error(names.length ? `No birthday saved for "${String(args.name ?? "")}". Saved: ${names.join(", ")}.` : "There are no birthdays saved yet.");
         }
         return { removed: `${possessive(gone.name)} birthday` };
+      }
+
+      if (isVideoHubTool(tool)) {
+        const { runHubTool } = await import("@/lib/video-hub/jarvis");
+        return { done: await runHubTool(tool, args) };
       }
 
       if (isDashboardTool(tool)) {

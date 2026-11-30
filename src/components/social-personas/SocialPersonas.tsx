@@ -4,8 +4,9 @@
 // Personas Studio — the shell. (Grew out of Social Personas; same data key, so
 // every persona made before the rename is still here.)
 //
-// It owns the board, the platform logins' round trip, and the two things that
-// keep the Studio up to date without a button (checklist A1):
+// It owns the screens and the platform logins' round trip. The board, and the
+// two things that keep it up to date without a button (checklist A1), are in
+// useBoard.ts, which Video Studio runs on too:
 //   - connected accounts re-sync on open when their last sync is old, which is
 //     also what records each video's progress over time;
 //   - the posting queue is polled every minute while the page is open (and
@@ -19,27 +20,19 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
-import { useRemotePull } from "@/lib/sync/useSync";
-import { KEY, loadBoard, removePersona, saveBoard, upsertPersona } from "@/lib/social-personas/store";
-import { localDay, mergePosts, uid } from "@/lib/social-personas/logic";
-import { deriveLessons } from "@/lib/social-personas/learn";
-import { withFollowerPoint, withResult } from "@/lib/social-personas/studio";
-import { PLATFORM_NAME, type Board, type ConnectablePlatform, type Draft, type Persona, type Post, type SocialPlatform } from "@/lib/social-personas/types";
-import { api, type PublicJob, type Status } from "./api";
+import { removePersona, upsertPersona } from "@/lib/social-personas/store";
+import { uid } from "@/lib/social-personas/logic";
+import { PLATFORM_NAME, type ConnectablePlatform, type Draft, type Persona, type SocialPlatform } from "@/lib/social-personas/types";
+import { api, type Status } from "./api";
+import { useBoard } from "./useBoard";
 import { StudioHome } from "./StudioHome";
 import { ConnectSetup } from "./ConnectSetup";
 import { PersonaForm } from "./PersonaForm";
 import { Workspace, type TabId } from "./Workspace";
 
-export type Mutate = (id: string, fn: (p: Persona) => Persona) => void;
-
-/** Connected accounts older than this re-sync by themselves when the Studio opens. */
-const STALE_MS = 3 * 3_600_000;
-const POLL_MS = 60_000;
+export type { Mutate } from "./useBoard";
 
 export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
-  const [board, setBoard] = useState<Board>({ version: 1, personas: [] });
-  const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [openTab, setOpenTab] = useState<TabId>("overview");
@@ -48,59 +41,10 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
   /** Connect setup is open (for this platform, from this persona when there is one). */
   const [setup, setSetup] = useState<{ platform?: ConnectablePlatform; personaId?: string; tab?: string } | null>(null);
   const reloadStatus = useCallback(() => void api.status().then((r) => r.ok && setStatus(r.data)), []);
-  const boardRef = useRef(board);
-  boardRef.current = board;
 
   useEffect(() => {
-    setBoard(loadBoard());
-    setLoaded(true);
     void api.status().then((r) => r.ok && setStatus(r.data));
   }, []);
-  useRemotePull(KEY, () => setBoard(loadBoard()));
-
-  const commit = useCallback((next: Board) => {
-    boardRef.current = next;
-    setBoard(next);
-    saveBoard(next);
-  }, []);
-
-  const mutate: Mutate = useCallback(
-    (id, fn) => {
-      const p = boardRef.current.personas.find((x) => x.id === id);
-      if (p) commit(upsertPersona(boardRef.current, fn(p)));
-    },
-    [commit],
-  );
-
-  /**
-   * Re-score the posts and write a new lesson set.
-   *
-   * Pure arithmetic, so it runs instantly and with no AI key — which is why it
-   * can happen on open rather than behind a button the owner has to find.
-   */
-  const rederive = useCallback(
-    (personaId: string) => {
-      const p = boardRef.current.personas.find((x) => x.id === personaId);
-      if (!p) return;
-      const { set } = deriveLessons(p, localDay(), uid);
-      mutate(personaId, (x) => ({ ...x, lessonLog: [set, ...(x.lessonLog ?? [])].slice(0, 40) }));
-    },
-    [mutate],
-  );
-
-  // Every persona re-derives when the day turns or its post count moves — not
-  // just the one being looked at, because the home screen shows each agent's
-  // rule count, and an un-derived persona would sit there reporting zero,
-  // which reads as "this one has learned nothing" rather than "nobody has
-  // opened it today" (checklist A1).
-  useEffect(() => {
-    if (!loaded) return;
-    const today = localDay();
-    for (const p of boardRef.current.personas) {
-      const head = p.lessonLog?.[0];
-      if (!head || head.day !== today || head.postsConsidered !== p.posts.length) rederive(p.id);
-    }
-  }, [loaded, board.personas, rederive]);
 
   const toastTimer = useRef<number | undefined>(undefined);
   const flash = useCallback((text: string, bad = false) => {
@@ -109,142 +53,7 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
     toastTimer.current = window.setTimeout(() => setToast(null), 5000);
   }, []);
 
-  /** Pull an account's posts through its stored login, then refresh the brain. */
-  const syncAccount = useCallback(
-    async (personaId: string, accountId: string, quiet = false) => {
-      const acc = boardRef.current.personas.find((p) => p.id === personaId)?.accounts.find((a) => a.id === accountId);
-      if (!acc?.connectionId) return;
-      const r = await api.sync(acc.connectionId);
-      if (!r.ok) {
-        if (!quiet || r.extra?.reconnect) flash(`${PLATFORM_NAME[acc.platform]}: ${r.error}`, true);
-        if (r.extra?.reconnect) mutate(personaId, (p) => ({ ...p, accounts: p.accounts.map((a) => (a.id === accountId ? { ...a, connectionId: undefined } : a)) }));
-        return;
-      }
-      const d = r.data;
-      const at = new Date().toISOString();
-      mutate(personaId, (p) => ({
-        ...p,
-        accounts: p.accounts.map((a) =>
-          a.id === accountId
-            ? withFollowerPoint({ ...a, handle: d.handle || a.handle, url: d.url || a.url, displayName: d.displayName, lastSyncAt: at }, d.followers, at)
-            : a,
-        ),
-        posts: mergePosts(p.posts, d.posts.map((x) => ({ ...x, addedAt: at }))),
-      }));
-      if (!quiet) flash(`${PLATFORM_NAME[acc.platform]} synced — ${d.posts.length} posts read.`);
-      const fresh = boardRef.current.personas.find((p) => p.id === personaId);
-      if (fresh && !quiet) {
-        const b = await api.brain(fresh);
-        if (b.ok) mutate(personaId, (p) => ({ ...p, brain: b.data.brain }));
-      }
-    },
-    [flash, mutate],
-  );
-
-  // Re-sync old connections once per visit, quietly, one at a time.
-  const autoSynced = useRef(false);
-  useEffect(() => {
-    if (!loaded || autoSynced.current) return;
-    autoSynced.current = true;
-    void (async () => {
-      for (const p of boardRef.current.personas) {
-        for (const a of p.accounts) {
-          if (a.connectionId && Date.now() - Date.parse(a.lastSyncAt ?? "1970") > STALE_MS) await syncAccount(p.id, a.id, true);
-        }
-      }
-    })();
-  }, [loaded, syncAccount]);
-
-  /** Fold queue jobs into their drafts; a fresh post gets a row in Analytics straight away. */
-  const applyJobs = useCallback(
-    (jobs: PublicJob[]) => {
-      let next = boardRef.current;
-      let changed = false;
-      for (const j of jobs) {
-        const p = next.personas.find((x) => x.id === j.personaId);
-        const d = p?.drafts.find((x) => x.id === j.draftId);
-        if (!p || !d) continue;
-        const prev = d.results.find((r) => r.accountId === j.accountId);
-        if (j.status === "cancelled") {
-          if (prev && (prev.status === "queued" || prev.status === "failed")) {
-            next = upsertPersona(next, { ...p, drafts: p.drafts.map((x) => (x.id === d.id ? { ...x, results: x.results.filter((r) => r.accountId !== j.accountId) } : x)) });
-            changed = true;
-          }
-          continue;
-        }
-        const status = j.status === "posted" ? "posted" : j.status === "inbox" ? "inbox" : j.status === "failed" ? "failed" : j.status === "publishing" ? "publishing" : "queued";
-        if (prev && prev.status === status && prev.url === j.url && prev.error === (j.error ?? j.note)) continue;
-        if (prev && (prev.status === "posted" || prev.status === "manual") && status !== "posted") continue;
-        let persona: Persona = { ...p, drafts: p.drafts.map((x) => (x.id === d.id ? withResult(x, { accountId: j.accountId, status, url: j.url, error: j.error ?? j.note, at: j.updatedAt }) : x)) };
-        if (status === "posted" && j.externalId && !p.posts.some((x) => x.externalId === j.externalId)) {
-          const acc = p.accounts.find((a) => a.id === j.accountId);
-          const post: Post = {
-            id: uid("post_"),
-            platform: acc?.platform ?? j.platform,
-            url: j.url ?? "",
-            externalId: j.externalId,
-            caption: j.caption,
-            title: d.title,
-            hook: d.hook,
-            postedAt: j.updatedAt,
-            addedAt: j.updatedAt,
-            stats: { views: 0, likes: 0, comments: 0 },
-            source: "sync",
-            draftId: d.id,
-          };
-          persona = { ...persona, posts: mergePosts(persona.posts, [post]) };
-        }
-        next = upsertPersona(next, persona);
-        changed = true;
-        if (status === "posted" && prev?.status !== "posted") flash(`Posted to ${PLATFORM_NAME[p.accounts.find((a) => a.id === j.accountId)?.platform ?? j.platform]}: “${d.title || "your post"}”`);
-        if (status === "failed" && prev?.status !== "failed") flash(j.error ?? "A post didn't go through.", true);
-      }
-      if (changed) commit(next);
-    },
-    [commit, flash],
-  );
-
-  useEffect(() => {
-    if (!loaded) return;
-    let stop = false;
-    const tick = async () => {
-      // Only ask when something is waiting, so an idle Studio makes no calls.
-      const waiting = boardRef.current.personas.some((p) => p.drafts.some((d) => d.results.some((r) => r.status === "queued" || r.status === "publishing")));
-      if (!waiting) return;
-      const r = await api.queue(true);
-      if (stop || !r.ok) return;
-      applyJobs(r.data.jobs);
-      // A draft that thinks it's queued but has no job on the server (the job
-      // was lost or pruned) drops that result, so Plan re-creates the job and
-      // the post can never silently not go out.
-      const live = new Set(r.data.jobs.map((j) => `${j.draftId}:${j.accountId}`));
-      let next = boardRef.current;
-      let changed = false;
-      for (const p of next.personas) {
-        let touched = false;
-        const drafts = p.drafts.map((d) => {
-          const results = d.results.filter((x) => !((x.status === "queued" || x.status === "publishing") && !live.has(`${d.id}:${x.accountId}`)));
-          if (results.length === d.results.length) return d;
-          touched = true;
-          return { ...d, results };
-        });
-        if (touched) {
-          next = upsertPersona(next, { ...p, drafts });
-          changed = true;
-        }
-      }
-      if (changed) commit(next);
-    };
-    void tick();
-    const t = window.setInterval(() => void tick(), POLL_MS);
-    const vis = () => document.visibilityState === "visible" && void tick();
-    document.addEventListener("visibilitychange", vis);
-    return () => {
-      stop = true;
-      window.clearInterval(t);
-      document.removeEventListener("visibilitychange", vis);
-    };
-  }, [loaded, applyJobs, commit]);
+  const { board, loaded, boardRef, commit, mutate, rederive, syncAccount, applyJobs } = useBoard(flash);
 
   // Back from a platform login: attach the connection and run the first sync.
   useEffect(() => {

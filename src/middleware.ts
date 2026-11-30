@@ -56,6 +56,10 @@ const TOKEN_AUTH_PATHS = new Set([
   // Personas Studio's scheduler tick (GitHub Actions). Only sends posts their
   // owners already scheduled, behind a per-job lock; optional bearer token.
   "/api/social-personas/publish/tick",
+  // Video Studio's idea timers, called beside the tick above. Only writes ideas
+  // for channels whose owner switched a timer on and whose time has come; it
+  // never renders, posts or approves. Same optional bearer token.
+  "/api/video-hub/tick",
   // AI Rankings' daily new-release sweep (GitHub Actions). The route accepts
   // AI_RANKINGS_SWEEP_TOKEN or the owner's session, and only files
   // suggestions into the owner's inbox — nothing is published unapproved.

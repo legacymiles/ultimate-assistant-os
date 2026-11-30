@@ -1,0 +1,134 @@
+/* Home: the command deck, the idea reel and the week ribbon. */
+
+/* ---- the deck ----------------------------------------------------------- */
+.vh .dk-hero { margin-bottom: 18px; }
+.vh .dk { display: grid; grid-template-columns: minmax(0, 1fr) 0px; gap: 0; align-items: start; transition: grid-template-columns 320ms var(--ease), gap 320ms var(--ease); }
+.vh .dk.has-skills { grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; }
+.vh .dk-side { min-width: 0; overflow: hidden; border-radius: 16px; }
+.vh .dk.has-skills .dk-side { overflow: visible; }
+.vh .dk-panel {
+  position: relative; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 22px; padding: 16px; background: var(--glass);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.13), 0 40px 90px -34px #000, 0 0 90px -34px rgb(71 232 255 / 0.55);
+  transition: box-shadow 320ms ease, border-color 320ms ease;
+}
+.vh .dk-panel:focus-within { border-color: rgb(71 232 255 / 0.28); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15), 0 40px 90px -34px #000, 0 0 110px -28px rgb(71 232 255 / 0.75); }
+.vh .dk-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.vh .dk-tokens { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 2px; }
+.vh .dk-tok { --h: 190; display: inline-flex; align-items: center; gap: 7px; border: 1px solid hsl(var(--h) 75% 62% / 0.42); border-radius: 9px; padding: 4px 5px 4px 10px; min-height: 30px; font-size: 12.5px; color: hsl(var(--h) 85% 84%); background: hsl(var(--h) 70% 55% / 0.15); }
+.vh .dk-tok select { border: 0; border-radius: 6px; background: rgb(0 0 0 / 0.35); color: inherit; font-size: 11.5px; padding: 2px 4px; }
+.vh .dk-tok small { font-size: 11px; opacity: 0.85; }
+.vh .dk-tok button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: inherit; opacity: 0.75; }
+.vh .dk-tok button:hover { opacity: 1; background: rgb(255 255 255 / 0.1); }
+.vh .dk-text { display: block; width: 100%; min-height: 104px; max-height: 42vh; resize: none; border: 0; outline: none; background: transparent; padding: 12px 6px 6px; font-size: 18px; line-height: 1.5; letter-spacing: -0.01em; color: var(--ink); }
+.vh .dk-text:focus-visible { outline: none; }
+.vh .dk-text::placeholder { color: #7f8a9d; }
+.vh .dk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 6px; }
+.vh .dk-start { margin-left: auto; padding: 10px 24px; min-height: 42px; font-size: 13.5px; border-radius: 13px; }
+.vh .dk-for { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
+.vh .dk-for select { border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; min-height: 30px; max-width: 170px; font-size: 12px; color: var(--ink); background: rgb(12 18 30 / 0.8); }
+.vh .dk-for option { background: #0b1220; }
+.vh .dk-warn { display: grid; gap: 3px; margin: 10px 4px 0; padding: 0; list-style: none; font-size: 12.5px; color: #f5dfa8; }
+.vh .dk-warn li.is-block { color: #ffc2cb; }
+.vh .dk-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 2px 0; font-size: 12px; color: var(--mut); }
+.vh .dk-rec button { border: 1px dashed rgb(71 232 255 / 0.4); border-radius: 9px; padding: 4px 10px; min-height: 30px; color: #bdf5ff; background: transparent; }
+.vh .dk-rec button:hover { background: rgb(71 232 255 / 0.1); }
+.vh .dk-drop { pointer-events: none; position: absolute; inset: 6px; z-index: 30; display: grid; place-items: center; border: 1px dashed rgb(71 232 255 / 0.6); border-radius: 18px; background: rgb(4 8 16 / 0.86); font-size: 14px; }
+.vh .dk-cam { margin: 4px 0 8px; animation: vh-fade 200ms ease-out; }
+/* The mic and the output chips come from the chat's own toolbar; in the deck they match its buttons. */
+.vh .dk-foot > :is(button, div, span) button:not(.vh-btn), .vh .dk-foot > button:not(.vh-btn) { min-height: 30px; border-radius: 9px; border-color: rgb(255 255 255 / 0.13); padding-inline: 10px; font-size: 12px; color: #d5dbe7; background: rgb(16 23 38 / 0.72); }
+
+/* ---- the wall ----------------------------------------------------------- */
+.vh .wl-cats { position: sticky; top: 0; z-index: 10; margin: 0 -34px 16px; padding: 10px 34px; background: rgb(4 7 13 / 0.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line2); }
+.vh .wl-shelf + .wl-shelf { margin-top: 26px; }
+.vh .wl-shelf h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 14.5px; font-weight: 640; letter-spacing: -0.01em; }
+.vh .wl-shelf h3 span { font-size: 12px; font-weight: 450; color: var(--dim); }
+.vh .wl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.vh .wl-search { width: 220px; }
+
+/* ---- ideas -------------------------------------------------------------- */
+.vh .hm-timer { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.vh .hm-shelf { margin-bottom: 12px; }
+.vh .hm-ask { display: flex; gap: 8px; margin: 0 0 14px; animation: vh-fade 200ms ease-out; }
+.vh .hm-ask input { flex: 1; }
+.vh .hm-reel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 10px; margin: -2px; scrollbar-width: thin; scrollbar-color: rgb(71 232 255 / 0.25) transparent; }
+.vh .hm-skel { flex: 0 0 300px; height: 296px; }
+.vh .hm-idea { position: relative; flex: 0 0 300px; height: 296px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 18px; scroll-snap-align: start; isolation: isolate; transition: border-color 200ms, box-shadow 260ms; }
+.vh .hm-idea.is-lead { flex-basis: 400px; }
+.vh .hm-idea:hover, .vh .hm-idea:focus-within { border-color: hsl(var(--h) 75% 62% / 0.65); box-shadow: 0 18px 50px -22px hsl(var(--h) 80% 50% / 0.6); }
+.vh .hm-art { position: absolute; inset: 0; z-index: -2; }
+.vh .hm-art img { transition: transform 900ms var(--ease); }
+.vh .hm-idea:hover .hm-art img { transform: scale(1.045); }
+.vh .hm-art i { display: none; }
+.vh .hm-idea::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(4 7 13 / 0.05) 0%, rgb(4 7 13 / 0.35) 34%, rgb(4 7 13 / 0.94) 66%, #04070d); }
+.vh .hm-open { position: absolute; inset: 0; border-radius: inherit; cursor: pointer; }
+.vh .hm-body { position: absolute; inset: auto 0 0 0; display: grid; gap: 4px; padding: 14px; pointer-events: none; }
+.vh .hm-body h3 { margin: 0; font-size: 16px; font-weight: 640; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+.vh .hm-story { margin: 0; font-size: 12.5px; line-height: 1.4; color: #c8cfdb; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vh .hm-made { margin: 0; font-size: 11.5px; color: hsl(var(--h) 80% 78%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vh .hm-acts { display: flex; align-items: center; gap: 6px; margin-top: 8px; pointer-events: auto; }
+.vh .hm-create { margin-left: auto; }
+.vh .hm-beats { margin: 0; padding-left: 20px; color: #c8cfdb; display: grid; gap: 4px; }
+.vh .hm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vh .hm-link { color: #9aefff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(71 232 255 / 0.4); }
+.vh .hm-hint { margin: 10px 2px 0; }
+
+.vh .hm-start { display: grid; grid-template-columns: minmax(220px, 0.8fr) 2fr; gap: 24px; border: 1px solid var(--line); border-radius: 20px; padding: 24px; background: var(--glass); }
+.vh .hm-start .vh-empty-t { font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.vh .hm-start ul { margin: 0; padding: 0; list-style: none; }
+.vh .hm-start li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 4px 11px 16px; border-left: 2px solid hsl(var(--h) 80% 60%); }
+.vh .hm-start li + li { margin-top: 4px; }
+.vh .hm-start li b { display: block; font-size: 14px; font-weight: 620; }
+.vh .hm-start li small { color: var(--mut); font-size: 12.5px; }
+.vh .hm-listbox { display: grid; gap: 4px; }
+.vh .hm-line { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; text-align: left; border-left: 2px solid hsl(var(--h) 80% 60%); padding: 9px 12px; min-height: 48px; border-radius: 0 11px 11px 0; background: rgb(255 255 255 / 0.025); }
+.vh .hm-line:hover { background: rgb(255 255 255 / 0.06); }
+.vh .hm-line b { font-weight: 600; }
+.vh .hm-line small { grid-column: 1; color: var(--mut); }
+.vh .hm-line svg { grid-column: 2; grid-row: 1 / span 2; color: var(--cy); }
+.vh .hm-form { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line2); justify-items: stretch; }
+.vh .hm-switch { display: grid; grid-template-columns: 44px 1fr; gap: 0 12px; align-items: center; cursor: pointer; }
+.vh .hm-switch input { position: absolute; opacity: 0; width: 44px; height: 26px; }
+.vh .hm-switch > span { grid-row: 1 / span 2; width: 44px; height: 26px; border-radius: 99px; background: rgb(255 255 255 / 0.12); position: relative; transition: background 200ms; }
+.vh .hm-switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 99px; background: #fff; transition: transform 260ms var(--ease); }
+.vh .hm-switch input:checked + span { background: var(--cy); }
+.vh .hm-switch input:checked + span::after { transform: translateX(18px); background: #031018; }
+.vh .hm-switch input:focus-visible + span { outline: 2px solid var(--cy); outline-offset: 2px; }
+.vh .hm-switch b { font-weight: 600; font-size: 13.5px; }
+.vh .hm-switch small { color: var(--mut); font-size: 12px; }
+
+/* ---- the week ------------------------------------------------------------ */
+.vh .hm-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.vh .hm-week > li { display: grid; gap: 6px; align-content: start; min-height: 108px; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 14px; padding: 10px; background: rgb(255 255 255 / 0.025); }
+.vh .hm-week > li.is-today { border-color: rgb(71 232 255 / 0.4); }
+.vh .hm-week p { margin: 0; font-size: 12px; color: var(--mut); }
+.vh .hm-week p b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.vh .hm-week small { color: var(--dim); }
+.vh .hm-ev { display: block; width: 100%; border-left: 2px solid hsl(var(--h) 80% 62%); border-radius: 0 8px 8px 0; padding: 5px 8px; text-align: left; font-size: 12px; line-height: 1.3; color: #e2e7f0; background: hsl(var(--h) 70% 50% / 0.18); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vh .hm-ev:hover { background: hsl(var(--h) 70% 50% / 0.3); }
+.vh .hm-ev span { color: var(--mut); }
+.vh .hm-ev.is-published { opacity: 0.6; }
+
+@media (max-width: 1100px) {
+  .vh .dk.has-skills { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .vh .dk:not(.has-skills) { grid-template-columns: minmax(0, 1fr); }
+  .vh .dk:not(.has-skills) .dk-side { display: none; }
+}
+@media (max-width: 900px) {
+  .vh .wl-cats { margin: 0 -16px 14px; padding: 8px 16px; }
+  .vh .wl-search { width: 100%; }
+  .vh .wl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vh .dk-panel { padding: 12px; border-radius: 18px; }
+  .vh .dk-picks { gap: 8px; }
+  .vh .dk-text { font-size: 16.5px; min-height: 92px; }
+  .vh .dk-start { width: 100%; margin-left: 0; min-height: 48px; }
+  .vh .dk-for select, .vh .dk-rec button, .vh .dk-tok, .vh .dk-foot button { min-height: 40px !important; }
+  .vh .dk-tok button { width: 32px; height: 32px; }
+  .vh .hm-idea, .vh .hm-idea.is-lead { flex-basis: 78vw; }
+  .vh .hm-reel { scroll-snap-type: x mandatory; }
+  .vh .hm-start { grid-template-columns: 1fr; padding: 18px; }
+  .vh .hm-ask { flex-direction: column; }
+  .vh .hm-week { grid-template-columns: 1fr; gap: 0; }
+  .vh .hm-week > li { grid-template-columns: 84px 1fr; min-height: 44px; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; background: none; padding: 9px 2px; align-items: start; }
+  .vh .hm-week > li p { grid-row: 1 / span 5; padding-top: 5px; }
+  .vh .hm-week > li :is(.hm-ev, small) { grid-column: 2; min-height: 40px; }
+}

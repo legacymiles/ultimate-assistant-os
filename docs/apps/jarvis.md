@@ -17,6 +17,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, "Command deck")** —
+  Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in
+  `src/lib/video-hub/`), each with its own hash (`#studio/workflows` is Home).
+  - **Home / Create**: the Studio composer as the command deck, with a picture-backed Workflow dropdown
+    (what), Style dropdown (look, the camera deck's own style rail) and a `/` picker for multi-select
+    video skills (camera and action workflows, `#` moves, `/` effects in `src/lib/studio/effects.ts`).
+    Clash warnings and "goes well with it" come from the same registry rules. Everything the composer
+    did before is still there; the camera deck is behind its own button. Home adds the idea reel and
+    the week ribbon; the workflow cards stay underneath with their registry status.
+  - **Channels are Personas Studio's personas**, so there is one set of profile data. Each channel has
+    an idea timer (2 h to weekly), batch size, pause-when-full, recurring characters and posting style.
+    Ideas are written by `/api/video-hub/generate` and, with every browser closed, by
+    `/api/video-hub/tick` (GitHub Actions, beside the posting tick). Approve plans it, save keeps it,
+    reject teaches the next batch, create opens it in the deck.
+  - **Planner**: the same drafts and posting queue as Personas Studio, across all channels. Idea,
+    Planned, In Production, Ready, Scheduled, Published; month, week and board; drag or tap; suggested
+    times; the same video can't be scheduled twice to one channel.
+  - **Library**: every finished Studio video files itself (record first, then its bytes into the posting
+    queue's bucket so it can be scheduled without a second copy).
+  - **Analytics**: real posts only, the sample persona's invented posts are left out; what it finds is
+    in every idea run.
+  - **Registry**: Experimental, Testing, Verified, Approved, Disabled, worked out from evidence every
+    time. Verified = checks pass, a real clip was rendered on this PC, AND a vision model
+    saw the skill in its frames (`judgeClip`; or the owner chose a video as its proof). Only the owner approves, and
+    only approved entries are in the dropdowns, the `/` picker and Jarvis's recommendations.
+  - **Jarvis**: the Studio chat is the harness (`get_video_studio`, `get_video_skill`, `video_*` in
+    `src/lib/video-hub/tools.ts`); main Jarvis has the same tools. Nothing it does approves, renders
+    or posts.
+  - New workflows: Faceless short, Action sequence. New styles: Realistic, Stick figure.
 - **The hub's front page is gone; App plugins is the home (Nov 25 2026)** — `/` was "Explore the
   workshop", a gallery nobody started a day in, and it was where every app's back button threw you.
   It is now a redirect to `/apps/jarvis?tab=plugins`, and the nine apps it still held (Profiles,
@@ -286,6 +315,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The registry can't be talked into anything.** `statusOf` derives the status from tests; approving
+  without a passing render test is refused; a later failure removes the approval
+  (`src/lib/video-hub/hub.test.ts`). No tool, timer or connector can approve.
+- **Video Studio's composer** still takes `@` people, uploads and workflows, `#` moves, `/` skills,
+  pictures, clips, tracks, talk-to-type, the camera deck, ratio and length; the Kids, 3D, Swap and
+  Workflow Maker screens still open from their cards; a conversation survives visiting another section.
+- **A clip made in Studio shows up in Library by itself**, under its channel when it was started for one.
+- **Scheduling goes through `scheduleDraft`** (`src/lib/video-hub/jarvis.ts`) so duplicates are refused
+  and Personas Studio's calendar always agrees.
 - Folder cards' hover Edit / Move / Delete, the Photos card opening Photos, Unfiled appearing only
   when something is loose, and the drawer tree on phones.
 - Auto-backup to Drive keeps running from the toolbar chip (the card component stays mounted).

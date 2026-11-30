@@ -229,6 +229,10 @@ export interface Draft {
   scheduledAt: string | null;
   media: DraftMedia | null;
   ideaId?: string;
+  /** Video Studio: the library video this is, the hub idea it came from, and what it is made with. */
+  videoId?: string;
+  hubIdeaId?: string;
+  recipe?: { workflow?: string; style?: string; skills: string[] };
   results: DraftResult[];
   createdAt: string;
   updatedAt: string;

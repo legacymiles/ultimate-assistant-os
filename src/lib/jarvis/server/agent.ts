@@ -19,6 +19,7 @@ import "server-only";
 import { aiEndpoint, aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
 import type { TaskHint } from "@/lib/ai/router";
 import { appOf, CORE_TOOLS, DASHBOARD_TOOLS, isReadOnly, STUDIO_TOOLS, summarise, toApiTools, type ToolSpec } from "../tools";
+import { HUB_READ_NAMES, HUB_TOOLS } from "@/lib/video-hub/tools";
 import { cleanForm, type StudioForm } from "@/lib/studio/forms";
 import { cleanStoryboard, type Storyboard } from "@/lib/studio/storyboard";
 import type { Citation, MemorySource } from "../types";
@@ -141,6 +142,12 @@ export interface RunOptions {
   /** A Studio skill is running: offer the form and render tools, allow long answers. */
   studio?: boolean;
   /**
+   * Answers Video Studio's lookup tools (src/lib/video-hub/tools.ts). Present =
+   * this conversation is the studio's production harness, so it gets the whole
+   * video tool set, including loading a workflow's skill mid-conversation.
+   */
+  runHub?: (name: string, args: Record<string, unknown>) => Promise<string>;
+  /**
    * The Chat tab's agent: chain tools further, and say so. Never set with
    * `studio` - they are two jobs on two tabs, and a prompt told to do both
    * does neither.
@@ -205,6 +212,7 @@ export async function runAgent(opts: RunOptions): Promise<AgentResult> {
     ...CORE_TOOLS,
     ...DASHBOARD_TOOLS,
     ...(opts.studio ? STUDIO_TOOLS : []),
+    ...(opts.runHub ? HUB_TOOLS : []),
     ...(opts.connectorTools ?? []),
   ];
   const messages: Record<string, unknown>[] = [
@@ -212,7 +220,7 @@ export async function runAgent(opts: RunOptions): Promise<AgentResult> {
     ...opts.messages.map((m) => ({ role: m.role, content: toApiContent(m) })),
   ];
 
-  const rounds = opts.agent ? AGENT_ROUNDS : MAX_ROUNDS;
+  const rounds = opts.agent || opts.runHub ? AGENT_ROUNDS : MAX_ROUNDS;
   for (let round = 0; round < rounds; round += 1) {
     const res = await aiFetch({
       method: "POST",
@@ -391,6 +399,13 @@ export async function runAgent(opts: RunOptions): Promise<AgentResult> {
             "That score had no shots in it. Send `shots` as an array, each with a title, an at_sec on the "
             + "track's clock, an action and a `because`. Consecutive at_sec values must be 4-15 seconds apart.",
         };
+      } else if (opts.runHub && HUB_READ_NAMES.includes(name)) {
+        try {
+          result = await opts.runHub(name, args);
+          did.push(name === "get_video_skill" ? `loaded the skill ${String(args.id ?? "")}` : `looked up ${String(args.what ?? "Video Studio")}`);
+        } catch (e) {
+          result = { error: e instanceof Error ? e.message : "The lookup failed." };
+        }
       } else if (spec && opts.runTool) {
         try {
           result = await opts.runTool(name, args);
@@ -405,7 +420,8 @@ export async function runAgent(opts: RunOptions): Promise<AgentResult> {
       messages.push({
         role: "tool",
         tool_call_id: call.id,
-        content: JSON.stringify(result).slice(0, 12000),
+        // A skill file is the job itself; cut short it would lose its rules.
+        content: name === "get_video_skill" ? String(result).slice(0, 40000) : JSON.stringify(result).slice(0, 12000),
       });
     }
   }

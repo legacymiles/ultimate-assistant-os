@@ -425,8 +425,11 @@ const LIGHT: CinemaOption[] = [
 // look.
 // ---------------------------------------------------------------------------
 
-const STYLE_OPTIONS: CinemaOption[] = [
+export const STYLE_OPTIONS: CinemaOption[] = [
   { id: "style-auto", name: "Auto", note: "Live action, no stylisation", prompt: "", family: "None" },
+
+  // Live action
+  { id: "style-photoreal", name: "Realistic", note: "Real people, real places", family: "Live action", prompt: "Photoreal live action: natural skin with pores and uneven tone, real fabric weight and wrinkles, believable imperfect locations, motivated light from sources that exist in the scene, true-to-life colour, optical depth of field, no smoothing, no stylisation of any kind." },
 
   // Animation
   { id: "style-cel-anime", name: "Cel anime", note: "Hand-inked 2D animation", family: "Animation", prompt: "Traditional cel animation: every form bounded by a clean ink line of even weight, colour filled flat in two or three tones with hard-edged shadow shapes, no gradients on characters, painted background art behind them, motion on twos." },
@@ -436,6 +439,8 @@ const STYLE_OPTIONS: CinemaOption[] = [
   { id: "style-cutout-satire", name: "Cutout satire", note: "Construction-paper comedy", family: "Animation", prompt: "Construction-paper cutout animation: characters built from flat coloured paper shapes with visible torn edges, moving in stiff hinged segments against a paper backdrop, deliberately crude and deadpan." },
   { id: "style-rotoscope", name: "Rotoscope", note: "Traced over live action", family: "Animation", prompt: "Rotoscoped animation: real human movement traced frame by frame, so the motion is uncannily lifelike while the drawing shifts and boils, outlines wavering, colour areas swimming slightly between frames." },
   { id: "style-motion-comic", name: "Motion comic", note: "Panels that move", family: "Animation", prompt: "Motion comic: flat comic-book artwork with the layers separated and parallaxing against each other, figures held still and moved as cutouts, panel borders and speed lines built into the frame." },
+
+  { id: "style-stick-figure", name: "Stick figure", note: "Lines, dots, big feelings", family: "Animation", prompt: "Stick-figure animation: characters drawn as plain black line limbs with a circle head and dot eyes on a clean off-white background, one line weight throughout, exaggerated poses and timing carrying all the emotion, props drawn in the fewest strokes that read, no shading and no gradients." },
 
   // Game
   { id: "style-papercraft", name: "Papercraft world", note: "Flat paper heroes in a 3D world", family: "Game", prompt: "A fully three-dimensional world built entirely from cut paper and card: characters are flat 2D standees that turn edge-on and vanish to a thin line when they rotate, scenery is layered cardstock with visible fold creases and drop shadows, colours flat and unshaded, everything one millimetre thick." },

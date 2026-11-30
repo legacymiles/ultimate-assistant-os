@@ -36,6 +36,7 @@ export interface AgentTool {
 }
 
 import { FIELD_BY_KEY } from "@/lib/jarvis/record/types";
+import { HUB_TOOLS } from "@/lib/video-hub/tools";
 
 const str = (description: string) => ({ type: "string", description });
 
@@ -529,6 +530,16 @@ export const AGENT_TOOLS: AgentTool[] = [
       required: ["idea"],
     },
   },
+  // Video Studio: the same tools its own chat has, over the same records. Running
+  // a whole skill (get_video_skill) needs the Studio chat's forms and renders,
+  // so that one stays there; video_deck hands the owner over to it.
+  ...HUB_TOOLS.filter((t) => t.name !== "get_video_skill").map<AgentTool>((t) => ({
+    name: t.name,
+    kind: "hub",
+    route: `hub/${t.name}`,
+    description: t.description,
+    parameters: t.parameters,
+  })),
   {
     name: "avatar",
     kind: "hub",

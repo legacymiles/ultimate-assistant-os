@@ -14,6 +14,8 @@
 // What gets confirmed is the small set of clicks that cannot be undone.
 // ---------------------------------------------------------------------------
 
+import { summariseHub } from "@/lib/video-hub/tools";
+
 export type Risk = "read" | "act" | "grave";
 
 export interface BridgeOp {
@@ -330,6 +332,23 @@ export function classify(op: BridgeOp): Verdict {
 
     case "hub/birthday_remove":
       return gate("act", `Remove ${truncate(String(args.name ?? "that"), 30)}'s birthday.`, "It comes off your calendar and reminders.");
+
+    // Video Studio. Looking, writing ideas and loading the deck change nothing
+    // the owner can't ignore; anything that plans, schedules or re-files waits.
+    case "hub/get_video_studio":
+      return free(`Look up ${truncate(String(args.what ?? "your videos"), 30)} in Video Studio.`);
+
+    case "hub/video_ideas_generate":
+    case "hub/video_deck":
+      return free(summariseHub(route.slice(4), args) ?? "Work in Video Studio.");
+
+    case "hub/video_idea_decide":
+    case "hub/video_plan":
+    case "hub/video_plan_update":
+    case "hub/video_fill_calendar":
+    case "hub/video_library_update":
+    case "hub/video_channel_setup":
+      return gate("act", summariseHub(route.slice(4), args) ?? "Change Video Studio.", "A video with a time on a channel that auto-posts goes out then by itself.");
 
     case "hub/app_builder":
       // Only opens a draft project in App Builder; every real step after it

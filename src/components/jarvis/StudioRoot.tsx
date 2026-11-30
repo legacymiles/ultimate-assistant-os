@@ -1,14 +1,14 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// The Studio tab: the wall of studios, or the workflow wall.
+// The Studio tab: the wall of studios, or Video Studio.
 //
 // This is all it does, and the asymmetry is deliberate. Every studio on the
 // wall is a full app with its own route and its own `?section=` switcher, so
 // the wall sends you there rather than re-hosting it — a second mount for each
-// one is a second thing to keep working. The workflow wall is the exception:
-// it has no route of its own, it only ever existed as this tab, so it opens
-// here with a way back.
+// one is a second thing to keep working. Video Studio is the exception: it has
+// no route of its own, it only ever existed as this tab, so it opens here with
+// a way back (src/components/video-hub/VideoHub.tsx).
 //
 // The view is in the hash (`#studio/workflows`) so a reload, a bookmark and
 // the browser's own back button all land where the owner was, the same way
@@ -18,8 +18,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { JarvisStore } from "@/lib/jarvis/types";
 import type { Profile } from "@/lib/new-dashboard/types";
-import { Icon } from "../icons";
-import { StudioTab } from "./StudioTab";
+import { HUB_HASH, VideoHub } from "../video-hub/VideoHub";
 import { StudioWall } from "./StudioWall";
 import "./studio-hub.css";
 
@@ -37,7 +36,7 @@ export function StudioRoot({
   const [onWorkflows, setOnWorkflows] = useState(false);
 
   useEffect(() => {
-    const read = () => setOnWorkflows(/^#?studio\/workflows$/.test(window.location.hash));
+    const read = () => setOnWorkflows(HUB_HASH.test(window.location.hash));
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
@@ -71,26 +70,12 @@ export function StudioRoot({
   if (!onWorkflows) return <StudioWall onOpenWorkflows={open} />;
 
   return (
-    <div className="sshell">
-      <div className="sshell-bar" style={{ ["--h"]: 258 } as React.CSSProperties}>
-        <button type="button" className="sshell-back" onClick={back} title="Back to the studios (Esc)">
-          <Icon.ArrowLeft />
-          Studios
-        </button>
-        <div className="sshell-name">
-          Video Studio
-          <span>The video agent</span>
-        </div>
-        <div className="sshell-blurb">The wall, the composer and the camera deck</div>
-      </div>
-      <div className="sshell-stage">
-        <StudioTab
-          store={store}
-          commit={commit}
-          profile={profile}
-          onDashboardChanged={onDashboardChanged}
-        />
-      </div>
-    </div>
+    <VideoHub
+      store={store}
+      commit={commit}
+      profile={profile}
+      onBack={back}
+      {...(onDashboardChanged ? { onDashboardChanged } : {})}
+    />
   );
 }

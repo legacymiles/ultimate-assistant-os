@@ -14,6 +14,8 @@ const nextConfig = {
     // have to travel with the deployment — nothing imports them, so tracing
     // cannot infer it.
     "/api/jarvis/**": ["./CLAUDE.md", "./aios/**/*.md", "./src/lib/studio/skills/*.md"],
+    // The registry's checks and test prompts read the same skill files.
+    "/api/video-hub/**": ["./src/lib/studio/skills/*.md"],
     // The Skills Library and In Queue list the committed skills by reading the
     // folders at request time: the owner's mirror in skills/ and the
     // super-board pack in .claude/skills/.
