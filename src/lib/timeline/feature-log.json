@@ -1,5 +1,41 @@
 [
  {
+  "id": "3e7aeee2:magicui",
+  "date": "2026-11-30",
+  "slug": "magicui",
+  "title": "Alex stays beside the conversation in Chat",
+  "detail": "Once a chat started his face shrank to a dot in the chat box. He now keeps a card of his own next to the messages (a strip across the top on a phone), with the voice button, the 3D | Real switch and his settings. A light runs round it while he speaks; tap him to stop him.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3e7aeee2:jarvis",
+  "date": "2026-11-30",
+  "slug": "jarvis",
+  "title": "Alex stays beside the conversation in Chat",
+  "detail": "Once a chat started his face shrank to a dot in the chat box. He now keeps a card of his own next to the messages (a strip across the top on a phone), with the voice button, the 3D | Real switch and his settings. A light runs round it while he speaks; tap him to stop him.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3e7aeee2:voice",
+  "date": "2026-11-30",
+  "slug": "voice",
+  "title": "Alex stays beside the conversation in Chat",
+  "detail": "Once a chat started his face shrank to a dot in the chat box. He now keeps a card of his own next to the messages (a strip across the top on a phone), with the voice button, the 3D | Real switch and his settings. A light runs round it while he speaks; tap him to stop him.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3e7aeee2:projects-timeline",
+  "date": "2026-11-30",
+  "slug": "projects-timeline",
+  "title": "Alex stays beside the conversation in Chat",
+  "detail": "Once a chat started his face shrank to a dot in the chat box. He now keeps a card of his own next to the messages (a strip across the top on a phone), with the voice button, the 3D | Real switch and his settings. A light runs round it while he speaks; tap him to stop him.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cd4bf181:jarvis",
   "date": "2026-11-30",
   "slug": "jarvis",
