@@ -27,6 +27,7 @@ import { WorldField } from "./WorldField";
 
 import { StatusDock } from "./StatusDock";
 import { FaceSwitch, JarvisAvatar, VoiceButton } from "./avatar/JarvisAvatar";
+import { JarvisCompanion } from "./avatar/JarvisCompanion";
 import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
 import { QueueBoard } from "./QueueBoard";
 import { SiteErrorsPage } from "./SiteErrors";
@@ -1627,6 +1628,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                     <VoiceButton state={voice.state} supported={voice.supported} onTap={() => void hub?.tap()} />
                   </div>
                 }
+                companion={<JarvisCompanion busy={running} />}
                 threads={threads}
                 active={activeThread}
                 blocks={chatBlocks}

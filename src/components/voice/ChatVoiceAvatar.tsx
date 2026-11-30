@@ -33,8 +33,6 @@ import "../new-jarvis/avatar/avatar.css";
 
 export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: "sm" | "md" }) {
   const hub = useHubVoice();
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLSpanElement>(null);
   // Saying "there is a Jarvis chat on this page". The hub keeps the microphone
   // off every page that has none (App Builder and Website Studio hand their
   // chat's sentence straight to their own composer rather than registering a
@@ -52,7 +50,7 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
       : `Talk to ${hub.target?.label ?? "Jarvis"}`;
 
   return (
-    <span ref={wrap} className={`jav-chat jav-chat--${size}`} data-state={voice.state} data-live={live || undefined} data-hub-voice="">
+    <span className={`jav-chat jav-chat--${size}`} data-state={voice.state} data-live={live || undefined} data-hub-voice="">
       <button
         type="button"
         className="jav-chat__face"
@@ -65,6 +63,20 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
         <JarvisAvatar voice={voice} busy={busy} variant="pill" />
         <span className="jav-chat__ring" aria-hidden />
       </button>
+      <AvatarMore busy={busy} />
+    </span>
+  );
+}
+
+/**
+ * The small ▾: his settings, in a popover. `face={false}` where he is already
+ * big on screen beside it (the card next to a Chat conversation).
+ */
+export function AvatarMore({ busy, face = true }: { busy?: boolean; face?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLSpanElement>(null);
+  return (
+    <span ref={wrap} className="jav-more" data-hub-voice="">
       <button
         type="button"
         className="jav-chat__more"
@@ -76,12 +88,22 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
       >
         <ChevronUp size={12} aria-hidden />
       </button>
-      {open && <AvatarPopover anchor={wrap} busy={busy} onClose={() => setOpen(false)} />}
+      {open && <AvatarPopover anchor={wrap} busy={busy} face={face} onClose={() => setOpen(false)} />}
     </span>
   );
 }
 
-function AvatarPopover({ anchor, busy, onClose }: { anchor: React.RefObject<HTMLSpanElement | null>; busy?: boolean; onClose: () => void }) {
+function AvatarPopover({
+  anchor,
+  busy,
+  face,
+  onClose,
+}: {
+  anchor: React.RefObject<HTMLSpanElement | null>;
+  busy?: boolean;
+  face: boolean;
+  onClose: () => void;
+}) {
   const hub = useHubVoice();
   const av = useAvatar();
   const box = useRef<HTMLDivElement>(null);
@@ -149,10 +171,10 @@ function AvatarPopover({ anchor, busy, onClose }: { anchor: React.RefObject<HTML
           {hub.target ? <em> · {hub.target.label}</em> : null}
         </span>
       </header>
-      <JarvisAvatar voice={voice} busy={busy} variant="panel" />
+      {face && <JarvisAvatar voice={voice} busy={busy} variant="panel" />}
       <p className="jav-pop__look">{lookName}</p>
       {(voice.heard || voice.error) && <p className={`jav-pop__heard ${voice.error ? "is-err" : ""}`}>{voice.error || voice.heard}</p>}
-      <FaceSwitch className="jav-face--pop" lips={false} />
+      {face && <FaceSwitch className="jav-face--pop" lips={false} />}
       <div className="jav-pop__opts">
         {!real && <Switch on={av.prefs.cycle} onChange={(on) => avatarStore.apply([{ type: "cycle", on }])} label="Transform every few seconds" />}
         {real && <LipSyncRow />}

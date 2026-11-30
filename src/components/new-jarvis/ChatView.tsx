@@ -99,7 +99,13 @@ export function ChatView({
   onFix,
   heroAvatar,
   heroVoice,
+  companion,
 }: {
+  /**
+   * Jarvis himself, beside the conversation once it has started. It carries the
+   * voice button, so the bar leaves its own out — one on screen, never two.
+   */
+  companion?: ReactNode;
   /** Jarvis's 3D avatar, shown big over the empty chat (in place of the reactor). */
   heroAvatar?: ReactNode;
   /** The one voice button, under the box on the empty chat. */
@@ -182,6 +188,7 @@ export function ChatView({
       {...composer}
       fieldRef={field}
       docked={!empty}
+      voiceElsewhere={!empty && !!companion}
       onAttach={() => pickKind(ACCEPT_CHAT_MEDIA)}
       notice={notice}
       above={above}
@@ -332,7 +339,8 @@ export function ChatView({
             {!paired && pc?.("hero")}
           </div>
         ) : (
-          <>
+          <div className="njc-body" data-companion={companion ? true : undefined}>
+            <div className="njc-talk">
             <div
               ref={scroller}
               className="njc-scroll"
@@ -358,7 +366,9 @@ export function ChatView({
               {!paired && pc?.("strip")}
               {bar}
             </div>
-          </>
+            </div>
+            {companion}
+          </div>
         )}
       </section>
     </div>
@@ -617,6 +627,7 @@ function Composer({
   goalHint,
   fieldRef,
   docked,
+  voiceElsewhere,
   voiceInHero,
   voiceSlot,
   onAttach,
@@ -625,6 +636,8 @@ function Composer({
 }: ComposerProps & {
   fieldRef: React.RefObject<HTMLTextAreaElement | null>;
   docked: boolean;
+  /** The voice button is on screen already (the card beside the conversation). */
+  voiceElsewhere?: boolean;
   onAttach: () => void;
   notice?: string;
   above?: ReactNode;
@@ -767,7 +780,7 @@ function Composer({
               <Icon.Sparkles width={15} height={15} />
             </button>
           )}
-          {!(voiceInHero && !docked) && voiceSlot ? (
+          {voiceElsewhere ? null : !(voiceInHero && !docked) && voiceSlot ? (
             <span className={onEnhance ? "" : "ml-auto"}>{voiceSlot}</span>
           ) : !(voiceInHero && !docked) && (
             <button

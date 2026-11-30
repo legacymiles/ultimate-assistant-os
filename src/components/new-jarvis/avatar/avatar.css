@@ -121,6 +121,7 @@
 .jav-chat[data-state="thinking"] .jav-chat__ring { border-color: rgb(124 92 255 / 0.8); border-top-color: transparent; animation: jav-spin 1s linear infinite; }
 .jav-chat[data-state="speaking"] .jav-chat__ring { border-color: rgb(71 232 255 / 0.85); }
 .jav-chat[data-live] .jav-chat__face { box-shadow: 0 0 0 1px rgb(255 93 115 / 0.6), 0 0 18px -4px rgb(255 93 115 / 0.8); }
+.jav-more { display: inline-flex; flex: none; }
 .jav-chat__more { display: grid; place-items: center; width: 16px; height: 26px; border-radius: 6px; color: rgb(154 163 181); }
 .jav-chat__more:hover { color: #e9ecf3; background: rgb(255 255 255 / 0.06); }
 @keyframes jav-spin { to { transform: rotate(360deg); } }

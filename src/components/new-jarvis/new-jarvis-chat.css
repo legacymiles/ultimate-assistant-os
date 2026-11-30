@@ -648,3 +648,111 @@
 .njc-hero[data-avatar] .jav-hero__voice { margin: 16px 0 6px; }
 /* Mid-conversation the bar's voice button turns rose while it is live. */
 .njc-voice[data-on] { color: #fff; background: #ff5d73; border-radius: 999px; box-shadow: 0 0 16px rgb(255 93 115 / 0.5); }
+
+/* --- Jarvis beside the conversation (picked mockup 2, 2026-11-30) ----------
+   A column of the layout, never over a message: level with the first message
+   at the top and the chat box at the bottom. Where there isn't room for a
+   column (a phone, a narrow window, or the chats list open on a small laptop)
+   he is a strip across the top instead. */
+.njc-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.njc-talk { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+.njc-body[data-companion] { flex-direction: column-reverse; }
+
+.njc-card {
+  position: relative;
+  display: grid;
+  grid-template: "face line" auto "face ctl" 1fr / 132px minmax(0, 1fr);
+  gap: 4px 12px;
+  flex: none;
+  height: 188px;
+  margin: 0 12px 4px;
+  padding: 9px;
+  border: 1px solid rgb(71 232 255 / 0.18);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgb(10 16 28 / 0.92), rgb(5 9 17 / 0.92));
+  box-shadow: 0 24px 60px -34px #000, 0 0 46px -26px var(--hud);
+  animation: njc-turn-in 420ms var(--nj-ease) backwards;
+}
+.njc-card__face { grid-area: face; position: relative; min-height: 0; border-radius: 15px; overflow: hidden; background: #05080d; }
+.njc-card__tap { position: absolute; inset: 0; display: block; width: 100%; padding: 0; cursor: pointer; }
+.njc-card__tap:focus-visible { outline: 2px solid #47e8ff; outline-offset: -3px; border-radius: 15px; }
+.njc-card .jav--panel,
+.njc-card .jav--real.jav--panel { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; }
+.njc-card .jrf--panel .jrf-frame { border-radius: 15px; box-shadow: none; }
+.njc-card .jrf-light, .njc-card .jrf-ring, .njc-card .jav-aura { display: none; }
+.njc-card .jrf-photo { object-position: 50% 34%; }
+/* The 3D head is square: a tall box cropped it to a slab. */
+.njc-card .jav--panel:not(.jav--real) { inset: 50% auto auto 50%; width: 100%; height: auto; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.njc-card .jrf-live { left: 8px; top: 8px; padding: 3px 8px; font-size: 10.5px; line-height: 1.2; }
+.njc-card .jav-face__opt { font-size: 12px; padding: 0 10px; }
+
+.njc-card__line {
+  grid-area: line;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #fff3ea;
+  text-align: center;
+}
+.njc-card__line > span:last-child { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.njc-card__line[data-error] { color: #ff8a9b; }
+.njc-card__line--wake .jav-lipline { margin: 0; flex-wrap: wrap; justify-content: center; }
+.njc-card__bars { display: inline-flex; align-items: center; gap: 2px; height: 12px; flex: none; }
+.njc-card__bars i { width: 2px; height: 100%; border-radius: 2px; background: #fff3ea; animation: njc-bar 1s ease-in-out infinite; }
+.njc-card__bars i:nth-child(2) { animation-delay: -0.3s; }
+.njc-card__bars i:nth-child(3) { animation-delay: -0.6s; }
+.njc-card__bars i:nth-child(4) { animation-delay: -0.15s; }
+@keyframes njc-bar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+
+.njc-card__ctl { grid-area: ctl; display: flex; min-width: 0; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 14px; }
+.njc-card__left { display: inline-flex; align-items: center; gap: 4px; }
+.njc-card .jav-face { margin: 0; }
+.njc-card .jav-chat__more { width: 30px; height: 30px; }
+.njc-card .jav-voice--big .jav-voice__btn { width: 52px; height: 52px; box-shadow: 0 0 0 6px rgb(71 232 255 / 0.08), 0 0 30px rgb(71 232 255 / 0.45); }
+.njc-card .jav-voice[data-live] .jav-voice__btn { box-shadow: 0 0 0 6px rgb(255 93 115 / 0.1), 0 0 30px rgb(255 93 115 / 0.5); }
+
+@media (max-width: 479px) {
+  .njc-card { grid-template-columns: 122px minmax(0, 1fr); gap: 4px 8px; }
+  .njc-card .jav-face__dot { display: none; }
+  .njc-card .jav-face__opt { padding: 0 9px; }
+}
+
+/* A short window (a phone with its keyboard up): he gives the messages room. */
+@media (max-width: 1099px) and (max-height: 620px) {
+  .njc-card { height: 104px; grid-template: "face ctl" 1fr / 78px minmax(0, 1fr); padding: 7px; }
+  .njc-card__ctl { flex-direction: row-reverse; justify-content: space-between; padding: 0 2px 0 6px; }
+  .njc-card__line, .njc-card .jrf-live { display: none; }
+  .njc-card .jav-voice--big .jav-voice__btn { width: 46px; height: 46px; }
+}
+
+/* Room for a column: always from 1100 px, and from 900 px with the chats list shut. */
+@media (min-width: 1100px) { 
+  .njc-body[data-companion] { flex-direction: row; }
+  .njc-card { width: clamp(248px, 22vw, 300px); height: auto; grid-template: "face" minmax(0, 1fr) "ctl" auto / minmax(0, 1fr); gap: 12px; margin: 14px 24px 40px 0; padding: 10px; border-radius: 24px; }
+  .njc-card__face, .njc-card .jrf--panel .jrf-frame { border-radius: 16px; }
+  .njc-card__line { grid-area: face; align-self: end; z-index: 1; justify-content: flex-start; min-height: 0; margin: 10px; padding: 8px 12px; border-radius: 12px; background: rgb(4 8 15 / 0.84); text-align: left; pointer-events: none; }
+  .njc-card__line--wake { pointer-events: auto; }
+  .njc-card__line--wake .jav-lipline { justify-content: flex-start; text-align: left; }
+  .njc-card__ctl { flex-direction: row; justify-content: space-between; padding: 0 4px 4px; }
+ }
+@media (min-width: 900px) and (max-width: 1099px) { 
+  .njc:not([data-side]) .njc-body[data-companion] { flex-direction: row; }
+  .njc:not([data-side]) .njc-card { width: 248px; height: auto; grid-template: "face" minmax(0, 1fr) "ctl" auto / minmax(0, 1fr); gap: 12px; margin: 14px 24px 40px 0; padding: 10px; border-radius: 24px; }
+  .njc:not([data-side]) .njc-card__face, .njc:not([data-side]) .njc-card .jrf--panel .jrf-frame { border-radius: 16px; }
+  .njc:not([data-side]) .njc-card__line { grid-area: face; align-self: end; z-index: 1; justify-content: flex-start; min-height: 0; margin: 10px; padding: 8px 12px; border-radius: 12px; background: rgb(4 8 15 / 0.84); text-align: left; pointer-events: none; }
+  .njc:not([data-side]) .njc-card__line--wake { pointer-events: auto; }
+  .njc:not([data-side]) .njc-card__line--wake .jav-lipline { justify-content: flex-start; text-align: left; }
+  .njc:not([data-side]) .njc-card__ctl { flex-direction: row; justify-content: space-between; padding: 0 4px 4px; }
+ }
+@media (min-width: 1100px) {
+  .njc-body[data-companion] .njc-stream,
+  .njc-body[data-companion] .njc-dock .njc-composer-wrap { max-width: 860px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .njc-card, .njc-card__bars i { animation: none !important; }
+}

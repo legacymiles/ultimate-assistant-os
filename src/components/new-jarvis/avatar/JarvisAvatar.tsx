@@ -127,7 +127,7 @@ export function FaceSwitch({ className = "", lips = true }: { className?: string
  * that fixes it when it isn't — so a silent face always says why. (The chat
  * boxes' popover has the full switch.)
  */
-function LipSyncLine() {
+export function LipSyncLine() {
   const lf = useLiveFace();
   if (lf.enabled && lf.state === "live") {
     return (

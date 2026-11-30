@@ -260,6 +260,14 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   so Jarvis doesn't end your turn early; the mark is never treated as words. The face popover says
   "he hears you and his lips move … all on this PC" when it's on. Recognizer off → the browser's,
   as before. Measured: "Make yourself look happier." transcribed exactly, ~0.4 s once warm.
+- **Jarvis stays beside the conversation (Nov 30 2026)** — picked mockup 2, "Beside the chat". Once a
+  chat starts he keeps a card of his own next to the messages (`avatar/JarvisCompanion.tsx`, placed by
+  `ChatView` `companion`): the live face or the 3D one, what he is doing in a few words
+  (`avatar/companion.ts`), the 3D | Real switch, his settings and the one voice button; a light runs
+  round it while he speaks (Magic UI Border Beam, ported to `components/magicui/border-beam.tsx`, still
+  under reduced motion). Tap him to stop him, or to talk. A column from 1100 px (900 px with the chats
+  list shut); a strip across the top on anything narrower, shorter when the keyboard is up. It is part
+  of the layout, never over a message, and the chat box leaves its own small face out while it shows.
 - **The real face wakes up by itself (Nov 30 2026)** — "LiveTalking isn't running on this PC" was true
   after every restart, because nothing started it. A real face big enough to talk to (the Chat hero,
   the popover) now asks the PC helper to start it (`src/lib/live-face/launch.ts`, `POST /face/start`),
@@ -359,6 +367,10 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   the chat unchanged (`avatar.test.ts` pins the cases).
 - **A chosen look survives a reload and another device**, and "go back to normal" returns to the
   transforming default.
+- **In a conversation** his card is on screen at every width, level with the messages and the chat box;
+  no message is covered, the page never scrolls sideways, and there is exactly one voice button. His
+  video never restarts when he starts or stops speaking (one connection, whatever the face shows in).
+  His settings stay reachable from the card's ▾. The empty chat is unchanged.
 - **After a restart of the PC** — opening Chat with Real picked wakes Alex with nothing typed or
   clicked, and a spoken request is answered on his lips.
 - **The lip-synced real face answers out loud** — with LiveTalking and Phonon running here, a
@@ -677,6 +689,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/askEvent.test.ts`
 - `src/lib/new-jarvis/autopilotChat.test.ts`
 - `src/lib/new-jarvis/avatar/avatar.test.ts`
+- `src/lib/new-jarvis/avatar/companion.test.ts`
 - `src/lib/new-jarvis/avatar/moves.test.ts`
 - `src/lib/new-jarvis/avatar/wav.test.ts`
 - `src/lib/new-jarvis/board.test.ts`
