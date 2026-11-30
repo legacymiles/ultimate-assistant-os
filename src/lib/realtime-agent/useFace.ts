@@ -14,8 +14,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveTalking } from "@/lib/ai-live-studio/livetalking";
+import { ensureFace, isLocalFace, type LaunchFix } from "@/lib/live-face/launch";
+import { linePieces, untilQuiet } from "@/lib/live-face/quiet";
+import { MOVE_MS, nextIdleMs, pickAfterLine, pickIdle, type Move } from "@/lib/new-jarvis/avatar/moves";
+import { speechMsForText } from "@/lib/new-jarvis/avatar/wav";
 
-export type FaceState = "idle" | "checking" | "offline" | "connecting" | "live";
+export type FaceState = "idle" | "checking" | "waking" | "offline" | "connecting" | "live";
+
+/** LiveTalking's own voice (Edge). Suits Alex. */
+const VOICE = "en-US-AndrewNeural";
 
 export interface Face {
   state: FaceState;
@@ -23,18 +30,25 @@ export interface Face {
   stream: MediaStream | null;
   /** True while the avatar is mid-sentence. */
   speaking: boolean;
-  /** Say a line. LiveTalking does the voice and the lip sync. */
+  /** Say a line and wait for the last word. LiveTalking does the voice and the lip sync. */
   say: (text: string) => Promise<boolean>;
   /** Cut the current line short — barge-in. */
   interrupt: () => Promise<void>;
+  /** Wake the face on this PC, or connect again. */
+  retry: () => void;
   error: string | null;
+  /** What it is doing while it wakes up, or why it couldn't. */
+  note: string;
+  fix: LaunchFix;
 }
 
-const OFFLINE: Pick<Face, "state" | "stream" | "speaking" | "error"> = {
+const OFFLINE: Pick<Face, "state" | "stream" | "speaking" | "error" | "note" | "fix"> = {
   state: "offline",
   stream: null,
   speaking: false,
   error: null,
+  note: "",
+  fix: "retry",
 };
 
 /**
@@ -46,6 +60,13 @@ export function useFace(base: string | null, label: string): Face {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [fix, setFix] = useState<LaunchFix>("retry");
+  const [attempt, setAttempt] = useState(0);
+  const cut = useRef(false);
+  const talking = useRef(false);
+  const actingUntil = useRef(0);
+  const lastMove = useRef<string | null>(null);
 
   const peer = useRef<RTCPeerConnection | null>(null);
   const session = useRef<string>("");
@@ -73,7 +94,26 @@ export function useFace(base: string | null, label: string): Face {
     const connect = async () => {
       setState("checking");
       setError(null);
-      if (!(await lt.reachable())) {
+      setNote("");
+      if (isLocalFace(base)) {
+        // On this PC: start it when it isn't running, and say so while it loads.
+        const up = await ensureFace({
+          start: true,
+          onWaking: (line) => {
+            if (dead) return;
+            setState("waking");
+            setNote(line);
+          },
+        });
+        if (dead) return;
+        if (!up.ok) {
+          setState("offline");
+          setNote(up.problem);
+          setFix(up.fix);
+          return;
+        }
+        setNote("");
+      } else if (!(await lt.reachable(4000))) {
         if (!dead) setState("offline");
         return;
       }
@@ -92,8 +132,11 @@ export function useFace(base: string | null, label: string): Face {
         pc.onconnectionstatechange = () => {
           if (dead) return;
           if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+            // A new peer, not a dead picture: the face is asked for again.
+            close();
             setState("offline");
-            setError(`${label} dropped the connection.`);
+            setError(`${label} dropped the connection. Bringing it back…`);
+            setTimeout(() => !dead && setAttempt((n) => n + 1), 2000);
           }
         };
 
@@ -118,6 +161,14 @@ export function useFace(base: string | null, label: string): Face {
           pc.close();
           return;
         }
+        // A full LiveTalking answers 200 with no sdp in it.
+        if (!answer.sdp) {
+          close();
+          setState("offline");
+          setNote("Other open Jarvis tabs are using Alex. Close one, then try again.");
+          setFix("retry");
+          return;
+        }
         session.current = String(answer.sessionid);
         await pc.setRemoteDescription({ sdp: answer.sdp, type: answer.type as RTCSdpType });
         setState("live");
@@ -134,7 +185,38 @@ export function useFace(base: string | null, label: string): Face {
       dead = true;
       close();
     };
-  }, [base, label, close]);
+  }, [base, label, close, attempt]);
+
+  // Nothing on screen should outlive the page holding it: a closed tab would
+  // otherwise keep its slot on the graphics card until it timed out.
+  useEffect(() => {
+    const bye = () => close();
+    window.addEventListener("pagehide", bye);
+    return () => window.removeEventListener("pagehide", bye);
+  }, [close]);
+
+  const act = useCallback(async (move: Move | null) => {
+    const lt = client.current;
+    if (!move || !lt || !session.current || talking.current) return;
+    if (await lt.act(session.current, move.type)) {
+      actingUntil.current = Date.now() + MOVE_MS;
+      lastMove.current = move.id;
+    }
+  }, []);
+
+  // While he's quiet he still lives: a sip, a thought, a lean in.
+  useEffect(() => {
+    if (state !== "live") return;
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      t = setTimeout(() => {
+        if (!talking.current && !document.hidden && Date.now() >= actingUntil.current) void act(pickIdle(lastMove.current));
+        next();
+      }, nextIdleMs());
+    };
+    next();
+    return () => clearTimeout(t);
+  }, [state, act]);
 
   // Poll while a line is in the air, so the composer can show it talking and
   // the Stop button knows there is something to stop.
@@ -154,21 +236,50 @@ export function useFace(base: string | null, label: string): Face {
 
   const say = useCallback(async (text: string) => {
     const lt = client.current;
-    const line = text.trim();
-    if (!lt || !session.current || !line) return false;
-    const ok = await lt.say(session.current, line);
-    if (ok) setSpeaking(true);
-    else setError("It took the line but would not say it.");
-    return ok;
-  }, []);
+    const id = session.current;
+    const pieces = linePieces(text);
+    if (!lt || !id || !pieces.length) return false;
+    cut.current = false;
+    talking.current = true;
+    // He finishes an action before he says anything, so don't make the answer wait for a sip.
+    if (Date.now() < actingUntil.current) {
+      actingUntil.current = 0;
+      await lt.interrupt(id);
+    }
+    setError(null);
+    const sentAt = Date.now();
+    let sent = 0;
+    for (const p of pieces) {
+      if (cut.current || !(await lt.say(id, p, VOICE))) break;
+      sent += 1;
+    }
+    if (!sent) {
+      talking.current = false;
+      if (!cut.current) setError("It took the line but would not say it.");
+      return false;
+    }
+    setSpeaking(true);
+    await untilQuiet({
+      speaking: () => lt.isSpeaking(id),
+      live: () => !cut.current && session.current === id,
+      endBy: sentAt + 1200 + speechMsForText(text),
+    });
+    talking.current = false;
+    setSpeaking(false);
+    if (!cut.current) void act(pickAfterLine(text));
+    return true;
+  }, [act]);
 
   const interrupt = useCallback(async () => {
+    cut.current = true;
     const lt = client.current;
+    setSpeaking(false);
     if (!lt || !session.current) return;
     await lt.interrupt(session.current);
-    setSpeaking(false);
   }, []);
 
-  if (!base) return { ...OFFLINE, state: "idle", say, interrupt };
-  return { state, stream, speaking, say, interrupt, error };
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  if (!base) return { ...OFFLINE, state: "idle", say, interrupt, retry };
+  return { state, stream, speaking, say, interrupt, retry, error, note, fix };
 }

@@ -40,10 +40,10 @@ export const AGENTS: readonly AgentDef[] = [
   {
     id: "local-face",
     name: "Local agent",
-    tag: "Photoreal LiveTalking on this PC. Free, and about 25 fps on a 3050.",
+    tag: "Alex, live on this PC. Free. He wakes up by himself, listens, and talks back.",
     surface: "livetalking",
     billed: false,
-    needs: "LiveTalking running on this PC at port 8010.",
+    needs: "Jarvis's PC helper on this PC, which starts him for you.",
   },
   {
     id: "pod-face",
@@ -58,6 +58,9 @@ export const AGENTS: readonly AgentDef[] = [
 export function agentById(id: string): AgentDef | undefined {
   return AGENTS.find((a) => a.id === id);
 }
+
+/** The one that opens with the page: the live face, which costs nothing. */
+export const DEFAULT_AGENT: AgentId = "local-face";
 
 /** Is this agent one we must ask about before touching? Money only. */
 export function needsConfirm(id: string): boolean {

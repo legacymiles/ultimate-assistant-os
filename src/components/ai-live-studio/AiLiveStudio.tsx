@@ -16,6 +16,7 @@ import { Stage } from "./Stage";
 import { elapsed } from "./bits";
 import { useDirector } from "./useDirector";
 import { useStudio } from "./useStudio";
+import { useTalk } from "@/lib/live-face/useTalk";
 import "./ai-live-studio.css";
 
 function useNow(active: boolean) {
@@ -33,6 +34,15 @@ export function AiLiveStudio() {
   const studio = useStudio(stageRef);
   const boothRef = useRef<HTMLElement>(null);
   const director = useDirector(studio, boothRef);
+  // Talking to him: your mic, his answer out loud on the stage, on air or off.
+  const talk = useTalk({ think: studio.askHost, say: studio.sayToOwner, hush: studio.hushOwner });
+  const { setTalkMode } = studio;
+  useEffect(() => setTalkMode(talk.on), [talk.on, setTalkMode]);
+  // One mic at a time: talking to him out loud and directing him privately are different things.
+  const { on: directing, setDirectorMode } = director;
+  useEffect(() => {
+    if (talk.on && directing) void setDirectorMode(false);
+  }, [talk.on, directing, setDirectorMode]);
   // On narrower screens the booth slides in over the room; on wide ones it's always there.
   const [boothOpen, setBoothOpen] = useState(false);
   const [panel, setPanel] = useState(false);
@@ -127,7 +137,12 @@ export function AiLiveStudio() {
           )}
           <StatusCluster studio={studio} />
           <Stage studio={studio} stageRef={stageRef} output={output} />
-          <ControlDock studio={studio} onSettings={() => setPanel(true)} onFullscreen={fullscreen} />
+          {(talk.error || (talk.on && talk.heard)) && (
+            <p className="als-heard als-glass" role={talk.error ? "alert" : "status"} data-err={talk.error ? "true" : undefined}>
+              {talk.error || <>You: {talk.heard}</>}
+            </p>
+          )}
+          <ControlDock studio={studio} talk={talk} onSettings={() => setPanel(true)} onFullscreen={fullscreen} />
         </section>
         <ChatPanel studio={studio} director={director} collapsed={chatCollapsed} onToggle={() => setChatCollapsed((c) => !c)} />
 

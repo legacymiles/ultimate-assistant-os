@@ -19,6 +19,7 @@ import { avatarStore, useAvatar } from "@/lib/new-jarvis/avatar/store";
 import type { VoiceState } from "@/lib/new-jarvis/useWakeVoice";
 import type { AvatarVariant, AvatarVoice } from "./AvatarScene";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
+import { connectPc, START_LINK } from "@/lib/new-jarvis/bridge";
 import { REAL_FACE_SRC, RealFace, useLiveFace } from "./RealFace";
 import "./avatar.css";
 
@@ -148,17 +149,40 @@ function LipSyncLine() {
   if (lf.state === "unavailable") {
     return (
       <p className="jav-lipline" data-state="unavailable" role="status">
-        {lf.busy ? "LiveTalking is busy — other open Jarvis tabs hold every face" : <>LiveTalking isn&rsquo;t answering on this PC</>}
-        <button type="button" onClick={() => liveFace.retry()}>
-          Try again
-        </button>
+        {lf.note || "Alex isn\u2019t answering on this PC."}
+        <FixFace />
       </p>
     );
   }
   return (
     <p className="jav-lipline" data-state="connecting" role="status">
-      Connecting to LiveTalking…
+      {lf.note || "Connecting to Alex…"}
     </p>
+  );
+}
+
+/** The one button that fixes a face that isn't there: wake him, or reach the PC helper that wakes him. */
+export function FixFace({ className }: { className?: string }) {
+  const lf = useLiveFace();
+  if (lf.fix === "connect") {
+    const connect = async () => {
+      // Starts the helper on this PC if it's off, then carries the connection if the browser blocks it.
+      const a = document.createElement("a");
+      a.href = START_LINK;
+      a.click();
+      await connectPc();
+      liveFace.retry();
+    };
+    return (
+      <button type="button" className={className} onClick={() => void connect()}>
+        Connect to my PC
+      </button>
+    );
+  }
+  return (
+    <button type="button" className={className} onClick={() => liveFace.retry()}>
+      {lf.busy ? "Try again" : "Wake him up"}
+    </button>
   );
 }
 

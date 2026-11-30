@@ -2,7 +2,7 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-11-25
+Record reviewed: 2026-11-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -19,7 +19,7 @@ gate, and once it is running the money is the loudest thing on the page.
 | Agent | What it is | Cost |
 |---|---|---|
 | 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant="hero"`) | free, always there |
-| Local agent | LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050 | free |
+| Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |
 | RunPod agent | the same LiveTalking with the MuseTalk backend on a rented RunPod GPU | **billed hourly** |
 
 Both photoreal faces are reached over WebRTC through the existing `LiveTalking` client in
@@ -36,11 +36,21 @@ The pod image this app starts is built in the LiveTalking checkout, at
   word (`ready` · `not running` · `starting` · `running — billing` · `not set up`), never a colour
   alone. Each card also says what it needs before it can answer, so none is ever silently broken.
   The billed card shows its hourly rate on its face, before it is ever selected.
-- **Talking to it** — the photoreal agents get a composer: type a line, press Say it, and
-  LiveTalking speaks it in its own voice with the lip sync. While it talks the strip reads
-  "Speaking" and a **Cut him off** button appears, which is LiveTalking's `interrupt_talk` — the
-  barge-in that makes it feel like a conversation rather than a voicemail. The 3D agent has no
-  voice of its own here, so it shows no composer instead of a dead box.
+- **Talking to it (Nov 30 2026)** — press **Talk to him** and just speak: he listens, thinks, answers
+  out loud with his lips, and listens again, until it is pressed off or two minutes pass with nobody
+  speaking (`src/lib/live-face/useTalk.ts`). The mic is shut while he thinks and talks, so he can't
+  hear himself. The conversation is written under him, typing is the same turn, and **Cut him off**
+  stops him mid-sentence. All three agents talk: the 3D one through the hub's or browser's voice.
+- **He wakes up by himself (Nov 30 2026)** — nothing used to start LiveTalking, so every restart of
+  the PC broke this. The page asks Jarvis's PC helper (`POST /face/start`,
+  `tools/jarvis-bridge/face.mjs`), which runs `tools/live-face/serve.py`: about 30 s warm, under a
+  minute after a restart. It says so while he loads, and when he can't start it says why (card busy,
+  helper not connected) with the one button that fixes it. He leaves by himself after 20 minutes with
+  no face on screen, so WanGP can have the card.
+- **His brain** — `POST /api/realtime-agent/talk`: small free models on the Vercel AI Gateway's free
+  tier (`src/lib/ai/liveBrain.ts`, ~1 s), then the owner's own Claude plan through the PC helper.
+- **He lives while he waits** — blinks and glances in his quiet loop, and a sip, a thought or a lean
+  every 18–40 s; he reacts after a line (`avatar/moves.ts`).
 - **One WebRTC handshake, shared with AI Live Studio** (`src/lib/realtime-agent/useFace.ts`) —
   deliberately the same as `useStudio.ts`, the one known to work against LiveTalking:
   `iceServers: []` (a STUN round trip buys nothing for 127.0.0.1 and delays the answer), the
@@ -103,12 +113,22 @@ The pod image this app starts is built in the LiveTalking checkout, at
   data/alex_moves.json` — so it is Alex with his six moves, not the demo avatar:
   `edge tts time:1.3212s`, `tts audio stream 24000: (99072,)`, `infer fps:43.32`,
   `final fps:25.06` — above the 25 fps real-time floor the project sets.
+- With the face stopped and the PC just restarted: opening the app wakes Alex, speaking to him gets a
+  spoken, lip-synced answer, and a second sentence works without pressing anything. Verified
+  2026-11-30 in Chrome by recording his voice and transcribing it back: it matched the reply word for
+  word. First sound 3.8–5.7 s after the person stops speaking.
+- He is never cut off by his own reaction, and the mic never opens on his last word
+  (`src/lib/live-face/quiet.ts`).
+- A sentence never goes missing: his voice is Phonon on this PC, with the online voice (which
+  sometimes returns nothing) only as the net, asked twice.
 - Switching away from a photoreal agent hangs up: `faceBase` goes null and `useFace` closes the
   peer. Stopping the pod does the same by clearing `pod.billing`, so nothing hangs up by hand.
 
 ## Requested
 
-- Nothing outstanding. Asked for on 2026-11-25 as "all my agents in 1 place … it has to confirm to
+- Asked for on 2026-11-29: "i should be able to talk and it responds back", for this, the Chat face
+  and the TikTok Live agent. Done 2026-11-30.
+- Asked for on 2026-11-25 as "all my agents in 1 place … it has to confirm to
   start the runpod agent because it charges me".
 
 ## Known limits, honestly
@@ -148,6 +168,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | Methods | Route | Who can call it |
 |---|---|---|
 | GET POST | `/api/realtime-agent/pod` | owner's sign-in |
+| POST | `/api/realtime-agent/talk` | owner's sign-in |
 
 ### Data & database rules
 
@@ -164,4 +185,5 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/realtime-agent/cost.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`
 - `src/lib/realtime-agent/pod.test.ts`
+- `src/lib/realtime-agent/talk.test.ts`
 <!-- code:end -->

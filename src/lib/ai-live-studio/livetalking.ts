@@ -80,12 +80,12 @@ export class LiveTalking {
    * voices), lip-synced. The net for when the hub's voice server (Phonon) is
    * down: the face still speaks, in a voice LiveTalking picks or `voice`.
    */
-  async say(sessionid: string, text: string, voice?: string): Promise<boolean> {
+  async say(sessionid: string, text: string, voice?: string, speed?: number): Promise<boolean> {
     try {
       const res = await this.fetchFn(`${this.base}/human`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionid, type: "echo", text, interrupt: false, ...(voice ? { tts: { voice } } : {}) }),
+        body: JSON.stringify({ sessionid, type: "echo", text, interrupt: false, ...(voice ? { tts: { voice, ...(speed ? { speed } : {}) } } : {}) }),
       });
       return res.ok && isOk(await res.json());
     } catch {

@@ -25,12 +25,8 @@ node tools/alex-moves/moves.mjs render [ids…]        # MiniMax H3 FL2VA, 4 tur
 node tools/alex-moves/moves.mjs install              # frames + wavs into LiveTalking, avatar alex_live, data/alex_moves.json
 ```
 
-Then start LiveTalking with the moves:
-
-```bash
-cd C:\dev\livetalking
-.venv\Scripts\python.exe app.py --transport webrtc --model wav2lip --avatar_id alex_live --modelres 256 --customvideo_config data/alex_moves.json --REF_FILE en-US-AndrewNeural --listenport 8010
-```
+Then wake him: open Jarvis, the Realtime Agent or AI Live Studio and he starts by himself (the PC
+helper runs `tools/live-face/serve.py` through `tools/jarvis-bridge/face.mjs`).
 
 `render` with no ids renders only the clips not made yet; name ids to redo them. Change a clip's
 look by editing its prompt in `clips.json` (or its `seed`). Outputs in `out/` are gitignored.

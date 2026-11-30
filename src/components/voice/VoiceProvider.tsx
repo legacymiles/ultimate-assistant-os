@@ -37,7 +37,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { routeAccess } from "@/lib/hubAccess";
 import { ASK_EVENT } from "@/lib/new-jarvis/askEvent";
 import { useWakeVoice, type UseWakeVoice } from "@/lib/new-jarvis/useWakeVoice";
-import { pickTarget, register, shouldStopListening, speakable, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
+import { pickTarget, register, shouldStopListening, speakable, tapStops, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
+import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 import { avatarStore } from "@/lib/new-jarvis/avatar/store";
 
 /** Hands-free = always listening for "Jarvis". Off unless the owner turns it on. */
@@ -282,7 +283,11 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const tap = useCallback(async () => {
     const v = voiceRef.current;
     if (!v) return;
-    if (v.listening || v.state === "speaking" || v.state === "thinking") return stop();
+    // Waiting for its name (hands-free) is not a turn in progress: reaching for
+    // the mic then means "listen to me now". It used to switch the voice off.
+    if (tapStops(v.state)) return stop();
+    // The real face, asleep: wake him while the first sentence is being said.
+    if (avatarStore.get().prefs.face === "real" && liveFace.get().state === "unavailable") liveFace.retry();
     await v.talk();
   }, [stop]);
   const setHandsFree = useCallback(

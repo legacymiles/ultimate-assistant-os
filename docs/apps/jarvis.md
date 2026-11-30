@@ -224,6 +224,16 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   so Jarvis doesn't end your turn early; the mark is never treated as words. The face popover says
   "he hears you and his lips move … all on this PC" when it's on. Recognizer off → the browser's,
   as before. Measured: "Make yourself look happier." transcribed exactly, ~0.4 s once warm.
+- **The real face wakes up by itself (Nov 30 2026)** — "LiveTalking isn't running on this PC" was true
+  after every restart, because nothing started it. A real face big enough to talk to (the Chat hero,
+  the popover) now asks the PC helper to start it (`src/lib/live-face/launch.ts`, `POST /face/start`),
+  says so while he loads, and when he can't start says why with the one button that fixes it. The small
+  face in a chat box only joins in when he is already up, so opening Jarvis never takes the card from a
+  render; tapping the mic wakes him. `tools/live-face/serve.py` runs LiveTalking with hearing pinned to
+  English and warmed (it used to load on your first sentence, 15 s, and once heard English as Chinese)
+  and his voice from Phonon on this PC.
+- **Tapping the mic always listens (Nov 30 2026)** — with "Always listen" on, a tap used to switch the
+  voice off instead of starting a turn (`tapStops` in `lib/voice/targets.ts`).
 - **The real face moves like a live streamer (Nov 25 2026)** — Alex used to be one still photo, so
   he stared. Now he's a chest-up streamer at a desk with a coffee mug, and every frame is real
   video rendered free on this PC (`tools/alex-moves`: Flux 2 Klein base picture, then MiniMax H3
@@ -304,6 +314,8 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   the chat unchanged (`avatar.test.ts` pins the cases).
 - **A chosen look survives a reload and another device**, and "go back to normal" returns to the
   transforming default.
+- **After a restart of the PC** — opening Chat with Real picked wakes Alex with nothing typed or
+  clicked, and a spoken request is answered on his lips.
 - **The lip-synced real face answers out loud** — with LiveTalking and Phonon running here, a
   spoken request is answered by Alex's moving lips, heard once (never twice, never the browser
   voice), and Jarvis listens again only after he finishes. LiveTalking not running → the

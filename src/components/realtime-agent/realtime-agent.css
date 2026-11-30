@@ -290,6 +290,44 @@
   padding: 1px 5px;
 }
 
+.rta-empty-fix { display: block; margin-top: 12px; }
+
+/* Still him while he wakes up, so the stage is never an empty box. */
+.rta-waking {
+  display: block;
+  width: 132px;
+  height: 176px;
+  margin: 0 auto 12px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: 50% 18%;
+  opacity: 0.8;
+  animation: rta-breathe 4.5s ease-in-out infinite;
+}
+@keyframes rta-breathe { 50% { transform: scale(1.02); opacity: 1; } }
+
+/* ---- talking to it ------------------------------------------------------ */
+
+.rta-talk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rta-mic { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; border-radius: 999px; }
+.rta-btn.rta-mic[data-on="true"] { background: transparent; border-color: var(--core); color: var(--ink); }
+.rta-talk-state { color: var(--ink-muted); }
+.rta-talk-state[data-state="listening"], .rta-talk-state[data-state="hearing"] { color: var(--core); }
+.rta-talk-state[data-state="thinking"] { color: var(--waiting); }
+
+.rta-lines {
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 8px 12px;
+}
+.rta-line { margin: 3px 0; color: var(--ink); overflow-wrap: anywhere; }
+.rta-line b { color: var(--ink-faint); font-weight: 600; margin-right: 4px; }
+.rta-line[data-role="agent"] b { color: var(--brand); }
+.rta-line[data-live="true"] { opacity: 0.65; }
+
 /* ---- saying something to it -------------------------------------------- */
 
 .rta-say {
@@ -474,6 +512,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rta-waking { animation: none; }
   .rta-card,
   .rta-state[data-health="starting"] .rta-dot {
     transition: none;

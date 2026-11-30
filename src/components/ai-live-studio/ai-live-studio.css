@@ -815,3 +815,29 @@
   .als-next { display: none; }
   .als-selacts .als-act { height: 34px; }
 }
+
+/* ---- waking up, and talking to him -------------------------------------- */
+.als-waking {
+  align-self: center; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  padding: 8px 14px; border-radius: 14px; font-size: 13px; text-align: center; pointer-events: auto;
+}
+.als-waking button {
+  min-height: 32px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer;
+  font: inherit; font-weight: 600; color: #0b0d12; background: #fff;
+}
+.als-waking button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Over the room, never in its grid: a third item there squeezed the stage. */
+.als-heard {
+  position: absolute; left: 50%; bottom: 106px; transform: translateX(-50%); z-index: 4; margin: 0;
+  width: max-content; max-width: min(560px, 92%); padding: 6px 14px; border-radius: 12px;
+  font-size: 13px; text-align: center; overflow-wrap: anywhere; pointer-events: none;
+}
+.als-heard[data-err="true"] { color: var(--warn); }
+.als-btn.als-talk[aria-pressed="true"] { color: #7ee2a8; }
+/* Room for Talk: the two speakers of their own icon give up their words first. */
+@container (max-width: 860px) {
+  .als-dock .als-btn.als-terse .lbl { display: none; }
+}
+@media (max-width: 900px) {
+  .als-heard { top: 106px; bottom: auto; }
+}

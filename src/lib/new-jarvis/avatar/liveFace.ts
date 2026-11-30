@@ -19,11 +19,13 @@
 
 import { LiveTalking } from "@/lib/ai-live-studio/livetalking";
 import { localAsrAvailable } from "@/lib/ai-live-studio/localRecognition";
+import { ensureFace, type LaunchFix } from "@/lib/live-face/launch";
+import { linePieces, untilQuiet as quiet } from "@/lib/live-face/quiet";
 import { voiceSink, type VoiceSink } from "../voiceSink";
 import { MOVES, MOVE_MS, nextIdleMs, pickAfterLine, pickIdle, type Move } from "./moves";
 import { speechMsForText, wavDurationMs } from "./wav";
 
-export type LiveFaceState = "off" | "checking" | "connecting" | "live" | "unavailable";
+export type LiveFaceState = "off" | "checking" | "starting" | "connecting" | "live" | "unavailable";
 
 export interface LiveFaceSnapshot {
   state: LiveFaceState;
@@ -34,6 +36,10 @@ export interface LiveFaceSnapshot {
   asr: boolean;
   /** LiveTalking is running but every face slot is taken (other open tabs hold them). */
   busy: boolean;
+  /** What to tell the owner: what it is doing while it wakes up, or why it couldn't. */
+  note: string;
+  /** What fixes it, when it couldn't. */
+  fix: LaunchFix;
 }
 
 const PREF_KEY = "jarvis-avatar:livetalking";
@@ -45,15 +51,19 @@ const RETRY_MS = 30_000;
  * 2026-11-24: "it said LiveTalking wasn't working").
  */
 const HIDDEN_RELEASE_MS = 15_000;
-const SPEAK_CEILING_MS = 90_000;
+/** How often to look again for his hearing, which loads a little after his face. */
+const ASR_CHECK_MS = 6_000;
 /** LiveTalking's own voice (Edge), used only when the hub's voice server is down. Suits Alex. */
 const FALLBACK_VOICE = "en-US-AndrewNeural";
 
 const lt = new LiveTalking();
 const listeners = new Set<() => void>();
-let snap: LiveFaceSnapshot = { state: "off", stream: null, enabled: false, asr: false, busy: false };
+let snap: LiveFaceSnapshot = { state: "off", stream: null, enabled: false, asr: false, busy: false, note: "", fix: "retry" };
 let loaded = false;
 let wanted = 0;
+/** Faces big enough to be worth waking him for. The small one in a chat box only joins in. */
+let wantedAwake = 0;
+let asrTimer: ReturnType<typeof setInterval> | null = null;
 let pc: RTCPeerConnection | null = null;
 let session = "";
 let audioEl: HTMLAudioElement | null = null;
@@ -69,8 +79,6 @@ let talking = false;
 let actingUntil = 0;
 let lastMove: string | null = null;
 const hidden = () => typeof document !== "undefined" && document.hidden;
-
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function emit(patch: Partial<LiveFaceSnapshot>) {
   snap = { ...snap, ...patch };
@@ -154,36 +162,35 @@ function endLine(text: string) {
   scheduleIdle();
 }
 
-/** LiveTalking accepts the audio before it starts saying it; this long to start, at most. */
-const START_MS = 8_000;
+/** Wait until Alex has said the last word, so the mic isn't handed back while he talks (quiet.ts). */
+function untilQuiet(endBy: number) {
+  return quiet({ speaking: () => lt.isSpeaking(session), live: () => !interrupted && snap.state === "live", endBy });
+}
 
-/**
- * Wait until Alex has said the last word (or was cut off, or the face went
- * away), so the mic isn't handed back while he talks.
- *
- * `endBy` is when the line should be over by the clock (upload start + the
- * clip's own length). LiveTalking reads a whole clip before it answers the
- * upload, so a short line can be finished before the first poll — the clock
- * covers that; `is_speaking` covers a long line, a slow GPU and network
- * buffering. Whichever is later wins; nothing waits past the ceiling.
- */
-async function untilQuiet(endBy: number) {
-  const live = () => !interrupted && snap.state === "live";
-  const startBy = Math.max(endBy, Date.now() + START_MS);
-  let started = false;
-  // Until he starts — or the clock says the line is already over.
-  while (live() && Date.now() < startBy) {
-    if (await lt.isSpeaking(session)) {
-      started = true;
-      break;
-    }
-    if (Date.now() >= endBy) break;
-    await sleep(150);
+/** Say text in LiveTalking's own voice, a sentence at a time, so he starts in about a second. */
+async function sayPieces(text: string): Promise<boolean> {
+  const pieces = linePieces(text);
+  for (let i = 0; i < pieces.length; i += 1) {
+    if (interrupted) break;
+    if (!(await lt.say(session, pieces[i], FALLBACK_VOICE))) return i > 0;
   }
-  const ceiling = Date.now() + SPEAK_CEILING_MS;
-  if (started) while (live() && Date.now() < ceiling && (await lt.isSpeaking(session))) await sleep(200);
-  // The stream may still be playing its last half-second; let it.
-  while (live() && Date.now() < endBy) await sleep(100);
+  return pieces.length > 0;
+}
+
+/** His hearing loads after his face does; keep looking until it's there. */
+function watchHearing() {
+  if (asrTimer) clearInterval(asrTimer);
+  const look = async () => {
+    if (snap.state !== "live") return;
+    const asr = await localAsrAvailable(true);
+    if (asr && asrTimer) {
+      clearInterval(asrTimer);
+      asrTimer = null;
+    }
+    if (asr !== snap.asr) emit({ asr });
+  };
+  asrTimer = setInterval(() => void look(), ASR_CHECK_MS);
+  void look();
 }
 
 /** Jarvis's voice, routed through LiveTalking while the face is live. */
@@ -210,7 +217,7 @@ const sink: VoiceSink = {
     void audioEl?.play().catch(() => undefined);
     await beginLine();
     const sentAt = Date.now();
-    if (!(await lt.say(session, text, FALLBACK_VOICE))) {
+    if (!(await sayPieces(text))) {
       talking = false;
       return false;
     }
@@ -232,6 +239,8 @@ function close() {
   if (voiceSink.get() === sink) voiceSink.set(null);
   if (idleTimer) clearTimeout(idleTimer);
   idleTimer = null;
+  if (asrTimer) clearInterval(asrTimer);
+  asrTimer = null;
   talking = false;
   actingUntil = 0;
   pc?.close();
@@ -239,26 +248,27 @@ function close() {
   session = "";
   if (audioEl) audioEl.srcObject = null;
   level = null;
-  emit({ state: "off", stream: null });
+  emit({ state: "off", stream: null, asr: false });
 }
 
-async function connect() {
+async function connect(wake = wantedAwake > 0) {
   if (typeof window === "undefined" || !snap.enabled || wanted === 0) return;
   // A background tab waits until it's shown (the visibility handler connects it).
   if (hidden()) return;
-  if (snap.state === "checking" || snap.state === "connecting" || snap.state === "live") return;
+  if (snap.state === "checking" || snap.state === "starting" || snap.state === "connecting" || snap.state === "live") return;
   if (retry) {
     clearTimeout(retry);
     retry = null;
   }
-  emit({ state: "checking", busy: false });
-  if (!(await lt.reachable())) {
-    emit({ state: "unavailable", stream: null });
+  emit({ state: "checking", busy: false, note: "" });
+  const up = await ensureFace({ start: wake, onWaking: (note) => emit({ state: "starting", note }) });
+  if (!up.ok) {
+    emit({ state: "unavailable", stream: null, note: up.problem, fix: up.fix });
     // Started LiveTalking after opening the page? Try again in a while.
-    if (wanted > 0 && snap.enabled) retry = setTimeout(() => void connect(), RETRY_MS);
+    if (wanted > 0 && snap.enabled) retry = setTimeout(() => void connect(false), RETRY_MS);
     return;
   }
-  if (wanted === 0 || !snap.enabled) return emit({ state: "off" });
+  if (wanted === 0 || !snap.enabled || hidden()) return emit({ state: "off" });
   emit({ state: "connecting" });
   try {
     const peer = new RTCPeerConnection({ iceServers: [] });
@@ -292,8 +302,8 @@ async function connect() {
       if (pc !== peer) return;
       if (peer.connectionState === "failed" || peer.connectionState === "disconnected") {
         close();
-        emit({ state: "unavailable" });
-        if (wanted > 0 && snap.enabled) retry = setTimeout(() => void connect(), RETRY_MS);
+        emit({ state: "unavailable", note: "Alex dropped off. Bringing him back…", fix: "retry" });
+        if (wanted > 0 && snap.enabled) retry = setTimeout(() => void connect(), 2_000);
       }
     };
     await peer.setLocalDescription(await peer.createOffer());
@@ -316,21 +326,21 @@ async function connect() {
     if (refused.code === -1 || !refused.sdp) {
       peer.close();
       if (pc === peer) pc = null;
-      emit({ state: "unavailable", stream: null, busy: true });
+      emit({ state: "unavailable", stream: null, busy: true, note: "Other open Jarvis tabs are using Alex. Close one, then try again.", fix: "retry" });
       if (wanted > 0 && snap.enabled) retry = setTimeout(() => void connect(), RETRY_MS);
       return;
     }
     session = String(answer.sessionid);
     await peer.setRemoteDescription({ sdp: answer.sdp, type: answer.type as RTCSdpType });
     if (pc !== peer) return;
-    emit({ state: "live" });
+    emit({ state: "live", note: "" });
     voiceSink.set(sink);
     scheduleIdle();
-    // Hear through LiveTalking too, when its recognizer is installed (funasr).
-    void localAsrAvailable(true).then((asr) => emit({ asr }));
+    // Hear through LiveTalking too, once its recognizer has loaded.
+    watchHearing();
   } catch {
     close();
-    emit({ state: "unavailable" });
+    emit({ state: "unavailable", note: "Alex is running, but his video didn't connect.", fix: "retry" });
     if (wanted > 0 && snap.enabled) retry = setTimeout(() => void connect(), RETRY_MS);
   }
 }
@@ -345,10 +355,17 @@ export const liveFace = {
     listeners.add(fn);
     return () => listeners.delete(fn);
   },
-  /** A real face is on screen. Returns its release. Faces coming and going in a re-render don't reconnect. */
-  want(): () => void {
+  /**
+   * A real face is on screen. Returns its release. Faces coming and going in a
+   * re-render don't reconnect. `awake` = start LiveTalking if it isn't running;
+   * the small face in a chat box leaves it alone, so opening any Jarvis page
+   * doesn't take the graphics card from a render.
+   */
+  want(awake = false): () => void {
     load();
     wanted += 1;
+    if (awake) wantedAwake += 1;
+    if (awake && snap.state === "unavailable" && !snap.busy) emit({ state: "off" });
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
@@ -359,6 +376,7 @@ export const liveFace = {
       if (released) return;
       released = true;
       wanted = Math.max(0, wanted - 1);
+      if (awake) wantedAwake = Math.max(0, wantedAwake - 1);
       if (wanted === 0) {
         if (retry) clearTimeout(retry);
         retry = null;
@@ -375,7 +393,7 @@ export const liveFace = {
       /* kept for this visit only */
     }
     emit({ enabled: on });
-    if (on) void connect();
+    if (on) void connect(true);
     else {
       if (retry) clearTimeout(retry);
       retry = null;
@@ -386,9 +404,10 @@ export const liveFace = {
   act(id: string): void {
     void act(MOVES.find((m) => m.id === id) ?? null);
   },
-  /** Try again now (LiveTalking was just started). */
+  /** Wake him now: the owner pressed the button, or reached for the mic. */
   retry(): void {
+    load();
     if (snap.state === "unavailable") emit({ state: "off" });
-    void connect();
+    void connect(true);
   },
 };

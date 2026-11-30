@@ -34,6 +34,7 @@
 //   POST /harness/status|diff|land|discard|preview|preview/stop
 //   POST /harness/verify|verify/report|verify/accept   the bridge's own check of a build
 //   POST /harness/start-unattended    token AND out/agents-secret.txt; the 24/7 runner only
+//   POST /face/status|start|stop       Alex's live face (LiveTalking) on this PC
 //   POST /files/list|read|write
 //   POST /system/windows|focus|launch|screenshot|info
 //   POST /system/clipboard/read|write
@@ -45,6 +46,7 @@
 
 import * as brain from "./brain.mjs";
 import * as rclone from "./rclone.mjs";
+import * as face from "./face.mjs";
 import http from "node:http";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -176,6 +178,12 @@ const ROUTES = {
   // Read-only list of the owner's rclone remotes and their real storage, for
   // the Backups dashboard. See rclone.mjs.
   "POST /rclone/remotes": () => rclone.remotes(),
+
+  // Alex's live face (LiveTalking on this PC): the Chat, Realtime and TikTok
+  // agents all need it, and the page starts it through here. See face.mjs.
+  "POST /face/status": () => face.status(),
+  "POST /face/start": () => face.start(),
+  "POST /face/stop": () => face.stop(),
 
   "POST /shell": async (body) => {
     const why = refuseReason(body.command);

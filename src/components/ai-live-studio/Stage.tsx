@@ -8,6 +8,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { Gift } from "lucide-react";
 import { EMOTION_LABEL } from "@/lib/ai-live-studio/performance";
+import { connectPc, START_LINK } from "@/lib/new-jarvis/bridge";
 import { Monogram, eventLine } from "./bits";
 import type { AiState, Studio } from "./useStudio";
 
@@ -56,7 +57,7 @@ export function Stage({
   output: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const { source, stream, live, muted, paused, aiState, settings, caption, question, gift, expression, perf, publicSink } = studio;
+  const { source, stream, live, talking, muted, paused, aiState, settings, caption, question, gift, expression, perf, publicSink } = studio;
 
   useEffect(() => {
     if (video.current) video.current.srcObject = source === "livetalking" ? stream : null;
@@ -68,7 +69,9 @@ export function Stage({
     if (el?.setSinkId) void el.setSinkId(publicSink || "").catch(() => undefined);
   }, [publicSink, source]);
 
-  const shown: ShownState = !live ? "offline" : paused ? "paused" : aiState;
+  // Off air, a conversation with the owner still shows what he is doing.
+  const inTalk = talking && (aiState === "thinking" || aiState === "speaking");
+  const shown: ShownState = inTalk ? aiState : !live ? (talking ? "listening" : "offline") : paused ? "paused" : aiState;
   const light = shown === "paused" ? "listening" : shown;
 
   return (
@@ -84,7 +87,7 @@ export function Stage({
             autoPlay
             playsInline
             // Silent until the owner goes live: a click is what lets the browser play sound.
-            muted={!live || muted}
+            muted={(!live && !talking) || muted}
             aria-label={`${settings.name}, live`}
           />
         ) : (
@@ -110,7 +113,7 @@ export function Stage({
               className="als-expr als-glass"
               role="status"
               aria-label={`Expression: ${EMOTION_LABEL[expression]}`}
-              title={source === "preview" ? "The portrait performs with head, gaze and lean. Real lip sync comes from LiveTalking — pick it under Avatar." : undefined}
+              title={source === "preview" ? "The portrait performs with head, gaze and lean until his live face is awake." : undefined}
             >
               <b>{EMOTION_LABEL[expression]}</b>
               <small>
@@ -137,6 +140,28 @@ export function Stage({
                 <div className="who">@{question.handle}</div>
                 <div className="what">{question.kind === "comment" || question.kind === "speech" ? question.text : `${question.user} ${eventLine(question.kind, question.text)}`}</div>
               </div>
+            </div>
+          )}
+
+          {studio.faceNote && source === "preview" && (
+            <div className="als-waking als-glass als-op" role="status">
+              <span>{studio.faceNote}</span>
+              {studio.ltState === "offline" && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (studio.faceFix === "connect") {
+                      const a = document.createElement("a");
+                      a.href = START_LINK;
+                      a.click();
+                      await connectPc();
+                    }
+                    void studio.reconnectLiveTalking();
+                  }}
+                >
+                  {studio.faceFix === "connect" ? "Connect to my PC" : "Wake him up"}
+                </button>
+              )}
             </div>
           )}
 

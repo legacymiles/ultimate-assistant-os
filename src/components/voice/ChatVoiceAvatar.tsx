@@ -23,7 +23,7 @@
 import { ChevronUp } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FaceSwitch, JarvisAvatar, avatarStateLabel } from "../new-jarvis/avatar/JarvisAvatar";
+import { FaceSwitch, FixFace, JarvisAvatar, avatarStateLabel } from "../new-jarvis/avatar/JarvisAvatar";
 import { useLiveFace } from "../new-jarvis/avatar/RealFace";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 import { PRESETS } from "@/lib/new-jarvis/avatar/looks";
@@ -166,7 +166,7 @@ function AvatarPopover({ anchor, busy, onClose }: { anchor: React.RefObject<HTML
       </div>
       <p className="jav-pop__try">
         {real
-          ? "Tap the face to talk. Say “go back to 3D” to switch. Lip sync runs only with LiveTalking on your PC."
+          ? "Tap the face to talk. Say “go back to 3D” to switch. He wakes up by himself on your PC."
           : "Tap the face to talk. Try: “turn yourself into a blue holographic wolf” · “switch to your real face”"}
       </p>
     </div>,
@@ -184,12 +184,10 @@ function LipSyncRow() {
         ? lf.asr
           ? "On — he hears you and his lips move with every answer, all on this PC (LiveTalking)."
           : "On — his lips move with every answer (LiveTalking on this PC)."
-        : lf.state === "checking" || lf.state === "connecting"
-          ? "Connecting to LiveTalking on this PC…"
+        : lf.state === "checking" || lf.state === "starting" || lf.state === "connecting"
+          ? lf.note || "Connecting to Alex on this PC…"
           : lf.state === "unavailable"
-            ? lf.busy
-              ? "LiveTalking is busy — other open Jarvis tabs hold every face. Close one, then try again."
-              : "LiveTalking isn't running on this PC — start it, then try again."
+            ? lf.note || "Alex isn't answering on this PC."
             : "Waiting for the face to show.";
   return (
     <div className="jav-lips">
@@ -197,9 +195,7 @@ function LipSyncRow() {
       <p className="jav-lips__status" data-state={lf.enabled ? lf.state : "off"} role="status">
         {status}
         {lf.enabled && lf.state === "unavailable" && (
-          <button type="button" className="jav-lips__retry" onClick={() => liveFace.retry()}>
-            Try again
-          </button>
+          <FixFace className="jav-lips__retry" />
         )}
       </p>
     </div>

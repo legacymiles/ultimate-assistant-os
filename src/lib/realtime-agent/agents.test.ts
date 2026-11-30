@@ -67,3 +67,11 @@ describe("HEALTH_LABEL", () => {
     expect(HEALTH_LABEL.billing.toLowerCase()).toContain("billing");
   });
 });
+
+import { DEFAULT_AGENT } from "./agents";
+
+describe("the agent the page opens on", () => {
+  it("is never one that costs money", () => {
+    expect(agentById(DEFAULT_AGENT)?.billed).toBe(false);
+  });
+});

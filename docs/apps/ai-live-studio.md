@@ -2,7 +2,7 @@
 
 Route: `/apps/ai-live-studio` · Category: Video · Live
 
-Record reviewed: 2026-11-24
+Record reviewed: 2026-11-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,7 +17,7 @@ Design spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs
 
 ## Features
 
-- **Stage** — 9:16, the host's portrait (`public/ai-live-studio/alex.jpg`, 145 KB) breathing and gently swaying; or LiveTalking's lip-synced WebRTC stream when picked under Avatar and running on this PC (`C:\dev\livetalking`, :8010). States: off air, listening, thinking, speaking, AI paused.
+- **Stage** — 9:16, the host's portrait (`public/ai-live-studio/alex.jpg`, 145 KB) breathing and gently swaying, until LiveTalking's lip-synced WebRTC stream is up. The live face is the default (2026-11-30) and **wakes up by itself** on opening the page (`src/lib/live-face/launch.ts` → the PC helper's `/face/start`); the portrait can still be picked under Avatar. States: off air, listening, thinking, speaking, AI paused.
 - **The key light** (`data-standout="voice-light"`) — the light around the stage is driven per frame by the host's real audio level (AnalyserNode on Phonon/Fish audio or the LiveTalking stream); a speech-shaped envelope for the browser voice, which reports no levels. Opacity/transform only.
 - **Live chat** — newest at the bottom with auto-scroll and a "N new" pill when scrolled up (deliberate exception to U6: the brief asked for a real livestream chat). Viewers, events (gift/follow/share) and the host's own lines are three different objects; the line being spoken is highlighted.
 - **Director** (`src/lib/ai-live-studio/director.ts`) — priority (operator > gift > follow > mention > share > question > chatter) with ageing (+1.5/s), per-minute cap from Response frequency, 5-minute repeat window, 2-minute staleness, idle filler from Audience interaction, interrupts on higher priority, `drainDiscarded` so every passed-over comment says why.
@@ -25,7 +25,8 @@ Design spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs
 - **Moderation** (`moderation.ts`) — harassment (incl. spaced-out spellings), links, phone numbers, emails, spam, and the owner's own word list, before the queue; unsayable usernames become "friend". The model's reply is moderated too.
 - **Owner's hand** — Answer now (passes the per-minute cap, starts writing its reply at once), Skip, Mute viewer, "Make Alex say", "Comment as a viewer" (demo only), Pause AI (can be armed before going live), Mute voice, End live with a 3-second confirm window.
 - **Brain** — `POST /api/ai-live-studio/reply`, owner-only, input checked server-side, 40 calls/min cap, 8 s timeout, canned line with no AI key, model `LIVE_STUDIO_MODEL` or `anthropic/claude-haiku-4.5`. A busy queue asks for one-sentence replies. Replies parsed by `reply.ts`, which strips made-up tool-call markup the model sometimes emits.
-- **Voice** — `/api/tts` (Phonon, Fish as its net) per sentence, next sentence synthesized while one plays; falls back to the browser voice with a plain-English notice.
+- **Talk (Nov 30 2026)** — the dock's Talk button: speak and Alex answers you out loud on the stage, on air or off, then listens again (`useTalk`). On air you cut in and the room waits; it turns Director Mode's mic off, because talking to him and directing him are different things. Answers come from the quick free models, then the owner's Claude plan; never a stock line.
+- **Voice** — with the live face, he says every line himself in the chosen voice (Phonon on this PC, through LiveTalking), the whole line queued at once so there is no hole between sentences. With the portrait: `/api/tts` per sentence, then the browser voice with a plain-English notice.
 - **Personality** — 5 presets; name, persona, humour, energy, expressiveness, style, voice, speed, response frequency, audience interaction, blocked words, TikTok account, LiveTalking avatar. Every field changes behaviour; synced across devices (`ai-live-studio:v1`).
 - **Status strip** — health, comments source, face, voice, frame rate (render or real WebRTC stream fps), reply speed, comments waiting. Status = icon + word, never colour alone.
 - **Stage only** — the frame full screen with operator chrome hidden, for window capture.
@@ -43,7 +44,10 @@ Design spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs
 - A repeated question is marked "Not answered — already answered a question like it".
 - Answer now puts that comment next, even at the per-minute cap.
 - With no comments, the host speaks up after the Audience-interaction delay.
-- No AI key → canned lines; no Phonon → browser voice; LiveTalking off → portrait. Never a silent stream, never a crash.
+- The paid AI being out of credit costs at most 3 s once, then the free models answer (`src/lib/ai/liveBrain.ts`); on 2026-11-29 that had every reply a stock line.
+- On the live site (no voice server) the live face still speaks with its own lips — it used to fall to the browser's voice over a still mouth.
+- A reaction never starts in the middle of a sentence.
+- No AI key → canned lines; no Phonon → the online voice; LiveTalking off → portrait. Never a silent stream, never a crash.
 - No markup is ever read aloud or shown as the host's line.
 - A director's instruction is never spoken, shown in the public chat, or acknowledged on air; a reply that mentions being directed is replaced before it airs.
 - Talkback never plays on the stream's device: when the two outputs can't be told apart (before mic permission, unplugged, same speakers) or the voice is the browser's, Alex answers in text.
@@ -60,7 +64,7 @@ Design spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs
 - **Local speech recognition — built 2026-11-24.** The director mic listens through LiveTalking's own recognizer (SenseVoiceSmall, `ws://127.0.0.1:8010/api/asr`) whenever it answers — `src/lib/ai-live-studio/localRecognition.ts`, shared with Jarvis's real face — so the director's voice stays on this PC. Turning Director Mode on checks for it first; not running → the browser's recognition as before. One-time setup: `uv pip install --python .venv/Scripts/python.exe funasr modelscope` in `C:\dev\livetalking` (first start downloads the model, ~80 s; ~0.4 s per utterance after).
 
 - **Expression stills** — real smiles/surprise need expression variants of the portrait (Flux 2 Klein in WanGP, free); until then expressions are performed by moving the frame.
-- **Owner's mic** (phase 2) and **guest audio with an echo gate** (phase 3).
+- **Guest audio with an echo gate** (phase 3). (The owner's mic, phase 2, is the Talk button.)
 - **Output for an OBS browser source** — Stage only works with window capture today; a separate output page needs the relay as a cross-process bus, since LiveTalking gives each WebRTC connection its own session.
 
 <!-- code:start -->
@@ -94,7 +98,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Keys & outside services
 
 - `LIVE_STUDIO_MODEL` — `src/app/api/ai-live-studio/direct/route.ts`, `src/app/api/ai-live-studio/reply/route.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/ai-live-studio/direct/route.ts`, `src/app/api/ai-live-studio/reply/route.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/ai-live-studio/direct/route.ts`
 
 ### Tests
 

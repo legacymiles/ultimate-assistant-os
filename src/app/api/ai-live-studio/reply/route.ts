@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { aiConfigured, aiFetch } from "@/lib/ai/provider";
+import { liveBrainConfigured, liveReply } from "@/lib/ai/liveBrain";
 import { hashText } from "@/lib/ai-live-studio/events";
 import { moderate, speakableName } from "@/lib/ai-live-studio/moderation";
 import { directionPrompt, leaksDirection, sanitizeDirection } from "@/lib/ai-live-studio/performance";
@@ -74,7 +74,9 @@ export async function POST(req: Request) {
   const cue = typeof body.cue === "string" && CUE_KINDS.has(body.cue) ? body.cue : "line";
   const about = typeof body.about === "string" ? body.about.trim().slice(0, 280) : "";
   const isCue = kind === "cue";
-  if (!kind || (!isCue && !rawUser) || rawUser.length > 64 || text.length > 280 || (isCue && !text)) {
+  // The owner, talking to him through the studio's own microphone — not a viewer.
+  const owner = kind === "speech" && body.owner === true;
+  if (!kind || (!isCue && !rawUser) || rawUser.length > 64 || text.length > (owner ? 600 : 280) || (isCue && !text)) {
     return NextResponse.json({ error: "That comment couldn't be answered — it was missing a name or too long." }, { status: 400 });
   }
   const memory = Array.isArray(body.memory)
@@ -89,7 +91,7 @@ export async function POST(req: Request) {
 
   // Never feed the model something we would refuse to say ourselves. (A cue's
   // text is the director's private intent, not a viewer's words.)
-  if (!isCue && text && !moderate(text, settings.blocklist).ok) {
+  if (!isCue && !owner && text && !moderate(text, settings.blocklist).ok) {
     return NextResponse.json({ error: "That comment was hidden by moderation." }, { status: 400 });
   }
 
@@ -97,12 +99,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...fallback(), canned: true, note: "Slowing down — too many replies in the last minute." });
   }
 
-  if (!aiConfigured()) {
+  if (!liveBrainConfigured()) {
     return NextResponse.json({ ...fallback(), canned: true, note: "Add an AI key in Connections to unlock real replies." });
   }
 
   const situation = isCue
     ? `Do this now, live, in your own words — it's your own idea, nobody asked you to: ${text}${name ? ` (This is for ${name}${about ? `, who said: "${about}"` : ""}.)` : ""}`
+    : owner
+      ? `Your owner, who runs this show, says to you out loud: "${text}". Talk back to them directly, like a real conversation. Don't call them a viewer and don't make up a name for them.`
     : kind === "gift"
       ? `${name} just sent you a gift: ${text || "a gift"}. Thank them warmly and briefly.`
       : kind === "follow"
@@ -120,29 +124,29 @@ export async function POST(req: Request) {
 
 
   try {
-    const res = await aiFetch({
-      method: "POST",
+    // The chosen model, then the free ones: an empty balance must not turn a
+    // live host into a machine that reads out stock lines.
+    const said = await liveReply({
+      // A conversation lives on speed: the quick free models answer the owner in about a second.
+      model: owner ? undefined : MODEL,
       signal: ctrl.signal,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: temperatureFor(settings),
-        max_tokens: 180,
-        messages: [
-          { role: "system", content: systemPrompt(settings) },
-          ...(memory.length ? [{ role: "system", content: `Earlier, ${name} said: ${memory.join(" | ")}` }] : []),
-          ...(directionPrompt(direction) ? [{ role: "system", content: directionPrompt(direction) }] : []),
-          // A busy room: one short sentence each, so more people get answered.
-          ...(busy ? [{ role: "system", content: "The chat is busy right now — answer in one short sentence." }] : []),
-          // How to play THIS one goes in the turn itself — models follow it there, not from a system line.
-          { role: "user", content: howTo.length ? `${situation}\n\n(How to play this one — follow it, never mention it: ${howTo.join(" · ")})` : situation },
-        ],
-      }),
+      temperature: temperatureFor(settings),
+      maxTokens: 180,
+      messages: [
+        { role: "system", content: systemPrompt(settings) },
+        ...(memory.length
+          ? [{ role: "system" as const, content: owner ? `The last things said between you: ${memory.join(" | ")}` : `Earlier, ${name} said: ${memory.join(" | ")}` }]
+          : []),
+        ...(directionPrompt(direction) ? [{ role: "system" as const, content: directionPrompt(direction) }] : []),
+        // A busy room: one short sentence each, so more people get answered.
+        ...(busy ? [{ role: "system" as const, content: "The chat is busy right now — answer in one short sentence." }] : []),
+        // How to play THIS one goes in the turn itself — models follow it there, not from a system line.
+        { role: "user", content: howTo.length ? `${situation}\n\n(How to play this one — follow it, never mention it: ${howTo.join(" · ")})` : situation },
+      ],
     });
-    if (!res.ok) return NextResponse.json({ ...fallback(), canned: true, note: "The AI didn't answer in time, so a stock line was used." });
+    if (!said) return NextResponse.json({ ...fallback(), canned: true, note: "The AI didn't answer in time, so a stock line was used." });
 
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const parsed = parseReply(json.choices?.[0]?.message?.content ?? "");
+    const parsed = parseReply(said);
     const reply = parsed.reply.slice(0, MAX_REPLY);
 
     // The model's own words go through the same filter before reaching the air.

@@ -124,3 +124,12 @@ export function shouldStopListening(prev: string, next: string, handsFree: boole
   if (handsFree) return false;
   return next === "waiting" && (prev === "hearing" || prev === "thinking" || prev === "speaking");
 }
+
+/**
+ * Does tapping the mic stop what is going on, or start a turn? Only a turn in
+ * progress is stopped. "Waiting" is hands-free listening for its name: a tap
+ * there starts a turn without the name.
+ */
+export function tapStops(state: string): boolean {
+  return state === "hearing" || state === "thinking" || state === "speaking";
+}

@@ -36,6 +36,11 @@ import {
 } from "@/lib/ai-live-studio/personality";
 import { speakable } from "@/lib/ai-live-studio/reply";
 import { splitSentences } from "@/lib/ai-live-studio/speech";
+import { ensureFace, type LaunchFix } from "@/lib/live-face/launch";
+import { untilQuiet } from "@/lib/live-face/quiet";
+import { MOVE_MS, nextIdleMs, pickAfterLine, pickIdle, type Move } from "@/lib/new-jarvis/avatar/moves";
+import { speechMsForText } from "@/lib/new-jarvis/avatar/wav";
+import { askClaudePlan } from "@/lib/realtime-agent/askAgent";
 import { loadLocal, saveLocal, saveSynced } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 
@@ -57,7 +62,7 @@ const REPLY_TIMEOUT_MS = 10_000;
 export type AiState = "offline" | "listening" | "thinking" | "speaking" | "paused";
 export type Feed = "demo" | "tiktok";
 /** online = connected and in use · available = running here but not in use · offline = not running. */
-export type ConnState = "checking" | "online" | "available" | "offline";
+export type ConnState = "checking" | "waking" | "online" | "available" | "offline";
 export type FeedState = "idle" | "connecting" | "connected" | "unreachable";
 export type VoiceMode = "checking" | "phonon" | "fish-audio" | "self-hosted" | "browser";
 export type ItemStatus = "queued" | "answering" | "answered" | "hidden" | "muted" | "repeat" | "stale" | "skipped";
@@ -150,15 +155,20 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
   const [feed, setFeedState0] = useState<Feed>(() => (loadLocal<Feed>(FEED_KEY, "demo") === "tiktok" ? "tiktok" : "demo"));
   const [feedState, setFeedState] = useState<FeedState>("idle");
   const [ltState, setLtState] = useState<ConnState>("checking");
-  // The owner's chosen face (the portrait) is the default. LiveTalking only
-  // takes over when picked: until an avatar is built from that portrait, it
-  // serves its own sample face, which is somebody else.
-  const [useLive, setUseLiveState] = useState<boolean>(() => loadLocal<boolean>(FACE_KEY, false) === true);
+  // Alex's live, lip-synced face is the default (his own avatar has existed
+  // since 2026-11-24). The still portrait is what shows while he wakes up, or
+  // when it is picked on purpose.
+  const [useLive, setUseLiveState] = useState<boolean>(() => loadLocal<boolean>(FACE_KEY, true) !== false);
   const setUseLive = useCallback((v: boolean) => {
     setUseLiveState(v);
     saveLocal(FACE_KEY, v);
   }, []);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  /** What the face is doing while it wakes, or why it couldn't — and what fixes it. */
+  const [faceNote, setFaceNote] = useState("");
+  const [faceFix, setFaceFix] = useState<LaunchFix>("retry");
+  /** A conversation with the owner is going on: he is heard here even off air. */
+  const [talking, setTalking] = useState(false);
   const [voiceMode, setVoiceMode] = useState<VoiceMode>("checking");
   const [metrics, setMetrics] = useState<Metrics>({ fps: 0, fpsSource: "render", latencyMs: null, queue: 0, viewers: null, replies: 0 });
   const [toast, setToast] = useState<{ text: string; tone: "info" | "warn" } | null>(null);
@@ -212,6 +222,12 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
   const lt = useRef(new LiveTalking());
   const pc = useRef<RTCPeerConnection | null>(null);
   const session = useRef("");
+  /** Bumped by every (re)connect, so a slow one that lost its place steps aside. */
+  const connectGen = useRef(0);
+  const actingUntil = useRef(0);
+  const lastMove = useRef<string | null>(null);
+  const ownerMemory = useRef<string[]>([]);
+  const talkingRef = useRef(false);
   const memory = useRef(new Map<string, string[]>());
   const feedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const relay = useRef<WebSocket | null>(null);
@@ -444,6 +460,8 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
 
   // ---- LiveTalking: connect when it answers, close on leave ----------------
   const closeLiveTalking = useCallback(() => {
+    connectGen.current += 1;
+    actingUntil.current = 0;
     pc.current?.close();
     pc.current = null;
     session.current = "";
@@ -453,11 +471,26 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
 
   const connectLiveTalking = useCallback(async () => {
     closeLiveTalking();
+    const gen = connectGen.current;
     setLtState("checking");
-    if (!(await lt.current.reachable())) {
+    setFaceNote("");
+    // Not running on this PC: wake him, and say so while he loads.
+    const up = await ensureFace({
+      start: true,
+      onWaking: (line) => {
+        if (gen !== connectGen.current) return;
+        setLtState("waking");
+        setFaceNote(line);
+      },
+    });
+    if (gen !== connectGen.current) return;
+    if (!up.ok) {
       setLtState("offline");
+      setFaceNote(up.problem);
+      setFaceFix(up.fix);
       return;
     }
+    setFaceNote("");
     try {
       const peer = new RTCPeerConnection({ iceServers: [] });
       pc.current = peer;
@@ -478,7 +511,12 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
         }
       };
       peer.onconnectionstatechange = () => {
-        if (peer.connectionState === "failed" || peer.connectionState === "disconnected") setLtState("offline");
+        if (peer.connectionState !== "failed" && peer.connectionState !== "disconnected") return;
+        if (pc.current !== peer) return;
+        // Dropped: the portrait at once (never a frozen face on air), then him again.
+        closeLiveTalking();
+        setLtState("offline");
+        setTimeout(() => useLiveRef.current && pc.current === null && void reconnectRef.current(), 2000);
       };
       await peer.setLocalDescription(await peer.createOffer());
       await new Promise<void>((done) => {
@@ -495,14 +533,55 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
       const local = peer.localDescription;
       if (!local) throw new Error("no offer");
       const answer = await lt.current.offer({ sdp: local.sdp, type: local.type });
+      if (gen !== connectGen.current) return peer.close();
+      // A full LiveTalking answers 200 with no sdp in it.
+      if (!answer.sdp) {
+        closeLiveTalking();
+        setLtState("offline");
+        setFaceNote("Other open Jarvis tabs are using Alex. Close one, then try again.");
+        setFaceFix("retry");
+        return;
+      }
       session.current = String(answer.sessionid);
       await peer.setRemoteDescription({ sdp: answer.sdp, type: answer.type as RTCSdpType });
       setLtState("online");
     } catch {
+      if (gen !== connectGen.current) return;
       closeLiveTalking();
       setLtState("offline");
+      setFaceNote("Alex is running, but his video didn't connect.");
+      setFaceFix("retry");
     }
   }, [closeLiveTalking, ensureAudio]);
+  const reconnectRef = useRef(connectLiveTalking);
+  reconnectRef.current = connectLiveTalking;
+
+  // A closed tab must not keep its slot on the graphics card until it times out.
+  useEffect(() => {
+    window.addEventListener("pagehide", closeLiveTalking);
+    return () => window.removeEventListener("pagehide", closeLiveTalking);
+  }, [closeLiveTalking]);
+
+  // ---- His moves: a sip, a thought, a laugh at the right line ---------------
+  const act = useCallback(async (move: Move | null) => {
+    if (!move || !session.current || ltSpeaking.current) return;
+    if (await lt.current.act(session.current, move.type)) {
+      actingUntil.current = Date.now() + MOVE_MS;
+      lastMove.current = move.id;
+    }
+  }, []);
+  useEffect(() => {
+    if (ltState !== "online") return;
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      t = setTimeout(() => {
+        if (!ltSpeaking.current && !busyRef.current && !document.hidden && Date.now() >= actingUntil.current) void act(pickIdle(lastMove.current));
+        next();
+      }, nextIdleMs());
+    };
+    next();
+    return () => clearTimeout(t);
+  }, [ltState, act]);
 
   useEffect(() => {
     if (useLive) void connectLiveTalking();
@@ -603,12 +682,56 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
     });
   }, []);
 
-  const waitForLiveTalking = useCallback(async () => {
+  /**
+   * He says it himself: the chosen voice (Phonon, on this PC) and his own lips,
+   * with no voice server needed here. The hub's live site has none, and there
+   * this used to fall to the browser's robot voice over a face whose mouth
+   * never moved. The whole line is queued at once, so there is no hole between
+   * two sentences, and it is over only when his last word is out — ending early
+   * let a reaction start in the middle of a sentence.
+   */
+  const speakOnFace = useCallback(async (pieces: string[], onStart: () => void, goOn: () => boolean): Promise<boolean> => {
+    const id = session.current;
+    let sent = 0;
     ltSpeaking.current = true;
-    await sleep(350);
-    const until = Date.now() + 30_000;
-    while (!interruptRef.current && Date.now() < until && (await lt.current.isSpeaking(session.current))) await sleep(200);
-    ltSpeaking.current = false;
+    try {
+      for (const p of pieces) {
+        if (!goOn() || !(await lt.current.say(id, p, settingsRef.current.voice, speedFor(settingsRef.current, expressionRef.current)))) break;
+        sent += 1;
+      }
+      if (!sent) return false;
+      const total = speechMsForText(pieces.join(" "));
+      // Captions follow his voice by the clock, from when he is first heard.
+      let began = 0;
+      let i = -1;
+      const ends = pieces.map((_, n) => speechMsForText(pieces.slice(0, n + 1).join(" ")));
+      await untilQuiet({
+        speaking: async () => {
+          const s = await lt.current.isSpeaking(id);
+          const now = Date.now();
+          if (s && !began) {
+            began = now;
+            onStart();
+          }
+          if (began) {
+            const at = Math.max(0, ends.findIndex((e) => now - began < e));
+            const shown = ends.some((e) => now - began < e) ? at : pieces.length - 1;
+            if (shown !== i) {
+              // "Don't answer that": the sentence in the air finishes, the rest is dropped.
+              if (i >= 0 && wrapUp.current) void lt.current.interrupt(id);
+              i = shown;
+              setCaption(pieces[i]);
+            }
+          }
+          return s;
+        },
+        live: () => goOn() && session.current === id,
+        endBy: Date.now() + 1200 + total,
+      });
+      return true;
+    } finally {
+      ltSpeaking.current = false;
+    }
   }, []);
 
   const speak = useCallback(async (text: string, priority: number, startedAt?: number) => {
@@ -631,8 +754,15 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
     };
 
     const viaLive = useLiveRef.current && ltStateRef.current === "online" && !!session.current;
-    let pending = synth(pieces[0]);
-    for (let i = 0; i < pieces.length; i += 1) {
+    const goOn = () => !interruptRef.current && (liveRef.current || previewing.current);
+    // He finishes an action before he says anything, so don't make the answer wait for a sip.
+    if (viaLive && Date.now() < actingUntil.current) {
+      actingUntil.current = 0;
+      await lt.current.interrupt(session.current);
+    }
+    const onFace = viaLive ? await speakOnFace(pieces, onStart, goOn) : false;
+    let pending = onFace ? Promise.resolve(null) : synth(pieces[0]);
+    for (let i = 0; i < pieces.length && !onFace; i += 1) {
       if (interruptRef.current || (!liveRef.current && !previewing.current)) break;
       // "Don't answer that" mid-answer: the current sentence finishes, the rest is dropped.
       if (i > 0 && wrapUp.current) break;
@@ -641,9 +771,6 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
       pending = i + 1 < pieces.length ? synth(pieces[i + 1]) : Promise.resolve(null);
       if (!blob) {
         await speakBrowser(pieces[i], onStart);
-      } else if (viaLive && (await lt.current.speak(session.current, blob))) {
-        onStart();
-        await waitForLiveTalking();
       } else {
         await playBlob(blob, onStart);
       }
@@ -652,7 +779,8 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
     speakingPriority.current = -1;
     wrapUp.current = false;
     recentLines.current = [...recentLines.current, pieces.join(" ")].slice(-6);
-  }, [synth, speakBrowser, playBlob, waitForLiveTalking]);
+    if (viaLive && goOn()) void act(pickAfterLine(pieces.join(" ")));
+  }, [synth, speakBrowser, playBlob, speakOnFace, act]);
 
   const interrupt = useCallback(() => {
     interruptRef.current = true;
@@ -1031,6 +1159,101 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
     notify(`Muted @${handle} for the rest of this stream.`);
   }, [notify]);
 
+  /**
+   * The owner talks to him, out loud, on air or off. `askHost` writes what he
+   * says back; `sayToOwner` says it on the stage. Split so the mic can show
+   * "thinking" and "speaking" honestly (lib/live-face/useTalk).
+   */
+  const askHost = useCallback(async (text: string): Promise<string> => {
+    ensureAudio();
+    talkingRef.current = true;
+    setTalking(true);
+    // On air, the owner cuts in: what he is saying stops, and the room waits.
+    if (busyRef.current) {
+      interrupt();
+      const until = Date.now() + 4_000;
+      while (busyRef.current && Date.now() < until) await sleep(100);
+    }
+    busyRef.current = true;
+    setAiState("thinking");
+    const id = `owner:${Date.now()}`;
+    addItem({ id, role: "viewer", kind: "speech", handle: "you", user: "You", text, ts: Date.now(), status: "answering" });
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), REPLY_TIMEOUT_MS);
+    let reply = "";
+    try {
+      const res = await fetch("/api/ai-live-studio/reply", {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          settings: settingsRef.current, kind: "speech", owner: true, user: "You", text: text.slice(0, 600),
+          memory: ownerMemory.current, direction: directionFor(),
+        }),
+      });
+      const j = (await res.json()) as { reply?: string; mood?: Mood; canned?: boolean };
+      // A stock line in a conversation is worse than a pause: try his own Claude plan first.
+      if (res.ok && j.reply && !j.canned) {
+        reply = j.reply;
+        setExpression(expressionFor(perfRef.current.emotion, j.mood ?? "neutral", null));
+      }
+    } catch {
+      /* no cloud answered: the owner's own plan is next */
+    } finally {
+      clearTimeout(t);
+    }
+    if (!reply) {
+      const s = settingsRef.current;
+      reply =
+        (await askClaudePlan(
+          `You are ${s.name}, an AI human talking with your owner out loud. Personality: ${s.persona} Reply in one to three short spoken sentences.`,
+          [{ role: "user", content: text }],
+        )) ?? "";
+    }
+    patchItem(id, { status: reply ? "answered" : "skipped" });
+    if (!reply) {
+      busyRef.current = false;
+      setAiState(liveRef.current ? (pausedRef.current ? "paused" : "listening") : "offline");
+      throw new Error("Alex heard you, but no AI could answer just now. Add credit in OpenRouter, or sign in to Claude on this PC.");
+    }
+    ownerMemory.current = [...ownerMemory.current, `They said: ${text.slice(0, 120)}`, `You said: ${reply.slice(0, 140)}`].slice(-5);
+    return reply;
+  }, [addItem, directionFor, ensureAudio, interrupt, patchItem]);
+
+  const sayToOwner = useCallback(async (reply: string) => {
+    const s = settingsRef.current;
+    const id = `ai:owner:${Date.now()}`;
+    busyRef.current = true;
+    previewing.current = true;
+    addItem({ id, role: "ai", kind: "speech", user: s.name, text: reply, ts: Date.now(), speaking: true });
+    try {
+      await speak(reply, 1000);
+    } finally {
+      patchItem(id, { speaking: false });
+      previewing.current = false;
+      busyRef.current = false;
+      setExpression(expressionFor(perfRef.current.emotion, null, null));
+      director.current?.markSpoken(Date.now());
+      setAiState(liveRef.current ? (pausedRef.current ? "paused" : "listening") : "offline");
+    }
+  }, [addItem, patchItem, speak]);
+
+  /** The conversation is over (or cut off): stop him and give the stage back. */
+  const hushOwner = useCallback(() => {
+    if (!talkingRef.current) return;
+    interrupt();
+    busyRef.current = false;
+    previewing.current = false;
+    setAiState(liveRef.current ? (pausedRef.current ? "paused" : "listening") : "offline");
+  }, [interrupt]);
+
+  const setTalkMode = useCallback((on: boolean) => {
+    talkingRef.current = on;
+    setTalking(on);
+    if (on) ensureAudio();
+    else ownerMemory.current = [];
+  }, [ensureAudio]);
+
   const sayLine = useCallback((text: string) => {
     if (!director.current || !liveRef.current) return notify("Go live first — then Alex can say it on stream.", "warn");
     director.current.say(text);
@@ -1279,7 +1502,7 @@ export function useStudio(stageRef: RefObject<HTMLElement | null>) {
     settings, update, applyPreset,
     live, liveSince, paused, muted, aiState, items, caption, question, gift, toast,
     feed, feedState, setFeed, ltState, useLive, setUseLive, reconnectLiveTalking: connectLiveTalking,
-    stream, source, voiceMode, metrics,
+    stream, source, voiceMode, metrics, faceNote, faceFix, talking, askHost, sayToOwner, hushOwner, setTalkMode,
     goLive, endLive, togglePause, toggleMute, answerNow, skip, muteViewer, sayLine, commentAsViewer, previewVoice,
     // The director's side.
     perf, setPerformance, expression, pendingNext, upNext, selectedId, setSelectedId,

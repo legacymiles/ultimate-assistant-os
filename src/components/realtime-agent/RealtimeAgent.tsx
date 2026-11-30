@@ -16,13 +16,19 @@
 // 127.0.0.1:8010 or the pod's address.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleAlert, MonitorPlay, Radio, RefreshCw, Send, Server, Square, Boxes } from "lucide-react";
-import AvatarScene from "@/components/new-jarvis/avatar/AvatarScene";
+import { CircleAlert, Mic, MicOff, MonitorPlay, Radio, RefreshCw, Send, Server, Square, Boxes } from "lucide-react";
+import AvatarScene, { type AvatarVoice } from "@/components/new-jarvis/avatar/AvatarScene";
+import { useTalk, type TalkState } from "@/lib/live-face/useTalk";
+import { connectPc, START_LINK } from "@/lib/new-jarvis/bridge";
+import { askAgent } from "@/lib/realtime-agent/askAgent";
+import { MAX_HISTORY, type TalkLine } from "@/lib/realtime-agent/talk";
+import { useVoiceOnly } from "@/lib/realtime-agent/useVoiceOnly";
 import { LIVETALKING_URL } from "@/lib/ai-live-studio/livetalking";
 import { useFace } from "@/lib/realtime-agent/useFace";
 import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-agent/liveConfig";
 import {
   AGENTS,
+  DEFAULT_AGENT,
   HEALTH_LABEL,
   agentById,
   isTalkable,
@@ -55,6 +61,14 @@ interface PodState {
   autoStopped?: boolean;
 }
 
+const TALK_LABEL: Record<TalkState, string> = {
+  off: "Talk",
+  listening: "Listening — just talk",
+  hearing: "Hearing you…",
+  thinking: "Thinking…",
+  speaking: "Speaking…",
+};
+
 const POD_IDLE: PodState = {
   configured: false,
   missing: null,
@@ -85,7 +99,7 @@ async function podApi(body: unknown): Promise<PodState & { error?: string }> {
 }
 
 export default function RealtimeAgent() {
-  const [selected, setSelected] = useState<AgentId>("3d");
+  const [selected, setSelected] = useState<AgentId>(DEFAULT_AGENT);
   const [pod, setPod] = useState<PodState>(POD_IDLE);
   const [localUp, setLocalUp] = useState<boolean | null>(null);
   const [line, setLine] = useState("");
@@ -209,10 +223,14 @@ export default function RealtimeAgent() {
 
   const agent = agentById(selected) as AgentDef;
 
+  const faceStateRef = useRef("idle");
   const health = useCallback(
     (a: AgentDef): AgentHealth => {
       if (a.id === "3d") return "ready";
-      if (a.id === "local-face") return localUp === null ? "starting" : localUp ? "ready" : "offline";
+      if (a.id === "local-face") {
+        if (faceStateRef.current === "live" || localUp) return "ready";
+        return localUp === null || faceStateRef.current === "waking" || faceStateRef.current === "connecting" ? "starting" : "offline";
+      }
       if (!pod.configured) return "unset";
       if (pod.billing) return pod.pending || !pod.endpoint ? "starting" : "billing";
       return "offline";
@@ -232,6 +250,67 @@ export default function RealtimeAgent() {
           : null;
 
   const face = useFace(faceBase, agent.name);
+  faceStateRef.current = face.state;
+  // He has just woken up: show what he is really running at once, not at the next poll.
+  useEffect(() => {
+    if (face.state === "live") void readLocal();
+  }, [face.state, readLocal]);
+
+  // ---- the conversation ---------------------------------------------------
+  // Same turn for all three: hear, think, answer out loud. Only the mouth differs.
+  const [lines, setLines] = useState<TalkLine[]>([]);
+  const linesRef = useRef<TalkLine[]>([]);
+  const addLine = useCallback((l: TalkLine) => {
+    linesRef.current = [...linesRef.current, l].slice(-40);
+    setLines(linesRef.current);
+  }, []);
+  const solo = useVoiceOnly();
+  const photoreal = agent.surface === "livetalking";
+  const mouth = useRef({ face, solo, photoreal });
+  mouth.current = { face, solo, photoreal };
+
+  const talk = useTalk({
+    think: useCallback(async (text: string) => {
+      const before = linesRef.current.slice(-MAX_HISTORY);
+      addLine({ role: "you", text });
+      const reply = await askAgent(text, before);
+      addLine({ role: "agent", text: reply });
+      return reply;
+    }, [addLine]),
+    say: useCallback(async (text: string) => {
+      const m = mouth.current;
+      // His own mouth when he is here; a voice without the lips beats silence when he isn't.
+      if (m.photoreal && m.face.state === "live" && (await m.face.say(text))) return;
+      await m.solo.say(text);
+    }, []),
+    hush: useCallback(() => {
+      void mouth.current.face.interrupt();
+      mouth.current.solo.hush();
+    }, []),
+  });
+  const { stop: stopTalk } = talk;
+  useEffect(() => stopTalk, [selected, stopTalk]);
+
+  const avatarVoice: AvatarVoice = {
+    state: talk.state === "off" ? "off" : talk.state === "listening" ? "waiting" : talk.state,
+    analyser: solo.analyser,
+    speech: solo.speech,
+  };
+
+  const linesEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = linesEnd.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [lines.length]);
+
+  const ready = !photoreal || face.state === "live";
+  const connectHelper = async () => {
+    const a = document.createElement("a");
+    a.href = START_LINK;
+    a.click();
+    await connectPc();
+    face.retry();
+  };
 
   // The stream is state, not a ref, so it has to be attached when it arrives.
   useEffect(() => {
@@ -379,14 +458,16 @@ export default function RealtimeAgent() {
       <section className="rta-stage" data-surface={agent.surface} aria-label={`${agent.name} stage`}>
         {agent.surface === "three" ? (
           <div className="rta-stage-3d" ref={stage3d}>
-            {canvasReady && <AvatarScene key={canvasKey} voice={null} variant="hero" reduced={reduced} />}
+            {canvasReady && <AvatarScene key={canvasKey} voice={avatarVoice} busy={talk.state === "thinking"} variant="hero" reduced={reduced} />}
           </div>
         ) : face.stream ? (
           <video ref={video} autoPlay playsInline muted={false} />
-        ) : face.state === "connecting" || face.state === "checking" ? (
-          <div className="rta-empty">
-            <strong>Connecting to {agent.name}</strong>
-            Opening the video channel.
+        ) : face.state === "connecting" || face.state === "checking" || face.state === "waking" ? (
+          <div className="rta-empty" role="status">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the same 145 KB still the other live pages use */}
+            <img className="rta-waking" src="/ai-live-studio/alex.jpg" width={900} height={1612} alt="" />
+            <strong>{face.state === "waking" ? "Waking Alex up" : `Connecting to ${agent.name}`}</strong>
+            {face.note || "Opening the video channel."}
           </div>
         ) : (
           <div className="rta-empty">
@@ -405,43 +486,94 @@ export default function RealtimeAgent() {
               </>
             ) : (
               <>
-                <strong>{agent.name} is not running</strong>
-                {agent.needs}
+                <strong>{agent.id === "local-face" ? "Alex couldn\u2019t wake up" : `${agent.name} is not running`}</strong>
+                {face.note || agent.needs}
+                {agent.id === "local-face" && (
+                  <span className="rta-empty-fix">
+                    {face.fix === "connect" ? (
+                      <button className="rta-btn" data-kind="primary" onClick={() => void connectHelper()}>
+                        Connect to my PC
+                      </button>
+                    ) : (
+                      <button className="rta-btn" data-kind="primary" onClick={face.retry}>
+                        Wake him up
+                      </button>
+                    )}
+                  </span>
+                )}
               </>
             )}
           </div>
         )}
       </section>
 
-      {/* Talking to it. Only the photoreal faces can speak — the 3D one has no
-          voice of its own here, so it says so rather than showing a dead box. */}
-      {agent.surface === "livetalking" && (
-        <form
-          className="rta-say"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const text = line.trim();
-            if (!text || face.state !== "live") return;
-            setLine("");
-            void face.say(text);
-          }}
+      {/* Talking to it. The microphone is the main way in; typing is the same turn. */}
+      <div className="rta-talk">
+        <button
+          className="rta-btn rta-mic"
+          data-kind="primary"
+          data-on={talk.on}
+          aria-pressed={talk.on}
+          onClick={talk.toggle}
+          disabled={!ready && !talk.on}
         >
-          <input
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            placeholder={face.state === "live" ? `Say something to the ${agent.name}…` : "Not connected yet"}
-            disabled={face.state !== "live"}
-            aria-label={`What to say to the ${agent.name}`}
-          />
-          <button className="rta-btn" data-kind="primary" type="submit" disabled={face.state !== "live" || !line.trim()}>
-            <Send size={13} aria-hidden /> Say it
+          {talk.on ? <MicOff size={16} aria-hidden /> : <Mic size={16} aria-hidden />}
+          {talk.on ? "Stop talking" : "Talk to him"}
+        </button>
+        <span className="rta-talk-state" data-state={talk.state} role="status">
+          {talk.on || talk.state !== "off" ? TALK_LABEL[talk.state] : ready ? "Press Talk, then just speak. He answers out loud." : "He can talk as soon as he's awake."}
+        </span>
+        {talk.state === "speaking" && (
+          <button className="rta-btn" type="button" onClick={talk.interrupt}>
+            <Square size={13} aria-hidden /> Cut him off
           </button>
-          {face.speaking && (
-            <button className="rta-btn" type="button" onClick={() => void face.interrupt()}>
-              <Square size={13} aria-hidden /> Cut him off
-            </button>
+        )}
+      </div>
+
+      {(lines.length > 0 || talk.heard) && (
+        <div className="rta-lines" aria-live="polite" aria-label="Conversation">
+          {lines.map((l, i) => (
+            <p key={i} className="rta-line" data-role={l.role}>
+              <b>{l.role === "you" ? "You" : "Alex"}</b> {l.text}
+            </p>
+          ))}
+          {talk.state === "hearing" && talk.heard && (
+            <p className="rta-line" data-role="you" data-live="true">
+              <b>You</b> {talk.heard}
+            </p>
           )}
-        </form>
+          <div ref={linesEnd} />
+        </div>
+      )}
+
+      <form
+        className="rta-say"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const text = line.trim();
+          if (!text || !ready) return;
+          setLine("");
+          void talk.send(text);
+        }}
+      >
+        <input
+          value={line}
+          onChange={(e) => setLine(e.target.value)}
+          placeholder={ready ? "Or type to him…" : "Not connected yet"}
+          disabled={!ready}
+          maxLength={600}
+          aria-label={`What to say to the ${agent.name}`}
+        />
+        <button className="rta-btn" type="submit" disabled={!ready || !line.trim()}>
+          <Send size={13} aria-hidden /> Send
+        </button>
+      </form>
+
+      {talk.error && (
+        <p className="rta-error" role="alert">
+          <CircleAlert size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
+          {talk.error}
+        </p>
       )}
 
       {face.error && (

@@ -27,7 +27,7 @@ import type { AvatarVariant, AvatarVoice } from "./AvatarScene";
 /** The real face. Shared with AI Live Studio's host. */
 export const REAL_FACE_SRC = "/ai-live-studio/alex.jpg";
 
-const OFF = { state: "off" as const, stream: null, enabled: false, asr: false, busy: false };
+const OFF = { state: "off" as const, stream: null, enabled: false, asr: false, busy: false, note: "", fix: "retry" as const };
 
 export function useLiveFace() {
   return useSyncExternalStore(liveFace.subscribe, liveFace.get, () => OFF);
@@ -41,8 +41,9 @@ export function RealFace({ voice, variant, reduced }: { voice: AvatarVoice | nul
   const stateRef = useRef(voice?.state ?? "off");
   stateRef.current = voice?.state ?? "off";
 
-  // While a real face is on screen, LiveTalking may lip-sync it (one shared connection).
-  useEffect(() => liveFace.want(), []);
+  // While a real face is on screen, LiveTalking may lip-sync it (one shared
+  // connection). A face big enough to talk to wakes him up; the pill only joins in.
+  useEffect(() => liveFace.want(variant !== "pill"), [variant]);
 
   useEffect(() => {
     if (video.current) video.current.srcObject = live ? lf.stream : null;

@@ -9,10 +9,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, AudioLines, CheckCircle2, CircleAlert, CircleDashed, Expand, Gauge, Pause, Play, Radio, RefreshCw, Settings2,
+  Activity, AudioLines, CheckCircle2, CircleAlert, CircleDashed, Expand, Gauge, Mic, MicOff, Pause, Play, Radio, RefreshCw, Settings2,
   Timer, UserRound, Users, Volume2, VolumeX, Wifi,
 } from "lucide-react";
 import { VOICES } from "@/lib/voice-settings/voices";
+import type { Talk } from "@/lib/live-face/useTalk";
 import { SAMPLE_AVATAR, type Studio } from "./useStudio";
 
 function useDismiss(open: boolean, close: () => void) {
@@ -52,10 +53,18 @@ function Menu({ label, icon, children, wide }: { label: string; icon: ReactNode;
   );
 }
 
+const TALK_LABEL: Record<Talk["state"], string> = {
+  off: "Stop",
+  listening: "Listening",
+  hearing: "Hearing you",
+  thinking: "Thinking",
+  speaking: "Speaking",
+};
+
 /** How long "End live" stays armed after the first press. */
 const END_CONFIRM_MS = 3000;
 
-export function ControlDock({ studio, onSettings, onFullscreen }: { studio: Studio; onSettings: () => void; onFullscreen: () => void }) {
+export function ControlDock({ studio, talk, onSettings, onFullscreen }: { studio: Studio; talk: Talk; onSettings: () => void; onFullscreen: () => void }) {
   const { live, muted, paused, settings, update, ltState, useLive, setUseLive, reconnectLiveTalking, previewVoice } = studio;
   // Ending a stream is the one press that can't be quietly taken back mid-show,
   // so it takes two: the first arms it, the second (within 3 s) ends it.
@@ -82,13 +91,24 @@ export function ControlDock({ studio, onSettings, onFullscreen }: { studio: Stud
         <Radio size={16} aria-hidden="true" />
         {!live ? "Go live" : arming ? "Press again to end" : "End live"}
       </button>
+      <button
+        className="als-btn als-talk"
+        aria-pressed={talk.on}
+        data-state={talk.state}
+        onClick={talk.toggle}
+        aria-label={talk.on ? `Stop talking to ${settings.name}` : `Talk to ${settings.name}`}
+        title={live ? `${settings.name} answers you out loud on stream` : `Talk to ${settings.name} — he answers out loud`}
+      >
+        {talk.on ? <MicOff size={17} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+        <span className="lbl">{talk.on ? TALK_LABEL[talk.state] : "Talk"}</span>
+      </button>
       <span className="als-sep" />
-      <button className="als-btn" aria-pressed={muted} onClick={studio.toggleMute} aria-label={muted ? "Unmute voice" : "Mute voice"}>
+      <button className="als-btn als-terse" aria-pressed={muted} onClick={studio.toggleMute} aria-label={muted ? "Unmute voice" : "Mute voice"}>
         {muted ? <VolumeX size={17} aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
         <span className="lbl">{muted ? "Muted" : "Mute"}</span>
       </button>
       <button
-        className="als-btn"
+        className="als-btn als-terse"
         data-tone="warn"
         aria-pressed={paused}
         onClick={studio.togglePause}
@@ -161,7 +181,7 @@ export function ControlDock({ studio, onSettings, onFullscreen }: { studio: Stud
                         ? "Running on this PC. Pick this to use it."
                         : ltState === "checking"
                           ? "Checking…"
-                          : "Not running on this PC. Start it, then pick this again."}
+                          : studio.faceNote || "Asleep on this PC. Pick this and he wakes up."}
                 </span>
               </span>
             </button>
@@ -183,7 +203,7 @@ export function ControlDock({ studio, onSettings, onFullscreen }: { studio: Stud
             {useLive && ltState === "offline" && (
               <button className="als-opt" onClick={() => void reconnectLiveTalking()}>
                 <RefreshCw size={15} aria-hidden="true" style={{ marginTop: 2 }} />
-                <span className="t">Try LiveTalking again</span>
+                <span className="t">Wake him up</span>
               </button>
             )}
           </>
@@ -235,10 +255,10 @@ export function StatusCluster({ studio }: { studio: Studio }) {
             : ["idle", "TikTok"];
 
   const face: [Tone, string] =
-    source === "livetalking" ? ["good", "LiveTalking"] : useLive && ltState === "checking" ? ["warn", "Face connecting"] : ["idle", "Photo preview"];
+    source === "livetalking" ? ["good", "LiveTalking"] : useLive && ltState === "waking" ? ["warn", "Waking up"] : useLive && ltState === "checking" ? ["warn", "Face connecting"] : ["idle", "Photo preview"];
 
   const voice: [Tone, string] =
-    voiceMode === "phonon" ? ["good", "Phonon voice"] : voiceMode === "fish-audio" ? ["good", "Fish voice"] : voiceMode === "self-hosted" ? ["good", "Own voice server"] : voiceMode === "checking" ? ["idle", "Voice…"] : ["warn", "Browser voice"];
+    voiceMode === "phonon" ? ["good", "Phonon voice"] : voiceMode === "fish-audio" ? ["good", "Fish voice"] : voiceMode === "self-hosted" ? ["good", "Own voice server"] : voiceMode === "checking" ? ["idle", "Voice…"] : source === "livetalking" ? ["good", "His own voice"] : ["warn", "Browser voice"];
 
   const fpsTone: Tone = metrics.fps === 0 ? "idle" : metrics.fps >= 24 ? "good" : metrics.fps >= 15 ? "warn" : "crit";
   const lat = metrics.latencyMs;

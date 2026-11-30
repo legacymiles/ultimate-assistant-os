@@ -88,3 +88,13 @@ describe("start and stop, not always listening", () => {
     expect(shouldStopListening("speaking", "waiting", true)).toBe(false);
   });
 });
+
+import { tapStops } from "./targets";
+
+describe("tapping the mic", () => {
+  it("stops a turn in progress, and starts one while waiting for the name", () => {
+    expect(["hearing", "thinking", "speaking"].every(tapStops)).toBe(true);
+    expect(tapStops("waiting")).toBe(false);
+    expect(tapStops("off")).toBe(false);
+  });
+});
