@@ -92,6 +92,55 @@ export type CodedRequest =
       device: CodedDevice;
     };
 
+/**
+ * Components a mockup can show moving without a script.
+ *
+ * Every name was looked up in its registry on 2026-11-30 (the design check
+ * looks them up again in the build). `how` is the part CSS or inline SVG can
+ * do, so the mockup moves in a frame that runs no scripts; the build installs
+ * the real one. Kept here, not imported: this file has no runtime imports.
+ */
+export const COMPONENT_SHELF: { ref: string; good: string; how: string }[] = [
+  { ref: "@magicui/border-beam", good: "one card, form or plan that should win", how: "a light running round the border (conic-gradient mask, rotated)" },
+  { ref: "@magicui/shimmer-button", good: "the one main button", how: "a sheen travelling round the button edge" },
+  { ref: "@magicui/marquee", good: "logos, reviews, photos", how: "two copies of a row, translated -50% forever, fading at both ends" },
+  { ref: "@magicui/animated-grid-pattern", good: "a quiet technical background", how: "an SVG grid whose squares fade in and out on staggered delays" },
+  { ref: "@magicui/animated-beam", good: "showing how things connect", how: "SVG paths with a travelling gradient dash" },
+  { ref: "@magicui/orbiting-circles", good: "integrations, team, ingredients", how: "icons on rotating rings that counter-rotate to stay upright" },
+  { ref: "@magicui/retro-grid", good: "a hero that needs depth", how: "a perspective grid scrolling toward the reader" },
+  { ref: "@magicui/meteors", good: "a dark hero or call to action", how: "thin diagonal streaks on staggered delays" },
+  { ref: "@magicui/aurora-text", good: "two or three words of a headline", how: "a moving gradient clipped to the text" },
+  { ref: "@magicui/magic-card", good: "two or three feature cards", how: "a radial glow that follows hover (CSS :hover position per card)" },
+  { ref: "@magicui/bento-grid", good: "features of different importance", how: "unequal tiles, each with its own small moving graphic" },
+  { ref: "@magicui/number-ticker", good: "prices, stats, counters", how: "digit columns that roll into place once (translateY)" },
+  { ref: "@aceternity/spotlight", good: "a hero headline on dark", how: "a soft angled light sweeping in once" },
+  { ref: "@aceternity/aurora-background", good: "a calm full-screen hero", how: "layered blurred gradients drifting slowly" },
+  { ref: "@aceternity/background-beams", good: "a sign-up or closing section", how: "curved SVG lines with travelling light" },
+  { ref: "@aceternity/lamp", good: "a section heading that opens a chapter", how: "two cones of light widening above the heading once" },
+  { ref: "@aceternity/3d-card", good: "a product or a person", how: "a perspective tilt with the layers lifting apart on hover" },
+  { ref: "@aceternity/moving-border", good: "a button or a small card", how: "a glow travelling along the border" },
+  { ref: "@aceternity/infinite-moving-cards", good: "testimonials", how: "a slow endless row of quotes that pauses on hover" },
+  { ref: "@aceternity/text-generate-effect", good: "a headline or a promise", how: "words fading from blur to sharp, one after another, once" },
+  { ref: "@aceternity/tracing-beam", good: "a story or a how-it-works list", how: "a line of light down the side of the steps" },
+  { ref: "@aceternity/glowing-effect", good: "a grid of two to four choices", how: "a conic glow on the card edge, on hover and focus" },
+];
+
+/** The rule every version but "As asked" follows. */
+const COMPONENT_RULE = [
+  "Show ONE real component from the owner's libraries in the part this version touches, moving, so they can see what the built page will have. Choose the one the content calls for, restyled to this page's own colours and type; never demo styling and never two.",
+  "Draw its movement with CSS or inline SVG animation only, with a still version under prefers-reduced-motion. Put data-component=\"<its name below>\" on its root element, and name it in mockup-reading.",
+  "Choose from:",
+  ...COMPONENT_SHELF.map((c) => `- ${c.ref} — for ${c.good}: ${c.how}`),
+  "If the change is so small that a component would be a distraction (one word, one colour, a removed line), leave it out and say so in mockup-reading.",
+].join("\n");
+
+/** The sourced components a mockup shows, for the board and the build brief. */
+export function mockupComponents(html: string): string[] {
+  const known = new Set(COMPONENT_SHELF.map((c) => c.ref));
+  const seen = [...String(html ?? "").matchAll(/\bdata-component\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1].trim());
+  return [...new Set(seen)].filter((r) => known.has(r));
+}
+
 const ROLE: Record<EditLaneId, { label: string; brief: string }> = {
   faithful: {
     label: "As asked",
@@ -184,6 +233,7 @@ export function codedUser(req: CodedRequest): string {
       `- ${look.light ? "Light" : "Dark"} surface ${look.surface}, text ${look.ink}, accent ${look.accent}.`,
       `- Headlines: ${look.type}. Corner radius around ${look.radius}px.`,
       `- Arrangement: ${look.arrangement}.`,
+      COMPONENT_RULE,
       "Commit to this direction fully — it is being compared side by side with two others, so it must look like its own design, not a palette swap.",
     ]
       .filter(Boolean)
@@ -197,6 +247,7 @@ export function codedUser(req: CodedRequest): string {
     reading
       ? `This version (${one(req.reading?.label || role.label, 32)}) does exactly this: ${one(reading, 1200)}`
       : `This version is "${role.label}": ${role.brief}`,
+    req.lane === "faithful" ? "" : COMPONENT_RULE,
     "Recreate the page faithfully — same logo text, navigation, headings, words, colours, fonts, spacing and section order as the real page — so the only visible difference is the change. When a screenshot is attached, match it closely.",
     factsBlock(req.facts),
     req.outline ? `Page outline, read from the rendered page:\n${String(req.outline).slice(0, 3000)}` : "",
@@ -424,5 +475,6 @@ export function codedKey(req: CodedRequest): string {
     h ^= text.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return `mkc_${(h >>> 0).toString(36)}_${text.length}`;
+  // Bumped with the component rule (30 Nov 2026), so a mockup cached before it is written again.
+  return `mkc2_${(h >>> 0).toString(36)}_${text.length}`;
 }

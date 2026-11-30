@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanMockupHtml, codedKey, codedUser, coerceCodedRequest, mockupMeta, trimMarkup, type CodedRequest } from "./coded";
+import { cleanMockupHtml, codedKey, codedUser, coerceCodedRequest, mockupMeta, trimMarkup, type CodedRequest, COMPONENT_SHELF, mockupComponents } from "./coded";
 
 const doc = `<!doctype html><html><head><meta name="mockup-label" content="Navy hero"><meta name="mockup-reading" content="The hero turns navy #0b1b3a with a white headline."><style>body{margin:0}</style></head><body><h1>Bloom</h1></body></html>`;
 
@@ -80,5 +80,24 @@ describe("coded mockups — reading the page", () => {
     expect(out).toContain('href="https://bloom.test/shop"');
     expect(out).toContain('src="https://bloom.test/hero.jpg"');
     expect(out).not.toMatch(/<script|track\(\)|data-x|srcset|M0 0/);
+  });
+});
+
+describe("real components in a mockup", () => {
+  const base = { kind: "edit" as const, edit: "Make the hero dark navy", siteName: "Bloom", device: "desktop" as const };
+  it("asks Polished and Bold for one, and leaves As asked plain", () => {
+    for (const lane of ["polished", "bold"] as const) expect(codedUser({ ...base, lane })).toContain("@magicui/border-beam");
+    expect(codedUser({ ...base, lane: "faithful" })).not.toContain("data-component");
+  });
+
+  it("reads back only names that are really on the shelf", () => {
+    expect(mockupComponents('<div data-component="@aceternity/spotlight"></div><p data-component="my-thing"></p>')).toEqual(["@aceternity/spotlight"]);
+    expect(mockupComponents("<main></main>")).toEqual([]);
+  });
+
+  it("survives the cleaner, and every shelf entry is a registry name", () => {
+    const html = '<!doctype html><html><body><div data-component="@magicui/marquee">x</div></body></html>';
+    expect(mockupComponents(cleanMockupHtml(html))).toEqual(["@magicui/marquee"]);
+    for (const c of COMPONENT_SHELF) expect(c.ref).toMatch(/^@(magicui|aceternity)\/[a-z0-9-]+$/);
   });
 });

@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-11-22
+Record reviewed: 2026-11-30
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -153,6 +153,12 @@ filed and the look pass is already being mocked up. Added ideas are folded into 
 (the owner's reword) so they are built in the same pass; once the build has started they go in as
 **the next edit** instead. Nothing is added unless Add is pressed.
 
+**Real components, proven (owner, 30 Nov 2026).** Polished and Bold — and both look-mode
+directions — show one named Magic UI / Aceternity component, moving in CSS or SVG, marked
+`data-component` (`COMPONENT_SHELF` in `src/lib/mockup/coded.ts`). The chat board names it and the
+pick's brief tells the build to install the real one. The design check (`--mode build` / `redesign`)
+fails an important page with none, or with a name its registry does not know; `review` is exempt.
+
 **Three mockups before an edit is built.** The owner's standing rule (10 Nov 2026) holds here:
 Send files the request and opens **Look**, where the edit is mocked up three ways (`LookPass`, the
 same one Client Review uses). **Coded mockups (owner's call, 18 Nov 2026 — replaced Flux 2: better
@@ -252,6 +258,8 @@ now returns every visitor to the page the wall stood in front of (`/login?next=`
   edit. Switching to the Chat tab is how a separate edit is sent.
 - Offline: the whole page works with no keys and no PC. The pages plan is written with no model at
   all, and the look-mode mockups fall back to the instant layout drawings when Claude can't write.
+- "As asked" never gains a component; a mockup's component moves without a script and has a still
+  version under reduced motion. Small edits are never failed by the component rule.
 - A mockup never runs a script: coded mockups are sanitised (`cleanMockupHtml`) before they are
   shown or saved, and the iframes are sandboxed without `allow-scripts`.
 - A draft's Approve is never out of sight: while the pages wait, **Approve N pages & start the

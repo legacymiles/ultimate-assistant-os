@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { report, scanPage, scanSource, verdict, type PageSnapshot } from "./slop";
+import { componentUrl, isComponentRef, report, scanPage, scanSource, verdict, type PageSnapshot } from "./slop";
 
 const rules = (fs: { rule: string }[]) => fs.map((f) => f.rule);
 
@@ -153,5 +153,21 @@ describe("verdict and report", () => {
     const v = verdict(scanPage({ ...clean, imagesMissingAlt: 2 }));
     expect(v.pass).toBe(true);
     expect(report(v)).toMatch(/^Design check: PASS/);
+  });
+});
+
+describe("real components", () => {
+  it("fails an important page of a build with none, and only then", () => {
+    expect(rules(scanPage({ ...clean, components: [] }, { important: true, components: true }))).toContain("no-real-component");
+    expect(rules(scanPage({ ...clean, components: ["@aceternity/spotlight"] }, { important: true, components: true }))).not.toContain("no-real-component");
+    expect(rules(scanPage({ ...clean, components: [] }, { important: true }))).not.toContain("no-real-component");
+    expect(rules(scanPage({ ...clean, components: [] }, { components: true }))).not.toContain("no-real-component");
+  });
+
+  it("knows a sourced component from a primitive or a made-up name", () => {
+    for (const ok of ["@magicui/animated-beam", "@aceternity/3d-card", "21st.dev/shadcn/hero-1", "rareui/orb"]) expect(isComponentRef(ok), ok).toBe(true);
+    for (const no of ["sonner", "@shadcn/button", "my-cool-card", "@magicui/", ""]) expect(isComponentRef(no), no).toBe(false);
+    expect(componentUrl("@magicui/animated-beam")).toBe("https://magicui.design/r/animated-beam.json");
+    expect(componentUrl("21st.dev/a/b")).toBe("");
   });
 });

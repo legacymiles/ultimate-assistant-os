@@ -248,12 +248,12 @@ describe("the design check, run by the bridge", () => {
 
   it("comes after the crawl of anything it can start, and judges the home page by default", () => {
     const plan = planChecks({ pkg: SITE, names: ["package.json"], project: true, has: {} });
-    expect(plan.design).toEqual({ id: "design", label: "Design check", limit: 300_000, important: ["/"], follow: true, source: true, maxPages: 6 });
+    expect(plan.design).toEqual({ id: "design", label: "Design check", limit: 300_000, important: ["/"], follow: true, source: true, mode: "build", maxPages: 6 });
   });
 
   it("in a worktree judges only the pages the thread was started with, and reads no source", () => {
     const plan = planChecks({ pkg: NEXT_APP, names: ["package.json"], project: false, base: "main", has: { modules: true, devPreview: true }, paths: ["/apps/cook-connect", "/apps/cook-connect"] });
-    expect(plan.design).toMatchObject({ important: ["/apps/cook-connect"], follow: false, source: false, maxPages: 1 });
+    expect(plan.design).toMatchObject({ important: ["/apps/cook-connect"], follow: false, source: false, mode: "review", maxPages: 1 });
   });
 
   it("is not planned when there is nothing to start, or when it is switched off", () => {

@@ -170,7 +170,8 @@ describe("a PC that cannot open a browser", () => {
  */
 const diesOnPage = (n) => async () => {
   const { chromium } = await import("playwright");
-  const b = await chromium.launch({ headless: true });
+  const { openBrowser } = await import("./design-check.mjs");
+  const b = await openBrowser(chromium);
   const newContext = b.newContext.bind(b);
   let opened = 0;
   b.newContext = async (options) => {

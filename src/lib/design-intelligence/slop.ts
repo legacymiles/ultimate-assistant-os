@@ -56,6 +56,8 @@ export interface PageSnapshot {
   imagesMissingAlt?: number;
   /** Values of every `data-standout` attribute on the page. */
   standouts?: string[];
+  /** Values of every VISIBLE `data-component` attribute: the sourced components on screen. */
+  components?: string[];
   hasCanvas?: boolean;
   hasVideo?: boolean;
   /** Containers of ≥3 same-shaped children (the card grid), counted. */
@@ -237,6 +239,30 @@ export function scanSource(files: SourceFile[]): Finding[] {
   return out;
 }
 
+// ----- real components ---------------------------------------------------------------
+
+/**
+ * A component taken from one of the owner's sources, as its root element says it:
+ * data-component="@magicui/animated-beam", "@aceternity/spotlight",
+ * "21st.dev/<author>/<slug>" or "rareui/<name>".
+ *
+ * Primitives (a toast, a drawer, a plain shadcn button) are deliberately not
+ * here. They are good engineering and nobody remembers them; the rule exists
+ * because sites kept arriving without one component worth looking at.
+ */
+const COMPONENT_REF = /^(@magicui\/[a-z0-9-]+|@aceternity\/[a-z0-9-]+|21st\.dev\/[\w-]+\/[\w-]+|rareui\/[a-z0-9-]+)$/i;
+
+export function isComponentRef(v: string): boolean {
+  return COMPONENT_REF.test(v.trim());
+}
+
+/** Where a registry component can be looked up, or "" when its source cannot be asked. */
+export function componentUrl(ref: string): string {
+  const m = /^@(magicui|aceternity)\/([a-z0-9-]+)$/i.exec(ref.trim());
+  if (!m) return "";
+  return m[1].toLowerCase() === "magicui" ? `https://magicui.design/r/${m[2]}.json` : `https://ui.aceternity.com/registry/${m[2]}.json`;
+}
+
 // ----- page rules -------------------------------------------------------------------
 
 const firstFamily = (f: string) => f.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase();
@@ -248,7 +274,7 @@ const firstFamily = (f: string) => f.split(",")[0].trim().replace(/^['"]|['"]$/g
  * landing page, a redesign's hero) — the One-Standout Rule. Other pages are
  * only checked for slop and breakage.
  */
-export function scanPage(s: PageSnapshot, opts: { important?: boolean } = {}): Finding[] {
+export function scanPage(s: PageSnapshot, opts: { important?: boolean; components?: boolean } = {}): Finding[] {
   const out: Finding[] = [];
   const where = `${s.url} @ ${s.width}px`;
   const text = s.text ?? "";
@@ -410,6 +436,17 @@ export function scanPage(s: PageSnapshot, opts: { important?: boolean } = {}): F
       where,
       message: `${s.animated} elements never stop moving.`,
       fix: "Motion should mean something — keep it for the standout and for state changes. Everything moving is noise.",
+    });
+  }
+
+  // Real components: a new build or a redesign shows at least one on every important page.
+  if (opts.important && opts.components && !(s.components ?? []).some(isComponentRef)) {
+    out.push({
+      rule: "no-real-component",
+      severity: "fail",
+      where,
+      message: "Nothing on this page came from the owner's component sources (Magic UI, Aceternity, 21st.dev, RareUI).",
+      fix: "Install or port one that serves this page (shadcn CLI, or the item's registry JSON), restyle it to the direction, and mark its root element data-component=\"@magicui/<item>\" (or @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>).",
     });
   }
 

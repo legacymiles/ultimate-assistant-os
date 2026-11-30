@@ -12,6 +12,11 @@
 //   node design-check.mjs <url> [--important /,/pricing] [--paths /about]
 //                         [--src <folder>] [--no-src] [--out <folder>]
 //                         [--widths 390,1440] [--max-pages 6] [--json]
+//                         [--mode build|redesign|review]
+//
+// --mode decides one rule: a build or a redesign (the default) must show a real
+// sourced component (data-component) on every important page; a review of small
+// edits to an existing site must not be failed for what was never there.
 //
 // Exit code: 0 pass · 1 fail · 2 could not run. The bridge sets
 // JARVIS_DESIGN_CHECK to this file's path on every harness thread, so a build
@@ -71,8 +76,10 @@ export function routeArg(v) {
   return s.startsWith("/") || /^https?:/i.test(s) ? s : `/${s}`;
 }
 
+const MODES = new Set(["build", "redesign", "review"]);
+
 export function parseArgs(argv) {
-  const o = { url: "", important: ["/"], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 6, json: false };
+  const o = { url: "", important: ["/"], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 6, json: false, mode: "build" };
   const list = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const routes = (v) => list(v).map(routeArg);
   for (let i = 0; i < argv.length; i++) {
@@ -85,6 +92,7 @@ export function parseArgs(argv) {
     else if (a === "--out") o.out = next();
     else if (a === "--widths") o.widths = list(next()).map(Number).filter((n) => n > 0);
     else if (a === "--max-pages") o.maxPages = Math.max(1, Number(next()) || 6);
+    else if (a === "--mode") o.mode = MODES.has(next()) ? argv[i] : "build";
     else if (a === "--json") o.json = true;
     else if (a === "--help" || a === "-h") o.help = true;
     else if (!a.startsWith("--") && !o.url) o.url = a;
@@ -284,6 +292,7 @@ function measure() {
     imagesMissingAlt: imgs.filter((i) => !i.hasAttribute("alt")).length,
     standouts: standoutEls.map((el) => el.getAttribute("data-standout") || ""),
     standoutVisible: standoutEls.some(vis),
+    components: [...document.querySelectorAll("[data-component]")].filter(vis).map((el) => (el.getAttribute("data-component") || "").trim()).filter(Boolean),
     hasCanvas: !!document.querySelector("canvas"),
     hasVideo: !!document.querySelector("video"),
     cardGrids,
@@ -313,6 +322,55 @@ async function scrollThrough(page) {
   await page.waitForTimeout(500);
 }
 
+// ----- the browser ------------------------------------------------------------------
+
+/**
+ * Playwright's own Chromium, else the Chrome or Edge already on this machine.
+ *
+ * A Playwright update wants a new Chromium build and nobody downloads it, so
+ * the check quietly stopped running (found 30 Nov 2026) and every build that
+ * skipped it looked fine. The installed browsers draw the same page.
+ */
+export async function openBrowser(chromium, extra = {}) {
+  let first;
+  for (const options of [{}, { channel: "chrome" }, { channel: "msedge" }]) {
+    try {
+      return await chromium.launch({ headless: true, ...extra, ...options });
+    } catch (e) {
+      first ??= e;
+    }
+  }
+  throw first;
+}
+
+// ----- are the components real? -----------------------------------------------------
+
+/**
+ * A `data-component` is the builder's own word. Magic UI and Aceternity publish
+ * every item at a fixed address, so the name is looked up: one they have never
+ * heard of was made up. No network is not the builder's fault, so it warns.
+ */
+export async function checkComponents(refs, { fetcher = fetch, urlOf, where }) {
+  const found = [];
+  for (const ref of refs) {
+    const url = urlOf(ref);
+    if (!url) continue;
+    let status = 0;
+    try {
+      status = (await fetcher(url, { method: "GET", signal: AbortSignal.timeout(10_000) })).status;
+    } catch {
+      status = 0;
+    }
+    // Aceternity answers 401 for a name it does not have.
+    if (status === 404 || status === 401) {
+      found.push({ rule: "unknown-component", severity: "fail", where, message: `"${ref}" is not a component in that registry.`, fix: "Use a real item (search with the Magic UI or shadcn MCP, or the registry's site) and put its exact name in data-component." });
+    } else if (status !== 200) {
+      found.push({ rule: "component-unchecked", severity: "warn", where, message: `"${ref}" could not be looked up (${status || "no network"}).`, fix: "Run the check again with a connection so the component's name is verified." });
+    }
+  }
+  return found;
+}
+
 // ----- the run ----------------------------------------------------------------------
 
 function samePath(base, href) {
@@ -338,7 +396,8 @@ function samePath(base, href) {
  * overwriting the other. `follow: false` opens only the pages it was given.
  */
 export async function designCheck(opts, deps = {}) {
-  const { scanPage, scanSource, verdict, report } = await rules();
+  const { scanPage, scanSource, verdict, report, isComponentRef, componentUrl } = await rules();
+  const needComponents = opts.mode === "build" || opts.mode === "redesign";
   const base = new URL(opts.url);
   const out = opts.out || join(tmpdir(), "jarvis-design-check", `${base.hostname}-${base.port || "80"}-${Date.now()}`);
   mkdirSync(out, { recursive: true });
@@ -352,10 +411,11 @@ export async function designCheck(opts, deps = {}) {
     }
   }
 
-  const browser = deps.launch ? await deps.launch() : await chromium.launch({ headless: true });
+  const browser = deps.launch ? await deps.launch() : await openBrowser(chromium);
   const prefix = String(opts.prefix ?? "").replace(/[^\w.-]/g, "");
   const findings = [];
   const pages = [];
+  const componentRefs = new Set();
   try {
     const important = new Set((opts.important ?? ["/"]).map((p) => samePath(base.href, p) ?? p));
     // The address the check was given is always checked, first, whatever else was asked for.
@@ -392,7 +452,8 @@ export async function designCheck(opts, deps = {}) {
             findings.push({ rule: "page-status", severity: "fail", where: `${url} @ ${width}px`, message: `The page answered ${status}.`, fix: "Make the route exist and render." });
           }
           // The standout is judged once per page, at desktop width, where it is designed to land.
-          findings.push(...scanPage(snapshot, { important: isImportant }));
+          findings.push(...scanPage(snapshot, { important: isImportant, components: needComponents }));
+          for (const ref of snap.components) if (isComponentRef(ref)) componentRefs.add(ref);
           if (isImportant && snap.standouts.length) {
             const rm = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
             const rp = await rm.newPage();
@@ -408,7 +469,7 @@ export async function designCheck(opts, deps = {}) {
               findings.push({ rule: "standout-reduced-motion", severity: "warn", where: `${url} @ ${width}px`, message: "With reduced motion on, the standout disappears.", fix: "Under prefers-reduced-motion show a still, legible version of the standout rather than nothing." });
             }
           }
-          pages.push({ path, width, status, screenshot: shot, standouts: snap.standouts, cardGrids: snap.cardGrids, lowContrast: snap.lowContrast, fonts: snap.fonts.map((f) => f.split(",")[0].trim()) });
+          pages.push({ path, width, status, screenshot: shot, standouts: snap.standouts, components: snap.components, cardGrids: snap.cardGrids, lowContrast: snap.lowContrast, fonts: snap.fonts.map((f) => f.split(",")[0].trim()) });
           if (width === widths[0] && opts.follow !== false) {
             for (const href of snap.links) {
               const p = samePath(base.href, href);
@@ -424,6 +485,10 @@ export async function designCheck(opts, deps = {}) {
     }
   } finally {
     await browser.close();
+  }
+
+  if (needComponents && componentRefs.size) {
+    findings.push(...(await checkComponents(componentRefs, { fetcher: deps.fetcher, urlOf: componentUrl, where: base.href })));
   }
 
   if (opts.useSrc !== false && opts.src && existsSync(opts.src)) {
@@ -453,8 +518,11 @@ const HELP = `design check — judge a running site the way the owner would.
   node design-check.mjs <url> [--important /,/pricing] [--paths /about]
                         [--src <folder>] [--no-src] [--out <folder>]
                         [--widths 390,1440] [--max-pages 6] [--json]
+                        [--mode build|redesign|review]
 
   --important  pages that must carry a data-standout (default: /)
+  --mode       build (default) and redesign must show a real data-component on
+               every important page; review (small edits) need not
   --src        folder whose source is scanned for placeholder copy and tells (default: here)
 Exit 0 pass · 1 fail · 2 could not run.`;
 

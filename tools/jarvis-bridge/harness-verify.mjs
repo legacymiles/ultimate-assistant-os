@@ -106,6 +106,8 @@ export function designPlan({ project = false, paths = [] } = {}) {
     important,
     follow: Boolean(project),
     source: Boolean(project),
+    // A new project must show a real sourced component; an edit to an existing site need not.
+    mode: project ? "build" : "review",
     maxPages: project ? 6 : important.length,
   };
 }

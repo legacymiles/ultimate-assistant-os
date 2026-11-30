@@ -1,6 +1,6 @@
 // The design check, end to end: a real Chromium against two tiny sites served
 // from fixtures/design — one with every tell on purpose, one considered page.
-// Skipped (not failed) when Playwright's Chromium is not installed here.
+// Skipped (not failed) when there is no Chromium, Chrome or Edge to open here.
 
 import { createServer } from "node:http";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { designCheck, parseArgs, readSources, routeArg } from "./design-check.mjs";
+import { designCheck, openBrowser, parseArgs, readSources, routeArg } from "./design-check.mjs";
 import { toolKind } from "./harness-gate.mjs";
 
 const FIX = fileURLToPath(new URL("./fixtures/design/", import.meta.url));
@@ -16,7 +16,7 @@ const FIX = fileURLToPath(new URL("./fixtures/design/", import.meta.url));
 let chromium = null;
 try {
   ({ chromium } = await import("playwright"));
-  if (!existsSync(chromium.executablePath())) chromium = null;
+  await (await openBrowser(chromium)).close();
 } catch {
   chromium = null;
 }
@@ -43,6 +43,9 @@ describe("parseArgs", () => {
     expect(o.important).toEqual(["/", "/pricing"]);
     expect(o.widths).toEqual([390, 1440]);
     expect(o.useSrc).toBe(false);
+    expect(o.mode).toBe("build");
+    expect(parseArgs(["http://x", "--mode", "review"]).mode).toBe("review");
+    expect(parseArgs(["http://x", "--mode", "nonsense"]).mode).toBe("build");
   });
 
   // Found by running it: Git Bash turned `--important /nope` into a Windows path,
@@ -109,6 +112,27 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     expect(existsSync(join(r.out, "home-1440.jpg"))).toBe(true);
     expect(JSON.parse(readFileSync(join(r.out, "report.json"), "utf8")).pass).toBe(false);
   }, 90_000);
+
+  it("a build with no real component fails; the same page as a review does not", async () => {
+    const run = (mode) => designCheck({ url: urlOf(slop), mode, important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { chromium });
+    const rulesOf = (r) => r.verdict.fails.map((f) => f.rule);
+    expect(rulesOf(await run("build"))).toContain("no-real-component");
+    expect(rulesOf(await run("redesign"))).toContain("no-real-component");
+    expect(rulesOf(await run("review"))).not.toContain("no-real-component");
+  }, 90_000);
+
+  it("a real component passes a build, a made-up one does not, and no network only warns", async () => {
+    const run = (fetcher) => designCheck({ url: urlOf(good), mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { chromium, fetcher });
+    const real = await run(async () => ({ status: 200 }));
+    expect(real.verdict.fails).toEqual([]);
+    const made = await run(async () => ({ status: 404 }));
+    expect(made.verdict.fails.map((f) => f.rule)).toEqual(["unknown-component"]);
+    const offline = await run(async () => {
+      throw new Error("offline");
+    });
+    expect(offline.verdict.pass).toBe(true);
+    expect(offline.verdict.warnings.map((f) => f.rule)).toContain("component-unchecked");
+  }, 120_000);
 
   it("passes the considered page and finds its standout", async () => {
     const r = await designCheck({ url: urlOf(good), important: ["/"], src: join(FIX, "good"), out: out(), widths: [390, 1440], maxPages: 1 }, { chromium });

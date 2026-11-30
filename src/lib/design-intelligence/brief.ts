@@ -76,6 +76,10 @@ function standoutRule(surface: "website" | "app", paths: string[]): string {
   ].join("\n");
 }
 
+/** How a build proves a component is really there. The design check reads the attribute. */
+const MARK_COMPONENT =
+  '- Mark each one\'s root element data-component="@magicui/<item>" (or @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>). The design check looks the name up in the registry and fails a build or redesign whose important pages show none. Primitives (toasts, drawers, plain buttons) do not count, and never mark something you wrote yourself.';
+
 function componentsSection(canInstall = true, soleSkill = false): string {
   const motion = soleSkill
     ? "- Motion: every animation must earn its place — check easing, duration and interruption on each one before you finish."
@@ -84,6 +88,7 @@ function componentsSection(canInstall = true, soleSkill = false): string {
     return [
       "Find real components before writing your own — but this folder may not install anything:",
       `- Search the registries (shadcn MCP, Magic UI MCP, or browse magicui.design, ui.aceternity.com, 21st.dev). Read the item's registry JSON (e.g. ${Object.values(REGISTRIES)[0].replace("{name}", "<item>")}) and port its source into this app's own folder, using only packages already installed here: ${HUB_PACKAGES.join(", ")}. If a component needs anything else, rebuild its effect with those, or choose another.`,
+      MARK_COMPONENT,
       motion,
       "- Restyle every ported component to the direction; never leave its demo styling. Note each one in your report: component → source → licence (Aceternity: fine here, never redistributed as a template; Magic UI Pro and 21st.dev items need their own licence).",
     ].join("\n");
@@ -94,6 +99,7 @@ function componentsSection(canInstall = true, soleSkill = false): string {
       .map(([k, v]) => `"${k}": "${v}"`)
       .join(", ")}). Search with the shadcn MCP (\`npx shadcn@latest mcp\`) or the Magic UI MCP when connected; install with \`npx shadcn@latest add @magicui/<item>\` / \`@aceternity/<item>\`, or a 21st.dev component with \`npx shadcn@latest add "https://21st.dev/r/<author>/<slug>"\`.`,
     "- Primitives, never hand-rolled: Base UI or Radix (through shadcn), Sonner for toasts, `command` (cmdk) for a ⌘K palette, `drawer` (Vaul — unmaintained but stable) for phone sheets, `@number-flow/react` for any number that changes.",
+    MARK_COMPONENT,
     motion,
     "- Then restyle every installed component to the direction, from the design skill's tokens. Pick components because the direction needs them; never build the page around a component because it exists.",
     "- Licences: Aceternity is free for client sites but never redistributable as a template; Magic UI Pro and 21st.dev items need their own licences; Unicorn Studio scenes only with a real Unicorn Studio account (its SDK keeps the watermark). Add a short Components table to the README and your report: component → source → licence.",
@@ -109,11 +115,11 @@ function researchSection(mode: DesignMode): string {
 }
 
 function checkSection(mode: DesignMode, paths: string[], beforeUrl?: string, runHint?: string): string {
-  const flags = `--important ${paths.join(",")}`;
+  const flags = `--mode ${mode} --important ${paths.join(",")}`;
   return [
     "Prove it — the design check, which you did not write and cannot soften:",
     runHint ? `- ${runHint}` : "",
-    `- Run \`${CHECK_COMMAND} ${flags}\` (PowerShell: \`${CHECK_COMMAND_PS} ${flags}\`) against the running site. It loads each page at 390 px and 1440 px in a real browser, saves screenshots, and fails on placeholder copy, sideways scroll, console errors, broken images, unreadable contrast, the default-AI-site look, a page of look-alike card grids, and an important page with no standout.`,
+    `- Run \`${CHECK_COMMAND} ${flags}\` (PowerShell: \`${CHECK_COMMAND_PS} ${flags}\`) against the running site. It loads each page at 390 px and 1440 px in a real browser, saves screenshots, and fails on placeholder copy, sideways scroll, console errors, broken images, unreadable contrast, the default-AI-site look, a page of look-alike card grids, and an important page with no standout${mode === "review" ? "" : ", and an important page with no real sourced component"}.`,
     mode === "redesign" && beforeUrl
       ? `- Run it FIRST on the current site (${beforeUrl}) and keep that report as the baseline: it names what reads as generic today. The redesign must have zero fails and a higher score than the baseline.`
       : mode === "review" && beforeUrl
@@ -173,5 +179,5 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
 export function designIntelligenceLine(mode: DesignMode): string {
   return mode === "review"
     ? "Design Intelligence (review): match the site's own design; anything added uses a real component (shadcn/@magicui/@aceternity) in the site's language; no placeholder or generic blocks; run the design check before and after — no new fails."
-    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @magicui/@aceternity/21st.dev), one data-standout per important page, then the design check (0 fails) before reporting.`;
+    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @magicui/@aceternity/21st.dev), one data-standout and one data-component per important page, then the design check (0 fails).`;
 }

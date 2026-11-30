@@ -305,7 +305,7 @@ figcaption span{color:var(--ink2);font-size:13.5px}
 </style></head><body><main>
 <div><p class="k">Website edit · coded mockups · ${esc(site)}</p><h1>Three versions of your change. Pick one.</h1>${note ? `<p class="k" style="color:var(--ink2);margin-top:12px">${esc(note)}</p>` : ""}</div>
 <section class="ask">${card(before ? `<div class="pic"><img src="${esc(before)}" alt="Now"></div>` : "", "Now", url, 0)}<q>${esc(request)}</q></section>
-<section class="lanes">${lanes.map((l, i) => card(frame(l.html ? path.basename(l.tweaks?.at(-1)?.html || l.html) : "", l.label), l.label, l.instruction, i + 1)).join("")}</section>
+<section class="lanes">${lanes.map((l, i) => card(frame(l.html ? path.basename(l.tweaks?.at(-1)?.html || l.html) : "", l.label), l.label, `${l.instruction}${l.components?.length ? ` · Component: ${l.components.join(", ")}` : ""}`, i + 1)).join("")}</section>
 <a class="open" href="${esc(link)}">Open in the Redesigner to tweak and send</a>
 </main>
 <script>
@@ -478,6 +478,12 @@ async function render() {
     const m = coded.mockupMeta(clean);
     if (m.label) lane.label = m.label;
     if (m.reading) lane.instruction = m.reading;
+    lane.components = coded.mockupComponents(clean);
+    // As asked stays plain; the other two show a real component or say why not.
+    if (lane.id !== "faithful" && !lane.components.length) {
+      lane.note = "No real component in this version (data-component from the list in its brief). Add one that serves the change, or make sure its reading says why it has none.";
+      say(`lane ${lane.n}: ${lane.note}`);
+    } else delete lane.note;
     say(`photographing ${path.basename(file)}…`);
     try {
       const got = bytesOf((await shoot({ html: clean, ...LANE_SHOT[meta.device] })).image);
@@ -563,7 +569,11 @@ async function brief() {
     lock: meta.context?.locked ?? undefined,
   });
   const page = currentHtml(lane);
-  process.stdout.write(JSON.stringify({ ok: true, pick, html: page, image: lane.shot, brief: `${text}\nThe picked mockup, as a page: ${page}` }, null, 2) + "\n");
+  const parts = existsSync(page) ? coded.mockupComponents(await readFile(page, "utf8")) : [];
+  const use = parts.length
+    ? `\nReal component to build, not imitate: ${parts.join(", ")}. Install it with \`npx shadcn@latest add ${parts[0]}\` (or port it from its registry JSON where nothing may be installed), restyle it to match the mockup, and keep data-component on its root.`
+    : "";
+  process.stdout.write(JSON.stringify({ ok: true, pick, html: page, image: lane.shot, brief: `${text}\nThe picked mockup, as a page: ${page}${use}` }, null, 2) + "\n");
 }
 
 /** Make a pick the direction for the whole site (DESIGN.md §6, carried in words to later pages). */

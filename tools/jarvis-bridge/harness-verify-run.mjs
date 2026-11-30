@@ -23,7 +23,7 @@ import { createServer as createHttp } from "node:http";
 import { createServer as createNet } from "node:net";
 import path from "node:path";
 
-import { designCheck } from "./design-check.mjs";
+import { designCheck, openBrowser } from "./design-check.mjs";
 import { killTree } from "./harness-preview.mjs";
 import {
   LIMITS, MAX_DEPTH, MAX_PAGES, crawlLinks, designFailures, fingerprint, finishLinks, isPublicAddress, judgeResponse, planChecks, scrubEnv,
@@ -581,7 +581,7 @@ let chromium = null;
  */
 async function launch() {
   if (!chromium) ({ chromium } = await import("playwright"));
-  return chromium.launch({ headless: true, env: scrubEnv(process.env) });
+  return openBrowser(chromium, { env: scrubEnv(process.env) });
 }
 
 /** Can this PC open a browser at all? Tests skip the crawl when it cannot. */
@@ -954,6 +954,7 @@ export async function lookAtDesign({ url, design, dir, src = "", signal, limit =
       out: dir,
       prefix: "design-",
       follow: design.follow,
+      mode: design.mode,
       maxPages: design.maxPages,
     },
     {

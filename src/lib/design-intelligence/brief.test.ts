@@ -13,7 +13,9 @@ describe("designIntelligenceBlock", () => {
     expect(b).toContain("run taste-skill");
     expect(b).toContain('data-standout="');
     expect(b).toContain('node "$JARVIS_DESIGN_CHECK"');
-    expect(b).toContain("--important /");
+    expect(b).toContain("--mode build --important /");
+    expect(b).toContain('data-component="@magicui/<item>"');
+    expect(b).toContain("no real sourced component");
     expect(b).toContain("@magicui");
     expect(b).toContain("21st.dev/r/");
   });
@@ -41,7 +43,8 @@ describe("designIntelligenceBlock", () => {
     const b = designIntelligenceBlock({ mode: "review", beforeUrl: "https://client.example.org", importantPaths: ["/apps/cook"] });
     expect(b).toContain("No redesign");
     expect(b).toContain("may not add a single new fail");
-    expect(b).toContain("--important /apps/cook");
+    expect(b).toContain("--mode review --important /apps/cook");
+    expect(b).not.toContain("no real sourced component");
     expect(b).not.toContain("1. Understand");
   });
 
