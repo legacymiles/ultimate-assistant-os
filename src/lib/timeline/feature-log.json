@@ -1,5 +1,23 @@
 [
  {
+  "id": "e84be4fd:jarvis",
+  "date": "2026-11-30",
+  "slug": "jarvis",
+  "title": "Memory finds what is saved in Folders, and takes whole questions",
+  "detail": "Folders saves are mirrored into jarvis_memories by a database trigger (logins never mirrored), word search scores words by rarity instead of needing every word, and rows without a meaning vector get one after a search. The migration is already applied to the live database.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e84be4fd:projects-timeline",
+  "date": "2026-11-30",
+  "slug": "projects-timeline",
+  "title": "Memory finds what is saved in Folders, and takes whole questions",
+  "detail": "Folders saves are mirrored into jarvis_memories by a database trigger (logins never mirrored), word search scores words by rarity instead of needing every word, and rows without a meaning vector get one after a search. The migration is already applied to the live database.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "21a19d7f:design-intelligence",
   "date": "2026-11-30",
   "slug": "design-intelligence",
