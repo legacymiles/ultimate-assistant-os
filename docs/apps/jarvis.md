@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-11-25 — the Bills tab, the voice half, the avatar, Folders RAG and Backups written by hand; the rest of the
+Record reviewed: 2026-11-30 — the Bills tab, the voice half, the avatar, Folders RAG and Backups written by hand; the rest of the
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -93,6 +93,13 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   The main chat has `folders_ask` (read-only Folders RAG) and `dashboard_add_note` takes nested
   paths, keeps the note's text (it used to save empty: it read `content`, the tool sends `body`),
   and always asks first on Ask/Trusted/Auto. Profiles' cloud brain follows the same model pick.
+- **Folders are in Jarvis's memory (Nov 30 2026)** — every Folders save mirrors its items into
+  `jarvis_memories` (source `note`, `external_id` `recall:<id>`) through the
+  `app_state_folders_mirror` trigger, so Claude Code, claude.ai, the VPS and `search_memory` find
+  them. Logins, passwords, login fields, attachments and profile notes are never mirrored. Memory's
+  word search takes a whole question (rare words count most) instead of needing every word.
+  `embedMissing` adds meaning vectors after a search. Never refill memory with code chunks: the old
+  nightly "Jarvis folder index" job is off, after 30,766 chunks made every search time out.
 - **Backups: several Google accounts, real storage (Nov 2026)** — the Drive backup card opens
   **Accounts & storage**: every connected Google account with its email, storage from Drive's own
   `about.storageQuota` (used / total / free, Drive vs Gmail & Photos vs Trash), the backup target,

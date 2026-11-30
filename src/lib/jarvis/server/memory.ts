@@ -233,6 +233,42 @@ export async function searchMemory(
   return { hits, semantic: vector !== null && byVector.length > 0 };
 }
 
+/**
+ * Give rows that have no meaning vector one. Folders notes arrive without one
+ * (a database trigger mirrors them and cannot call a model), and so does
+ * anything saved while the embedding key was down. Run after a search, so the
+ * search itself never waits; a small batch each time is enough to catch up.
+ * A row edited while the model was running keeps its null and is redone.
+ */
+export async function embedMissing(ctx: MemoryContext, limit = 48): Promise<number> {
+  const { data, error } = await ctx.db
+    .from("jarvis_memories")
+    .select("id, title, content, updated_at")
+    .eq("user_id", ctx.userId)
+    .eq("profile_id", ctx.profileId)
+    .is("embedding", null)
+    .neq("source", "file")
+    .order("updated_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as { id: string; title: string; content: string; updated_at: string }[];
+  if (!rows.length) return 0;
+  const vectors = await embed(rows.map((r) => `${r.title}\n\n${r.content}`));
+  if (!vectors) return 0;
+  const written = await Promise.all(
+    rows.map(async (r, n) => {
+      const { error: failed } = await ctx.db
+        .from("jarvis_memories")
+        .update({ embedding: vectors[n] })
+        .eq("id", r.id)
+        .eq("user_id", ctx.userId)
+        .eq("updated_at", r.updated_at);
+      return !failed;
+    }),
+  );
+  return written.filter(Boolean).length;
+}
+
 /** Everything, newest first, for the ball and the memory list. */
 export async function listMemories(ctx: MemoryContext, limit = 2000): Promise<RemoteMemory[]> {
   const { data, error } = await ctx.db

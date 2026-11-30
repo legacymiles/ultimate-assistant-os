@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { memoryContext, searchMemory } from "@/lib/jarvis/server/memory";
+import { after, NextResponse } from "next/server";
+import { embedMissing, memoryContext, searchMemory } from "@/lib/jarvis/server/memory";
 import type { MemorySource } from "@/lib/jarvis/types";
 
 export const runtime = "nodejs";
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
       Math.min(50, Math.max(1, body.limit ?? 20)),
       body.sources,
     );
+    if (semantic) after(() => embedMissing(ctx).catch(() => 0));
     return NextResponse.json({ available: true, semantic, hits });
   } catch (e) {
     return NextResponse.json(

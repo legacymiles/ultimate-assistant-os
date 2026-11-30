@@ -17,6 +17,7 @@ import { runTaskTool } from "@/lib/queue247/server/connector";
 import { mcpConfig, mcpContext, mcpReady } from "@/lib/jarvis/server/mcpAuth";
 import {
   deleteMemory,
+  embedMissing,
   listMemories,
   saveMemories,
   searchMemory,
@@ -98,6 +99,7 @@ async function runTool(
       const query = str(args.query);
       const limit = clamp(args.limit, 8, 50);
       const { hits, semantic } = await searchMemory(ctx, query, limit);
+      if (semantic) after(() => embedMissing(ctx).catch(() => 0));
       if (!hits.length) return "No memories matched. Try fewer or different words.";
       const lines = hits.map(
         (h) =>
