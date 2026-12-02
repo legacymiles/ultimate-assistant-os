@@ -188,3 +188,21 @@ describe("every page is held to the bar, except boilerplate", () => {
     expect(isBoilerplatePage("/explore?v=legal")).toBe(false);
   });
 });
+
+describe("text on a gradient", () => {
+  // Before 2026-12-02 any gradient background made text invisible to the contrast
+  // check, so a gradient was a blind spot where a real fault could hide.
+  it("warns from three pieces, and never blocks a build", () => {
+    const f = scanPage({ ...clean, gradientRisk: 3 });
+    expect(rules(f)).toContain("gradient-contrast");
+    expect(f.find((x) => x.rule === "gradient-contrast")?.severity).toBe("warn");
+    expect(rules(scanPage({ ...clean, gradientRisk: 2 }))).not.toContain("gradient-contrast");
+    expect(rules(scanPage({ ...clean }))).not.toContain("gradient-contrast");
+  });
+
+  it("says plainly that it is the worst case, not a measurement", () => {
+    const f = scanPage({ ...clean, gradientRisk: 4 }).find((x) => x.rule === "gradient-contrast");
+    expect(f?.message).toContain("one end of it");
+    expect(f?.fix).toContain("where each word lands");
+  });
+});

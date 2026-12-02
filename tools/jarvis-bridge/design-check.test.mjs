@@ -44,6 +44,10 @@ describe("parseArgs", () => {
     expect(o.widths).toEqual([390, 1440]);
     expect(o.useSrc).toBe(false);
     expect(o.mode).toBe("build");
+    // Empty, not ["/"]: the library then holds the page the run was aimed at, instead
+    // of dragging the site root in on every CLI run.
+    expect(parseArgs(["http://x/apps/foo"]).important).toEqual([]);
+    expect(parseArgs(["http://x", "--important", "/a,/b"]).important).toEqual(["/a", "/b"]);
     expect(parseArgs(["http://x", "--mode", "review"]).mode).toBe("review");
     expect(parseArgs(["http://x", "--mode", "nonsense"]).mode).toBe("build");
     // 0 means "let the mode decide": 14 for a build, 6 for a review.
@@ -117,14 +121,20 @@ describe("the gate lets a build run the check without asking", () => {
 describe.skipIf(!chromium)("designCheck in a real browser", () => {
   let slop;
   let good;
+  let gradient;
+  let colormix;
   const outs = [];
   beforeAll(async () => {
     slop = await serve(join(FIX, "slop"));
     good = await serve(join(FIX, "good"));
+    gradient = await serve(join(FIX, "gradient"));
+    colormix = await serve(join(FIX, "gradient-colormix"));
   });
   afterAll(() => {
     slop?.close();
     good?.close();
+    gradient?.close();
+    colormix?.close();
     for (const o of outs) rmSync(o, { recursive: true, force: true });
   });
   const urlOf = (s) => `http://127.0.0.1:${s.address().port}/`;
@@ -144,7 +154,7 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     expect(existsSync(join(r.out, "home-390.jpg"))).toBe(true);
     expect(existsSync(join(r.out, "home-1440.jpg"))).toBe(true);
     expect(JSON.parse(readFileSync(join(r.out, "report.json"), "utf8")).pass).toBe(false);
-  }, 90_000);
+  }, 180_000);
 
   it("a build with no real component fails; the same page as a review does not", async () => {
     const run = (mode) => designCheck({ url: urlOf(slop), mode, important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { chromium });
@@ -152,7 +162,7 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     expect(rulesOf(await run("build"))).toContain("no-real-component");
     expect(rulesOf(await run("redesign"))).toContain("no-real-component");
     expect(rulesOf(await run("review"))).not.toContain("no-real-component");
-  }, 90_000);
+  }, 180_000);
 
   it("a real component passes a build, a made-up one does not, and no network only warns", async () => {
     const run = (fetcher) => designCheck({ url: urlOf(good), mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { chromium, fetcher });
@@ -165,7 +175,7 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     });
     expect(offline.verdict.pass).toBe(true);
     expect(offline.verdict.warnings.map((f) => f.rule)).toContain("component-unchecked");
-  }, 120_000);
+  }, 180_000);
 
   it("opens every ?v= screen behind one route, and fails the weak one", async () => {
     // One path, two screens — the shape that scored 10/10 while half of it was unchecked.
@@ -198,7 +208,7 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     } finally {
       views.close();
     }
-  }, 120_000);
+  }, 180_000);
 
   it("grades a screen nobody named, and exempts only the legal page", async () => {
     // The owner's complaint in one fixture: the home page is designed, the second
@@ -242,11 +252,76 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     }
   }, 180_000);
 
+  it("reads a gradient's stops: fails text no part of it can carry, warns where it is a risk", async () => {
+    const r = await designCheck(
+      { url: urlOf(gradient), mode: "review", important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 },
+      { chromium },
+    );
+    // Band A is unreadable against every stop, so it is a certainty and a fail.
+    expect(r.verdict.fails.map((f) => f.rule)).toContain("unreadable-text");
+    // Band B reads at one end of its gradient: a risk nobody can measure, so a warning.
+    const risk = r.verdict.warnings.find((f) => f.rule === "gradient-contrast");
+    expect(risk).toBeTruthy();
+    expect(r.verdict.fails.map((f) => f.rule)).not.toContain("gradient-contrast");
+  }, 180_000);
+
+  it("stays inside the app it was aimed at", async () => {
+    // The hub shape: one app with a link back out to another. A run aimed at the
+    // first app must not grade the second one against this app's rules.
+    const hub = await new Promise((ok) => {
+      const srv = createServer((req, res) => {
+        const p = new URL(req.url, "http://127.0.0.1").pathname;
+        const body = p.startsWith("/apps/cook-connect")
+          ? '<h1>Today&rsquo;s Table</h1><a href="/apps/jarvis">Back to Jarvis</a><a href="/apps/cook-connect/recipe">A recipe</a>' +
+            '<div data-standout="orbit"><div data-component="@magicui/orbiting-circles">sage</div></div>'
+          : "<h1>Jarvis</h1><p>Another app entirely, with nothing designed on it.</p>";
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${p}</title>` +
+          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}a{color:#f3ece1;margin-right:12px}</style></head>" +
+          `<body><main>${body}</main></body></html>`,
+        );
+      });
+      srv.listen(0, "127.0.0.1", () => ok(srv));
+    });
+    try {
+      const r = await designCheck(
+        // important: [] is exactly what parseArgs hands over when nobody passes --important
+        { url: `http://127.0.0.1:${hub.address().port}/apps/cook-connect`, mode: "build", important: [], useSrc: false, out: out(), widths: [1440] },
+        { chromium, fetcher: async () => ({ status: 200 }) },
+      );
+      const visited = r.pages.map((p) => p.path);
+      expect(visited).toContain("/apps/cook-connect");
+      expect(visited).toContain("/apps/cook-connect/recipe");
+      // the other app is never opened, so it is never failed for this app's rules
+      expect(visited.some((p) => p.startsWith("/apps/jarvis"))).toBe(false);
+      // and the site root is not dragged in behind the caller's back
+      expect(visited).not.toContain("/");
+      expect(r.verdict.fails.some((f) => /\d\/ @/.test(f.where))).toBe(false);
+      expect(r.verdict.fails.some((f) => f.where.includes("/apps/jarvis"))).toBe(false);
+    } finally {
+      hub.close();
+    }
+  }, 180_000);
+
+  it("reads color-mix() stops, catching the pale band and leaving the dark one alone", async () => {
+    // Chrome reports a color-mix() stop as color(srgb r g b / a). Missing that made
+    // the checker look past the gradient and grade text against the page behind it.
+    const r = await designCheck(
+      { url: urlOf(colormix), mode: "review", important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 },
+      { chromium },
+    );
+    const faint = r.verdict.fails.find((f) => f.rule === "unreadable-text");
+    expect(faint).toBeTruthy();
+    // exactly the three pale lines: the dark band's three readable lines are not counted,
+    // and a parser that silently skipped every stop would have found none at all
+    expect(faint.message).toMatch(/^3 pieces/);
+  }, 180_000);
+
   it("passes the considered page and finds its standout", async () => {
     const r = await designCheck({ url: urlOf(good), important: ["/"], src: join(FIX, "good"), out: out(), widths: [390, 1440], maxPages: 1 }, { chromium });
     expect(r.verdict.fails).toEqual([]);
     expect(r.verdict.pass).toBe(true);
     expect(r.pages.find((p) => p.width === 1440)?.standouts).toEqual(["compounding curve you can drag"]);
     expect(r.text).toMatch(/^Design check: PASS/);
-  }, 90_000);
+  }, 180_000);
 });

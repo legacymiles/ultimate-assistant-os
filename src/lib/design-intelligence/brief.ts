@@ -123,7 +123,7 @@ function checkSection(mode: DesignMode, paths: string[], beforeUrl?: string, run
     runHint ? `- ${runHint}` : "",
     `- Run \`${CHECK_COMMAND} ${flags}\` (PowerShell: \`${CHECK_COMMAND_PS} ${flags}\`) against the running site. It loads each page at 390 px and 1440 px in a real browser, saves screenshots, and fails on placeholder copy, sideways scroll, console errors, broken images, unreadable contrast, the default-AI-site look, a page of look-alike card grids, and a page with no standout${mode === "review" ? "" : ", and any page with no real sourced component"}.`,
     everyPage
-      ? `- It holds EVERY page it opens to the standout and component rules, not only the ones named in --important, and it looks at up to 14 pages. If a screen of yours is only reachable by a click rather than a link (one route, a ?v= switch, a tab), pass it with --paths or give it an address, or it is never graded.`
+      ? `- It holds EVERY page it opens to the standout and component rules, not only the ones named in --important, and it looks at up to 14 pages, following links only inside the section it started in (aimed at /apps/foo it grades that app, never the rest of the hub). If a screen of yours is only reachable by a click rather than a link (one route, a ?v= switch, a tab), pass it with --paths or give it an address, or it is never graded.`
       : "",
     mode === "redesign" && beforeUrl
       ? `- Run it FIRST on the current site (${beforeUrl}) and keep that report as the baseline: it names what reads as generic today. The redesign must have zero fails and a higher score than the baseline.`

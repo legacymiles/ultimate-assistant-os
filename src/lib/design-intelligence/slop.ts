@@ -68,6 +68,8 @@ export interface PageSnapshot {
   lowContrast?: number;
   /** Visible text under 3:1 (2:1 for large type) — too faint to read at all. */
   unreadable?: number;
+  /** Visible text on a gradient that reads at one end of it and not the other. */
+  gradientRisk?: number;
   /** Links/buttons under 24px tall at this width (WCAG 2.2 AA target size). */
   smallTargets?: number;
   /** Computed background colour of <body> (rgb string). */
@@ -379,6 +381,18 @@ export function scanPage(s: PageSnapshot, opts: { important?: boolean; component
       where,
       message: `${s.lowContrast} pieces of text are below WCAG AA contrast.`,
       fix: "Darken or lighten the text against its background until it reads at 4.5:1 (3:1 for large type).",
+    });
+  }
+  // A gradient's colour under a given word cannot be measured from CSS, so this is
+  // a risk rather than a fault and never blocks a build. Text that fails against
+  // EVERY stop is counted as ordinary low contrast above, because that is certain.
+  if ((s.gradientRisk ?? 0) >= 3) {
+    out.push({
+      rule: "gradient-contrast",
+      severity: "warn",
+      where,
+      message: `${s.gradientRisk} pieces of text sit on a gradient and drop below AA contrast against one end of it.`,
+      fix: "Put a solid band behind the text, or pick gradient stops that all contrast with it. Check the screenshot: whether it really is unreadable depends on where each word lands.",
     });
   }
   if ((s.smallTargets ?? 0) >= 5 && s.width <= 480) {

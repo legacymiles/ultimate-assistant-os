@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Gradient backgrounds, which used to make text invisible to the contrast check.
+     Band A is unreadable against every stop: a real fault. Band B reads at one end
+     of the gradient and not the other: a risk nobody can measure from CSS. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gradient contrast</title>
+<style>
+  body { margin: 0; background: #f5efe3; color: #2b2118; font-family: Georgia, serif }
+  main { padding: 24px }
+  h1 { font-size: 48px; margin: 0 0 8px }
+  .pale { background: linear-gradient(#efe6d6, #f3ecdf); padding: 28px }
+  .pale p { color: #f0e8da; font-size: 17px; margin: 6px 0 }
+  .hero { background: linear-gradient(#101010, #f5f5f5); padding: 28px }
+  .hero p { color: #ffffff; font-size: 17px; margin: 6px 0 }
+</style></head>
+<body><main>
+  <h1>Gradient contrast</h1>
+  <section class="pale">
+    <p>Pale text on a pale gradient, first line, unreadable at both ends.</p>
+    <p>There is no part of this band where these words can be read.</p>
+    <p>A person simply cannot see this sentence at all.</p>
+  </section>
+  <section class="hero">
+    <p>White text on a hero running from near-black to near-white.</p>
+    <p>Perfectly readable at the top of the band, lost at the bottom.</p>
+    <p>Where each word lands cannot be known from the stylesheet.</p>
+  </section>
+</main></body></html>
