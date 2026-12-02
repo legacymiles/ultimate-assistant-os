@@ -1,5 +1,23 @@
 [
  {
+  "id": "91506f93:image-studio",
+  "date": "2026-12-02",
+  "slug": "image-studio",
+  "title": "Inspire's Reverse tab is a Chat you can talk to, and every picture is read by a model that can see",
+  "detail": "Dropping an image into Reverse Prompt answered \"The vision model couldn't read that image. Try again, or try a different image.\" Nothing was wrong with the image. Three separate things were.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "91506f93:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "Inspire's Reverse tab is a Chat you can talk to, and every picture is read by a model that can see",
+  "detail": "Dropping an image into Reverse Prompt answered \"The vision model couldn't read that image. Try again, or try a different image.\" Nothing was wrong with the image. Three separate things were.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "42d4c8dc:cook-connect",
   "date": "2026-12-02",
   "slug": "cook-connect",
