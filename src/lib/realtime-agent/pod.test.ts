@@ -1,29 +1,69 @@
+import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as podModule from "./pod";
 import {
+  GPU_CHOICES,
+  POD_IDLE_SECONDS,
+  POD_NAME,
   PodError,
   getPod,
   isBilling,
   isConfigured,
   isPending,
   missingSetup,
+  pickDataCenter,
+  pickGpu,
   podEndpoint,
+  podRequest,
   startPod,
   stopPod,
+  turnCredentials,
+  type CatalogGpu,
   type Pod,
 } from "./pod";
+import { POD_BOOT_SCRIPT } from "./podBoot.generated";
+import { PAGE_GONE_MS, pageGone } from "./podState";
 
-const json = (body: unknown, status = 200) =>
-  ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response;
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 const pod = (over: Partial<Pod> = {}): Pod => ({
   id: "pod123",
-  name: "livetalking-musetalk",
+  name: POD_NAME,
   status: "RUNNING",
-  cost: 0.44,
+  cost: 0.89,
   ports: ["8010/http"],
-  runtime: { ports: [{ private: 8010, public: 41234, type: "http", ip: "213.0.0.9" }] },
+  runtime: null,
   ...over,
+});
+
+const wake = {
+  bootUrl: "https://hub.example/api/realtime-agent/pod/boot?k=abc",
+  sourceUrl: "https://storage.example/alex.mp4",
+  turn: { urls: ["turn:199.0.0.1:3478?transport=tcp"], username: "1:rta", credential: "pw" },
+};
+
+/** A fake RunPod: answers by method + path, and records every call. */
+function fakeRunPod(routes: Record<string, unknown | ((body: unknown) => unknown)>) {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
+    const path = url.replace("https://api.runpod.io/v2", "").replace(/\?.*$/, "");
+    const method = init.method ?? "GET";
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path, body });
+    const hit = routes[`${method} ${path}`];
+    if (hit === undefined) return json({ error: "no such route" }, 404);
+    const out = typeof hit === "function" ? (hit as (b: unknown) => unknown)(body) : hit;
+    return out instanceof Response ? out : json(out);
+  });
+  return { fn: fn as unknown as typeof fetch, calls };
+}
+
+const stock = (id: string, dcs: [string, string][], price = 0.89): CatalogGpu => ({
+  id,
+  secure: true,
+  price: { secure: price },
+  dataCenters: dcs.map(([dc, availability]) => ({ id: dc, availability })),
 });
 
 afterEach(() => {
@@ -31,166 +71,225 @@ afterEach(() => {
 });
 
 describe("the destructive call is simply absent", () => {
-  it("exports no terminate, delete or destroy", () => {
+  it("exports no terminate, delete or destroy, and nothing that touches a volume's life", () => {
     const names = Object.keys(podModule).map((n) => n.toLowerCase());
-    for (const banned of ["terminate", "destroy", "deletepod", "remove"]) {
+    for (const banned of ["terminate", "destroy", "deletepod", "remove", "deletevolume"]) {
       expect(names.some((n) => n.includes(banned))).toBe(false);
     }
   });
-});
 
-describe("isBilling", () => {
-  it("counts every state that costs compute", () => {
-    expect(isBilling("RUNNING")).toBe(true);
-    expect(isBilling("STARTING")).toBe(true);
-    expect(isBilling("PROVISIONING")).toBe(true);
-  });
-
-  it("does not count a stopped or dead pod", () => {
-    expect(isBilling("EXITED")).toBe(false);
-    expect(isBilling("TERMINATED")).toBe(false);
-    expect(isBilling("ERROR")).toBe(false);
+  it("never sends a DELETE to a network volume", () => {
+    const src = readFileSync(new URL("./pod.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/network-volumes\/[^"`]*["`][^)]*DELETE/);
+    expect(src.match(/method: "DELETE"/g)?.length ?? 0).toBe(1); // the one stuck pod it replaces
   });
 });
 
-describe("isPending", () => {
-  it("is true only while coming up", () => {
+describe("states", () => {
+  it("counts every state that costs compute, and only those", () => {
+    expect(["RUNNING", "STARTING", "PROVISIONING"].every((s) => isBilling(s as Pod["status"]))).toBe(true);
+    expect(["EXITED", "TERMINATED", "ERROR"].some((s) => isBilling(s as Pod["status"]))).toBe(false);
     expect(isPending("STARTING")).toBe(true);
-    expect(isPending("PROVISIONING")).toBe(true);
     expect(isPending("RUNNING")).toBe(false);
-    expect(isPending("EXITED")).toBe(false);
-  });
-});
-
-describe("podEndpoint", () => {
-  it("uses the address RunPod actually reports", () => {
-    expect(podEndpoint(pod(), 8010)).toBe("http://213.0.0.9:41234");
   });
 
-  it("answers null rather than inventing a proxy hostname when there is no mapping", () => {
-    expect(podEndpoint(pod({ runtime: null }), 8010)).toBeNull();
-    expect(podEndpoint(pod({ runtime: { ports: [] } }), 8010)).toBeNull();
-  });
-
-  it("answers null when the port is declared but not yet published", () => {
-    const half = pod({ runtime: { ports: [{ private: 8010, public: null, type: "http", ip: null }] } });
-    expect(podEndpoint(half, 8010)).toBeNull();
-  });
-
-  it("does not hand back another service's port", () => {
-    expect(podEndpoint(pod(), 22)).toBeNull();
+  it("talks to him through RunPod's proxy, only once he is running", () => {
+    expect(podEndpoint(pod())).toBe("https://pod123-8010.proxy.runpod.net");
+    expect(podEndpoint(pod({ status: "STARTING" }))).toBeNull();
   });
 });
 
 describe("configuration", () => {
-  it("needs both the key and the pod id", () => {
+  it("needs only the key: the pod and its drive are made on the first start", () => {
     vi.stubEnv("RUNPOD_API_KEY", "k");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
     expect(isConfigured()).toBe(true);
     expect(missingSetup()).toBeNull();
-  });
-
-  it("names what is missing instead of failing silently", () => {
     vi.stubEnv("RUNPOD_API_KEY", "");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
     expect(isConfigured()).toBe(false);
     expect(missingSetup()).toContain("RUNPOD_API_KEY");
-
-    vi.stubEnv("RUNPOD_API_KEY", "k");
-    vi.stubEnv("RUNPOD_POD_ID", "");
-    expect(missingSetup()).toContain("RUNPOD_POD_ID");
   });
 });
 
-describe("start and stop", () => {
-  it("starts with the documented action, on the documented path", async () => {
-    vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
-    const fetchFn = vi.fn().mockResolvedValue(json({}));
-    await startPod(fetchFn as unknown as typeof fetch);
-    const [url, init] = fetchFn.mock.calls[0];
-    expect(url).toBe("https://api.runpod.io/v2/pods/pod123/action");
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ action: "start" });
-    expect(init.headers.Authorization).toBe("Bearer secret");
+describe("picking the card", () => {
+  it("takes the best-stocked choice in the drive's data centre, earlier choices winning a tie", () => {
+    const cat = [
+      stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]]),
+      stock(GPU_CHOICES[1], [["US-IL-1", "LOW"]]),
+      stock(GPU_CHOICES[2], [["EUR-IS-2", "HIGH"]]),
+    ];
+    expect(pickGpu(cat, "US-IL-1")?.id).toBe(GPU_CHOICES[0]);
+    expect(pickGpu(cat, "EUR-IS-2")?.id).toBe(GPU_CHOICES[2]);
+    expect(pickGpu(cat, "US-TX-3")).toBeNull();
+    cat[1].dataCenters![0].availability = "HIGH";
+    expect(pickGpu(cat, "US-IL-1")?.id).toBe(GPU_CHOICES[1]);
   });
 
-  it("stops rather than terminates", async () => {
-    vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
-    const fetchFn = vi.fn().mockResolvedValue(json({}));
-    await stopPod(fetchFn as unknown as typeof fetch);
-    const [url, init] = fetchFn.mock.calls[0];
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ action: "stop" });
-    // A DELETE here would destroy the volume and the weights on it.
-    expect(init.method).not.toBe("DELETE");
-    expect(url).not.toMatch(/\/pods\/pod123$/);
+  it("puts a new drive where a card is actually free, closest first", () => {
+    expect(pickDataCenter([stock(GPU_CHOICES[0], [["EU-RO-1", "LOW"]])])).toBe("EU-RO-1");
+    expect(pickDataCenter([stock(GPU_CHOICES[0], [["EU-RO-1", "LOW"], ["US-IL-1", "LOW"]])])).toBe("US-IL-1");
+    expect(pickDataCenter([])).toBeNull();
   });
 
-  it("refuses to call RunPod at all with no pod id", async () => {
+  it("ignores a card it never chose", () => {
+    expect(pickGpu([stock("NVIDIA H100 80GB HBM3", [["US-IL-1", "HIGH"]])], "US-IL-1")).toBeNull();
+  });
+});
+
+describe("the pod it makes", () => {
+  it("boots from the hub, mounts the drive, opens both ports, and carries the minute rule", () => {
+    const req = podRequest(GPU_CHOICES[0], { id: "vol1", dataCenter: "US-IL-1" }, wake);
+    expect(req.name).toBe(POD_NAME);
+    expect(req.cloud).toBe("SECURE");
+    expect(req.ports).toEqual(["8010/http", "8011/http"]);
+    expect(req.mounts).toEqual({ network: [{ volumeId: "vol1", path: "/workspace" }] });
+    expect(req.dataCenterIds).toEqual(["US-IL-1"]);
+    expect(req.env.POD_IDLE_SECONDS).toBe(String(POD_IDLE_SECONDS));
+    expect(POD_IDLE_SECONDS).toBe(60);
+    expect(req.env.TURN_URLS).toContain("transport=tcp");
+    expect(req.cmd.join(" ")).toContain("$BOOT_URL");
+  });
+
+  it("is booted by a script that writes the face server and stops itself when nobody talks", () => {
+    expect(POD_BOOT_SCRIPT).toContain("cat > /workspace/rta/serve.py");
+    expect(POD_BOOT_SCRIPT).toContain("def pod_watchdog");
+    expect(POD_BOOT_SCRIPT).toContain("--model musetalk");
+    expect(POD_BOOT_SCRIPT).toContain('POD_IDLE_SECONDS="${POD_IDLE_SECONDS:-60}"');
+  });
+});
+
+describe("start", () => {
+  it("makes the drive and a pod the first time, on a card in stock", async () => {
     vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "");
-    const fetchFn = vi.fn();
-    await expect(startPod(fetchFn as unknown as typeof fetch)).rejects.toThrow(PodError);
-    expect(fetchFn).not.toHaveBeenCalled();
+    const rp = fakeRunPod({
+      "GET /pods": { pods: [] },
+      "GET /catalog/gpus": { gpus: [stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]])] },
+      "GET /network-volumes": { networkVolumes: [] },
+      "POST /network-volumes": (b: unknown) => ({ id: "vol1", ...(b as object) }),
+      "POST /pods": (b: unknown) => ({ id: "newpod", status: "PROVISIONING", cost: 0.89, ...(b as object) }),
+    });
+    const out = await startPod(wake, rp.fn);
+    expect(out.created).toBe(true);
+    expect(out.pod.id).toBe("newpod");
+    const vol = rp.calls.find((c) => c.method === "POST" && c.path === "/network-volumes")!.body as Record<string, unknown>;
+    expect(vol).toMatchObject({ name: "realtime-agent-alex", dataCenter: "US-IL-1" });
+    const made = rp.calls.find((c) => c.method === "POST" && c.path === "/pods")!.body as Record<string, unknown>;
+    expect(made).toMatchObject({ gpu: { id: GPU_CHOICES[0], count: 1 } });
+    expect(rp.calls.some((c) => c.method === "DELETE")).toBe(false);
+  });
+
+  it("resumes a stopped pod with this start's boot link", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({
+      "GET /pods": { pods: [pod({ status: "EXITED" })] },
+      "PATCH /pods/pod123": {},
+      "POST /pods/pod123/action": {},
+    });
+    const out = await startPod(wake, rp.fn);
+    expect(out).toMatchObject({ created: false, pod: { status: "STARTING" } });
+    expect((rp.calls[1].body as { env: Record<string, string> }).env.BOOT_URL).toBe(wake.bootUrl);
+    expect(rp.calls[2].body).toEqual({ action: "start" });
+  });
+
+  it("replaces a pod whose machine has no free card, on the same drive", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({
+      "GET /pods": { pods: [pod({ status: "EXITED" })] },
+      "PATCH /pods/pod123": {},
+      "POST /pods/pod123/action": json({ detail: "There are not enough free GPUs on the host machine" }, 400),
+      "DELETE /pods/pod123": {},
+      "GET /catalog/gpus": { gpus: [stock(GPU_CHOICES[1], [["US-IL-1", "LOW"]])] },
+      "GET /network-volumes": { networkVolumes: [{ id: "vol1", name: "realtime-agent-alex", dataCenter: "US-IL-1", size: 30 }] },
+      "POST /pods": (b: unknown) => ({ id: "newpod", status: "PROVISIONING", ...(b as object) }),
+    });
+    const out = await startPod(wake, rp.fn);
+    expect(out.created).toBe(true);
+    expect(rp.calls.some((c) => c.method === "POST" && c.path === "/network-volumes")).toBe(false);
+    expect(rp.calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual(["/pods/pod123"]);
+  });
+
+  it("does nothing to a pod that is already up", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({ "GET /pods": { pods: [pod()] } });
+    expect((await startPod(wake, rp.fn)).created).toBe(false);
+    expect(rp.calls).toHaveLength(1);
+  });
+
+  it("says plainly when the balance is empty, and never tries to replace the pod over it", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({
+      "GET /pods": { pods: [pod({ status: "EXITED" })] },
+      "PATCH /pods/pod123": {},
+      "POST /pods/pod123/action": json({ detail: "Insufficient balance" }, 400),
+    });
+    await expect(startPod(wake, rp.fn)).rejects.toThrow(/balance is too low/);
+    expect(rp.calls.some((c) => c.method === "DELETE")).toBe(false);
+  });
+
+  it("says when no card is free anywhere", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({ "GET /pods": { pods: [] }, "GET /catalog/gpus": { gpus: [] }, "GET /network-volumes": { networkVolumes: [] } });
+    await expect(startPod(wake, rp.fn)).rejects.toThrow(/No suitable GPU/);
+  });
+});
+
+describe("stop", () => {
+  it("stops rather than terminates, and keeps the drive", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({ "GET /pods": { pods: [pod()] }, "POST /pods/pod123/action": {} });
+    expect((await stopPod(rp.fn))?.status).toBe("EXITED");
+    expect(rp.calls[1]).toMatchObject({ method: "POST", path: "/pods/pod123/action", body: { action: "stop" } });
+  });
+
+  it("leaves a pod that isn't running alone", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({ "GET /pods": { pods: [pod({ status: "EXITED" }), { id: "other", name: "music-creator", status: "RUNNING" }] } });
+    await stopPod(rp.fn);
+    expect(rp.calls).toHaveLength(1);
   });
 });
 
 describe("getPod", () => {
-  it("reads the fields the UI needs", async () => {
+  it("finds the agent's pod by name and nobody else's", async () => {
     vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
-    const fetchFn = vi.fn().mockResolvedValue(json(pod()));
-    const got = await getPod(fetchFn as unknown as typeof fetch);
-    expect(got?.status).toBe("RUNNING");
-    expect(got?.cost).toBe(0.44);
-  });
-
-  it("defaults a missing rate to 0 so the meter shows 'rate unknown', not NaN", async () => {
-    vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
-    const fetchFn = vi.fn().mockResolvedValue(json({ id: "pod123", status: "EXITED" }));
-    const got = await getPod(fetchFn as unknown as typeof fetch);
+    const rp = fakeRunPod({ "GET /pods": { pods: [{ id: "x", name: "LiveAvatar-Agent-Pro", status: "EXITED" }, pod({ cost: 0 })] } });
+    const got = await getPod(rp.fn);
+    expect(got?.id).toBe("pod123");
     expect(got?.cost).toBe(0);
-    expect(got?.ports).toEqual([]);
   });
 
-  it("answers null on a body that is not a pod", async () => {
+  it("explains a rejected key and a dead network without echoing either", async () => {
     vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
-    const fetchFn = vi.fn().mockResolvedValue(json({ unexpected: true }));
-    expect(await getPod(fetchFn as unknown as typeof fetch)).toBeNull();
+    await expect(getPod(fakeRunPod({ "GET /pods": json({}, 401) }).fn)).rejects.toThrow(/rejected the API key/);
+    const down = vi.fn().mockRejectedValue(new Error("ECONNRESET")) as unknown as typeof fetch;
+    await expect(getPod(down)).rejects.toThrow(PodError);
+    await expect(getPod(down)).rejects.toThrow(/Could not reach RunPod/);
   });
 });
 
-describe("errors the owner has to understand", () => {
-  const stub = () => {
-    vi.stubEnv("RUNPOD_API_KEY", "secret");
-    vi.stubEnv("RUNPOD_POD_ID", "pod123");
-  };
-
-  it("explains a rejected key without echoing it", async () => {
-    stub();
-    const fetchFn = vi.fn().mockResolvedValue(json({}, 401));
-    await expect(getPod(fetchFn as unknown as typeof fetch)).rejects.toThrow(/rejected the API key/);
+describe("the video relay login", () => {
+  it("is the standard TURN REST kind the relay can check, and expires", () => {
+    const now = Date.UTC(2026, 11, 2);
+    const c = turnCredentials(["turn:h:3478?transport=tcp"], "s3cret", now, 3600)!;
+    expect(c.username).toBe(`${now / 1000 + 3600}:rta`);
+    expect(c.credential).toBe(createHmac("sha1", "s3cret").update(c.username).digest("base64"));
+    expect(turnCredentials([], "s", now)).toBeNull();
+    expect(turnCredentials(["turn:h"], "", now)).toBeNull();
   });
+});
 
-  it("explains an unknown pod id", async () => {
-    stub();
-    const fetchFn = vi.fn().mockResolvedValue(json({}, 404));
-    await expect(getPod(fetchFn as unknown as typeof fetch)).rejects.toThrow(/RUNPOD_POD_ID/);
+describe("the minute check", () => {
+  it("stops a pod whose page has gone quiet, and only then", () => {
+    const s = { active: true, lastSeen: 1_000, startedAt: 1_000, bootKey: "k" };
+    expect(pageGone(s, 1_000 + PAGE_GONE_MS - 1)).toBe(false);
+    expect(pageGone(s, 1_000 + PAGE_GONE_MS + 1)).toBe(true);
+    expect(pageGone({ ...s, active: false }, 10 ** 9)).toBe(false);
   });
+});
 
-  it("explains the 400 that means the host ran out of GPUs", async () => {
-    stub();
-    const fetchFn = vi.fn().mockResolvedValue(json({}, 400));
-    await expect(startPod(fetchFn as unknown as typeof fetch)).rejects.toThrow(/no free GPU/);
-  });
-
-  it("explains a network failure rather than leaking the thrown error", async () => {
-    stub();
-    const fetchFn = vi.fn().mockRejectedValue(new Error("ECONNRESET"));
-    await expect(getPod(fetchFn as unknown as typeof fetch)).rejects.toThrow(/Could not reach RunPod/);
+describe("the packed boot script", () => {
+  it("is current with boot.sh and serve.py", async () => {
+    const { generated } = await import("../../../tools/runpod-agent/pack.mjs");
+    const have = readFileSync(new URL("./podBoot.generated.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+    expect(have).toBe(generated());
   });
 });

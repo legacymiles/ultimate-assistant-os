@@ -48,16 +48,26 @@ export const AGENTS: readonly AgentDef[] = [
   {
     id: "pod-face",
     name: "RunPod agent",
-    tag: "LiveTalking + MuseTalk on a rented GPU. Sharper, and billed by the hour.",
+    tag: "Alex in MuseTalk on a rented GPU: sharper, billed by the hour, and stops the moment you leave.",
     surface: "livetalking",
     billed: true,
-    needs: "RUNPOD_API_KEY and a pod id, and the pod has to be started.",
+    needs: "RUNPOD_API_KEY, credit on RunPod, and the video relay on the VPS.",
   },
 ] as const;
 
 export function agentById(id: string): AgentDef | undefined {
   return AGENTS.find((a) => a.id === id);
 }
+
+/**
+ * What the RunPod agent usually costs an hour before RunPod has quoted a real
+ * pod: an RTX 4090 on RunPod's Secure Cloud (Dec 2026). The meter uses RunPod's
+ * own figure once a pod exists.
+ */
+export const POD_EST_RATE = 0.89;
+
+/** A minute with nobody talking stops the rented face (the owner's rule). */
+export const POD_QUIET_MS = 60_000;
 
 /** The one that opens with the page: the live face, which costs nothing. */
 export const DEFAULT_AGENT: AgentId = "local-face";

@@ -17,6 +17,10 @@ unmodified checkout; what it gets wrong for a live agent is fixed here:
     Phonon (tools/phonon-tts, local, free, on the CPU) speaks first; the online
     voice is the net, and is asked twice before a sentence is given up.
   * It listened on every network card with no sign-in. Here: this PC only.
+  * On a rented GPU (RunPod) it is told to listen on every address, so the pod's
+    proxy can reach it (LIVE_FACE_HOST), to send its video through a relay
+    (TURN_URLS/TURN_USER/TURN_PASS: RunPod pods take no UDP), and to stop its own
+    pod after POD_IDLE_SECONDS with nobody talking to it, so it never bills idle.
   * It held the graphics card for ever. It leaves by itself once no face has
     been on screen for LIVE_FACE_IDLE_MIN minutes (default 20), so WanGP can
     have the card; the page starts it again when a face is wanted.
@@ -37,10 +41,17 @@ LANG = os.environ.get("LIVE_FACE_LANG", "en")
 IDLE_MIN = float(os.environ.get("LIVE_FACE_IDLE_MIN", "20"))
 
 PHONON = os.environ.get("LIVE_FACE_PHONON", "http://127.0.0.1:8123/v1/tts")
+HOST = os.environ.get("LIVE_FACE_HOST", "127.0.0.1")
+POD_IDLE = float(os.environ.get("POD_IDLE_SECONDS", "0") or 0)
+POD_ID = os.environ.get("RUNPOD_POD_ID", "")
+TURN_URLS = [u.strip() for u in os.environ.get("TURN_URLS", "").split(",") if u.strip()]
 VOICE = os.environ.get("LIVE_FACE_VOICE", "Easton")
 
 from aiohttp import web  # noqa: E402
+import aiortc  # noqa: E402
 import edge_tts  # noqa: E402
+import server.rtc_manager as rtc  # noqa: E402
+import server.routes as routes  # noqa: E402
 import tts.edge as edge  # noqa: E402
 import server.asr_server as asr  # noqa: E402
 from server.session_manager import session_manager  # noqa: E402
@@ -73,6 +84,7 @@ def load_once():
 async def handler(request):
     if not hearing.is_set():
         return web.Response(status=503, text="Still loading the speech recognizer.")
+    touch()
     return await _handler(request)
 
 
@@ -87,6 +99,8 @@ asr.is_funasr_available = lambda: importlib.util.find_spec("funasr") is not None
 
 def local_voice(text, voice=VOICE, speed=None, timeout=20):
     """A WAV from Phonon, or b"" when it isn't there."""
+    if not PHONON:
+        return b""
     ask = {"text": text, "voice": voice, "format": "wav"}
     if speed:
         ask["speed"] = speed
@@ -160,6 +174,84 @@ def warm():
 # --- leave the graphics card alone when nobody is looking ---------------------
 
 
+# --- talking to it is what keeps a rented pod running -------------------------
+
+_last_talk = time.time()
+
+
+def touch():
+    global _last_talk
+    _last_talk = time.time()
+
+
+def _counted(fn):
+    async def wrapped(request):
+        touch()
+        return await fn(request)
+
+    return wrapped
+
+
+# Speech in (the recognizer), a line to say (typed or spoken), and a new face on
+# screen all count. A status poll does not: an open tab is not someone talking.
+routes.human = _counted(routes.human)
+routes.humanaudio = _counted(routes.humanaudio)
+
+
+def stop_own_pod():
+    """Stop this pod: compute stops billing, its saved drive stays."""
+    import shutil
+    import subprocess
+
+    ctl = shutil.which("runpodctl")
+    if ctl:
+        try:
+            subprocess.run([ctl, "stop", "pod", POD_ID], check=True, timeout=60)
+            return True
+        except Exception as err:
+            logger.error("[live-face] runpodctl stop failed: %s", err)
+    key = os.environ.get("RUNPOD_API_KEY", "")
+    if not key:
+        return False
+    req = urllib.request.Request(
+        f"https://api.runpod.io/v2/pods/{POD_ID}/action",
+        data=json.dumps({"action": "stop"}).encode(),
+        method="POST",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "live-face/idle-stop"},
+    )
+    try:
+        urllib.request.urlopen(req, timeout=60).read()
+        return True
+    except Exception as err:
+        logger.error("[live-face] REST stop failed: %s", err)
+        return False
+
+
+def pod_watchdog():
+    while True:
+        time.sleep(5)
+        quiet = time.time() - _last_talk
+        if quiet >= POD_IDLE:
+            logger.warning("[live-face] nobody has talked for %.0f s - stopping pod %s", quiet, POD_ID)
+            if stop_own_pod():
+                return
+            touch()  # try again after another quiet window
+
+
+# --- the video goes through a relay when the pod can't take UDP ----------------
+
+_RTCConfiguration = rtc.RTCConfiguration
+
+
+def relayed_configuration(iceServers=None, **kw):
+    servers = [aiortc.RTCIceServer(urls=TURN_URLS, username=os.environ.get("TURN_USER", ""), credential=os.environ.get("TURN_PASS", ""))]
+    return _RTCConfiguration(iceServers=servers, **kw)
+
+
+if TURN_URLS:
+    rtc.RTCConfiguration = relayed_configuration
+
+
 def watchdog():
     last = time.time()
     while True:
@@ -171,15 +263,18 @@ def watchdog():
             os._exit(0)
 
 
-# --- this PC only -------------------------------------------------------------
+# --- this PC only (unless told otherwise) ---------------------------------------
 
 _site_init = web.TCPSite.__init__
 
 
 def local_site(self, runner, host=None, port=None, **kw):
-    _site_init(self, runner, "127.0.0.1", port, **kw)
+    _site_init(self, runner, HOST, port, **kw)
     threading.Thread(target=warm, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
+    if POD_IDLE > 0 and POD_ID:
+        touch()  # the clock starts when he can first be talked to
+        threading.Thread(target=pod_watchdog, daemon=True).start()
 
 
 web.TCPSite.__init__ = local_site
