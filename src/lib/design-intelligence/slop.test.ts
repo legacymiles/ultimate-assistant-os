@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { componentUrl, isComponentRef, report, scanPage, scanSource, verdict, type PageSnapshot } from "./slop";
+import { componentUrl, isBoilerplatePage, isComponentRef, report, scanPage, scanSource, verdict, type PageSnapshot } from "./slop";
 
 const rules = (fs: { rule: string }[]) => fs.map((f) => f.rule);
 
@@ -170,5 +170,21 @@ describe("real components", () => {
     expect(componentUrl("@magicui/animated-beam")).toBe("https://magicui.design/r/animated-beam.json");
     expect(componentUrl("21st.dev/a/b")).toBe("");
     expect(componentUrl("@react-bits/SplitText-TS-TW")).toBe("https://reactbits.dev/r/SplitText-TS-TW.json");
+  });
+});
+
+describe("every page is held to the bar, except boilerplate", () => {
+  it("exempts legal and error pages and nothing else", () => {
+    for (const p of ["/legal", "/legal/terms", "/privacy", "/terms/", "/cookies", "/404", "/offline", "/not-found"]) {
+      expect(isBoilerplatePage(p), p).toBe(true);
+    }
+    for (const p of ["/", "/pricing", "/explore", "/apps/cook-connect?v=feed", "/legalese", "/privacy-first-crm", "/terminal"]) {
+      expect(isBoilerplatePage(p), p).toBe(false);
+    }
+  });
+
+  it("reads the path out of a page that carries a query or a hash", () => {
+    expect(isBoilerplatePage("/privacy?ref=footer")).toBe(true);
+    expect(isBoilerplatePage("/explore?v=legal")).toBe(false);
   });
 });

@@ -14,9 +14,11 @@
 //                         [--widths 390,1440] [--max-pages 6] [--json]
 //                         [--mode build|redesign|review]
 //
-// --mode decides one rule: a build or a redesign (the default) must show a real
-// sourced component (data-component) on every important page; a review of small
-// edits to an existing site must not be failed for what was never there.
+// --mode decides who is held to the bar. A build or a redesign (the default) holds
+// EVERY page it opens to the standout and real-component rules, because a site whose
+// home page was good and whose other fifteen screens were forgettable is what that
+// costs otherwise. Legal and error pages are exempt and the report names them. A
+// review of small edits to an existing site is held to neither.
 //
 // Exit code: 0 pass · 1 fail · 2 could not run. The bridge sets
 // JARVIS_DESIGN_CHECK to this file's path on every harness thread, so a build
@@ -79,7 +81,7 @@ export function routeArg(v) {
 const MODES = new Set(["build", "redesign", "review"]);
 
 export function parseArgs(argv) {
-  const o = { url: "", important: ["/"], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 6, json: false, mode: "build" };
+  const o = { url: "", important: ["/"], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 0, json: false, mode: "build" };
   const list = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const routes = (v) => list(v).map(routeArg);
   for (let i = 0; i < argv.length; i++) {
@@ -407,8 +409,11 @@ export function pathSlug(path) {
  * overwriting the other. `follow: false` opens only the pages it was given.
  */
 export async function designCheck(opts, deps = {}) {
-  const { scanPage, scanSource, verdict, report, isComponentRef, componentUrl } = await rules();
-  const needComponents = opts.mode === "build" || opts.mode === "redesign";
+  const { scanPage, scanSource, verdict, report, isComponentRef, componentUrl, isBoilerplatePage } = await rules();
+  // A build or a redesign holds every page it opens to the bar; a review holds none.
+  const everyPage = opts.mode === "build" || opts.mode === "redesign";
+  // "Every page" needs room to find them: 6 was the old default and stopped at 6 screens.
+  const maxPages = opts.maxPages || (everyPage ? 14 : 6);
   const base = new URL(opts.url);
   const out = opts.out || join(tmpdir(), "jarvis-design-check", `${base.hostname}-${base.port || "80"}-${Date.now()}`);
   mkdirSync(out, { recursive: true });
@@ -427,6 +432,7 @@ export async function designCheck(opts, deps = {}) {
   const findings = [];
   const pages = [];
   const componentRefs = new Set();
+  const exempt = new Set();
   try {
     const important = new Set((opts.important ?? ["/"]).map((p) => samePath(base.href, p) ?? p));
     // The address the check was given is always checked, first, whatever else was asked for.
@@ -435,7 +441,7 @@ export async function designCheck(opts, deps = {}) {
     const seen = new Set();
     const widths = opts.widths?.length ? opts.widths : [390, 1440];
 
-    while (queue.length && seen.size < (opts.maxPages ?? 6)) {
+    while (queue.length && seen.size < maxPages) {
       const path = queue.shift();
       if (seen.has(path)) continue;
       seen.add(path);
@@ -457,13 +463,18 @@ export async function designCheck(opts, deps = {}) {
           const snap = await page.evaluate(measure);
           const shot = join(out, `${prefix}${pathSlug(path)}-${width}.jpg`);
           await page.screenshot({ path: shot, fullPage: true, type: "jpeg", quality: 55 }).catch(() => page.screenshot({ path: shot, type: "jpeg", quality: 55 }));
-          const isImportant = important.has(path) && width === Math.max(...widths);
+          // Every page on a build or redesign, the named ones on a review. Boilerplate
+          // is let through either way, and recorded so it is never a silent skip.
+          const widest = width === Math.max(...widths);
+          const boilerplate = everyPage && isBoilerplatePage(path);
+          if (boilerplate && widest) exempt.add(path);
+          const isImportant = widest && !boilerplate && (everyPage || important.has(path));
           const snapshot = { url, width, ...snap, consoleErrors: errors };
           if (status >= 400) {
             findings.push({ rule: "page-status", severity: "fail", where: `${url} @ ${width}px`, message: `The page answered ${status}.`, fix: "Make the route exist and render." });
           }
           // The standout is judged once per page, at desktop width, where it is designed to land.
-          findings.push(...scanPage(snapshot, { important: isImportant, components: needComponents }));
+          findings.push(...scanPage(snapshot, { important: isImportant, components: everyPage }));
           for (const ref of snap.components) if (isComponentRef(ref)) componentRefs.add(ref);
           if (isImportant && snap.standouts.length) {
             const rm = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
@@ -498,7 +509,7 @@ export async function designCheck(opts, deps = {}) {
     await browser.close();
   }
 
-  if (needComponents && componentRefs.size) {
+  if (everyPage && componentRefs.size) {
     findings.push(...(await checkComponents(componentRefs, { fetcher: deps.fetcher, urlOf: componentUrl, where: base.href })));
   }
 
@@ -516,8 +527,9 @@ export async function designCheck(opts, deps = {}) {
     unique.push(f);
   }
   const v = verdict(unique);
-  const text = report(v);
-  writeFileSync(join(out, `${prefix}report.json`), JSON.stringify({ url: base.href, at: new Date().toISOString(), ...v, pages }, null, 2));
+  const skipped = [...exempt].sort();
+  const text = report(v) + (skipped.length ? `\nNot held to the standout rule (boilerplate): ${skipped.join(", ")}` : "");
+  writeFileSync(join(out, `${prefix}report.json`), JSON.stringify({ url: base.href, at: new Date().toISOString(), mode: opts.mode ?? "build", ...v, exempt: skipped, pages }, null, 2));
   writeFileSync(join(out, `${prefix}report.txt`), `${text}\n\nScreenshots: ${out}\n`);
   return { verdict: v, pages, out, text };
 }
@@ -531,9 +543,9 @@ const HELP = `design check — judge a running site the way the owner would.
                         [--widths 390,1440] [--max-pages 6] [--json]
                         [--mode build|redesign|review]
 
-  --important  pages that must carry a data-standout (default: /)
-  --mode       build (default) and redesign must show a real data-component on
-               every important page; review (small edits) need not
+  --mode       build (default) and redesign hold EVERY page to the bar (a standout
+               and a real data-component); review (small edits) holds none
+  --important  seeds the crawl, and in review mode picks the pages held to the bar
   --src        folder whose source is scanned for placeholder copy and tells (default: here)
 Exit 0 pass · 1 fail · 2 could not run.`;
 

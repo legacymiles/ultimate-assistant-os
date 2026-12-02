@@ -46,6 +46,9 @@ describe("parseArgs", () => {
     expect(o.mode).toBe("build");
     expect(parseArgs(["http://x", "--mode", "review"]).mode).toBe("review");
     expect(parseArgs(["http://x", "--mode", "nonsense"]).mode).toBe("build");
+    // 0 means "let the mode decide": 14 for a build, 6 for a review.
+    expect(parseArgs(["http://x"]).maxPages).toBe(0);
+    expect(parseArgs(["http://x", "--max-pages", "3"]).maxPages).toBe(3);
   });
 
   // Found by running it: Git Bash turned `--important /nope` into a Windows path,
@@ -174,7 +177,7 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
           : "<h1>Explore</h1><p>Search recipes by name.</p>";
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
           `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${v}</title>` +
-          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}</style></head>" +
+          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}nav a{color:#f3ece1;margin-right:12px}</style></head>" +
           `<body><main><nav><a href="/?v=a">Table</a><a href="/?v=b">Explore</a></nav>${body}</main></body></html>`,
         );
       });
@@ -196,6 +199,48 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
       views.close();
     }
   }, 120_000);
+
+  it("grades a screen nobody named, and exempts only the legal page", async () => {
+    // The owner's complaint in one fixture: the home page is designed, the second
+    // screen is bare, and /legal is boilerplate. Only "/" is named as important.
+    const site = await new Promise((ok) => {
+      const srv = createServer((req, res) => {
+        const p = new URL(req.url, "http://127.0.0.1").pathname;
+        const body = p === "/"
+          ? '<h1>Tonight it is brown butter gnocchi.</h1><div data-standout="orbit"><div data-component="@magicui/orbiting-circles">sage</div></div>'
+          : p === "/legal"
+            ? "<h1>Terms of service</h1><p>The boring words, which nobody needs a moment on.</p>"
+            : "<h1>Explore</h1><p>Search recipes by name.</p>";
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${p}</title>` +
+          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}nav a{color:#f3ece1;margin-right:12px}</style></head>" +
+          `<body><main><nav><a href="/">Home</a><a href="/explore">Explore</a><a href="/legal">Terms</a></nav>${body}</main></body></html>`,
+        );
+      });
+      srv.listen(0, "127.0.0.1", () => ok(srv));
+    });
+    const url = `http://127.0.0.1:${site.address().port}/`;
+    const deps = { chromium, fetcher: async () => ({ status: 200 }) };
+    try {
+      // build: every page it finds is held to the bar, though only "/" was named.
+      const build = await designCheck({ url, mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440] }, deps);
+      expect(build.pages.map((p) => p.path).sort()).toEqual(["/", "/explore", "/legal"]);
+      const onExplore = build.verdict.fails.filter((f) => f.where.includes("/explore")).map((f) => f.rule).sort();
+      expect(onExplore).toEqual(["no-real-component", "no-standout"]);
+      // the designed page and the legal page are both left alone
+      expect(build.verdict.fails.some((f) => f.where.includes("/legal"))).toBe(false);
+      expect(build.verdict.fails.some((f) => /\/ @/.test(f.where))).toBe(false);
+      // and the exemption is stated, never silent
+      expect(build.text).toContain("Not held to the standout rule (boilerplate): /legal");
+
+      // review: the same site, nothing failed for screens that were always plain.
+      const review = await designCheck({ url, mode: "review", important: ["/"], useSrc: false, out: out(), widths: [1440] }, deps);
+      expect(review.verdict.fails.map((f) => f.rule)).not.toContain("no-standout");
+      expect(review.verdict.fails.map((f) => f.rule)).not.toContain("no-real-component");
+    } finally {
+      site.close();
+    }
+  }, 180_000);
 
   it("passes the considered page and finds its standout", async () => {
     const r = await designCheck({ url: urlOf(good), important: ["/"], src: join(FIX, "good"), out: out(), widths: [390, 1440], maxPages: 1 }, { chromium });

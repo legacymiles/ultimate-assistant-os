@@ -252,6 +252,21 @@ export function scanSource(files: SourceFile[]): Finding[] {
  */
 const COMPONENT_REF = /^(@magicui\/[a-z0-9-]+|@aceternity\/[a-z0-9-]+|@react-bits\/[a-z0-9-]+|21st\.dev\/[\w-]+\/[\w-]+|rareui\/[a-z0-9-]+)$/i;
 
+/**
+ * Pages nobody expects a memorable moment on: legal boilerplate and error screens.
+ *
+ * Everything else on a build or a redesign is held to the standout and real-component
+ * rules (owner's rule, 2026-12-02). The exemption is deliberately tiny and the report
+ * names every page it let through, because silently skipping pages is the whole reason
+ * a site shipped with one good screen and fifteen forgettable ones.
+ */
+const BOILERPLATE_PAGE = /^\/(legal|privacy|terms|cookies?|imprint|licen[cs]es?|dmca|accessibility|offline|not-found|404|500)(\/|$)/i;
+
+export function isBoilerplatePage(path: string): boolean {
+  const p = String(path ?? "").split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
+  return BOILERPLATE_PAGE.test(p);
+}
+
 export function isComponentRef(v: string): boolean {
   return COMPONENT_REF.test(v.trim());
 }
