@@ -123,11 +123,21 @@ export const COMPONENT_SHELF: { ref: string; good: string; how: string }[] = [
   { ref: "@aceternity/text-generate-effect", good: "a headline or a promise", how: "words fading from blur to sharp, one after another, once" },
   { ref: "@aceternity/tracing-beam", good: "a story or a how-it-works list", how: "a line of light down the side of the steps" },
   { ref: "@aceternity/glowing-effect", good: "a grid of two to four choices", how: "a conic glow on the card edge, on hover and focus" },
+  { ref: "@react-bits/SplitText-TS-TW", good: "the hero headline", how: "letters or words rising into place one after another, once" },
+  { ref: "@react-bits/ShinyText-TS-TW", good: "a small label or a quiet line", how: "a soft sheen sliding across the text every few seconds" },
+  { ref: "@react-bits/GradientText-TS-TW", good: "one or two words that carry the brand", how: "a slow gradient moving through the letters" },
+  { ref: "@react-bits/StarBorder-TS-TW", good: "the main call to action", how: "two light points orbiting the button's border" },
+  { ref: "@react-bits/SpotlightCard-TS-TW", good: "feature or pricing cards", how: "a radial light that follows the pointer inside the card" },
+  { ref: "@react-bits/LogoLoop-TS-TW", good: "client or partner logos", how: "an endless row that slows on hover, faded at both ends" },
+  { ref: "@react-bits/CountUp-TS-TW", good: "a key number", how: "the number counting up once when it comes into view" },
+  { ref: "@react-bits/TiltedCard-TS-TW", good: "a product shot, book or album cover", how: "a 3D tilt toward the pointer with a lifted caption" },
+  { ref: "@react-bits/Aurora-TS-TW", good: "a dark hero background", how: "slow layered colour bands drifting (CSS gradients stand in for the WebGL)" },
+  { ref: "@react-bits/DotGrid-TS-TW", good: "a technical or product background", how: "a dot grid whose dots swell near the pointer" },
 ];
 
 /** The rule every version but "As asked" follows. */
 const COMPONENT_RULE = [
-  "Show ONE real component from the owner's libraries in the part this version touches, moving, so they can see what the built page will have. Choose the one the content calls for, restyled to this page's own colours and type; never demo styling and never two.",
+  "Show ONE real component from the owner's libraries (React Bits, Magic UI, Aceternity) in the part this version touches, moving, so they can see what the built page will have. Choose the one the content calls for, restyled to this page's own colours and type; never demo styling and never two.",
   "Draw its movement with CSS or inline SVG animation only, with a still version under prefers-reduced-motion. Put data-component=\"<its name below>\" on its root element, and name it in mockup-reading.",
   "Choose from:",
   ...COMPONENT_SHELF.map((c) => `- ${c.ref} — for ${c.good}: ${c.how}`),

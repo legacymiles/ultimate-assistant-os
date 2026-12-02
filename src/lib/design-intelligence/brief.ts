@@ -78,7 +78,7 @@ function standoutRule(surface: "website" | "app", paths: string[]): string {
 
 /** How a build proves a component is really there. The design check reads the attribute. */
 const MARK_COMPONENT =
-  '- Mark each one\'s root element data-component="@magicui/<item>" (or @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>). The design check looks the name up in the registry and fails a build or redesign whose important pages show none. Primitives (toasts, drawers, plain buttons) do not count, and never mark something you wrote yourself.';
+  '- Mark each one\'s root element data-component="@react-bits/<Name>-TS-TW" (or @magicui/<item>, @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>). The design check looks the name up in the registry and fails a build or redesign whose important pages show none. Primitives (toasts, drawers, plain buttons) do not count, and never mark something you wrote yourself.';
 
 function componentsSection(canInstall = true, soleSkill = false): string {
   const motion = soleSkill
@@ -87,7 +87,7 @@ function componentsSection(canInstall = true, soleSkill = false): string {
   if (!canInstall) {
     return [
       "Find real components before writing your own — but this folder may not install anything:",
-      `- Search the registries (shadcn MCP, Magic UI MCP, or browse magicui.design, ui.aceternity.com, 21st.dev). Read the item's registry JSON (e.g. ${Object.values(REGISTRIES)[0].replace("{name}", "<item>")}) and port its source into this app's own folder, using only packages already installed here: ${HUB_PACKAGES.join(", ")}. If a component needs anything else, rebuild its effect with those, or choose another.`,
+      `- Search the registries (shadcn MCP, Magic UI MCP, or browse reactbits.dev, magicui.design, ui.aceternity.com, 21st.dev). Read the item's registry JSON (e.g. ${Object.values(REGISTRIES)[0].replace("{name}", "<item>")}) and port its source into this app's own folder, using only packages already installed here: ${HUB_PACKAGES.join(", ")}. If a component needs anything else, rebuild its effect with those, or choose another.`,
       MARK_COMPONENT,
       motion,
       "- Restyle every ported component to the direction; never leave its demo styling. Note each one in your report: component → source → licence (Aceternity: fine here, never redistributed as a template; Magic UI Pro and 21st.dev items need their own licence).",
@@ -178,6 +178,6 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
 /** One line for briefs that have no room (In Queue's 4000 characters). */
 export function designIntelligenceLine(mode: DesignMode): string {
   return mode === "review"
-    ? "Design Intelligence (review): match the site's own design; anything added uses a real component (shadcn/@magicui/@aceternity) in the site's language; no placeholder or generic blocks; run the design check before and after — no new fails."
-    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @magicui/@aceternity/21st.dev), one data-standout and one data-component per important page, then the design check (0 fails).`;
+    ? "Design Intelligence (review): match the site's own design; anything added uses a real component (@react-bits/@magicui/@aceternity) in the site's language; no placeholder or generic blocks; run the design check before and after — no new fails."
+    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @react-bits/@magicui/@aceternity/21st.dev), one data-standout and one data-component per important page, then the design check (0 fails).`;
 }

@@ -98,6 +98,7 @@ describe("real components in a mockup", () => {
   it("survives the cleaner, and every shelf entry is a registry name", () => {
     const html = '<!doctype html><html><body><div data-component="@magicui/marquee">x</div></body></html>';
     expect(mockupComponents(cleanMockupHtml(html))).toEqual(["@magicui/marquee"]);
-    for (const c of COMPONENT_SHELF) expect(c.ref).toMatch(/^@(magicui|aceternity)\/[a-z0-9-]+$/);
+    for (const c of COMPONENT_SHELF) expect(c.ref).toMatch(/^@(magicui|aceternity|react-bits)\/[A-Za-z0-9-]+$/);
+    expect(COMPONENT_SHELF.some((c) => c.ref.startsWith("@react-bits/"))).toBe(true);
   });
 });
