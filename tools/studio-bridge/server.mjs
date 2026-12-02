@@ -49,6 +49,12 @@
 //   POST /film/:id/cancel     stop after the shot in the machine
 //   POST /composite           { base, plate|plateJob, corner, share, … } → { id }
 //                             a cut-out matted over a video; polls on /job/:id like a clip
+//   POST /edit                { edl, coverage, filmId?, animatic?, soundtrack?, panels? } → { id }
+//                             an edit decision list cut from a film's shots (or, as an
+//                             animatic, from stand-in cards) by edit.mjs — CPU ffmpeg, so
+//                             it has its own one-at-a-time queue and never waits on the GPU
+//   GET  /edit/:id            { status, stage, progress 0–1, warnings, error, seconds }
+//   GET  /edit/:id/file       the finished edit
 //
 // It also starts the OTHER thing on this PC that a page cannot start itself —
 // the Realtime Lucy GPU server, so /apps/realtime-lucy is one button:
@@ -65,6 +71,7 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   statSync,
   writeFileSync,
@@ -74,11 +81,13 @@ import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeClip, probeClip } from "./handover.mjs";
 import { stitchWindows } from "./windows.mjs";
+import { renderEdit } from "./edit.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "out");
 mkdirSync(join(OUT, "refs"), { recursive: true });
 mkdirSync(join(OUT, "films"), { recursive: true });
+mkdirSync(join(OUT, "edits"), { recursive: true });
 
 const PORT = Number(process.env.STUDIO_BRIDGE_PORT || 42010);
 const WANGP_DIR = process.env.WANGP_DIR || "C:\\pinokio\\api\\wan\\app";
@@ -1346,6 +1355,92 @@ async function pumpFilms() {
   filming = false;
 }
 
+// ----- the edit: an EDL cut from the coverage ---------------------------------
+//
+// A film is coverage — one generation per slot. The edit is the cut made FROM
+// it (src/lib/seedance/direction/edl.ts), rendered by edit.mjs. It is ffmpeg on
+// the CPU, so it gets its own queue: an edit re-cut while the GPU is halfway
+// through the next film must not wait twenty minutes for it, and two edits at
+// once would only fight each other for the same cores.
+
+const edits = new Map(); // id → { status, stage, progress, warnings, error, file, dir, … }
+const editQueue = [];
+let editing = false;
+
+/**
+ * A film's finished shots as edit sources, by slot.
+ *
+ * The EDL's `inSec` is seconds into the slot's USABLE clip, which is not the
+ * start of the file: H3 spends its first frames warming up, and a continued
+ * shot opens on the handover frames it shares with the shot before. The film's
+ * own cut drops both, and stitchWindows is the one place that knows how much —
+ * so its `from` becomes each source's offset, and its exposure gain comes along
+ * too, so the edit pumps no more at a cut than the film did.
+ *
+ * A film from before a bridge restart is no longer in memory; its shot files
+ * are still on disk, so they are used whole rather than not at all.
+ */
+function editSources(filmId) {
+  const film = films.get(filmId);
+  if (!film) {
+    const dir = join(OUT, "films", filmId);
+    if (!existsSync(dir)) return null;
+    const sources = [];
+    for (const name of readdirSync(dir)) {
+      const m = /^shot-(\d+)\.mp4$/.exec(name);
+      if (m) sources[Number(m[1]) - 1] = { file: join(dir, name), fromSec: 0, gain: 1 };
+    }
+    return Array.from(sources, (s) => s ?? null);
+  }
+  const done = film.shots.map((s, i) => ({ s, i })).filter(({ s }) => s.status === "done" && s.file);
+  const windows = stitchWindows(done.map(({ s }) => s), {
+    slotFrames: (s) => (film.audioMode === "master" ? Math.round(s.durationSec * FPS) : 0),
+  });
+  const sources = film.shots.map(() => null);
+  done.forEach(({ s, i }, k) => {
+    sources[i] = { file: s.file, fromSec: (windows[k]?.from ?? 0) / FPS, gain: windows[k]?.gain ?? 1 };
+  });
+  return sources;
+}
+
+async function runEdit(id) {
+  const job = edits.get(id);
+  job.status = "rendering";
+  job.started = Date.now();
+  console.log(`▶ edit ${id} — ${job.edl.events.length} events, ${job.sources ? "from film " + job.filmId : "animatic"}`);
+  try {
+    const { file, warnings } = await renderEdit({
+      edl: job.edl,
+      sources: job.sources,
+      coverage: job.coverage,
+      panels: job.panels,
+      soundtrack: job.soundtrackFile,
+      dir: job.dir,
+      onProgress: ({ stage, progress }) => {
+        job.stage = stage;
+        job.progress = progress;
+      },
+    });
+    job.file = file;
+    job.warnings.push(...warnings);
+    job.status = "done";
+    job.progress = 1;
+    console.log(`✓ edit ${id} in ${Math.round((Date.now() - job.started) / 1000)}s${warnings.length ? ` (${warnings.length} warning(s))` : ""}`);
+  } catch (e) {
+    job.status = "error";
+    job.error = e instanceof Error ? e.message : String(e);
+    console.log(`✗ edit ${id}: ${job.error}`);
+  }
+  job.finished = Date.now();
+}
+
+async function pumpEdits() {
+  if (editing) return;
+  editing = true;
+  while (editQueue.length) await runEdit(editQueue.shift());
+  editing = false;
+}
+
 /** What the page's progress bar reads. */
 function filmView(id) {
   const film = films.get(id);
@@ -1572,6 +1667,10 @@ const server = http.createServer(async (req, res) => {
       rate: Math.round(rateOrGuess() * 100) / 100,
       rateMeasured: rateFor() !== null,
       films: films.size,
+      // The edit bay is separate from the GPU queue above, and the page needs
+      // to know this bridge has one before it offers "Cut the edit".
+      edit: true,
+      editQueue: editQueue.length + (editing ? 1 : 0),
       // What the page needs to know before it decides where to send a still:
       // that this bridge can paint one at all, and with what.
       image: true,
@@ -1737,6 +1836,74 @@ const server = http.createServer(async (req, res) => {
     filmQueue.push(id);
     void pumpFilms();
     return json(res, 200, { id, shots: shots.length });
+  }
+
+  if (req.method === "POST" && url.pathname === "/edit") {
+    let input;
+    try {
+      input = await readBody(req);
+    } catch (e) {
+      return json(res, e.message === "too large" ? 413 : 400, { error: e.message === "too large" ? "too large" : "bad json" });
+    }
+    const edl = input.edl;
+    if (!edl || typeof edl !== "object" || !Array.isArray(edl.events) || !edl.events.length || !(Number(edl.durationSec) > 0)) {
+      return json(res, 400, { error: "edl must be an Edl with events and a durationSec" });
+    }
+    const coverage = Array.isArray(input.coverage) ? input.coverage : [];
+    const filmId = typeof input.filmId === "string" && /^[a-z0-9]+$/.test(input.filmId) ? input.filmId : null;
+    // Without a film there is nothing to cut but cards, so that IS the animatic.
+    const animatic = input.animatic === true || !filmId;
+    const sources = animatic ? null : editSources(filmId);
+    if (!animatic && !sources) return json(res, 404, { error: "unknown film" });
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const dir = join(OUT, "edits", id);
+    mkdirSync(dir, { recursive: true });
+    // The EDL as received, beside its render: the same file re-renders the same
+    // cut, and a changed one diffed against it says exactly what changed.
+    writeFileSync(join(dir, "edit.json"), JSON.stringify({ edl, coverage, filmId, animatic, receivedAt: new Date().toISOString() }, null, 2));
+    // Storyboard panels for the cards, when the page has them: a card that shows
+    // the planned picture reads far better in an animatic than a colour field.
+    const panels = Array.isArray(input.panels)
+      ? input.panels.map((p, i) => {
+        const m = /^data:image\/(png|jpeg|webp);base64,/.exec(typeof p === "string" ? p : "");
+        return m ? saveDataUrl(join(dir, `panel-${i}.${m[1] === "jpeg" ? "jpg" : m[1]}`), p) : null;
+      })
+      : null;
+    edits.set(id, {
+      status: "queued",
+      stage: "queued",
+      progress: 0,
+      warnings: [],
+      edl,
+      coverage,
+      filmId,
+      sources,
+      panels,
+      soundtrackFile: saveTrack(dir, input.soundtrack, "song"),
+      dir,
+    });
+    editQueue.push(id);
+    void pumpEdits();
+    return json(res, 200, { id });
+  }
+
+  const editMatch = /^\/edit\/([a-z0-9]+)(?:\/(file))?$/.exec(url.pathname);
+  if (editMatch && req.method === "GET") {
+    const job = edits.get(editMatch[1]);
+    if (!job) return json(res, 404, { error: "unknown edit" });
+    if (editMatch[2] === "file") {
+      if (job.status !== "done" || !job.file) return json(res, 409, { error: "not ready" });
+      return sendFile(res, job.file, "video/mp4");
+    }
+    return json(res, 200, {
+      status: job.status,
+      stage: job.stage,
+      progress: Math.round(job.progress * 1000) / 1000,
+      warnings: job.warnings,
+      ...(job.error ? { error: job.error } : {}),
+      ...(job.status === "queued" ? { position: editQueue.indexOf(editMatch[1]) + 1 } : {}),
+      ...(job.started ? { seconds: Math.round(((job.finished ?? Date.now()) - job.started) / 1000) } : {}),
+    });
   }
 
   const filmMatch = /^\/film\/([a-z0-9]+)(?:\/(file|cancel|shot\/\d+))?$/.exec(url.pathname);

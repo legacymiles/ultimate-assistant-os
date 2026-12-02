@@ -2,7 +2,7 @@
 
 Route: `/apps/seedance-studio` · Category: Video · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-02
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,6 +15,35 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 
 ## Features
 
+### Create — the front door (2026-12-02, "Cinema")
+
+- **One-click chat, nothing else on the page** — `/apps/seedance-studio` opens Create (`components/seedance/create/CinemaCreate.tsx`): a full-width WebGL trail-reveal hero (pointer paints a trail that develops the graded film frame out of the storyboard sketch; idle figure-eight sweep; still frame under reduced motion / no WebGL), "What should it feel like?", and a chat. Drop or paste the song and photos anywhere; each photo is tagged Artist / Place / Look (tap to change). Jarvis answers with what it heard and a three-line plan from the real director engine, then **Make my video** and **Free preview**.
+- **Follow-ups in plain words** — `lib/seedance/create/plan.ts` `parseIntent`: "more B-roll", "less of her singing", "no surprises", "try another take", "make it vertical", "use Velvet Noir"; the reply says what changed. Director picker and the Advanced coverage popup (5 sliders that always total 100, Auto by default, visual-surprise slider) sit in the composer.
+- **Make my video** — plan → `scoreFrom` → `toStoryboard` → bridge `/film` on the owner's GPU (artist photo on every artist shot, place photos on the world shots) → bridge `/edit` (cut, grade, B-roll, surprise) → the finished video plays in the hero. **Free preview** cuts the plan over stand-in cards in about a minute. When the bridge is off or too old, it says exactly what to run.
+- **Director mode** — the full editor (the previous studio screen) is only reached from the Director mode button (`?mode=director`); its Back returns to Create.
+- Lyrics are heard in the background when a listening key is set and the plan quietly updates with them; the chat history and settings persist on this device (`mv-create:v1`), media never does.
+
+### Production engine (2026-12-02 — engine built and tested; the new studio screen is awaiting the owner's mockup pick)
+
+- **Three vocabularies, never mixed** — `taxonomy.ts`: Rendering style (what the image is: photoreal, anime, claymation…), Production techniques (how it is cut, 10 categories, `fx/catalog.ts`), Composition (what it contains: performance, B-roll, story…). A director preset configures all three side by side.
+- **Music map** — `audio/bands.ts` + `audio/music-map.ts`: kick/snare/hat/bass lanes, tempo and phase fitted to the drums to a hundredth of a BPM, downbeat from kicks + arrangement steps, 4/8-bar phrases, real section names (intro, verse, pre-chorus, chorus, bridge, breakdown, build, drop, instrumental, outro) with a confidence and a reason, vocal entrances, ad-libs, silences, tempo drift, an energy curve and an emotional arc. Checked on Paper City against a stem-based analysis: bar lines within 47 ms of the reference downbeats, every section boundary within 150 ms.
+- **Eight director presets** — `presets/library.ts`: Larger Than Life, Raw Kinetic, Velvet Noir, Afterhours Pulse, Surreal Frequency, Cinematic Story, Live Wire, Art-Directed Montage. Each is a full editing philosophy (pacing per section, sync, drop moves, transitions, VFX, overlays, grade, camera, motion, typography, lyric approach, clichés to avoid) with the principles it took from named directors — never their shots.
+- **Preset lifecycle** — `presets/registry.ts`: researching → in development → testing → awaiting approval → approved / rejected / disabled, versions, history, rollback. Only the owner can approve; research candidates (`presets/candidates.ts`) can never ship approved (a test enforces it).
+- **The director** — `direction/director.ts`: one engine for One-Click and Director Mode. Plans the generation slots (4–15 s, on section and phrase lines) and a separate edit decision list on the song's clock, with the sync hierarchy section > phrase > drop > accent > beat, rationed accents, one move per drop, accelerating montages, motivated transitions, lip-synced shots never re-timed. Seeded from the song, so one preset makes a different edit for every track.
+- **Edit decision list** — `direction/edl.ts`: an editable timeline of events (slot, in-point, speed, freeze, stutter, reverse, effects, layers, transition) plus grades, overlays and typography. Saved, re-renderable, never flattened.
+- **Quality control** — `direction/qc.ts`: hard flash cap (3 per second, removed automatically) and seven scored axes — music, pacing, restraint, continuity, performer, originality, safety — with every deduction written as a note. A deliberately bad edit scores under 6 in the tests.
+- **Lyric intelligence** — `direction/lyrics.ts` + `POST /api/seedance/interpret`: theme, tone, story, motifs, metaphors, attitude shifts and key moments, each with a treatment (literal / amplify / contrast / carry). Works without a key (offline reading: hook + recurring words, labelled as not understood).
+- **Real post-production** — `tools/studio-bridge/edit.mjs`, bridge `POST /edit`: renders the EDL with ffmpeg — all 78 post techniques (17 transitions, 15 grades, overlays, camera, motion, VFX, typography, layers) — from the film's real clips or, with `animatic: true`, from stand-in cards in about 40 s, on the song. Flash budget enforced again in the renderer.
+- **Preset brief for the chat director** — `presets/brief.ts`: `/api/jarvis/chat` accepts `direction: {presetId, renderingStyle, performanceShare, slots}`; the preset is looked up server-side and the model is told the edit is done in post.
+- **Command line** — `npx vite-node --config vitest.config.ts scripts/mv-direct.ts -- <song> [--preset id|all] [--lyrics song-map.json]` directs a real song with every preset and writes the music map, directions, QC and EDLs.
+- **Visual coverage control** — `direction/coverage.ts`: five kinds (lyrical story · emotion & metaphor · atmospheric B-roll · performance · details & transitions), suggested 25/25/25/20/5. Auto by default (adapts to genre/preset, how much is sung, how story-like the words are, energy — with reasons); set by hand it always totals 100, moving one slider rebalances the others in proportion, locked ones hold. The director allocates slots deficit-first so the film lands within a few points of the mix.
+- **Dedicated B-roll system** — `direction/broll.ts`: a bank of footage tied to the song's world, not its words (city, driving, weather & reflections, architecture, scenery, artist in the world, details, crowds, establishing, abstract, slow-motion), weighted per preset, cliché subjects only when the song or vision asks. Placed first by farthest-point spacing so it runs through the whole film; detail slots get their own close-ups.
+- **Visual surprise** — `direction/surprise.ts`: about one a minute (max 4, level 0–1, 0 = off) at the drop, first chorus, bridge/breakdown, last chorus or the beat after a silence — symbolic images chosen from what the song is about (never its nouns), with framing direction, never on a lip-synced shot.
+- **Lyric passages** — `direction/lyrics.ts`: consecutive lines grouped into passages, each literal / emotional / metaphorical / narrative / performance / none (literal capped at 1 in 5); a passage that carries on is one continuous scene across slots.
+- **Weekly preset research** — skill `music-video-preset-research` (saved to Jarvis): research → original candidates → tested on real songs → PR for approval. Never approves anything itself.
+
+### Earlier
+
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
 - **Free first, by what the request actually carries** — Every general call now picks its model from the request rather than from a single default, at one seam (planCall in src/lib/ai/provider.ts), so none of the 37 call sites needed touching.
@@ -26,9 +55,19 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- Dropping a song still measures it in the browser with no upload and no key.
+- Create works with no keys: the plan, the reply and the coverage all run in the browser; only lyrics need a listening key.
+- Director mode (`?mode=director`) still opens the full editor.
+- The chat still plans a score and "Make the film" still renders it through the bridge's `/film`.
+- Every edit the director makes stays flash-safe (≤ 3 flashes in any second).
+- Lip-synced shots are never sped up, slowed, reversed or stuttered.
+
 ## Requested, not built yet
 
-_Nothing waiting._
+- Edit room redesign for Director mode (the editor is still the previous three-lane screen) and handing the Create plan into it.
+- Switch on the weekly research schedule once the Preset Lab screen exists.
+- Snare lane on dense mixes: the full-mix detector finds kicks and hats reliably but misses a buried backbeat; local stem separation (Demucs) would fix it.
+- Planned techniques (catalog `planned`): true morph, pixel sort, displacement, parallax / depth effects, dust and scratches.
 
 <!-- code:start -->
 ## From the code
@@ -51,10 +90,13 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | Methods | Route | Who can call it |
 |---|---|---|
 | POST | `/api/seedance` | owner's sign-in |
+| POST | `/api/seedance/interpret` | owner's sign-in |
 | POST | `/api/seedance/transcribe` | owner's sign-in |
 
 ### Data & database rules
 
+- Saved data `mv-create:v1` — `src/components/seedance/create/CinemaCreate.tsx`
+- Saved data `mv-presets:v1` — `src/lib/seedance/presets/registry.ts`
 - Saved data `seedance-chat:v1` — `src/components/seedance/SeedanceChat.tsx`
 - Saved data `seedance-studio:v3` — `src/lib/seedance/repo.ts`
 
@@ -63,13 +105,20 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `AI_GATEWAY_API_KEY` — `src/app/api/seedance/route.ts`
 - `AI_VIDEO_MODEL` — `src/app/api/seedance/route.ts`
 - `MUSIC_LISTEN_MODEL` — `src/app/api/seedance/transcribe/route.ts`
+- `SEEDANCE_INTERPRET_MODEL` — `src/app/api/seedance/interpret/route.ts`
 - `SEEDANCE_LISTEN_MODEL` — `src/app/api/seedance/transcribe/route.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/seedance/transcribe/route.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/seedance/interpret/route.ts`, `src/app/api/seedance/transcribe/route.ts`
 
 ### Tests
 
 - `src/lib/seedance/audio/grid.test.ts`
+- `src/lib/seedance/audio/music-map.real.test.ts`
+- `src/lib/seedance/audio/music-map.test.ts`
 - `src/lib/seedance/audio/transcribe.test.ts`
+- `src/lib/seedance/create/plan.test.ts`
+- `src/lib/seedance/direction/coverage.test.ts`
+- `src/lib/seedance/direction/director.test.ts`
+- `src/lib/seedance/presets/presets.test.ts`
 - `src/lib/seedance/reel.test.ts`
 - `src/lib/seedance/score.test.ts`
 <!-- code:end -->
