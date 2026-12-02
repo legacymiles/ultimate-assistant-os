@@ -206,7 +206,7 @@ export function ImageStudio() {
         <Link
           href="/apps/image-studio/inspire"
           className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-panel-2"
-          title="Inspiration library, Prompt DNA, Reverse Prompt and the Prompt Builder"
+          title="Inspiration library, Prompt DNA, Chat about an image and the Prompt Builder"
         >
           Inspire
           <span className="text-ink-faint">· prompt library &amp; builder</span>

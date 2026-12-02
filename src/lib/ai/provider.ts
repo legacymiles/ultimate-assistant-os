@@ -26,7 +26,7 @@
 // an offline path, and a missing key must degrade visibly rather than 500.
 // ---------------------------------------------------------------------------
 
-import { DEFAULT_FALLBACKS, canRead, mediaIn } from "./models";
+import { DEFAULT_FALLBACKS, canRead, mediaIn, pinnedReader, wantsStrictJson } from "./models";
 import { planRoute, readRequest, type RoutePlan, type TaskHint } from "./router";
 import { cachedSettings, loadSettings, recordError, recordOk, type ProviderId } from "./settings";
 import { recordCall, usageOf, type RawUsage } from "./spend";
@@ -442,17 +442,22 @@ interface PlannedCall {
 /**
  * Where a request goes, or null to send it untouched.
  *
- * Three answers, in order of who gets the last word:
+ * Four answers, in order of who gets the last word:
  *
  * 1. A ROUTE THAT NAMED A SPECIALIST keeps it. An image painter, an audio
  *    listener, a web-search model: the model IS the point of that surface, and
  *    swapping it would break the feature to save a fraction of a cent.
  *
- * 2. THE OWNER'S PICK on the hub's front page wins over the router. Picking a
+ * 2. A PICTURE OR A SOUND IN THE REQUEST puts the pinned free reader in front
+ *    (models.ts: VISION_MODEL, AUDIO_MODEL). Everything below still runs — the
+ *    chain they would have produced becomes the retry — but it does not get to
+ *    hand a photo to a model that cannot see one.
+ *
+ * 3. THE OWNER'S PICK on the hub's front page wins over the router. Picking a
  *    model by hand is how you overrule the routing for everything at once, so
  *    the router must not overrule it back.
  *
- * 3. OTHERWISE THE ROUTER decides, from what the request carries. This is the
+ * 4. OTHERWISE THE ROUTER decides, from what the request carries. This is the
  *    case that matters, because every general call in the hub arrives here
  *    asking for DEFAULT_MODEL — the Claude sentinel — and nothing reaches Claude
  *    under it unless the owner picked Claude themselves.
@@ -477,6 +482,14 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   const general = asked === DEFAULT_MODEL || asked === process.env.AI_MODEL || asked.startsWith("anthropic/");
   if (!general) return { body, models: [asked], plan: null, app, skill };
 
+  // What this request carries, and the free reader pinned to it. Worked out ONCE,
+  // above every branch below, because the answer is the same whoever ends up
+  // choosing: a request with a picture in it is read by the model that can see,
+  // and nothing further down gets to overrule that.
+  const need = mediaIn(body);
+  const pinned = pinnedReader(need, wantsStrictJson(body));
+  if (pinned) quietThinking(body);
+
   // A surface that carries its own chain — the Studio's Film setup deck — is the
   // owner choosing per film, which outranks both the router and the front-page
   // pick. Models that cannot read what the request carries are still dropped:
@@ -486,12 +499,13 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
     // MAX_CHAIN). Capping below that silently dropped the last model the owner
     // had put in their own chain.
     const declared = [...new Set(hint.models)].slice(0, 7);
-    const need = mediaIn(body);
     const readable: string[] = [];
     for (const m of declared) if (await canRead(m, need).catch(() => true)) readable.push(m);
     if (readable.length) return { body, models: skipCooling(readable), plan: null, app, skill };
-    // Nothing they picked can read this request; the router finds something that
-    // can rather than sending it somewhere it is guaranteed to fail.
+    // Nothing they picked can read this request. The pinned free reader takes it
+    // rather than the router guessing, and if there is none, the router finds
+    // something that can rather than sending it somewhere guaranteed to fail.
+    if (pinned) return { body, models: skipCooling([pinned, ...declared]), plan: null, app, skill };
   }
 
   const { model, fallbackModels, router } = cachedSettings();
@@ -510,10 +524,16 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   const pickServable = !pickHome || endpointFor(pickHome) !== null;
   if ((model || !router) && pickServable) {
     const wanted = [...new Set([model ?? UNPICKED_MODEL, ...fallbackModels])];
-    const need = mediaIn(body);
     const readable: string[] = [];
     for (const m of wanted) if (await canRead(m, need).catch(() => true)) readable.push(m);
-    return { body, models: (readable.length ? readable : wanted).slice(0, 3), plan: null, app, skill };
+    // The pinned reader leads a request that carries media, and the pick follows
+    // as the retry. This is the one place the front-page pick does not win, and
+    // deliberately: a pick is a preference about how well a question is answered,
+    // never a claim that the model can see. Honouring it over capability is what
+    // handed a photo to a text-only model and produced "the vision model couldn't
+    // read that image" — on a free account, with a free reader sitting right there.
+    const chain = readable.length ? readable : wanted;
+    return { body, models: [...new Set(pinned ? [pinned, ...chain] : chain)].slice(0, 3), plan: null, app, skill };
   }
 
   const req = readRequest(hint ? { ...body, task: hint } : body);
@@ -521,10 +541,36 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   // A skill run: the owner's pin, its weekly cap, or Jev picks the tier it needs.
   if (skill) {
     const r = await routeSkill(skill, body, req, plan);
-    return { body, models: skipCooling(r.models), plan, app, skill, route: { tier: r.tier, saved: r.saved } };
+    return { body, models: skipCooling(lead(pinned, r.models)), plan, app, skill, route: { tier: r.tier, saved: r.saved } };
   }
   // The plan is what the rules say; this is what is actually answering today.
-  return { body, models: skipCooling(plan.models), plan, app };
+  return { body, models: skipCooling(lead(pinned, plan.models)), plan, app };
+}
+
+/**
+ * Stop a thinking model spending a capped answer on its own reasoning.
+ *
+ * Reasoning tokens come out of `max_tokens`, and both pinned readers think by
+ * default. Measured on Inspire's reverse call: with `max_tokens: 1800` the
+ * model produced 4,664 characters of reasoning and then ran out mid-answer —
+ * `finish_reason: "length"`, JSON cut off in the middle of a word, unparseable.
+ * The same request with reasoning off finished in 850 tokens with the whole
+ * answer intact. So a cap plus thinking is not "a slightly worse answer", it is
+ * no answer at all, and it is exactly what the apps hit.
+ *
+ * Only when the caller CAPPED the reply, since an uncapped call has the room,
+ * and only when they expressed no opinion of their own — a surface that asked
+ * for reasoning gets it.
+ */
+function quietThinking(body: Record<string, unknown>): void {
+  const capped = Number(body.max_tokens ?? body.max_completion_tokens ?? 0) > 0;
+  if (!capped || "reasoning" in body || "reasoning_effort" in body) return;
+  body.reasoning = { enabled: false };
+}
+
+/** `chain` with the pinned reader in front of it, de-duplicated. */
+function lead(pinned: string | null, chain: string[]): string[] {
+  return pinned ? [...new Set([pinned, ...chain])] : chain;
 }
 
 /**

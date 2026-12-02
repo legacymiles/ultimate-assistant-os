@@ -26,6 +26,11 @@ export const PLANS: Record<Plan["id"], Plan> = {
 export const AI_COST = {
   extract: 1,
   reverse: 2,
+  // A chat turn costs less than the opening read: the picture is the same one
+  // the reverse call already paid for, and a conversation that charged full
+  // price per question would make asking a follow-up feel expensive, which is
+  // the opposite of what the screen is for.
+  chat: 1,
   enhance: 1,
   translate: 1,
   generate: 2,

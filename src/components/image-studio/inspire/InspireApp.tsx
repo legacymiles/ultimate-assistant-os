@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { ArrowLeft, Compass, FolderOpen, Library as LibraryIcon, ScanSearch, Shield, Sparkles, Wand2 } from "lucide-react";
+import { ArrowLeft, Compass, FolderOpen, Library as LibraryIcon, MessageSquare, Shield, Sparkles, Wand2 } from "lucide-react";
 import { InspireProvider, useInspire, type View } from "./store";
 import { Explore } from "./Explore";
 import { Builder } from "./Builder";
-import { Reverse } from "./Reverse";
+import { Chat } from "./Chat";
 import { Library } from "./Library";
 import { Collections } from "./Collections";
 import { Moderation } from "./Moderation";
@@ -16,7 +16,7 @@ import { Modal } from "./ui";
 const NAV: { view: View; label: string; short: string; icon: ReactNode }[] = [
   { view: "explore", label: "Explore", short: "Explore", icon: <Compass size={20} strokeWidth={1.7} /> },
   { view: "builder", label: "Prompt Builder", short: "Builder", icon: <Wand2 size={20} strokeWidth={1.7} /> },
-  { view: "reverse", label: "Reverse Prompt", short: "Reverse", icon: <ScanSearch size={20} strokeWidth={1.7} /> },
+  { view: "chat", label: "Chat about an image", short: "Chat", icon: <MessageSquare size={20} strokeWidth={1.7} /> },
   { view: "library", label: "My Library", short: "Library", icon: <LibraryIcon size={20} strokeWidth={1.7} /> },
   { view: "collections", label: "Collections", short: "Collections", icon: <FolderOpen size={20} strokeWidth={1.7} /> },
 ];
@@ -135,8 +135,8 @@ function Screen() {
   switch (view) {
     case "builder":
       return <Builder />;
-    case "reverse":
-      return <Reverse />;
+    case "chat":
+      return <Chat />;
     case "library":
       return <Library />;
     case "collections":

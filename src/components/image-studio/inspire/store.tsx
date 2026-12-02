@@ -15,8 +15,8 @@ import type { DeliverableId } from "@/lib/image-studio/inspire/deliverables";
 import type { Chip, Collection, InspireImage, LibraryItem, Me, PromptOrigin, ReferencePurpose } from "@/lib/image-studio/inspire/types";
 import { api, copyText } from "./api";
 
-export type View = "explore" | "builder" | "reverse" | "library" | "collections" | "moderation";
-export const VIEWS: View[] = ["explore", "builder", "reverse", "library", "collections", "moderation"];
+export { VIEWS, viewFromParam, type View } from "@/lib/image-studio/inspire/views";
+import { viewFromParam, type View } from "@/lib/image-studio/inspire/views";
 
 export interface BuilderRef {
   id: string;
@@ -37,6 +37,7 @@ export interface BuilderState {
   /** Earlier prompts this build grew out of, newest first. */
   history: string[];
   /** Where it came from, for the banner ("Remixing Neon Ronin"). */
+  /** "reverse" is the Chat screen — the stored name predates the rename. */
   origin: { kind: "remix" | "reverse" | "prompt" | "translate"; label: string } | null;
 }
 
@@ -122,7 +123,7 @@ export function InspireProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const view = (VIEWS.includes(params.get("view") as View) ? params.get("view") : "explore") as View;
+  const view = viewFromParam(params.get("view"));
 
   const [me, setMe] = useState<Me | null>(null);
   const [lib, setLib] = useState<LibraryState>({ loaded: false, items: [], collections: [], ownImages: [], images: {} });

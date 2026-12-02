@@ -131,3 +131,61 @@ export async function canRead(model: string, need: Set<string>): Promise<boolean
   if (!info) return true;
   return [...need].every((n) => info.input.includes(n));
 }
+
+// ---------------------------------------------------------------------------
+// The two models every call that carries a picture or a sound starts at.
+//
+// The owner's rule (2 Dec 2026): reading an image or listening to audio is the
+// one job in this hub that must never cost anything, because it is the job the
+// apps do most — a reverse prompt, a chat with a reference photo, a clip being
+// described. Both of these are free on OpenRouter and both are genuinely
+// multimodal, so they lead the chain for any request that carries media and the
+// model that WOULD have taken it follows behind as the retry.
+//
+// This is also the fix for "The vision model couldn't read that image": the
+// front-page model pick used to win over capability, so a text-only pick was
+// handed a photo and refused it. A pinned reader cannot be out-voted by a pick
+// that cannot see.
+// ---------------------------------------------------------------------------
+
+/** Reads text, images and video. Has a JSON mode, so JSON-shaped calls stay free. */
+export const VISION_MODEL = "nvidia/nemotron-3.5-super-vl:free";
+
+/** Reads text, audio, images AND video — the only free model here that listens. */
+export const AUDIO_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
+
+/** What each pinned reader can take, so a chain can be built without a catalogue fetch. */
+const PINNED: { model: string; reads: string[]; json: boolean }[] = [
+  // Narrowest first, so a plain photo goes to the reader built for pictures and
+  // only a prompt that actually carries sound reaches the one that listens.
+  { model: VISION_MODEL, reads: ["text", "image", "video"], json: true },
+  { model: AUDIO_MODEL, reads: ["text", "image", "audio", "video"], json: false },
+];
+
+/**
+ * The model to put at the head of the chain for a request carrying `need`, or
+ * null when nothing is pinned for it.
+ *
+ * The first reader that can take everything in `need` wins, and the table is
+ * ordered narrowest-first: a photo goes to the vision model, while a prompt
+ * that carries sound (with or without pictures) goes to the Omni one, which
+ * reads all four. `strictJson` is honoured rather
+ * than ignored: asking a model without a JSON mode for `response_format` is a
+ * 400, and a free reader is not worth a guaranteed failure — those calls fall
+ * through to whatever would have taken them.
+ */
+export function pinnedReader(need: Set<string>, strictJson = false): string | null {
+  if (!need.size) return null;
+  for (const p of PINNED) {
+    if (![...need].every((n) => p.reads.includes(n))) continue;
+    if (strictJson && !p.json) continue;
+    return p.model;
+  }
+  return null;
+}
+
+/** True when a body asks the provider for a JSON object or schema it must obey. */
+export function wantsStrictJson(body: Record<string, unknown>): boolean {
+  const format = body.response_format as { type?: string } | undefined;
+  return format?.type === "json_object" || format?.type === "json_schema";
+}

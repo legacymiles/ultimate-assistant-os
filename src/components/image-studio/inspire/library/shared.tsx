@@ -81,7 +81,8 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 
 export const ORIGIN_LABEL: Record<PromptOrigin, string> = {
   saved: "Saved",
-  reverse: "Reverse prompt",
+  // The stored origin keeps its old name; the screen it came from is Chat now.
+  reverse: "From a chat",
   remix: "Remix",
   builder: "Builder",
   enhanced: "Enhanced",

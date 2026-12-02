@@ -5,7 +5,8 @@ import { DELIVERABLES, deliverableById } from "./deliverables";
 import { dnaRibbon, groupChips, recommend, relatedImages, searchGallery, translateIdea } from "./discover";
 import { CHIP_LIBRARY, searchLibrary } from "./chipLibrary";
 import { CHIP_CATEGORIES, DNA_GROUPS, groupOf } from "./taxonomy";
-import { allowed, PLANS, planFor, MONETIZATION_ENABLED } from "./plan";
+import { AI_COST, allowed, PLANS, planFor, MONETIZATION_ENABLED } from "./plan";
+import { VIEWS, viewFromParam } from "./views";
 import { SEED } from "./seed";
 import type { InspireImage } from "./types";
 
@@ -242,5 +243,39 @@ describe("plans", () => {
     expect(allowed(PLANS.free, 39, 1)).toBe(true);
     expect(allowed(PLANS.free, 39, 2)).toBe(false);
     expect(allowed(PLANS.owner, 10_000, 2)).toBe(true);
+  });
+});
+
+/**
+ * Screens, and the one rename that has to keep old links alive.
+ *
+ * Reverse Prompt became Chat; `?view=reverse` is in saved prompts and
+ * bookmarks, and falling through to Explore would look like the feature had
+ * been deleted.
+ */
+describe("views", () => {
+  it("opens Chat for a link to the old Reverse Prompt view", () => {
+    expect(viewFromParam("reverse")).toBe("chat");
+    expect(viewFromParam("chat")).toBe("chat");
+  });
+
+  it("falls back to Explore for nothing, rubbish, or a view that never existed", () => {
+    expect(viewFromParam(null)).toBe("explore");
+    expect(viewFromParam("")).toBe("explore");
+    expect(viewFromParam("../admin")).toBe("explore");
+  });
+
+  it("knows every screen the app can show", () => {
+    for (const v of VIEWS) expect(viewFromParam(v)).toBe(v);
+    expect(VIEWS).toContain("chat");
+    expect(VIEWS).not.toContain("reverse");
+  });
+});
+
+/** The daily allowance has to price a chat turn, or the gate throws on it. */
+describe("the chat turn costs something", () => {
+  it("is charged, and less than the opening read", () => {
+    expect(AI_COST.chat).toBeGreaterThan(0);
+    expect(AI_COST.chat).toBeLessThan(AI_COST.reverse);
   });
 });

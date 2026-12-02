@@ -94,32 +94,38 @@ export interface RouterModel {
 /**
  * The ladder, cheapest first.
  *
- * Every field is a fact read off OpenRouter's public model list on 30 Sep 2026,
- * not a guess. `npm run check:router` re-reads that list and fails when a
+ * Every field is a fact read off OpenRouter's public model list — the paid rungs
+ * on 30 Sep 2026, the two free ones on 2 Dec 2026 — not a guess. `npm run check:router` re-reads that list and fails when a
  * model's modalities, JSON support, context or price have moved under us.
  */
 export const ROUTER_MODELS: RouterModel[] = [
   {
-    id: "qwen/qwen3.8-27b:free",
-    label: "Qwen3.8 27B (free)",
+    // The owner's pinned reader for anything with a picture in it (models.ts
+    // VISION_MODEL), named here too so the ladder and the pin agree. Unlike the
+    // free models before it, this one HAS a JSON mode — which is why the free
+    // rung no longer loses every strict-JSON call to a paid one.
+    id: "nvidia/nemotron-3.5-super-vl:free",
+    label: "Nemotron 3.5 Super VL (free)",
     tier: "free",
     reads: ["text", "image", "video"],
-    json: false,
-    context: 262_144,
+    json: true,
+    context: 1_000_000,
     price: [0, 0],
     rank: 1,
-    why: "Everything it can take, because it is free. Text, pictures and video prompts all start here.",
+    why: "Everything it can take, because it is free. Text, pictures and video prompts all start here, and it answers in JSON.",
   },
   {
-    id: "thinkingmachines/inkling:free",
-    label: "Inkling (free)",
+    // models.ts AUDIO_MODEL. It reads all four modalities, so audio AND video in
+    // one prompt no longer has to buy the paid all-rounder below.
+    id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    label: "Nemotron 3 Nano Omni (free)",
     tier: "free-audio",
-    reads: ["text", "image", "audio"],
+    reads: ["text", "image", "audio", "video"],
     json: false,
-    context: 1_048_576,
+    context: 256_000,
     price: [0, 0],
     rank: 1,
-    why: "Anything with audio in it, because it listens and it is free.",
+    why: "Anything with sound in it, because it listens — to audio, pictures and video at once — and it is free.",
   },
   {
     // v4.1-flash specifically: it is the only DeepSeek that reads pictures as
@@ -132,7 +138,7 @@ export const ROUTER_MODELS: RouterModel[] = [
     reads: ["text", "image"],
     json: true,
     context: 1_048_576,
-    price: [0.03, 0.5],
+    price: [0.051, 0.48],
     rank: 2,
     why: "A bit more complicated than the free tier should answer, or strict JSON was asked for.",
   },
@@ -142,10 +148,10 @@ export const ROUTER_MODELS: RouterModel[] = [
     tier: "everything",
     reads: ["text", "image", "audio", "video"],
     json: true,
-    context: 1_050_000,
+    context: 1_048_576,
     price: [0.14, 0.28],
     rank: 2,
-    why: "One prompt carrying audio AND video. The only cheap model that reads all four at once.",
+    why: "Audio or video that also needs strict JSON, or that the free listener could not take. The cheapest paid model that reads all four.",
   },
   {
     id: "openai/gpt-6-luna-pro",
@@ -374,14 +380,11 @@ export interface RoutePlan {
 /** The rung a request asks for, before capability is checked. */
 function wantedTier(req: RouteRequest, difficulty: Difficulty, long: boolean): TierId {
   if (long) return "long";
-  const audio = req.need.includes("audio");
-  const video = req.need.includes("video");
-  // Audio and video in the same prompt: only the all-four model and Jev can
-  // take it, and this is the cheap one. This is the case the owner asked about
-  // when he wondered whether one prompt could use several models — it cannot,
-  // so one model has to cover the lot.
-  if (audio && video) return "everything";
-  if (audio) return "free-audio";
+  // Sound anywhere in the prompt goes to the free listener, which reads pictures
+  // and video as well — so audio AND video in one prompt is covered too. It used
+  // to buy the paid all-rounder, because the free listener of the day was deaf to
+  // video; the rung above is now only a retry for when this one cannot take it.
+  if (req.need.includes("audio")) return "free-audio";
   if (difficulty === "hardest") return "hardest";
   if (difficulty === "harder") return "harder";
   return "free";
@@ -445,7 +448,7 @@ export const TIER_RULES: { tier: TierId; when: string; model: RouterModel }[] = 
   { tier: "free", when: "Text, pictures or a video prompt — anything the free model can read", model: tierModel("free") },
   { tier: "free-audio", when: "Audio anywhere in the prompt", model: tierModel("free-audio") },
   { tier: "harder", when: "A bit more complicated, or strict JSON was asked for", model: tierModel("harder") },
-  { tier: "everything", when: "Audio AND video in the same prompt", model: tierModel("everything") },
+  { tier: "everything", when: "Sound or video the free listener could not take, or that needs strict JSON", model: tierModel("everything") },
   { tier: "hardest", when: "The hardest questions", model: tierModel("hardest") },
   { tier: "long", when: "Could take too long, or is enormous", model: tierModel("long") },
 ];

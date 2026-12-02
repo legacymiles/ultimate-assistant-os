@@ -5,7 +5,7 @@
 // and there are no follower or like counts anywhere on it.
 
 import { useCallback, useMemo, useState, type KeyboardEvent } from "react";
-import { Compass, Image as ImageIcon, ImagePlus, Layers, LibraryBig, Plus, ScanSearch, Search, Shapes, Wand2 } from "lucide-react";
+import { Compass, Image as ImageIcon, ImagePlus, Layers, LibraryBig, MessageSquare, Plus, Search, Shapes, Wand2 } from "lucide-react";
 import { CHIP_CATEGORIES, type ChipCategoryId } from "@/lib/image-studio/inspire/taxonomy";
 import { REFERENCE_PURPOSES, type LibraryChip, type LibraryPrompt, type LibraryReference, type PromptOrigin, type ReferencePurpose } from "@/lib/image-studio/inspire/types";
 import { PublishDialog } from "./PublishDialog";
@@ -340,11 +340,11 @@ export function Library() {
             <Empty
               icon={<Wand2 size={28} strokeWidth={1.5} />}
               title="No saved prompts yet"
-              body="Prompts you save from an image, the Builder or Reverse Prompt land here, with every earlier wording kept."
+              body="Prompts you save from an image, the Builder or a chat land here, with every earlier wording kept."
               action={
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-                  <button type="button" className="insp-btn insp-btn-primary lib-tap" onClick={() => go("reverse")}>
-                    <ScanSearch size={15} /> Open Reverse Prompt
+                  <button type="button" className="insp-btn insp-btn-primary lib-tap" onClick={() => go("chat")}>
+                    <MessageSquare size={15} /> Open Chat
                   </button>
                   <button type="button" className="insp-btn lib-tap" onClick={() => go("builder")}>
                     <Wand2 size={15} /> Prompt Builder

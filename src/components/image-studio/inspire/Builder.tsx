@@ -24,7 +24,7 @@ import { Tray } from "./builder/Tray";
 
 const ORIGIN_VERB: Record<NonNullable<BuilderState["origin"]>["kind"], string> = {
   remix: "Remixing",
-  reverse: "Reverse-engineered from",
+  reverse: "From your chat about",
   prompt: "Loaded from saved prompt",
   translate: "Translated from",
 };

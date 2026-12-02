@@ -93,16 +93,16 @@ describe("how hard it is", () => {
     expect(req.systemChars).toBe(20_000);
     expect(req.chars).toBe(22);
     expect(difficultyOf(req)).toBe("simple");
-    expect(planRoute(req).models[0]).toBe("qwen/qwen3.8-27b:free");
+    expect(planRoute(req).models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
   });
 
   // It still has to FIT, though — that is a different question from how hard it is.
   it("counts the system prompt toward fitting in the window", () => {
     const req = readRequest(
-      body({ messages: [{ role: "system", content: text(1_400_000) }, { role: "user", content: "hi" }] }),
+      body({ messages: [{ role: "system", content: text(4_700_000) }, { role: "user", content: "hi" }] }),
     );
     expect(difficultyOf(req)).toBe("simple");
-    expect(planRoute(req).models[0]).not.toBe("qwen/qwen3.8-27b:free");
+    expect(planRoute(req).models[0]).not.toBe("nvidia/nemotron-3.5-super-vl:free");
   });
 
   it("does not let the system prompt count as a long conversation either", () => {
@@ -125,7 +125,7 @@ describe("how hard it is", () => {
   // counting them meant neither ever reached the free rung.
   it("does not escalate a request just because it carries tools", () => {
     expect(difficultyOf(readRequest(body({ tools: [{ type: "function", function: { name: "f" } }] })))).toBe("simple");
-    expect(plan({ tools: [{ type: "function", function: { name: "f" } }] }).models[0]).toBe("qwen/qwen3.8-27b:free");
+    expect(plan({ tools: [{ type: "function", function: { name: "f" } }] }).models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
   });
 
   it("counts a long conversation and a chapter-length prompt", () => {
@@ -151,7 +151,7 @@ describe("how hard it is", () => {
 
 describe("the owner's rules", () => {
   it("sends ordinary text to the free model", () => {
-    expect(plan().models[0]).toBe("qwen/qwen3.8-27b:free");
+    expect(plan().models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
   });
 
   it("sends an image or a video prompt to the free model too, because it is free", () => {
@@ -161,15 +161,15 @@ describe("the owner's rules", () => {
     const withVideo = plan({
       messages: [{ role: "user", content: [{ type: "text", text: "a" }, { type: "video_url", video_url: { url: "u" } }] }],
     });
-    expect(withImage.models[0]).toBe("qwen/qwen3.8-27b:free");
-    expect(withVideo.models[0]).toBe("qwen/qwen3.8-27b:free");
+    expect(withImage.models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(withVideo.models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
   });
 
   it("sends audio to the free model that listens", () => {
     const p = plan({
       messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "A", format: "mp3" } }] }],
     });
-    expect(p.models[0]).toBe("thinkingmachines/inkling:free");
+    expect(p.models[0]).toBe("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
   });
 
   it("sends a bit more complicated to DeepSeek", () => {
@@ -180,7 +180,9 @@ describe("the owner's rules", () => {
     expect(plan({ task: { difficulty: "hardest" } }).models[0]).toBe("openai/gpt-6-luna-pro");
   });
 
-  it("sends audio AND video in one prompt to the model that reads all four", () => {
+  // This used to buy the paid all-rounder, because the free listener of the day
+  // was deaf to video. The Omni model reads all four, so it does not any more.
+  it("sends audio AND video in one prompt to the free listener, which reads all four", () => {
     const p = plan({
       messages: [
         {
@@ -192,7 +194,7 @@ describe("the owner's rules", () => {
         },
       ],
     });
-    expect(p.models[0]).toBe("xiaomi/mimo-v2.6-flash");
+    expect(p.models[0]).toBe("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
   });
 
   it("gives a task that could take too long to Jev", () => {
@@ -203,14 +205,24 @@ describe("the owner's rules", () => {
 });
 
 describe("what outranks what", () => {
-  it("strict JSON beats free, because neither free model has a JSON mode", () => {
+  // This used to cost money: both free models of the day were JSON-blind, so
+  // every strict-JSON call in the hub — which is most of them, because the apps
+  // parse what they get back — bought the paid rung. Nemotron 3.5 Super VL has a
+  // JSON mode, so now it does not.
+  it("strict JSON stays free, because the free vision rung answers in JSON", () => {
     const p = plan({ response_format: { type: "json_object" } });
-    expect(p.models[0]).toBe("deepseek/deepseek-v4.1-flash");
+    expect(p.models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+  });
+
+  // The listener is the exception, and the rule still holds for it: it has no
+  // JSON mode, so it never appears on a call that demands one.
+  it("strict JSON still skips the free listener, which has no JSON mode", () => {
+    const p = plan({
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "A", format: "mp3" } }] }],
+    });
+    expect(p.models).not.toContain("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
     expect(p.why).toContain("no JSON mode");
-    // And the free models never appear as a retry either — they would fail the
-    // same way the pick would have.
-    expect(p.models).not.toContain("qwen/qwen3.8-27b:free");
-    expect(p.models).not.toContain("thinkingmachines/inkling:free");
   });
 
   it("a modality the tier cannot read beats the difficulty", () => {
@@ -233,10 +245,12 @@ describe("what outranks what", () => {
   });
 
   it("a prompt too big for the free window moves up rather than failing", () => {
-    // 262k tokens of context, so ~1.05M characters is past it.
-    const p = plan({ messages: [{ role: "user", content: text(1_200_000) }] });
-    expect(p.models[0]).not.toBe("qwen/qwen3.8-27b:free");
-    expect(routerModel(p.models[0])!.context).toBeGreaterThan(262_144);
+    // A million tokens of context, so ~3.5M characters is past it — while still
+    // fitting the slightly larger windows above, which is the point: it moves up
+    // a rung rather than running out of ladder.
+    const p = plan({ messages: [{ role: "user", content: text(3_550_000) }] });
+    expect(p.models[0]).not.toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(routerModel(p.models[0])!.context).toBeGreaterThan(1_000_000);
   });
 
   it("every plan names at least one model, and only models it can actually use", () => {
@@ -293,9 +307,17 @@ describe("what a model costs here", () => {
   // Measured: a Jarvis agent turn is 5,066 prompt tokens against 3 completion.
   // Summing the two prices equally ranked MiMo ($0.14/$0.28) below DeepSeek
   // ($0.03/$0.50), which is backwards for every call this hub actually makes.
-  it("ranks a prompt-heavy model cheaper even when its completion price is higher", () => {
-    const p = plan({ response_format: { type: "json_object" } });
-    expect(p.models[0]).toBe("deepseek/deepseek-v4.1-flash");
+  // Now that the free rung does JSON, the only request that rules both free
+  // models out is sound plus strict JSON — so that is where the weighting is
+  // still visible: the cheapest PAID model that can read all four takes it,
+  // ahead of the router model that would have charged whatever it routed to.
+  it("picks the cheapest capable paid model, weighting the prompt price", () => {
+    const p = plan({
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "A", format: "mp3" } }] }],
+    });
+    expect(p.models[0]).toBe("xiaomi/mimo-v2.6-flash");
+    expect(p.models.indexOf("xiaomi/mimo-v2.6-flash")).toBeLessThan(p.models.indexOf("typesafe/jev-router"));
   });
 });
 

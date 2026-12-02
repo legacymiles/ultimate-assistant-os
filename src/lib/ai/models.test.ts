@@ -85,3 +85,52 @@ describe("the model catalogue", () => {
     expect((await listModels()).map((m) => m.id)).toEqual(["orca/orcacyber-flash-1.0", "orca/orcacyber-k3.1-pro"]);
   });
 });
+
+/**
+ * The pinned readers: which free model takes a request that carries media.
+ *
+ * `pinnedReader` is the whole of the owner's rule in one function — a picture is
+ * read by the vision model, a sound by the omni one — so the edges are worth
+ * nailing down: a prompt carrying BOTH goes to the one that can do both, and a
+ * modality neither reads is left to the ladder rather than sent somewhere it
+ * would fail.
+ */
+describe("the pinned readers", () => {
+  it("sends a picture or a video prompt to the free vision model", async () => {
+    const { pinnedReader, VISION_MODEL } = await import("./models");
+    expect(pinnedReader(new Set(["image"]))).toBe(VISION_MODEL);
+    expect(pinnedReader(new Set(["video"]))).toBe(VISION_MODEL);
+    expect(pinnedReader(new Set(["image", "video"]))).toBe(VISION_MODEL);
+  });
+
+  it("sends anything with sound in it to the free omni model, pictures included", async () => {
+    const { pinnedReader, AUDIO_MODEL } = await import("./models");
+    expect(pinnedReader(new Set(["audio"]))).toBe(AUDIO_MODEL);
+    expect(pinnedReader(new Set(["audio", "image"]))).toBe(AUDIO_MODEL);
+    expect(pinnedReader(new Set(["audio", "video"]))).toBe(AUDIO_MODEL);
+  });
+
+  it("pins nothing to plain text, or to a PDF neither of them reads", async () => {
+    const { pinnedReader } = await import("./models");
+    expect(pinnedReader(new Set())).toBeNull();
+    expect(pinnedReader(new Set(["file"]))).toBeNull();
+    expect(pinnedReader(new Set(["image", "file"]))).toBeNull();
+  });
+
+  // The omni model has no JSON mode, so leading with it on a call that demands
+  // response_format would be a guaranteed 400. The vision model does, so it
+  // keeps the call.
+  it("stands aside for strict JSON only where the reader has no JSON mode", async () => {
+    const { pinnedReader, VISION_MODEL } = await import("./models");
+    expect(pinnedReader(new Set(["image"]), true)).toBe(VISION_MODEL);
+    expect(pinnedReader(new Set(["audio"]), true)).toBeNull();
+  });
+
+  it("reads response_format the same way the provider sends it", async () => {
+    const { wantsStrictJson } = await import("./models");
+    expect(wantsStrictJson({ response_format: { type: "json_object" } })).toBe(true);
+    expect(wantsStrictJson({ response_format: { type: "json_schema", json_schema: {} } })).toBe(true);
+    expect(wantsStrictJson({ response_format: { type: "text" } })).toBe(false);
+    expect(wantsStrictJson({})).toBe(false);
+  });
+});

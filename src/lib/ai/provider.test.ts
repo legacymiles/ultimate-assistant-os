@@ -143,7 +143,7 @@ describe("aiFetch model choice", () => {
   it("with no pick, the router answers and never sends the Claude sentinel", async () => {
     doc = null;
     const { aiFetch, DEFAULT_MODEL } = await fresh();
-    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "qwen/qwen3.8-27b:free" });
+    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
     expect(models.some((m) => m.startsWith("anthropic/"))).toBe(false);
   });
 
@@ -154,14 +154,14 @@ describe("aiFetch model choice", () => {
     expect(models.some((m) => m.startsWith("anthropic/"))).toBe(false);
   });
 
-  // Free first, then free again: the retry is sorted by cost, so plain text that
-  // one free model would not answer goes to the OTHER free model before any
-  // paid rung gets a turn.
-  it("with no pick, a failing free model retries on the other free one", async () => {
+  // The free rung first, then the next cheapest thing that can take it: the
+  // retry is sorted by cost, so a free model that will not answer hands the
+  // request down the ladder rather than up it.
+  it("with no pick, a failing free model retries on the next cheapest one", async () => {
     doc = null;
-    answer = (model) => (model === "qwen/qwen3.8-27b:free" ? new Response("nope", { status: 404 }) : Response.json({ model }));
+    answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" ? new Response("nope", { status: 404 }) : Response.json({ model }));
     const { aiFetch, DEFAULT_MODEL } = await fresh();
-    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "thinkingmachines/inkling:free" });
+    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" });
   });
 
   // Routing is what happens when NOTHING is picked. Turning it off has to
@@ -181,7 +181,7 @@ describe("aiFetch model choice", () => {
         messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "A", format: "mp3" } }] }],
       }),
     });
-    expect(models[0]).toBe("thinkingmachines/inkling:free");
+    expect(models[0]).toBe("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
 
     models.length = 0;
     await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, messages: [{ role: "user", content: "hi" }], task: { difficulty: "hardest" } }) });
@@ -243,7 +243,7 @@ describe("aiFetch model choice", () => {
     await aiFetch({
       body: JSON.stringify({ model: DEFAULT_MODEL, messages: [{ role: "user", content: "hi" }], task: { models: [] } }),
     });
-    expect(models[0]).toBe("qwen/qwen3.8-27b:free");
+    expect(models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
   });
 
   // The body is built per ATTEMPT, not per model: `usage: {include: true}` is
@@ -294,10 +294,161 @@ describe("aiFetch model choice", () => {
     expect(body.error.message).toContain("out of credit");
     expect(body.error.message).toContain("openrouter.ai/credits");
     // And every model is named, with what it actually said.
-    expect(body.error.message).toContain("qwen3.8-27b free");
+    expect(body.error.message).toContain("nemotron-3.5-super-vl free");
     expect(body.error.message).toContain("Rate limit exceeded");
     expect(body.error.message).toContain("Insufficient credits");
     expect(body.error.attempts.length).toBeGreaterThan(1);
+  });
+
+  // ---------------------------------------------------------------------------
+  // The pinned readers.
+  //
+  // "The vision model couldn't read that image" came from here: the front-page
+  // model pick won over capability, so Inspire's Reverse Prompt handed a photo
+  // to whatever the owner had picked, and a text-only pick refused it. The pick
+  // is a preference about how WELL a question is answered; it was never a claim
+  // that the model can see. So anything carrying a picture or a sound now leads
+  // with the free reader pinned to it, and the chain that would have taken the
+  // call follows behind as the retry.
+  // ---------------------------------------------------------------------------
+
+  const withImage = (model: string) =>
+    JSON.stringify({
+      model,
+      messages: [{ role: "user", content: [{ type: "text", text: "what is in this" }, { type: "image_url", image_url: { url: "data:image/png;base64,AA" } }] }],
+    });
+  const withAudio = (model: string) =>
+    JSON.stringify({
+      model,
+      messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "AA", format: "mp3" } }] }],
+    });
+
+  it("reads a picture with the pinned free vision model even when a text-only model is picked", async () => {
+    doc = { model: "nvidia/nemotron-3.5-lightning:free", fallbackModels: [] };
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    expect(await (await aiFetch({ body: withImage(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
+  });
+
+  it("keeps the owner's pick as the retry behind it, rather than dropping it", async () => {
+    doc = { model: "google/gemini-3.8-flash", fallbackModels: [] };
+    answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" ? new Response("rate limited", { status: 429 }) : Response.json({ model }));
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    expect(await (await aiFetch({ body: withImage(DEFAULT_MODEL) })).json()).toEqual({ model: "google/gemini-3.8-flash" });
+    expect(models).toEqual(["nvidia/nemotron-3.5-super-vl:free", "google/gemini-3.8-flash"]);
+  });
+
+  it("listens with the pinned free omni model, pick or no pick", async () => {
+    doc = { model: "google/gemini-3.8-flash", fallbackModels: [] };
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    expect(await (await aiFetch({ body: withAudio(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" });
+
+    models.length = 0;
+    doc = null;
+    const again = await fresh();
+    await again.aiFetch({ body: withAudio(again.DEFAULT_MODEL) });
+    expect(models[0]).toBe("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
+  });
+
+  // A picture does not make a request multimodal in a way the pin should ignore:
+  // plain text keeps going wherever it was going.
+  it("leaves a text-only request alone", async () => {
+    doc = { model: "google/gemini-3.8-flash", fallbackModels: [] };
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "google/gemini-3.8-flash" });
+  });
+
+  // The listener has no JSON mode. Leading with it on a call that demands
+  // response_format would be a guaranteed 400, which is worse than paying.
+  it("does not pin the listener to a call that demands strict JSON", async () => {
+    doc = null;
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    await aiFetch({
+      body: JSON.stringify({
+        model: DEFAULT_MODEL,
+        response_format: { type: "json_object" },
+        messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "AA", format: "mp3" } }] }],
+      }),
+    });
+    expect(models[0]).not.toBe("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
+  });
+
+  // Reasoning tokens come out of max_tokens. Measured: Inspire's reverse call at
+  // max_tokens 1800 spent the lot on thinking and returned JSON cut off in the
+  // middle of a word — the app showed "the vision model couldn't read that
+  // image" for a model that had read it perfectly well.
+  it("turns thinking off when the caller capped the reply, and leaves it alone otherwise", async () => {
+    doc = null;
+    const sent: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        sent.push(body);
+        models.push(String(body.model));
+        return Response.json({ model: body.model });
+      }),
+    );
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    const image = JSON.parse(withImage(DEFAULT_MODEL)) as Record<string, unknown>;
+
+    await aiFetch({ body: JSON.stringify({ ...image, max_tokens: 1800 }) });
+    expect(sent[0].reasoning).toEqual({ enabled: false });
+
+    // No cap: the answer has room to think in.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify(image) });
+    expect(sent[0]).not.toHaveProperty("reasoning");
+
+    // The caller asked for thinking: that is their call, not ours.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify({ ...image, max_tokens: 1800, reasoning: { effort: "high" } }) });
+    expect(sent[0].reasoning).toEqual({ effort: "high" });
+
+    // Plain text is nobody's business here.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 1800, messages: [{ role: "user", content: "hi" }] }) });
+    expect(sent[0]).not.toHaveProperty("reasoning");
+  });
+
+  // A surface that declares its own chain is the owner choosing per job, so a
+  // chain that CAN see keeps the call. One that cannot still loses it.
+  it("leaves a declared chain that can see alone, and rescues one that cannot", async () => {
+    doc = null;
+    // The catalogue has to be real here: it is what says Lightning is text-only,
+    // and an unknown model gets the benefit of the doubt by design.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (String(url).includes("/v1/models")) {
+          return Response.json({
+            data: [
+              { id: "nvidia/nemotron-3.5-lightning:free", architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: {}, context_length: 1000, supported_parameters: [] },
+              { id: "openai/gpt-6-luna-pro", architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: {}, context_length: 1000, supported_parameters: [] },
+            ],
+          });
+        }
+        const model = String(JSON.parse(String(init.body)).model);
+        models.push(model);
+        return Response.json({ model });
+      }),
+    );
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    await aiFetch({ body: JSON.stringify({ ...JSON.parse(withImage(DEFAULT_MODEL)), task: { models: ["openai/gpt-6-luna-pro"] } }) });
+    expect(models[0]).toBe("openai/gpt-6-luna-pro");
+
+    models.length = 0;
+    await aiFetch({ body: JSON.stringify({ ...JSON.parse(withImage(DEFAULT_MODEL)), task: { models: ["nvidia/nemotron-3.5-lightning:free"] } }) });
+    expect(models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+  });
+
+  // A model named outright is a specialist, not a general call, and the pin must
+  // not reach into it — an image PAINTER takes a picture in and is the whole
+  // point of the surface that called it.
+  it("never overrules a model the caller named itself", async () => {
+    doc = null;
+    const { aiFetch } = await fresh();
+    await aiFetch({ body: withImage("google/gemini-3.1-flash-image") });
+    expect(models).toEqual(["google/gemini-3.1-flash-image"]);
   });
 
   it("leaves specialist models alone", async () => {
@@ -396,8 +547,8 @@ describe("a model that lives at one provider", () => {
     doc = { model: "orca/orcacyber-flash-1.0", fallbackModels: ["google/gemini-3.8-flash"] };
     const { aiFetch, DEFAULT_MODEL } = await fresh();
     const res = await aiFetch({ body: ask(DEFAULT_MODEL) });
-    expect(await res.json()).toEqual({ model: "qwen/qwen3.8-27b:free" });
-    expect(calls.map((c) => c.model)).toEqual(["qwen/qwen3.8-27b:free"]);
+    expect(await res.json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
+    expect(calls.map((c) => c.model)).toEqual(["nvidia/nemotron-3.5-super-vl:free"]);
   });
 });
 
