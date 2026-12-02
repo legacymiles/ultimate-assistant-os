@@ -1,5 +1,32 @@
 [
  {
+  "id": "c8d9f09c:cook-connect",
+  "date": "2026-12-02",
+  "slug": "cook-connect",
+  "title": "Discover home, editorial look on every screen, floating dock and screen addresses",
+  "detail": "The owner picked two coded mockups on 2026-12-02 and both are built here.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c8d9f09c:fonts",
+  "date": "2026-12-02",
+  "slug": "fonts",
+  "title": "Discover home, editorial look on every screen, floating dock and screen addresses",
+  "detail": "The owner picked two coded mockups on 2026-12-02 and both are built here.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c8d9f09c:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "Discover home, editorial look on every screen, floating dock and screen addresses",
+  "detail": "The owner picked two coded mockups on 2026-12-02 and both are built here.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3e7aeee2:magicui",
   "date": "2026-11-30",
   "slug": "magicui",
