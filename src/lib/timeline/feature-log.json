@@ -1,5 +1,14 @@
 [
  {
+  "id": "f6eea774:cook-connect",
+  "date": "2026-12-02",
+  "slug": "cook-connect",
+  "title": "Readable button text, fainter-grey contrast and one font pair",
+  "detail": "The design check, once it could score every ?v= screen on its own, caught: - Filled buttons (New cookbook, Find real players, Open a board…) showed cream or white text on the ember/blue fill at about 2:1, because `.cc button { color: inherit }` outranked the button's own text class. They use their d",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c8d9f09c:cook-connect",
   "date": "2026-12-02",
   "slug": "cook-connect",
