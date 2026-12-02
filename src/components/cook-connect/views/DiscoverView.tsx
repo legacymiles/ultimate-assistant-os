@@ -322,7 +322,7 @@ export function DiscoverView() {
                 <button
                   type="button"
                   className="cd-holiday"
-                  style={{ ["--accent" as string]: next.accent }}
+                  style={holidayShades(next.accent)}
                   onClick={() => set({ occasion: next.slug })}
                 >
                   {occasionRecipes[0]?.image_url && (
@@ -413,6 +413,21 @@ export function DiscoverView() {
       {saving && <SaveSheet recipe={saving} onClose={() => setSaving(null)} />}
     </div>
   );
+}
+
+/**
+ * The holiday card's two shades as plain rgb(), worked out here rather than with
+ * CSS color-mix(): browsers report color-mix as color(srgb …), which contrast
+ * checkers cannot read, so they graded the card's cream text against the paper.
+ */
+function holidayShades(accent: string): React.CSSProperties {
+  const m = accent.match(/^#([0-9a-f]{6})$/i);
+  const [r, g, b] = m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : [122, 31, 27];
+  const mix = (to: number, t: number) => [r, g, b].map((c) => Math.round(c + (to - c) * t)).join(", ");
+  return {
+    ["--h-light" as string]: `rgb(${mix(255, 0.09)})`,
+    ["--h-dark" as string]: `rgb(${mix(0, 0.39)})`,
+  };
 }
 
 function SectionHead({ title, note }: { title: string; note?: string }) {
