@@ -1,5 +1,23 @@
 [
  {
+  "id": "4a5df24c:design-intelligence",
+  "date": "2026-12-02",
+  "slug": "design-intelligence",
+  "title": "React Bits joins the component sources the design check accepts",
+  "detail": "The @react-bits registry (reactbits.dev, 420+ animated components) is now a source alongside Magic UI and Aceternity: components.json gains it, the build briefs name it first, the design check accepts a data-component of \"@react-bits/<Name>-TS-TW\" and looks the name up in its registry, and ten of it",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a5df24c:mockup",
+  "date": "2026-12-02",
+  "slug": "mockup",
+  "title": "React Bits joins the component sources the design check accepts",
+  "detail": "The @react-bits registry (reactbits.dev, 420+ animated components) is now a source alongside Magic UI and Aceternity: components.json gains it, the build briefs name it first, the design check accepts a data-component of \"@react-bits/<Name>-TS-TW\" and looks the name up in its registry, and ten of it",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "0c8b3bdb:realtime-agent",
   "date": "2026-12-02",
   "slug": "realtime-agent",
