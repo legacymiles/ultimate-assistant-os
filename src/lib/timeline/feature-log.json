@@ -1,5 +1,14 @@
 [
  {
+  "id": "42d4c8dc:cook-connect",
+  "date": "2026-12-02",
+  "slug": "cook-connect",
+  "title": "The holiday card's colours read the same to a contrast check as on screen",
+  "detail": "Discover's holiday card mixed its two shades with CSS color-mix() and let the top of the gradient be slightly see-through, with nothing solid behind it. Browsers report color-mix as color(srgb …), so the design check looked past the card to the cream page and graded its cream text against cream. On ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f6eea774:cook-connect",
   "date": "2026-12-02",
   "slug": "cook-connect",
