@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { designCheck, openBrowser, parseArgs, readSources, routeArg } from "./design-check.mjs";
+import { designCheck, openBrowser, parseArgs, pathSlug, readSources, routeArg, samePath } from "./design-check.mjs";
 import { toolKind } from "./harness-gate.mjs";
 
 const FIX = fileURLToPath(new URL("./fixtures/design/", import.meta.url));
@@ -57,6 +57,36 @@ describe("parseArgs", () => {
     expect(routeArg("pricing")).toBe("/pricing");
     expect(routeArg("home")).toBe("/");
     expect(parseArgs(["http://x", "--important", "C:/Program Files/Git/,C:/Program Files/Git/apps/app-builder"]).important).toEqual(["/", "/apps/app-builder"]);
+  });
+});
+
+describe("samePath keeps the query", () => {
+  const B = "http://127.0.0.1:4000/apps/cook-connect?v=a";
+
+  // Found by the Cook Connect session, 2026-12-02: 16 screens behind one route
+  // and a ?v= switch were all scored as "/", so the check passed 10/10 while 15
+  // screens had never been opened.
+  it("treats ?v=explore as its own page", () => {
+    expect(samePath(B, "/apps/cook-connect?v=explore")).toBe("/apps/cook-connect?v=explore");
+    expect(samePath(B, "/apps/cook-connect")).toBe("/apps/cook-connect");
+    expect(samePath(B, "?v=feed")).toBe("/apps/cook-connect?v=feed");
+  });
+
+  it("still folds in-page anchors into one page", () => {
+    expect(samePath(B, "/apps/cook-connect#recipes")).toBe("/apps/cook-connect");
+    expect(samePath(B, "/apps/cook-connect?v=feed#top")).toBe("/apps/cook-connect?v=feed");
+  });
+
+  it("still refuses another origin and plain assets", () => {
+    expect(samePath(B, "https://elsewhere.example/x")).toBeNull();
+    expect(samePath(B, "/logo.png?v=2")).toBeNull();
+  });
+
+  it("gives each screen its own screenshot name", () => {
+    expect(pathSlug("/")).toBe("home");
+    expect(pathSlug("/apps/cook-connect?v=explore")).toBe("apps-cook-connect-v-explore");
+    expect(pathSlug("/apps/cook-connect?v=feed")).toBe("apps-cook-connect-v-feed");
+    expect(pathSlug(`/x?q=${"y".repeat(200)}`).length).toBeLessThanOrEqual(60);
   });
 });
 
@@ -132,6 +162,39 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     });
     expect(offline.verdict.pass).toBe(true);
     expect(offline.verdict.warnings.map((f) => f.rule)).toContain("component-unchecked");
+  }, 120_000);
+
+  it("opens every ?v= screen behind one route, and fails the weak one", async () => {
+    // One path, two screens — the shape that scored 10/10 while half of it was unchecked.
+    const views = await new Promise((ok) => {
+      const srv = createServer((req, res) => {
+        const v = new URL(req.url, "http://127.0.0.1").searchParams.get("v") || "a";
+        const body = v === "a"
+          ? '<h1>Tonight it is brown butter gnocchi.</h1><div data-standout="orbit"><div data-component="@magicui/orbiting-circles">sage</div></div>'
+          : "<h1>Explore</h1><p>Search recipes by name.</p>";
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${v}</title>` +
+          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}</style></head>" +
+          `<body><main><nav><a href="/?v=a">Table</a><a href="/?v=b">Explore</a></nav>${body}</main></body></html>`,
+        );
+      });
+      srv.listen(0, "127.0.0.1", () => ok(srv));
+    });
+    const base = `http://127.0.0.1:${views.address().port}/?v=a`;
+    try {
+      const r = await designCheck(
+        { url: base, mode: "build", important: ["/?v=a", "/?v=b"], paths: ["/?v=b"], useSrc: false, out: out(), widths: [1440], maxPages: 4 },
+        { chromium, fetcher: async () => ({ status: 200 }) },
+      );
+      expect(r.pages.map((p) => p.path).sort()).toEqual(["/?v=a", "/?v=b"]);
+      // The weak screen is the one that fails, and it is named as itself.
+      const weak = r.verdict.fails.filter((f) => f.where.includes("v=b"));
+      expect(weak.map((f) => f.rule).sort()).toEqual(["no-real-component", "no-standout"]);
+      expect(r.verdict.fails.some((f) => f.where.includes("v=a"))).toBe(false);
+      expect(r.verdict.pass).toBe(false);
+    } finally {
+      views.close();
+    }
   }, 120_000);
 
   it("passes the considered page and finds its standout", async () => {

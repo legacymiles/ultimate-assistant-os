@@ -373,16 +373,27 @@ export async function checkComponents(refs, { fetcher = fetch, urlOf, where }) {
 
 // ----- the run ----------------------------------------------------------------------
 
-function samePath(base, href) {
+export function samePath(base, href) {
   try {
     const u = new URL(href, base);
     const b = new URL(base);
     if (u.origin !== b.origin) return null;
     if (/\.(pdf|zip|png|jpe?g|gif|svg|webp|mp4|mp3)$/i.test(u.pathname)) return null;
-    return u.pathname || "/";
+    // The query is part of the page. An app whose screens are one route and a
+    // ?v= switch (Cook Connect: 16 screens, one path) was scored as ONE page
+    // before this, so 15 of them were never opened and it still read 10/10.
+    // The hash is dropped on purpose: #section anchors are the same page.
+    return `${u.pathname || "/"}${u.search}`;
   } catch {
     return null;
   }
+}
+
+/** A file-name-safe slug for a path that may carry a query, so ?v=explore gets its own screenshot. */
+export function pathSlug(path) {
+  if (path === "/") return "home";
+  const s = String(path ?? "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "");
+  return (s || "home").slice(0, 60);
 }
 
 /**
@@ -419,7 +430,7 @@ export async function designCheck(opts, deps = {}) {
   try {
     const important = new Set((opts.important ?? ["/"]).map((p) => samePath(base.href, p) ?? p));
     // The address the check was given is always checked, first, whatever else was asked for.
-    const start = base.pathname || "/";
+    const start = `${base.pathname || "/"}${base.search}`;
     const queue = [...new Set([start, ...important, ...(opts.paths ?? [])].map((p) => samePath(base.href, p) ?? p))];
     const seen = new Set();
     const widths = opts.widths?.length ? opts.widths : [390, 1440];
@@ -444,7 +455,7 @@ export async function designCheck(opts, deps = {}) {
           await page.waitForTimeout(1200);
           await scrollThrough(page);
           const snap = await page.evaluate(measure);
-          const shot = join(out, `${prefix}${path === "/" ? "home" : path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}-${width}.jpg`);
+          const shot = join(out, `${prefix}${pathSlug(path)}-${width}.jpg`);
           await page.screenshot({ path: shot, fullPage: true, type: "jpeg", quality: 55 }).catch(() => page.screenshot({ path: shot, type: "jpeg", quality: 55 }));
           const isImportant = important.has(path) && width === Math.max(...widths);
           const snapshot = { url, width, ...snap, consoleErrors: errors };
