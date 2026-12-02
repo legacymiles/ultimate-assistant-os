@@ -82,6 +82,7 @@ import { fileURLToPath } from "node:url";
 import { analyzeClip, probeClip } from "./handover.mjs";
 import { stitchWindows } from "./windows.mjs";
 import { renderEdit } from "./edit.mjs";
+import { allowedOrigin } from "./origins.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "out");
@@ -95,8 +96,8 @@ const WANGP_PORT = 42004;
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const FFPROBE = process.env.FFPROBE_PATH || "ffprobe";
 
-// Pages allowed to send jobs: the live hub and any local dev server.
-const ALLOWED = [/^https:\/\/ultimate-assistant-os\.vercel\.app$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+// Pages allowed to send jobs: the live hub and any local dev server. The list
+// and the rule are in origins.mjs, so they can be tested without binding 42010.
 
 const jobs = new Map(); // id → { status, input, file?, error?, started?, finished? }
 const films = new Map(); // id → film state
@@ -1612,16 +1613,17 @@ async function lucyStatus() {
 
 function cors(req, res) {
   const origin = req.headers.origin || "";
-  if (ALLOWED.some((re) => re.test(origin))) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-    // Lets an https page reach this local address (Chrome's private-network check).
-    res.setHeader("Access-Control-Allow-Private-Network", "true");
-    return true;
-  }
-  return !origin; // curl and the like
+  // No origin at all is curl, the smoke test and the installer's health check:
+  // served as before, but with no origin to echo there are no CORS headers.
+  if (!origin) return true;
+  if (!allowedOrigin(origin)) return false;
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  // Lets an https page reach this local address (Chrome's private-network check).
+  res.setHeader("Access-Control-Allow-Private-Network", "true");
+  return true;
 }
 
 const json = (res, code, body) => {
