@@ -1,5 +1,41 @@
 [
  {
+  "id": "b5723bd4:jarvis",
+  "date": "2026-12-02",
+  "slug": "jarvis",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5723bd4:seedance-studio",
+  "date": "2026-12-02",
+  "slug": "seedance-studio",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5723bd4:aceternity",
+  "date": "2026-12-02",
+  "slug": "aceternity",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5723bd4:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d2a8c4cd:design-intelligence",
   "date": "2026-12-02",
   "slug": "design-intelligence",
