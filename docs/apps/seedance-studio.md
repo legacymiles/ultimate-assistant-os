@@ -17,8 +17,11 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 
 ### Create — the front door (2026-12-02, "Cinema")
 
-- **One-click chat, nothing else on the page** — `/apps/seedance-studio` opens Create (`components/seedance/create/CinemaCreate.tsx`): a full-width WebGL trail-reveal hero (pointer paints a trail that develops the graded film frame out of the storyboard sketch; idle figure-eight sweep; still frame under reduced motion / no WebGL), "What should it feel like?", and a chat. Drop or paste the song and photos anywhere; each photo is tagged Artist / Place / Look (tap to change). Jarvis answers with what it heard and a three-line plan from the real director engine, then **Make my video** and **Free preview**.
-- **Follow-ups in plain words** — `lib/seedance/create/plan.ts` `parseIntent`: "more B-roll", "less of her singing", "no surprises", "try another take", "make it vertical", "use Velvet Noir"; the reply says what changed. Director picker and the Advanced coverage popup (5 sliders that always total 100, Auto by default, visual-surprise slider) sit in the composer.
+- **One chat, in the middle of the page** — `/apps/seedance-studio` opens Create (`components/seedance/create/CinemaCreate.tsx`): "What should it feel like?" over one big chat box, and nothing else to do. Drop or paste the song and photos anywhere; each photo is tagged Artist / Place / Look (tap to change). Jarvis answers with what it heard and a three-line plan from the real director engine, then **Make my video** and **Free preview**. The chat stays centred until you send something, then pins to the bottom so it never scrolls away. The WebGL trail-reveal hero (`TrailHero.tsx`) now appears only when there is something to watch — the preview cut or the finished film.
+- **Two choices, on the chat** (2026-12-02) — four tiles inside the composer: **Look**, **Cut**, **Song**, **Photos**. Look and Cut open the big picker (`create/StylePicker.tsx`), a modal with two tabs so the two vocabularies are never mixed: **How it looks** = the 13 rendering styles, each with a frame generated in that exact style and a line of plain English, plus "Let the director choose"; **How it's cut** = the 8 directors, the chosen one large with its real cut rhythm running, the rest as a list you can preview by hovering. Magic UI's `BorderBeam` runs amber round the modal. Pictures live in `public/seedance/{looks,cuts}/`, generated free on the owner's GPU with Flux 2 Klein.
+- **What a cut actually does, in seconds** (2026-12-02) — `create/styles.ts` (pure, tested): each director's own `editing.pacing` bars-per-cut measured against the song in the room, so a tile reads "Holds a shot about 7s, then the hook cuts every 3s" and the numbers move with the tempo instead of being copy. Also the cuts-a-minute figure and the rhythm strip.
+- **Start from an idea** (2026-12-02) — a shelf of eight starting points under the chat (`create/IdeaShelf.tsx`, `create/ideas.ts`): press one and it sets the look, sets the cut and writes the first message, all still editable. Each plays its own clip when one exists at `public/seedance/ideas/<id>.mp4`, otherwise shows that director's frame. Hidden once the conversation starts.
+- **Follow-ups in plain words** — `lib/seedance/create/plan.ts` `parseIntent`: "more B-roll", "less of her singing", "no surprises", "try another take", "make it vertical", "use Velvet Noir"; the reply says what changed. The Advanced coverage popup (5 sliders that always total 100, Auto by default, visual-surprise slider) sits in the composer.
 - **Make my video** — plan → `scoreFrom` → `toStoryboard` → bridge `/film` on the owner's GPU (artist photo on every artist shot, place photos on the world shots) → bridge `/edit` (cut, grade, B-roll, surprise) → the finished video plays in the hero. **Free preview** cuts the plan over stand-in cards in about a minute. When the bridge is off or too old, it says exactly what to run.
 - **Director mode** — the full editor (the previous studio screen) is only reached from the Director mode button (`?mode=director`); its Back returns to Create.
 - Lyrics are heard in the background when a listening key is set and the plan quietly updates with them; the chat history and settings persist on this device (`mv-create:v1`), media never does.
@@ -58,13 +61,18 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - Dropping a song still measures it in the browser with no upload and no key.
 - Create works with no keys: the plan, the reply and the coverage all run in the browser; only lyrics need a listening key.
 - Director mode (`?mode=director`) still opens the full editor.
+- The Look and Cut tiles always open the picker, and every option in it shows a picture and a plain line — a bare name is the bug this replaced.
+- A cut's times are measured from the dropped song, never hard-coded; with no song yet they read against 100 BPM and say so.
+- Picking a look changes only what the shots are made of; it never re-cuts the film, and the chat says what changed.
+- Choosing a look or a cut does not count as starting the conversation — the opening layout and the idea shelf stay until the user sends something.
 - The chat still plans a score and "Make the film" still renders it through the bridge's `/film`.
 - Every edit the director makes stays flash-safe (≤ 3 flashes in any second).
 - Lip-synced shots are never sped up, slowed, reversed or stuttered.
 
 ## Requested, not built yet
 
-- Edit room redesign for Director mode (the editor is still the previous three-lane screen) and handing the Create plan into it.
+- Edit room redesign for Director mode (the editor is still the previous three-lane screen) and handing the Create plan into it. The design check fails that screen on `no-standout`, `no-real-component`, `no-h1` and 9 low-contrast strings — all of it pre-existing and only visible since the check started crawling `?mode=` screens.
+- Real clips for the idea shelf: the eight cards show generated stills today and will play `public/seedance/ideas/<id>.mp4` as soon as those are rendered.
 - Switch on the weekly research schedule once the Preset Lab screen exists.
 - Snare lane on dense mixes: the full-mix detector finds kicks and hats reliably but misses a buried backbeat; local stem separation (Demucs) would fix it.
 - Planned techniques (catalog `planned`): true morph, pixel sort, displacement, parallax / depth effects, dust and scratches.
@@ -116,6 +124,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/seedance/audio/music-map.test.ts`
 - `src/lib/seedance/audio/transcribe.test.ts`
 - `src/lib/seedance/create/plan.test.ts`
+- `src/lib/seedance/create/styles.test.ts`
 - `src/lib/seedance/direction/coverage.test.ts`
 - `src/lib/seedance/direction/director.test.ts`
 - `src/lib/seedance/presets/presets.test.ts`

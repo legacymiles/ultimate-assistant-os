@@ -31,11 +31,15 @@ import { applyCoverage, changedLine, parseIntent, presetFromText, replyFor, scor
 import { BUILT_IN_PRESETS } from "@/lib/seedance/presets/library";
 import { PRESET_STATE_KEY, emptyPresetState, publishedPresets, type PresetState } from "@/lib/seedance/presets/registry";
 import { toStoryboard } from "@/lib/seedance/score";
-import { RENDERING_STYLES } from "@/lib/seedance/taxonomy";
+import { RENDERING_STYLES, type RenderingStyleId } from "@/lib/seedance/taxonomy";
 import { FilmError, startFilm, watchFilm } from "@/lib/studio/film";
 import { loadLocal, saveLocal } from "@/lib/sync/appState";
 import { h3Serif, isaBody } from "@/lib/fonts";
 import { TrailHero } from "./TrailHero";
+import { StylePicker, type StyleTab } from "./StylePicker";
+import { IdeaShelf } from "./IdeaShelf";
+import { cutImage, cutLine, lookFor, lookImage, LOOKS } from "@/lib/seedance/create/styles";
+import type { Idea } from "@/lib/seedance/create/ideas";
 import "./create.css";
 
 const STORE = "mv-create:v1";
@@ -66,6 +70,8 @@ type Msg =
 interface Saved {
   presetId: string;
   pinned: boolean;
+  /** The picture itself. "auto" = whatever the chosen director would pick. */
+  look: RenderingStyleId | "auto";
   coverage: "auto" | CoverageMix;
   surprise: number;
   aspect: "16:9" | "9:16" | "1:1";
@@ -81,6 +87,7 @@ export function CinemaCreate() {
   const [saved, setSaved] = useState<Saved>(() => ({
     presetId: "larger-than-life",
     pinned: false,
+    look: "auto",
     coverage: "auto",
     surprise: 0.5,
     aspect: "16:9",
@@ -99,7 +106,9 @@ export function CinemaCreate() {
   const [plan, setPlan] = useState<Direction | null>(null);
   const [work, setWork] = useState<{ label: string; progress: number } | null>(null);
   const [video, setVideo] = useState<string | null>(null);
-  const [menu, setMenu] = useState<"director" | "coverage" | null>(null);
+  const [menu, setMenu] = useState<"coverage" | null>(null);
+  /** Which half of the big picker is open, or null when it is closed. */
+  const [picker, setPicker] = useState<StyleTab | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const analysis = useRef<Promise<Song | null> | null>(null);
@@ -112,6 +121,16 @@ export function CinemaCreate() {
   const endRef = useRef<HTMLDivElement>(null);
   const compRef = useRef<HTMLFormElement>(null);
   const [compH, setCompH] = useState(120);
+
+  // The box grows with its words wherever they come from — typing, or an idea
+  // from the shelf dropped straight in. Sizing it only in onChange left a
+  // pressed idea clipped to one line.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(140, el.scrollHeight)}px`;
+  }, [draft]);
 
   // The composer is fixed and grows (tray, photos, longer text). The page keeps
   // exactly that much room at the bottom, so it never covers the last reply's
@@ -319,7 +338,8 @@ export function CinemaCreate() {
   const make = async () => {
     if (!plan || !song || work) return;
     if (!(await ensureBridge())) return;
-    const style = RENDERING_STYLES.find((s) => s.id === preset.visual.renderingStyles[0]) ?? RENDERING_STYLES[0];
+    // The owner's pick wins; "auto" falls back to the director's own first look.
+    const style = RENDERING_STYLES.find((s) => s.id === lookFor(saved.look, preset)) ?? RENDERING_STYLES[0];
     const score = scoreFrom(plan, song.timeline, preset, {
       title: song.name.replace(/\.[^.]+$/, ""),
       vision,
@@ -347,16 +367,59 @@ export function CinemaCreate() {
     }
   };
 
+  // ----- the two style choices -------------------------------------------------------
+  /** Pick a director. The plan is re-cut at once, so the change is visible, not promised. */
+  const pickCut = (id: string) => {
+    const next = presets.find((p) => p.id === id);
+    if (!next) return;
+    const was = preset;
+    set({ presetId: id, pinned: true });
+    setPicker(null);
+    if (song && plan) {
+      const { d } = replan(song, { vision, presetId: id, coverage: saved.coverage, surprise: saved.surprise, aspect: saved.aspect, variation, refs: sentRefs });
+      const before = plan;
+      setPlan(d);
+      say({ reply: replyFor(d, song.map, next, sentRefs.map(({ name, role }) => ({ name, role }))), changed: changedLine(before, d, was.name, next.name), live: true });
+    }
+  };
+
+  /**
+   * Pick a look. It changes what the shots are MADE of, not where the cuts
+   * land, so there is nothing to re-cut — but the page still says what changed,
+   * because a silent setting is one the user stops trusting.
+   */
+  const pickLook = (id: RenderingStyleId | "auto") => {
+    if (id === saved.look) return setPicker(null);
+    set({ look: id });
+    setPicker(null);
+    const name = id === "auto" ? `${LOOKS.find((l) => l.id === lookFor("auto", preset))?.name ?? "the director's own"} (the director's choice)` : LOOKS.find((l) => l.id === id)?.name ?? id;
+    say({ changed: `Done: every shot rendered as ${name}. The cut is unchanged.` });
+  };
+
+  /** An idea from the shelf: sets both choices and writes the first message. */
+  const useIdea = (idea: Idea) => {
+    set({ presetId: idea.presetId, pinned: true, look: idea.look });
+    setDraft(idea.prompt);
+    box.current?.focus();
+    box.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
   // ----- coverage ------------------------------------------------------------------
   const mix: CoverageMix = saved.coverage === "auto" ? plan?.coverage.target ?? DEFAULT_COVERAGE : saved.coverage;
   const setKind = (k: CoverageKind, v: number) => set({ coverage: rebalance(mix, k, v) });
 
   const title = song ? song.name.replace(/\.[^.]+$/, "") : "";
   const lastJarvis = [...saved.messages].reverse().find((m) => m.role === "jarvis");
+  // The opening screen ends when the USER says something — not when Jarvis
+  // acknowledges a setting. Picking a look used to collapse the whole layout.
+  const started = saved.messages.some((m) => m.role === "you") || !!video;
 
   return (
     <div
-      className={`mvc ${h3Serif.variable} ${isaBody.variable}`}
+      // On the opening screen the chat sits in the middle of the page, as the
+      // one thing to do. Once there is a conversation it pins to the bottom,
+      // because a composer that scrolls away is a composer you hunt for.
+      className={`mvc ${started ? "" : "is-start "}${h3Serif.variable} ${isaBody.variable}`}
       style={{ paddingBottom: compH + 48 }}
       onDragOver={(e) => {
         if (!Array.from(e.dataTransfer.types).includes("Files")) return;
@@ -373,23 +436,26 @@ export function CinemaCreate() {
       }}
     >
       <a className="mvc-skip" href="#mvc-box">Skip to the prompt</a>
-      <section className="mvc-stage" data-standout aria-label="Film preview">
-        <TrailHero base="/seedance/create/sketch.webp" reveal="/seedance/create/film.webp" video={video} label="A storyboard sketch that develops into a finished film frame where you move" />
-        <div className="mvc-veil" aria-hidden="true" />
-        <header className="mvc-top">
-          <Link href="/" data-back className="mvc-back">← Back</Link>
-          <b>Music Video Studio</b>
-          <span className="mvc-sp" />
-          <Link href="/apps/seedance-studio?mode=director" className="mvc-dm">Director mode →</Link>
-        </header>
-        {!video && (
-          <h1 className="mvc-title">
-            What should it
-            <br />
-            feel like?
-          </h1>
-        )}
-      </section>
+      <header className="mvc-top">
+        <Link href="/" data-back className="mvc-back">← Back</Link>
+        <b>Music Video Studio</b>
+        <span className="mvc-sp" />
+        <Link href="/apps/seedance-studio?mode=director" className="mvc-dm">Director mode →</Link>
+      </header>
+
+      {/* The screen leads with the chat. The stage only exists once there is
+          something to watch — the preview cut, or the finished film. */}
+      {video && (
+        <section className="mvc-stage" aria-label="Your music video">
+          <TrailHero base="/seedance/create/sketch.webp" reveal="/seedance/create/film.webp" video={video} label="Your music video" />
+        </section>
+      )}
+
+      {!video && (
+        <h1 className="mvc-title">
+          What should it <em>feel</em> like?
+        </h1>
+      )}
 
       <main className="mvc-col">
         {!saved.messages.length && (
@@ -462,6 +528,7 @@ export function CinemaCreate() {
       <form
         ref={compRef}
         className={`mvc-comp${dragging ? " is-drop" : ""}`}
+        data-standout="the chat with the look and the cut sitting on it, each opening a picker of real frames"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -489,6 +556,35 @@ export function CinemaCreate() {
             ))}
           </div>
         )}
+        {/* The four choices live ON the chat, each opening something bigger. */}
+        <div className="mvc-opts">
+          <button type="button" className="mvc-opt" onClick={() => setPicker("look")} aria-haspopup="dialog">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <span className="mvc-oth"><img src={lookImage(lookFor(saved.look, preset))} alt="" /></span>
+            <b>Look</b>
+            <s>{saved.look === "auto" ? "Director's choice" : LOOKS.find((l) => l.id === saved.look)?.name}</s>
+          </button>
+          <button type="button" className="mvc-opt is-on" onClick={() => setPicker("cut")} aria-haspopup="dialog">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <span className="mvc-oth"><img src={cutImage(preset.id)} alt="" /></span>
+            <b>Cut</b>
+            <s>{preset.name}</s>
+          </button>
+          <button type="button" className="mvc-opt" onClick={() => songInput.current?.click()}>
+            <span className="mvc-oth mvc-oth-song" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>
+            </span>
+            <b>Song</b>
+            <s>{analysing ? "Listening…" : song ? title : "Drop it in"}</s>
+          </button>
+          <button type="button" className="mvc-opt" onClick={() => imageInput.current?.click()}>
+            <span className="mvc-oth mvc-oth-song" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-8 9" /></svg>
+            </span>
+            <b>Photos</b>
+            <s>{pending.length || sentRefs.length ? `${pending.length + sentRefs.length} added` : "Optional"}</s>
+          </button>
+        </div>
         <div className="mvc-line">
           <label htmlFor="mvc-box" className="mvc-sr">Describe the video you want</label>
           <textarea
@@ -514,43 +610,6 @@ export function CinemaCreate() {
               if (files.length) takeFiles(files);
             }}
           />
-          <button type="button" className="mvc-ic" aria-label="Add photos" onClick={() => imageInput.current?.click()}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-8 9" /></svg>
-          </button>
-          <button type="button" className="mvc-ic" aria-label={song ? "Replace the song" : "Add the song"} onClick={() => songInput.current?.click()}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>
-          </button>
-          <div className="mvc-pop-wrap">
-            <button type="button" className="mvc-pill" aria-expanded={menu === "director"} onClick={() => setMenu(menu === "director" ? null : "director")}>
-              {preset.name} ▾
-            </button>
-            {menu === "director" && (
-              <div className="mvc-pop mvc-dirs" role="listbox" aria-label="Director">
-                {presets.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="option"
-                    aria-selected={p.id === preset.id}
-                    onClick={() => {
-                      set({ presetId: p.id, pinned: true });
-                      setMenu(null);
-                      if (song && plan) {
-                        const { d } = replan(song, { vision, presetId: p.id, coverage: saved.coverage, surprise: saved.surprise, aspect: saved.aspect, variation, refs: sentRefs });
-                        const before = plan;
-                        setPlan(d);
-                        say({ reply: replyFor(d, song.map, p, sentRefs.map(({ name, role }) => ({ name, role }))), changed: changedLine(before, d, preset.name, p.name), live: true });
-                      }
-                    }}
-                  >
-                    <span className="mvc-sw" aria-hidden="true">{p.visual.palette.slice(0, 4).map((c) => <i key={c} style={{ background: c }} />)}</span>
-                    <b>{p.name}</b>
-                    <small>{p.genres.slice(0, 2).join(" · ")} — {p.tagline}</small>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
           <div className="mvc-pop-wrap">
             <button type="button" className="mvc-ic" aria-label="Visual coverage — advanced" aria-expanded={menu === "coverage"} onClick={() => setMenu(menu === "coverage" ? null : "coverage")}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
@@ -591,6 +650,25 @@ export function CinemaCreate() {
         <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <input ref={songInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadSong(f); e.target.value = ""; }} />
       </form>
+
+      {/* Under the chat, and only on the empty screen: once a conversation is
+          going, the ideas are behind you and the thread is what matters. */}
+      {!started && <IdeaShelf onPick={useIdea} />}
+
+      {picker && (
+        <StylePicker
+          tab={picker}
+          onTab={setPicker}
+          presets={presets}
+          presetId={preset.id}
+          look={saved.look}
+          bpm={song?.map.bpm ?? 100}
+          songLabel={song ? `${title} · ${Math.round(song.map.bpm)} BPM` : undefined}
+          onPickCut={pickCut}
+          onPickLook={pickLook}
+          onClose={() => setPicker(null)}
+        />
+      )}
     </div>
   );
 }
