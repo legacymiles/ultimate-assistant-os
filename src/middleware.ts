@@ -60,6 +60,13 @@ const TOKEN_AUTH_PATHS = new Set([
   // for channels whose owner switched a timer on and whose time has come; it
   // never renders, posts or approves. Same optional bearer token.
   "/api/video-hub/tick",
+  // The RunPod agent. `boot` is fetched by the agent's own pod, which has no
+  // login: it answers only to the one-time key the hub put in that pod's
+  // environment on this start. `tick` is the once-a-minute check (vercel.json
+  // crons); it can only STOP the agent's pod, and only once its page has gone
+  // quiet, so it needs no login.
+  "/api/realtime-agent/pod/boot",
+  "/api/realtime-agent/pod/tick",
   // AI Rankings' daily new-release sweep (GitHub Actions). The route accepts
   // AI_RANKINGS_SWEEP_TOKEN or the owner's session, and only files
   // suggestions into the owner's inbox — nothing is published unapproved.

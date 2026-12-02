@@ -17,6 +17,7 @@
 import { analyzeRange, loadAudio, type LoadedAudio } from "@/lib/soundprint/audio-analysis";
 import { beatGrid, hits, onsetEnvelope, sections } from "./grid";
 import { labelSections, type AudioTimeline, type Line, type TimelineSection } from "./timeline";
+import { buildMusicMap, type MusicMap } from "./music-map";
 
 export interface AnalyzeResult {
   timeline: AudioTimeline;
@@ -69,6 +70,19 @@ export async function analyzeSong(file: File): Promise<AnalyzeResult> {
   };
 
   return { timeline, audio };
+}
+
+/**
+ * The director's music map for a measured track — drum lanes, fitted bars,
+ * phrases, real section names, entrances, silences.
+ *
+ * Separate from `analyzeSong` because it should be rebuilt whenever the words
+ * change (the hook and the vocal entrances decide half the structure), and the
+ * decoded audio is already in hand for that. Runs in well under a second on a
+ * four-minute song.
+ */
+export function mapFor(audio: LoadedAudio, timeline: AudioTimeline): MusicMap {
+  return buildMusicMap({ timeline, samples: audio.samples, sampleRate: audio.sampleRate });
 }
 
 /**

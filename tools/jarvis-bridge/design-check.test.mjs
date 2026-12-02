@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { designCheck, openBrowser, parseArgs, readSources, routeArg } from "./design-check.mjs";
+import { designCheck, openBrowser, parseArgs, pathSlug, readSources, routeArg, samePath } from "./design-check.mjs";
 import { toolKind } from "./harness-gate.mjs";
 
 const FIX = fileURLToPath(new URL("./fixtures/design/", import.meta.url));
@@ -46,6 +46,9 @@ describe("parseArgs", () => {
     expect(o.mode).toBe("build");
     expect(parseArgs(["http://x", "--mode", "review"]).mode).toBe("review");
     expect(parseArgs(["http://x", "--mode", "nonsense"]).mode).toBe("build");
+    // 0 means "let the mode decide": 14 for a build, 6 for a review.
+    expect(parseArgs(["http://x"]).maxPages).toBe(0);
+    expect(parseArgs(["http://x", "--max-pages", "3"]).maxPages).toBe(3);
   });
 
   // Found by running it: Git Bash turned `--important /nope` into a Windows path,
@@ -57,6 +60,36 @@ describe("parseArgs", () => {
     expect(routeArg("pricing")).toBe("/pricing");
     expect(routeArg("home")).toBe("/");
     expect(parseArgs(["http://x", "--important", "C:/Program Files/Git/,C:/Program Files/Git/apps/app-builder"]).important).toEqual(["/", "/apps/app-builder"]);
+  });
+});
+
+describe("samePath keeps the query", () => {
+  const B = "http://127.0.0.1:4000/apps/cook-connect?v=a";
+
+  // Found by the Cook Connect session, 2026-12-02: 16 screens behind one route
+  // and a ?v= switch were all scored as "/", so the check passed 10/10 while 15
+  // screens had never been opened.
+  it("treats ?v=explore as its own page", () => {
+    expect(samePath(B, "/apps/cook-connect?v=explore")).toBe("/apps/cook-connect?v=explore");
+    expect(samePath(B, "/apps/cook-connect")).toBe("/apps/cook-connect");
+    expect(samePath(B, "?v=feed")).toBe("/apps/cook-connect?v=feed");
+  });
+
+  it("still folds in-page anchors into one page", () => {
+    expect(samePath(B, "/apps/cook-connect#recipes")).toBe("/apps/cook-connect");
+    expect(samePath(B, "/apps/cook-connect?v=feed#top")).toBe("/apps/cook-connect?v=feed");
+  });
+
+  it("still refuses another origin and plain assets", () => {
+    expect(samePath(B, "https://elsewhere.example/x")).toBeNull();
+    expect(samePath(B, "/logo.png?v=2")).toBeNull();
+  });
+
+  it("gives each screen its own screenshot name", () => {
+    expect(pathSlug("/")).toBe("home");
+    expect(pathSlug("/apps/cook-connect?v=explore")).toBe("apps-cook-connect-v-explore");
+    expect(pathSlug("/apps/cook-connect?v=feed")).toBe("apps-cook-connect-v-feed");
+    expect(pathSlug(`/x?q=${"y".repeat(200)}`).length).toBeLessThanOrEqual(60);
   });
 });
 
@@ -133,6 +166,81 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
     expect(offline.verdict.pass).toBe(true);
     expect(offline.verdict.warnings.map((f) => f.rule)).toContain("component-unchecked");
   }, 120_000);
+
+  it("opens every ?v= screen behind one route, and fails the weak one", async () => {
+    // One path, two screens — the shape that scored 10/10 while half of it was unchecked.
+    const views = await new Promise((ok) => {
+      const srv = createServer((req, res) => {
+        const v = new URL(req.url, "http://127.0.0.1").searchParams.get("v") || "a";
+        const body = v === "a"
+          ? '<h1>Tonight it is brown butter gnocchi.</h1><div data-standout="orbit"><div data-component="@magicui/orbiting-circles">sage</div></div>'
+          : "<h1>Explore</h1><p>Search recipes by name.</p>";
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${v}</title>` +
+          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}nav a{color:#f3ece1;margin-right:12px}</style></head>" +
+          `<body><main><nav><a href="/?v=a">Table</a><a href="/?v=b">Explore</a></nav>${body}</main></body></html>`,
+        );
+      });
+      srv.listen(0, "127.0.0.1", () => ok(srv));
+    });
+    const base = `http://127.0.0.1:${views.address().port}/?v=a`;
+    try {
+      const r = await designCheck(
+        { url: base, mode: "build", important: ["/?v=a", "/?v=b"], paths: ["/?v=b"], useSrc: false, out: out(), widths: [1440], maxPages: 4 },
+        { chromium, fetcher: async () => ({ status: 200 }) },
+      );
+      expect(r.pages.map((p) => p.path).sort()).toEqual(["/?v=a", "/?v=b"]);
+      // The weak screen is the one that fails, and it is named as itself.
+      const weak = r.verdict.fails.filter((f) => f.where.includes("v=b"));
+      expect(weak.map((f) => f.rule).sort()).toEqual(["no-real-component", "no-standout"]);
+      expect(r.verdict.fails.some((f) => f.where.includes("v=a"))).toBe(false);
+      expect(r.verdict.pass).toBe(false);
+    } finally {
+      views.close();
+    }
+  }, 120_000);
+
+  it("grades a screen nobody named, and exempts only the legal page", async () => {
+    // The owner's complaint in one fixture: the home page is designed, the second
+    // screen is bare, and /legal is boilerplate. Only "/" is named as important.
+    const site = await new Promise((ok) => {
+      const srv = createServer((req, res) => {
+        const p = new URL(req.url, "http://127.0.0.1").pathname;
+        const body = p === "/"
+          ? '<h1>Tonight it is brown butter gnocchi.</h1><div data-standout="orbit"><div data-component="@magicui/orbiting-circles">sage</div></div>'
+          : p === "/legal"
+            ? "<h1>Terms of service</h1><p>The boring words, which nobody needs a moment on.</p>"
+            : "<h1>Explore</h1><p>Search recipes by name.</p>";
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${p}</title>` +
+          "<style>body{background:#1a120b;color:#f3ece1;font-family:Georgia,serif}h1{font-size:56px}nav a{color:#f3ece1;margin-right:12px}</style></head>" +
+          `<body><main><nav><a href="/">Home</a><a href="/explore">Explore</a><a href="/legal">Terms</a></nav>${body}</main></body></html>`,
+        );
+      });
+      srv.listen(0, "127.0.0.1", () => ok(srv));
+    });
+    const url = `http://127.0.0.1:${site.address().port}/`;
+    const deps = { chromium, fetcher: async () => ({ status: 200 }) };
+    try {
+      // build: every page it finds is held to the bar, though only "/" was named.
+      const build = await designCheck({ url, mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440] }, deps);
+      expect(build.pages.map((p) => p.path).sort()).toEqual(["/", "/explore", "/legal"]);
+      const onExplore = build.verdict.fails.filter((f) => f.where.includes("/explore")).map((f) => f.rule).sort();
+      expect(onExplore).toEqual(["no-real-component", "no-standout"]);
+      // the designed page and the legal page are both left alone
+      expect(build.verdict.fails.some((f) => f.where.includes("/legal"))).toBe(false);
+      expect(build.verdict.fails.some((f) => /\/ @/.test(f.where))).toBe(false);
+      // and the exemption is stated, never silent
+      expect(build.text).toContain("Not held to the standout rule (boilerplate): /legal");
+
+      // review: the same site, nothing failed for screens that were always plain.
+      const review = await designCheck({ url, mode: "review", important: ["/"], useSrc: false, out: out(), widths: [1440] }, deps);
+      expect(review.verdict.fails.map((f) => f.rule)).not.toContain("no-standout");
+      expect(review.verdict.fails.map((f) => f.rule)).not.toContain("no-real-component");
+    } finally {
+      site.close();
+    }
+  }, 180_000);
 
   it("passes the considered page and finds its standout", async () => {
     const r = await designCheck({ url: urlOf(good), important: ["/"], src: join(FIX, "good"), out: out(), widths: [390, 1440], maxPages: 1 }, { chromium });

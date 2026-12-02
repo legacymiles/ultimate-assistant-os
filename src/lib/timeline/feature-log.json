@@ -9,6 +9,51 @@
   "source": "git"
  },
  {
+  "id": "b5723bd4:jarvis",
+  "date": "2026-12-02",
+  "slug": "jarvis",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5723bd4:seedance-studio",
+  "date": "2026-12-02",
+  "slug": "seedance-studio",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5723bd4:aceternity",
+  "date": "2026-12-02",
+  "slug": "aceternity",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5723bd4:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "A chat that plans the whole video, and a real director engine behind it",
+  "detail": "Opening the app now asks what the video should feel like instead of showing a timeline. Drop the song and a photo, say what you want, and it answers with the plan it will shoot: how the verses are covered, what the drop does, the look every shot keeps. Follow-ups are plain words — more b-roll, no su",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d2a8c4cd:design-intelligence",
+  "date": "2026-12-02",
+  "slug": "design-intelligence",
+  "title": "Every page of a build is held to the bar, not just the home page",
+  "detail": "The standout and real-component rules only ever fired on pages named in --important, which defaulted to \"/\". That is how Cook Connect shipped with one designed screen and fifteen forgettable ones and still scored 10/10. A build or redesign now holds EVERY page it opens to both rules and looks at up ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f6eea774:cook-connect",
   "date": "2026-12-02",
   "slug": "cook-connect",
@@ -41,6 +86,42 @@
   "slug": "projects-timeline",
   "title": "Discover home, editorial look on every screen, floating dock and screen addresses",
   "detail": "The owner picked two coded mockups on 2026-12-02 and both are built here.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a5df24c:design-intelligence",
+  "date": "2026-12-02",
+  "slug": "design-intelligence",
+  "title": "React Bits joins the component sources the design check accepts",
+  "detail": "The @react-bits registry (reactbits.dev, 420+ animated components) is now a source alongside Magic UI and Aceternity: components.json gains it, the build briefs name it first, the design check accepts a data-component of \"@react-bits/<Name>-TS-TW\" and looks the name up in its registry, and ten of it",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a5df24c:mockup",
+  "date": "2026-12-02",
+  "slug": "mockup",
+  "title": "React Bits joins the component sources the design check accepts",
+  "detail": "The @react-bits registry (reactbits.dev, 420+ animated components) is now a source alongside Magic UI and Aceternity: components.json gains it, the build briefs name it first, the design check accepts a data-component of \"@react-bits/<Name>-TS-TW\" and looks the name up in its registry, and ten of it",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0c8b3bdb:realtime-agent",
+  "date": "2026-12-02",
+  "slug": "realtime-agent",
+  "title": "One button starts Alex on a rented GPU, and he stops when you leave or go quiet",
+  "detail": "The RunPod agent is now real: Start makes (or resumes) a pod on a saved drive with Alex in MuseTalk, picking whichever RTX 4090-class card is in stock. It stops itself three ways: leaving the page sends a stop, a minute with nobody talking stops it (page and pod both enforce it), and a once-a-minute",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0c8b3bdb:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "One button starts Alex on a rented GPU, and he stops when you leave or go quiet",
+  "detail": "The RunPod agent is now real: Start makes (or resumes) a pod on a saved drive with Alex in MuseTalk, picking whichever RTX 4090-class card is in stock. It stops itself three ways: leaving the page sends a stop, a minute with nobody talking stops it (page and pod both enforce it), and a once-a-minute",
   "group": "supporting",
   "source": "git"
  },

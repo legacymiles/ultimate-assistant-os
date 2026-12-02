@@ -71,14 +71,15 @@ function standoutRule(surface: "website" | "app", paths: string[]): string {
       ? "one moment of delight that serves the work — a command palette that feels instant, a live number that rolls, a drag that has weight, an empty state with personality"
       : "one memorable visual or interactive feature — the hero's mechanic, a scroll moment, a reveal, a piece of data made physical";
   return [
-    `One-Standout Rule: ${paths.join(", ")} ${paths.length === 1 ? "gets" : "each get"} ${what}. One, executed perfectly, that fits the direction — not several competing gimmicks, and never effects added only to look modern.`,
-    `Mark the standout's root element with data-standout="<what it is in a few words>". The design check fails an important page without one. It must keep working (or degrade to a still, legible version) under prefers-reduced-motion and on a phone.`,
+    `One-Standout Rule: EVERY page gets ${what}. One per page, executed perfectly, that fits the direction — not several competing gimmicks, and never effects added only to look modern. Start with ${paths.join(", ")}, then give every other screen its own.`,
+    `This is every page, not just the home page (owner's rule, 2026-12-02): a site whose first screen was good and whose other fifteen were forgettable is exactly what this rule exists to stop. Legal and error pages are the only exemption, and the check names the ones it let through.`,
+    `Mark the standout's root element with data-standout="<what it is in a few words>". The design check fails ANY page of a build or redesign without one. It must keep working (or degrade to a still, legible version) under prefers-reduced-motion and on a phone.`,
   ].join("\n");
 }
 
 /** How a build proves a component is really there. The design check reads the attribute. */
 const MARK_COMPONENT =
-  '- Mark each one\'s root element data-component="@magicui/<item>" (or @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>). The design check looks the name up in the registry and fails a build or redesign whose important pages show none. Primitives (toasts, drawers, plain buttons) do not count, and never mark something you wrote yourself.';
+  '- Mark each one\'s root element data-component="@react-bits/<Name>-TS-TW" (or @magicui/<item>, @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>). The design check looks the name up in the registry and fails a build or redesign whose important pages show none. Primitives (toasts, drawers, plain buttons) do not count, and never mark something you wrote yourself.';
 
 function componentsSection(canInstall = true, soleSkill = false): string {
   const motion = soleSkill
@@ -87,7 +88,7 @@ function componentsSection(canInstall = true, soleSkill = false): string {
   if (!canInstall) {
     return [
       "Find real components before writing your own — but this folder may not install anything:",
-      `- Search the registries (shadcn MCP, Magic UI MCP, or browse magicui.design, ui.aceternity.com, 21st.dev). Read the item's registry JSON (e.g. ${Object.values(REGISTRIES)[0].replace("{name}", "<item>")}) and port its source into this app's own folder, using only packages already installed here: ${HUB_PACKAGES.join(", ")}. If a component needs anything else, rebuild its effect with those, or choose another.`,
+      `- Search the registries (shadcn MCP, Magic UI MCP, or browse reactbits.dev, magicui.design, ui.aceternity.com, 21st.dev). Read the item's registry JSON (e.g. ${Object.values(REGISTRIES)[0].replace("{name}", "<item>")}) and port its source into this app's own folder, using only packages already installed here: ${HUB_PACKAGES.join(", ")}. If a component needs anything else, rebuild its effect with those, or choose another.`,
       MARK_COMPONENT,
       motion,
       "- Restyle every ported component to the direction; never leave its demo styling. Note each one in your report: component → source → licence (Aceternity: fine here, never redistributed as a template; Magic UI Pro and 21st.dev items need their own licence).",
@@ -116,10 +117,14 @@ function researchSection(mode: DesignMode): string {
 
 function checkSection(mode: DesignMode, paths: string[], beforeUrl?: string, runHint?: string): string {
   const flags = `--mode ${mode} --important ${paths.join(",")}`;
+  const everyPage = mode === "build" || mode === "redesign";
   return [
     "Prove it — the design check, which you did not write and cannot soften:",
     runHint ? `- ${runHint}` : "",
-    `- Run \`${CHECK_COMMAND} ${flags}\` (PowerShell: \`${CHECK_COMMAND_PS} ${flags}\`) against the running site. It loads each page at 390 px and 1440 px in a real browser, saves screenshots, and fails on placeholder copy, sideways scroll, console errors, broken images, unreadable contrast, the default-AI-site look, a page of look-alike card grids, and an important page with no standout${mode === "review" ? "" : ", and an important page with no real sourced component"}.`,
+    `- Run \`${CHECK_COMMAND} ${flags}\` (PowerShell: \`${CHECK_COMMAND_PS} ${flags}\`) against the running site. It loads each page at 390 px and 1440 px in a real browser, saves screenshots, and fails on placeholder copy, sideways scroll, console errors, broken images, unreadable contrast, the default-AI-site look, a page of look-alike card grids, and a page with no standout${mode === "review" ? "" : ", and any page with no real sourced component"}.`,
+    everyPage
+      ? `- It holds EVERY page it opens to the standout and component rules, not only the ones named in --important, and it looks at up to 14 pages. If a screen of yours is only reachable by a click rather than a link (one route, a ?v= switch, a tab), pass it with --paths or give it an address, or it is never graded.`
+      : "",
     mode === "redesign" && beforeUrl
       ? `- Run it FIRST on the current site (${beforeUrl}) and keep that report as the baseline: it names what reads as generic today. The redesign must have zero fails and a higher score than the baseline.`
       : mode === "review" && beforeUrl
@@ -178,6 +183,6 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
 /** One line for briefs that have no room (In Queue's 4000 characters). */
 export function designIntelligenceLine(mode: DesignMode): string {
   return mode === "review"
-    ? "Design Intelligence (review): match the site's own design; anything added uses a real component (shadcn/@magicui/@aceternity) in the site's language; no placeholder or generic blocks; run the design check before and after — no new fails."
-    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @magicui/@aceternity/21st.dev), one data-standout and one data-component per important page, then the design check (0 fails).`;
+    ? "Design Intelligence (review): match the site's own design; anything added uses a real component (@react-bits/@magicui/@aceternity) in the site's language; no placeholder or generic blocks; run the design check before and after — no new fails."
+    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @react-bits/@magicui/@aceternity/21st.dev), one data-standout and one data-component on EVERY page, then the design check (0 fails).`;
 }

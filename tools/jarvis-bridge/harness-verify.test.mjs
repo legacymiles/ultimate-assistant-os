@@ -248,7 +248,7 @@ describe("the design check, run by the bridge", () => {
 
   it("comes after the crawl of anything it can start, and judges the home page by default", () => {
     const plan = planChecks({ pkg: SITE, names: ["package.json"], project: true, has: {} });
-    expect(plan.design).toEqual({ id: "design", label: "Design check", limit: 300_000, important: ["/"], follow: true, source: true, mode: "build", maxPages: 6 });
+    expect(plan.design).toEqual({ id: "design", label: "Design check", limit: 300_000, important: ["/"], follow: true, source: true, mode: "build", maxPages: 14 });
   });
 
   it("in a worktree judges only the pages the thread was started with, and reads no source", () => {

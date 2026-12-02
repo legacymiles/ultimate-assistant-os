@@ -55,7 +55,12 @@ const OFFLINE: Pick<Face, "state" | "stream" | "speaking" | "error" | "note" | "
  * @param base  LiveTalking's address, or null to stay disconnected.
  * @param label What to call it when something goes wrong, in the owner's words.
  */
-export function useFace(base: string | null, label: string): Face {
+export interface FaceOptions {
+  /** A TURN relay: the rented face's pod takes no UDP, so its picture can only come through one. */
+  iceServers?: RTCIceServer[];
+}
+
+export function useFace(base: string | null, label: string, opts: FaceOptions = {}): Face {
   const [state, setState] = useState<FaceState>("idle");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -68,6 +73,8 @@ export function useFace(base: string | null, label: string): Face {
   const actingUntil = useRef(0);
   const lastMove = useRef<string | null>(null);
 
+  const iceRef = useRef(opts.iceServers);
+  iceRef.current = opts.iceServers;
   const peer = useRef<RTCPeerConnection | null>(null);
   const session = useRef<string>("");
   const client = useRef<LiveTalking | null>(null);
@@ -121,7 +128,8 @@ export function useFace(base: string | null, label: string): Face {
       setState("connecting");
       try {
         // No STUN: this is either localhost or a pod address we already know.
-        const pc = new RTCPeerConnection({ iceServers: [] });
+        const relay = iceRef.current;
+        const pc = new RTCPeerConnection(relay?.length ? { iceServers: relay, iceTransportPolicy: "relay" } : { iceServers: [] });
         peer.current = pc;
         pc.addTransceiver("video", { direction: "recvonly" });
         pc.addTransceiver("audio", { direction: "recvonly" });
@@ -151,7 +159,8 @@ export function useFace(base: string | null, label: string): Face {
             }
           };
           pc.addEventListener("icegatheringstatechange", check);
-          setTimeout(done, 3000);
+          // A relay takes longer to hand out an address than this PC does.
+          setTimeout(done, relay?.length ? 8000 : 3000);
         });
 
         const local = pc.localDescription;
