@@ -11,7 +11,7 @@ import { FEED_KINDS } from "@/lib/cook-connect/sides";
 import {
   Avatar, Button, EmptyState, Loading, Panel, SectionHead, TabStrip, relativeTime, cx,
 } from "../ui";
-import { BookIcon, BookmarkIcon, FeedIcon, PeopleIcon, SparkIcon, TrophyIcon } from "../icons";
+import { BookIcon, BookmarkIcon, ChatIcon, FeedIcon, PeopleIcon, PhotoIcon, SparkIcon, TrophyIcon } from "../icons";
 
 const KIND_ICON = {
   cookbook_published: BookIcon,
@@ -19,6 +19,10 @@ const KIND_ICON = {
   recipe_added: SparkIcon,
   match_won: TrophyIcon,
   followed: PeopleIcon,
+  made_this: PhotoIcon,
+  reviewed: ChatIcon,
+  challenge_created: TrophyIcon,
+  recipe_saved: BookmarkIcon,
 } as const;
 
 const KIND_TONE: Record<string, string> = {
@@ -27,6 +31,10 @@ const KIND_TONE: Record<string, string> = {
   recipe_added: "text-[var(--cc-ember)]",
   match_won: "text-[var(--cc-gold)]",
   followed: "text-[var(--cc-ink-muted)]",
+  made_this: "text-[var(--cc-ember)]",
+  reviewed: "text-[var(--cc-ember)]",
+  challenge_created: "text-[var(--cc-gold)]",
+  recipe_saved: "text-[var(--cc-ember)]",
 };
 
 export function ActivityFeed({ limit = 40 }: { limit?: number }) {

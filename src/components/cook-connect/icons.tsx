@@ -27,6 +27,22 @@ function Svg({ className, size = 16, children }: IconProps & { children: React.R
   );
 }
 
+/** Discover: a compass, because the home is where you go looking. */
+export const CompassIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m15.5 8.5-2 5-5 2 2-5z" />
+  </Svg>
+);
+
+/** Shopping: a basket. */
+export const BasketIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 10h16l-1.6 8.2a2 2 0 0 1-2 1.6H7.6a2 2 0 0 1-2-1.6z" />
+    <path d="m9 10 3-6 3 6M9.5 14v2.5M14.5 14v2.5" />
+  </Svg>
+);
+
 export const FeedIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 6h10M4 12h16M4 18h12" />

@@ -9,6 +9,7 @@ import {
 import { getCookBackend, isSchemaMissing, SCHEMA_MISSING_MESSAGE } from "@/lib/cook-connect/client";
 import type { Profile } from "@/lib/cook-connect/types";
 import { HOME_PAGE, landingSide, parseSide, type Side } from "@/lib/cook-connect/sides";
+import { hrefFor, routeOf, type AddressRoute } from "@/lib/cook-connect/address";
 import { CookShell } from "./CookShell";
 import { AuthView } from "./views/AuthView";
 import { ExploreView } from "./views/ExploreView";
@@ -26,11 +27,13 @@ import { JournalView } from "./views/JournalView";
 import { GroupView } from "./views/GroupView";
 import { SharedWithMeView } from "./views/SharedWithMeView";
 import { FeedView } from "./views/FeedView";
+import { DiscoverView } from "./views/DiscoverView";
 import { SettingsView } from "./views/SettingsView";
 import { readPersonal } from "@/lib/cook-connect/personal";
 import { Loading, Notice } from "./ui";
 
 export type Route =
+  | { page: "discover" }
   | { page: "explore" }
   | { page: "feed" }
   | { page: "settings" }
@@ -54,6 +57,22 @@ interface Step { route: Route; side: Side }
 const SIDE_KEY = "cook-connect:side";
 
 const homeStep = (side: Side): Step => ({ route: { page: HOME_PAGE[side] } as Route, side });
+
+/**
+ * The screens to open on: home, plus the screen the address names (?v=…), so a
+ * shared link or a reload lands where it points and Back still leads home.
+ */
+function initialHistory(): Step[] {
+  const home = homeStep(rememberedSide());
+  if (typeof window === "undefined") return [home];
+  const linked = routeOf(new URLSearchParams(window.location.search)) as Route | null;
+  if (!linked || linked.page === home.route.page) return [home];
+  return [home, { route: linked, side: landingSide(linked.page, home.side) }];
+}
+
+/** True when the page was opened on a specific screen's address. */
+const openedOnLink = () =>
+  typeof window !== "undefined" && routeOf(new URLSearchParams(window.location.search)) !== null;
 
 function rememberedSide(): Side {
   if (typeof window === "undefined") return "cookbook";
@@ -90,13 +109,22 @@ export function CookConnect() {
   const [ready, setReady] = useState(false);
   // Two apps in one: each side has its own home, and you open on the side you
   // used last on this device.
-  const [history, setHistory] = useState<Step[]>(() => [homeStep(rememberedSide())]);
+  const [history, setHistory] = useState<Step[]>(initialHistory);
   const [notice, setNotice] = useState<string | null>(null);
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
   // Set when Supabase is configured but the `cook` schema is not reachable.
   const [schemaMissing, setSchemaMissing] = useState(false);
 
   const { route, side } = history[history.length - 1];
+
+  // The address always names the screen on show, so it can be shared, reloaded or checked.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const next = hrefFor(route as AddressRoute, window.location.href);
+    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  }, [route]);
 
   // Remember the side for next time (a per-device convenience, so storage).
   useEffect(() => {
@@ -217,6 +245,8 @@ export function CookConnect() {
   // Settings › "Open the app on": once per sign-in, land on the chosen half.
   useEffect(() => {
     if (!userId) return;
+    // A link to a particular screen beats the usual landing side.
+    if (openedOnLink()) return;
     const { openOn } = readPersonal(userId).settings;
     if (openOn !== "last") setHistory([homeStep(openOn)]);
   }, [userId]);
@@ -307,6 +337,7 @@ export function CookConnect() {
 
 function renderRoute(route: Route) {
   switch (route.page) {
+    case "discover": return <DiscoverView />;
     case "explore": return <ExploreView />;
     case "feed": return <FeedView />;
     case "settings": return <SettingsView />;

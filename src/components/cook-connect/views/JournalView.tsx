@@ -41,7 +41,8 @@ export function JournalView() {
   return (
     <Columns rail={<JournalRail cities={cities} restaurants={restaurants} dishes={dishes} board={myBoard} />}>
       <PageHead
-        title="Journal"
+        eyebrow="Where you have eaten"
+        title="Food Journal"
         subtitle="Where you have eaten and what was worth it. Cities and restaurants count towards the city board everyone shares; the dishes you write down stay private."
       />
 

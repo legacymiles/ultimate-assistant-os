@@ -146,7 +146,8 @@ export function ExploreView() {
   return (
     <Columns>
       <PageHead
-        title={isConnect ? "Explore players" : half === "recipes" ? "Explore recipes" : "Explore cooks"}
+        eyebrow={isConnect ? "Connect · Explore" : "Cookbook · Explore"}
+        title={isConnect ? "Explore Players" : half === "recipes" ? "Explore Recipes" : "Explore Cooks"}
         subtitle={
           isConnect
             ? "Everyone who plays. See who is around right now, how they play, and pull them into a game. Follow someone here and they're followed on the Cookbook side too — it's one account."

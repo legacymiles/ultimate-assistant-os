@@ -1,0 +1,207 @@
+/* ------------------------------------------------------------------ */
+/*  Cook Connect — the editorial look on every screen.                 */
+/*                                                                     */
+/*  Owner's pick of 2026-12-02 (mockup 2, "Polished"), carried from    */
+/*  Discover to all screens: an espresso band on top with a big serif  */
+/*  title, warm paper below on the Cookbook side, and a floating dock  */
+/*  instead of a rail. The Connect side keeps its dark holo canvas and */
+/*  gets the same band and dock in navy.                               */
+/*  Loaded after cook-connect.css, so equal selectors here win.        */
+/* ------------------------------------------------------------------ */
+
+/* ── Cookbook side: warm paper ───────────────────────────────── */
+
+.cc[data-side="cookbook"] {
+  --cc-canvas: #f6f1e8;
+  --cc-panel: #fffdf9;
+  --cc-panel-2: #f3ebdf;
+  --cc-elevated: #fffdf9;
+  --cc-line: #e6dccd;
+  --cc-line-soft: #efe6d8;
+  --cc-ink: #221a14;
+  --cc-ink-muted: #6f6357;
+  --cc-ink-faint: #75685b;
+  --cc-loss: #b3263f;
+  --cc-gold: #8a6514;
+  --cc-live: #1f8a4c;
+  --cc-live-wash: rgba(31, 138, 76, 0.1);
+  --cc-ember-wash: rgba(240, 135, 60, 0.13);
+  --cc-shadow: 0 1px 0 #e6dccd, 0 18px 34px -26px rgba(60, 40, 20, 0.5);
+  --cc-radius: 14px;
+  font-family: var(--font-cc-sans), system-ui, sans-serif;
+}
+
+/* Ember is bright enough for a button but too light for words on paper:
+   anything that sets its text in ember reads in the deep ember instead. */
+.cc[data-side="cookbook"] main [class*="text-[var(--cc-ember)]"]:not(.cc-band *),
+.cc[data-side="cookbook"] main [class*="text-[var(--cc-ember-hot)]"]:not(.cc-band *) {
+  color: #a94e14;
+}
+.cc[data-side="cookbook"] ::selection { background: rgba(240, 135, 60, 0.25); color: #221a14; }
+.cc[data-side="cookbook"] ::-webkit-scrollbar-thumb { background: #d9cbb6; border-color: #f6f1e8; }
+
+/* Panels lose their border and gain a soft shadow, like the mockup's cards. */
+.cc[data-side="cookbook"] main .cc-panel {
+  border-color: transparent;
+  box-shadow: var(--cc-shadow);
+}
+
+/* Section heads become serif titles rather than small caps rules. */
+.cc[data-side="cookbook"] main .cc-section-head {
+  border-bottom-color: var(--cc-line-soft);
+  padding: 14px 16px 10px;
+}
+.cc[data-side="cookbook"] main .cc-section-title {
+  font-family: var(--font-cc-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  color: var(--cc-ink);
+}
+
+/* Tabs become pills; the current one is ink on paper. */
+.cc[data-side="cookbook"] main .cc-tab { border-radius: 999px; padding: 6px 13px; border: 1px solid var(--cc-line); background: var(--cc-panel); color: var(--cc-ink-muted); }
+.cc[data-side="cookbook"] main .cc-tab:hover { color: var(--cc-ink); border-color: #cdbca5; }
+.cc[data-side="cookbook"] main .cc-tab.is-active { background: var(--cc-ink); border-color: var(--cc-ink); color: #f8efe3; }
+
+/* Fields are white pills on paper. */
+.cc[data-side="cookbook"] main input[type="search"],
+.cc[data-side="cookbook"] main input[type="text"],
+.cc[data-side="cookbook"] main input:not([type]),
+.cc[data-side="cookbook"] main textarea,
+.cc[data-side="cookbook"] main select {
+  background: var(--cc-panel);
+}
+.cc[data-side="cookbook"] main input[type="search"] { border-radius: 999px; }
+
+/* Buttons are pills on both sides, as in the mockup. */
+.cc main button.rounded-lg, .cc-pagecover button.rounded-lg { border-radius: 999px; }
+
+/* ── The band: top bar + each screen's cover ─────────────────── */
+
+.cc-band {
+  --cc-ink: #f8efe3;
+  --cc-ink-muted: #cdbfae;
+  --cc-ink-faint: #a8957f;
+  --cc-line: rgba(255, 240, 225, 0.16);
+  --cc-line-soft: rgba(255, 240, 225, 0.08);
+  --cc-canvas: rgba(255, 255, 255, 0.05);
+  --cc-panel: rgba(255, 255, 255, 0.06);
+  --cc-panel-2: rgba(255, 255, 255, 0.1);
+  --cc-elevated: rgba(255, 255, 255, 0.08);
+  --cc-band: #1a110b;
+  --cc-band-2: #3a2518;
+  color: var(--cc-ink);
+  background: var(--cc-band);
+}
+.cc[data-side="connect"] .cc-band { --cc-band: #090b12; --cc-band-2: #18203a; }
+
+.cc-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 60px;
+  padding: 0 clamp(12px, 3.2vw, 40px);
+  border-bottom: 1px solid rgba(255, 240, 225, 0.07);
+}
+.cc-topbar-switch { width: min(250px, 52vw); }
+.cc-topbar-switch .cc-side-option { padding-block: 7px; font-size: 12.5px; }
+.cc-jarvis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 240, 225, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 7px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f8efe3;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.cc-jarvis:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 240, 225, 0.3); }
+
+/* Discover draws its own cover, which already continues the band. */
+.cc[data-page="discover"] .cc-topbar { border-bottom-color: rgba(255, 255, 255, 0.08); }
+
+.cc-pagecover {
+  background: radial-gradient(90% 160% at 50% 0%, var(--cc-band-2), var(--cc-band) 72%);
+  padding: 22px clamp(16px, 3.2vw, 40px) 34px;
+}
+.cc-pagecover-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 28px;
+}
+.cc-pagecover-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #d9b48f;
+  margin-bottom: 8px;
+}
+.cc[data-side="connect"] .cc-pagecover-eyebrow { color: #9db4e6; }
+.cc-pagecover-title {
+  font-family: var(--font-cc-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(44px, 6.2vw, 76px);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  color: #f8efe3;
+  text-wrap: balance;
+  animation: cc-pagecover-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cc-pagecover-title em { font-style: italic; color: var(--cc-ember); }
+.cc[data-side="cookbook"] .cc-pagecover-title em { color: #f0873c; }
+.cc-pagecover-sub { margin-top: 12px; max-width: 56ch; color: #cdbfae; font-size: 14.5px; line-height: 1.6; }
+.cc-pagecover-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+@keyframes cc-pagecover-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Screens sit a little below the band, with room to breathe. */
+.cc main > div:first-child:not(.cd) { padding-top: 22px; }
+
+/* ── The dock ────────────────────────────────────────────────── */
+
+.cc-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  height: 132px;
+  z-index: 40;
+  pointer-events: none;
+}
+.cc-dock > * { pointer-events: auto; }
+/* `.cc button { color: inherit }` would turn the icons dark; the dock keeps its own ink. */
+.cc .cc-dock button { color: var(--dock-ink, #f8efe3); }
+.cc .cc-dock button.cc-dock-current { color: #f0873c; }
+.cc[data-side="connect"] .cc-dock button.cc-dock-current { color: #7aa7ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-pagecover-title { animation: none; }
+}
+.cc[data-motion="reduced"] .cc-pagecover-title { animation: none; }
+
+@media (max-width: 640px) {
+  .cc-topbar { height: 56px; gap: 4px; }
+  .cc-pagecover { padding-top: 16px; padding-bottom: 24px; }
+  .cc-pagecover-sub { font-size: 13.5px; }
+}
+
+/* A title repeated inside a card, under the band's big one: smaller, serif. */
+.cc-serif-title {
+  font-family: var(--font-cc-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+/* A few screens draw borders in fixed dark browns and navies, tuned for the old dark
+   canvas. On paper they read as heavy lines, so they become the paper hairline. */
+.cc[data-side="cookbook"] main [class*="border-[#"]:not(.cc-pagecover *) { border-color: var(--cc-line); }

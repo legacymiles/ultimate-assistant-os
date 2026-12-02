@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useCook } from "../CookConnect";
-import { Columns } from "../Columns";
+import { Columns, PageHead } from "../Columns";
 import {
   countRecipes, loadCookbooks, loadFollowGraph, loadFollowLists, loadPlayerLeaderboard, loadSaves, loadVisibleRecipes,
   toggleFollow, type RecipeWithContext,
@@ -130,6 +130,12 @@ export function ProfileView({ userId: targetId }: { userId: string }) {
         </>
       }
     >
+      <PageHead
+        eyebrow={`@${person.handle}${person.city ? ` · ${person.city}` : ""}`}
+        title={isMe ? "Your Kitchen" : `${person.display_name.split(" ")[0]}'s Kitchen`}
+        accent="Kitchen"
+        subtitle={person.bio ?? (isMe ? "Your recipes, cookbooks, followers and game record, all in one place." : undefined)}
+      />
       <Panel className="mb-4 overflow-hidden">
         <div className="cc-cover" style={{ ["--cc-hue" as string]: avatarHue(person.id) }} />
         <div className="flex flex-wrap items-start gap-4 px-4 pb-4">
@@ -143,10 +149,10 @@ export function ProfileView({ userId: targetId }: { userId: string }) {
             />
           </span>
           <div className="min-w-[220px] flex-1 pt-3">
-            <h1 className="flex flex-wrap items-center gap-2 text-[22px] font-bold leading-tight tracking-tight">
+            <h2 className="flex flex-wrap items-center gap-2 text-[22px] font-bold leading-tight tracking-tight">
               {person.display_name}
               {!isMe && followsMe && <Tag tone={isFollowing ? "live" : "neutral"}>{isFollowing ? "Friends" : "Follows you"}</Tag>}
-            </h1>
+            </h2>
             <p className="mt-0.5 text-[12px] text-[var(--cc-ink-faint)]">
               @{person.handle}
               {person.city && <> · {person.city}</>}

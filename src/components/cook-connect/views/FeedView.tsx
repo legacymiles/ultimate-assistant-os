@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCook } from "../CookConnect";
-import { Columns } from "../Columns";
+import { Columns, PageHead } from "../Columns";
 import {
   feedSummary, loadFeed, loadFollowGraph, loadPlayerLeaderboard, loadVisibleRecipes, searchPeople, toggleFollow,
   type FeedEntry, type RecipeWithContext,
@@ -197,7 +197,12 @@ export function FeedView() {
     >
       <div className="mx-auto max-w-[640px]">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h1 className="text-[22px] font-bold tracking-tight">{isConnect ? "Game feed" : "Your feed"}</h1>
+          <PageHead
+            eyebrow={isConnect ? "Connect · Everyone's games" : "Cookbook · Everyone's cooking"}
+            title={isConnect ? "Game Feed" : "Your Feed"}
+            subtitle={isConnect ? "Wins, new players and open tables from the people you follow and everyone else." : "New recipes, saves and follows from the cooks you follow and everyone else."}
+          />
+          <span />
           <TabStrip
             tabs={[
               { id: "following" as const, label: "Following", count: graph.following.size },
@@ -304,6 +309,10 @@ const ICON = {
   recipe_added: BookIcon,
   match_won: TrophyIcon,
   followed: PeopleIcon,
+  made_this: BookIcon,
+  reviewed: BookIcon,
+  challenge_created: TrophyIcon,
+  recipe_saved: BookmarkIcon,
 } as const;
 
 function ActivityCard({ entry }: { entry: FeedEntry }) {

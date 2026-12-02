@@ -21,7 +21,7 @@ const rec = (
 
 describe("sides", () => {
   it("puts every cooking screen on Cookbook and every game screen on Connect", () => {
-    for (const p of ["cookbooks", "cookbook", "recipe", "new-recipe", "new-cookbook", "shared", "journal", "group"]) {
+    for (const p of ["discover", "cookbooks", "cookbook", "recipe", "new-recipe", "new-cookbook", "shared", "journal", "group"]) {
       expect(sideOfPage(p)).toBe("cookbook");
     }
     for (const p of ["play", "spades", "chess"]) expect(sideOfPage(p)).toBe("connect");
@@ -37,7 +37,7 @@ describe("sides", () => {
   });
 
   it("has a home per side and flips", () => {
-    expect(HOME_PAGE.cookbook).toBe("cookbooks");
+    expect(HOME_PAGE.cookbook).toBe("discover");
     expect(HOME_PAGE.connect).toBe("play");
     expect(otherSide("cookbook")).toBe("connect");
     expect(otherSide("connect")).toBe("cookbook");

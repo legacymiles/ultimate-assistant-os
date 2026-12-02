@@ -85,7 +85,8 @@ export function CookbooksView() {
   return (
     <Columns>
       <PageHead
-        title={view === "books" ? "Cookbooks" : "My recipes"}
+        eyebrow="Your shelf"
+        title={view === "books" ? "Your Cookbooks" : "My Recipes"}
         subtitle={view === "books"
           ? "Every cookbook anyone has published. Saving one keeps it on your shelf and pushes it up the leaderboard."
           : "Everything you wrote, saved or ranked — filter by meal, main ingredient, or only what you ranked 8 and up."}

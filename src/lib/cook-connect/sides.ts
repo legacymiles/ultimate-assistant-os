@@ -24,6 +24,7 @@ export const SIDES: { id: Side; label: string; blurb: string }[] = [
  */
 export function sideOfPage(page: string): Side | null {
   switch (page) {
+    case "discover":
     case "cookbooks":
     case "cookbook":
     case "recipe":
@@ -46,8 +47,8 @@ export function sideOfPage(page: string): Side | null {
 export const landingSide = (page: string, current: Side): Side => sideOfPage(page) ?? current;
 
 /** Each side's front door. */
-export const HOME_PAGE: Record<Side, "cookbooks" | "play"> = {
-  cookbook: "cookbooks",
+export const HOME_PAGE: Record<Side, "discover" | "play"> = {
+  cookbook: "discover",
   connect: "play",
 };
 

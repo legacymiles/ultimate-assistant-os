@@ -14,6 +14,7 @@ export interface Profile {
   bio: string | null;
   city: string | null;
   created_at: string;
+  favorite_cuisines?: string[];
 }
 
 export interface Follow {
@@ -61,6 +62,176 @@ export interface Recipe {
   position: number;
   created_at: string;
   updated_at: string;
+  // Added by the platform upgrade (20261202000000_cook_connect_platform.sql).
+  // Optional because rows written before it, and the in-browser demo, lack them.
+  cuisine?: string | null;
+  course?: Course | null;
+  difficulty?: Difficulty | null;
+  methods?: string[];
+  diets?: string[];
+  collections?: string[];
+  nutrition?: Nutrition | null;
+  equipment?: string[];
+  substitutions?: Substitution[];
+  notes?: string | null;
+  video_url?: string | null;
+  source_url?: string | null;
+  status?: "published" | "hidden" | "removed";
+  is_house?: boolean;
+  rating_avg?: number;
+  rating_count?: number;
+  made_count?: number;
+  save_count?: number;
+}
+
+export type Course =
+  | "breakfast" | "lunch" | "dinner" | "appetizer" | "side" | "dessert" | "snack" | "drink" | "main";
+export type Difficulty = "easy" | "medium" | "hard";
+
+export interface Nutrition {
+  calories?: number;
+  protein_g?: number;
+  carbs_g?: number;
+  fat_g?: number;
+  fiber_g?: number;
+  sugar_g?: number;
+  sodium_mg?: number;
+  /** Per serving unless this says otherwise. */
+  basis?: string;
+}
+
+export interface Substitution {
+  ingredient: string;
+  swap: string;
+  note?: string;
+}
+
+export interface CookbookItem {
+  id: string;
+  cookbook_id: string;
+  recipe_id: string;
+  position: number;
+  added_at: string;
+}
+
+export interface RecipeReview {
+  id: string;
+  recipe_id: string;
+  user_id: string;
+  kind: "review" | "tip" | "modification" | "question";
+  rating: number | null;
+  body: string | null;
+  status: "published" | "hidden";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MadeThis {
+  id: string;
+  recipe_id: string;
+  user_id: string;
+  photo_url: string;
+  caption: string | null;
+  changes: string | null;
+  rating: number | null;
+  challenge_id: string | null;
+  status: "published" | "hidden";
+  created_at: string;
+}
+
+export interface Challenge {
+  id: string;
+  title: string;
+  blurb: string | null;
+  hero_url: string | null;
+  recipe_id: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  created_by: string;
+  status: "published" | "hidden";
+  created_at: string;
+}
+
+export type FeatureSlot =
+  | "meal_of_day" | "breakfast" | "lunch" | "dinner" | "dessert" | "featured" | "featured_cook";
+
+export interface Feature {
+  id: string;
+  slot: FeatureSlot;
+  recipe_id: string | null;
+  profile_id: string | null;
+  for_date: string | null;
+  position: number;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface Occasion {
+  id: string;
+  slug: string;
+  name: string;
+  blurb: string | null;
+  hero_url: string | null;
+  date_rule: string;
+  month: number | null;
+  day: number | null;
+  accent: string | null;
+  position: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface OccasionRecipe {
+  occasion_id: string;
+  recipe_id: string;
+  course: "main" | "side" | "appetizer" | "dessert" | "drink" | "party" | "breakfast";
+  tradition: "traditional" | "modern";
+  position: number;
+  added_by: string | null;
+  approved: boolean;
+  created_at: string;
+}
+
+export interface ShoppingListRecipe {
+  recipe_id: string;
+  title: string;
+  servings: number;
+}
+
+export interface ShoppingList {
+  id: string;
+  owner_id: string;
+  title: string;
+  status: "active" | "saved" | "done";
+  recipes: ShoppingListRecipe[];
+  occasion_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ShoppingListItem {
+  id: string;
+  list_id: string;
+  name: string;
+  key: string;
+  quantity: number | null;
+  unit: string | null;
+  display: string;
+  measurements: { quantity: number; unit: string }[];
+  recipe_ids: string[];
+  recipe_titles: string[];
+  manual: boolean;
+  checked: boolean;
+  position: number;
+  created_at: string;
+}
+
+export interface Staple {
+  user_id: string;
+  key: string;
+  name: string;
+  created_at: string;
 }
 
 export interface CookbookSave {
@@ -137,7 +308,11 @@ export type ActivityKind =
   | "cookbook_saved"
   | "recipe_added"
   | "match_won"
-  | "followed";
+  | "followed"
+  | "made_this"
+  | "reviewed"
+  | "challenge_created"
+  | "recipe_saved";
 
 export interface Activity {
   id: string;

@@ -48,7 +48,8 @@ export function NewCookbookView() {
   return (
     <Columns>
       <PageHead
-        title="New cookbook"
+        eyebrow="Start a shelf"
+        title="New Cookbook"
         subtitle="A cookbook is a folder with a point of view — a cuisine, a season, a weeknight habit. Give it a name and add the first recipe."
       />
 

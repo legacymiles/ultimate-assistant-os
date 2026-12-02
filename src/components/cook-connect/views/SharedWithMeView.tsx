@@ -38,7 +38,8 @@ export function SharedWithMeView() {
   return (
     <Columns>
       <PageHead
-        title="Shared with you"
+        eyebrow="Opened up to you"
+        title="Shared With You"
         subtitle="Cookbooks other people opened up to you by link. They stay theirs — you are a reader, not an owner."
       />
 

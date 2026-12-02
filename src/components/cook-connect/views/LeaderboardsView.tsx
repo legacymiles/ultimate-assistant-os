@@ -62,7 +62,8 @@ export function LeaderboardsView() {
   return (
     <Columns>
       <PageHead
-        title="Leaderboards"
+        eyebrow="Who is on top"
+        title="The Leaderboards"
         subtitle={
           board === "connect"
             ? `Every game has its own board, ranked on that game alone: win rate first, wins break a tie. A record joins the ranked board at ${QUALIFYING_GAMES} games — until then it sits below as provisional, so a short hot streak can't top a long season.`

@@ -646,7 +646,8 @@ export function RecipeEditorView({ cookbookId }: { cookbookId: string }) {
   return (
     <Columns>
       <PageHead
-        title="Add a recipe"
+        eyebrow="Into your cookbook"
+        title="Add a Recipe"
         subtitle="Hand over anything you've got — a link, photos of the dish or of a written recipe, a video, your own words — in any mix. Paste a whole list of links or drop in several videos and each is read on its own. A video with more than one dish comes back as one recipe per dish, each yours to keep or skip."
       />
 

@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useCook } from "../CookConnect";
-import { Columns } from "../Columns";
+import { Columns, PageHead } from "../Columns";
 import { loadRecipes, loadSaves, mySaves, toggleSave } from "@/lib/cook-connect/social";
 import type { Cookbook, Profile, Recipe } from "@/lib/cook-connect/types";
 import { createShare, loadSharesFor, revokeShare, shareUrl } from "@/lib/cook-connect/shares";
@@ -100,14 +100,15 @@ export function CookbookView({ cookbookId }: { cookbookId: string }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-[240px] flex-1">
             <div className="flex items-center gap-2">
-              <h1 className="text-[20px] font-bold leading-tight tracking-tight">{book.title}</h1>
+              <PageHead
+                eyebrow={`Cookbook · ${book.privacy === "private" ? "Private" : "Public"}`}
+                title={book.title}
+                subtitle={book.description ?? undefined}
+              />
+              <h2 className="cc-serif-title">{book.title}</h2>
               {book.privacy === "private" && <Tag>Private</Tag>}
             </div>
-            {book.description && (
-              <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[var(--cc-ink-muted)]">
-                {book.description}
-              </p>
-            )}
+            {/* The description now sits in the cover band above. */}
             <button
               type="button"
               onClick={() => navigate({ page: "profile", userId: book.owner_id })}

@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useCook } from "../CookConnect";
-import { Columns } from "../Columns";
+import { Columns, PageHead } from "../Columns";
 import { joinGroup, leaveGroup, loadGroup } from "@/lib/cook-connect/groups";
 import { loadProfiles, type ProfileMap } from "@/lib/cook-connect/social";
 import { rooms, type Group, type GroupMember } from "@/lib/cook-connect/types";
@@ -132,12 +132,9 @@ export function GroupView({ groupId }: { groupId: string }) {
             style={{ background: `linear-gradient(145deg, hsl(${group.hue} 55% 42%), hsl(${(group.hue + 40) % 360} 50% 26%))` }}
           />
           <div className="min-w-[220px] flex-1">
-            <h1 className="text-[20px] font-bold leading-tight tracking-tight">{group.name}</h1>
-            {group.description && (
-              <p className="mt-1.5 max-w-[60ch] text-[13px] leading-relaxed text-[var(--cc-ink-muted)]">
-                {group.description}
-              </p>
-            )}
+            <PageHead eyebrow="Cookbook · Group" title={group.name} subtitle={group.description ?? undefined} />
+            <h2 className="cc-serif-title">{group.name}</h2>
+            {/* The description now sits in the cover band above. */}
             <p className="mt-2 text-[12px] text-[var(--cc-ink-faint)]">
               <span className="cc-num">{members.length}</span> member{members.length === 1 ? "" : "s"}
               {" · started "}{relativeTime(group.created_at)}

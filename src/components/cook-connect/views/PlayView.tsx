@@ -109,7 +109,8 @@ export function PlayView() {
   return (
     <Columns rail={<><OnlineRail /><LoungeDock /></>}>
       <PageHead
-        title="Play"
+        eyebrow="Connect · Spades and chess"
+        title="Pick a Game"
         subtitle="Spades is four seats in two partnerships. Chess is two. Play the computer right away, or find real people and decide together whether to wait or bring in bots."
       />
 

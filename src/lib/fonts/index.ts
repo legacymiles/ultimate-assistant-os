@@ -300,3 +300,24 @@ export const h3Mono = localFont({
   variable: "--font-h3-mono",
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"],
 });
+
+// Cook Connect's Cookbook side (/apps/cook-connect): the editorial food-magazine
+// look picked 2026-12-02 — DM Serif Display (with its true italic) for
+// headlines, DM Sans for everything you read and tap.
+export const ccSerif = localFont({
+  src: [
+    { path: "../../../public/fonts/dm-serif-display-400.woff2", weight: "400", style: "normal" },
+    { path: "../../../public/fonts/dm-serif-display-italic-400.woff2", weight: "400", style: "italic" },
+  ],
+  display: "swap",
+  variable: "--font-cc-serif",
+  fallback: ["Georgia", "Cambria", "Times New Roman", "serif"],
+});
+
+export const ccSans = localFont({
+  src: "../../../public/fonts/dm-sans-variable.woff2",
+  weight: "300 700",
+  display: "swap",
+  variable: "--font-cc-sans",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+});

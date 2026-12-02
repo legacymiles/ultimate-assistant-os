@@ -62,6 +62,10 @@ const FONTS = [
   { file: "chakra-petch-700.woff2", family: "Chakra Petch", axis: "700", weight: "700" },
   { file: "archivo-black-400.woff2", family: "Archivo Black", axis: "400", weight: "400" },
   { file: "instrument-serif-400.woff2", family: "Instrument Serif", axis: "400", weight: "400" },
+  // Cook Connect's editorial Cookbook side: display serif, its italic, and the UI sans.
+  { file: "dm-serif-display-400.woff2", family: "DM Serif Display", axis: "400", weight: "400" },
+  { file: "dm-serif-display-italic-400.woff2", family: "DM Serif Display", axis: "400", weight: "400", italic: true },
+  { file: "dm-sans-variable.woff2", family: "DM Sans", axis: "300..700", weight: "300 700" },
 ];
 
 /**
@@ -74,8 +78,8 @@ const COPIES = [
   { file: "geist-mono-variable.woff2", from: "geist/dist/fonts/geist-mono/GeistMono-Variable.woff2" },
 ];
 
-const cssUrl = ({ family, axis }) =>
-  `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@${axis}&display=swap`;
+const cssUrl = ({ family, axis, italic }) =>
+  `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}:${italic ? `ital,wght@1,${axis}` : `wght@${axis}`}&display=swap`;
 
 /** The `latin` @font-face block's woff2 URL, and nothing else. */
 function latinWoff2From(css, family) {

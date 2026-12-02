@@ -25,12 +25,13 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
     + "disabled:hover:bg-[var(--cc-ember)]",
   secondary:
     "border-[var(--cc-line)] bg-[var(--cc-elevated)] text-[var(--cc-ink)] "
-    + "hover:border-[#39405422] hover:bg-[#252a38]",
+    + "hover:border-[color-mix(in_srgb,var(--cc-ink)_22%,transparent)] hover:bg-[var(--cc-panel-2)]",
   ghost:
     "border-transparent bg-transparent text-[var(--cc-ink-muted)] "
     + "hover:bg-[var(--cc-panel-2)] hover:text-[var(--cc-ink)]",
   danger:
-    "border-[#5d2338] bg-[#2a131d] text-[var(--cc-loss)] hover:bg-[#361824]",
+    "border-[color-mix(in_srgb,var(--cc-loss)_40%,transparent)] bg-[color-mix(in_srgb,var(--cc-loss)_10%,var(--cc-panel))] "
+    + "text-[var(--cc-loss)] hover:bg-[color-mix(in_srgb,var(--cc-loss)_16%,var(--cc-panel))]",
 };
 
 export function Button({
@@ -116,7 +117,7 @@ export function Panel({
 }: React.HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
   return (
     <div
-      className={cx("rounded-[var(--cc-radius)] border border-[var(--cc-line)] bg-[var(--cc-panel)]", className)}
+      className={cx("cc-panel rounded-[var(--cc-radius)] border border-[var(--cc-line)] bg-[var(--cc-panel)]", className)}
       {...rest}
     >
       {children}
@@ -129,9 +130,10 @@ export function SectionHead({
   title, count, action,
 }: { title: string; count?: number | string; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--cc-line)] px-3 py-2">
-      <h2 className="flex items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--cc-ink-muted)]">
-        {title}
+    <div className="cc-section-head flex items-center justify-between gap-3 border-b border-[var(--cc-line)] px-3 py-2">
+      <h2 className="cc-section-title flex items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--cc-ink-muted)]">
+        {/* Sentence case for the serif heads; the small-caps style ignores it. */}
+        {title.charAt(0).toUpperCase() + title.slice(1)}
         {count !== undefined && (
           <span className="cc-num text-[11px] font-normal text-[var(--cc-ink-faint)]">{count}</span>
         )}
@@ -144,8 +146,8 @@ export function SectionHead({
 export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "ember" | "live" }) {
   const tones = {
     neutral: "border-[var(--cc-line)] text-[var(--cc-ink-muted)]",
-    ember: "border-[#4a2e17] bg-[var(--cc-ember-wash)] text-[var(--cc-ember)]",
-    live: "border-[#1d4432] bg-[var(--cc-live-wash)] text-[var(--cc-live)]",
+    ember: "border-[color-mix(in_srgb,var(--cc-ember)_35%,transparent)] bg-[var(--cc-ember-wash)] text-[var(--cc-ember)]",
+    live: "border-[color-mix(in_srgb,var(--cc-live)_35%,transparent)] bg-[var(--cc-live-wash)] text-[var(--cc-live)]",
   };
   return (
     <span className={cx(
@@ -297,7 +299,7 @@ export function TabStrip<T extends string>({
   tabs, active, onChange,
 }: { tabs: { id: T; label: string; count?: number }[]; active: T; onChange: (id: T) => void }) {
   return (
-    <div role="tablist" className="flex items-center gap-1">
+    <div role="tablist" className="cc-tabs flex items-center gap-1">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -306,7 +308,8 @@ export function TabStrip<T extends string>({
           aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={cx(
-            "rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150",
+            "cc-tab rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150",
+            active === t.id && "is-active",
             active === t.id
               ? "bg-[var(--cc-elevated)] text-[var(--cc-ink)]"
               : "text-[var(--cc-ink-faint)] hover:text-[var(--cc-ink-muted)]",

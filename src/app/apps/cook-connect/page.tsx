@@ -1,5 +1,8 @@
 import { CookConnect } from "@/components/cook-connect/CookConnect";
+import { ccSans, ccSerif } from "@/lib/fonts";
 import "./cook-connect.css";
+import "./discover.css";
+import "./editorial.css";
 
 export const metadata = {
   title: "Cook Connect · Ultimate Assistant OS",
@@ -9,5 +12,9 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <CookConnect />;
+  return (
+    <div className={`${ccSerif.variable} ${ccSans.variable}`}>
+      <CookConnect />
+    </div>
+  );
 }

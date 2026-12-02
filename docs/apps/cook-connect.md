@@ -2,7 +2,7 @@
 
 Route: `/apps/cook-connect` · Category: Apps · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-02
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -31,15 +31,28 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Renege rule and cinematic spades — every trick is a fight** — Renege house rule (on by default, switchable while bidding): off-suit plays are allowed with a two-tap confirm, every renege is logged, anyone on the other team can call it once it is provable (they …
 - **A photo of your nan's card and "make it for six" belong in the same box** — Add a recipe was two tabs that could not see each other, so a picture of a dish with an instruction beside it had nowhere to go. It is now one tray: a link, up to six photos, a video and your own wor…
 - **A Facebook link never reached the downloader** — The recipe importer resolved a pasted link with resolveSocialPost(), which only ever reads the page. Facebook shows an anonymous page fetch no video and often nothing at all, so every Facebook link d…
+- **Every screen in the picked look, a floating dock instead of the rail, and an address for every screen** (2026-12-02, owner picked mockup 2 "Polished") — The side rail and the phone's bottom bar are gone. Navigation is React Bits' Dock (`fx/Dock.tsx`, copied unchanged from the registry; `CookDock.tsx` wraps it), floating bottom-middle: Discover, Cookbooks, Feed, Explore, Journal, Boards and You on the Cookbook side, Play, Feed, Explore, Boards and You on Connect. Only the icon under the pointer grows (46 → 74 px) with its name above, and an ember (Connect: blue) dot marks the current screen. It tucks away at the spades and chess tables until the pointer reaches the bottom edge. The top bar is an espresso band holding the wordmark, the Cookbook/Connect switch, Settings, Sign out and the Jarvis link. Every screen opens with a cover band (`PageHead` in `Columns.tsx`, portalled full width by the shell): a big DM Serif Display title with one word in ember italic ("Your *Cookbooks*", "Food *Journal*", "Your *Kitchen*", "Pick a *Game*"). The Cookbook side is warm paper with soft-shadow cards, pill tabs and serif section heads (`editorial.css`); Connect keeps its dark holo canvas, with a navy band and dock. **Addresses**: every screen has its own link (`?v=explore`, `?v=recipe&id=…&book=…`; `src/lib/cook-connect/address.ts`, tested), so screens can be shared, reloaded and checked; a link beats the "open on" setting.
+- **Discover — the Cookbook side's new home, a food-magazine cover called "Today's Table"** (2026-12-02, owner picked mockup 3 "Bold") — Espresso cover with the Meal of the Day plate in the middle and its ingredients orbiting it (Magic UI Orbiting Circles, ported to `fx/OrbitingCircles.tsx`). Story and facts on the left; View recipe, Save to a cookbook and Shop the ingredients on the right. Breakfast, Lunch, Dinner and Dessert of the day overlap the cover's edge, then a warm-paper page: search (reads "chicken and rice" as ingredients and ranks dishes using both first), filters for course, cuisine, time, difficulty, diet and method, Featured this week as a masonry grid, Trending (only once people have really saved or made something), Recently added, the next holiday with a live countdown, popular cuisines, seven collections (quick, budget, healthy, high-protein, comfort, family, copycats), cooking videos when any exist, and featured cooks. Meal of the Day rotates daily from the best in-season dishes and never repeats yesterday's; a staff pick for the day wins (`src/lib/cook-connect/discover.ts`, tested). **House library**: 20 complete recipes from Cook Connect Kitchen (`house/recipes.ts`) with food photos drawn locally on WanGP Flux 2 Klein (`public/cook-connect/house/*.webp`). They show no invented ratings or counts and open on the recipe page read-only. **Shop Ingredients** (`discover/ShopSheet.tsx`): tick what you already have (remembered on this device if you want), get one combined list, edit amounts, remove lines, add anything else, then copy, print or send it to Instacart. **Save to a cookbook** (`discover/SaveSheet.tsx`) copies the recipe into one of your cookbooks, or a new one. Fonts: DM Serif Display + DM Sans, served from the repo.
+- **Platform upgrade, stage 0: the foundation for discovery, holidays, Made This and Smart Grocery** (2026-12-02) — Plan: `docs/superpowers/plans/cook-connect-platform-upgrade.md`. Additive migration `20261202000000_cook_connect_platform.sql` (recipe cuisine/course/difficulty/diets/collections/nutrition/video/status columns with full-text search; staff, settings, featured slots, occasions, cookbook items, reviews, Made This, challenges, shopping lists, staples, preferences, grocery handoffs, failed-call log; a `cook-media` bucket where each person writes only their own folder). Ingredient engine (`src/lib/cook-connect/grocery/ingredients.ts`): reads amounts like "1 1/2" and "2-3", converts spoons, cups and weights, and merges the same ingredient across recipes — 2 cups + 1 cup of milk is 3 cups. Grocery providers (`grocery/providers.ts`) with Instacart on its two documented endpoints: `products_link` for a hosted list and `retailers` for nearby stores. Instacart returns no prices or product data to partners, so none are shown. `/api/cook-connect/grocery` sends a saved list and reuses the link while the list is unchanged.
 - **A way back to Jarvis** — A link in the top bar, beside Start a game. It is an anchor rather than an internal route, because it leaves the app rather than moving inside it, and it follows the arrow-plus-destination shape the …
 
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- The Connect half (spades with renig rules, chess, matchmaking with bots, table chat and video) is untouched by the platform upgrade and must keep working exactly as before.
+- Merging a shopping list never drops an ingredient. Amounts that cannot be added together (cloves and tablespoons of garlic) stay side by side on one line.
+- No price, product or store stock is ever shown unless a provider actually returned it.
+- The Cookbook side opens on Discover. The floating dock keeps Discover, Cookbooks, Feed, Explore, Journal, Boards and You reachable (Connect: Play, Feed, Explore, Boards, You), and the top bar keeps the Cookbook/Connect switch, Settings, Sign out and the link back to Jarvis.
+- Only one dock icon grows at a time, and the dock never covers your hand at the card table.
+- Every screen's address opens that screen; Back from a linked screen leads home; a share link (`?share=`) still works alongside it.
+- Meal of the Day changes at the viewer's midnight, never repeats the day before, and a staff pick for the day always wins.
+- Shop Ingredients works with no grocery key: the checklist, the combined list, Copy and Print all work, and Shop on Instacart explains what's missing instead of failing.
+- House recipes never show ratings, saves or "made this" numbers unless real people created them.
+
 ## Requested, not built yet
 
-_Nothing waiting._
+Platform upgrade stages 2–9 (see the plan; stage 1, Discover, is built): admin control of Meal of the Day, recipe page 2.0 with Cooking Mode, the Shop Ingredients flow and Grocery section, cookbooks 2.0 with PDF export, holiday pages with AI menus, community and challenges, the AI Cooking Assistant, the admin panel. Instacart goes live once `INSTACART_API_KEY` is set.
 
 <!-- code:start -->
 ## From the code
@@ -58,13 +71,14 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Account sign-up — `src/components/cook-connect/views/AuthView.tsx`
 - Email + password sign-in — `src/components/cook-connect/views/AuthView.tsx`, `src/lib/cook-connect/local/index.ts`
 - Google sign-in (OAuth redirect) — `src/components/cook-connect/views/AuthView.tsx`
-- Needs a signed-in user (requireUser / auth.getUser) — `src/app/api/cook-connect/account/route.ts`
+- Needs a signed-in user (requireUser / auth.getUser) — `src/app/api/cook-connect/account/route.ts`, `src/app/api/cook-connect/grocery/route.ts`
 
 ### Server routes
 
 | Methods | Route | Who can call it |
 |---|---|---|
 | DELETE | `/api/cook-connect/account` | owner's sign-in |
+| GET POST | `/api/cook-connect/grocery` | owner's sign-in |
 | POST | `/api/cook-connect/recipe` | owner's sign-in |
 
 ### Data & database rules
@@ -72,6 +86,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Table `activity` (cook.activity) · RLS on — used in `src/lib/cook-connect/social.ts`
   - policy cook.activity · activity_read — for select using (true)
   - policy cook.activity · activity_write — for insert with check (actor_id = auth.uid())
+- Table `api_failures` (cook.api_failures) · RLS on — used in `src/app/api/cook-connect/grocery/route.ts`
+  - policy cook.api_failures · api_failures_read — for select using (cook.is_staff())
 - Table `chess_games` (cook.chess_games) · RLS on — used in `src/lib/cook-connect/hooks/useChess.ts`, `src/lib/cook-connect/matches.ts`
   - policy cook.chess_games · chess_read — for select using (true)
   - policy cook.chess_games · chess_update — for update using ( cook.is_seated(match_id) or white_id is null or black_id is null )
@@ -88,7 +104,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.cookbook_shares · shares_insert — for insert with check (auth.uid() = shared_by and public.is_cookbook_owner(cookbook_id, auth.uid()))
   - policy public.cookbook_shares · shares_select — for select using ( shared_by = auth.uid() or shared_with_user_id = auth.uid() or shared_with_email = (auth.jwt() ->> 'email') )
   - policy public.cookbook_shares · shares_update — for update using (shared_by = auth.uid()) with check (shared_by = auth.uid())
-- Table `cookbooks` (cook.cookbooks, public.cookbooks) · RLS on — used in `src/components/cook-connect/views/CookbookView.tsx`, `src/components/cook-connect/views/NewCookbookView.tsx`, `src/components/cook-connect/views/RecipeEditorView.tsx` +2 more
+- Table `cookbooks` (cook.cookbooks, public.cookbooks) · RLS on — used in `src/components/cook-connect/discover/SaveSheet.tsx`, `src/components/cook-connect/views/CookbookView.tsx`, `src/components/cook-connect/views/NewCookbookView.tsx` +3 more
   - policy cook.cookbooks · cookbooks_delete — for delete using (owner_id = auth.uid())
   - policy cook.cookbooks · cookbooks_read — for select using ( privacy = 'public' or owner_id = auth.uid() or exists ( select 1 from cook.cookbook_shares s where s.cookbook_id = cookbooks.id and s.shared_with_user_id = auth.uid() and (s.expires_at is null or s.expires_at > now()) ) )
   - policy cook.cookbooks · cookbooks_update — for update using (owner_id = auth.uid())
@@ -112,6 +128,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy cook.favorite_restaurants · restaurants_update — for update using (user_id = auth.uid())
   - policy cook.favorite_restaurants · restaurants_write — for insert with check (user_id = auth.uid())
   - policy public.favorite_restaurants · favorite_restaurants_select — for select using (true)
+- Table `featured_slots` (cook.featured_slots) · RLS on — used in `src/components/cook-connect/views/DiscoverView.tsx`
+  - policy cook.featured_slots · featured_slots_read — for select using (true)
+  - policy cook.featured_slots · featured_slots_write — for all using (cook.is_staff()) with check (cook.is_staff())
 - Table `follows` (cook.follows, public.follows) · RLS on — used in `src/lib/cook-connect/account.ts`, `src/lib/cook-connect/social.ts`
   - policy cook.follows · follows_delete — for delete using (follower_id = auth.uid())
   - policy cook.follows · follows_read — for select using (true)
@@ -119,6 +138,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.follows · follows_delete — for delete using (auth.uid() = follower_id)
   - policy public.follows · follows_insert — for insert with check (auth.uid() = follower_id)
   - policy public.follows · follows_select — for select using (true)
+- Table `grocery_handoffs` (cook.grocery_handoffs) · RLS on — used in `src/app/api/cook-connect/grocery/route.ts`
+  - policy cook.grocery_handoffs · grocery_handoffs_own — for all using (owner_id = auth.uid()) with check (owner_id = auth.uid())
 - Table `group_members` (cook.group_members) · RLS on — used in `src/lib/cook-connect/groups.ts`
   - policy cook.group_members · group_members_join — for insert with check (user_id = auth.uid())
   - policy cook.group_members · group_members_leave — for delete using (user_id = auth.uid())
@@ -148,15 +169,20 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.profiles · profiles_select — for select using (true)
   - policy public.profiles · profiles_update — for update using (auth.uid() = user_id)
   - policy public.profiles · profiles_upsert — for insert with check (auth.uid() = user_id)
-- Table `recipes` (cook.recipes, public.recipes) · RLS on — used in `src/components/cook-connect/views/RecipeEditorView.tsx`, `src/components/cook-connect/views/RecipeView.tsx`, `src/lib/cook-connect/social.ts`
+- Table `recipes` (cook.recipes, public.recipes) · RLS on — used in `src/components/cook-connect/discover/SaveSheet.tsx`, `src/components/cook-connect/views/DiscoverView.tsx`, `src/components/cook-connect/views/RecipeEditorView.tsx` +2 more
   - policy cook.recipes · recipes_delete — for delete using ( exists (select 1 from cook.cookbooks c where c.id = recipes.cookbook_id and c.owner_id = auth.uid()) )
-  - policy cook.recipes · recipes_read — for select using ( exists ( select 1 from cook.cookbooks c where c.id = recipes.cookbook_id and ( c.privacy = 'public' or c.owner_id = auth.uid() or exists ( select 1 from cook.cookbook_shares s where s.cookbook_id = c.id and s.shared_with_user_id = auth.uid() and (s.expires_at is null or s.expires_at > now()) ) ) ) )
+  - policy cook.recipes · recipes_read — for select using ( exists ( select 1 from cook.cookbooks c where c.id = recipes.cookbook_id and ( c.owner_id = auth.uid() or cook.is_staff() or ( recipes.status = 'published' and ( c.privacy = 'public' or exists ( select 1 from cook.cookbook_shares s where s.cookbook_id = c.id and s.shared_with_user_id = auth.uid() and (s.expires_at is null or s.expires_at > now()) ) ) ) ) ) )
+  - policy cook.recipes · recipes_staff_update — for update using (cook.is_staff())
   - policy cook.recipes · recipes_update — for update using ( exists (select 1 from cook.cookbooks c where c.id = recipes.cookbook_id and c.owner_id = auth.uid()) )
   - policy cook.recipes · recipes_write — for insert with check ( author_id = auth.uid() and exists (select 1 from cook.cookbooks c where c.id = cookbook_id and c.owner_id = auth.uid()) )
   - policy public.recipes · recipes_delete — for delete using (public.is_cookbook_owner(cookbook_id, auth.uid()))
   - policy public.recipes · recipes_insert — for insert with check (public.is_cookbook_owner(cookbook_id, auth.uid()))
   - policy public.recipes · recipes_select — for select using (public.can_view_cookbook(cookbook_id, auth.uid()))
   - policy public.recipes · recipes_update — for update using (public.is_cookbook_owner(cookbook_id, auth.uid()))
+- Table `shopping_list_items` (cook.shopping_list_items) · RLS on — used in `src/app/api/cook-connect/grocery/route.ts`
+  - policy cook.shopping_list_items · shopping_list_items_own — for all using (exists (select 1 from cook.shopping_lists l where l.id = list_id and l.owner_id = auth.uid())) with check (exists (select 1 from cook.shopping_lists l where l.id = list_id and l.owner_id = auth.uid()))
+- Table `shopping_lists` (cook.shopping_lists) · RLS on — used in `src/app/api/cook-connect/grocery/route.ts`
+  - policy cook.shopping_lists · shopping_lists_own — for all using (owner_id = auth.uid()) with check (owner_id = auth.uid())
 - Table `spades_games` (cook.spades_games) · RLS on — used in `src/lib/cook-connect/hooks/useSpades.ts`, `src/lib/cook-connect/matches.ts`
   - policy cook.spades_games · spades_read — for select using (true)
   - policy cook.spades_games · spades_update — for update using (cook.is_seated(match_id))
@@ -164,24 +190,29 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Database function `redeem_cookbook_share` — `src/lib/cook-connect/shares.ts`
 - Saved data `cook-connect:fx-level:v1` — `src/lib/cook-connect/hooks/useGameStyle.ts`
 - Saved data `cook-connect:personal:v1` — `src/lib/cook-connect/personal.ts`
+- Saved data `cook-connect:staples:v1` — `src/components/cook-connect/discover/ShopSheet.tsx`
 - Saved data `game-play-design-styling:v1` — `src/lib/cook-connect/hooks/useGameStyle.ts`
 
 ### Keys & outside services
 
 - `AI_MODEL` — `src/app/api/cook-connect/recipe/route.ts`
-- `NEXT_PUBLIC_SUPABASE_URL` — `src/app/api/cook-connect/account/route.ts`
+- `NEXT_PUBLIC_SUPABASE_URL` — `src/app/api/cook-connect/account/route.ts`, `src/app/api/cook-connect/grocery/route.ts`
 - `NEXT_PUBLIC_TURN_CREDENTIAL` — `src/lib/cook-connect/hooks/useVideoCall.ts`
 - `NEXT_PUBLIC_TURN_URL` — `src/lib/cook-connect/hooks/useVideoCall.ts`
 - `NEXT_PUBLIC_TURN_USERNAME` — `src/lib/cook-connect/hooks/useVideoCall.ts`
-- `SUPABASE_SERVICE_ROLE_KEY` — `src/app/api/cook-connect/account/route.ts`
+- `SUPABASE_SERVICE_ROLE_KEY` — `src/app/api/cook-connect/account/route.ts`, `src/app/api/cook-connect/grocery/route.ts`
 - AI calls through `src/lib/ai/provider.ts` — `src/app/api/cook-connect/recipe/route.ts`
 
 ### Tests
 
+- `src/lib/cook-connect/address.test.ts`
 - `src/lib/cook-connect/categories.test.ts`
 - `src/lib/cook-connect/compose.test.ts`
+- `src/lib/cook-connect/discover.test.ts`
 - `src/lib/cook-connect/found.test.ts`
 - `src/lib/cook-connect/gameStyle.test.ts`
+- `src/lib/cook-connect/grocery/ingredients.test.ts`
+- `src/lib/cook-connect/grocery/providers.test.ts`
 - `src/lib/cook-connect/groups.test.ts`
 - `src/lib/cook-connect/handLayout.test.ts`
 - `src/lib/cook-connect/journal.test.ts`

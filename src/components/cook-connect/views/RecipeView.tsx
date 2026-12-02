@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCook } from "../CookConnect";
-import { Columns } from "../Columns";
+import { Columns, PageHead } from "../Columns";
 import type { Profile, Recipe } from "@/lib/cook-connect/types";
 import {
   Avatar, Button, EmptyState, Loading, Panel, SectionHead, Spinner, Tag, Textarea, cx,
@@ -16,6 +16,13 @@ import { recipeImageUrl } from "@/components/cook-connect/imageGen";
 import { usePersonal } from "@/lib/cook-connect/personal";
 import { MAIN_INGREDIENTS, MEALS, mainIngredientsOf, mealsOf, toggleIn } from "@/lib/cook-connect/categories";
 import { RankBadge, RankPicker } from "../social/RankPicker";
+import { HOUSE_AUTHOR_ID, HOUSE_AUTHOR_NAME, houseRecipe, isHouseId } from "@/lib/cook-connect/house/recipes";
+
+/** Cook Connect Kitchen, shown as the author of the house recipes. */
+const HOUSE_PROFILE: Profile = {
+  id: HOUSE_AUTHOR_ID, handle: "kitchen", display_name: HOUSE_AUTHOR_NAME, avatar_url: null,
+  bio: "The house recipes: tested, complete and free to cook.", city: null, created_at: "2026-11-01T00:00:00Z",
+};
 
 /** Multiply an amount for a different number of servings, tidily. */
 function scaleAmount(amount: string, factor: number): string {
@@ -40,6 +47,15 @@ export function RecipeView({ recipeId, cookbookId }: { recipeId: string; cookboo
 
   const load = useCallback(async () => {
     setLoading(true);
+    // House recipes ship with the app, so they open even before anyone has published.
+    if (isHouseId(recipeId)) {
+      const house = houseRecipe(recipeId);
+      setRecipe(house);
+      setServes(house?.servings ?? null);
+      setAuthor(house ? HOUSE_PROFILE : null);
+      setLoading(false);
+      return;
+    }
     const { data } = await sb.from("recipes").select("*").eq("id", recipeId).maybeSingle();
     const found = (data as Recipe) ?? null;
     setRecipe(found);
@@ -66,7 +82,9 @@ export function RecipeView({ recipeId, cookbookId }: { recipeId: string; cookboo
           <EmptyState
             title="That recipe is not here"
             body="It may have been deleted, or it lives in a cookbook that is now private."
-            action={<Button onClick={() => navigate({ page: "cookbook", id: cookbookId })}>Back to the cookbook</Button>}
+            action={<Button onClick={() => navigate(isHouseId(recipeId) ? { page: "discover" } : { page: "cookbook", id: cookbookId })}>
+              {isHouseId(recipeId) ? "Back to Discover" : "Back to the cookbook"}
+            </Button>}
           />
         </Panel>
       </Columns>
@@ -304,7 +322,11 @@ export function RecipeView({ recipeId, cookbookId }: { recipeId: string; cookboo
         )}
 
         <div className="flex items-start gap-3">
-          <h1 className="flex-1 text-[26px] font-bold leading-tight tracking-tight">{recipe.title}</h1>
+          <PageHead
+            eyebrow={[isHouseId(recipe.id) ? "Cook Connect Kitchen" : null, recipe.course, recipe.cuisine].filter(Boolean).join(" · ") || "Recipe"}
+            title={recipe.title}
+          />
+          <span className="flex-1" />
           {myRank && <span className="mt-1"><RankBadge rank={myRank} size="md" /></span>}
         </div>
 
@@ -328,7 +350,7 @@ export function RecipeView({ recipeId, cookbookId }: { recipeId: string; cookboo
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-[var(--cc-line)] py-2.5 text-[12px]">
           <button
             type="button"
-            onClick={() => navigate({ page: "profile", userId: recipe.author_id })}
+            onClick={() => { if (!isHouseId(recipe.id)) navigate({ page: "profile", userId: recipe.author_id }); }}
             className="flex items-center gap-2"
           >
             <Avatar id={recipe.author_id} name={author?.display_name ?? "Member"} url={author?.avatar_url} size={22} />

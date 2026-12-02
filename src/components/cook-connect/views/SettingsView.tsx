@@ -113,7 +113,7 @@ export function SettingsView() {
 
   return (
     <Columns>
-      <PageHead title="Settings" subtitle="Your profile, how Cook Connect works for you, and your data." />
+      <PageHead eyebrow="Your account" title="Your Settings" subtitle="Your profile, how Cook Connect works for you, and your data." />
 
       <div className="mx-auto grid max-w-[760px] gap-4">
         <Panel>
