@@ -9,6 +9,7 @@ import { cleanStudioChain } from "@/lib/studio/models";
 import { loadSkill, loadSkills } from "@/lib/studio/server/skills";
 import { cleanTimeline, timelineBrief } from "@/lib/seedance/audio/timeline";
 import { scoreRules } from "@/lib/seedance/score";
+import { cleanDirection, presetBrief } from "@/lib/seedance/presets/brief";
 import { memoryContext } from "@/lib/jarvis/server/memory";
 import { noteSkillUse } from "@/lib/skills/server/usageStore";
 import { findingsBlock } from "@/lib/memory-rules/rules";
@@ -68,6 +69,11 @@ interface Body {
   audio?: unknown;
   /** Which kind of piece the audio is being cut into. */
   audioMode?: unknown;
+  /**
+   * Music Video Studio's director preset and the engine's timed slots. Only the
+   * preset ID crosses the wire; its text is looked up here (cleanDirection).
+   */
+  direction?: unknown;
   /** The Studio chat: this conversation is Video Studio's production harness. */
   hub?: unknown;
   /** Video skills typed as /tokens. Ids only; the direction comes from the catalog here. */
@@ -240,7 +246,10 @@ export async function POST(req: Request) {
   // audio-driven job: the clock outranks the craft, because every cut's time is
   // measured against it.
   const timeline = cleanTimeline(body.audio);
-  const audioBlock = timeline ? [timelineBrief(timeline), scoreRules(timeline, body.audioMode)].join("\n\n") : "";
+  const direction = timeline ? cleanDirection(body.direction) : null;
+  const audioBlock = timeline
+    ? [timelineBrief(timeline), scoreRules(timeline, body.audioMode), direction ? presetBrief(direction) : ""].filter(Boolean).join("\n\n")
+    : "";
 
   try {
     const result = await runAgent({

@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Gradients built with color-mix(), which Chrome reports as color(srgb r g b / a).
+     Band A is pale text on pale stops and must be caught; band B is cream text on
+     dark stops and must be left alone. If the stops are not parsed at all, neither
+     band produces a finding and the count in the assertion gives that away. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>color-mix gradients</title>
+<style>
+  body { margin: 0; background: #1a120b; color: #f3ece1; font-family: Georgia, serif }
+  main { padding: 24px }
+  h1 { font-size: 48px; margin: 0 0 8px }
+  /* A — pale stops, pale text: unreadable against every stop. */
+  .pale { background: linear-gradient(color-mix(in srgb, #efe6d6 100%, transparent), color-mix(in srgb, #f3ecdf 100%, transparent)); padding: 24px }
+  .pale p { color: #f0e8da; font-size: 17px; margin: 6px 0 }
+  /* B — dark stops, cream text: reads comfortably, roughly 9:1. */
+  .dark { background: linear-gradient(color-mix(in srgb, #3a2518 100%, transparent), color-mix(in srgb, #2b1b11 100%, transparent)); padding: 24px }
+  .dark p { color: #f3ece1; font-size: 17px; margin: 6px 0 }
+</style></head>
+<body><main>
+  <h1>Mixed colour gradients</h1>
+  <section class="pale">
+    <p>Pale text on pale mixed stops, first line, which cannot be read.</p>
+    <p>No part of this band carries these words at all.</p>
+    <p>This sentence is invisible to a person reading the page.</p>
+  </section>
+  <section class="dark">
+    <p>Cream text on dark mixed stops, first line, perfectly readable.</p>
+    <p>This band reads at roughly nine to one and is entirely fine.</p>
+    <p>Nothing here should ever be reported as a contrast problem.</p>
+  </section>
+</main></body></html>

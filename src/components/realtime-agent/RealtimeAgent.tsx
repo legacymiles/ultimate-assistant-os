@@ -30,22 +30,15 @@ import {
   AGENTS,
   DEFAULT_AGENT,
   HEALTH_LABEL,
+  POD_EST_RATE,
+  POD_QUIET_MS,
   agentById,
   isTalkable,
   type AgentDef,
   type AgentHealth,
   type AgentId,
 } from "@/lib/realtime-agent/agents";
-import {
-  DEFAULT_IDLE_STOP_MINUTES,
-  IDLE_STOP_CHOICES,
-  costSoFar,
-  formatElapsed,
-  formatRate,
-  formatUsd,
-  minutesUntilAutoStop,
-  projectedCost,
-} from "@/lib/realtime-agent/cost";
+import { costSoFar, formatElapsed, formatRate, formatUsd, projectedCost } from "@/lib/realtime-agent/cost";
 import "./realtime-agent.css";
 
 interface PodState {
@@ -56,9 +49,19 @@ interface PodState {
   pending: boolean;
   ratePerHour: number;
   endpoint: string | null;
-  lastActivityAt: number | null;
-  idleStopMinutes: number;
-  autoStopped?: boolean;
+  /** The pod's own setup progress (:8011/status), while it gets ready. */
+  statusUrl: string | null;
+  startedAt: number | null;
+  gpu: string | null;
+  /** The video relay is set up. */
+  relay: boolean;
+  /** The page's login for the relay, short-lived. */
+  ice: RTCIceServer[] | null;
+}
+
+interface BootStatus {
+  step: string;
+  detail?: string;
 }
 
 const TALK_LABEL: Record<TalkState, string> = {
@@ -77,9 +80,14 @@ const POD_IDLE: PodState = {
   pending: false,
   ratePerHour: 0,
   endpoint: null,
-  lastActivityAt: null,
-  idleStopMinutes: DEFAULT_IDLE_STOP_MINUTES,
+  statusUrl: null,
+  startedAt: null,
+  gpu: null,
+  relay: false,
+  ice: null,
 };
+
+const API = "/api/realtime-agent/pod";
 
 const ICONS: Record<AgentId, typeof Boxes> = {
   "3d": Boxes,
@@ -105,7 +113,8 @@ export default function RealtimeAgent() {
   const [line, setLine] = useState("");
   const [localCfg, setLocalCfg] = useState<LiveConfig | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [idleMinutes, setIdleMinutes] = useState<number>(DEFAULT_IDLE_STOP_MINUTES);
+  const [boot, setBoot] = useState<BootStatus | null>(null);
+  const [stoppedWhy, setStoppedWhy] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -162,15 +171,16 @@ export default function RealtimeAgent() {
   // ---- pod status, polled ------------------------------------------------
   const readPod = useCallback(async () => {
     try {
-      const res = await fetch("/api/realtime-agent/pod", { cache: "no-store" });
-      const json = (await res.json()) as Partial<PodState>;
-      const next = { ...POD_IDLE, ...json };
+      const res = await fetch(API, { cache: "no-store" });
+      const next = { ...POD_IDLE, ...((await res.json()) as Partial<PodState>) };
       setPod(next);
-      if (next.billing && startedAt.current === null) startedAt.current = next.lastActivityAt ?? Date.now();
-      if (!next.billing) startedAt.current = null;
-      if (typeof json.idleStopMinutes === "number") setIdleMinutes(json.idleStopMinutes);
+      if (next.billing && startedAt.current === null) startedAt.current = next.startedAt ?? Date.now();
+      if (!next.billing) {
+        startedAt.current = null;
+        setBoot(null);
+      }
     } catch {
-      // A failed poll is not worth a banner; the next one in 15s will say.
+      // A failed poll is not worth a banner; the next one will say.
     }
   }, []);
 
@@ -180,7 +190,7 @@ export default function RealtimeAgent() {
 
   // Poll faster while it is costing money or coming up.
   useEffect(() => {
-    const period = pod.billing || pod.pending ? 15_000 : 60_000;
+    const period = pod.billing || pod.pending ? 5_000 : 60_000;
     const t = setInterval(() => void readPod(), period);
     return () => clearInterval(t);
   }, [pod.billing, pod.pending, readPod]);
@@ -192,19 +202,50 @@ export default function RealtimeAgent() {
     return () => clearInterval(t);
   }, [pod.billing]);
 
-  // Keepalive while the owner is actually here and the pod is on. If this
-  // stops arriving, the server's idle check stops the pod.
+  // While it bills: tell the hub every 15 s that someone is still here. If that
+  // stops (a closed laptop, a crashed tab), its once-a-minute check stops it.
   useEffect(() => {
     if (!pod.billing) return;
-    const ping = () => {
-      if (document.visibilityState === "visible") {
-        void podApi({ action: "keepalive", idleStopMinutes: idleMinutes }).catch(() => {});
+    const ping = () => void podApi({ action: "keepalive" }).catch(() => {});
+    ping();
+    const t = setInterval(ping, 15_000);
+    return () => clearInterval(t);
+  }, [pod.billing]);
+
+  // Leaving the page stops it at once: a beacon still gets out while the page closes.
+  const billingRef = useRef(false);
+  billingRef.current = pod.billing || pod.pending;
+  useEffect(() => {
+    const bye = () => {
+      if (billingRef.current) navigator.sendBeacon(API, new Blob([JSON.stringify({ action: "stop" })], { type: "text/plain" }));
+    };
+    window.addEventListener("pagehide", bye);
+    return () => {
+      window.removeEventListener("pagehide", bye);
+      bye(); // leaving within the app (another page) counts as leaving too
+    };
+  }, []);
+
+  // While the pod sets itself up, show where it is.
+  useEffect(() => {
+    if (!pod.statusUrl) return;
+    const url = `${pod.statusUrl}/status`;
+    let dead = false;
+    const look = async () => {
+      try {
+        const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+        if (r.ok && !dead) setBoot((await r.json()) as BootStatus);
+      } catch {
+        /* the proxy isn't through yet */
       }
     };
-    ping();
-    const t = setInterval(ping, 60_000);
-    return () => clearInterval(t);
-  }, [pod.billing, idleMinutes]);
+    void look();
+    const t = setInterval(look, 3_000);
+    return () => {
+      dead = true;
+      clearInterval(t);
+    };
+  }, [pod.statusUrl]);
 
   // ---- what is local LiveTalking actually serving? ------------------------
   // Not "is it up" — which avatar and backend. This app shows the agents that
@@ -232,7 +273,7 @@ export default function RealtimeAgent() {
         return localUp === null || faceStateRef.current === "waking" || faceStateRef.current === "connecting" ? "starting" : "offline";
       }
       if (!pod.configured) return "unset";
-      if (pod.billing) return pod.pending || !pod.endpoint ? "starting" : "billing";
+      if (pod.billing) return pod.pending || boot?.step !== "ready" ? "starting" : "billing";
       return "offline";
     },
     [localUp, pod],
@@ -245,11 +286,11 @@ export default function RealtimeAgent() {
       ? null
       : agent.id === "local-face"
         ? LIVETALKING_URL
-        : pod.endpoint && pod.billing
+        : pod.endpoint && pod.billing && boot?.step === "ready"
           ? pod.endpoint
           : null;
 
-  const face = useFace(faceBase, agent.name);
+  const face = useFace(faceBase, agent.name, { iceServers: agent.id === "pod-face" ? (pod.ice ?? undefined) : undefined });
   faceStateRef.current = face.state;
   // He has just woken up: show what he is really running at once, not at the next poll.
   useEffect(() => {
@@ -290,6 +331,22 @@ export default function RealtimeAgent() {
   });
   const { stop: stopTalk } = talk;
   useEffect(() => stopTalk, [selected, stopTalk]);
+
+  // A minute with nobody talking stops the rented face (the pod also stops
+  // itself on the same rule, and the hub's minute check backs both up).
+  const lastTalk = useRef(0);
+  useEffect(() => {
+    if (talk.state !== "off" && talk.state !== "listening") lastTalk.current = Date.now();
+  }, [talk.state, talk.heard]);
+  const stopRef = useRef<(why?: string) => Promise<void>>(async () => {});
+  useEffect(() => {
+    if (!pod.billing || boot?.step !== "ready") return;
+    if (!lastTalk.current) lastTalk.current = Date.now();
+    const t = setInterval(() => {
+      if (Date.now() - lastTalk.current >= POD_QUIET_MS) void stopRef.current("Stopped after a minute with nobody talking. Start it again any time.");
+    }, 5_000);
+    return () => clearInterval(t);
+  }, [pod.billing, boot?.step]);
 
   const avatarVoice: AvatarVoice = {
     state: talk.state === "off" ? "off" : talk.state === "listening" ? "waiting" : talk.state,
@@ -339,8 +396,10 @@ export default function RealtimeAgent() {
     setBusy(true);
     setError(null);
     try {
-      const next = await podApi({ action: "start", idleStopMinutes: idleMinutes });
+      const next = await podApi({ action: "start" });
       setPod({ ...next, configured: true });
+      setStoppedWhy(null);
+      lastTalk.current = 0;
       startedAt.current = Date.now();
       setConfirming(false);
       setSelected("pod-face");
@@ -351,16 +410,18 @@ export default function RealtimeAgent() {
     }
   }
 
-  async function stopPod() {
+  async function stopPod(why?: string) {
     setBusy(true);
     setError(null);
+    if (why) setStoppedWhy(why);
     try {
       // No need to hang up by hand: stopping clears `pod.billing`, which makes
       // `faceBase` null, and useFace closes the peer on its own.
       const next = await podApi({ action: "stop" });
       setPod({ ...next, configured: true });
       startedAt.current = null;
-      if (selected === "pod-face") setSelected("3d");
+      setBoot(null);
+      lastTalk.current = 0;
     } catch (e) {
       setError(e instanceof Error ? e.message : "The pod would not stop — stop it in RunPod.");
     } finally {
@@ -368,9 +429,10 @@ export default function RealtimeAgent() {
     }
   }
 
-  const since = startedAt.current ?? pod.lastActivityAt ?? now;
+  stopRef.current = stopPod;
+  const since = startedAt.current ?? pod.startedAt ?? now;
   const spent = costSoFar(pod.ratePerHour, since, now);
-  const quiet = pod.lastActivityAt ? minutesUntilAutoStop(pod.lastActivityAt, now, idleMinutes) : idleMinutes;
+  const quietSecs = lastTalk.current ? Math.max(0, Math.ceil((POD_QUIET_MS - (now - lastTalk.current)) / 1000)) : 60;
 
   return (
     <div className="rta">
@@ -381,6 +443,12 @@ export default function RealtimeAgent() {
           RunPod one is rented by the hour and asks first.
         </p>
       </header>
+
+      {stoppedWhy && !pod.billing && selected !== "pod-face" && (
+        <p className="rta-error" role="status">
+          {stoppedWhy}
+        </p>
+      )}
 
       {/* The standout, and only while it is true. */}
       {pod.billing && (
@@ -398,8 +466,8 @@ export default function RealtimeAgent() {
             <div className="rta-meter-fact">{formatRate(pod.ratePerHour)}</div>
           </div>
           <div>
-            <div className="rta-meter-label">Auto-stop in</div>
-            <div className="rta-meter-fact">{quiet}m quiet</div>
+            <div className="rta-meter-label">Stops if quiet in</div>
+            <div className="rta-meter-fact">{boot?.step === "ready" ? `${quietSecs}s` : "—"}</div>
           </div>
           <span className="rta-meter-spacer" />
           <button className="rta-btn" data-kind="stop" onClick={() => void stopPod()} disabled={busy}>
@@ -474,20 +542,26 @@ export default function RealtimeAgent() {
             {health(agent) === "unset" ? (
               <>
                 <strong>The RunPod agent is not set up yet</strong>
-                {pod.missing ?? "Set RUNPOD_API_KEY and RUNPOD_POD_ID in .env.local."} The image and deploy steps are
-                in <code>deploy/runpod</code> in the LiveTalking checkout.
+                {pod.missing ?? "Set RUNPOD_API_KEY."} Everything else is made on the first start.
               </>
             ) : health(agent) === "starting" ? (
               <>
                 <strong>Starting</strong>
                 {agent.id === "pod-face"
-                  ? "RunPod is bringing the pod up. It usually takes under a minute, and it is already billing."
+                  ? podLine(pod, boot)
                   : "Looking for LiveTalking on this PC."}
               </>
             ) : (
               <>
                 <strong>{agent.id === "local-face" ? "Alex couldn\u2019t wake up" : `${agent.name} is not running`}</strong>
-                {face.note || agent.needs}
+                {agent.id === "pod-face" ? stoppedWhy || (pod.relay ? "Press Start to rent a GPU for him." : agent.needs) : face.note || agent.needs}
+                {agent.id === "pod-face" && pod.configured && (
+                  <span className="rta-empty-fix">
+                    <button className="rta-btn" data-kind="primary" onClick={() => setConfirming(true)}>
+                      Start the RunPod agent
+                    </button>
+                  </span>
+                )}
                 {agent.id === "local-face" && (
                   <span className="rta-empty-fix">
                     {face.fix === "connect" ? (
@@ -606,45 +680,32 @@ export default function RealtimeAgent() {
           <div className="rta-dialog">
             <h2 id="rta-confirm-title">Start the RunPod agent? This costs money.</h2>
             <p>
-              RunPod bills the GPU by the hour from the moment it starts, not from the moment you talk to it. It keeps
-              billing until you stop it.
+              RunPod bills the GPU by the second from the moment it starts, not from the moment you talk to it. The
+              first start also makes his saved drive (30 GB, about $2 a month) and takes about ten minutes to set up;
+              after that, about two.
             </p>
             <div className="rta-quote">
               <div className="rta-quote-row">
                 <span>Rate</span>
-                <span>{formatRate(pod.ratePerHour)}</span>
+                <span>{pod.ratePerHour > 0 ? formatRate(pod.ratePerHour) : `about ${formatRate(POD_EST_RATE)} (RTX 4090)`}</span>
               </div>
               <div className="rta-quote-row">
-                <span>An hour costs</span>
-                <span>{formatUsd(projectedCost(pod.ratePerHour, 60))}</span>
+                <span>Ten minutes of talking</span>
+                <span>{formatUsd(projectedCost(pod.ratePerHour || POD_EST_RATE, 10))}</span>
               </div>
               <div className="rta-quote-row">
-                <span>If you forget, auto-stop caps it at</span>
-                <span>{formatUsd(projectedCost(pod.ratePerHour, idleMinutes))}</span>
+                <span>Stops by itself</span>
+                <span>when you leave, or after 1 min quiet</span>
               </div>
-            </div>
-            <div className="rta-field">
-              <label htmlFor="rta-idle">Stop it after</label>
-              <select
-                id="rta-idle"
-                value={idleMinutes}
-                onChange={(e) => setIdleMinutes(Number(e.target.value))}
-              >
-                {IDLE_STOP_CHOICES.map((m) => (
-                  <option key={m} value={m}>
-                    {m} minutes quiet
-                  </option>
-                ))}
-              </select>
             </div>
             <p>
-              Auto-stop is checked by the server on every status poll, so it fires even if you close this tab — but it
-              needs something to ask. If you shut the laptop, stop the pod here or in RunPod.
+              It stops the moment you leave this page, and after a minute with nobody talking to him. If the page
+              can&apos;t say so (a closed laptop), the pod stops itself, and the hub checks every minute too.
             </p>
-            {pod.ratePerHour === 0 && (
+            {!pod.relay && (
               <p className="rta-error">
-                RunPod has not reported a rate for this pod yet, so the figures above read as zero. Check the pod&apos;s
-                price in RunPod before starting it.
+                The video relay isn&apos;t set up yet, so his picture can&apos;t reach you from RunPod. Starting is
+                switched off until it is.
               </p>
             )}
             {error && (
@@ -656,7 +717,7 @@ export default function RealtimeAgent() {
               <button className="rta-btn" onClick={() => setConfirming(false)} disabled={busy}>
                 Not now
               </button>
-              <button className="rta-btn" data-kind="primary" onClick={() => void startPod()} disabled={busy}>
+              <button className="rta-btn" data-kind="primary" onClick={() => void startPod()} disabled={busy || !pod.relay}>
                 {busy ? "Starting…" : "Start it and bill me"}
               </button>
             </div>
@@ -665,4 +726,13 @@ export default function RealtimeAgent() {
       )}
     </div>
   );
+}
+
+/** What the stage says while the rented face gets ready. */
+function podLine(pod: PodState, boot: BootStatus | null): string {
+  if (pod.pending || !pod.statusUrl) return "RunPod is finding a GPU and starting it. It is already billing.";
+  if (!boot) return "The GPU is up and starting its setup…";
+  if (boot.step === "failed") return `Setup stopped: ${boot.detail ?? "unknown"}. Stop it, then try again.`;
+  if (boot.step === "ready") return "Connecting to him…";
+  return `${boot.step === "installing" ? "Setting up" : "Starting"}: ${boot.detail ?? ""}. The first start takes about ten minutes; later ones about two.`;
 }

@@ -1339,9 +1339,9 @@
   "title": "Realtime Agent",
   "route": "/apps/realtime-agent",
   "category": "AI",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-02",
   "seeded": null,
-  "whatItDoes": "One switchboard for the owner's three talking agents, so they are picked from a single screen\ninstead of three different places. Two are free and one is a rented GPU that bills by the hour,\nand the whole screen is arranged around that asymmetry: the paid one is the only thing behind a\ngate, and once it is running the money is the loudest thing on the page.\n\n| Agent | What it is | Cost |\n|---|---|---|\n| 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant=\"hero\"`) | free, always there |\n| Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |\n| RunPod agent | the same LiveTalking with the MuseTalk backend on a rented RunPod GPU | **billed hourly** |\n\nBoth photoreal faces are reached over WebRTC through the existing `LiveTalking` client in\n`src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses — pointed at either\nlocalhost or the pod's reported address. Nothing about an agent is re-implemented here; this app\nis the switch, the gate and the meter.\n\nThe pod image this app starts is built in the LiveTalking checkout, at\n`C:\\dev\\livetalking\\deploy\\runpod` (Dockerfile, entrypoint, model fetcher and deploy notes).",
+  "whatItDoes": "One switchboard for the owner's three talking agents, so they are picked from a single screen\ninstead of three different places. Two are free and one is a rented GPU that bills by the hour,\nand the whole screen is arranged around that asymmetry: the paid one is the only thing behind a\ngate, and once it is running the money is the loudest thing on the page.\n\n| Agent | What it is | Cost |\n|---|---|---|\n| 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant=\"hero\"`) | free, always there |\n| Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |\n| RunPod agent | Alex in LiveTalking + MuseTalk on a rented GPU (RTX 4090 first, about $0.89/h), started from a button, stopped when you leave or go quiet for a minute | **billed by the second** |\n\nBoth photoreal faces are reached over WebRTC through the existing `LiveTalking` client in\n`src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses — pointed at either\nlocalhost or the pod's reported address. Nothing about an agent is re-implemented here; this app\nis the switch, the gate and the meter.\n\nThe pod image this app starts is built in the LiveTalking checkout, at\n`C:\\dev\\livetalking\\deploy\\runpod` (Dockerfile, entrypoint, model fetcher and deploy notes).",
   "features": [
    "The picker — all three agents always visible, each with its real state as a dot and a word (`ready` · `not running` · `starting` · `running — billing` · `not set up`), never a colour alone. Each card also says what it needs before it can answer, so none is ever silently broken. The billed card shows its hourly rate on its face, before it is ever selected.",
    "Talking to it (Nov 30 2026) — press Talk to him and just speak: he listens, thinks, answers out loud with his lips, and listens again, until it is pressed off or two minutes pass with nobody speaking (`src/lib/live-face/useTalk.ts`). The mic is shut while he thinks and talks, so he can't hear himself. The conversation is written under him, typing is the same turn, and Cut him off stops him mid-sentence. All three agents talk: the 3D one through the hub's or browser's voice.",
@@ -1349,20 +1349,24 @@
    "His brain — `POST /api/realtime-agent/talk`: small free models on the Vercel AI Gateway's free tier (`src/lib/ai/liveBrain.ts`, ~1 s), then the owner's own Claude plan through the PC helper.",
    "He lives while he waits — blinks and glances in his quiet loop, and a sip, a thought or a lean every 18–40 s; he reacts after a line (`avatar/moves.ts`).",
    "One WebRTC handshake, shared with AI Live Studio (`src/lib/realtime-agent/useFace.ts`) — deliberately the same as `useStudio.ts`, the one known to work against LiveTalking: `iceServers: []` (a STUN round trip buys nothing for 127.0.0.1 and delays the answer), the stream taken from `e.streams[0]` rather than tracks assembled by hand, and the whole SDP sent in one offer after ICE gathering completes. It keeps the `sessionid` from the answer — without it you can see the face but cannot say anything to it.",
-   "The confirm gate (the point of the app) — choosing the RunPod agent opens a modal that quotes RunPod's own reported rate, what an hour would cost, and what the idle auto-stop caps the damage at. It says out loud that billing starts when the pod starts, not when you talk to it. Nothing is called until \"Start it and bill me\". If RunPod has not reported a rate, the dialog says so rather than showing a confident `$0.00`.",
+   "The confirm gate (the point of the app) — starting the RunPod agent opens a modal that quotes RunPod's rate (or about $0.89/h for an RTX 4090 before a pod exists), what ten minutes cost, and the stop rules; it says billing starts when the pod starts, and that the first start also makes his saved drive (30 GB, about $2 a month). Nothing is called until \"Start it and bill me\", which stays off until the video relay exists.",
    "The meter (`data-standout`) — exists only while the pod is actually billing, and while it exists it owns the page: dollars spent this session at 28px in JetBrains Mono with tabular figures, elapsed time, the rate, and a countdown to the idle stop. It stays visible after switching back to a free agent, because a pod you forgot about is exactly how this gets expensive.",
    "Stop — red, in the meter, never behind a menu, one press. On success it also drops the selection back to the 3D agent so the stage is not left pointing at a dead pod.",
-   "Idle auto-stop — 5 / 15 / 30 / 60 minutes quiet, default 15, chosen in the gate. The browser sends a keepalive every 60s while the tab is visible; the server re-checks the idle window on every status poll and stops the pod itself, so a closed tab cannot leave a GPU running. \"Never\" is deliberately not an option.",
-   "Nothing destructive is reachable — RunPod's stop (`POST /pods/{id}/action {\"action\":\"stop\"}`) frees the GPU and keeps the `/workspace` volume; terminate (`DELETE /pods/{id}`) destroys the volume and with it the MuseTalk weights and the avatar. They are one word apart in the API, so `src/lib/realtime-agent/pod.ts` exports no terminate, delete or destroy at all, and a test asserts the module surface never grows one.",
+   "It stops by itself, three ways (Dec 2 2026, the owner's rule: \"when user leaves the page it should stop asap, or after 1 min of not talking\") — 1. *The page:* leaving it (closing, reloading, going to another page) sends a stop with `navigator.sendBeacon`; and a minute with nobody talking (no speech heard, nothing typed, nothing said) stops it. The meter counts the seconds down. 2. *The pod:* `tools/live-face/serve.py` in pod mode stops its own pod after `POD_IDLE_SECONDS` (60) with nothing said to it, through `runpodctl` or RunPod's API. Proven on this PC with a fake pod: a line resets the clock; silence fires the stop. 3. *The hub:* the page says \"still here\" every 15 s; a once-a-minute check (`/api/realtime-agent/pod/tick`, `vercel.json` crons) stops a pod whose page has gone quiet for 90 s — a closed laptop or a crashed tab.",
+   "How the pod is made (`src/lib/realtime-agent/pod.ts`, the Music Creator pattern) — his code, packages, MuseTalk weights and face live on a RunPod network volume (`realtime-agent-alex`, 30 GB, made on the first start where a card is in stock, US-IL-1 first). The pod is found by name (`realtime-agent`); a stopped one is resumed, and one whose machine has no free card is replaced by a new pod on the same volume. Its boot command fetches one script from `/api/realtime-agent/pod/boot` with a key that is new on every start (`tools/runpod-agent/boot.sh` + `tools/live-face/serve.py`, packed by `tools/runpod-agent/pack.mjs`): first start ~10 minutes (packages, weights, Alex's MuseTalk face built from his talking clip), later ~2. It reports its setup progress on port 8011, and the stage shows it.",
+   "The video relay — RunPod pods take no UDP, so a WebRTC picture from a pod needs a TURN relay. It runs on the VPS (`tools/runpod-agent/turn/setup.mjs`: coturn, TCP 3478), the browser and the pod both reach it over TCP, and logins are short-lived TURN REST credentials made from a shared secret (`turnCredentials`), so no password is stored.",
+   "Nothing destructive is reachable — stopping is RunPod's `stop` (frees the GPU, keeps the drive). The only DELETE in `pod.ts` is the one stuck pod a start replaces, which holds nothing of its own; no call can delete the network volume, and the module exports no terminate/delete (`pod.test.ts` asserts both).",
    "Owner-only, fail-closed — the app and its route are not in any PUBLIC list, so `routeAccess` defaults them to `\"owner\"` and the middleware answers 401/403 before the handler runs. This matters more than usual: the endpoint can spend the owner's money.",
    "The 3D stage survives a resize — React Three Fiber measures its container once, at mount, and never re-measures; a resize after load (rotating a phone, or any width change) otherwise leaves a blank canvas until an unrelated reflow. So the canvas mounts two frames late, its box is a fixed 300px at every breakpoint rather than a percentage, and a `ResizeObserver` remounts it on a real size change. Do not \"simplify\" any of those three back: each one on its own reproduces a blank stage. Verified at 1440px and 390px, and across a live resize between them.",
-   "Demo mode — with no `RUNPOD_API_KEY` / `RUNPOD_POD_ID` the RunPod card reads \"not set up\" and the stage names the exact variables to set and where the deploy files are (R4). The other two agents are unaffected."
+   "Demo mode — with no `RUNPOD_API_KEY` the RunPod card reads \"not set up\" and names the key; with no relay or no uploaded clip, Start says exactly which script to run. The other two agents are unaffected."
   ],
   "mustKeep": [
    "Opening the app with no keys set shows three cards and never a blank panel or a crash.",
    "Selecting the RunPod agent always opens the confirm gate first, and dismissing it starts nothing and bills nothing.",
    "While the pod bills, the meter is visible on every agent — not just the RunPod one.",
    "Stop is reachable in one press whenever the pod is billing.",
+   "Leaving the page while the pod bills stops it; a minute with nobody talking stops it; a page that goes quiet (closed laptop) is stopped by the minute check within about 90 s.",
+   "Start is refused, in plain words, without the relay or Alex's uploaded clip; a low RunPod balance says so instead of a raw error.",
    "`pod.ts` exports no terminate/delete/destroy (`pod.test.ts` asserts this).",
    "A failed RunPod call explains itself in plain English — rejected key, unknown pod id, no free GPU on the host, unreachable — and never echoes the API key.",
    "The money figures never render `NaN` or a bare `$0.00` for real spend (`cost.test.ts`).",
@@ -1400,6 +1404,22 @@
      "file": "src/app/api/realtime-agent/pod/route.ts"
     },
     {
+     "path": "/api/realtime-agent/pod/boot",
+     "methods": [
+      "GET"
+     ],
+     "access": "token",
+     "file": "src/app/api/realtime-agent/pod/boot/route.ts"
+    },
+    {
+     "path": "/api/realtime-agent/pod/tick",
+     "methods": [
+      "GET"
+     ],
+     "access": "token",
+     "file": "src/app/api/realtime-agent/pod/tick/route.ts"
+    },
+    {
      "path": "/api/realtime-agent/talk",
      "methods": [
       "POST"
@@ -1413,7 +1433,9 @@
    "buckets": [],
    "rpcs": [],
    "savedKeys": [],
-   "serverDocs": [],
+   "serverDocs": [
+    "src/lib/realtime-agent/podState.ts"
+   ],
    "env": [
     {
      "what": "RUNPOD_API_KEY",
@@ -1422,14 +1444,27 @@
      ]
     },
     {
-     "what": "RUNPOD_POD_ID",
+     "what": "TURN_SECRET",
+     "files": [
+      "src/lib/realtime-agent/pod.ts"
+     ]
+    },
+    {
+     "what": "TURN_URLS",
      "files": [
       "src/lib/realtime-agent/pod.ts"
      ]
     }
    ],
    "ai": [],
-   "callers": [],
+   "callers": [
+    {
+     "what": "vercel.json calls /api/realtime-agent/pod, /api/realtime-agent/pod/tick",
+     "files": [
+      "vercel.json"
+     ]
+    }
+   ],
    "tests": [
     "src/lib/realtime-agent/agents.test.ts",
     "src/lib/realtime-agent/cost.test.ts",
@@ -3339,17 +3374,50 @@
   "title": "Music Video Studio",
   "route": "/apps/seedance-studio",
   "category": "Video",
-  "reviewed": null,
-  "seeded": "2026-11-13",
+  "reviewed": "2026-12-02",
+  "seeded": null,
   "whatItDoes": "An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. The track is decoded in the browser and never uploaded — tempo, bar lines, sections, energy and the exact moments it drops are all measured locally and free. A listening model transcribes the words with their times (or paste your own lyrics and have them timed), and then Jarvis's Studio chat — the same @-mentioned workflows, the same people out of your Photos library, the same camera deck, the same uploads — plans the film as a SCORE: a shot sheet where every cut is pinned to a second of the track, snapped to a measured bar line, and landing on the drops. Lip-sync ranges say which seconds are sung to camera, and on those cuts the words outrank the prompt: the performer is on camera, mouthing those exact words, and the visual idea becomes the world around them. The board is editable after the plan and after the render — move a cut, split it, lock it, toggle whether it sings, rewrite the woven prompt, or render one cut on its own before committing the queue — with a second board showing just the cuts that sing. The film renders free on the owner's own GPU, every clip trimmed back to its planned slot so the picture cannot drift, and the song laid over it at full level as the master. The original three-lane cutting room is still there behind a toggle. Video prompts run end to end under the track — add them with a +, drag to reorder, drag an edge to trim, and open any one to write its prompt, attach reference images and set the Studio camera deck: Film setup (genre, era, tempo), Camera, Movement as ordered #tokens, Style, Color palette and Lighting, all layered over a reel-wide direction every block inherits. The first image becomes that block's artwork, so the lane reads as a storyboard before anything is rendered. The song lane draws the real waveform, decoded in the browser. The lip-sync lane holds plain ranges — no prompts, just drag and trim them onto the seconds you want sung; whichever video prompts they land on turn amber and lip-sync to the audio, while the rest play under the music. Wired to Seedance 2 through the Vercel AI Gateway (real video when AI_GATEWAY_API_KEY is set), with graded stand-ins so the cutting room is fully usable offline.",
   "features": [
+   "One-click chat, nothing else on the page — `/apps/seedance-studio` opens Create (`components/seedance/create/CinemaCreate.tsx`): a full-width WebGL trail-reveal hero (pointer paints a trail that develops the graded film frame out of the storyboard sketch; idle figure-eight sweep; still frame under reduced motion / no WebGL), \"What should it feel like?\", and a chat. Drop or paste the song and photos anywhere; each photo is tagged Artist / Place / Look (tap to change). Jarvis answers with what it heard and a three-line plan from the real director engine, then Make my video and Free preview.",
+   "Follow-ups in plain words — `lib/seedance/create/plan.ts` `parseIntent`: \"more B-roll\", \"less of her singing\", \"no surprises\", \"try another take\", \"make it vertical\", \"use Velvet Noir\"; the reply says what changed. Director picker and the Advanced coverage popup (5 sliders that always total 100, Auto by default, visual-surprise slider) sit in the composer.",
+   "Make my video — plan → `scoreFrom` → `toStoryboard` → bridge `/film` on the owner's GPU (artist photo on every artist shot, place photos on the world shots) → bridge `/edit` (cut, grade, B-roll, surprise) → the finished video plays in the hero. Free preview cuts the plan over stand-in cards in about a minute. When the bridge is off or too old, it says exactly what to run.",
+   "Director mode — the full editor (the previous studio screen) is only reached from the Director mode button (`?mode=director`); its Back returns to Create.",
+   "Lyrics are heard in the background when a listening key is set and the plan quietly updates with them; the chat history and settings persist on this device (`mv-create:v1`), media never does.",
+   "Three vocabularies, never mixed — `taxonomy.ts`: Rendering style (what the image is: photoreal, anime, claymation…), Production techniques (how it is cut, 10 categories, `fx/catalog.ts`), Composition (what it contains: performance, B-roll, story…). A director preset configures all three side by side.",
+   "Music map — `audio/bands.ts` + `audio/music-map.ts`: kick/snare/hat/bass lanes, tempo and phase fitted to the drums to a hundredth of a BPM, downbeat from kicks + arrangement steps, 4/8-bar phrases, real section names (intro, verse, pre-chorus, chorus, bridge, breakdown, build, drop, instrumental, outro) with a confidence and a reason, vocal entrances, ad-libs, silences, tempo drift, an energy curve and an emotional arc. Checked on Paper City against a stem-based analysis: bar lines within 47 ms of the reference downbeats, every section boundary within 150 ms.",
+   "Eight director presets — `presets/library.ts`: Larger Than Life, Raw Kinetic, Velvet Noir, Afterhours Pulse, Surreal Frequency, Cinematic Story, Live Wire, Art-Directed Montage. Each is a full editing philosophy (pacing per section, sync, drop moves, transitions, VFX, overlays, grade, camera, motion, typography, lyric approach, clichés to avoid) with the principles it took from named directors — never their shots.",
+   "Preset lifecycle — `presets/registry.ts`: researching → in development → testing → awaiting approval → approved / rejected / disabled, versions, history, rollback. Only the owner can approve; research candidates (`presets/candidates.ts`) can never ship approved (a test enforces it).",
+   "The director — `direction/director.ts`: one engine for One-Click and Director Mode. Plans the generation slots (4–15 s, on section and phrase lines) and a separate edit decision list on the song's clock, with the sync hierarchy section > phrase > drop > accent > beat, rationed accents, one move per drop, accelerating montages, motivated transitions, lip-synced shots never re-timed. Seeded from the song, so one preset makes a different edit for every track.",
+   "Edit decision list — `direction/edl.ts`: an editable timeline of events (slot, in-point, speed, freeze, stutter, reverse, effects, layers, transition) plus grades, overlays and typography. Saved, re-renderable, never flattened.",
+   "Quality control — `direction/qc.ts`: hard flash cap (3 per second, removed automatically) and seven scored axes — music, pacing, restraint, continuity, performer, originality, safety — with every deduction written as a note. A deliberately bad edit scores under 6 in the tests.",
+   "Lyric intelligence — `direction/lyrics.ts` + `POST /api/seedance/interpret`: theme, tone, story, motifs, metaphors, attitude shifts and key moments, each with a treatment (literal / amplify / contrast / carry). Works without a key (offline reading: hook + recurring words, labelled as not understood).",
+   "Real post-production — `tools/studio-bridge/edit.mjs`, bridge `POST /edit`: renders the EDL with ffmpeg — all 78 post techniques (17 transitions, 15 grades, overlays, camera, motion, VFX, typography, layers) — from the film's real clips or, with `animatic: true`, from stand-in cards in about 40 s, on the song. Flash budget enforced again in the renderer.",
+   "Preset brief for the chat director — `presets/brief.ts`: `/api/jarvis/chat` accepts `direction: {presetId, renderingStyle, performanceShare, slots}`; the preset is looked up server-side and the model is told the edit is done in post.",
+   "Command line — `npx vite-node --config vitest.config.ts scripts/mv-direct.ts -- <song> [--preset id|all] [--lyrics song-map.json]` directs a real song with every preset and writes the music map, directions, QC and EDLs.",
+   "Visual coverage control — `direction/coverage.ts`: five kinds (lyrical story · emotion & metaphor · atmospheric B-roll · performance · details & transitions), suggested 25/25/25/20/5. Auto by default (adapts to genre/preset, how much is sung, how story-like the words are, energy — with reasons); set by hand it always totals 100, moving one slider rebalances the others in proportion, locked ones hold. The director allocates slots deficit-first so the film lands within a few points of the mix.",
+   "Dedicated B-roll system — `direction/broll.ts`: a bank of footage tied to the song's world, not its words (city, driving, weather & reflections, architecture, scenery, artist in the world, details, crowds, establishing, abstract, slow-motion), weighted per preset, cliché subjects only when the song or vision asks. Placed first by farthest-point spacing so it runs through the whole film; detail slots get their own close-ups.",
+   "Visual surprise — `direction/surprise.ts`: about one a minute (max 4, level 0–1, 0 = off) at the drop, first chorus, bridge/breakdown, last chorus or the beat after a silence — symbolic images chosen from what the song is about (never its nouns), with framing direction, never on a lip-synced shot.",
+   "Lyric passages — `direction/lyrics.ts`: consecutive lines grouped into passages, each literal / emotional / metaphorical / narrative / performance / none (literal capped at 1 in 5); a passage that carries on is one continuous scene across slots.",
+   "Weekly preset research — skill `music-video-preset-research` (saved to Jarvis): research → original candidates → tested on real songs → PR for approval. Never approves anything itself.",
    "Free first, by what the request actually carries — Every general call now picks its model from the request rather than from a single default, at one seam (planCall in src/lib/ai/provider.ts), so none of the 37 call sites needed touching.",
    "An @ names the photo you just uploaded, in every chat — The Chat tab already offered this conversation's uploads behind @. The two other composers for the same conversation did not, which is the wrong two: the Studio idea box is where a shot actually star…",
    "Seedance Studio cuts to the song, and the Skills tab survives a deploy — The skills library was reading ~/.claude/skills, a folder that exists on one PC. Deployed, the Toolbox came back empty — the opposite of what a library is for. Every personal SKILL.md is now mirrored…",
    "Three lanes, and prompts only in the video blocks — The timeline is now exactly three lanes. Video prompts run end to end under the song and are the only place a prompt lives — its words, its camera deck, its reference images. The song sits in the mid…"
   ],
-  "mustKeep": [],
-  "requested": [],
+  "mustKeep": [
+   "Dropping a song still measures it in the browser with no upload and no key.",
+   "Create works with no keys: the plan, the reply and the coverage all run in the browser; only lyrics need a listening key.",
+   "Director mode (`?mode=director`) still opens the full editor.",
+   "The chat still plans a score and \"Make the film\" still renders it through the bridge's `/film`.",
+   "Every edit the director makes stays flash-safe (≤ 3 flashes in any second).",
+   "Lip-synced shots are never sped up, slowed, reversed or stuttered."
+  ],
+  "requested": [
+   "Edit room redesign for Director mode (the editor is still the previous three-lane screen) and handing the Create plan into it.",
+   "Switch on the weekly research schedule once the Preset Lab screen exists.",
+   "Snare lane on dense mixes: the full-mix detector finds kicks and hats reliably but misses a buried backbeat; local stem separation (Demucs) would fix it.",
+   "Planned techniques (catalog `planned`): true morph, pixel sort, displacement, parallax / depth effects, dust and scratches."
+  ],
   "code": {
    "pages": [
     {
@@ -3372,6 +3440,14 @@
      "file": "src/app/api/seedance/route.ts"
     },
     {
+     "path": "/api/seedance/interpret",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/seedance/interpret/route.ts"
+    },
+    {
      "path": "/api/seedance/transcribe",
      "methods": [
       "POST"
@@ -3385,6 +3461,18 @@
    "buckets": [],
    "rpcs": [],
    "savedKeys": [
+    {
+     "what": "mv-create:v1",
+     "files": [
+      "src/components/seedance/create/CinemaCreate.tsx"
+     ]
+    },
+    {
+     "what": "mv-presets:v1",
+     "files": [
+      "src/lib/seedance/presets/registry.ts"
+     ]
+    },
     {
      "what": "seedance-chat:v1",
      "files": [
@@ -3419,6 +3507,12 @@
      ]
     },
     {
+     "what": "SEEDANCE_INTERPRET_MODEL",
+     "files": [
+      "src/app/api/seedance/interpret/route.ts"
+     ]
+    },
+    {
      "what": "SEEDANCE_LISTEN_MODEL",
      "files": [
       "src/app/api/seedance/transcribe/route.ts"
@@ -3426,12 +3520,19 @@
     }
    ],
    "ai": [
+    "src/app/api/seedance/interpret/route.ts",
     "src/app/api/seedance/transcribe/route.ts"
    ],
    "callers": [],
    "tests": [
     "src/lib/seedance/audio/grid.test.ts",
+    "src/lib/seedance/audio/music-map.real.test.ts",
+    "src/lib/seedance/audio/music-map.test.ts",
     "src/lib/seedance/audio/transcribe.test.ts",
+    "src/lib/seedance/create/plan.test.ts",
+    "src/lib/seedance/direction/coverage.test.ts",
+    "src/lib/seedance/direction/director.test.ts",
+    "src/lib/seedance/presets/presets.test.ts",
     "src/lib/seedance/reel.test.ts",
     "src/lib/seedance/score.test.ts"
    ]

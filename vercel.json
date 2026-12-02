@@ -7,5 +7,11 @@
       "jarvis/*": true,
       "jarvis-*": true
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/realtime-agent/pod/tick",
+      "schedule": "* * * * *"
+    }
+  ]
 }

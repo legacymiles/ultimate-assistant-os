@@ -371,8 +371,9 @@ export function SeedanceStudio() {
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
       {/* Top rail */}
       <header className="flex items-center gap-2 border-b border-line bg-panel px-3 py-2">
+        {/* Director mode is reached only from Create, so Back is Create. */}
         <Link
-          href="/" data-back
+          href="/apps/seedance-studio" data-back
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
           aria-label="Back"
         >

@@ -14,9 +14,11 @@
 //                         [--widths 390,1440] [--max-pages 6] [--json]
 //                         [--mode build|redesign|review]
 //
-// --mode decides one rule: a build or a redesign (the default) must show a real
-// sourced component (data-component) on every important page; a review of small
-// edits to an existing site must not be failed for what was never there.
+// --mode decides who is held to the bar. A build or a redesign (the default) holds
+// EVERY page it opens to the standout and real-component rules, because a site whose
+// home page was good and whose other fifteen screens were forgettable is what that
+// costs otherwise. Legal and error pages are exempt and the report names them. A
+// review of small edits to an existing site is held to neither.
 //
 // Exit code: 0 pass · 1 fail · 2 could not run. The bridge sets
 // JARVIS_DESIGN_CHECK to this file's path on every harness thread, so a build
@@ -79,7 +81,7 @@ export function routeArg(v) {
 const MODES = new Set(["build", "redesign", "review"]);
 
 export function parseArgs(argv) {
-  const o = { url: "", important: ["/"], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 6, json: false, mode: "build" };
+  const o = { url: "", important: [], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 0, json: false, mode: "build" };
   const list = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const routes = (v) => list(v).map(routeArg);
   for (let i = 0; i < argv.length; i++) {
@@ -188,10 +190,23 @@ function measure() {
   };
   const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
   const rgba = (s) => {
-    const m = /rgba?\(([^)]+)\)/.exec(s || "");
+    const t = String(s || "");
+    // Chrome reports anything built with color-mix() as color(srgb r g b / a),
+    // with 0-1 components. Missing that read a card's cream text against the
+    // paper behind its gradient and called 6:1 text unreadable (found by the
+    // Cook Connect session, 2026-12-02).
+    const c = /color\(srgb\s+([^)]+)\)/i.exec(t);
+    if (c) {
+      const p = c[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+      if (p.length < 3 || p.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
+      const a = p.length > 3 && Number.isFinite(p[3]) ? p[3] : 1;
+      return { r: p[0] * 255, g: p[1] * 255, b: p[2] * 255, a };
+    }
+    const m = /rgba?\(([^)]+)\)/.exec(t);
     if (!m) return null;
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
-    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    if (p.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 && Number.isFinite(p[3]) ? p[3] : 1 };
   };
   const lum = ({ r, g, b }) => {
     const f = (c) => {
@@ -200,15 +215,46 @@ function measure() {
     };
     return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
   };
-  /** The colour actually behind an element, or null when an image or gradient makes it unknowable. */
+  /**
+   * The opaque colour stops of a gradient: [] when it paints only transparency,
+   * null when the layer is a photo or anything else whose colour cannot be read.
+   *
+   * getComputedStyle normalises every colour to rgb()/rgba(), so the stops are
+   * there to be read. Before this, ANY background-image made the text unknowable
+   * and it was skipped silently, which left every gradient a blind spot where a
+   * contrast bug could hide (probed 2026-12-02: two unreadable pale-on-pale
+   * sentences on gradients produced no finding at all).
+   */
+  const stopsOf = (bi) => {
+    if (!bi || bi === "none") return [];
+    if (/url\(/i.test(bi)) return null;
+    if (!/gradient\(/i.test(bi)) return null;
+    const out = [];
+    // Every colour the gradient names. One we cannot read makes the whole thing
+    // unknowable: walking past it would grade the text against whatever is
+    // behind, which is how a readable card got called unreadable.
+    for (const t of bi.match(/(?:rgba?|color|lab|lch|oklab|oklch|hwb|hsla?)\([^)]*\)/gi) ?? []) {
+      const c = rgba(t);
+      if (!c) return null;
+      if (c.a > 0.5) out.push(c);
+    }
+    return out;
+  };
+  /**
+   * Every colour that could be behind an element: one for a solid, several for a
+   * gradient, null when it cannot be known. A gradient of transparencies decides
+   * nothing, so the walk carries on to what is behind it.
+   */
   const bgOf = (el) => {
     for (let n = el; n; n = n.parentElement) {
       const cs = getComputedStyle(n);
-      if (cs.backgroundImage && cs.backgroundImage !== "none") return null;
+      const stops = stopsOf(cs.backgroundImage);
+      if (stops === null) return null;
+      if (stops.length) return stops;
       const c = rgba(cs.backgroundColor);
-      if (c && c.a > 0.5) return c;
+      if (c && c.a > 0.5) return [c];
     }
-    return { r: 255, g: 255, b: 255, a: 1 };
+    return [{ r: 255, g: 255, b: 255, a: 1 }];
   };
 
   const textEls = [...document.body.querySelectorAll("*")].filter((el) => ownText(el) && vis(el)).slice(0, 1500);
@@ -216,28 +262,42 @@ function measure() {
   const sizes = new Set();
   let lowContrast = 0;
   let unreadable = 0;
+  let gradientRisk = 0;
   for (const el of textEls) {
     const cs = getComputedStyle(el);
     fonts.add(cs.fontFamily);
     sizes.add(Math.round(parseFloat(cs.fontSize)));
     const fgRaw = rgba(cs.color);
     if (overMedia(el)) continue;
-    const bg = bgOf(el);
-    // Gradient-clipped text paints with a transparent colour: unknowable here, skip it.
-    if (!fgRaw || !bg || fgRaw.a < 0.15) continue;
-    // Semi-transparent text is seen blended over what is behind it.
-    const fg = {
-      r: fgRaw.r * fgRaw.a + bg.r * (1 - fgRaw.a),
-      g: fgRaw.g * fgRaw.a + bg.g * (1 - fgRaw.a),
-      b: fgRaw.b * fgRaw.a + bg.b * (1 - fgRaw.a),
-    };
-    const L1 = lum(fg);
-    const L2 = lum(bg);
-    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const bgs = bgOf(el);
+    // Text clipped to a gradient paints with a transparent colour: unknowable, skip it.
+    if (!fgRaw || !bgs || fgRaw.a < 0.15) continue;
+    // Against each candidate colour, blended the way semi-transparent text is seen.
+    let worst = Infinity;
+    let best = 0;
+    for (const bg of bgs) {
+      const fg = {
+        r: fgRaw.r * fgRaw.a + bg.r * (1 - fgRaw.a),
+        g: fgRaw.g * fgRaw.a + bg.g * (1 - fgRaw.a),
+        b: fgRaw.b * fgRaw.a + bg.b * (1 - fgRaw.a),
+      };
+      const L1 = lum(fg);
+      const L2 = lum(bg);
+      const r = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      if (r < worst) worst = r;
+      if (r > best) best = r;
+    }
     const size = parseFloat(cs.fontSize);
     const large = size >= 24 || (size >= 18.6 && Number(cs.fontWeight) >= 700);
-    if (ratio < (large ? 3 : 4.5)) lowContrast++;
-    if (ratio < (large ? 2 : 3)) unreadable++;
+    const aa = large ? 3 : 4.5;
+    const floor = large ? 2 : 3;
+    // The best case is what is certain: a gradient no part of which reads is a real
+    // fault. Failing one end of it is a risk, not a fact — which part of a gradient
+    // sits under a given word cannot be measured from CSS — so that only warns, and
+    // a hero running dark to light is never failed for its light end.
+    if (best < aa) lowContrast++;
+    if (best < floor) unreadable++;
+    else if (bgs.length > 1 && worst < aa) gradientRisk++;
   }
 
   // Card grids: a container of ≥3 same-shaped, boxed children that are big enough to be cards.
@@ -299,6 +359,7 @@ function measure() {
     animated: animTargets.size,
     lowContrast,
     unreadable,
+    gradientRisk,
     // WCAG 2.2 AA target size: 24px.
     smallTargets: targets.filter((el) => el.getBoundingClientRect().height < 24).length,
     bodyBg,
@@ -331,14 +392,25 @@ async function scrollThrough(page) {
  * the check quietly stopped running (found 30 Nov 2026) and every build that
  * skipped it looked fine. The installed browsers draw the same page.
  */
+/** The launch that worked, so a missing Chromium is not re-attempted on every call. */
+let launchChoice = null;
+
 export async function openBrowser(chromium, extra = {}) {
   let first;
-  for (const options of [{}, { channel: "chrome" }, { channel: "msedge" }]) {
+  for (const options of launchChoice ? [launchChoice] : [{}, { channel: "chrome" }, { channel: "msedge" }]) {
     try {
-      return await chromium.launch({ headless: true, ...extra, ...options });
+      const browser = await chromium.launch({ headless: true, ...extra, ...options });
+      launchChoice = options;
+      return browser;
     } catch (e) {
       first ??= e;
     }
+  }
+  // A remembered choice can stop working (a browser uninstalled mid-run): forget it
+  // and try the whole list once more before giving up.
+  if (launchChoice) {
+    launchChoice = null;
+    return openBrowser(chromium, extra);
   }
   throw first;
 }
@@ -373,16 +445,27 @@ export async function checkComponents(refs, { fetcher = fetch, urlOf, where }) {
 
 // ----- the run ----------------------------------------------------------------------
 
-function samePath(base, href) {
+export function samePath(base, href) {
   try {
     const u = new URL(href, base);
     const b = new URL(base);
     if (u.origin !== b.origin) return null;
     if (/\.(pdf|zip|png|jpe?g|gif|svg|webp|mp4|mp3)$/i.test(u.pathname)) return null;
-    return u.pathname || "/";
+    // The query is part of the page. An app whose screens are one route and a
+    // ?v= switch (Cook Connect: 16 screens, one path) was scored as ONE page
+    // before this, so 15 of them were never opened and it still read 10/10.
+    // The hash is dropped on purpose: #section anchors are the same page.
+    return `${u.pathname || "/"}${u.search}`;
   } catch {
     return null;
   }
+}
+
+/** A file-name-safe slug for a path that may carry a query, so ?v=explore gets its own screenshot. */
+export function pathSlug(path) {
+  if (path === "/") return "home";
+  const s = String(path ?? "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "");
+  return (s || "home").slice(0, 60);
 }
 
 /**
@@ -391,13 +474,20 @@ function samePath(base, href) {
  * `launch` replaces both: the verify gate passes its own, which opens the
  * browser without the bridge's keys in its environment.
  *
+ * `browser` hands over an already-open browser, which this function then uses and
+ * leaves open — the caller owns it. Three calls in one test used to mean three cold
+ * launches, which is most of why that test took 93s on a loaded machine.
+ *
  * `prefix` goes in front of every file written to `out`, so the gate can keep
  * these screenshots beside its own home-1280.jpg / home-390.jpg without one
  * overwriting the other. `follow: false` opens only the pages it was given.
  */
 export async function designCheck(opts, deps = {}) {
-  const { scanPage, scanSource, verdict, report, isComponentRef, componentUrl } = await rules();
-  const needComponents = opts.mode === "build" || opts.mode === "redesign";
+  const { scanPage, scanSource, verdict, report, isComponentRef, componentUrl, isBoilerplatePage } = await rules();
+  // A build or a redesign holds every page it opens to the bar; a review holds none.
+  const everyPage = opts.mode === "build" || opts.mode === "redesign";
+  // "Every page" needs room to find them: 6 was the old default and stopped at 6 screens.
+  const maxPages = opts.maxPages || (everyPage ? 14 : 6);
   const base = new URL(opts.url);
   const out = opts.out || join(tmpdir(), "jarvis-design-check", `${base.hostname}-${base.port || "80"}-${Date.now()}`);
   mkdirSync(out, { recursive: true });
@@ -411,20 +501,36 @@ export async function designCheck(opts, deps = {}) {
     }
   }
 
-  const browser = deps.launch ? await deps.launch() : await openBrowser(chromium);
+  // A browser we were handed belongs to the caller; one we opened is ours to close.
+  const borrowed = Boolean(deps.browser);
+  const browser = deps.browser ?? (deps.launch ? await deps.launch() : await openBrowser(chromium));
   const prefix = String(opts.prefix ?? "").replace(/[^\w.-]/g, "");
   const findings = [];
   const pages = [];
   const componentRefs = new Set();
+  const exempt = new Set();
   try {
-    const important = new Set((opts.important ?? ["/"]).map((p) => samePath(base.href, p) ?? p));
+    const start = `${base.pathname || "/"}${base.search}`;
+    // Defaulting this to "/" put the site root in the queue even when the caller
+    // aimed at one app, and under the every-page rule the root was then graded and
+    // failed (found by the Cook Connect session, 2026-12-02). The page the run was
+    // aimed at is the one that matters when nobody named any.
+    const important = new Set((opts.important?.length ? opts.important : [start]).map((p) => samePath(base.href, p) ?? p));
     // The address the check was given is always checked, first, whatever else was asked for.
-    const start = base.pathname || "/";
     const queue = [...new Set([start, ...important, ...(opts.paths ?? [])].map((p) => samePath(base.href, p) ?? p))];
+    // Links are followed only inside the starting path's own section. A run aimed at
+    // /apps/cook-connect used to climb its "back to Jarvis" link and grade eleven
+    // other apps against this app's rules (found by the Cook Connect session,
+    // 2026-12-02) while spending the page budget on none of its own screens. A run
+    // that starts at the site root keeps the whole site, as before. Pages named in
+    // --important or --paths are always kept, wherever they are.
+    const bare = (p) => String(p ?? "").split("?")[0].replace(/\/+$/, "") || "/";
+    const scope = bare(start);
+    const inScope = (p) => scope === "/" || bare(p) === scope || bare(p).startsWith(`${scope}/`);
     const seen = new Set();
     const widths = opts.widths?.length ? opts.widths : [390, 1440];
 
-    while (queue.length && seen.size < (opts.maxPages ?? 6)) {
+    while (queue.length && seen.size < maxPages) {
       const path = queue.shift();
       if (seen.has(path)) continue;
       seen.add(path);
@@ -444,15 +550,20 @@ export async function designCheck(opts, deps = {}) {
           await page.waitForTimeout(1200);
           await scrollThrough(page);
           const snap = await page.evaluate(measure);
-          const shot = join(out, `${prefix}${path === "/" ? "home" : path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}-${width}.jpg`);
+          const shot = join(out, `${prefix}${pathSlug(path)}-${width}.jpg`);
           await page.screenshot({ path: shot, fullPage: true, type: "jpeg", quality: 55 }).catch(() => page.screenshot({ path: shot, type: "jpeg", quality: 55 }));
-          const isImportant = important.has(path) && width === Math.max(...widths);
+          // Every page on a build or redesign, the named ones on a review. Boilerplate
+          // is let through either way, and recorded so it is never a silent skip.
+          const widest = width === Math.max(...widths);
+          const boilerplate = everyPage && isBoilerplatePage(path);
+          if (boilerplate && widest) exempt.add(path);
+          const isImportant = widest && !boilerplate && (everyPage || important.has(path));
           const snapshot = { url, width, ...snap, consoleErrors: errors };
           if (status >= 400) {
             findings.push({ rule: "page-status", severity: "fail", where: `${url} @ ${width}px`, message: `The page answered ${status}.`, fix: "Make the route exist and render." });
           }
           // The standout is judged once per page, at desktop width, where it is designed to land.
-          findings.push(...scanPage(snapshot, { important: isImportant, components: needComponents }));
+          findings.push(...scanPage(snapshot, { important: isImportant, components: everyPage }));
           for (const ref of snap.components) if (isComponentRef(ref)) componentRefs.add(ref);
           if (isImportant && snap.standouts.length) {
             const rm = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
@@ -473,7 +584,7 @@ export async function designCheck(opts, deps = {}) {
           if (width === widths[0] && opts.follow !== false) {
             for (const href of snap.links) {
               const p = samePath(base.href, href);
-              if (p && !seen.has(p) && !queue.includes(p)) queue.push(p);
+              if (p && inScope(p) && !seen.has(p) && !queue.includes(p)) queue.push(p);
             }
           }
         } catch (e) {
@@ -484,10 +595,10 @@ export async function designCheck(opts, deps = {}) {
       }
     }
   } finally {
-    await browser.close();
+    if (!borrowed) await browser.close();
   }
 
-  if (needComponents && componentRefs.size) {
+  if (everyPage && componentRefs.size) {
     findings.push(...(await checkComponents(componentRefs, { fetcher: deps.fetcher, urlOf: componentUrl, where: base.href })));
   }
 
@@ -505,8 +616,9 @@ export async function designCheck(opts, deps = {}) {
     unique.push(f);
   }
   const v = verdict(unique);
-  const text = report(v);
-  writeFileSync(join(out, `${prefix}report.json`), JSON.stringify({ url: base.href, at: new Date().toISOString(), ...v, pages }, null, 2));
+  const skipped = [...exempt].sort();
+  const text = report(v) + (skipped.length ? `\nNot held to the standout rule (boilerplate): ${skipped.join(", ")}` : "");
+  writeFileSync(join(out, `${prefix}report.json`), JSON.stringify({ url: base.href, at: new Date().toISOString(), mode: opts.mode ?? "build", ...v, exempt: skipped, pages }, null, 2));
   writeFileSync(join(out, `${prefix}report.txt`), `${text}\n\nScreenshots: ${out}\n`);
   return { verdict: v, pages, out, text };
 }
@@ -520,9 +632,9 @@ const HELP = `design check — judge a running site the way the owner would.
                         [--widths 390,1440] [--max-pages 6] [--json]
                         [--mode build|redesign|review]
 
-  --important  pages that must carry a data-standout (default: /)
-  --mode       build (default) and redesign must show a real data-component on
-               every important page; review (small edits) need not
+  --mode       build (default) and redesign hold EVERY page to the bar (a standout
+               and a real data-component); review (small edits) holds none
+  --important  seeds the crawl, and in review mode picks the pages held to the bar
   --src        folder whose source is scanned for placeholder copy and tells (default: here)
 Exit 0 pass · 1 fail · 2 could not run.`;
 

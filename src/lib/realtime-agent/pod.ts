@@ -1,31 +1,56 @@
-// ---------------------------------------------------------------------------
-// RunPod GPU Pod control: status, start, stop. Nothing else.
-//
-// Field names and paths are from RunPod's REST API v2
-// (https://api.runpod.io/v2/openapi.json and docs.runpod.io/pods/manage-pods),
-// not guessed. v1 at rest.runpod.io/v1 is deprecated.
-//
-// THERE IS NO TERMINATE FUNCTION HERE, ON PURPOSE.
-// Stop  = POST /v2/pods/{id}/action {"action":"stop"}  — frees the GPU, stops
-//         compute billing, KEEPS the pod and its /workspace volume.
-// Terminate = DELETE /v2/pods/{id} — destroys the pod and every byte not on a
-//         network volume. That is the MuseTalk weights and the avatar gone.
-// The two are one word apart in the API and worlds apart in consequence, so
-// the destructive one is simply not reachable from this app.
-// ---------------------------------------------------------------------------
-
 import "server-only";
 
-export const RUNPOD_API = "https://api.runpod.io/v2";
+// ---------------------------------------------------------------------------
+// The RunPod agent's pod: Alex on a rented GPU (MuseTalk), started from the
+// Realtime Agent's button and stopped the moment nobody needs him.
+//
+// Same shape as Music Creator's pod (src/lib/music-creator/pod.ts), proven
+// there: the slow parts (code, packages, weights, Alex's face) live on a
+// network volume, the pod is found by NAME, and when a stopped pod can't come
+// back because its machine's GPU was rented out meanwhile, it is replaced by a
+// new pod on the same volume, on whichever card is in stock. A pod that is
+// replaced holds nothing — everything that matters is on the volume, and no
+// call here can delete a volume.
+//
+// Stopping is three layers, so a forgotten tab can never leave it billing:
+//   1. the page: leaving it stops the pod (sendBeacon), and so does a minute
+//      with nobody talking;
+//   2. the pod: tools/live-face/serve.py stops its own pod after
+//      POD_IDLE_SECONDS with nothing said to it;
+//   3. the hub: a once-a-minute check stops a pod whose page has gone quiet
+//      (/api/realtime-agent/pod/tick).
+// ---------------------------------------------------------------------------
 
-/** The run states RunPod reports. */
-export type PodStatus =
-  | "PROVISIONING"
-  | "STARTING"
-  | "RUNNING"
-  | "EXITED"
-  | "ERROR"
-  | "TERMINATED";
+import { createHmac, randomBytes } from "node:crypto";
+
+export const RUNPOD_API = "https://api.runpod.io/v2";
+export const POD_NAME = "realtime-agent";
+export const VOLUME_NAME = "realtime-agent-alex";
+export const VOLUME_GB = 30;
+export const FACE_PORT = 8010;
+export const STATUS_PORT = 8011;
+/** Seconds with nobody talking before the pod stops itself (the owner's rule: a minute). */
+export const POD_IDLE_SECONDS = 60;
+/** The image the pod runs: RunPod's PyTorch build; boot.sh adds the rest onto the volume. */
+export const POD_IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404";
+
+/**
+ * Best first. MuseTalk runs real time on any of these with room to spare; the
+ * order is speed per dollar, then what RunPod tends to have in stock.
+ */
+export const GPU_CHOICES = [
+  "NVIDIA GeForce RTX 4090",
+  "NVIDIA RTX 6000 Ada Generation",
+  "NVIDIA L40S",
+  "NVIDIA GeForce RTX 5090",
+  "NVIDIA L40",
+  "NVIDIA RTX A6000",
+] as const;
+
+/** Where the volume may live — closest to Ohio first. */
+export const DATA_CENTERS = ["US-IL-1", "US-WA-1", "US-TX-3", "EU-RO-1", "EUR-IS-2"] as const;
+
+export type PodStatus = "PROVISIONING" | "STARTING" | "RUNNING" | "EXITED" | "ERROR" | "TERMINATED";
 
 export interface PodPort {
   private: number;
@@ -38,12 +63,25 @@ export interface Pod {
   id: string;
   name: string;
   status: PodStatus;
-  /** The pod's hourly compute rate in USD. Reported in every state. */
+  /** The pod's hourly compute rate in USD. */
   cost: number;
-  /** Declared ports, e.g. "8010/http". */
   ports: string[];
-  /** Live mapping — null unless the pod is RUNNING, and absent from list calls. */
   runtime: { ports?: PodPort[] } | null;
+  gpu?: { id?: string };
+}
+
+interface Volume {
+  id: string;
+  name: string;
+  dataCenter: string;
+  size: number;
+}
+
+export interface CatalogGpu {
+  id: string;
+  secure?: boolean;
+  price?: { secure?: number };
+  dataCenters?: { id: string; availability: string }[];
 }
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -67,19 +105,14 @@ export function isPending(status: PodStatus): boolean {
   return status === "STARTING" || status === "PROVISIONING";
 }
 
-/**
- * The pod's reachable address for a container port, from the live mapping.
- *
- * RunPod does not document a format for its HTTP proxy hostname, so this does
- * not invent one — it uses the ip:port RunPod actually reports, and answers
- * null when there is none yet. A guessed proxy URL would fail at the worst
- * moment, mid-conversation, with the pod already costing money.
- */
-export function podEndpoint(pod: Pod, containerPort: number): string | null {
-  const mapped = pod.runtime?.ports?.find((p) => p.private === containerPort);
-  if (!mapped || !mapped.public || !mapped.ip) return null;
-  const scheme = mapped.type === "https" ? "https" : "http";
-  return `${scheme}://${mapped.ip}:${mapped.public}`;
+/** The pod's HTTPS address for a port, through RunPod's proxy. */
+export function proxyUrl(podId: string, port: number): string {
+  return `https://${podId}-${port}.proxy.runpod.net`;
+}
+
+/** Where the page talks to him: the proxy, once RunPod reports the pod running. */
+export function podEndpoint(pod: Pod, port: number = FACE_PORT): string | null {
+  return pod.status === "RUNNING" ? proxyUrl(pod.id, port) : null;
 }
 
 function apiKey(): string | null {
@@ -87,64 +120,55 @@ function apiKey(): string | null {
   return key ? key : null;
 }
 
-export function podId(): string | null {
-  const id = process.env.RUNPOD_POD_ID?.trim();
-  return id ? id : null;
-}
-
-/** True when this hub has everything it needs to talk to RunPod. */
+/** True when this hub can talk to RunPod at all. The pod and volume are made on first start. */
 export function isConfigured(): boolean {
-  return apiKey() !== null && podId() !== null;
+  return apiKey() !== null;
 }
 
 /** What is missing, in words the owner can act on (R4). */
 export function missingSetup(): string | null {
-  if (!apiKey() && !podId()) return "Set RUNPOD_API_KEY and RUNPOD_POD_ID in .env.local.";
-  if (!apiKey()) return "Set RUNPOD_API_KEY in .env.local.";
-  if (!podId()) return "Set RUNPOD_POD_ID in .env.local — the pod you built from deploy/runpod.";
-  return null;
+  return apiKey() ? null : "Set RUNPOD_API_KEY (Jarvis › Profile › Connections, or .env.local).";
 }
 
-async function call(path: string, init: RequestInit, fetchFn: Fetch): Promise<unknown> {
+async function call<T = unknown>(path: string, init: { method?: string; body?: unknown }, fetchFn: Fetch): Promise<T> {
   const key = apiKey();
   if (!key) throw new PodError(503, "RUNPOD_API_KEY is not set.");
   let res: Response;
   try {
     res = await fetchFn(`${RUNPOD_API}${path}`, {
-      ...init,
+      method: init.method ?? "GET",
       headers: {
         Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        ...(init.headers ?? {}),
+        // RunPod's edge rejects the default client UA (Cloudflare 1010).
+        "User-Agent": "realtime-agent/1.0",
+        Accept: "application/json",
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
       },
+      body: init.body ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
     });
   } catch {
     throw new PodError(502, "Could not reach RunPod. Check the connection and try again.");
   }
-  if (res.status === 401 || res.status === 403) {
-    throw new PodError(502, "RunPod rejected the API key.");
+  const text = await res.text().catch(() => "");
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
   }
-  if (res.status === 404) {
-    throw new PodError(404, "RunPod has no pod with that id. Check RUNPOD_POD_ID.");
+  const said = String(data.detail ?? data.title ?? data.error ?? "").slice(0, 200);
+  if (res.status === 401 || res.status === 403) throw new PodError(502, "RunPod rejected the API key.");
+  if (res.status === 402 || /balance|insufficient|credit/i.test(said)) {
+    throw new PodError(402, "Your RunPod balance is too low to start a GPU. Add credit at runpod.io, then try again.");
   }
   if (!res.ok) {
-    // 400 on start usually means the host's GPUs went to someone else.
-    throw new PodError(
-      502,
-      res.status === 400
-        ? "RunPod would not start the pod — usually no free GPU left on that host. Try again shortly."
-        : `RunPod answered ${res.status}.`,
-    );
+    throw new PodError(res.status === 404 ? 404 : 502, said ? `RunPod said: ${said}` : `RunPod answered ${res.status}.`);
   }
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
+  return data as T;
 }
 
-function toPod(raw: unknown): Pod | null {
+export function toPod(raw: unknown): Pod | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== "string" || typeof r.status !== "string") return null;
@@ -155,33 +179,156 @@ function toPod(raw: unknown): Pod | null {
     cost: typeof r.cost === "number" ? r.cost : 0,
     ports: Array.isArray(r.ports) ? r.ports.filter((p): p is string => typeof p === "string") : [],
     runtime: (r.runtime as Pod["runtime"]) ?? null,
+    gpu: (r.gpu as Pod["gpu"]) ?? undefined,
   };
 }
 
+/** The agent's pod, found by name. Null when there is none (the first start makes it). */
 export async function getPod(fetchFn: Fetch = fetch): Promise<Pod | null> {
-  const id = podId();
-  if (!id) throw new PodError(503, "RUNPOD_POD_ID is not set.");
-  return toPod(await call(`/pods/${encodeURIComponent(id)}`, { method: "GET" }, fetchFn));
+  const out = await call<{ pods?: unknown[] }>("/pods", {}, fetchFn);
+  const pods = (out.pods ?? []).map(toPod).filter((p): p is Pod => !!p && p.status !== "TERMINATED");
+  return pods.find((p) => p.name === POD_NAME) ?? null;
 }
 
-/** Resume a stopped pod. Billing starts here. */
-export async function startPod(fetchFn: Fetch = fetch): Promise<void> {
-  const id = podId();
-  if (!id) throw new PodError(503, "RUNPOD_POD_ID is not set.");
-  await call(
-    `/pods/${encodeURIComponent(id)}/action`,
-    { method: "POST", body: JSON.stringify({ action: "start" }) },
-    fetchFn,
-  );
+/**
+ * The card to ask for: the best-stocked choice in that data centre, earlier in
+ * GPU_CHOICES winning a tie. Null when none of them is free there. Pure.
+ */
+export function pickGpu(catalog: CatalogGpu[], dataCenter: string): { id: string; price: number } | null {
+  const rank: Record<string, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };
+  const options = GPU_CHOICES.map((id, order) => {
+    const g = catalog.find((x) => x.id === id);
+    const stock = rank[g?.dataCenters?.find((d) => d.id === dataCenter)?.availability ?? ""] ?? 0;
+    return { id, order, stock, price: g?.price?.secure ?? 0, secure: g?.secure !== false };
+  }).filter((o) => o.stock > 0 && o.secure);
+  options.sort((a, b) => b.stock - a.stock || a.order - b.order);
+  return options[0] ? { id: options[0].id, price: options[0].price } : null;
 }
 
-/** Free the GPU and keep the volume. Billing for compute stops here. */
-export async function stopPod(fetchFn: Fetch = fetch): Promise<void> {
-  const id = podId();
-  if (!id) throw new PodError(503, "RUNPOD_POD_ID is not set.");
-  await call(
-    `/pods/${encodeURIComponent(id)}/action`,
-    { method: "POST", body: JSON.stringify({ action: "stop" }) },
-    fetchFn,
-  );
+/** The data centre for a new volume: the first one where a chosen card is in stock. Pure. */
+export function pickDataCenter(catalog: CatalogGpu[]): string | null {
+  return DATA_CENTERS.find((dc) => pickGpu(catalog, dc)) ?? null;
+}
+
+async function catalog(fetchFn: Fetch): Promise<CatalogGpu[]> {
+  const out = await call<{ gpus?: CatalogGpu[] } | CatalogGpu[]>("/catalog/gpus?include=AVAILABILITY&product=POD", {}, fetchFn);
+  return Array.isArray(out) ? out : (out.gpus ?? []);
+}
+
+/** The saved drive, made once (about $0.07 a GB a month). Never deleted from here. */
+async function ensureVolume(gpus: CatalogGpu[], fetchFn: Fetch): Promise<Volume> {
+  const out = await call<{ networkVolumes?: Volume[] } | Volume[]>("/network-volumes", {}, fetchFn);
+  const list = Array.isArray(out) ? out : (out.networkVolumes ?? []);
+  const have = list.find((v) => v.name === VOLUME_NAME);
+  if (have) return have;
+  const dataCenter = pickDataCenter(gpus);
+  if (!dataCenter) throw new PodError(503, "No suitable GPU is free on RunPod right now. Try again in a few minutes.");
+  return call<Volume>("/network-volumes", { method: "POST", body: { name: VOLUME_NAME, size: VOLUME_GB, dataCenter } }, fetchFn);
+}
+
+export interface WakeOptions {
+  /** Where the pod fetches its boot script: the hub's /api/realtime-agent/pod/boot?k=… */
+  bootUrl: string;
+  /** A link to Alex's talking clip, used once to build his face. */
+  sourceUrl: string;
+  /** The video relay, so the browser and the pod can reach each other. */
+  turn: TurnCredentials | null;
+}
+
+/** What a pod is told about this start. Pure. */
+export function podEnv(o: WakeOptions): Record<string, string> {
+  return {
+    BOOT_URL: o.bootUrl,
+    SRC_URL: o.sourceUrl,
+    POD_IDLE_SECONDS: String(POD_IDLE_SECONDS),
+    ...(o.turn ? { TURN_URLS: o.turn.urls.join(","), TURN_USER: o.turn.username, TURN_PASS: o.turn.credential } : {}),
+  };
+}
+
+/** Everything a new pod is created with. Pure, so the shape is tested. */
+export function podRequest(gpuId: string, volume: { id: string; dataCenter: string }, o: WakeOptions) {
+  return {
+    name: POD_NAME,
+    image: POD_IMAGE,
+    gpu: { id: gpuId, count: 1 },
+    cloud: "SECURE",
+    disk: 40,
+    ports: [`${FACE_PORT}/http`, `${STATUS_PORT}/http`],
+    dataCenterIds: [volume.dataCenter],
+    mounts: { network: [{ volumeId: volume.id, path: "/workspace" }] },
+    env: podEnv(o),
+    cmd: ["bash", "-c", 'curl -fsSL "$BOOT_URL" -o /tmp/rta-boot.sh && exec bash /tmp/rta-boot.sh'],
+  };
+}
+
+/**
+ * Wake him: resume the pod, or make one. A stopped pod whose machine has no free
+ * GPU is replaced by a new pod on the same volume. Billing starts here.
+ */
+export async function startPod(o: WakeOptions, fetchFn: Fetch = fetch): Promise<{ pod: Pod; created: boolean }> {
+  const existing = await getPod(fetchFn);
+  if (existing && isBilling(existing.status)) return { pod: existing, created: false };
+  if (existing) {
+    try {
+      // A fresh boot link and relay login for this start, then start it.
+      await call(`/pods/${encodeURIComponent(existing.id)}`, { method: "PATCH", body: { env: podEnv(o) } }, fetchFn);
+      await call(`/pods/${encodeURIComponent(existing.id)}/action`, { method: "POST", body: { action: "start" } }, fetchFn);
+      return { pod: { ...existing, status: "STARTING" }, created: false };
+    } catch (e) {
+      if (e instanceof PodError && e.status === 402) throw e;
+      // Usually: its machine's GPU is rented out. The pod holds nothing of its
+      // own (everything is on the volume), so let it go and make another.
+      await call(`/pods/${encodeURIComponent(existing.id)}`, { method: "DELETE" }, fetchFn).catch(() => undefined);
+    }
+  }
+  const gpus = await catalog(fetchFn);
+  const volume = await ensureVolume(gpus, fetchFn);
+  const gpu = pickGpu(gpus, volume.dataCenter);
+  if (!gpu) throw new PodError(503, `No suitable GPU is free in ${volume.dataCenter} right now. Try again in a few minutes.`);
+  const pod = toPod(await call<unknown>("/pods", { method: "POST", body: podRequest(gpu.id, volume, o) }, fetchFn));
+  if (!pod) throw new PodError(502, "RunPod did not describe the new pod.");
+  return { pod, created: true };
+}
+
+/** Free the GPU and keep everything on the volume. Billing for compute stops here. */
+export async function stopPod(fetchFn: Fetch = fetch): Promise<Pod | null> {
+  const pod = await getPod(fetchFn);
+  if (!pod || !isBilling(pod.status)) return pod;
+  await call(`/pods/${encodeURIComponent(pod.id)}/action`, { method: "POST", body: { action: "stop" } }, fetchFn);
+  return { ...pod, status: "EXITED" };
+}
+
+// ---------------------------------------------------------------------------
+// The video relay. RunPod pods take no UDP, so WebRTC from a pod needs a TURN
+// server; this one runs on the owner's VPS (tools/runpod-agent/turn). Logins
+// are the standard short-lived TURN REST kind: name = expiry time, password =
+// HMAC of it with the secret the relay shares, so no password is ever stored.
+// ---------------------------------------------------------------------------
+
+export interface TurnCredentials {
+  urls: string[];
+  username: string;
+  credential: string;
+}
+
+/** Pure, so the format the relay checks is tested. */
+export function turnCredentials(urls: string[], secret: string, now: number, ttlSeconds = 6 * 3600): TurnCredentials | null {
+  if (!urls.length || !secret) return null;
+  const username = `${Math.floor(now / 1000) + ttlSeconds}:rta`;
+  const credential = createHmac("sha1", secret).update(username).digest("base64");
+  return { urls, username, credential };
+}
+
+/** The relay from the environment, or null when there is none yet. */
+export function relayFromEnv(now = Date.now()): TurnCredentials | null {
+  const urls = (process.env.TURN_URLS ?? "")
+    .split(",")
+    .map((u) => u.trim())
+    .filter(Boolean);
+  return turnCredentials(urls, process.env.TURN_SECRET?.trim() ?? "", now);
+}
+
+/** A boot key for one start: the pod proves it is the pod this hub just made. */
+export function newBootKey(): string {
+  return randomBytes(24).toString("base64url");
 }

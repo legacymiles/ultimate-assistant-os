@@ -14,8 +14,10 @@ describe("designIntelligenceBlock", () => {
     expect(b).toContain('data-standout="');
     expect(b).toContain('node "$JARVIS_DESIGN_CHECK"');
     expect(b).toContain("--mode build --important /");
-    expect(b).toContain('data-component="@magicui/<item>"');
+    expect(b).toContain('data-component="@react-bits/<Name>-TS-TW"');
     expect(b).toContain("no real sourced component");
+    expect(b).toContain("One-Standout Rule: EVERY page gets");
+    expect(b).toContain("holds EVERY page it opens");
     expect(b).toContain("@magicui");
     expect(b).toContain("21st.dev/r/");
   });
@@ -45,6 +47,8 @@ describe("designIntelligenceBlock", () => {
     expect(b).toContain("may not add a single new fail");
     expect(b).toContain("--mode review --important /apps/cook");
     expect(b).not.toContain("no real sourced component");
+    // A review of small edits is not failed for screens that were always plain.
+    expect(b).not.toContain("holds EVERY page it opens");
     expect(b).not.toContain("1. Understand");
   });
 

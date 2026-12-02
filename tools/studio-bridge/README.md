@@ -22,6 +22,7 @@ posts jobs to `127.0.0.1:42010` and this renders them with MiniMax H3 in WanGP
 |---|---|
 | `POST /video` | One clip. What the **Make it** button on a `studio_generate` has always used. |
 | `POST /film` | A whole shot plan, rendered **in order** and cut together into one continuous film. What **Make the film** on a storyboard uses. |
+| `POST /edit` | Music Video Studio's **edit**: an edit decision list (cuts, speed, freezes, transitions, grades, overlays, VFX, typography) rendered with ffmpeg over a film's finished clips — or, with `animatic: true`, over stand-in cards in about 40 s, free. CPU only, its own queue, never blocks the GPU. `GET /edit/:id` for progress, `GET /edit/:id/file` for the mp4; the EDL is saved as `edit.json` beside it. See `edit.mjs`; `node tools/studio-bridge/edit-smoke.mjs` renders every technique. |
 
 ## …and the other thing a page can't do for itself
 
