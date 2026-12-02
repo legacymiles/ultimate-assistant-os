@@ -474,6 +474,10 @@ export function pathSlug(path) {
  * `launch` replaces both: the verify gate passes its own, which opens the
  * browser without the bridge's keys in its environment.
  *
+ * `browser` hands over an already-open browser, which this function then uses and
+ * leaves open — the caller owns it. Three calls in one test used to mean three cold
+ * launches, which is most of why that test took 93s on a loaded machine.
+ *
  * `prefix` goes in front of every file written to `out`, so the gate can keep
  * these screenshots beside its own home-1280.jpg / home-390.jpg without one
  * overwriting the other. `follow: false` opens only the pages it was given.
@@ -497,7 +501,9 @@ export async function designCheck(opts, deps = {}) {
     }
   }
 
-  const browser = deps.launch ? await deps.launch() : await openBrowser(chromium);
+  // A browser we were handed belongs to the caller; one we opened is ours to close.
+  const borrowed = Boolean(deps.browser);
+  const browser = deps.browser ?? (deps.launch ? await deps.launch() : await openBrowser(chromium));
   const prefix = String(opts.prefix ?? "").replace(/[^\w.-]/g, "");
   const findings = [];
   const pages = [];
@@ -589,7 +595,7 @@ export async function designCheck(opts, deps = {}) {
       }
     }
   } finally {
-    await browser.close();
+    if (!borrowed) await browser.close();
   }
 
   if (everyPage && componentRefs.size) {

@@ -157,24 +157,35 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
   }, 180_000);
 
   it("a build with no real component fails; the same page as a review does not", async () => {
-    const run = (mode) => designCheck({ url: urlOf(slop), mode, important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { chromium });
-    const rulesOf = (r) => r.verdict.fails.map((f) => f.rule);
-    expect(rulesOf(await run("build"))).toContain("no-real-component");
-    expect(rulesOf(await run("redesign"))).toContain("no-real-component");
-    expect(rulesOf(await run("review"))).not.toContain("no-real-component");
+    // One browser for all three runs: designCheck leaves a borrowed one open.
+    const browser = await openBrowser(chromium);
+    try {
+      const run = (mode) => designCheck({ url: urlOf(slop), mode, important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { browser });
+      const rulesOf = (r) => r.verdict.fails.map((f) => f.rule);
+      expect(rulesOf(await run("build"))).toContain("no-real-component");
+      expect(rulesOf(await run("redesign"))).toContain("no-real-component");
+      expect(rulesOf(await run("review"))).not.toContain("no-real-component");
+    } finally {
+      await browser.close();
+    }
   }, 180_000);
 
   it("a real component passes a build, a made-up one does not, and no network only warns", async () => {
-    const run = (fetcher) => designCheck({ url: urlOf(good), mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { chromium, fetcher });
-    const real = await run(async () => ({ status: 200 }));
-    expect(real.verdict.fails).toEqual([]);
-    const made = await run(async () => ({ status: 404 }));
-    expect(made.verdict.fails.map((f) => f.rule)).toEqual(["unknown-component"]);
-    const offline = await run(async () => {
-      throw new Error("offline");
-    });
-    expect(offline.verdict.pass).toBe(true);
-    expect(offline.verdict.warnings.map((f) => f.rule)).toContain("component-unchecked");
+    const browser = await openBrowser(chromium);
+    try {
+      const run = (fetcher) => designCheck({ url: urlOf(good), mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440], maxPages: 1 }, { browser, fetcher });
+      const real = await run(async () => ({ status: 200 }));
+      expect(real.verdict.fails).toEqual([]);
+      const made = await run(async () => ({ status: 404 }));
+      expect(made.verdict.fails.map((f) => f.rule)).toEqual(["unknown-component"]);
+      const offline = await run(async () => {
+        throw new Error("offline");
+      });
+      expect(offline.verdict.pass).toBe(true);
+      expect(offline.verdict.warnings.map((f) => f.rule)).toContain("component-unchecked");
+    } finally {
+      await browser.close();
+    }
   }, 180_000);
 
   it("opens every ?v= screen behind one route, and fails the weak one", async () => {
@@ -230,7 +241,8 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
       srv.listen(0, "127.0.0.1", () => ok(srv));
     });
     const url = `http://127.0.0.1:${site.address().port}/`;
-    const deps = { chromium, fetcher: async () => ({ status: 200 }) };
+    const browser = await openBrowser(chromium);
+    const deps = { browser, fetcher: async () => ({ status: 200 }) };
     try {
       // build: every page it finds is held to the bar, though only "/" was named.
       const build = await designCheck({ url, mode: "build", important: ["/"], useSrc: false, out: out(), widths: [1440] }, deps);
@@ -248,6 +260,7 @@ describe.skipIf(!chromium)("designCheck in a real browser", () => {
       expect(review.verdict.fails.map((f) => f.rule)).not.toContain("no-standout");
       expect(review.verdict.fails.map((f) => f.rule)).not.toContain("no-real-component");
     } finally {
+      await browser.close();
       site.close();
     }
   }, 180_000);
