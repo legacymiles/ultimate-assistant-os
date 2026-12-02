@@ -1,5 +1,14 @@
 [
  {
+  "id": "d2a8c4cd:design-intelligence",
+  "date": "2026-12-02",
+  "slug": "design-intelligence",
+  "title": "Every page of a build is held to the bar, not just the home page",
+  "detail": "The standout and real-component rules only ever fired on pages named in --important, which defaulted to \"/\". That is how Cook Connect shipped with one designed screen and fifteen forgettable ones and still scored 10/10. A build or redesign now holds EVERY page it opens to both rules and looks at up ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f6eea774:cook-connect",
   "date": "2026-12-02",
   "slug": "cook-connect",
