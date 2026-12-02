@@ -126,7 +126,8 @@
 .cc[data-page="discover"] .cc-topbar { border-bottom-color: rgba(255, 255, 255, 0.08); }
 
 .cc-pagecover {
-  background: radial-gradient(90% 160% at 50% 0%, var(--cc-band-2), var(--cc-band) 72%);
+  /* The solid colour under the gradient is what contrast checkers can read. */
+  background: radial-gradient(90% 160% at 50% 0%, var(--cc-band-2), var(--cc-band) 72%), var(--cc-band);
   padding: 22px clamp(16px, 3.2vw, 40px) 34px;
 }
 .cc-pagecover-inner {
@@ -205,3 +206,20 @@
 /* A few screens draw borders in fixed dark browns and navies, tuned for the old dark
    canvas. On paper they read as heavy lines, so they become the paper hairline. */
 .cc[data-side="cookbook"] main [class*="border-[#"]:not(.cc-pagecover *) { border-color: var(--cc-line); }
+
+/* Filled buttons (primary, the side switch) set their own dark text on the accent.
+   The shell's `.cc button { color: inherit }` outranks a single Tailwind class, which
+   turned that text cream (Cookbook band) or near-white (Connect) on a light fill. */
+.cc button[class*="text-[var(--cc-on-accent)]"] { color: var(--cc-on-accent); }
+
+/* Connect's faint grey was 3.9:1 on its panels; this one reads at 4.6:1. */
+.cc[data-side="connect"] { --cc-ink-faint: #848ea2; }
+
+/* One type family pair on the Cookbook side: the reading serif and the number
+   mono become DM Sans (numbers stay tabular), so a recipe page isn't four fonts. */
+.cc[data-side="cookbook"] .cc-prose { font-family: var(--font-cc-sans), system-ui, sans-serif; font-size: 15.5px; line-height: 1.7; }
+.cc[data-side="cookbook"] .cc-num,
+.cc[data-side="cookbook"] main .font-mono {
+  font-family: var(--font-cc-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
