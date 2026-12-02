@@ -1,5 +1,14 @@
 [
  {
+  "id": "a1fed058:design-intelligence",
+  "date": "2026-12-02",
+  "slug": "design-intelligence",
+  "title": "The design check reads gradients, and stays in the app it was aimed at",
+  "detail": "Four things real use turned up, all found by the Cook Connect session running the check on a real app rather than on fixtures.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "42d4c8dc:cook-connect",
   "date": "2026-12-02",
   "slug": "cook-connect",
