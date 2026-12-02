@@ -36,6 +36,42 @@
   "source": "git"
  },
  {
+  "id": "4a5df24c:design-intelligence",
+  "date": "2026-12-02",
+  "slug": "design-intelligence",
+  "title": "React Bits joins the component sources the design check accepts",
+  "detail": "The @react-bits registry (reactbits.dev, 420+ animated components) is now a source alongside Magic UI and Aceternity: components.json gains it, the build briefs name it first, the design check accepts a data-component of \"@react-bits/<Name>-TS-TW\" and looks the name up in its registry, and ten of it",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4a5df24c:mockup",
+  "date": "2026-12-02",
+  "slug": "mockup",
+  "title": "React Bits joins the component sources the design check accepts",
+  "detail": "The @react-bits registry (reactbits.dev, 420+ animated components) is now a source alongside Magic UI and Aceternity: components.json gains it, the build briefs name it first, the design check accepts a data-component of \"@react-bits/<Name>-TS-TW\" and looks the name up in its registry, and ten of it",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0c8b3bdb:realtime-agent",
+  "date": "2026-12-02",
+  "slug": "realtime-agent",
+  "title": "One button starts Alex on a rented GPU, and he stops when you leave or go quiet",
+  "detail": "The RunPod agent is now real: Start makes (or resumes) a pod on a saved drive with Alex in MuseTalk, picking whichever RTX 4090-class card is in stock. It stops itself three ways: leaving the page sends a stop, a minute with nobody talking stops it (page and pod both enforce it), and a once-a-minute",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0c8b3bdb:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "One button starts Alex on a rented GPU, and he stops when you leave or go quiet",
+  "detail": "The RunPod agent is now real: Start makes (or resumes) a pod on a saved drive with Alex in MuseTalk, picking whichever RTX 4090-class card is in stock. It stops itself three ways: leaving the page sends a stop, a minute with nobody talking stops it (page and pod both enforce it), and a once-a-minute",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3e7aeee2:magicui",
   "date": "2026-11-30",
   "slug": "magicui",

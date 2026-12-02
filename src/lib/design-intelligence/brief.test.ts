@@ -14,7 +14,7 @@ describe("designIntelligenceBlock", () => {
     expect(b).toContain('data-standout="');
     expect(b).toContain('node "$JARVIS_DESIGN_CHECK"');
     expect(b).toContain("--mode build --important /");
-    expect(b).toContain('data-component="@magicui/<item>"');
+    expect(b).toContain('data-component="@react-bits/<Name>-TS-TW"');
     expect(b).toContain("no real sourced component");
     expect(b).toContain("@magicui");
     expect(b).toContain("21st.dev/r/");

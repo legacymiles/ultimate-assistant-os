@@ -165,9 +165,10 @@ describe("real components", () => {
   });
 
   it("knows a sourced component from a primitive or a made-up name", () => {
-    for (const ok of ["@magicui/animated-beam", "@aceternity/3d-card", "21st.dev/shadcn/hero-1", "rareui/orb"]) expect(isComponentRef(ok), ok).toBe(true);
+    for (const ok of ["@react-bits/SplitText-TS-TW", "@magicui/animated-beam", "@aceternity/3d-card", "21st.dev/shadcn/hero-1", "rareui/orb"]) expect(isComponentRef(ok), ok).toBe(true);
     for (const no of ["sonner", "@shadcn/button", "my-cool-card", "@magicui/", ""]) expect(isComponentRef(no), no).toBe(false);
     expect(componentUrl("@magicui/animated-beam")).toBe("https://magicui.design/r/animated-beam.json");
     expect(componentUrl("21st.dev/a/b")).toBe("");
+    expect(componentUrl("@react-bits/SplitText-TS-TW")).toBe("https://reactbits.dev/r/SplitText-TS-TW.json");
   });
 });

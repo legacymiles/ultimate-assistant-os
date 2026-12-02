@@ -75,6 +75,17 @@ export const SOURCES: DesignSource[] = [
     caution: "Fine inside a client's site; never inside something sold or published as a template.",
   },
   {
+    id: "react-bits",
+    name: "React Bits",
+    url: "https://reactbits.dev",
+    role: "effects",
+    access: ["shadcn-registry", "mcp"],
+    howTo: "`npx shadcn@latest add @react-bits/<Name>-TS-TW` (registry `@react-bits` → https://reactbits.dev/r/{name}.json; every item comes as JS/TS × CSS/Tailwind, e.g. `SplitText-TS-TW`). 420+ animated text, backgrounds, cursors, galleries and UI sound effects.",
+    licence: "MIT + Commons Clause: free in any site or product, paid ones included; never sell or redistribute the components themselves, alone or as a template or kit.",
+    copyable: true,
+    caution: "Many backgrounds are WebGL (Aurora, Silk, Galaxy…): one per page at most, with a still under reduced motion.",
+  },
+  {
     id: "21st",
     name: "21st.dev",
     url: "https://21st.dev",
@@ -235,6 +246,7 @@ export const SOURCES: DesignSource[] = [
 export const REGISTRIES: Record<string, string> = {
   "@magicui": "https://magicui.design/r/{name}.json",
   "@aceternity": "https://ui.aceternity.com/registry/{name}.json",
+  "@react-bits": "https://reactbits.dev/r/{name}.json",
 };
 
 /** The `registries` block, ready to merge into a components.json. */

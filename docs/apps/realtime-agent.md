@@ -2,7 +2,7 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-11-30
+Record reviewed: 2026-12-02
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -20,7 +20,7 @@ gate, and once it is running the money is the loudest thing on the page.
 |---|---|---|
 | 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant="hero"`) | free, always there |
 | Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |
-| RunPod agent | the same LiveTalking with the MuseTalk backend on a rented RunPod GPU | **billed hourly** |
+| RunPod agent | Alex in LiveTalking + MuseTalk on a rented GPU (RTX 4090 first, about $0.89/h), started from a button, stopped when you leave or go quiet for a minute | **billed by the second** |
 
 Both photoreal faces are reached over WebRTC through the existing `LiveTalking` client in
 `src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses — pointed at either
@@ -57,11 +57,11 @@ The pod image this app starts is built in the LiveTalking checkout, at
   stream taken from `e.streams[0]` rather than tracks assembled by hand, and the whole SDP sent in
   one offer after ICE gathering completes. It keeps the `sessionid` from the answer — without it
   you can see the face but cannot say anything to it.
-- **The confirm gate** (the point of the app) — choosing the RunPod agent opens a modal that
-  quotes RunPod's own reported rate, what an hour would cost, and what the idle auto-stop caps the
-  damage at. It says out loud that billing starts when the pod starts, not when you talk to it.
-  Nothing is called until "Start it and bill me". If RunPod has not reported a rate, the dialog
-  says so rather than showing a confident `$0.00`.
+- **The confirm gate** (the point of the app) — starting the RunPod agent opens a modal that quotes
+  RunPod's rate (or about $0.89/h for an RTX 4090 before a pod exists), what ten minutes cost, and the
+  stop rules; it says billing starts when the pod starts, and that the first start also makes his
+  saved drive (30 GB, about $2 a month). Nothing is called until "Start it and bill me", which stays
+  off until the video relay exists.
 - **The meter** (`data-standout`) — exists only while the pod is actually billing, and while it
   exists it owns the page: dollars spent this session at 28px in JetBrains Mono with tabular
   figures, elapsed time, the rate, and a countdown to the idle stop. It **stays visible after
@@ -69,15 +69,34 @@ The pod image this app starts is built in the LiveTalking checkout, at
   expensive.
 - **Stop** — red, in the meter, never behind a menu, one press. On success it also drops the
   selection back to the 3D agent so the stage is not left pointing at a dead pod.
-- **Idle auto-stop** — 5 / 15 / 30 / 60 minutes quiet, default 15, chosen in the gate. The browser
-  sends a keepalive every 60s while the tab is visible; the **server** re-checks the idle window on
-  every status poll and stops the pod itself, so a closed tab cannot leave a GPU running. "Never"
-  is deliberately not an option.
-- **Nothing destructive is reachable** — RunPod's stop (`POST /pods/{id}/action {"action":"stop"}`)
-  frees the GPU and keeps the `/workspace` volume; terminate (`DELETE /pods/{id}`) destroys the
-  volume and with it the MuseTalk weights and the avatar. They are one word apart in the API, so
-  `src/lib/realtime-agent/pod.ts` exports no terminate, delete or destroy at all, and a test
-  asserts the module surface never grows one.
+- **It stops by itself, three ways (Dec 2 2026, the owner's rule: "when user leaves the page it should
+  stop asap, or after 1 min of not talking")** —
+  1. *The page:* leaving it (closing, reloading, going to another page) sends a stop with
+     `navigator.sendBeacon`; and a minute with nobody talking (no speech heard, nothing typed, nothing
+     said) stops it. The meter counts the seconds down.
+  2. *The pod:* `tools/live-face/serve.py` in pod mode stops its own pod after `POD_IDLE_SECONDS`
+     (60) with nothing said to it, through `runpodctl` or RunPod's API. Proven on this PC with a fake
+     pod: a line resets the clock; silence fires the stop.
+  3. *The hub:* the page says "still here" every 15 s; a once-a-minute check
+     (`/api/realtime-agent/pod/tick`, `vercel.json` crons) stops a pod whose page has gone quiet for
+     90 s — a closed laptop or a crashed tab.
+- **How the pod is made** (`src/lib/realtime-agent/pod.ts`, the Music Creator pattern) — his code,
+  packages, MuseTalk weights and face live on a RunPod network volume (`realtime-agent-alex`, 30 GB,
+  made on the first start where a card is in stock, US-IL-1 first). The pod is found by name
+  (`realtime-agent`); a stopped one is resumed, and one whose machine has no free card is replaced
+  by a new pod on the same volume. Its boot command fetches one script from
+  `/api/realtime-agent/pod/boot` with a key that is new on every start (`tools/runpod-agent/boot.sh`
+  + `tools/live-face/serve.py`, packed by `tools/runpod-agent/pack.mjs`): first start ~10 minutes
+  (packages, weights, Alex's MuseTalk face built from his talking clip), later ~2. It reports its
+  setup progress on port 8011, and the stage shows it.
+- **The video relay** — RunPod pods take no UDP, so a WebRTC picture from a pod needs a TURN relay.
+  It runs on the VPS (`tools/runpod-agent/turn/setup.mjs`: coturn, TCP 3478), the browser and the
+  pod both reach it over TCP, and logins are short-lived TURN REST credentials made from a shared
+  secret (`turnCredentials`), so no password is stored.
+- **Nothing destructive is reachable** — stopping is RunPod's `stop` (frees the GPU, keeps the
+  drive). The only DELETE in `pod.ts` is the one stuck pod a start replaces, which holds nothing of its
+  own; no call can delete the network volume, and the module exports no terminate/delete
+  (`pod.test.ts` asserts both).
 - **Owner-only, fail-closed** — the app and its route are not in any PUBLIC list, so `routeAccess`
   defaults them to `"owner"` and the middleware answers 401/403 before the handler runs. This
   matters more than usual: the endpoint can spend the owner's money.
@@ -87,9 +106,9 @@ The pod image this app starts is built in the LiveTalking checkout, at
   300px at **every** breakpoint rather than a percentage, and a `ResizeObserver` remounts it on a
   real size change. Do not "simplify" any of those three back: each one on its own reproduces a
   blank stage. Verified at 1440px and 390px, and across a live resize between them.
-- **Demo mode** — with no `RUNPOD_API_KEY` / `RUNPOD_POD_ID` the RunPod card reads "not set up" and
-  the stage names the exact variables to set and where the deploy files are (R4). The other two
-  agents are unaffected.
+- **Demo mode** — with no `RUNPOD_API_KEY` the RunPod card reads "not set up" and names the key; with
+  no relay or no uploaded clip, Start says exactly which script to run. The other two agents are
+  unaffected.
 
 ## Must keep working
 
@@ -98,6 +117,10 @@ The pod image this app starts is built in the LiveTalking checkout, at
   nothing and bills nothing.
 - While the pod bills, the meter is visible on every agent — not just the RunPod one.
 - Stop is reachable in one press whenever the pod is billing.
+- Leaving the page while the pod bills stops it; a minute with nobody talking stops it; a page that
+  goes quiet (closed laptop) is stopped by the minute check within about 90 s.
+- Start is refused, in plain words, without the relay or Alex's uploaded clip; a low RunPod balance
+  says so instead of a raw error.
 - `pod.ts` exports no terminate/delete/destroy (`pod.test.ts` asserts this).
 - A failed RunPod call explains itself in plain English — rejected key, unknown pod id, no free
   GPU on the host, unreachable — and never echoes the API key.
@@ -133,19 +156,14 @@ The pod image this app starts is built in the LiveTalking checkout, at
 
 ## Known limits, honestly
 
-- **The idle auto-stop needs something to ask it.** The server checks on each status poll, so it
-  fires from any later visit or any open tab — but if the laptop is shut with no tab anywhere, the
-  pod keeps running until something polls again. The gate says this in plain words, and RunPod's
-  own console remains the backstop.
-- **`lastActivityAt` is module scope**, so it does not survive a serverless cold start. A cold
-  start loses the clock, not the pod: the next poll re-arms it. The guarantee is the visible meter
-  and the one-press Stop, not the timer.
-- **No proxy-URL guessing.** RunPod does not document a format for its HTTP proxy hostname, so
-  `podEndpoint` uses only the `runtime.ports` ip:port RunPod actually reports and answers null
-  otherwise. A guessed hostname would fail mid-conversation with the pod already costing money.
-- **Not yet verified against a live pod.** Every RunPod path, field and action here is from the
-  REST API v2 spec and `docs.runpod.io/pods/manage-pods`, and the error paths are unit-tested
-  against a fake fetch, but no real pod has been started from this app.
+- **Not yet run on a real pod.** Built and tested against RunPod's v2 API schema with a fake RunPod,
+  and the pod-side stop proven on this PC; the first real start (needs RunPod credit and the relay)
+  will be the first time MuseTalk sets itself up on a pod. Expect to fix something small on it.
+- **The relay needs the VPS.** Until `tools/runpod-agent/turn/setup.mjs` has run, Start stays off.
+- **The pod hears through this PC or the browser**, not on the pod: speech recognition stays with
+  LiveTalking on this PC when it runs, else the browser's own.
+- **MuseTalk has no idle moves yet** — he loops his talking clip; the sip/laugh/wave clips are
+  LiveTalking-wav2lip only.
 
 <!-- code:start -->
 ## From the code
@@ -168,16 +186,23 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | Methods | Route | Who can call it |
 |---|---|---|
 | GET POST | `/api/realtime-agent/pod` | owner's sign-in |
+| GET | `/api/realtime-agent/pod/boot` | per-account key (no session) |
+| GET | `/api/realtime-agent/pod/tick` | per-account key (no session) |
 | POST | `/api/realtime-agent/talk` | owner's sign-in |
 
 ### Data & database rules
 
-- _No database, storage or saved data of its own._
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/podState.ts`
 
 ### Keys & outside services
 
 - `RUNPOD_API_KEY` — `src/lib/realtime-agent/pod.ts`
-- `RUNPOD_POD_ID` — `src/lib/realtime-agent/pod.ts`
+- `TURN_SECRET` — `src/lib/realtime-agent/pod.ts`
+- `TURN_URLS` — `src/lib/realtime-agent/pod.ts`
+
+### Called on a schedule
+
+- vercel.json calls /api/realtime-agent/pod, /api/realtime-agent/pod/tick
 
 ### Tests
 

@@ -250,7 +250,7 @@ export function scanSource(files: SourceFile[]): Finding[] {
  * here. They are good engineering and nobody remembers them; the rule exists
  * because sites kept arriving without one component worth looking at.
  */
-const COMPONENT_REF = /^(@magicui\/[a-z0-9-]+|@aceternity\/[a-z0-9-]+|21st\.dev\/[\w-]+\/[\w-]+|rareui\/[a-z0-9-]+)$/i;
+const COMPONENT_REF = /^(@magicui\/[a-z0-9-]+|@aceternity\/[a-z0-9-]+|@react-bits\/[a-z0-9-]+|21st\.dev\/[\w-]+\/[\w-]+|rareui\/[a-z0-9-]+)$/i;
 
 export function isComponentRef(v: string): boolean {
   return COMPONENT_REF.test(v.trim());
@@ -258,9 +258,12 @@ export function isComponentRef(v: string): boolean {
 
 /** Where a registry component can be looked up, or "" when its source cannot be asked. */
 export function componentUrl(ref: string): string {
-  const m = /^@(magicui|aceternity)\/([a-z0-9-]+)$/i.exec(ref.trim());
+  const m = /^@(magicui|aceternity|react-bits)\/([a-z0-9-]+)$/i.exec(ref.trim());
   if (!m) return "";
-  return m[1].toLowerCase() === "magicui" ? `https://magicui.design/r/${m[2]}.json` : `https://ui.aceternity.com/registry/${m[2]}.json`;
+  const at = m[1].toLowerCase();
+  // React Bits names are case-sensitive (SplitText-TS-TW); the other two are lower-case slugs.
+  if (at === "react-bits") return `https://reactbits.dev/r/${m[2]}.json`;
+  return at === "magicui" ? `https://magicui.design/r/${m[2]}.json` : `https://ui.aceternity.com/registry/${m[2]}.json`;
 }
 
 // ----- page rules -------------------------------------------------------------------
@@ -445,8 +448,8 @@ export function scanPage(s: PageSnapshot, opts: { important?: boolean; component
       rule: "no-real-component",
       severity: "fail",
       where,
-      message: "Nothing on this page came from the owner's component sources (Magic UI, Aceternity, 21st.dev, RareUI).",
-      fix: "Install or port one that serves this page (shadcn CLI, or the item's registry JSON), restyle it to the direction, and mark its root element data-component=\"@magicui/<item>\" (or @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>).",
+      message: "Nothing on this page came from the owner's component sources (React Bits, Magic UI, Aceternity, 21st.dev, RareUI).",
+      fix: "Install or port one that serves this page (shadcn CLI, or the item's registry JSON), restyle it to the direction, and mark its root element data-component=\"@react-bits/<Name>-TS-TW\" (or @magicui/<item>, @aceternity/<item>, 21st.dev/<author>/<slug>, rareui/<name>).",
     });
   }
 
