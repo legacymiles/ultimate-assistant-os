@@ -45,6 +45,24 @@
   "source": "git"
  },
  {
+  "id": "6e4b0952:seedance-studio",
+  "date": "2026-12-02",
+  "slug": "seedance-studio",
+  "title": "Pick the look and the cut from the chat, with a picture for each",
+  "detail": "The page offered one control, \"Larger Than Life\", and nothing explaining it. A director preset is a whole editing philosophy and its name says none of that, so the one real choice on the page was unreadable — and the 13 rendering styles the engine already supports were not offered at all. The owner'",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6e4b0952:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "Pick the look and the cut from the chat, with a picture for each",
+  "detail": "The page offered one control, \"Larger Than Life\", and nothing explaining it. A director preset is a whole editing philosophy and its name says none of that, so the one real choice on the page was unreadable — and the 13 rendering styles the engine already supports were not offered at all. The owner'",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "91506f93:image-studio",
   "date": "2026-12-02",
   "slug": "image-studio",
