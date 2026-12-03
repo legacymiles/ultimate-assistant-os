@@ -13,6 +13,14 @@ vi.mock("@/lib/server/docStore", () => ({
   }),
 }));
 
+// Every test here calls fresh(), which resets the module registry and re-imports
+// the provider and settings graphs. That cold transform is the cost, not anything
+// the provider does: on a shared machine it went past vitest's 5s default and
+// failed commits that had touched nothing near this file — the repo's verify hook
+// on 2026-12-03, and a full-suite run the day before. 20s is a ceiling to catch a
+// genuine hang, not a claim about how fast this code is.
+vi.setConfig({ testTimeout: 20_000 });
+
 const OR = "https://openrouter.ai/api/v1/chat/completions";
 const GW = "https://ai-gateway.vercel.sh/v1/chat/completions";
 

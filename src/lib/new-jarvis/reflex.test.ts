@@ -183,6 +183,14 @@ describe("it is a REFLEX, not a request", () => {
     // The walkthrough's layer costs 200ms because it asks a small model. This
     // one reads data already in memory; copying their number would be copying
     // a limitation.
+    //
+    // The ceiling is what proves no model is asked, so it has to stay clear of
+    // that 200ms and no more. 50ms was too fine a margin to survive a shared
+    // machine: it failed a commit on GitHub at 53.2ms (run 46960807319,
+    // 2026-12-02) that had touched nothing near this code. Measured on the
+    // owner's laptop the same day: 11.6, 12.4, 14.0, 14.0, 18.5ms. 150ms keeps
+    // roughly three times the headroom over the worst seen while still failing
+    // loudly the moment this starts waiting on a model.
     const many = Array.from({ length: 2000 }, (_, i) => ({
       key: `n${i}`,
       title: `Note ${i}`,
@@ -191,7 +199,7 @@ describe("it is a REFLEX, not a request", () => {
     const started = performance.now();
     const r = reflex(input({ text: "what is note 1200 about?", known: many }));
     const ms = performance.now() - started;
-    expect(ms).toBeLessThan(50);
+    expect(ms).toBeLessThan(150);
     expect(r.micros).toBeGreaterThanOrEqual(0);
   });
 
