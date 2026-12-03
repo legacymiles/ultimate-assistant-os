@@ -38,6 +38,7 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **Nothing runs without an Approve**, and a question is never approvable.
 - **`listId: "buy"` is the To-Buy list** in `BUILT_IN_LISTS`. Shopping must not drift back to `"todo"`.
 - **The setup steps must stay numbered.** Tailwind's preflight sets `list-style: none` on every `ol`, so `.ipn-steps` asks for `list-style: decimal` by name and must not be a flex column (Chrome drops `::marker` on flex items). The footer says "step 3", which only means something while the numbers show.
+- **The link is pasted into a separate `URL` action, placed before `Get Contents of URL`** — both inside the Repeat (owner, 2026-12-03, from building it on his phone). Inside a Repeat, Get Contents of URL's own field is a variable slot, so "tap the blue URL and paste your link" leaves nowhere to paste. The `body` field's **Value** box takes the **Repeat Item** bubble, never typed text.
 - **Find Notes is set by Sort by, not by a date filter** (owner, 2026-12-03). On the phone "Last Modified Date" is behind **Sort by**; telling someone to find it under Add Filter sends them hunting for something that isn't there.
 - **`splitList` must not eat a quantity.** A leading number is only stripped when `.` or `)` follows it, so "2% milk" keeps its 2 while "1. milk" loses its 1.
 

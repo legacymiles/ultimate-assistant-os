@@ -8,6 +8,12 @@
 // without an iCloud link, so these are the fewest steps that really work:
 // one Shortcut (Find Notes → send each one) and one daily automation.
 //
+// The link is pasted into a separate URL action placed BEFORE Get Contents of
+// URL, both inside the Repeat (owner, 2026-12-03, from actually building it on
+// his phone). Telling someone to add Get Contents of URL and "tap the blue URL
+// and paste your link" doesn't work: inside a Repeat that field is a variable
+// slot, so there is nowhere to paste. Keep the URL action first.
+//
 // Find Notes is set with Sort by + Order + Limit, NOT with a date filter.
 // Two reasons, both learned the hard way (owner, 2026-12-03): on the phone
 // "Last Modified Date" lives behind the Sort by button, so an instruction to
@@ -162,22 +168,44 @@ export function IphoneNotesSetup({
           Search <b>Repeat with Each</b> and add it under Find Notes (it fills in <i>Notes</i> by itself).
         </li>
         <li>
-          Search <b>Get Contents of URL</b> and drag it <b>inside</b> the Repeat (between <i>Repeat with Each</i> and <i>End Repeat</i>). Tap the blue <b>URL</b> and paste your link.
+          <b>The link goes in its own action first.</b> Search <b>URL</b> (just those three letters — it&apos;s its own action) and
+          put it <b>inside</b> the Repeat, between <i>Repeat with Each</i> and <i>End Repeat</i>. Tap its box and <b>paste your
+          link</b>.
+          <span className="ipn-faint">
+            This is the step that&apos;s easy to get wrong: paste the link here, into the <b>URL</b> action, before the next action
+            exists. There is nowhere to paste it afterwards.
+          </span>
         </li>
         <li>
-          Tap the <b>▸</b> arrow on that action. Set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>. Tap <b>Add new field → Text</b> <b>once</b>:
+          Now search <b>Get Contents of URL</b> and put it <b>directly under</b> that URL action, still inside the Repeat. It picks
+          up your link from the step above by itself — you don&apos;t paste it again.
+        </li>
+        <li>
+          On that same action tap <b>▸ Show More</b>. Set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>. Then
+          tap <b>Add new field → Text</b> <b>once</b> and fill in the two boxes it gives you:
           <table className="ipn-table">
             <thead>
               <tr>
-                <th>Key</th>
-                <th>Value</th>
+                <th>Box</th>
+                <th>What goes in it</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="ipn-mono">body</td>
                 <td>
-                  Tap the value box, then tap <b>Repeat Item</b> in the bar above the keyboard. It must be the blue <b>Repeat Item</b> bubble — not <i>Contents of URL</i>, not <i>Notes</i>, and not typed words.
+                  <b>Key</b>
+                </td>
+                <td>
+                  Type <span className="ipn-mono">body</span>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <b>Value</b>
+                </td>
+                <td>
+                  <b>Tap the Value box</b>, then pick <b>Repeat Item</b> from the bar above the keyboard. Don&apos;t type anything
+                  here — it has to be the blue <b>Repeat Item</b> bubble, not <i>Contents of URL</i> and not <i>Notes</i>.
                 </td>
               </tr>
             </tbody>
