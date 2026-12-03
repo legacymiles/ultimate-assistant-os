@@ -132,6 +132,16 @@ export interface ForceState {
   /** Total kinetic energy after the last step, so a caller can tell settled from moving. */
   energy: number;
   /**
+   * How many node pairs the repulsion pass actually compared in the last step.
+   *
+   * The counter exists so a test can assert the spatial hash is still doing its
+   * job without timing anything. The honest way to catch a return to O(n^2) is
+   * to count the work, not the milliseconds: the wall clock here swings about
+   * 100x with machine load, which made the old `< 12ms per tick` budget fail on
+   * innocent commits while a real regression would hide in the same band.
+   */
+  pairTests: number;
+  /**
    * The cooling schedule, 1 down to 0.
    *
    * Every force is scaled by it, so the layout anneals to a genuine stop

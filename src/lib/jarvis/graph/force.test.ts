@@ -202,26 +202,56 @@ describe("kick", () => {
   });
 });
 
+// A chain of n nodes, each linked to the one before it.
+const chain = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    key: `n${i}`,
+    links: i > 0 ? [`n${i - 1}`] : [],
+  }));
+
 describe("the tick budget", () => {
-  it("steps a 2000-node graph fast enough to run on frame", () => {
-    // The spatial hash is the whole point: O(n²) at 2000 nodes is four million
-    // pair tests per tick and would not hold 60fps.
-    const nodes = Array.from({ length: 2000 }, (_, i) => ({
-      key: `n${i}`,
-      links: i > 0 ? [`n${i - 1}`] : [],
-    }));
-    const state = makeState(nodes, 99);
-    settle(state, params(), 3); // warm up, so the first JIT pass is not timed
+  it("compares far fewer than every pair of 2000 nodes, and scales sub-quadratically", () => {
+    // What this test is really about is the spatial hash. Without it a tick is
+    // O(n²) — four million pair tests at this size — and the graph cannot
+    // hold 60fps.
+    //
+    // It used to assert `per-tick < 12ms`, and that was the wrong instrument.
+    // A wall-clock number here measures the machine, not the code: the same
+    // loop timed 15ms on a loaded laptop and failed a commit that had not
+    // touched the integrator. Worse, contention and a genuine regression land
+    // in the same band, so no threshold can separate them — it could only
+    // fail innocent work or miss the fault it was there for.
+    //
+    // `state.pairTests` counts the comparisons the repulsion pass actually
+    // made. It is deterministic for a seed and identical on every machine. The
+    // timing is still printed, because it is worth seeing; it is not asserted,
+    // because it cannot be trusted.
+    const big = makeState(chain(2000), 99);
+    settle(big, params(), 3); // warm up, so the first JIT pass is not timed
 
     const started = performance.now();
-    settle(state, params(), 10);
+    settle(big, params(), 10);
     const perTick = (performance.now() - started) / 10;
 
-    // A 60fps frame is 16.6ms and the renderer needs most of it. Generous
-    // enough not to be flaky on a loaded machine, tight enough to catch an
-    // accidental return to O(n²), which at this size is ~100x slower.
-    expect(perTick).toBeLessThan(12);
-    expect(Number.isFinite(state.energy)).toBe(true);
+    const small = makeState(chain(1000), 99);
+    settle(small, params(), 13); // the same 13 ticks `big` has had
+
+    const naive = 2000 * 2000;
+    const ratio = big.pairTests / small.pairTests;
+    // eslint-disable-next-line no-console
+    console.info(
+      `[force] 2000 nodes: ${big.pairTests} pair tests ` +
+        `(${((big.pairTests / naive) * 100).toFixed(1)}% of n²), ${ratio.toFixed(2)}x the work of 1000 nodes, ` +
+        `${perTick.toFixed(2)}ms per tick (timing reported, not asserted)`,
+    );
+
+    // Measured 624,435: 15.6% of n², below even a half-matrix O(n²) pass.
+    expect(big.pairTests).toBeLessThan(naive / 3);
+    // Doubling the nodes must not quadruple the work. Measured 2.24x against
+    // 4.00x for a naive pass; nearing 4 means the hash has stopped confining
+    // the search to neighbouring cells.
+    expect(ratio).toBeLessThan(3);
+    expect(Number.isFinite(big.energy)).toBe(true);
   });
 
   it("allocates no new typed arrays per tick", () => {

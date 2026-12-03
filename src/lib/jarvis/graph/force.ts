@@ -173,6 +173,7 @@ export function makeState(
     energy: 0,
     alpha: 1,
     grid: makeGrid(count),
+    pairTests: 0,
   };
 }
 
@@ -244,6 +245,8 @@ export function step(state: ForceState, params: ForceParams, dt = DEFAULT_DT): F
   const inv = 1 / cutoff;
 
   // --- repulsion, nearby pairs only ---------------------------------------
+  // Counted so a test can prove the hash is still in use without timing it.
+  let pairTests = 0;
   for (let i = 0; i < count; i += 1) {
     const px = positions[i * 3];
     const py = positions[i * 3 + 1];
@@ -263,6 +266,7 @@ export function step(state: ForceState, params: ForceParams, dt = DEFAULT_DT): F
           const end = starts[h + 1];
           for (let s = starts[h]; s < end; s += 1) {
             const j = order[s];
+            pairTests += 1;
             if (j === i) continue;
             let dx = px - positions[j * 3];
             let dy = py - positions[j * 3 + 1];
@@ -381,6 +385,7 @@ export function step(state: ForceState, params: ForceParams, dt = DEFAULT_DT): F
   }
 
   state.energy = energy;
+  state.pairTests = pairTests;
   state.alpha += (0 - state.alpha) * ALPHA_DECAY;
   return state;
 }
