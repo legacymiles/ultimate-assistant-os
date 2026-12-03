@@ -1,5 +1,23 @@
 [
  {
+  "id": "90443f11:iphone-notes",
+  "date": "2026-12-03",
+  "slug": "iphone-notes",
+  "title": "Shopping goes to To-Buy, app changes reach that project, and Jarvis asks when it can't tell",
+  "detail": "A note that lists things to buy is now one To-Buy card holding every item, written to the family board's buy list instead of the to-do list, and things already on To-Buy are not added twice.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "90443f11:projects-timeline",
+  "date": "2026-12-03",
+  "slug": "projects-timeline",
+  "title": "Shopping goes to To-Buy, app changes reach that project, and Jarvis asks when it can't tell",
+  "detail": "A note that lists things to buy is now one To-Buy card holding every item, written to the family board's buy list instead of the to-do list, and things already on To-Buy are not added twice.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "91506f93:image-studio",
   "date": "2026-12-02",
   "slug": "image-studio",
