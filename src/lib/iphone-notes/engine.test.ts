@@ -7,14 +7,17 @@ import {
   ingest,
   keyOf,
   localItems,
+  matchApp,
   normalizeDoc,
   parseItems,
   readIncoming,
   spendDaily,
+  splitList,
   stuck,
   systemPrompt,
   viewNote,
   DAILY_AI_CAP,
+  MAX_LIST,
   type NotesDoc,
 } from "./engine";
 
@@ -166,12 +169,190 @@ describe("decide — nothing runs without a yes, and it learns", () => {
   });
 });
 
+describe("splitList — the things on a list note", () => {
+  it("splits the owner's own one-line shopping note", () => {
+    expect(splitList("Eggs, relish, water, crackers, tuna")).toEqual(["Eggs", "relish", "water", "crackers", "tuna"]);
+  });
+  it("splits a column of lines, bullets and checkboxes off", () => {
+    expect(splitList("- eggs\n* bread\n1. milk\n[ ] tuna\n[x] jam")).toEqual(["eggs", "bread", "milk", "tuna", "jam"]);
+  });
+  it("keeps a quantity that only looks like a bullet", () => {
+    expect(splitList("2% milk\n12 eggs")).toEqual(["2% milk", "12 eggs"]);
+  });
+  it("drops the same thing twice, however it was written", () => {
+    expect(splitList("Eggs\neggs\n- EGGS ")).toEqual(["Eggs"]);
+  });
+  it("takes an array as readily as a string, and caps a runaway note", () => {
+    expect(splitList(["eggs", "bread"])).toEqual(["eggs", "bread"]);
+    expect(splitList(Array.from({ length: 80 }, (_, n) => `thing ${n}`))).toHaveLength(MAX_LIST);
+  });
+  it("is empty for nothing, not a row of blanks", () => {
+    expect(splitList("  ,  ,\n\n")).toEqual([]);
+    expect(splitList(undefined)).toEqual([]);
+  });
+});
+
+describe("matchApp — which project a note means", () => {
+  // The real catalog's shape: several titles share "Studio", which is what
+  // makes a loose name hard.
+  const APPS = [
+    { slug: "music-video-studio", title: "Music Video Studio" },
+    { slug: "projects-timeline", title: "Projects Timeline" },
+    { slug: "image-studio", title: "Image Studio" },
+    { slug: "website-studio", title: "Website Studio" },
+    { slug: "app-builder", title: "App Builder" },
+    { slug: "jarvis", title: "Jarvis" },
+  ];
+  it('finds Music Video Studio from "the music studio"', () => {
+    expect(matchApp("the music studio", APPS)?.slug).toBe("music-video-studio");
+  });
+  it("takes a slug or a path", () => {
+    expect(matchApp("projects-timeline", APPS)?.slug).toBe("projects-timeline");
+    expect(matchApp("/apps/image-studio", APPS)?.slug).toBe("image-studio");
+  });
+  it("takes the whole name, however it was capitalised", () => {
+    expect(matchApp("Projects Timeline", APPS)?.slug).toBe("projects-timeline");
+    expect(matchApp("my App Builder app", APPS)?.slug).toBe("app-builder");
+  });
+  it("refuses a category that fits several apps", () => {
+    // Four titles hold "Studio"; guessing one of them would file the change
+    // under the wrong project.
+    expect(matchApp("studio", APPS)).toBeNull();
+    expect(matchApp("the studio", APPS)).toBeNull();
+  });
+  it("refuses a name no app has", () => {
+    expect(matchApp("the budgeting app", APPS)).toBeNull();
+    expect(matchApp("", APPS)).toBeNull();
+  });
+  it("matches nothing when there are no apps to match", () => {
+    expect(matchApp("music studio", [])).toBeNull();
+  });
+});
+
+describe("the destinations the owner asked for", () => {
+  it('reads a shopping list as ONE To-Buy card ("Eggs, relish, water, crackers, tuna")', () => {
+    const [item] = parseItems([
+      { action: "buy", things: ["Eggs", "relish", "water", "crackers", "tuna"], confidence: 0.9, why: "A shopping list." },
+    ]);
+    expect(item.action).toBe("buy");
+    expect(item.lines).toHaveLength(5);
+    expect(item.label).toBe("5 things to buy");
+    // The card's text keeps every line, so an edit before approving sees them all.
+    expect(item.text).toContain("crackers");
+  });
+  it("accepts a buy list the model sent as one comma string", () => {
+    const [item] = parseItems([{ action: "buy", text: "Eggs, relish, tuna", confidence: 0.8 }]);
+    expect(item.lines).toEqual(["Eggs", "relish", "tuna"]);
+  });
+  it("names one thing plainly rather than counting to one", () => {
+    const [item] = parseItems([{ action: "buy", things: ["Tuna"], confidence: 0.8 }]);
+    expect(item.label).toBe("Tuna");
+  });
+  it('routes an app change to a named project ("dark mode to the music studio")', () => {
+    const [item] = parseItems([
+      { action: "edit", app: "the music studio", text: "Add dark mode and improve the timeline", confidence: 0.85, why: "Names an app that exists." },
+    ]);
+    expect(item.action).toBe("edit");
+    expect(item.app).toBe("the music studio");
+    expect(item.raw).toBeGreaterThan(0.5);
+  });
+  it("never sounds sure about a change with no project named", () => {
+    const [item] = parseItems([{ action: "edit", text: "add dark mode", confidence: 0.95 }]);
+    expect(item.app).toBeUndefined();
+    expect(item.raw).toBeLessThanOrEqual(0.45);
+    expect(item.why).toMatch(/doesn't say which app/);
+  });
+  it("keeps a brand-new idea as queue, not an edit", () => {
+    const [item] = parseItems([{ action: "queue", text: "Build an AI video prompt analyzer", confidence: 0.8 }]);
+    expect(item.action).toBe("queue");
+  });
+  it("turns a note it cannot read into a question, with nothing to be sure of", () => {
+    const [item] = parseItems([
+      { action: "ask", question: "Is this a shopping list or a packing list?", confidence: 0.9 },
+    ]);
+    expect(item.action).toBe("ask");
+    expect(item.question).toBe("Is this a shopping list or a packing list?");
+    expect(item.raw).toBe(0);
+    expect(item.label).toBe("Is this a shopping list or a packing list?");
+  });
+  it("drops an ask with no question in it", () => {
+    expect(parseItems([{ action: "ask", confidence: 0.5 }])).toHaveLength(0);
+  });
+  it("teaches the model every destination, and that the note is never touched", () => {
+    const p = systemPrompt("2026-10-25", []);
+    for (const word of ['"buy"', '"edit"', '"ask"', '"queue"']) expect(p).toContain(word);
+    expect(p).toMatch(/never delete, rewrite or move/i);
+    expect(p).toMatch(/ONE "buy" item/);
+  });
+});
+
+describe("a question is answered, not approved", () => {
+  function withAsk() {
+    const { doc, out } = withNote("Tuna, relish, batteries", "List");
+    const items = parseItems([{ action: "ask", question: "Shopping or packing?", confidence: 0.5 }]);
+    return { doc: applyRead(doc, out.note.id, items), noteId: out.note.id };
+  }
+  it("refuses an approve on a question", () => {
+    const { doc, noteId } = withAsk();
+    const itemId = doc.notes[0].items[0].id;
+    expect(() => decide(doc, { noteId, itemId, decision: "approve" })).toThrow(/nothing to approve/i);
+  });
+  it("lets a question be dismissed", () => {
+    const { doc, noteId } = withAsk();
+    const itemId = doc.notes[0].items[0].id;
+    expect(decide(doc, { noteId, itemId, decision: "decline" }).notes[0].items[0].state).toBe("declined");
+  });
+  it("counts an answered question as asking well, not as a wrong guess", () => {
+    const { doc, noteId } = withAsk();
+    const after = askAgain(doc, noteId, "It's a shopping list").doc;
+    const last = after.outcomes.at(-1);
+    expect(last?.kind).toBe("ask");
+    expect(last?.ok).toBe(true);
+  });
+  it("still counts a replaced guess as declined", () => {
+    const { doc, out } = withNote("Pay the water bill", "Bill");
+    const withGuess = applyRead(doc, out.note.id, parseItems([{ action: "todo", text: "Pay water bill", confidence: 0.8 }]));
+    const after = askAgain(withGuess, out.note.id, "No, remember it for later").doc;
+    expect(after.outcomes.at(-1)).toMatchObject({ kind: "todo", ok: false });
+  });
+});
+
 describe("simple mode and housekeeping", () => {
   it("still proposes something useful without AI, scored low", () => {
+    // A grocery note is one To-Buy card holding every line, not a to-do per
+    // line: approving a shop five times is the hand-copying this app replaces.
     const items = localItems({ title: "Groceries", body: "- buy milk\n- eggs\n- bread" });
-    expect(items.map((i) => i.text)).toEqual(["buy milk", "eggs", "bread"]);
+    expect(items).toHaveLength(1);
+    expect(items[0].action).toBe("buy");
+    expect(items[0].lines).toEqual(["buy milk", "eggs", "bread"]);
     expect(items.every((i) => i.raw < 0.5 && i.engine === "simple")).toBe(true);
     expect(localItems({ title: "Jay birthday", body: "Jay birthday March 3" })[0].action).toBe("birthday");
+  });
+  it("names the project in simple mode too, from the owner's own note", () => {
+    // With no AI key this is all the owner gets, so it still has to reach the
+    // right project rather than shrugging the note into Folders.
+    const apps = [
+      { slug: "music-video-studio", title: "Music Video Studio" },
+      { slug: "projects-timeline", title: "Projects Timeline" },
+    ];
+    const [item] = localItems({ title: "Music studio", body: "Add dark mode to the music studio and improve the timeline" }, apps);
+    expect(item.action).toBe("edit");
+    expect(item.app).toBe("Music Video Studio");
+    expect(item.engine).toBe("simple");
+  });
+  it("leaves an app change unfiled rather than guessing, with no apps to match", () => {
+    const [item] = localItems({ title: "Site", body: "Fix the header on the website" });
+    expect(item.action).toBe("edit");
+    expect(item.app).toBeUndefined();
+  });
+  it("keeps a brand-new build an idea, not a change", () => {
+    const [item] = localItems({ title: "Idea", body: "Build an AI video prompt analyzer app" });
+    expect(item.action).toBe("queue");
+  });
+  it("still reads a job list as to-dos, not a shop", () => {
+    const items = localItems({ title: "Today", body: "call the dentist\nbook the car in" });
+    expect(items.every((i) => i.action === "todo")).toBe(true);
+    expect(items).toHaveLength(2);
   });
   it("tells the model today's date and the owner's recent habits", () => {
     const p = systemPrompt("2026-10-25", [{ note: "Mom bday", action: "birthday", label: "Mom", ok: true, at: "" }]);

@@ -14,7 +14,22 @@ import { createEvent } from "@/lib/recall/calendar/store";
 import { addBirthday } from "@/lib/birthdays/store";
 import { createItem, ensureFolderPath } from "@/lib/recall/store";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
-import type { Decision, NoteItem, NoteView } from "./engine";
+import { INBOX } from "@/lib/new-jarvis/requests";
+import { PROJECTS } from "@/lib/catalog";
+import { matchApp, splitList } from "./engine";
+import type { AppRef, Decision, NoteItem, NoteView } from "./engine";
+
+/** The apps a note can name, for matching "the music studio" to a real one. */
+const APP_REFS = PROJECTS.map((p) => ({ slug: p.slug, title: p.title }));
+
+/**
+ * Two shopping lines mean the same thing when they read the same: "Eggs",
+ * "eggs" and "- eggs " are one item. Used only to avoid adding a duplicate,
+ * never to change what gets written.
+ */
+function listKey(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
 
 export interface NotesView {
   notes: NoteView[];
@@ -96,11 +111,25 @@ export function decideItem(act: (b: Record<string, unknown>) => Promise<NotesVie
   return act({ action: "decide", ...d });
 }
 
+/**
+ * Which app an "edit" item is for, resolved against the hub's own catalog.
+ * Null when the note named none, or named something that is not an app — the
+ * card says so rather than filing a change under a project it guessed.
+ */
+export function editTarget(i: Pick<NoteItem, "app">): AppRef | null {
+  return i.app ? matchApp(i.app, APP_REFS) : null;
+}
+
 /** What Approve will do, in one line, for the button's label and the toast. */
 export function actionLine(i: NoteItem): string {
   switch (i.action) {
     case "todo":
       return `Add to your to-do${i.date ? ` (due ${i.date})` : ""}`;
+    case "buy": {
+      // Read off the text, so an edit before approving changes the button too.
+      const lines = splitList(i.text || i.label);
+      return lines.length > 1 ? `Add ${lines.length} things to To-Buy` : `Add to To-Buy: ${lines[0] ?? i.label}`;
+    }
     case "event":
       return `Add to your calendar on ${i.date}${i.time ? ` at ${i.time}` : ""}`;
     case "birthday":
@@ -108,11 +137,20 @@ export function actionLine(i: NoteItem): string {
     case "memory":
       return "Save to Jarvis's memory";
     case "queue":
-      return "Send to In Queue to build";
+      return "Send to In Queue as a new idea";
+    case "edit": {
+      const app = editTarget(i);
+      if (app) return `Send to ${app.title}'s task list`;
+      return i.app
+        ? `Send to In Queue — "${i.app}" isn't an app here, so pick the project first`
+        : "Send to In Queue — no project named, so pick one first";
+    }
     case "task":
       return "Have Jarvis do it in chat";
     case "save":
       return `Save to Folders › iPhone Notes${i.folder ? ` › ${i.folder}` : ""}`;
+    case "ask":
+      return "Answer to carry on";
     case "nothing":
       return "Mark as nothing to do";
   }
@@ -128,6 +166,39 @@ export async function runItem(note: Pick<NoteView, "title" | "body">, i: NoteIte
     case "todo":
       await listsApi.addItem({ listId: "todo", text: i.text || i.label, dueDate: i.date ?? undefined, note: source });
       return `Added to your to-do: ${i.text || i.label}`;
+    case "buy": {
+      // `text` is the one source of truth: parseItems wrote the lines into it
+      // newline-joined, so splitting it back gives the same list — and gives
+      // the owner's list instead when they edited the text before approving.
+      const lines = splitList(i.text || i.label);
+      if (!lines.length) throw new Error("There's nothing on this list to add.");
+      // What is already on the list is not added twice. A shopping note gets
+      // re-sent every time the phone's automation runs, and a family board
+      // with "eggs" on it four times is worse than one with none.
+      const board = await listsApi.load();
+      const already = new Set(
+        board.items.filter((it) => it.listId === "buy" && !it.done).map((it) => listKey(it.text)),
+      );
+      const fresh = lines.filter((l) => {
+        const k = listKey(l);
+        if (!k || already.has(k)) return false;
+        already.add(k);
+        return true;
+      });
+      if (!fresh.length) {
+        return lines.length > 1
+          ? `All ${lines.length} were already on To-Buy — nothing added twice`
+          : `"${lines[0]}" is already on To-Buy`;
+      }
+      for (const text of fresh) {
+        await listsApi.addItem({ listId: "buy", text, dueDate: i.date ?? undefined, note: source });
+      }
+      const skipped = lines.length - fresh.length;
+      return (
+        `Added to To-Buy: ${fresh.join(", ")}` +
+        (skipped ? ` (${skipped} already there)` : "")
+      );
+    }
     case "event": {
       if (!i.date) throw new Error("This event has no date — add one before approving.");
       createEvent({
@@ -166,6 +237,27 @@ export async function runItem(note: Pick<NoteView, "title" | "body">, i: NoteIte
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || "Couldn't add it to In Queue.");
       return "Sent to In Queue";
     }
+    case "edit": {
+      // A change to an app belongs in that app's own row of In Queue, which is
+      // what `app:<slug>` is. The words the note used ("the music studio") are
+      // resolved to a real slug, and anything unrecognised goes to the unfiled
+      // Inbox instead — a change filed under a guessed project is worse than
+      // one the owner still has to file.
+      const app = editTarget(i);
+      const folder = app ? `app:${app.slug}` : INBOX;
+      const text = app
+        ? `${app.title} (/apps/${app.slug}): ${i.text}\n\n(${source})`
+        : `${i.app?.trim() || "App"}: ${i.text}\n\n(${source})`;
+      const res = await fetch("/api/new-jarvis/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "add", folder, text }),
+      });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || "Couldn't file that change.");
+      return app
+        ? `Sent to ${app.title}'s task list`
+        : "Sent to In Queue's Inbox — it isn't filed under a project yet";
+    }
     case "task": {
       const text = `${i.text}\n\n(${source}: ${note.body.slice(0, 1200)})`;
       if (opts.inJarvis) {
@@ -187,6 +279,11 @@ export async function runItem(note: Pick<NoteView, "title" | "body">, i: NoteIte
       createItem({ title: i.label || note.title, body: note.body, summary: i.text.slice(0, 280), kind: "note", source: "manual", folderId, tags: ["iphone-notes"] });
       return `Saved to Folders › ${path.join(" › ")}`;
     }
+    case "ask":
+      // Unreachable through the page, which shows a question an answer box
+      // instead of an Approve button. Kept explicit so that if some other
+      // caller ever approves one, nothing is written anywhere.
+      throw new Error("Answer the question instead — there's nothing to run yet.");
     case "nothing":
       return "Marked as nothing to do";
   }

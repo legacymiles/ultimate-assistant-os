@@ -7,8 +7,12 @@ import "server-only";
 // ---------------------------------------------------------------------------
 
 import { aiEndpoint, aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
+import { PROJECTS } from "@/lib/catalog";
 import { applyRead, dayIn, localItems, parseItems, spendDaily, systemPrompt, userPrompt, type Note, type NoteItem } from "../engine";
 import { readNotes, updateNotes } from "./store";
+
+/** So simple mode can still name the app a note is about. */
+const APPS = PROJECTS.map((p) => ({ slug: p.slug, title: p.title }));
 
 async function aiRead(note: Note, today: string, examples: Parameters<typeof systemPrompt>[1]): Promise<{ items: NoteItem[]; warning?: string }> {
   try {
@@ -26,14 +30,14 @@ async function aiRead(note: Note, today: string, examples: Parameters<typeof sys
       }),
       signal: AbortSignal.timeout(40_000),
     });
-    if (!res.ok) return { items: localItems(note), warning: await describeFailure(res) };
+    if (!res.ok) return { items: localItems(note, APPS), warning: await describeFailure(res) };
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const text = (data.choices?.[0]?.message?.content ?? "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
     const items = parseItems(JSON.parse(text), "ai");
     // A model that found nothing to propose still has to leave the owner a choice.
-    return { items: items.length ? items : localItems(note) };
+    return { items: items.length ? items : localItems(note, APPS) };
   } catch (e) {
-    return { items: localItems(note), warning: e instanceof Error ? e.message : "The read failed." };
+    return { items: localItems(note, APPS), warning: e instanceof Error ? e.message : "The read failed." };
   }
 }
 
@@ -45,7 +49,7 @@ export async function readNote(uid: string, noteId: string): Promise<void> {
   const spent = spendDaily(doc);
   const useAi = Boolean(aiEndpoint()) && spent.allowed;
   const today = dayIn(doc.tz);
-  const { items, warning } = useAi ? await aiRead(note, today, doc.examples) : { items: localItems(note), warning: undefined };
+  const { items, warning } = useAi ? await aiRead(note, today, doc.examples) : { items: localItems(note, APPS), warning: undefined };
   if (warning) console.error("[iphone-notes] read fell back to simple mode:", warning);
   await updateNotes(uid, (fresh) => {
     // The note may have changed while the model thought: only apply to the same text.

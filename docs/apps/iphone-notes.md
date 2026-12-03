@@ -2,7 +2,7 @@
 
 Route: `/apps/iphone-notes` · Category: AI · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-03
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -11,25 +11,41 @@ Record reviewed: never — seeded from the edit log on 2026-11-13
 
 ## What it does
 
-An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: a to-do, a calendar event, a birthday, something to remember, an app idea for In Queue, a job for the chat agent, or just keep it in Folders. Every proposal shows a confidence score that teaches itself — it follows what you actually approve, so a kind of guess you keep declining drops even when the AI is sure. Nothing runs until you tap Approve; edit it first, decline it, or tell Jarvis what the note really is. Sort by most or least sure, drag the Confidence Rail to filter, search everything. Re-sending a note never makes a duplicate. Also a widget on the Jarvis Dashboard.
+An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: shopping onto the family **To-Buy** list, a to-do, a calendar event, a birthday, something to remember, a change to one of your existing apps filed under **that app's own task list**, a brand-new app idea for In Queue, a job for the chat agent, or just keep it in Folders. When a note could mean two quite different things, Jarvis **asks you what you meant** instead of guessing. Every proposal shows a confidence score that teaches itself — it follows what you actually approve, so a kind of guess you keep declining drops even when the AI is sure. Nothing runs until you tap Approve; edit it first, decline it, or tell Jarvis what the note really is. Your note itself is never changed, moved or deleted. Sort by most or least sure, drag the Confidence Rail to filter, search everything. Re-sending a note never makes a duplicate. Also a widget on the Jarvis Dashboard.
 
 ## Features
 
-_Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
-
-- **New app + Dashboard widget — iPhone notes read into to-dos, events, birthdays, memory and ideas with a self-improving confidence score; noth** — A "Notes to Jarvis" iPhone Shortcut posts each recent note to /api/iphone-notes/push (per-account key, session-exempt, no duplicates on re-send). Jarvis proposes up to 6 actions per note, each scored…
-- **A failed Shortcut run now says exactly what arrived and the fix, on the phone and on the setup screen; any field name holding the note is ac**
-- **Shortcut setup down to one field (body = Repeat Item), and a reply echoed back by the Shortcut is never saved as a note**
-- **Refuses a push that glues many notes into one and tells the Shortcut exactly how to fix it**
-- **Ignores Shortcut step words typed in place of a variable, fixes the title when the note is re-sent, and says exactly what to fix** — A field like "Repeat Item > tap it > Name" typed as text is dropped (the title falls back to the note's first line). Re-sending the same note with a real title/date updates it in place, no duplicate.
+- **Your real iPhone notes, not a copy you keep up by hand.** A "Notes to Jarvis" Shortcut posts each recent note to `/api/iphone-notes/push` with a per-account key (session-exempt, shown once). Set up a Time-of-Day automation and it runs itself — the setup screen walks through it. There is no Notes API on iOS and no iCloud one, so the phone has to push; that is Apple's rule, not a shortcut taken here.
+- **A setup walk-through that matches what the phone actually shows.** Find Notes is set with **Sort by · Order · Limit** — the newest 10 notes — and no filter at all, because "Last Modified Date" lives behind the phone's **Sort by** button, not behind Add Filter. The steps are numbered, each screen's settings are a small table, and the automation is split into the two screens iOS really shows.
+- **One note, several things.** Up to 6 proposals per note across eleven destinations, read on their own merits — a note can hold a date *and* a shopping list *and* an idea at once.
+- **Shopping goes to To-Buy, as one card.** "Eggs, relish, water, crackers, tuna" — one line of commas or a column of lines — becomes a single card holding every thing, approved once, written to the family board's To-Buy list. Things already on that list are not added again.
+- **A change to an app reaches that app's task list.** "Add dark mode to the music studio" is matched against the hub's own catalog and filed under `app:<slug>` in In Queue. A project it cannot recognise is never guessed at: the card says so and the change waits in the Inbox instead.
+- **A new idea stays a new idea.** "Build an AI video prompt analyzer" is a `queue` item, kept separate from a change to something that already exists.
+- **Jarvis asks rather than flips a coin.** A genuinely ambiguous note becomes a question with an answer box in place of the Approve button. Answering re-reads the note with your words — and counts as *asking well*, so the score does not learn to stop asking. A question can never be approved; there is nothing to run.
+- **Nothing happens until you approve it.** The action runs first and only then is the yes recorded, so a to-do that failed to save never shows as done and never teaches Jarvis the guess was right.
+- **A score that follows you, not the model.** Confidence is calibrated against what you actually approved for that kind of guess, so a kind you keep declining drops even when the AI is sure.
+- **No duplicates.** A re-sent note updates in place (title and date too) rather than arriving twice; a shopping line already on To-Buy is skipped; In Queue refuses the same words in the same folder while the first is still open.
+- **A failed Shortcut explains itself** — what arrived, in what shape, and the one field to fix, both on the phone and on the setup screen. Any field name holding the note is accepted; a reply the Shortcut echoes back is never saved as a note; a push that glues many notes into one is refused with the fix.
 
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- **The push URL must not change.** `/api/iphone-notes/push` is inside the Shortcut already installed on the owner's phone. It is also the only session-exempt path here — exempted by exact match in middleware, never by prefix.
+- **Re-sending a note must never duplicate it.** The automation re-sends the last days' notes on every run; `keyOf` (title + created) plus the body `fingerprint` is what keeps that to one note.
+- **The owner's note is read-only.** Nothing deletes, rewrites or moves it — only proposes what to do with what it says.
+- **Nothing runs without an Approve**, and a question is never approvable.
+- **`listId: "buy"` is the To-Buy list** in `BUILT_IN_LISTS`. Shopping must not drift back to `"todo"`.
+- **The setup steps must stay numbered.** Tailwind's preflight sets `list-style: none` on every `ol`, so `.ipn-steps` asks for `list-style: decimal` by name and must not be a flex column (Chrome drops `::marker` on flex items). The footer says "step 3", which only means something while the numbers show.
+- **Find Notes is set by Sort by, not by a date filter** (owner, 2026-12-03). On the phone "Last Modified Date" is behind **Sort by**; telling someone to find it under Add Filter sends them hunting for something that isn't there.
+- **`splitList` must not eat a quantity.** A leading number is only stripped when `.` or `)` follows it, so "2% milk" keeps its 2 while "1. milk" loses its 1.
+
 ## Requested, not built yet
 
-_Nothing waiting._
+- **One tap to approve a whole note.** Each proposal is approved on its own today; a note holding five things is five taps.
+- **Show the target on the card for every action**, not just app changes — the Approve button names it, but the card body only does so for `edit` and `buy`.
+- **Simple mode never asks.** `ask` is an AI-only read: with no key (or no OpenRouter credit) a note it cannot place becomes "Save to Folders — couldn't tell", which is the older, deliberately safe guess. A two-word note with no verb and no list is arguably worth a question even in simple mode.
+- **A 200 with empty content reports itself badly.** When the provider answers OK but sends no content, the log says "Unexpected end of JSON input" rather than naming the real cause (seen on 2026-12-02 with the OpenRouter balance at zero, which returns 402 directly but 200-empty through a fallback). The owner's plain-English-errors rule would want the credit problem named.
 
 <!-- code:start -->
 ## From the code

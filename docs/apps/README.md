@@ -17,7 +17,7 @@
 | **App Builder** | `/apps/app-builder` | Type an app idea — one line or a full brief — or drop a screen recording or screenshots of an app or workflow you want recreated or changed. |
 | **YouTube videos** | `/apps/youtube-videos` | Paste any YouTube, Shorts, TikTok, Instagram, Facebook, X, Vimeo or Twitch link (or several at once, or paste anywhere on the page) and it lands at the top of your watch-later l… |
 | **Profiles** | `/apps/profiles` | A web of folders for your life: your son, your girlfriend, your businesses, your jobs. |
-| **iPhone Notes** | `/apps/iphone-notes` | An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: a to-do, a calendar event, a birthday, something to remember, an… |
+| **iPhone Notes** | `/apps/iphone-notes` | An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: shopping onto the family To-Buy list, a to-do, a calendar event,… |
 | **Text Inbox** | `/apps/text-inbox` | An iPhone Shortcut automation sends each text from the people you pick, and Jarvis drafts a reply in your voice — your own words about how you text, plus every reply you rewrite… |
 | **Find My Life** | `/apps/find-my-life` | Your phone, laptop, Meta glasses, car, keys and wallet in one place, on a live radar with you in the middle. |
 | **Contradicting** | `/apps/contradicting` | A clip-on recorder (the Omi pendant, or the Omi app on your phone) streams what was said, and Contradicting keeps each person's words with the exact time. |

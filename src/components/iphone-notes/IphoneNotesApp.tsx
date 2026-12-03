@@ -17,14 +17,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
-import { ACTION_LABEL, type NoteAction, type NoteItem, type NoteView, type ItemView } from "@/lib/iphone-notes/engine";
+import { ACTION_LABEL, splitList, type NoteAction, type NoteItem, type NoteView, type ItemView } from "@/lib/iphone-notes/engine";
 import { sortByConfidence, type ConfidenceSort } from "@/lib/confidence/calibrate";
-import { actionLine, decideItem, runItem, useIphoneNotes } from "@/lib/iphone-notes/client";
+import { actionLine, decideItem, editTarget, runItem, useIphoneNotes } from "@/lib/iphone-notes/client";
 import { IphoneNotesSetup } from "./IphoneNotesSetup";
 import "./iphone-notes.css";
 
 type Tab = "waiting" | "done" | "all";
-type Edit = Partial<Pick<NoteItem, "label" | "text" | "date" | "time" | "location" | "name" | "relation" | "when" | "folder">>;
+type Edit = Partial<Pick<NoteItem, "label" | "text" | "date" | "time" | "location" | "name" | "relation" | "when" | "folder" | "app">>;
 
 const SORTS: { id: ConfidenceSort; label: string }[] = [
   { id: "most", label: "Most sure" },
@@ -446,7 +446,16 @@ function NoteCard({
 
       <ul className="ipn-items">
         {note.items.map((item) => (
-          <ItemRow key={item.id} note={note} item={item} busy={busy === item.id} onApprove={onApprove} onDecline={onDecline} />
+          <ItemRow
+            key={item.id}
+            note={note}
+            item={item}
+            busy={busy === item.id}
+            onApprove={onApprove}
+            onDecline={onDecline}
+            onAnswer={onChange}
+            answering={rereading}
+          />
         ))}
       </ul>
 
@@ -495,23 +504,35 @@ function ItemRow({
   busy,
   onApprove,
   onDecline,
+  onAnswer,
+  answering,
 }: {
   note: NoteView;
   item: ItemView;
   busy: boolean;
   onApprove: (note: NoteView, item: ItemView, edit?: Edit) => void;
   onDecline: (note: NoteView, item: ItemView) => void;
+  /** The owner's answer to an "ask" — the same re-read as "Tell Jarvis what this is". */
+  onAnswer: (instruction: string) => Promise<boolean>;
+  answering: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [edit, setEdit] = useState<Edit>({});
+  const [answer, setAnswer] = useState("");
   const waiting = item.state === "waiting";
   const merged = { ...item, ...edit } as ItemView;
   const changed = Object.keys(edit).length > 0;
   const set = (k: keyof Edit, v: string) => setEdit((e) => ({ ...e, [k]: v }));
+  // A question is not a proposal: it has no score to show and nothing to
+  // approve, so the row offers an answer box where the buttons would be.
+  const asking = item.action === "ask";
+  const target = item.action === "edit" ? editTarget(merged) : null;
+  // Read off the (possibly edited) text, so the list shown is the list added.
+  const buyLines = item.action === "buy" ? splitList(merged.text || merged.label) : [];
 
   return (
-    <li className="ipn-item" data-state={item.state}>
-      <Ring score={item.confidence.score} band={waiting ? item.confidence.band : "off"} />
+    <li className="ipn-item" data-state={item.state} data-asking={asking || undefined}>
+      <Ring score={item.confidence.score} band={waiting && !asking ? item.confidence.band : "off"} />
       <div className="ipn-item-main">
         <p className="ipn-item-line">
           <span className="ipn-chip" data-action={item.action}>
@@ -522,7 +543,7 @@ function ItemRow({
         {waiting ? (
           <>
             <p className="ipn-why">{item.why || item.confidence.why}</p>
-            {item.why && <p className="ipn-faint ipn-calib">{item.confidence.why}</p>}
+            {!asking && item.why && <p className="ipn-faint ipn-calib">{item.confidence.why}</p>}
           </>
         ) : (
           <p className="ipn-faint ipn-mono">
@@ -530,9 +551,56 @@ function ItemRow({
           </p>
         )}
 
-        {waiting && editing && <EditFields item={merged} action={item.action} set={set} />}
+        {/* Every thing on a shopping card, so a wrong one is seen before approving. */}
+        {item.action === "buy" && buyLines.length > 1 && (
+          <ul className="ipn-lines">
+            {buyLines.map((line, n) => (
+              <li key={`${n}-${line}`}>{line}</li>
+            ))}
+          </ul>
+        )}
 
-        {waiting && (
+        {/* Which project a change will reach — named, unrecognised, or missing. */}
+        {item.action === "edit" && (
+          <p className="ipn-faint ipn-mono">
+            {target
+              ? `Project: ${target.title} · /apps/${target.slug}`
+              : item.app
+                ? `No app here is called “${item.app}” — Edit to name one, or approve to leave it in the Inbox.`
+                : "No project named — Edit to add one, or approve to leave it in the Inbox."}
+          </p>
+        )}
+
+        {waiting && !asking && editing && <EditFields item={merged} action={item.action} set={set} />}
+
+        {waiting && asking && (
+          <form
+            className="ipn-answer"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!answer.trim()) return;
+              if (await onAnswer(answer.trim())) setAnswer("");
+            }}
+          >
+            <input
+              className="ipn-input"
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              placeholder="e.g. “it's a shopping list”"
+              aria-label={item.question || "Tell Jarvis what you meant"}
+              disabled={answering}
+            />
+            <button type="submit" className="ipn-btn ipn-btn--go" disabled={!answer.trim() || answering}>
+              <Icon.Check width={13} height={13} aria-hidden />
+              {answering ? "Reading…" : "Tell Jarvis"}
+            </button>
+            <button type="button" className="ipn-btn" disabled={busy || answering} onClick={() => onDecline(note, item)}>
+              <Icon.Close width={12} height={12} aria-hidden /> Skip
+            </button>
+          </form>
+        )}
+
+        {waiting && !asking && (
           <div className="ipn-item-actions">
             <button type="button" className="ipn-btn ipn-btn--go" disabled={busy} onClick={() => onApprove(note, item, changed ? edit : undefined)}>
               <Icon.Check width={13} height={13} aria-hidden />
@@ -558,9 +626,29 @@ function EditFields({ item, action, set }: { item: ItemView; action: NoteAction;
       <input className="ipn-input" type={type} value={(item[k] as string | null | undefined) ?? ""} onChange={(e) => set(k, e.target.value)} />
     </label>
   );
+  /** A shopping list is edited as the list itself, one thing per line. */
+  const lines = (
+    <label className="ipn-field ipn-field--wide">
+      <span>Things to buy — one per line</span>
+      <textarea
+        className="ipn-input"
+        rows={Math.min(8, Math.max(3, (item.text ?? "").split("\n").length))}
+        value={item.text ?? ""}
+        onChange={(e) => set("text", e.target.value)}
+      />
+    </label>
+  );
   return (
     <div className="ipn-edit">
       {field("label", "Title")}
+      {action === "buy" && lines}
+      {action === "buy" && field("date", "Needed by", "date")}
+      {action === "edit" && (
+        <>
+          {field("app", "Which app or project")}
+          {field("text", "The change")}
+        </>
+      )}
       {(action === "todo" || action === "memory" || action === "queue" || action === "task") && field("text", action === "todo" ? "To-do" : "Text")}
       {action === "todo" && field("date", "Due", "date")}
       {action === "event" && (

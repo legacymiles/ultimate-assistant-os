@@ -25,17 +25,20 @@
 
 import { calibrate, clamp01, normalizeOutcomes, recordOutcome, type Confidence, type Outcome } from "../confidence/calibrate";
 
-export const ACTIONS = ["todo", "event", "birthday", "memory", "queue", "task", "save", "nothing"] as const;
+export const ACTIONS = ["todo", "buy", "event", "birthday", "memory", "queue", "edit", "task", "save", "ask", "nothing"] as const;
 export type NoteAction = (typeof ACTIONS)[number];
 
 export const ACTION_LABEL: Record<NoteAction, string> = {
   todo: "To-do",
+  buy: "To-Buy",
   event: "Calendar",
   birthday: "Birthday",
   memory: "Remember",
-  queue: "In Queue",
+  queue: "New idea",
+  edit: "App change",
   task: "Do it (chat)",
   save: "Save to Folders",
+  ask: "Jarvis is asking",
   nothing: "Nothing to do",
 };
 
@@ -60,6 +63,16 @@ export interface NoteItem {
   when?: string;
   /** Save: folder under Folders › iPhone Notes. */
   folder?: string;
+  /**
+   * buy: the individual things, one per entry. A grocery note is ONE card
+   * holding every line, not a card per line — approving a shop five times is
+   * the copying by hand this app exists to stop.
+   */
+  lines?: string[];
+  /** edit: which app or project the change is for, in the owner's own words. */
+  app?: string;
+  /** ask: what Jarvis needs to know before it is willing to guess. */
+  question?: string;
   /** Why Jarvis thinks so, one line. */
   why: string;
   /** What the model said about itself, 0-1. Calibrated at view time. */
@@ -123,6 +136,8 @@ export class NotesError extends Error {
 export const MAX_NOTES = 300;
 export const MAX_ITEMS = 6;
 export const MAX_BODY = 20_000;
+/** Things on one "to buy" card. A real shop is long; a runaway note is not. */
+export const MAX_LIST = 40;
 const MAX_EXAMPLES = 40;
 /** Examples sent to the model with each read. */
 const PROMPT_EXAMPLES = 16;
@@ -369,7 +384,91 @@ export function ingest(doc: NotesDoc, inc: Incoming, now = new Date()): { doc: N
   return { doc: { ...doc, notes: [note, ...doc.notes].slice(0, MAX_NOTES), lastPushAt: at }, out: { kind: "new", note } };
 }
 
+// --- which project a change belongs to -------------------------------------------------
+
+/** An app the hub knows about, as the catalog lists it. */
+export interface AppRef {
+  slug: string;
+  title: string;
+}
+
+/** The words of a name, without the filler a person puts round it. */
+function nameWords(s: string): string[] {
+  return s
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/\b(the|my|our|a|an|apps?)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/**
+ * Which app a note means by the words it used.
+ *
+ * Notes name things loosely: "the music studio" is Music Video Studio, and
+ * nobody writes a slug in Notes. So after a slug and a whole-name match, every
+ * word the owner used must appear in the title — but ONLY when exactly one app
+ * fits. "studio" on its own matches a dozen of them and so matches none, which
+ * is the point: a change filed under a guessed project is worse than one the
+ * owner still has to file.
+ */
+export function matchApp(said: string, apps: AppRef[]): AppRef | null {
+  const want = nameWords(said);
+  if (!want.length) return null;
+  const raw = said.trim().toLowerCase().replace(/^\/?apps\//, "").replace(/\/.*$/, "");
+  const bySlug = apps.find((a) => a.slug === raw || a.slug === want.join("-"));
+  if (bySlug) return bySlug;
+  const phrase = want.join(" ");
+  const whole = apps.filter((a) => nameWords(a.title).join(" ") === phrase);
+  if (whole.length === 1) return whole[0];
+  // A single short word ("studio", "video") is a category, not a name.
+  if (want.length === 1 && want[0].length < 4) return null;
+  const everyWord = apps.filter((a) => {
+    const title = new Set(nameWords(a.title));
+    return want.every((w) => title.has(w));
+  });
+  return everyWord.length === 1 ? everyWord[0] : null;
+}
+
 // --- reading a note ------------------------------------------------------------------
+
+/**
+ * Split the things out of a list note.
+ *
+ * A shopping note is one line of commas as often as it is a column of lines —
+ * "Eggs, relish, water, crackers, tuna" is the owner's own example — so both
+ * shapes have to split. Bullets, numbers and checkboxes come off; a quantity
+ * must not, which is why a leading number is only stripped when a "." or ")"
+ * follows it: "1. milk" loses its 1 and "2% milk" keeps its 2. The same thing
+ * twice is dropped, because on a shopping list that is a thing bought twice.
+ */
+export function splitList(raw: unknown): string[] {
+  const text = Array.isArray(raw)
+    ? raw.map((v) => (typeof v === "string" ? v : "")).join("\n")
+    : typeof raw === "string"
+      ? raw
+      : "";
+  let parts = text.split(/\r?\n/);
+  if (parts.filter((l) => l.trim()).length <= 1) parts = text.split(/[,;]/);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    const line = part
+      .replace(/^\s*(?:[-*•–—]+|\d{1,2}[.)])\s*/, "")
+      .replace(/^\[[ xX]\]\s*/, "")
+      .trim()
+      .slice(0, 140);
+    if (!line) continue;
+    const k = line.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(line);
+    if (out.length >= MAX_LIST) break;
+  }
+  return out;
+}
 
 /**
  * The trust boundary for what the model proposes: known actions only, every
@@ -398,6 +497,30 @@ export function parseItems(raw: unknown, engine: NoteItem["engine"] = "ai"): Not
     if (action === "todo") {
       if (!item.text) continue;
       item.date = isDay(r.date) ? r.date : null;
+    } else if (action === "buy") {
+      // The model is asked for an array, but a single string still has to
+      // work: that is what it sends back when the note was one line of commas.
+      item.lines = splitList(r.things ?? r.items ?? r.lines ?? r.text ?? label);
+      if (!item.lines.length) continue;
+      item.text = item.lines.join("\n");
+      item.label = item.lines.length > 1 ? `${item.lines.length} things to buy` : item.lines[0];
+      item.date = isDay(r.date) ? r.date : null;
+    } else if (action === "edit") {
+      if (!item.text) continue;
+      item.app = str(r.app, 80) || undefined;
+      // Which project it belongs to IS the proposal here. With no app named
+      // there is no task list to reach, so it is never a confident guess.
+      if (!item.app) {
+        item.raw = Math.min(item.raw, 0.45);
+        item.why = item.why || "A change to something that exists, but the note doesn't say which app.";
+      }
+    } else if (action === "ask") {
+      item.question = str(r.question, 240) || str(r.text, 240) || label;
+      if (!item.question) continue;
+      item.label = item.question;
+      item.text = item.question;
+      // An ask is a question, not a proposal: it has nothing to be sure about.
+      item.raw = 0;
     } else if (action === "event") {
       // A dateless event would land on today and be wrong — make it a to-do instead.
       if (!isDay(r.date)) {
@@ -443,21 +566,35 @@ export function systemPrompt(today: string, examples: Example[], ownerName = "th
   return (
     `You are Jarvis, ${ownerName}'s assistant. You read one note from ${ownerName}'s iPhone Notes app and propose what to do with what is in it. ` +
     "Every proposal is shown as a card and ONLY runs if the owner taps Approve — so propose freely and say plainly what you would do.\n\n" +
-    "ACTIONS (pick per thing in the note; a note can hold several things, e.g. a list → one to-do per line, max 6):\n" +
+    "ACTIONS (pick per thing in the note; a note can hold several things, max 6):\n" +
     '- "todo": something to do. text = the to-do in a few words. date = due day if the note says one.\n' +
+    '- "buy": things to pick up — a shopping list. things = an ARRAY of the individual things ("Eggs", "Relish", "Tuna"), ' +
+    'however the note wrote them: one per line, or all on one line separated by commas. ' +
+    'A grocery note is ONE "buy" item holding every thing, never one item per line.\n' +
     '- "event": something happening at a set day (and maybe time). date required "YYYY-MM-DD", time "HH:MM" 24h or null, location.\n' +
     '- "birthday": someone\'s birthday. name, relation ("Mom", "friend") if said, when = the date as written ("Nov 12").\n' +
     '- "memory": a lasting fact about the owner or their life worth remembering (a preference, a decision, a person\'s detail). text = the fact in one sentence.\n' +
-    '- "queue": an idea or request for an app, website, feature or skill to build or change. text = the full request in the owner\'s words.\n' +
+    '- "edit": a change to an app, website or project that ALREADY EXISTS — add dark mode, fix the timeline, move a button, improve a page. ' +
+    'app = which one, in the owner\'s own words ("the music studio", "projects timeline"). text = the change being asked for. ' +
+    'Use this rather than "queue" whenever the note names a thing that exists; if the note asks for two changes to the same app, that is two "edit" items.\n' +
+    '- "queue": a NEW app, website, feature or skill to build that does not exist yet ("build an AI video prompt analyzer"). text = the full request in the owner\'s words.\n' +
     '- "task": a job Jarvis\'s agent can do now with a browser and tools (look something up, find a product, compare prices, draft a message). text = a complete standalone instruction.\n' +
     '- "save": reference info with nothing to do (a code, a recipe, a list of ideas to keep). folder = a short folder name for it.\n' +
+    '- "ask": you genuinely cannot tell what the note is for, and either guess would be a coin flip. ' +
+    'question = what you need to know, as one plain sentence ("Is this a shopping list or a list of app ideas?"). ' +
+    'Prefer asking over a low-confidence guess when the note could mean two quite different things. ' +
+    'Do NOT ask merely because a date, a name or a project is missing — propose the thing and score it low instead.\n' +
     '- "nothing": nothing useful to act on (an empty or throwaway note).\n\n' +
+    "READ EACH THING ON ITS OWN. One note can hold a date AND a shopping list AND an idea at once. " +
+    "Never force a single action onto a whole note because the first line suggested it.\n" +
+    "You never delete, rewrite or move the owner's note — it stays exactly as they wrote it. You only propose what to do with what it says.\n\n" +
     "CONFIDENCE: for each item give confidence 0-1 = how sure you are this is what the owner wants done with it. " +
     "Be honest: vague notes, missing dates, guessed names and notes that could mean several things get low numbers. " +
     "why = one short line on what in the note made you decide.\n" +
     `Resolve relative dates ("Friday", "next week", "tmrw") against today, ${today}. Never invent a date the note doesn't give.\n\n` +
     (examplesBlock(examples) ? examplesBlock(examples) + "\n\n" : "") +
-    'Reply as JSON only: {"items":[{"action":string,"label":string,"text":string,"date":"YYYY-MM-DD"|null,"time":"HH:MM"|null,' +
+    'Reply as JSON only: {"items":[{"action":string,"label":string,"text":string,"things":string[],"app":string,"question":string,' +
+    '"date":"YYYY-MM-DD"|null,"time":"HH:MM"|null,' +
     '"location":string,"name":string,"relation":string,"when":string,"folder":string,"confidence":number,"why":string}]}'
   );
 }
@@ -473,10 +610,45 @@ export function userPrompt(note: Pick<Note, "title" | "body" | "folder" | "instr
 const MONTH = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?\s+\d{1,2}(st|nd|rd|th)?\b|\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/i;
 
 /**
+ * The words that mark a note as a shop rather than a job list, plus the
+ * groceries themselves — a note that is nothing but "eggs, relish, tuna" names
+ * no action at all, so without the foods there is nothing for this to match.
+ */
+const SHOPPING =
+  /\b(grocer(y|ies)|shopping list|to buy|pick up from|supermarket|walmart|costco|aldi|trader joe)\b|\b(eggs?|milk|bread|butter|cheese|relish|crackers?|tuna|chicken|coffee|sugar|flour|bananas?|apples?|water|soda|juice|yogurt|rice|pasta)\b/i;
+
+/**
+ * Changing something that exists, in simple mode. Deliberately a verb AND a
+ * thing-to-change: "add dark mode to the music studio" is a change, while
+ * "build a budgeting app" is a new one. The word "app" is not a thing-to-change
+ * for that reason — it is what a brand-new idea calls itself.
+ */
+const CHANGE_VERB = /\b(add|fix|improve|change|update|redesign|restyle|move|remove|rename|tweak|polish|swap)\b/i;
+const CHANGE_TARGET =
+  /\b(dark mode|light mode|studio|timeline|dashboard|website|site|page|button|menu|header|footer|layout|theme|font|colou?rs?|login|sign[- ]?in|form|chart|widget)\b/i;
+
+/**
  * No AI key (or the AI failed): still useful, and honest that it is the simple
  * version — every guess it makes is scored low so the owner looks at it.
  */
-export function localItems(note: Pick<Note, "title" | "body">): NoteItem[] {
+/**
+ * The app a note mentions, without the model's help. Two- and three-word
+ * windows, longest first, so "add dark mode to the music studio" reaches
+ * Music Video Studio while a bare "studio" still reaches nothing.
+ */
+function guessApp(text: string, apps: AppRef[]): AppRef | null {
+  if (!apps.length) return null;
+  const w = nameWords(text);
+  for (const size of [3, 2]) {
+    for (let i = 0; i + size <= w.length; i++) {
+      const hit = matchApp(w.slice(i, i + size).join(" "), apps);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+export function localItems(note: Pick<Note, "title" | "body">, apps: AppRef[] = []): NoteItem[] {
   const text = `${note.title}\n${note.body}`;
   const t = text.toLowerCase();
   const first = note.title || note.body.split("\n")[0] || "Note";
@@ -485,6 +657,23 @@ export function localItems(note: Pick<Note, "title" | "body">): NoteItem[] {
   if (/\b(b-?day|birthday)\b/.test(t) && date) {
     const name = first.replace(/('s)?\s*(b-?day|birthday).*$/i, "").trim() || first;
     raw.push({ action: "birthday", label: `${name}'s birthday`, name, when: date, confidence: 0.45, why: "Says birthday and has a date." });
+  } else if (SHOPPING.test(t)) {
+    // Groceries before to-dos: "buy milk, eggs" matches both, and the list is
+    // the more useful read of it.
+    raw.push({ action: "buy", things: splitList(note.body || first), confidence: 0.4, why: "Reads like a shopping list." });
+  } else if (CHANGE_VERB.test(t) && CHANGE_TARGET.test(t)) {
+    // Before the "new idea" branch: changing a thing that exists reads a lot
+    // like asking for one, and the change is the better guess when a verb says
+    // so. Named project or not, the owner still approves it.
+    const app = guessApp(text, apps);
+    raw.push({
+      action: "edit",
+      app: app?.title,
+      label: first,
+      text: note.body || first,
+      confidence: app ? 0.4 : 0.3,
+      why: app ? `Reads like a change to ${app.title}.` : "Reads like a change to something that exists, but not which app.",
+    });
   } else if (/\b(idea|app|website|feature|plugin|build)\b/.test(t)) {
     raw.push({ action: "queue", label: first, text: note.body || first, confidence: 0.35, why: "Sounds like an app or build idea." });
   } else if (/\b(buy|call|text|email|pay|book|pick up|todo|to-do|remember to|need to)\b/.test(t)) {
@@ -520,7 +709,7 @@ export interface Decision {
   /** The owner edited the item before approving. */
   changed?: boolean;
   /** The edited version, when changed. */
-  patch?: Partial<Pick<NoteItem, "label" | "text" | "date" | "time" | "location" | "name" | "relation" | "when" | "folder">>;
+  patch?: Partial<Pick<NoteItem, "label" | "text" | "date" | "time" | "location" | "name" | "relation" | "when" | "folder" | "app">>;
 }
 
 /**
@@ -532,6 +721,11 @@ export function decide(doc: NotesDoc, d: Decision, now = new Date()): NotesDoc {
   const note = doc.notes.find((n) => n.id === d.noteId);
   const item = note?.items.find((i) => i.id === d.itemId);
   if (!note || !item) throw new NotesError("That note isn't here any more — it may have been decided on another device.", 404);
+  // A question has nothing to approve: the answer is what moves it on, and it
+  // goes back through askAgain. Declining one is fine — that dismisses it.
+  if (item.action === "ask" && d.decision === "approve") {
+    throw new NotesError("Tell Jarvis what you meant instead — there's nothing to approve on a question.");
+  }
   if (item.state !== "waiting") return doc;
   const at = now.toISOString();
   const ok = d.decision === "approve" && !d.changed;
@@ -567,9 +761,15 @@ export function askAgain(doc: NotesDoc, noteId: string, instruction: string): { 
   const words = instruction.trim().slice(0, 600);
   if (!words) throw new NotesError("Say what to do with it instead.");
   const next: Note = { ...note, instruction: words, status: "reading", items: note.items.filter((i) => i.state !== "waiting") };
-  // The owner saying "no, it's X" is a decline of every guess it replaces.
+  // The owner saying "no, it's X" is a decline of every guess it replaces —
+  // except an "ask", where their words are the answer it asked for. Scoring
+  // that as a miss would teach Jarvis to stop asking, which is backwards: a
+  // question that got answered is the one case where asking was right.
   let outcomes = doc.outcomes;
-  for (const i of note.items) if (i.state === "waiting") outcomes = recordOutcome(outcomes, { kind: i.action, raw: i.raw, ok: false });
+  for (const i of note.items) {
+    if (i.state !== "waiting") continue;
+    outcomes = recordOutcome(outcomes, { kind: i.action, raw: i.raw, ok: i.action === "ask" });
+  }
   return { doc: { ...doc, outcomes, notes: doc.notes.map((n) => (n.id === noteId ? next : n)) }, note: next };
 }
 

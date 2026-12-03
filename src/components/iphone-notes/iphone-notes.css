@@ -530,6 +530,59 @@ textarea.ipn-input {
   color: var(--ipn-hud);
   background: var(--ipn-panel);
 }
+/* A question is the one row that isn't a proposal, so it reads as Jarvis
+   speaking rather than as another thing to approve. */
+.ipn-chip[data-action="ask"] {
+  border-color: color-mix(in oklab, var(--ipn-hud) 45%, transparent);
+  color: var(--ipn-hud);
+  background: color-mix(in oklab, var(--ipn-hud) 12%, var(--ipn-panel));
+}
+.ipn-item[data-asking] {
+  border-left: 2px solid color-mix(in oklab, var(--ipn-hud) 45%, transparent);
+  padding-left: 10px;
+}
+.ipn-item[data-asking] .ipn-item-label {
+  font-weight: 600;
+}
+.ipn-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ipn-answer .ipn-input {
+  flex: 1 1 240px;
+}
+@media (max-width: 520px) {
+  .ipn-answer .ipn-btn--go {
+    flex: 1 1 100%;
+  }
+}
+/* The things on a shopping card: scannable, so a wrong one is caught. */
+.ipn-lines {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  list-style: none;
+  padding: 0;
+}
+.ipn-lines li {
+  font-size: 12px;
+  color: var(--ipn-ink-soft);
+  border: 1px solid var(--ipn-line-2);
+  border-radius: 999px;
+  padding: 1px 9px;
+  background: var(--ipn-panel);
+}
+.ipn-field--wide {
+  grid-column: 1 / -1;
+}
+.ipn-field--wide textarea.ipn-input {
+  resize: vertical;
+  font: inherit;
+  line-height: 1.45;
+}
 .ipn-why {
   margin-top: 4px;
   font-size: 13px;
@@ -650,15 +703,20 @@ textarea.ipn-input {
   overflow-wrap: anywhere;
   user-select: all;
 }
+/* Not a flex column: Chrome drops ::marker on flex items, and a numbered
+   tutorial with no numbers is one you can't follow a step at a time. */
 .ipn-steps {
   margin: 0;
   padding-left: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  /* Tailwind's preflight sets list-style: none on every ol, so the numbers
+     have to be asked for back by name or the ::marker rule below never shows. */
+  list-style: decimal;
   font-size: 14px;
   line-height: 1.5;
   color: var(--ipn-ink-soft);
+}
+.ipn-steps > li + li {
+  margin-top: 10px;
 }
 .ipn-steps b {
   color: var(--ipn-ink);

@@ -6,9 +6,15 @@
 //
 // Apple Notes has no API and Shortcuts can't be installed from a website
 // without an iCloud link, so these are the fewest steps that really work:
-// one Shortcut (Find Notes → send each one) and one daily automation. Sending
-// the same note twice is harmless (the server keeps one copy), so the
-// automation can safely look back two days.
+// one Shortcut (Find Notes → send each one) and one daily automation.
+//
+// Find Notes is set with Sort by + Order + Limit, NOT with a date filter.
+// Two reasons, both learned the hard way (owner, 2026-12-03): on the phone
+// "Last Modified Date" lives behind the Sort by button, so an instruction to
+// find it under Add Filter sends people looking for something that isn't
+// there; and because re-sending a note never makes a duplicate here (keyOf +
+// fingerprint), "the newest 10" is simpler than any date window and needs no
+// filter at all. Don't reintroduce the filter.
 // ---------------------------------------------------------------------------
 
 import { useState } from "react";
@@ -102,9 +108,40 @@ export function IphoneNotesSetup({
           Open the <b>Shortcuts</b> app → tap <b>+</b> (top right) → tap the name at the top and call it <b>{SHORTCUT_NAME}</b>.
         </li>
         <li>
-          Tap <b>Search Actions</b>, type <b>Find Notes</b>, tap it. In that action tap <b>Add Filter</b> → set it to{" "}
-          <b>Last Modified Date</b> · <b>is in the last</b> · <b>2 days</b>. Turn <b>Limit</b> off.
-          <span className="ipn-faint"> First time only: make it 30 days to bring in your recent notes, then change it back to 2.</span>
+          Tap <b>Search Actions</b>, type <b>Find Notes</b>, tap it. Then set these three on the action — <b>ignore Add Filter</b>:
+          <table className="ipn-table">
+            <thead>
+              <tr>
+                <th>Tap this</th>
+                <th>Pick</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <b>Sort by</b>
+                </td>
+                <td>Last Modified Date</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>Order</b>
+                </td>
+                <td>Latest First</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>Limit</b>
+                </td>
+                <td>on, and <b>10</b> Notes</td>
+              </tr>
+            </tbody>
+          </table>
+          <span className="ipn-faint">
+            Tap <b>Sort by</b> first — <i>Order</i> only appears after you&apos;ve picked what to sort by. That&apos;s your 10 newest
+            notes, every run. Sending the same note again never makes a duplicate here, so there is nothing to filter by date.
+            <b> First run only:</b> set Limit to <b>50</b> to pull in your recent notes, then put it back to 10.
+          </span>
         </li>
         <li>
           Search <b>Repeat with Each</b> and add it under Find Notes (it fills in <i>Notes</i> by itself).
@@ -138,12 +175,40 @@ export function IphoneNotesSetup({
           Tap <b>Done</b>, then tap the Shortcut once to run it. Allow it to use <b>Notes</b> and to connect to the site when it asks (<b>Always Allow</b>). Your notes show up here within a minute.
         </li>
         <li>
-          <b>Make it automatic:</b> in Shortcuts tap <b>Automation</b> (bottom) → <b>+</b> → <b>Time of Day</b> → pick a time (e.g. 9:00 PM) and <b>Daily</b> → choose <b>Run Immediately</b> and turn off <b>Notify When Run</b> → <b>Next</b> → pick <b>{SHORTCUT_NAME}</b>. Add a second time (e.g. 12:00 PM) if you want notes picked up twice a day.
+          <b>Make it run by itself.</b> In Shortcuts tap <b>Automation</b> at the bottom, then <b>+</b> at the top right, then{" "}
+          <b>Time of Day</b>.
+          <table className="ipn-table">
+            <thead>
+              <tr>
+                <th>Screen</th>
+                <th>Do this</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Time of Day</td>
+                <td>
+                  Pick a time (9:00 PM is fine) · <b>Daily</b> · <b>Run Immediately</b> · <b>Notify When Run</b> off → <b>Next</b>
+                </td>
+              </tr>
+              <tr>
+                <td>Pick the shortcut</td>
+                <td>
+                  Search <b>{SHORTCUT_NAME}</b> and tap it
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <span className="ipn-faint">
+            Done — your notes come in on their own from now on. Want them twice a day? Make a second automation the same way at a
+            different time.
+          </span>
         </li>
       </ol>
       <p className="ipn-faint">
-        Good to know: locked notes can&apos;t be read by Shortcuts. To keep a folder private, add a second filter in step 3: <b>Folder</b> · <b>is not</b> · that folder. Sending a note
-        twice never makes a duplicate, and nothing happens to any note until you tap Approve here.
+        Good to know: locked notes can&apos;t be read by Shortcuts, so they never leave your phone. To keep a whole folder private,
+        that&apos;s the one time you need <b>Add Filter</b> in step 3 — set it to <b>Folder</b> · <b>is not</b> · that folder. Sending
+        a note twice never makes a duplicate, and nothing happens to any note until you tap Approve here.
       </p>
     </section>
   );
