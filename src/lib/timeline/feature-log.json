@@ -1,5 +1,14 @@
 [
  {
+  "id": "e2cae1ff:jarvis",
+  "date": "2026-12-03",
+  "slug": "jarvis",
+  "title": "The reflex speed check reports its timing instead of failing on it",
+  "detail": "The 2000-note reflex call had a wall-clock ceiling of 50ms. It measures the machine's spare capacity, not this code: the same call takes 1-2ms idle, 53ms on a CI runner (which failed clean-clone on run 46960807319 against a commit touching only tools/studio-bridge/) and 189ms under a full parallel s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d387fced:iphone-notes",
   "date": "2026-12-03",
   "slug": "iphone-notes",
