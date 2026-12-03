@@ -1,5 +1,32 @@
 [
  {
+  "id": "5983ac1d:jarvis",
+  "date": "2026-12-03",
+  "slug": "jarvis",
+  "title": "The graph speed check counts the work instead of the clock",
+  "detail": "The 2000-node tick test asserted `per-tick < 12ms`. That measures the machine, not the code: it failed at 15ms on a loaded laptop for a commit that had not touched the integrator, and a real return to O(n^2) would sit in the same 5-15ms band as ordinary contention, so no threshold could tell the two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "da91fba3:website-redesigner",
+  "date": "2026-12-03",
+  "slug": "website-redesigner",
+  "title": "The design-skill roster keeps itself current again",
+  "detail": "The sync that rosters new design skills had been dead for weeks, and twice over, both times silently.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "da91fba3:projects-timeline",
+  "date": "2026-12-03",
+  "slug": "projects-timeline",
+  "title": "The design-skill roster keeps itself current again",
+  "detail": "The sync that rosters new design skills had been dead for weeks, and twice over, both times silently.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8d32c594:seedance-studio",
   "date": "2026-12-03",
   "slug": "seedance-studio",
