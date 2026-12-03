@@ -1,5 +1,14 @@
 [
  {
+  "id": "8d32c594:seedance-studio",
+  "date": "2026-12-03",
+  "slug": "seedance-studio",
+  "title": "The coverage popover opens with its own animation again",
+  "detail": "create.css defined @keyframes mvc-pop twice — once for the popover's fade-and-rise, and again further down for the cut picker's rhythm strip. A second @keyframes block with the same name silently replaces the first for every element that references it, so the popover was being opened with the strip'",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e2cae1ff:jarvis",
   "date": "2026-12-03",
   "slug": "jarvis",
