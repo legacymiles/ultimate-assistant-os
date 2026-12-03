@@ -134,5 +134,17 @@
   {
     "name": "commercial",
     "description": "Make an app or website look and work like a premium commercial product. \"commercial\" = Apple-level design plus the full foundation a real business runs on (logins, user accounts, profiles, billing system wired and ready, onboarding, anal…"
+  },
+  {
+    "name": "awwwards",
+    "description": "Builds an award-calibre website from one line (\"make me a portfolio, my name is Ana\"): concept, art direction, type, motion choreography, WebGL, page transitions, real content, SEO, a11y and speed, then visual QA in a browser."
+  },
+  {
+    "name": "design-md-library",
+    "description": "Eighty-four DESIGN.md design systems measured from well-known product sites (tokens, type scale, colour, spacing, components, motion rules), one file each."
+  },
+  {
+    "name": "hallmark",
+    "description": "Design skill for new websites and pages that look made, not generated: deals 3 of 50 material themes, builds around what the visitor came to do, lints the page in a real browser against machine tells."
   }
 ]

@@ -591,6 +591,43 @@ const ENTRIES: Record<string, Entry> = {
     density: 0.92,
     note: "Tile factory: cyan on near-black, compact, everything sized like a grid card.",
   },
+  // The three leads the owner's design stack names (CLAUDE.md): hallmark for new
+  // pages, awwwards for portfolio/agency/launch, design-md-library for "make it
+  // look like <site>". They sat out of the dropdown because sync-design-skills.mjs
+  // has no business inventing art direction — only a skin written by hand lets a
+  // skill in, and nobody was reading the console line that said so.
+  awwwards: {
+    base: NEON,
+    void: "#030207",
+    sig: "#7c4dff",
+    display: "black",
+    titleCase: "uppercase",
+    titleTrack: -0.05,
+    radius: 0,
+    energy: 1,
+    density: 1.14,
+    note: "Site-of-the-year black: full-bleed field, display type at zero radius, one electric violet carrying every state.",
+  },
+  hallmark: {
+    base: PAPER,
+    layout: "atelier",
+    motion: "lift",
+    void: "#eee8dd",
+    sig: "#7a5a12",
+    display: "syne",
+    radius: 10,
+    density: 1.3,
+    note: "A dealt material theme: plaster stock, brass accent, air everywhere — the page looks made, not generated.",
+  },
+  "design-md-library": {
+    base: TERMINAL,
+    void: "#f1efe9",
+    sig: "#4338ca",
+    border: 1,
+    track: 0.12,
+    density: 0.88,
+    note: "Token sheet: a measured system read back as label/value rows, mono body, one indigo rule. Nothing invented.",
+  },
 };
 
 /** The page's own direction, and what "Pick for me" wears. */
