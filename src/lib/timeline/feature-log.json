@@ -1,5 +1,23 @@
 [
  {
+  "id": "d387fced:iphone-notes",
+  "date": "2026-12-03",
+  "slug": "iphone-notes",
+  "title": "The setup steps name the site, and the Shortcut link is always the public address",
+  "detail": "The link is now built from the forwarded host headers rather than req.url. Behind Vercel's proxy req.url is an internal address, so the link someone copies onto their phone could be one the phone can never reach.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d387fced:projects-timeline",
+  "date": "2026-12-03",
+  "slug": "projects-timeline",
+  "title": "The setup steps name the site, and the Shortcut link is always the public address",
+  "detail": "The link is now built from the forwarded host headers rather than req.url. Behind Vercel's proxy req.url is an internal address, so the link someone copies onto their phone could be one the phone can never reach.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "be19c2d6:jarvis",
   "date": "2026-12-03",
   "slug": "jarvis",
