@@ -181,16 +181,28 @@ describe("the signals — the bars", () => {
 describe("it is a REFLEX, not a request", () => {
   it("decides in microseconds, because it never leaves the tab", () => {
     // The walkthrough's layer costs 200ms because it asks a small model. This
-    // one reads data already in memory; copying their number would be copying
-    // a limitation.
+    // one reads data already in memory, and that difference is what this test
+    // is here to protect.
     //
-    // The ceiling is what proves no model is asked, so it has to stay clear of
-    // that 200ms and no more. 50ms was too fine a margin to survive a shared
-    // machine: it failed a commit on GitHub at 53.2ms (run 46960807319,
-    // 2026-12-02) that had touched nothing near this code. Measured on the
-    // owner's laptop the same day: 11.6, 12.4, 14.0, 14.0, 18.5ms. 150ms keeps
-    // roughly three times the headroom over the worst seen while still failing
-    // loudly the moment this starts waiting on a model.
+    // It used to protect it with a wall-clock ceiling, which cannot work here.
+    // Measured on the owner's laptop while quiet: 11.6, 12.4, 14.0, 14.0,
+    // 18.5ms. On a CI runner: 53.2ms, which failed clean-clone run 46960807319
+    // against a commit touching only tools/studio-bridge/. Under a full
+    // parallel suite on that same laptop: 189.6ms. Contention stretches this
+    // call ~100x, and the contended numbers are the ones a build has to live
+    // with.
+    //
+    // A ceiling was proposed twice off the quiet numbers — 150ms, then 250ms —
+    // and 189.6ms is already past the first. The deeper problem is that
+    // contention and a real regression now overlap: a reflex that started
+    // waiting on a model would land in the same 50-500ms band contention alone
+    // reaches, so any threshold either misses the bug or fails at random.
+    //
+    // The ceiling was there to prove no model is asked. A thenable check proves
+    // that strictly better, because asking one forces this async: reflex must
+    // hand back a finished answer, not a promise, and that verdict is identical
+    // on every machine. So the timing is REPORTED and never asserted, and
+    // vitest's own testTimeout stays as the backstop for a true hang.
     const many = Array.from({ length: 2000 }, (_, i) => ({
       key: `n${i}`,
       title: `Note ${i}`,
@@ -199,8 +211,15 @@ describe("it is a REFLEX, not a request", () => {
     const started = performance.now();
     const r = reflex(input({ text: "what is note 1200 about?", known: many }));
     const ms = performance.now() - started;
-    expect(ms).toBeLessThan(150);
+
+    // It answered without awaiting anything.
+    expect(r).not.toBeInstanceOf(Promise);
+    expect((r as { then?: unknown }).then).toBeUndefined();
     expect(r.micros).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(r.micros)).toBe(true);
+
+    // Reported, not gated. Read it when you want the real number.
+    console.info(`[reflex] 2000 notes decided in ${ms.toFixed(1)}ms (reported, not asserted)`);
   });
 
   it("always reports how long it took", () => {
