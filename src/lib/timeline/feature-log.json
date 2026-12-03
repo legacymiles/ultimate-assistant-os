@@ -1,5 +1,14 @@
 [
  {
+  "id": "d3b9e564:iphone-notes",
+  "date": "2026-12-03",
+  "slug": "iphone-notes",
+  "title": "Fix the Shortcut tutorial's URL and Get Contents of URL order",
+  "detail": "The tutorial told people to add Get Contents of URL and \"tap the blue URL and paste your link\" — inside a Repeat that field is a variable slot, so there is nowhere to paste. The owner hit this building it on his own phone (screenshots showed the correct working shortcut).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "5983ac1d:jarvis",
   "date": "2026-12-03",
   "slug": "jarvis",
