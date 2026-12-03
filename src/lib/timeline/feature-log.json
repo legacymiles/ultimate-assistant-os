@@ -1,5 +1,14 @@
 [
  {
+  "id": "be19c2d6:jarvis",
+  "date": "2026-12-03",
+  "slug": "jarvis",
+  "title": "Two timing budgets that were failing commits nobody had broken",
+  "detail": "The reflex budget guards one thing: that the reflex never asks a model, which would cost about 200ms. 50ms was too fine a margin to survive a shared machine, and it failed a Music Video Studio commit at 53.2ms (clean-clone run 46960807319) that had touched only tools/studio-bridge. Measured on this ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "90443f11:iphone-notes",
   "date": "2026-12-03",
   "slug": "iphone-notes",
