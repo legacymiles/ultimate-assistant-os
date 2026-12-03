@@ -46,11 +46,25 @@ function signIn() {
   return NextResponse.json({ error: "Sign in to Jarvis to see your notes." }, { status: 401 });
 }
 
+/**
+ * The address a phone can actually reach, which is the one that goes into the
+ * Shortcut. Behind Vercel's proxy `req.url` is the internal address, so the
+ * forwarded headers come first — a link to an internal host would be copied
+ * onto someone's phone and simply never work. Same shape as
+ * social-personas/server/http.ts `publicOrigin`.
+ */
+function siteOrigin(req: Request): string {
+  const h = req.headers;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? new URL(req.url).protocol.replace(":", "");
+  return host ? `${proto}://${host}` : new URL(req.url).origin;
+}
+
 async function view(req: Request, uid: string, doc: NotesDoc, rotate = false) {
   let push = "";
   let pushError = "";
   try {
-    push = pushUrl(new URL(req.url).origin, await pushKeyFor(uid, rotate));
+    push = pushUrl(siteOrigin(req), await pushKeyFor(uid, rotate));
   } catch (e) {
     pushError = e instanceof Error ? e.message : "Couldn't make your Shortcut link.";
   }

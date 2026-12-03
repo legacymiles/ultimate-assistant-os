@@ -5269,6 +5269,7 @@
    "A failed Shortcut explains itself — what arrived, in what shape, and the one field to fix, both on the phone and on the setup screen. Any field name holding the note is accepted; a reply the Shortcut echoes back is never saved as a note; a push that glues many notes into one is refused with the fix."
   ],
   "mustKeep": [
+   "The Shortcut link must be the address a phone can reach. It is built from `x-forwarded-host` / `x-forwarded-proto` first (`siteOrigin` in the route), because behind Vercel's proxy `req.url` is an internal address — a link to that gets copied onto someone's phone and silently never works. Step 1 shows the same origin as the page to open.",
    "The push URL must not change. `/api/iphone-notes/push` is inside the Shortcut already installed on the owner's phone. It is also the only session-exempt path here — exempted by exact match in middleware, never by prefix.",
    "Re-sending a note must never duplicate it. The automation re-sends the last days' notes on every run; `keyOf` (title + created) plus the body `fingerprint` is what keeps that to one note.",
    "The owner's note is read-only. Nothing deletes, rewrites or moves it — only proposes what to do with what it says.",

@@ -41,6 +41,15 @@ export function IphoneNotesSetup({
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
 
+  // The address of this site, read off the link itself so it is always the one
+  // the phone must actually open — never a guess and never a hardcoded domain.
+  let site = "";
+  try {
+    if (push) site = new URL(push).origin;
+  } catch {
+    site = "";
+  }
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(push);
@@ -102,7 +111,13 @@ export function IphoneNotesSetup({
 
       <ol className="ipn-steps">
         <li>
-          <b>On your iPhone, copy the link above</b> (open Jarvis on the phone and tap <i>Copy link</i>).
+          <b>Open this page on your iPhone.</b> In Safari go to{" "}
+          <code className="ipn-mono">{site ? `${site}/apps/iphone-notes` : "your Jarvis site"}</code>, tap <b>iPhone setup</b>, then
+          tap <b>Copy link</b> above.
+          <span className="ipn-faint">
+            That link has your own private key in it, so copy it — don&apos;t retype it. Setting this up on a computer works too; you
+            just have to get the link onto the phone (text it to yourself, or use Notes).
+          </span>
         </li>
         <li>
           Open the <b>Shortcuts</b> app → tap <b>+</b> (top right) → tap the name at the top and call it <b>{SHORTCUT_NAME}</b>.

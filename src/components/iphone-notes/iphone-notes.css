@@ -718,6 +718,12 @@ textarea.ipn-input {
 .ipn-steps > li + li {
   margin-top: 10px;
 }
+/* The asides under a step read as their own line, not glued to the sentence
+   before them. Scoped to the steps so .ipn-faint stays inline elsewhere. */
+.ipn-steps .ipn-faint {
+  display: block;
+  margin-top: 4px;
+}
 .ipn-steps b {
   color: var(--ipn-ink);
 }

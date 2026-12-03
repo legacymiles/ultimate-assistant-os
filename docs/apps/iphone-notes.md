@@ -31,6 +31,7 @@ An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- **The Shortcut link must be the address a phone can reach.** It is built from `x-forwarded-host` / `x-forwarded-proto` first (`siteOrigin` in the route), because behind Vercel's proxy `req.url` is an internal address — a link to that gets copied onto someone's phone and silently never works. Step 1 shows the same origin as the page to open.
 - **The push URL must not change.** `/api/iphone-notes/push` is inside the Shortcut already installed on the owner's phone. It is also the only session-exempt path here — exempted by exact match in middleware, never by prefix.
 - **Re-sending a note must never duplicate it.** The automation re-sends the last days' notes on every run; `keyOf` (title + created) plus the body `fingerprint` is what keeps that to one note.
 - **The owner's note is read-only.** Nothing deletes, rewrites or moves it — only proposes what to do with what it says.
