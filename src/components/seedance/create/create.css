@@ -211,9 +211,12 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-rhythm { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
 .mvc-rl { display: flex; justify-content: space-between; color: var(--faint); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
 .mvc-track { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
-.mvc-track i { flex: 1; background: #2a2622; border-radius: 2px; height: 6px; animation: mvc-pop 3.6s linear infinite; }
+/* mvc-tick, not mvc-pop: the popover above already owns that name, and a second
+   @keyframes with the same name silently replaces the first for EVERY user of
+   it — the popover was being opened with the strip's height/background frames. */
+.mvc-track i { flex: 1; background: #2a2622; border-radius: 2px; height: 6px; animation: mvc-tick 3.6s linear infinite; }
 .mvc-track i.is-cut { background: #54401f; }
-@keyframes mvc-pop { 0%, 90% { background: #2a2622; height: 6px; } 7% { background: var(--amber); height: 24px; } 30% { background: #54401f; height: 9px; } }
+@keyframes mvc-tick { 0%, 90% { background: #2a2622; height: 6px; } 7% { background: var(--amber); height: 24px; } 30% { background: #54401f; height: 9px; } }
 .mvc-use-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .mvc-use, .mvc-auto {
   font: inherit; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 11px 22px; cursor: pointer;
