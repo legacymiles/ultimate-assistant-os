@@ -1,3 +1,5 @@
+> **LOCAL ROUTE (owner's rule, 2026-12-04).** This page documents the engines the scripts USED to call (OpenRouter images, H3 on RunPod). They are no longer wired: `scripts/render.mjs` and `scripts/studio-wall.mjs` now draw stills with Images: Flux 2 Klein on WanGP in Pinokio — `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios`, then `POST http://127.0.0.1:3391/generate`. and animate them with Video: MiniMax H3 on WanGP — `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <img>] --out <clip.mp4>`. Read the rest as history and as the paid fallback the owner must name before you use it.
+
 # Engines — where the still and the motion come from
 
 A preview icon is made in two stages, and they are deliberately separate:
@@ -38,7 +40,8 @@ trims, crops and compresses identically — the tier is invisible downstream.
 | Tier | Cost | What it can do |
 |---|---|---|
 | **ffmpeg motion** | free | move the still: push in, drift, pan, crossfade two stills, overlay a sweep |
-| **H3 on the owner's RunPod endpoint** | ~$0.023 per 5s clip at 480p | real generated motion, anything |
+| **H3 on WanGP in Pinokio** (default) | free, local | real generated motion, anything |
+| H3 on the owner's RunPod endpoint (only if named) | ~$0.023 per 5s clip at 480p | same |
 | **Local Wan on ComfyUI** | free, slow | real generated motion, limited by a 6GB card |
 
 ### ffmpeg motion (free)
@@ -53,7 +56,7 @@ A seamless loop comes from making the motion periodic over exactly the window `f
 zoompan=z='1.10+0.055*sin(2*PI*on/72)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=512x512:fps=24
 ```
 
-### H3 on the owner's RunPod endpoint
+### H3 on the owner's RunPod endpoint (only when the owner names RunPod — default is H3 on WanGP in Pinokio)
 
 `POST https://api.runpod.ai/v2/<RUNPOD_ENDPOINT_ID>/run`, poll `/status/<id>`.
 Keys: `RUNPOD_API_KEY`, `RUNPOD_ENDPOINT_ID`.

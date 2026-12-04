@@ -35,11 +35,21 @@ describe("the dropdown is the real registry", () => {
     expect(names("workflow")).toEqual(expect.arrayContaining(["clone-site", "remix-site"]));
   });
 
-  it("marks everything that spends money or renders footage, and nothing else", () => {
-    const paid = ALL.filter((s) => s.paid).map((s) => s.name).sort();
-    expect(paid).toEqual(
+  it("marks everything that renders media, and nothing else", () => {
+    const renders = ALL.filter((s) => s.renders).map((s) => s.name).sort();
+    expect(renders).toEqual(
       ["blender-to-web", "brandkit", "h3-scroll-world", "image-to-code-skill", "imagegen-frontend-web", "real-estate-reveal", "scroll-craft", "scroll-world"].sort(),
     );
+    expect(ALL.find((s) => s.name === DEFAULT_BASE)!.renders).toBe(false);
+  });
+
+  // Every generator was repointed to WanGP on the owner's own GPU on 2026-12-04,
+  // so "renders media" stopped meaning "costs money". scroll-world is the one
+  // that still bills: it is the paid muapi/Seedance twin of h3-scroll-world.
+  it("marks only what still bills real money as paid", () => {
+    expect(ALL.filter((s) => s.paid).map((s) => s.name)).toEqual(["scroll-world"]);
+    expect(ALL.find((s) => s.name === "h3-scroll-world")!.paid).toBe(false);
+    expect(ALL.find((s) => s.name === "scroll-craft")!.paid).toBe(false);
     expect(ALL.find((s) => s.name === DEFAULT_BASE)!.paid).toBe(false);
   });
 
@@ -52,7 +62,7 @@ describe("the dropdown is the real registry", () => {
     expect(groups.map((g) => g.role)).toEqual(["base", "pass", "specialist", "workflow"]);
     expect(groups[0].skills[0].name).toBe(DEFAULT_BASE);
     expect(groups[1].skills[0].name).toBe(CLOSING_PASS);
-    const spec = groups[2].skills.map((s) => s.paid);
+    const spec = groups[2].skills.map((s) => s.renders);
     expect(spec.indexOf(true)).toBeGreaterThan(spec.lastIndexOf(false));
   });
 });
@@ -123,12 +133,22 @@ describe("combining", () => {
     expect(toggleSkill(["taste-skill"], "made-up-skill", ALL)).toEqual(["taste-skill"]);
   });
 
-  it("reports paid picks and says so in the brief, and only then", () => {
-    const paid = combine(["soft-skill", "scroll-craft"], ALL);
-    expect(paid.paid).toEqual(["scroll-craft"]);
-    expect(comboBrief(paid)).toMatch(/opted in to scroll-craft/);
-    expect(comboBrief(paid)).toMatch(/WanGP/);
+  it("reports media-rendering picks and says so in the brief, and only then", () => {
+    const c = combine(["soft-skill", "scroll-craft"], ALL);
+    expect(c.renders).toEqual(["scroll-craft"]);
+    expect(c.paid).toEqual([]);
+    expect(comboBrief(c)).toMatch(/opted in to scroll-craft/);
+    expect(comboBrief(c)).toMatch(/WanGP/);
+    expect(comboBrief(c)).toMatch(/Never a paid or cloud generator/);
     expect(comboBrief(combine(["soft-skill"], ALL))).not.toMatch(/opted in/);
+  });
+
+  it("says plainly when a pick still bills money, and points at the free twin", () => {
+    const c = combine(["soft-skill", "scroll-world"], ALL);
+    expect(c.paid).toEqual(["scroll-world"]);
+    expect(c.renders).not.toContain("scroll-world");
+    expect(comboBrief(c)).toMatch(/bills real money/);
+    expect(comboBrief(c)).toMatch(/h3-scroll-world/);
   });
 
   it("the brief names the order and who owns the look", () => {

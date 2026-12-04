@@ -22,6 +22,24 @@ argument-hint: "<url1> [<url2> ...] [--analyze-only]"
 user-invocable: true
 ---
 
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** the Higgsfield MCP for tier-3 decorative substitutes in the asset ladder. The ladder itself is unchanged — REAL first, then reconstruct, then generate, then placeholder — only the generator moves.
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
+
 # Clone Site
 
 You are cloning **$ARGUMENTS** into a clean local codebase. Your job is to be
@@ -198,9 +216,9 @@ map). It must not try to rebuild the effect itself.
 **Assets you can't obtain or rebuild:** some assets are cross-origin/blocked, or
 are brand identity you shouldn't copy into a learning clone. Resolve every asset
 through the ladder in `../dom-clone/references/asset-resolution.md` — REAL first,
-then reconstruct, then GENERATE a decorative substitute (muapi via the `higgsfield-models` skill, else OpenRouter/H3 — see asset-resolution.md; never the Higgsfield MCP)
+then reconstruct, then GENERATE a decorative substitute via the Higgsfield MCP
 (never for logos/brand/identity), then placeholder — and carry the tier labels
-into the report. This is optional: if no generation key works, tier 3 degrades
+into the report. This is optional: if Higgsfield isn't connected, tier 3 degrades
 to placeholder. Never let a generated asset be reported as the real one.
 
 **GPU track:** For each GPU surface, follow `../shader-extract/SKILL.md` once,

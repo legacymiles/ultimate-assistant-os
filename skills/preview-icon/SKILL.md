@@ -1,7 +1,25 @@
 ---
 name: preview-icon
-description: Generate looping video preview icons that show what an app, product, website or workflow actually DOES — the kind of clip that sits in a tool grid on openart.ai or magiclight.ai and plays on hover. Use this WHENEVER the owner says "preview icon", "my preview icon skill", "icon video", "grid video", "app preview video", "hover preview", "make a clip for this app", or wants a tile/card/grid entry to show a moving preview instead of a static or CSS icon. Also use it when adding an app to the hub catalog and it needs its grid clip, when re-rendering an existing icon, or when any product/tool/service needs a short silent looping clip that sells its function at a glance. Draws the still with an OpenRouter image model, then brings it to life either with free local ffmpeg motion or, when the shot needs genuinely new imagery, MiniMax H3 on the owner's own RunPod endpoint — then trims, loops, compresses and posters the result into a grid-ready asset.
+description: "Generate looping video preview icons that show what an app, product, site or workflow actually does - the clip that sits in a tool grid and plays on hover. Draws the still with Flux 2 on WanGP in Pinokio (free, local), animates it with free local ffmpeg or, when genuinely new imagery is needed, MiniMax H3 on WanGP in Pinokio, then trims, loops, compresses and posters it. Use for: preview icon, icon video, grid video, app preview video, hover preview, a clip for this app, or adding an app to the hub catalog."
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** `RUNPOD_API_KEY` + `RUNPOD_ENDPOINT_ID`, OpenRouter `google/gemini-3.1-flash-image`, and the muapi / Higgsfield routes in `references/engines.md` (`scripts/render.mjs`, `scripts/studio-wall.mjs`).
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # Preview icons
 
@@ -42,7 +60,7 @@ Four steps. Each writes to disk so a failure never costs a re-render — these a
 ```
 plan.mjs   reads the catalog (or a URL / description) -> plan.json: archetype, engine, prompt per item
   |  show the owner the plan and get a go-ahead before spending
-render.mjs muapi -> work/raw/<slug>.mp4   (resumable: skips anything already downloaded)
+render.mjs WanGP -> work/raw/<slug>.mp4   (resumable: skips anything already rendered)
   |
 finish.mjs trims to a seamless loop, compresses, cuts the poster -> public/hub/icons/<slug>.{mp4,webp}
   |
@@ -51,11 +69,11 @@ wire       add previewIcon to the catalog entry so every hub version reads the s
 
 ```bash
 cd ~/.claude/skills/preview-icon
-node scripts/plan.mjs --catalog "C:/Users/honey/OneDrive/Desktop/claude code files/src/lib/catalog.ts" --out work/plan.json
+node scripts/plan.mjs --catalog "C:/dev/claude-code-files/src/lib/catalog.ts" --out work/plan.json
 node scripts/plan.mjs --describe "turns a reference song into Suno prompts" --slug soundprint --out work/plan.json
 node scripts/render.mjs work/plan.json --only music-creator
 node scripts/render.mjs work/plan.json --confirm
-node scripts/finish.mjs work/plan.json --public "C:/Users/honey/OneDrive/Desktop/claude code files/public/hub/icons"
+node scripts/finish.mjs work/plan.json --public "C:/dev/claude-code-files/public/hub/icons"
 ```
 
 Render one item first, always. Look at it, apply the read test below, and only then spend on a
@@ -97,15 +115,17 @@ the app already has. The grid keeps its palette when it becomes video.
 An icon is a **still** plus **motion**, produced separately. Stills are pennies and arrive in
 seconds, so a weak shot is caught before anything costly happens.
 
-**Stage 1 — the still: OpenRouter** (`google/gemini-3.1-flash-image`). The same route the hub's
-Image Studio uses. This is the stage that decides whether an icon is any good.
+**Stage 1 — the still: Flux 2 (`flux2_klein_4b`) on WanGP in Pinokio (`C:\pinokio\api\wan`)**, free.
+The scripts now draw the still themselves on Flux 2 Klein in WanGP (`flux2_klein_4b`), so
+there is no key and nothing to pass in — just the hub's image helper running. A paid image
+model only if the owner names one. This is the stage that decides whether an icon is any good.
 
 **Stage 2 — the motion**, cheapest tier that can carry the shot:
 
 | Tier | Cost | Handles |
 |---|---|---|
 | **ffmpeg** on the still | free | Inhabitation, Interrogation, Transformation |
-| **H3 on the owner's RunPod endpoint** | ~$0.023 / 5s clip | Accumulation, Emission — anything needing new imagery |
+| **H3 on WanGP in Pinokio** (RunPod only if the owner names it) | free, local | Accumulation, Emission — anything needing new imagery |
 
 The split is not arbitrary. ffmpeg transforms pixels that already exist; it cannot make receipts
 converge or form condense from nothing. Those need a real video model. Everything else — a push
@@ -158,7 +178,8 @@ feel the same wherever they appear:
 
 ## Cost discipline
 
-These generations bill the owner's muapi key. Render one, show it, and get a yes before a batch
+These generations cost nothing (WanGP, the owner's own GPU) but take GPU minutes, one at a
+time. Render one, show it, and get a yes before a batch
 larger than about five. `render.mjs` refuses a batch past that threshold without `--confirm`, and
 skips anything already in `work/raw/`, so an interrupted run resumes instead of paying twice.
 
@@ -170,8 +191,9 @@ product, website or workflow. Use `--describe "<what it does>"` for a plain desc
 
 ## Dependencies
 
-- `OPENROUTER_API_KEY` — the still stage. Required.
-- `RUNPOD_API_KEY` + `RUNPOD_ENDPOINT_ID` — the H3 motion tier. Only needed for the archetypes
+- The WanGP image helper (`node tools/wangp-image/server.mjs`) — the still stage. Required, free, no key.
+- WanGP running in Pinokio — the H3 motion tier (free, and now the only one). `RUNPOD_API_KEY` + `RUNPOD_ENDPOINT_ID`
+  only if the owner asks for RunPod. Only needed for the archetypes
   that escalate; `--stills-only` and the ffmpeg tier work without them.
 - ffmpeg and ffprobe — vendored in this skill's `node_modules` via `ffmpeg-static` and
   `ffprobe-static`, so nothing needs installing globally. Restore with `npm i` in the skill

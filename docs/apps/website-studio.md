@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-11-30
+Record reviewed: 2026-12-04
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -69,8 +69,15 @@ into hub** on its Build tab.
   read (`/api/redesign/scrape`) and everything it does today becomes must-keep features.
 - **Web design skills** — a dropdown built from the real design-skill roster, so a skill installed
   tomorrow appears tomorrow. One look at a time (bases replace each other), craft passes and
-  centrepieces stack, Impeccable always closes, and anything that spends money is flagged opt-in.
-  The picks reach the build brief as `<design_skills>`, in run order.
+  centrepieces stack, Impeccable always closes. A skill that **makes pictures or footage** is
+  flagged "renders media · free, local" and is opt-in because each render takes GPU minutes, one at
+  a time; a skill that still **bills real money** is flagged "costs money" and is never picked for
+  the owner. Since 2026-12-04 only `scroll-world` is in the second group — every other generator
+  was repointed to Flux 2 Klein and MiniMax H3 on WanGP in Pinokio, on the owner's own GPU, so the
+  roster costs nothing. `scroll-world` is the paid muapi/Seedance twin of `h3-scroll-world`, which
+  does the same build free, and the brief says so. The picks reach the build brief as
+  `<design_skills>`, in run order, with the line that tells the PC to generate locally and never
+  fall back to a paid source.
 
 **My websites.** One library from three sources, each website shown exactly once: client sites and
 hub apps (their Client Review documents, read where they already live) and builds that have not

@@ -99,7 +99,7 @@ export function SkillsMenu({ picks, onChange, skills = studioSkills(), compact }
                       <span className="ws-skill-body">
                         <span className="ws-skill-name">
                           {s.name}
-                          {s.paid && <em className="ws-skill-paid">costs money</em>}
+                          {s.paid ? <em className="ws-skill-paid">costs money</em> : s.renders ? <em className="ws-skill-renders">renders media · free, local</em> : null}
                           {locked && <em className="ws-skill-always">always</em>}
                         </span>
                         <span className="ws-skill-desc">{s.bestFor || s.description}</span>
@@ -110,10 +110,16 @@ export function SkillsMenu({ picks, onChange, skills = studioSkills(), compact }
               </section>
             ))}
           </div>
-          {combo.paid.length > 0 && (
+          {combo.renders.length > 0 && (
             <p className="ws-skills-note">
-              {combo.paid.join(", ")} {combo.paid.length === 1 ? "spends" : "spend"} money or renders footage. Pictures and
-              video are still made locally with WanGP.
+              {combo.renders.join(", ")} {combo.renders.length === 1 ? "makes" : "make"} pictures or footage. Free: Flux 2
+              Klein and MiniMax H3 on WanGP, on your own GPU. It renders one at a time, so a batch takes GPU minutes.
+            </p>
+          )}
+          {combo.paid.length > 0 && (
+            <p className="ws-skills-note ws-skills-note-warn">
+              {combo.paid.join(", ")} {combo.paid.length === 1 ? "bills" : "bill"} real money.{" "}
+              {combo.paid.includes("scroll-world") ? "h3-scroll-world does the same build free on WanGP." : ""}
             </p>
           )}
         </div>

@@ -1,20 +1,26 @@
 ---
 name: scroll-world
-description: >
-  Build an immersive scroll-scrubbed "fly through the world" landing page for any
-  industry or brand, rendered through muapi.ai (Seedance 2 video + GPT Image 2 stills).
-  As the visitor scrolls, a pre-rendered camera flies from outside
-  each scene into its interior, then flows on to the next scene with NO cuts — one
-  continuous connected flight (Emons-style isometric diorama world, or any art
-  direction you pick). The skill interviews the user for the topic, the story
-  beats/sections, and brand kit, then generates cohesive scenes + seamless camera
-  clips and wires a portable, framework-agnostic scroll-scrub engine. Renders through
-  muapi.ai (Seedance 2 / GPT Image 2, pay-per-generation) via the higgsfield-models
-  skill — the owner's route for these models. Use when the user wants a "3D world" /
-  "browse-through-the-industry" hero, a scroll cinematic, a diorama landing, or to
-  turn a business into a scrollable world.
+description: "Build an immersive scroll-scrubbed fly-through landing page rendered through muapi.ai (Seedance 2 video and GPT Image 2 stills) - as the visitor scrolls, a pre-rendered camera flies from outside each scene into its interior and on to the next with no cuts, one continuous connected flight. Interviews the user for topic, story beats and brand kit, then generates cohesive scenes and seamless clips and wires a framework-agnostic scroll-scrub engine. Use for: a 3D world or browse-through-the-industry hero, scroll cinematic, diorama landing, turning a business into a scrollable world. Pay-per-generation, so opt-in only."
 allowed-tools: Bash, Read, Write, Edit, AskUserQuestion, Skill
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** `MUAPI_API_KEY` / muapi.ai, Seedance 2 (`seedance-2-image-to-video`, `-first-last-frame`, and their `-fast` variants), Kling v3, Nano Banana, Higgsfield.
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # scroll-world
 
@@ -64,7 +70,7 @@ not the framework.
    full mapping — that file is the authority on every generation call.
 3. **ffmpeg / ffprobe** on `$PATH` (frame extraction + encoding). This PC has neither on
    PATH — use the hub's bundled binary at
-   `C:/Users/honey/OneDrive/Desktop/claude code files/node_modules/ffmpeg-static/ffmpeg.exe`
+   `C:/dev/claude-code-files/node_modules/ffmpeg-static/ffmpeg.exe`
    (the same workaround `h3-scroll-world/scripts/probe.mjs` uses).
 4. **An image tool** for background knockout if you want floating scenes: PIL
    (`python3 -c "import PIL"`), or `cwebp`/`sips`. Optional — see Step 3.

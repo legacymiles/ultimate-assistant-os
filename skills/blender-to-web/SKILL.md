@@ -1,19 +1,25 @@
 ---
 name: blender-to-web
-description: >-
-  Design and build a website whose 3D centerpiece or world is modeled in Blender (Python,
-  .blend, compressed GLB) and brought to life with Three.js: a living hero, a scroll-told
-  product story, or a world-class immersive scroll journey. Any brand, product, person, venue
-  or cause, from a full brief or from nothing (gaps are invented). Starts with three divergent
-  mockup directions, waits for a choice, builds, verifies, ends with a gauntlet-loop gate. Use
-  WHENEVER the asset or world should be modeled in Blender for a site: "3D hero for my brand,
-  modeled in Blender", "model it in Blender and put it on the site", "my sneaker / bottle in 3D
-  on the site", "an igloo.inc-level 3D world built in Blender", "blender to web". Tie-breaker:
-  "a site as good as igloo.inc" / "an immersive 3D world" with authored assets comes here even
-  without the word Blender (Blender is the default modeling route for tier 3). Code-only 3D with
-  no Blender asset → interactive-web-studio; photo/video-driven scroll → scroll-craft; teardown
-  mechanic only, no Blender asset → exploded-showcase.
+description: "Build a website whose 3D centerpiece or world is modeled in Blender and brought to life with Three.js - a living hero, a scroll-told product story, or an immersive scroll journey. Offers three divergent directions, waits for a choice, builds, then gates. Use for: model it in Blender and put it on the site, blender to web, an igloo.inc-level 3D world. Code-only 3D goes to interactive-web-studio; photo or video scroll to scroll-craft."
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** OpenRouter `google/gemini-3.1-flash-image` (Nano Banana) in `scripts/mockups.mjs`.
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # Blender to Web — universal
 
@@ -129,8 +135,9 @@ fits. Rules:
 Make the images:
 
 1. **Preferred:** `node <skill>/scripts/mockups.mjs --out <dir> --prompts <prompts.json>
-   [--env <.env.local>] [--image <photo|logo>]...` (Gemini image via OpenRouter,
-   `OPENROUTER_API_KEY`; retries once; prints failed directions; format in the script header).
+   [--image <photo|logo>]...` (Flux 2 Klein on WanGP in Pinokio — local and free, needs
+   the hub's image helper up, no key; retries once; prints failed directions; format in
+   the script header).
 2. Otherwise any image-generation tool in the session.
 3. **No tool / no key / a failed direction:** a static HTML mockup (CSS or Three.js
    placeholder), screenshotted in the browser pane, labeled "code mockup, not a render".

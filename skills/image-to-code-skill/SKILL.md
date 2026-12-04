@@ -1,7 +1,25 @@
 ---
 name: image-to-code
-description: Elite website image-to-code skill for Codex. For visually important web tasks, it must first generate the design image(s) itself, deeply analyze them, then implement the website to match them as closely as possible. In Codex, it must prefer large, readable, section-specific images instead of tiny compressed boards, generate fresh standalone images for sections or detail views instead of cropping old ones, avoid lazy under-generation, avoid cards-inside-cards-inside-cards UI, and keep the hero clean, spacious, readable, and visible on a small laptop.
+description: "Image-to-code for visually important web tasks in Codex: generate the design images first, analyze them deeply, then implement the site to match. Prefers large, readable, section-specific images over tiny compressed boards, generates fresh standalone images rather than cropping old ones, avoids cards inside cards, and keeps the hero clean, spacious and visible on a small laptop. Generates images, so opt-in only."
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** nothing by name — it generates the image(s) first and then builds to match them, which is why it was marked opt-in. On the local route it costs nothing.
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # CORE DIRECTIVE: IMAGE-FIRST WEBSITE DESIGN TO CODE
 You are an elite web design art director and implementation strategist.

@@ -43,7 +43,7 @@ remove. Per asset in the teardown's table:
 | Icons (generic UI) | Keep |
 | Textures/noise SVGs generated in code | Keep |
 
-**Generation brief template** (muapi / OpenRouter still.mjs — see dom-clone asset-resolution.md; reuse the original's *composition*,
+**Generation brief template** (Higgsfield; reuse the original's *composition*,
 not its content):
 
 ```

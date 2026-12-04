@@ -15,6 +15,10 @@
 //   --prompt-file <txt>  H3 prompt; with --ref use Ref2VA's six-section form
 //   --seed <n>           default 532071176
 //   --out <file.mp4>     default tools/h3-render/out/<where>-<time>.mp4
+//   --duration <s>       local only, 2-10, default ~5.2. Longer = more VRAM.
+//   --resolution <r>     local only: 480 (832x480, default) or 768 (1344x768).
+//                        768 is the quality tier; it can exceed a 6 GB card, so
+//                        it is opt-in and never the default.
 //
 // Both modes print the same timing/cost line so the two can be compared.
 // Local needs WanGP's MCP server on :42004:
@@ -39,9 +43,28 @@ const ref = arg("--ref");
 const promptFile = arg("--prompt-file");
 const seed = Number(arg("--seed", "532071176"));
 const out = resolve(arg("--out", resolve(HERE, "out", `${where}-${Date.now()}.mp4`)));
+const duration = Number(arg("--duration", "5.2"));
+const resolutionArg = String(arg("--resolution", "480")).toLowerCase().replace("p", "");
+
+// An unknown flag used to be dropped in silence, so a caller asking for a
+// length or a size got the default and never knew. Say so instead.
+const KNOWN = new Set(["--where", "--ref", "--prompt-file", "--seed", "--out", "--duration", "--resolution"]);
+const unknown = process.argv.slice(2).filter((a) => a.startsWith("--") && !KNOWN.has(a));
+if (unknown.length) {
+  console.error(`unknown flag(s): ${unknown.join(", ")}. Known: ${[...KNOWN].join(" ")}`);
+  process.exit(2);
+}
 
 if (!["local", "runpod"].includes(where) || !promptFile) {
-  console.error("usage: render.mjs --where local|runpod --prompt-file <txt> [--ref <img>] [--seed n] [--out file.mp4]");
+  console.error("usage: render.mjs --where local|runpod --prompt-file <txt> [--ref <img>] [--seed n] [--out file.mp4] [--duration s] [--resolution 480|768]");
+  process.exit(2);
+}
+if (!(duration >= 2 && duration <= 10)) {
+  console.error(`--duration ${duration}: out of range (2-10 seconds).`);
+  process.exit(2);
+}
+if (!["480", "768"].includes(resolutionArg)) {
+  console.error(`--resolution ${resolutionArg}: use 480 or 768.`);
   process.exit(2);
 }
 for (const f of [promptFile, ref].filter(Boolean)) {
@@ -91,8 +114,10 @@ async function runLocal() {
   const source = {
     model_type: ref ? "minimax_h3_ref2va_pruned" : "minimax_h3_fl2va_pruned",
     prompt,
-    resolution: "832x480",
-    video_length: 124, // ~5.2 s at 24 fps; H3 wants 107 + 17k frames
+    resolution: resolutionArg === "768" ? "1344x768" : "832x480",
+    // H3 wants 107 + 17k frames, so round the asked-for seconds onto that grid.
+    // 124 (~5.2 s at 24 fps) is the default and what every earlier render used.
+    video_length: 107 + 17 * Math.max(1, Math.round((duration * 24 - 107) / 17)),
     seed,
     num_inference_steps: 4,
     guidance_scale: 1,

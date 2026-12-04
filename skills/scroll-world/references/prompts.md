@@ -1,3 +1,5 @@
+> **LOCAL ROUTE (owner's rule, 2026-12-04).** muapi.ai, Seedance 2, Kling v3, GPT Image 2 and `MUAPI_API_KEY` on this page are all PAID and are **not used** unless the owner names them in their request. The free twin of this whole pipeline is the **`h3-scroll-world`** skill, which runs the same scroll-world build on MiniMax H3 + Flux 2 Klein in WanGP, on the owner's own GPU. Go there first; read this page only for the craft (shot grammar, scene chaining, scrub encoding), not for the provider calls.
+
 # Prompt templates & intake
 
 Everything here is fill-in-the-slots. Keep the **style preamble** byte-for-byte identical

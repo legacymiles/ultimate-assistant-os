@@ -1,20 +1,26 @@
 ---
 name: scroll-craft
-description: >
-  Build premium scroll-driven landing pages for service, product, food, and
-  drink brands. Plan the visitor journey, page grammar, emotional peak, and
-  bespoke signature move. Create dimensional heroes with independent visual
-  planes, restrained motion, and separate mobile composition. Use supplied
-  photos and footage or generate photoreal assets through kie.ai, write semantic
-  HTML, and verify desktop, mobile, and reduced-motion scroll states visually.
-  Use for "scrollcraft", "scroll craft", "layered hero", "premium hero",
-  "cinematic hero", "scrollytelling", "scroll animation site", "a site where
-  scrolling plays a video", "Apple-style landing page", "3D scroll world",
-  "interactive landing page", "make my brand a scroll experience", "this looks
-  like a template", or requests for a distinctive website that feels like an
-  experience rather than a document.
+description: "Build premium scroll-driven landing pages for service, product, food and drink brands - visitor journey, page grammar, emotional peak and a bespoke signature move, with dimensional heroes built from independent visual planes, restrained motion, a separate mobile composition, and verified desktop, mobile and reduced-motion states. Use for: scrollcraft, layered hero, premium or cinematic hero, scrollytelling, scroll animation site, a site where scrolling plays a video, Apple-style landing page, 3D scroll world, or 'this looks like a template'. Can generate photoreal assets through kie.ai, so opt-in only."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** `KIE_AI_API_KEY` / api.kie.ai and kieai.redpandaai.co (`scripts/kie.mjs`, `scripts/doctor.mjs`). This skill's own description calls itself opt-in because of kie.ai; on the local route it costs nothing.
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # scroll-craft
 
@@ -195,7 +201,9 @@ project root pointing at it and nothing moves.
 
 ### The rest
 
-1. `KIE_AI_API_KEY`, **only if you are generating assets.** A build from the
+1. The local generators, **only if you are generating assets** — the WanGP image helper
+   and the hub's `tools/h3-render` (check both with `node scripts/doctor.mjs --probe`).
+   Free, no key. A build from the
    user's own photos and footage needs no key and no spend, and that is a
    first-class route, not a fallback. Confirm balance with
    `node <skill>/scripts/kie.mjs probe`. A still costs cents and a 5s clip costs

@@ -1,33 +1,44 @@
 ---
 name: h3-scroll-world
-description: >
-  Builds an immersive scroll-scrubbed "fly through the world" landing page for any
-  industry or brand, with MiniMax H3 rendering every video clip and OpenRouter
-  generating the scene stills. As the visitor scrolls, a pre-rendered camera flies
-  through each scene and on into the next with NO cuts — one continuous connected
-  flight (Emons-style isometric diorama world, photoreal walkthrough, or any art
-  direction). Interviews the user for the topic, story beats and brand kit, generates
-  cohesive stills, frame-chains H3 clips so every seam is frame-identical, and wires a
-  portable, framework-agnostic scroll-scrub engine. This is the H3 port of the
-  scroll-world skill. Use when the user says "h3 scroll world", "cinematic scroll
-  website with H3", "seedance website but with H3", "fly-through landing page",
-  "scroll-scrubbed video website", "3D world landing page", "MiniMax H3 website", or
-  wants a "browse-through-the-industry" hero, a scroll cinematic, a diorama landing, or
-  to turn a business into a scrollable world.
+description: "Build an immersive scroll-scrubbed fly-through landing page with MiniMax H3 rendering every clip on WanGP in Pinokio and Flux 2 on WanGP generating the stills - one continuous connected camera flight with no cuts. The H3 port of scroll-world. Use for: h3 scroll world, cinematic scroll website with H3, fly-through landing page, scroll-scrubbed video website, 3D world landing page, MiniMax H3 website. Generates assets, so opt-in only."
 allowed-tools: Bash, Read, Write, Edit, AskUserQuestion, Skill
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** `RUNPOD_API_KEY` + `RUNPOD_ENDPOINT_ID` (`scripts/h3.mjs`, api.runpod.ai), `MINIMAX_API_KEY` (api.minimax.io — the hosted MiniMax API, which is NOT the same thing as H3 on WanGP), OpenRouter `google/gemini-3.1-flash-image` in `scripts/still.mjs`, and the Seedance / Hailuo / Higgsfield models named in the text.
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # h3-scroll-world
 
 > **Provenance.** Forked from [oso95/scroll-world](https://github.com/oso95/scroll-world)
 > (MIT — see `LICENSE.upstream`). The upstream skill rendered video with Seedance 2.0
 > via Higgsfield/Monid; this port renders all video with **MiniMax H3**
-> (`scripts/h3.mjs`) and all stills with **OpenRouter** (`scripts/still.mjs`). The scrub
+> (`scripts/h3.mjs`, backend `local`) and all stills with **Flux 2 Klein on WanGP**
+> (`scripts/still.mjs`). Both are free, on the owner's own GPU. The scrub
 > engine, knockout script and page template are unchanged.
+>
+> **Owner rule (2026-11-09): H3 means WanGP in Pinokio** (`C:\pinokio\api\wan`, free, local).
+> Render clips there (parameters: `h3-scene-continuity/references/backends.md` § WanGP) and make
+> stills with Flux 2 on WanGP. `h3.mjs`/`still.mjs` do not drive WanGP yet — use their RunPod,
+> MiniMax, gateway or OpenRouter routes only when the owner names one.
 
 Produces a landing page where **scroll drives a camera**: it glides through a scene and on
 into the next, continuously, with no visible cuts. The visuals are AI-generated — stills
-via OpenRouter (Gemini image), the video chain via MiniMax H3 — and the page just scrubs
+via Flux 2 Klein on WanGP, the video chain via MiniMax H3 on WanGP — and the page just scrubs
 pre-rendered video by scroll position. This is the same technique behind Apple's
 scroll-through product pages — the camera genuinely moves, scroll only drives time.
 
@@ -56,23 +67,27 @@ framework.
 1. **H3 backends.** Run `node "$SKILL/scripts/h3.mjs" --check` — it prints which
    backends are configured and whether the RunPod endpoint is healthy. Keys come from
    the process env → `./.env.local` → the owner's hub `.env.local`
-   (`C:/Users/honey/OneDrive/Desktop/claude code files/.env.local`).
+   (`C:/dev/claude-code-files/.env.local`).
 
    | Backend | Env | first_frame | last_frame | Status for this owner |
    |---|---|---|---|---|
-   | `runpod` (default) | `RUNPOD_API_KEY` + `RUNPOD_ENDPOINT_ID` | ✓ | ✗ | configured; first job after idle cold-starts for several minutes (~40 GB weights load) |
-   | `minimax` (hosted) | `MINIMAX_API_KEY` | ✓ | ✓ | not configured yet |
-   | `gateway` (Vercel AI Gateway `minimax/minimax-h3`) | `AI_GATEWAY_API_KEY` | per gateway | per gateway | fallback |
+   | **`local` (the default)** | none — WanGP in Pinokio + the hub's `tools/h3-render` | ✓ | ✗ | **free, on the owner's own GPU.** ~6 min a clip. Needs WanGP running (`C:\pinokiopi\wan`) |
+   | `runpod` (only if owner names it) | `RUNPOD_API_KEY` + `RUNPOD_ENDPOINT_ID` | ✓ | ✗ | PAID per second; configured; first job after idle cold-starts for several minutes (~40 GB weights load) |
+   | `minimax` (hosted, only if owner names it) | `MINIMAX_API_KEY` | ✓ | ✓ | PAID; not configured |
+   | `gateway` (Vercel AI Gateway, only if owner names it) | `AI_GATEWAY_API_KEY` | per gateway | per gateway | PAID |
 
-   Auto-order when `--backend` is omitted: runpod → minimax → gateway. The
-   `last_frame` column decides the camera architecture (Step 4): **architecture A works
-   on every backend; architecture B needs `minimax`.** If a needed key is missing, add a
+   Auto-order when `--backend` is omitted: **local** → runpod → minimax → gateway, so with
+   WanGP present nothing paid is ever picked. The paid ones are reached only by naming
+   `--backend` yourself, which is the owner's rule. The `last_frame` column decides the
+   camera architecture (Step 4): **architecture A works on every backend, `local` included;
+   architecture B needs the PAID `minimax`, so do not choose it unless the owner does.** If a needed key is missing, add a
    blank `MINIMAX_API_KEY=` line to the hub's `.env.local`, show the owner that line,
    and wait — never paste keys into chat.
-2. **Stills.** `node "$SKILL/scripts/still.mjs"` needs `OPENROUTER_API_KEY` (configured).
-   Default model `google/gemini-3.1-flash-image` (override with `--model`).
+2. **Stills.** `node "$SKILL/scripts/still.mjs"` needs the WanGP image helper up
+   (`GET http://127.0.0.1:3391/health`) — no key, nothing billed. Default model
+   `flux2_klein_4b` (override with `--model`). It draws on the owner's own GPU.
 3. **ffmpeg.** Not on PATH on the owner's machine; the hub ships one at
-   `C:/Users/honey/OneDrive/Desktop/claude code files/node_modules/ffmpeg-static/ffmpeg.exe`
+   `C:/dev/claude-code-files/node_modules/ffmpeg-static/ffmpeg.exe`
    (verified: 6.1.1 with libx264, libwebp and the psnr filter). The pipeline resolves it
    into `$FFMPEG` (pipeline.md top) — always call `"$FFMPEG"` quoted (the path has
    spaces). There is **no ffprobe**; use `node "$SKILL/scripts/probe.mjs" <file>`
@@ -127,9 +142,10 @@ Cover:
      works everywhere.
    - **"Fly through the world"** — the camera dives into each scene, pulls up and
      out, and hops across the miniature world to the next; big expressive aerial moves.
-     → Architecture B. **Needs the MiniMax hosted backend** (`MINIMAX_API_KEY`) because
-     its connectors must land on an end frame. If the key isn't set, say so: the owner
-     adds it to `.env.local`, or picks A.
+     → Architecture B. **Needs the PAID MiniMax hosted backend** (`MINIMAX_API_KEY`)
+     because its connectors must land on an end frame, which the free local H3 cannot do.
+     Say that plainly and offer A, which is free on WanGP. Only the owner may choose to
+     spend: never add the key or pick B for them.
    State the trade-off in one line each (B reverses direction at seams — charming in
    miniature, jarring in realism, and needs the hosted key; locked-iso is the calmest
    and cheapest to re-roll; walkthrough sits between).
@@ -173,7 +189,7 @@ Cover:
    - **Cost per clip:** the owner's RunPod endpoint bills GPU seconds only while
      rendering — roughly $0.4 per clip; MiniMax hosted ≈ $0.41 per clip. So an N=6
      desktop arch-A chain is ~7 clips with headroom ≈ **$3**; arch B ≈ 13 clips ≈
-     **$5.5**; double for mobile. Stills are a few cents each on OpenRouter (check its
+     **$5.5**; double for mobile. Stills are free on WanGP (~20 s each, one at a time) (the old paid note: check its
      activity page for the exact figure).
    - **Calibrate, don't guess.** `h3.mjs` prints the render `seconds` per clip — after
      the first clip, multiply out and restate the estimate if it moved. The frame-lock
@@ -192,7 +208,7 @@ See `references/prompts.md` for the intake checklist and copy structure.
 ## Step 2 — Generate the scene stills
 
 One image per section, **all sharing the same style preamble** for cohesion, via
-OpenRouter (`google/gemini-3.1-flash-image`, one image per request):
+WanGP (`flux2_klein_4b`, one image per request, free):
 
 ```
 <STYLE PREAMBLE, identical every time>. On a plain solid <bg> background with a soft
@@ -260,7 +276,7 @@ pipeline.md):
   product must stay identical (prompts.md → Reference mode).
 
 **Measured 2026-09-19 on the owner's RunPod H3 (768P, 16:9, 6 s, first_frame only):**
-the output canvas is **1344×768 @ 24 fps** (5.88 s = 141 frames). A 1376×768 OpenRouter
+the output canvas is **1344×768 @ 24 fps** (5.88 s = 141 frames). A 1376×768 WanGP
 still came back **scaled, not cropped**, with frame 0 visually identical to the still
 (25.7 dB PSNR, lowered by the resize + VAE; a centre-crop comparison scored 17 dB, which
 is how we know it scales). The forward-glide prompt was obeyed: street → through the

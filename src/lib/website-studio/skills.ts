@@ -32,8 +32,14 @@ export interface StudioSkill {
   /** From the Skills Library's web design guide, when it has an entry. */
   bestFor: string;
   role: SkillRole;
-  /** Spends money or renders images/footage — never picked for the owner. */
+/** Bills the owner real money — never picked for them, only on request. */
   paid: boolean;
+  /**
+   * Generates images or footage. Free since 2026-12-04 (Flux 2 Klein and
+   * MiniMax H3 on WanGP in Pinokio, on the owner's own GPU) but still opt-in,
+   * because a render takes GPU minutes and the card does one at a time.
+   */
+  renders: boolean;
   /** When this pass runs relative to the base. Passes only. */
   when?: "before" | "after";
 }
@@ -91,8 +97,20 @@ const ROLE: Record<string, SkillRole> = {
 /** Runs before the base (it feeds palettes and pairings into it). Every other pass runs after. */
 const BEFORE = new Set(["ui-ux-pro-max"]);
 
-/** Opt-in only: each of these spends money or renders images or footage. */
-const PAID = new Set([
+/**
+ * Still bills money, so opt-in and never picked for the owner. Everything else
+ * was repointed to WanGP on 2026-12-04 and costs nothing; scroll-world is the
+ * paid muapi/Seedance twin of h3-scroll-world, which does the same build free.
+ */
+const PAID = new Set(["scroll-world"]);
+
+/**
+ * Free, but generates pictures or footage on the owner's own GPU — so opt-in
+ * all the same: each render is GPU minutes, one at a time. Needs WanGP running
+ * in Pinokio (C:\pinokio\api\wan), and for stills the hub's image helper
+ * (`node tools/wangp-image/server.mjs`).
+ */
+const RENDERS = new Set([
   "brandkit",
   "h3-scroll-world",
   "scroll-world",
@@ -140,6 +158,7 @@ function toSkill(e: RosterEntry): StudioSkill {
     bestFor: guideFor(e.name),
     role,
     paid: PAID.has(e.name),
+    renders: RENDERS.has(e.name),
     ...(role === "pass" ? { when: BEFORE.has(e.name) ? ("before" as const) : ("after" as const) } : {}),
   };
 }
@@ -169,6 +188,7 @@ export function studioSkills(extra: RosterEntry[] = [], base: RosterEntry[] = ro
       Number(b.name === DEFAULT_BASE) - Number(a.name === DEFAULT_BASE) ||
       Number(b.name === CLOSING_PASS) - Number(a.name === CLOSING_PASS) ||
       Number(a.paid) - Number(b.paid) ||
+      Number(a.renders) - Number(b.renders) ||
       0,
   );
 }
@@ -196,7 +216,7 @@ export function slashEntries(skills: StudioSkill[] = studioSkills()): { id: stri
   return skills.map((s) => ({
     id: s.name,
     title: s.name,
-    overview: `${ROLE_SHORT[s.role]}${s.paid ? " · opt-in, renders media" : ""} · ${s.bestFor || s.description}`,
+    overview: `${ROLE_SHORT[s.role]}${s.paid ? " · opt-in, costs money" : s.renders ? " · opt-in, renders media (free, local)" : ""} · ${s.bestFor || s.description}`,
   }));
 }
 
@@ -218,8 +238,10 @@ export interface SkillCombo {
   extras: string[];
   /** Passes that run after, Impeccable always last. */
   after: string[];
-  /** Picked skills that spend money or render footage. */
+  /** Picked skills that bill real money. */
   paid: string[];
+  /** Picked skills that generate media — free on WanGP, but GPU minutes. */
+  renders: string[];
   /** The order the build runs them in. */
   order: string[];
 }
@@ -259,8 +281,9 @@ export function combine(picks: readonly string[], skills: StudioSkill[] = studio
     CLOSING_PASS,
   ];
   const paid = known.filter((s) => s.paid).map((s) => s.name);
+  const renders = known.filter((s) => s.renders && !s.paid).map((s) => s.name);
   const order = [...before, base, ...extras, ...after].filter((n, i, all) => all.indexOf(n) === i);
-  return { base, before, extras, after, paid, order };
+  return { base, before, extras, after, paid, renders, order };
 }
 
 /** What the dropdown's button says: "interactive-web-studio + 2". */
@@ -281,6 +304,10 @@ export function comboBrief(c: SkillCombo): string {
   if (c.before.length) lines.push(`Run ${c.before.join(", ")} first; it feeds palettes and pairings into ${c.base}.`);
   if (c.extras.length) lines.push(`Stack ${c.extras.join(", ")} on top as their own centrepiece or step.`);
   lines.push(`${CLOSING_PASS} closes the look pass on every screen.`);
-  if (c.paid.length) lines.push(`The owner opted in to ${c.paid.join(", ")}, which spend money or render footage — images and video are made locally with WanGP, never a paid source.`);
+  if (c.renders.length)
+    lines.push(
+      `The owner opted in to ${c.renders.join(", ")}, which generate pictures or footage. Make every one locally and free: images with Flux 2 Klein and video with MiniMax H3, both on WanGP in Pinokio. Never a paid or cloud generator. If WanGP is not running, start it from C:\pinokio\api\wan or say so — never fall back to a paid source.`,
+    );
+  if (c.paid.length) lines.push(`${c.paid.join(", ")} bills real money and the owner opted in explicitly. Confirm the spend before each render, and prefer the free local twin (h3-scroll-world) where it can do the job.`);
   return lines.join("\n");
 }

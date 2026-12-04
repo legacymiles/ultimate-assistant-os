@@ -1,20 +1,25 @@
 ---
 name: real-estate-reveal
-description: >
-  Turn a property listing (photos + facts, optionally a Zillow/Redfin/MLS link) into a
-  cinematic luxury real estate website: one continuous scroll-driven camera journey through
-  the real home, from drone approach through the rooms to the pool or front-estate finale, with
-  footage generated from the listing photos by an image-to-video model and scrubbed by scroll
-  (Lenis + GSAP ScrollTrigger), minimal serif copy, confirmed facts only, and a private-showing
-  form at the end. Produces either a paste-ready universal master prompt (for Lovable, Cursor,
-  v0 or Claude Code) or the built site itself from a tested single-file engine, with a
-  no-key stills fallback. Use WHENEVER the user wants a real estate / property / listing /
-  home / estate / villa / rental / Airbnb website, "real estate reveal", "property walkthrough
-  site", "scroll through the house", "drone flythrough website", "luxury listing page",
-  "architectural film", "turn these listing photos into a website", "a site for my listing /
-  my client's home", or the Lovable + Higgsfield real estate build. Also for resorts, venues
-  and hotels when the site should be a camera journey through one real place.
+description: "Turn a property listing into a cinematic luxury real estate website - one continuous scroll-driven camera journey through the real home from drone approach to the pool or front-estate finale, with footage generated from the listing photos, scrubbed by Lenis and GSAP ScrollTrigger, minimal serif copy, confirmed facts only, and a private-showing form. Produces either a paste-ready master prompt or the built site. Use for: real estate reveal, property walkthrough site, scroll through the house, drone flythrough website, luxury listing page, turn these listing photos into a website; also resorts, venues and hotels. Generates assets, so opt-in only."
 ---
+
+## Owner's overrides (2026-12-04, read first)
+
+- **Every picture and every video is made locally and free on the owner's own GPU — never a paid or cloud
+  generator unless the owner names one in that request.** This overrides every provider named anywhere else
+  in this skill, including its own scripts and references.
+  - **Images → Flux 2 Klein on WanGP in Pinokio.** Start the hub's helper once —
+    `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios` (model `flux2_klein_4b`) — then
+    `POST http://127.0.0.1:3391/generate {prompt,width,height}`; `GET /health` says whether it is up and
+    whether the model is warm. Use `flux2_dev` only if the owner asks for top quality (its weights download
+    on first use). Or drive WanGP directly at `C:\pinokio\api\wan`.
+  - **Video → MiniMax H3 on WanGP in Pinokio.**
+    `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <image>] --out <file.mp4>`
+    (WanGP MCP on `127.0.0.1:42004`; `minimax_h3_fl2va_pruned` for first/last frame,
+    `minimax_h3_ref2va_pruned` for reference images). **Never `--where runpod`** — that one bills per second.
+- **Not used:** the Higgsfield MCP (`mcp.higgsfield.ai`), `MUAPI_API_KEY`, `MINIMAX_API_KEY` and `AI_GATEWAY_API_KEY` for generation, and Seedance (`references/video-models.md`).
+- If WanGP is not running, start it from Pinokio (`start.js` in `C:\pinokio\api\wan`) or ask the owner. A
+  missing model or a failed render is something to report — never a reason to fall back to a paid source.
 
 # Real Estate Reveal
 

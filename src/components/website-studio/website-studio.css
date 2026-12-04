@@ -586,6 +586,7 @@
   flex-wrap: wrap;
 }
 .ws-skill-paid,
+.ws-skill-renders,
 .ws-skill-always {
   font-style: normal;
   font-family: var(--font-sans);
@@ -2836,4 +2837,15 @@
 }
 .ws-go-err {
   margin: 10px 12px 0;
+}
+
+/* A skill that renders media is opt-in, but since 2026-12-04 it is free and
+   local (WanGP), so it reads as information, not a warning. Only a skill that
+   still bills money keeps the amber warning tone. */
+.ws-skill-renders {
+  background: color-mix(in oklab, var(--ws-ink) 8%, transparent);
+  color: color-mix(in oklab, var(--ws-ink) 62%, transparent);
+}
+.ws-skills-note-warn {
+  color: var(--ws-warn);
 }

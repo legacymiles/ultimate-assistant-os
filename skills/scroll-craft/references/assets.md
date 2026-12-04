@@ -1,3 +1,5 @@
+> **LOCAL ROUTE (owner's rule, 2026-12-04).** The kie.ai models below (Seedream 5 Pro, Kling v2.1 Pro) and their credit costs are HISTORY — `scripts/kie.mjs` now runs the same two commands locally and free. `still` → Images: Flux 2 Klein on WanGP in Pinokio — `node tools/wangp-image/server.mjs` in `C:\dev\jarvis-plugins-studios`, then `POST http://127.0.0.1:3391/generate`. `shot` → Video: MiniMax H3 on WanGP — `node tools/h3-render/render.mjs --where local --prompt-file <shot.txt> [--ref <img>] --out <clip.mp4>`. The aspect-ratio and prompt craft on this page still applies; the model names, credit prices and the `--tail` last-frame pin do not (local H3 takes a reference frame only — chain with the `h3-scene-continuity` skill instead).
+
 # Assets
 
 Generation through kie.ai, then encoding for scrubbing. All of it via

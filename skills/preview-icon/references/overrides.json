@@ -1,6 +1,5 @@
 {
   "_comment": "Per-app corrections to what plan.mjs infers. 'subject' is the concrete subject-and-event clause; plan.mjs appends camera, hues and house style. 'archetype' overrides inference. 'engine' forces wan or h3. See archetypes.md for the vocabulary. Keep subjects to one sentence, one subject, no screens, no faces.",
-
   "jarvis": {
     "archetype": "accumulation",
     "subject": "Thousands of tiny points of light drifting in dark space, drawing together into a slowly turning sphere threaded with fine connecting filaments."
@@ -41,9 +40,13 @@
     "archetype": "transformation",
     "subject": "Two halves of a broken ceramic disc drifting apart in dark space, turning and closing together into one seamless disc."
   },
-  "jarvis-audio-studio": {
+  "music-classified": {
     "archetype": "accumulation",
-    "subject": "Scattered vinyl records drifting in darkness, sliding into tight parallel racks that settle into ordered rows; a single studio condenser microphone rises at the centre of them and rings of light bloom outward into a steady pulse."
+    "subject": "Scattered vinyl records drifting in darkness, sliding into tight parallel racks that settle into ordered rows."
+  },
+  "music-creator": {
+    "archetype": "emission",
+    "subject": "A single studio condenser microphone in a dark room, dust suspended in a narrow beam; rings of light bloom outward from it and resolve into a steady pulse."
   },
   "soundprint": {
     "archetype": "interrogation",
@@ -125,5 +128,13 @@
     "archetype": "inhabitation",
     "engine": "h3",
     "subject": "A low forward camera move down a wet, dimly lit concrete corridor, reflections stretching along the floor, an opening ahead growing closer."
+  },
+  "mashup": {
+    "archetype": "transformation",
+    "subject": "Two tall slabs of polished stone standing side by side in darkness, each splitting into four horizontal bands; the bands slide past one another and interlock into one single taller slab."
+  },
+  "remix": {
+    "archetype": "transformation",
+    "subject": "A single black disc standing on edge and turning slowly in darkness; a narrow band of light crosses it and the grooves behind the band re-cut themselves into a visibly different pattern."
   }
 }
