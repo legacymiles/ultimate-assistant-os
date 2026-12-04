@@ -361,6 +361,24 @@
   border: 1px solid rgba(255, 255, 255, 0.14); font-family: var(--mono); font-size: 12px; color: #e7e8ee;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* The slot the picture lands in, before there is one. The bar is on screen from
+   the first second (owner's rule, 4 Dec 2026), so this side has to say what it
+   is waiting for rather than being the whole screen's dropzone. */
+.insp-chat-slot {
+  display: grid; place-items: center; align-content: center; gap: 13px; width: 100%; min-height: 430px; padding: 30px;
+  border: 1px dashed var(--line-2); border-radius: 22px; background: rgba(255, 255, 255, 0.015);
+  color: var(--ink-2); text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+}
+.insp-chat-slot:hover, .insp-chat-slot[data-over="true"] { border-color: rgba(99, 102, 241, 0.6); background: rgba(99, 102, 241, 0.07); }
+.insp-chat-slot .insp-h2 { color: var(--ink); }
+.insp-chat-slot-icon { width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03); }
+/* Attached but not sent: the same plate, held back a little. */
+.insp-chat-plate[data-waiting] { box-shadow: none; border-style: dashed; }
+.insp-chat-plate[data-waiting] img { opacity: 0.78; }
+.insp-live-dot[data-idle] { background: var(--ink-3); box-shadow: none; }
+.insp-stream[data-empty] { display: grid; place-items: center; align-content: center; }
+.insp-chat-invite { display: grid; justify-items: center; gap: 12px; max-width: 390px; text-align: center; }
+.insp-chat-invite p { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .insp-chat-thumb { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; border: 1px solid var(--line-2); }
 .insp-chat-thumb[data-lead] { border: 1.5px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16); }
 
@@ -411,6 +429,7 @@
 }
 .insp-starter:hover:not(:disabled) { color: var(--ink); border-color: rgba(99, 102, 241, 0.5); background: rgba(99, 102, 241, 0.1); }
 .insp-starter:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 1040px) { .insp-chat-slot { min-height: 260px; } }
 
 .insp-composer { border-top: 1px solid var(--line); padding: 18px 24px 20px; background: rgba(255, 255, 255, 0.022); }
 @media (max-width: 860px) { .insp-composer { padding: 14px; } }

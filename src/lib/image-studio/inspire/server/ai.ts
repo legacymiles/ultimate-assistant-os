@@ -377,14 +377,16 @@ export async function aiTranslate(idea: string): Promise<ChipResult> {
 
 // ----- Chat -------------------------------------------------------------------
 //
-// The conversation behind the Chat screen. The opening turn is still `aiReverse`
-// — it is the careful, JSON-shaped read of the picture — and every turn after it
-// comes here with the same images attached, so the model is answering about the
-// picture rather than about its own earlier description of it.
+// The whole conversation behind the Chat screen, first turn included. Nothing
+// is read until the person sends their own words (owner's rule, 4 Dec 2026), so
+// there is no opening call any more: `aiReverse` is kept for the `reverse`
+// action other callers still use, and every turn here carries the images, so
+// the model answers about the picture rather than about its own description.
 //
-// It answers two things at once: what to say, and whether the prompt changed.
-// Keeping those in one call is what makes "135mm then, and make it colder" land
-// as a sentence AND a new prompt, instead of making the person press Refine.
+// It answers three things at once: what to say, whether the prompt changed, and
+// — on the turn that writes the first prompt — what it can see. Keeping those in
+// one call is what makes "135mm then, and make it colder" land as a sentence AND
+// a new prompt, instead of making the person press Refine.
 
 export interface ChatTurn {
   role: "user" | "assistant";
@@ -396,6 +398,8 @@ export interface ChatResult {
   /** Set only when this turn wrote or changed the prompt. */
   prompt?: string;
   chips?: Chip[];
+  /** The reading of the picture, written once with the FIRST prompt. */
+  analysis?: ReverseAnalysis;
   offline?: boolean;
   warning?: string;
 }
@@ -408,10 +412,14 @@ Keep the answer short and plain: one to three small paragraphs, or a few bullet 
 Talk about the picture in the words a photographer or illustrator would use — subject, wardrobe, pose, setting, camera and lens, lighting, palette, style, texture, composition, mood.
 
 You are also keeping ONE generation prompt up to date. Rewrite it whenever they ask you to change it, ask for a prompt, or ask for a version for something else (a poster, a logo, a different subject). Carry everything they have already settled on into the new version; change only what they asked to change. 60–140 words, plain comma-separated prose, ordered subject → details → setting → style → lighting → camera → colour → mood. No labels, no quotation marks, no parameters like --ar.
+The prompt ALWAYS goes in the "prompt" field, never in "reply". When they asked you for a prompt, "reply" is one or two sentences saying what you wrote or what you changed — it must not contain the prompt itself, because the screen shows the prompt as its own card and a copy in the sentence above it reads as the model repeating itself.
 When the prompt did not change, leave "prompt" as "" — do not repeat it.
 ${CHIP_RULES}
-Answer with JSON only: {"reply":"…","prompt":"","chips":[]}
-Fill "chips" only when "prompt" is filled: 8–16 chips taken from that prompt.`;
+Answer with JSON only: {"reply":"…","prompt":"","chips":[],"analysis":{}}
+Fill "chips" only when "prompt" is filled: 8–16 chips taken from that prompt.
+Fill "analysis" ONLY on the turn where you write the FIRST prompt of the conversation — what you can see, one short sentence per field, "" where it does not apply:
+{"subject":"","details":"","clothing":"","pose":"","background":"","camera":"","lighting":"","palette":"","style":"","textures":"","composition":"","mood":""}
+Leave it out on every later turn: what the picture SHOWS does not change when the prompt is reworded.`;
 
 export async function aiChat(images: string[], turns: ChatTurn[], currentPrompt = ""): Promise<ChatResult> {
   const recent = turns.slice(-MAX_CHAT_TURNS);
@@ -454,7 +462,11 @@ export async function aiChat(images: string[], turns: ChatTurn[], currentPrompt 
     const prompt = written.replace(/\s+/g, " ").trim();
     if (prompt.length < 30) return { reply };
     const chips = sanitizeChips(parsed?.chips, 18);
-    return { reply, prompt, chips: chips.length >= 3 ? chips : extractChips(prompt) };
+    const analysis: ReverseAnalysis = {};
+    for (const [k, v] of Object.entries((parsed as { analysis?: Record<string, unknown> } | null)?.analysis ?? {})) {
+      if (typeof v === "string" && v.trim()) (analysis as Record<string, string>)[k] = v.trim().slice(0, 300);
+    }
+    return { reply, prompt, chips: chips.length >= 3 ? chips : extractChips(prompt), ...(Object.keys(analysis).length ? { analysis } : {}) };
   } catch (err) {
     console.error("[inspire] chat failed:", err);
     return {

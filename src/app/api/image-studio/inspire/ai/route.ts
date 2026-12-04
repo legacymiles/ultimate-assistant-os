@@ -23,7 +23,7 @@ function imagesOf(body: Record<string, unknown>): string[] {
 // POST /api/image-studio/inspire/ai
 //   { action: "extract",   prompt }                         → { chips }
 //   { action: "reverse",   images: [dataUrl], instructions?, previous? } → { prompt, chips, analysis }
-//   { action: "chat",      images: [dataUrl], turns: [{role,text}], prompt? } → { reply, prompt?, chips? }
+//   { action: "chat",      images: [dataUrl], turns: [{role,text}], prompt? } → { reply, prompt?, chips?, analysis? }
 //   { action: "enhance",   prompt, deliverable? }           → { prompt, chips, added }
 //   { action: "translate", idea }                           → { chips }
 // Each answers with `offline: true` when no AI key is set rather than failing.
