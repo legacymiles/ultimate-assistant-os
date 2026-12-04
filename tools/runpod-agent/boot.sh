@@ -34,6 +34,15 @@ AVATAR_ID=alex_muse
 STATUS=/tmp/rta-status.json
 mkdir -p "$WORK"
 
+# Everything this script prints also lands on the saved drive. RunPod removes a
+# stopped pod's own log with the container, and setup that failed is exactly
+# when it is needed, so this is the copy that survives (Dec 4 2026: a face build
+# failed and took the reason with it).
+LOG="$WORK/boot.log"
+tail -n 2000 "$LOG" > "$LOG.keep" 2>/dev/null && mv "$LOG.keep" "$LOG"
+echo "=== $(date -u +%FT%TZ) pod ${RUNPOD_POD_ID:-?} ===" >> "$LOG"
+exec > >(tee -a "$LOG") 2>&1
+
 status() {
   printf '{"step":"%s","detail":"%s","at":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$STATUS"
   echo "==> $1 ${2:-}"
@@ -45,7 +54,10 @@ stop_me() {
   curl -fsS -m 60 -X POST "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" -A live-face/boot     -H "Authorization: Bearer ${RUNPOD_API_KEY:-}" -H "Content-Type: application/json" -d '{"action":"stop"}' >/dev/null
 }
 fail() {
-  status failed "$1"
+  # The last of the log goes on screen with it: one line, no quotes to break the JSON.
+  local tail_text
+  tail_text=$(tail -n 8 "$LOG" 2>/dev/null | tr -d '"\' | tr -s "[:space:]" " " | tail -c 400)
+  status failed "$1 — $tail_text"
   echo "!! $1" >&2
   # Long enough for the page to read why; then it must not sit there billing.
   sleep 120
