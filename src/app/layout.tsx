@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { IdentityBoundary } from "@/components/IdentityBoundary";
 import { ErrorReporter } from "@/components/ErrorReporter";
+import { JarvisWake } from "@/components/jarvis-chat/JarvisWake";
 import { BackNav } from "@/components/BackNav";
 import { VoiceProvider } from "@/components/voice/VoiceProvider";
 
@@ -33,6 +34,9 @@ export default function RootLayout({
       <body>
         <IdentityBoundary />
         <ErrorReporter />
+        {/* Asks once, on arrival, whether there is a brain to answer with —
+            so no chat on any page finds out mid-sentence (jarvis-chat/wake). */}
+        <JarvisWake />
         {/* Every `data-back` link steps the browser back instead of throwing
             the owner out to a front page (components/BackNav.tsx). */}
         <BackNav />

@@ -12,12 +12,21 @@
 // Pure: the shell and the senders both import it, and the tests cover it.
 // ---------------------------------------------------------------------------
 
+import { purposeById, type PurposeId } from "@/lib/jarvis-chat/purposes";
 import { MAX_PROMPT_CHARS } from "./promptLimit";
 import type { Mode } from "./types";
 
 export const ASK_EVENT = "jarvis:ask";
 
 export interface AskRequest {
+  /**
+   * Which page's chat this came from (src/lib/jarvis-chat/purposes.ts).
+   *
+   * A pane borrows the ONE agent, so without this a turn sent from the Video
+   * studio would open with the main chat's instructions and the studio's whole
+   * point would be lost on the way over.
+   */
+  purpose?: PurposeId;
   text: string;
   /** Pictures and other media to attach — the shell prepares them like a drop. */
   files?: File[];
@@ -44,7 +53,8 @@ export function parseAsk(detail: unknown): AskRequest | null {
     ? d.files.filter((f): f is File => typeof Blob !== "undefined" && f instanceof Blob).slice(0, MAX_FILES)
     : [];
   const mode = MODES.find((m) => m === d.mode);
-  return { text, files, send: d.send === true, ...(mode ? { mode } : {}) };
+  const purpose = typeof d.purpose === "string" ? d.purpose : undefined;
+  return { text, files, send: d.send === true, ...(mode ? { mode } : {}), ...(purpose ? { purpose: purposeById(purpose).id } : {}) };
 }
 
 /** Fire one. Safe to call during SSR (does nothing). */

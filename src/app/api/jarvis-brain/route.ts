@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
+import { aiEndpoint, aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
 import { isModelId } from "@/lib/new-jarvis/chatModels";
 import { plainCloudError } from "@/lib/new-jarvis/plainErrors";
 import { sanitizeAssistant } from "@/lib/new-jarvis/agentTools";
@@ -40,6 +40,18 @@ interface Body {
 
 const MAX_SYSTEM = 120_000;
 const MAX_MESSAGES = 60;
+
+/**
+ * Is there a cloud brain at all?
+ *
+ * Asked on page load by the wake (src/lib/jarvis-chat/useWake.ts) so the owner
+ * learns there is no key BEFORE they type a prompt into a chat that cannot
+ * answer it. Says nothing about the key itself, only that one is configured.
+ */
+export async function GET() {
+  const endpoint = aiEndpoint();
+  return NextResponse.json({ ready: Boolean(endpoint), model: DEFAULT_MODEL }, { status: endpoint ? 200 : 503 });
+}
 
 export async function POST(req: Request) {
   let body: Body;

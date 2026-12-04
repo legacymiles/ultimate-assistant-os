@@ -248,3 +248,58 @@ describe("runBlock", () => {
     expect(out.status).toBe("stopped");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Off-lane steps (src/lib/jarvis-chat/purposes.ts).
+//
+// A purpose must never remove a power — the owner's rule is that the video
+// chat CAN push to GitHub. What it does instead is make an off-lane ACT stop
+// and ask, so the one step they did not come to this page for cannot happen
+// quietly. These two tests are the pair: the gate appears because of the lane,
+// and it appears only for acts.
+// ---------------------------------------------------------------------------
+
+describe("runBlock off-lane", () => {
+  const push: StepResponse = {
+    toolCall: { id: "t1", name: "lists_add_item", args: { list: "Jobs", text: "ship it" } },
+  };
+
+  it("asks first for an act outside this chat's lane", async () => {
+    const gates: Gate[] = [];
+    const d = deps({
+      ...scripted([push, { toolCall: null, text: "added" }]),
+      askGate: vi.fn(async (g: Gate) => {
+        gates.push(g);
+        return true;
+      }),
+    });
+    const out = await runBlock({ command: "add it", mode: "do", offLane: () => true }, d);
+    expect(out.status).toBe("done");
+    expect(gates).toHaveLength(1);
+    expect(gates[0].why).toContain("outside what this chat is for");
+  });
+
+  it("does not ask for the same step when it IS this chat's lane", async () => {
+    const d = deps({ ...scripted([push, { toolCall: null, text: "added" }]), askGate: vi.fn(async () => true) });
+    await runBlock({ command: "add it", mode: "do", offLane: () => false }, d);
+    expect(d.askGate).not.toHaveBeenCalled();
+  });
+
+  it("does not ask to READ something off-lane — a gate on every read is a gate nobody reads", async () => {
+    const d = deps({
+      ...scripted([
+        { toolCall: { id: "r1", name: "browser_read", args: {} } },
+        { toolCall: null, text: "read it" },
+      ]),
+      askGate: vi.fn(async () => true),
+    });
+    await runBlock({ command: "what is on the page", mode: "browse", offLane: () => true }, d);
+    expect(d.askGate).not.toHaveBeenCalled();
+  });
+
+  it("leaves full access alone — a lane does not overrule the owner's own switch", async () => {
+    const d = deps({ ...scripted([push, { toolCall: null, text: "added" }]), askGate: vi.fn(async () => true) });
+    await runBlock({ command: "add it", mode: "do", trust: "full", offLane: () => true }, d);
+    expect(d.askGate).not.toHaveBeenCalled();
+  });
+});

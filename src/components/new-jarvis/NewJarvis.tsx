@@ -105,6 +105,8 @@ import { noteLaunch } from "@/lib/new-jarvis/launcher";
 import { useVault } from "@/lib/new-jarvis/useVault";
 import { noteOpened, useImprove } from "@/lib/new-jarvis/useImprove";
 import { ASK_EVENT, parseAsk } from "@/lib/new-jarvis/askEvent";
+import { isOffLane, purposeById, type PurposeId } from "@/lib/jarvis-chat/purposes";
+import { clearChat, publishChat } from "@/lib/new-jarvis/liveChat";
 import { useUpdates } from "@/lib/jarvis/useUpdates";
 import { toCalEvent } from "@/lib/jarvis/useDashboardCalendar";
 import type { CalendarEvent } from "@/lib/recall/calendar/types";
@@ -134,6 +136,8 @@ type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
 type SubmitOpts = {
   mode?: Mode;
   skipReflex?: boolean;
+  /** The lane this turn came from, when a pane elsewhere borrowed the agent. */
+  purpose?: PurposeId;
   /** Attachments handed over with the job (Camera Autopilot's photo), instead of the box's. */
   media?: ChatMedia[];
 };
@@ -1104,8 +1108,22 @@ ${reflex.best.excerpt ?? ""}`.trim()
       aborts.current.set(block.id, controller);
       const history = historyFor(thread);
 
+      // The lane this turn belongs to (src/lib/jarvis-chat/purposes.ts). The
+      // main chat has none, so nothing is off-lane here; a turn borrowed by
+      // the Video or Website studio carries theirs, which changes what it
+      // reaches for first and makes an off-lane ACT stop and ask.
+      const purpose = purposeById(opts.purpose);
+
       const outcome = await runBlock(
-        { command, mode: runMode, history, content, trust: trustRef.current, allowed: allowedRef.current },
+        {
+          command,
+          mode: runMode,
+          history,
+          content,
+          trust: trustRef.current,
+          allowed: allowedRef.current,
+          offLane: (tool) => isOffLane(purpose, tool),
+        },
         {
           signal: controller.signal,
           update: (p) => patch(block.id, p),
@@ -1115,6 +1133,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
               // so Jev can fill a form box from them (src/lib/new-jarvis/savedFields.ts).
               saved: savedFields(getRecord()),
               mode: runMode,
+              purpose: purpose.id,
               capabilities: bridge.health.paired ? bridge.health.capabilities ?? {} : {},
               ownerName: profile?.name ?? "",
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -1231,7 +1250,12 @@ ${reflex.best.excerpt ?? ""}`.trim()
       void (async () => {
         const prepared = await Promise.all((ask.files ?? []).map((f) => prepareMedia(f).catch(() => null)));
         const handed = prepared.filter((m): m is ChatMedia => Boolean(m));
-        submitRef.current(ask.text, "typed", { mode: ask.mode ?? "do", skipReflex: true, media: handed });
+        submitRef.current(ask.text, "typed", {
+          mode: ask.mode ?? "do",
+          skipReflex: true,
+          media: handed,
+          ...(ask.purpose ? { purpose: ask.purpose } : {}),
+        });
       })();
     };
     window.addEventListener(ASK_EVENT, onAsk);
@@ -1260,6 +1284,15 @@ ${reflex.best.excerpt ?? ""}`.trim()
     gateResolvers.current.get(id)?.(false);
     gateResolvers.current.delete(id);
   }, []);
+
+  // Panes elsewhere in Jarvis borrow this agent rather than grow a second one
+  // (src/lib/new-jarvis/liveChat.ts says why). They speak through askJarvis
+  // and listen here, so a run they started shows its steps and its gate where
+  // they are standing. Publishing is all this costs.
+  useEffect(() => {
+    publishChat({ blocks, answerGate, stop });
+  }, [blocks, answerGate, stop]);
+  useEffect(() => clearChat, []);
 
   /** The PC's local agent as the key rows need it (onboarding and Profile › Connections). */
   const keysBridge = useMemo<OnboardingBridge>(

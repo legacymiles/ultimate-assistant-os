@@ -7,6 +7,7 @@ import { plainCloudError } from "@/lib/new-jarvis/plainErrors";
 import { decide } from "@/lib/ai/decide";
 import { JEV } from "@/lib/ai/decisions";
 import { planFromTriage, previousReply, shouldTriage, triageRequest, TRIAGE_TIMEOUT_MS, firstStepText } from "@/lib/new-jarvis/triage";
+import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
 import { autoRead, fastCandidate, fastRequest, pickStep, FAST_TIMEOUT_MS, goalOf, type FastStep } from "@/lib/new-jarvis/browserFast";
 import { resolveTyping } from "@/lib/new-jarvis/fastTyping";
 import { cleanSaved } from "@/lib/new-jarvis/savedFields";
@@ -67,6 +68,14 @@ interface Body {
   saved?: unknown;
   /** The owner's build checklist from the backend checklist in Profile, as text. */
   checklist?: string;
+  /**
+   * Which page's chat this is — see src/lib/jarvis-chat/purposes.ts.
+   *
+   * It changes the opening instruction and NOTHING else: the tool list, the
+   * ladder and the gates are the same on every page. Absent = the main chat,
+   * where nothing is off-lane.
+   */
+  purpose?: string;
   /**
    * Return the system prompt and tool list instead of thinking. Used when the
    * brain is Claude on the owner's own subscription: the PC's local agent does
@@ -274,6 +283,9 @@ export async function POST(req: Request) {
   const system = [
     BASE.replace(/\{owner\}/g, owner).replace("{today}", today),
     MODE_NOTES[mode],
+    // The page's own lane. Carried into prepare too, so the owner's Claude on
+    // the PC opens with the same purpose the cloud brain would.
+    purposeNote(purposeById(body.purpose), owner),
     offline.length && mode !== "ask"
       ? `WITH THE PC OFF — switched off right now: ${offline.join(", ")}. Do the job anyway, from the website, like Claude Code would:\n- Looking something up or reading a page → web_search, then web_read.\n- A NEW app, site, tool or workflow → app_builder (it opens on their screen).\n- A change or fix to an EXISTING app → queue_build (Claude Code builds it from their repo).
 - Background, scheduled or 24/7 work → queue_command (runs on their server).\n- Remembering or noting something → their Record, memory, folders, lists and calendar.\nOnly what truly needs their own PC (their signed-in accounts, files only on that machine, apps on its screen) can't be done — say that in one plain sentence, do every other part of the job, and offer the nearest thing you can do.`

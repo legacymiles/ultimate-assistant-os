@@ -21,3 +21,19 @@ describe("parseAsk", () => {
     expect(parseAsk({ text: "x", mode: "sudo" })?.mode).toBeUndefined();
   });
 });
+
+// A borrowed turn has to arrive in the lane it was sent from, or the studio
+// chats are just the main chat wearing a different title.
+describe("askJarvis purpose", () => {
+  it("carries the page's lane through the event", () => {
+    expect(parseAsk({ text: "make a clip", send: true, purpose: "video" })?.purpose).toBe("video");
+  });
+
+  it("falls back to the main chat rather than passing nonsense on", () => {
+    expect(parseAsk({ text: "hi", purpose: "not-a-lane" })?.purpose).toBe("main");
+  });
+
+  it("leaves the purpose off when the sender named none", () => {
+    expect(parseAsk({ text: "hi" })).not.toHaveProperty("purpose");
+  });
+});

@@ -139,6 +139,16 @@ export interface RunInput {
   trust?: Trust;
   /** Kinds the owner has already said "always" to on this machine. */
   allowed?: string[];
+  /**
+   * Whether a tool sits outside this page's lane (see jarvis-chat/purposes).
+   *
+   * Off-lane never means forbidden — the tool is offered and it works. It
+   * means an ACT the owner did not come to this page to do stops and asks
+   * first: a push to GitHub from the video studio is exactly the step that
+   * should not happen quietly. Off-lane reads are not gated, because gating
+   * every page read in a non-browser lane is how a gate stops being read.
+   */
+  offLane?: (tool: string) => boolean;
 }
 
 export interface RunOutcome {
@@ -211,10 +221,15 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
     // Collapsing the two is what made one build cost a hundred taps.
     const op = { route, args: { ...args, name: nameFor(args) } };
     const verdict = escalate(op, classify(op));
-    const gated = needsGate(op, verdict, {
+    const byTrust = needsGate(op, verdict, {
       trust: input.trust ?? DEFAULT_TRUST,
       allowed: [...allowed],
     });
+    // Full access is the owner's own "do not ask" switch, and a lane is not a
+    // reason to overrule it.
+    const offLane =
+      (input.trust ?? DEFAULT_TRUST) !== "full" && verdict.risk !== "read" && input.offLane?.(name) === true;
+    const gated = byTrust || offLane;
     const step: Step = {
       id: stepId(),
       n: steps.length + 1,
@@ -233,7 +248,9 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       const gate: Gate = {
         stepId: step.id,
         summary: verdict.summary,
-        why: verdict.why,
+        why: byTrust
+          ? verdict.why
+          : `${verdict.why ? `${verdict.why} ` : ""}This is outside what this chat is for, so it asks first.`,
         risk: verdict.risk,
         kind: gateKind(op),
       };

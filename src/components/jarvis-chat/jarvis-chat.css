@@ -1,0 +1,50 @@
+/* The dock that carries the one chat into a studio section with none of its
+   own (see JarvisChatDock.tsx). Deliberately skin-free: it borrows the host
+   studio's surface and line colours and adds nothing but position, so it
+   cannot fight the studio it is sitting in. */
+
+.jcp-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 8px 0 10px;
+  background: linear-gradient(to top, var(--jcp-dock-bg, rgb(0 0 0 / 0.55)), transparent);
+}
+
+.jcp-dock-tab {
+  align-self: flex-start;
+  border: 1px solid var(--color-line-soft, rgb(255 255 255 / 0.12));
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  color: inherit;
+  background: rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.jcp-dock-tab:hover,
+.jcp-dock[data-open] .jcp-dock-tab {
+  border-color: var(--jcp-accent);
+  color: var(--jcp-accent);
+}
+
+.jcp-dock-pane {
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  border: 1px solid var(--color-line-soft, rgb(255 255 255 / 0.12));
+  border-radius: 12px;
+  padding: 12px;
+  background: rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jcp-dock-tab {
+    transition: none;
+  }
+}

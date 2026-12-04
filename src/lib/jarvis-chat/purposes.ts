@@ -1,0 +1,189 @@
+// ---------------------------------------------------------------------------
+// One chat, many purposes.
+//
+// The owner's rule (2026-12-04): "there should be 1 unified chat harness that
+// does everything but all pages can have a different purpose … the video
+// studio's chat is very versatile with different video requests because that's
+// what it specializes in … but the chat should be powerful enough to create
+// websites and push to github. It won't on video studio, because that's not
+// what its purpose is — but it HAS the capabilities."
+//
+// So a purpose is NOT a smaller agent. The tool list, the brain ladder and the
+// gates are identical on every page; a purpose only changes what the chat
+// reaches for FIRST, and what it calls itself. The alternative — handing each
+// page a trimmed tool list — was tried in spirit by the mode trimming and it
+// is the thing that produces "I can't do that here", which is a lie when the
+// tool is sitting right there.
+//
+// Everything in this file is pure: no React, no fetch, no bridge. The note it
+// writes is the only way a purpose reaches a model.
+// ---------------------------------------------------------------------------
+
+import type { Mode } from "@/lib/new-jarvis/types";
+
+export type PurposeId = "main" | "video" | "website" | "notes";
+
+export interface Purpose {
+  id: PurposeId;
+  /** What the pane calls itself, in the owner's words. */
+  title: string;
+  /** One line under the title, for a person. */
+  tagline: string;
+  /** The composer's placeholder — the fastest way to say what the lane is. */
+  placeholder: string;
+  /** The mode a turn starts in here. */
+  mode: Mode;
+  /** What it specialises in. Goes to the model verbatim. */
+  specialty: string;
+  /** The jobs it reaches for first. Shown as chips, and named to the model. */
+  lane: string[];
+  /**
+   * The tools that ARE this lane.
+   *
+   * Empty means every tool is in lane, which is what the main chat is. A tool
+   * missing from a non-empty list is still offered and still works — it is
+   * merely off-lane, so it waits to be asked for outright and it gates.
+   */
+  tools: string[];
+}
+
+const EVERY_TOOL: string[] = [];
+
+/** Jobs that belong to no one studio: looking things up, remembering, filing. */
+const COMMON = ["web_search", "web_read", "propose_memory", "queue_build", "queue_command"];
+
+export const PURPOSES: Purpose[] = [
+  {
+    id: "main",
+    title: "Jarvis",
+    tagline: "The whole desk. Anything you'd ask me.",
+    placeholder: "Ask for anything…",
+    mode: "do",
+    specialty: "everything the owner does — there is no narrower lane here, and nothing is off-topic",
+    lane: ["this PC", "the browser", "builds and deploys", "memory and the Record", "anything else"],
+    tools: EVERY_TOOL,
+  },
+  {
+    id: "video",
+    title: "Video chat",
+    tagline: "Shots, clips, renders, music videos.",
+    placeholder: "Describe the video, or the change you want…",
+    mode: "do",
+    specialty:
+      "making video — shot plans, storyboards, clips, renders, music videos, face and motion work, picking the right engine for a job and queueing it to the PC",
+    lane: ["shot plans", "renders and clips", "music videos", "engine picks", "the library"],
+    tools: [
+      ...COMMON,
+      "get_video_studio",
+      "video_ideas_generate",
+      "video_idea_decide",
+      "video_plan",
+      "video_plan_update",
+      "video_fill_calendar",
+      "video_library_update",
+      "video_channel_setup",
+      "video_deck",
+      "avatar",
+    ],
+  },
+  {
+    id: "website",
+    title: "Website chat",
+    tagline: "Build it, change it, ship it.",
+    placeholder: "Describe the site, page or change…",
+    mode: "do",
+    specialty:
+      "websites and apps — building them, redesigning them, editing a live page, showing mockups first, then committing, pushing and deploying",
+    lane: ["new sites", "page edits", "mockups", "GitHub and Vercel", "the database"],
+    tools: [
+      ...COMMON,
+      "app_builder",
+      "github",
+      "vercel",
+      "supabase",
+      "cli",
+      "mcp",
+      "files_list",
+      "files_read",
+      "files_write",
+      "shell_run",
+      "browser_open",
+      "browser_read",
+      "browser_click",
+      "browser_type",
+      "browser_scroll",
+      "browser_navigate",
+      "browser_tabs",
+      "work_start",
+      "work_check",
+      "work_say",
+      "work_decide",
+      "work_finish",
+      "work_list",
+    ],
+  },
+  {
+    id: "notes",
+    title: "Notes chat",
+    tagline: "Turn what you wrote into something done.",
+    placeholder: "What should I do with this?…",
+    mode: "do",
+    specialty:
+      "catching what the owner wrote down and acting on it — filing it in the right place, turning a line into a task, an event or a memory, and chasing the small jobs a note implies",
+    lane: ["filing a note", "tasks and events", "memory and the Record", "quick look-ups"],
+    tools: [
+      ...COMMON,
+      "dashboard_add_note",
+      "dashboard_add_event",
+      "folders_ask",
+      "lists_add_item",
+      "birthday_add",
+      "birthday_remove",
+      "vault_note",
+      "vault_append",
+      "vault_write",
+      "record_set",
+      "record_capture",
+    ],
+  },
+];
+
+const BY_ID = new Map(PURPOSES.map((p) => [p.id, p]));
+
+export const DEFAULT_PURPOSE: PurposeId = "main";
+
+/** The purpose for an id, falling back to the main chat rather than throwing. */
+export function purposeById(id: unknown): Purpose {
+  return BY_ID.get(String(id ?? "") as PurposeId) ?? BY_ID.get(DEFAULT_PURPOSE)!;
+}
+
+/** Whether a tool sits outside this purpose's lane. Never whether it is allowed. */
+export function isOffLane(purpose: Purpose, tool: string): boolean {
+  if (!purpose.tools.length) return false;
+  return !purpose.tools.includes(tool);
+}
+
+/**
+ * The purpose, as the model is told it.
+ *
+ * The last two sentences are load-bearing and were written for one failure:
+ * a pane that says "that's not what this chat is for". The model is told in
+ * the same breath that it is specialised AND that it is never allowed to
+ * refuse something it can do.
+ */
+export function purposeNote(purpose: Purpose, owner = "the owner"): string {
+  if (!purpose.tools.length) {
+    return `THIS CHAT: ${purpose.title}. ${owner} can ask for anything here; nothing is off-topic and nothing is off-lane.`;
+  }
+  return [
+    `THIS CHAT'S PURPOSE: ${purpose.title} — you specialise in ${purpose.specialty}.`,
+    `Reach for that work first: ${purpose.lane.join(", ")}. Be genuinely versatile inside it — ${owner} will ask for many different things in this lane and they all belong here.`,
+    `You still hold EVERY tool and every power the main chat has, including building a whole website, writing files, running the shell and pushing to GitHub. Those are off-lane here, not forbidden: do them when ${owner} asks for one outright, say in one short line that you are stepping outside this studio's lane, and then do it properly.`,
+    `Never tell ${owner} something is not what this chat is for, and never offer to "take it to the other chat" — if you can do it, do it.`,
+  ].join("\n");
+}
+
+/** The chips a pane shows under an empty composer. */
+export function laneChips(purpose: Purpose): string[] {
+  return purpose.lane.slice(0, 5);
+}

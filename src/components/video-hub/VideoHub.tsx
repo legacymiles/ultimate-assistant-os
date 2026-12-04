@@ -20,6 +20,7 @@ import { canApprove } from "@/lib/video-hub/registry";
 import type { JarvisStore } from "@/lib/jarvis/types";
 import type { Profile } from "@/lib/new-dashboard/types";
 import { Icon } from "../icons";
+import { JarvisChatDock } from "../jarvis-chat/JarvisChatDock";
 import { StudioTab } from "../jarvis/StudioTab";
 import { IdeaReel, WeekRibbon } from "./HomeSections";
 import type { SectionId } from "./ui";
@@ -178,6 +179,10 @@ export function VideoHub({ store, commit, profile, onDashboardChanged, onBack }:
             }
           />
         </div>
+        {/* The one Jarvis chat, on the sections that have none of their own.
+            Home and Create already have the deck's chat, so the dock stays
+            off there rather than putting two boxes on one screen. */}
+        {!onDeck && <JarvisChatDock purpose="video" accent="#47e8ff" />}
         {section === "planner" && <PlannerPage {...page} />}
         {section === "library" && <LibraryPage {...page} />}
         {section === "analytics" && <AnalyticsPage {...page} />}

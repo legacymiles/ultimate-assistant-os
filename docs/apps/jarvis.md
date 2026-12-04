@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-04 — the brain ladder (one brain, no dead ends) written by hand this time; the Bills tab, the voice half,
+Record reviewed: 2026-12-04 — the brain ladder (one brain, no dead ends), the per-page purposes, the
+wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
@@ -213,6 +214,42 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   the cloud twin of the agent's `/brain/claude` — same inputs, same outputs — so any page can ask
   Jarvis for words with `askJarvisText` and get the whole ladder for free.
 
+- **One chat, a purpose per page (Dec 2026)** — the owner's rule: *"there should be 1 unified chat
+  harness that does everything, but all pages can have a different purpose … the video studio's
+  chat is versatile with video requests because that's what it specializes in … but the chat should
+  be powerful enough to create websites and push to GitHub. It won't on video studio, because
+  that's not its purpose — but it HAS the capabilities."* So a **purpose**
+  (`src/lib/jarvis-chat/purposes.ts`, pure) is a lane, never a smaller agent: `main`, `video`,
+  `website` and `notes` each carry a title, a placeholder, the jobs they reach for first, and the
+  tools that count as in-lane. The tool list, the brain ladder and the gates are IDENTICAL on every
+  page. What a purpose changes is the opening instruction — which the route folds into the system
+  prompt, and `prepare: true` carries to the PC's Claude too — and that an off-lane **act** stops
+  and asks (`RunInput.offLane` in the runner; off-lane reads are not gated, and full access is still
+  the owner's own switch). The instruction says both halves out loud, because a model told only the
+  first half starts refusing: *"off-lane here, not forbidden"*, and *never tell them something is
+  not what this chat is for*. A pane borrows the ONE agent through `askJarvis` (`AskRequest.purpose`)
+  and `liveChat` rather than growing a second loop.
+
+- **Jarvis wakes up when you open the site (Dec 2026)** — `src/lib/jarvis-chat/wake.ts` plus
+  `JarvisWake` in the root layout ask, once a tab and 300 ms after paint, whether there is a brain
+  at all: the PC's agent (`probe`, which pairs itself) and whether a cloud key exists
+  (`GET /api/jarvis-brain`). The answer is cached for a minute and shared by every pane, so five
+  chats are not five probes of the same PC. It stays SILENT whenever a turn would work — one brain
+  asleep is not news, the ladder says so on the turn it steps down — and speaks only when nothing
+  would answer, before anything is typed. A cloud check that comes back anything other than 200 or
+  503 is treated as "can't tell" rather than "no", so a page that is not the owner's never shows a
+  wrong warning.
+
+- **The shared chat pane (Dec 2026)** — `src/components/jarvis-chat/JarvisChatPane.tsx` is the one
+  pane any page mounts: header saying which brain answers, the lane as chips before anyone types,
+  the step ledger dealt in as each step lands (`@magicui animated-list`), gates answered where the
+  owner is standing, and a composer whose border lights (`@magicui border-beam`) ONLY while a step
+  is really running — a beam that is always on says nothing. With no agent to borrow it files the
+  job in In Queue and says which folder, rather than pretending someone is listening. `JarvisChatDock`
+  is the collapsed form, mounted only on sections with no chat of their own: Video Studio's Planner,
+  Library, Analytics and Registry get it; Home and Create already have the deck's chat and do not
+  double up.
+
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the
   **Profiles** app, so a payment filed under a profile — the girlfriend's car insurance, the DTF
@@ -385,6 +422,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A purpose never removes a power.** Every page's chat keeps the whole tool list, the whole
+  ladder and the same gates; a lane only changes what it reaches for first and makes an off-lane
+  ACT ask. Asking the video chat to push to GitHub must still push to GitHub. Covered by
+  `src/lib/jarvis-chat/purposes.test.ts` and the off-lane tests in `src/lib/new-jarvis/runner.test.ts`.
+- **The wake stays quiet unless nothing can answer.** A warning on arrival when one brain is
+  simply asleep trains the owner to ignore the one that matters (`src/lib/jarvis-chat/wake.test.ts`).
+- **One agent per tab.** A pane borrows the agent through `askJarvis` + `liveChat`; it never starts
+  a second loop, which would mean a second set of gates and two agents racing for the same PC.
 - **The registry can't be talked into anything.** `statusOf` derives the status from tests; approving
   without a passing render test is refused; a later failure removes the approval
   (`src/lib/video-hub/hub.test.ts`). No tool, timer or connector can approve.
