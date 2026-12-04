@@ -87,6 +87,16 @@ export interface Block {
   media?: { kind: "image" | "video" | "audio"; name: string; thumb: string }[];
   /** The OpenRouter model picked for this block, when not the default. */
   model?: string;
+  /**
+   * One sentence, when the brain that answered was not the one picked.
+   *
+   * Set by the brain ladder (src/lib/jarvis-brain) the moment it steps down —
+   * the PC's Claude is asleep, out of its limit, not signed in — so a turn that
+   * quietly changed brains SAYS it did. The alternative, tried and rejected,
+   * was to let the failure end the turn: the owner got "Claude isn't signed in
+   * on this PC" and no answer, with a working cloud brain one call away.
+   */
+  note?: string;
   /** Which conversation it belongs to (Chat's side panel). */
   thread?: string;
 }

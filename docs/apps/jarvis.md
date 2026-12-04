@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-11-30 — the Bills tab, the voice half, the avatar, Folders RAG and Backups written by hand; the rest of the
+Record reviewed: 2026-12-04 — the brain ladder (one brain, no dead ends) written by hand this time; the Bills tab, the voice half,
+the avatar, Folders RAG and Backups written by hand before; the rest of the
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -157,6 +158,19 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   is the answer to "why wasn't that filed under my son?", on the screen where the question gets
   asked (`src/components/recall/photos/FaceRecognitionSection.tsx`, rules in
   `src/lib/identity/enroll.ts`).
+
+- **One brain, no dead ends (Dec 2026)** — which brain thinks is now decided in one place,
+  `src/lib/jarvis-brain`: the owner's Claude plan on their PC, and a cloud model through
+  OpenRouter, as two rungs of a ladder. A rung that fails is a step DOWN with one sentence
+  attached, not the end of the turn, and the sentence shows under the block (`Block.note`) while
+  the turn is still running. Both rungs get the same instructions and the same tool list — the
+  chat's route hands them over on `prepare: true`, which needs no key — so a step down changes who
+  answers and nothing else about the job. The chat used to try the plan only when the PC was OFF;
+  a PC that was ON but whose Claude was not signed in threw *"Claude isn't signed in on this PC"*
+  at the owner and ended the turn with a working cloud brain one call away. A turn now fails only
+  when NEITHER brain can answer, and that message names what each one said. `/api/jarvis-brain` is
+  the cloud twin of the agent's `/brain/claude` — same inputs, same outputs — so any page can ask
+  Jarvis for words with `askJarvisText` and get the whole ladder for free.
 
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the
@@ -347,6 +361,12 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - Folders answers cite their sources with the full folder path; nested folders are never flattened.
 - The PC brain (`tools/jarvis-bridge/brain.mjs`) runs Claude Code with its built-in tools removed
   (`tools: []`) — leaving them visible is what produced "Reached maximum number of turns (1)".
+- **A failing brain never ends a chat turn.** The ladder (`src/lib/jarvis-brain`) steps to the
+  other brain and says so; only every rung failing is shown as an error, and that message names
+  each one. Two exceptions that must stay exceptions: the owner pressing **Stop** ends the turn
+  without spending cloud credit (a *timeout* is not a stop and does step down), and a subscription
+  pick never asks the cloud for `claude-subscription:…` — it asks for the cloud's own Claude.
+  Covered by `src/lib/jarvis-brain/ladder.test.ts`.
 - Drive storage numbers come only from the account's own Drive API; never estimated.
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
@@ -639,6 +659,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Tests
 
+- `src/components/new-jarvis/blocks.render.test.ts`
 - `src/lib/armory/catalog.test.ts`
 - `src/lib/bills/fromProfiles.test.ts`
 - `src/lib/bills/view.test.ts`

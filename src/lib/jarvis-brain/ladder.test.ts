@@ -1,0 +1,219 @@
+import { describe, expect, it, vi } from "vitest";
+import { askBrain, type BrainReply, type RungRunner } from "./index";
+import { exhaustedMessage, isAbort, ladder, stepNote } from "./ladder";
+
+const PLAN = "claude-subscription:claude-opus-5-5";
+
+describe("ladder", () => {
+  it("puts the owner's plan first when they picked it, and keeps the cloud behind it", () => {
+    expect(ladder({ model: PLAN, planReachable: true })).toEqual([
+      { brain: "plan", model: "claude-opus-5-5" },
+      // NOT "claude-subscription:…" — that is not an OpenRouter id and would 404.
+      { brain: "cloud", model: "" },
+    ]);
+  });
+
+  it("drops the plan rung when the PC isn't reachable", () => {
+    expect(ladder({ model: PLAN, planReachable: false })).toEqual([{ brain: "cloud", model: "" }]);
+  });
+
+  it("asks the plan for its default when the pick names no version", () => {
+    expect(ladder({ model: "claude-subscription", planReachable: true })[0]).toEqual({ brain: "plan", model: "" });
+  });
+
+  it("keeps a cloud pick's own model, with the plan as the backstop", () => {
+    expect(ladder({ model: "deepseek/deepseek-v4.1-flash", planReachable: true })).toEqual([
+      { brain: "cloud", model: "deepseek/deepseek-v4.1-flash" },
+      { brain: "plan", model: "" },
+    ]);
+  });
+
+  it("drops the backstop when a surface forbids changing vendor", () => {
+    expect(ladder({ model: "deepseek/deepseek-v4.1-flash", planReachable: true, planBackstop: false })).toEqual([
+      { brain: "cloud", model: "deepseek/deepseek-v4.1-flash" },
+    ]);
+  });
+
+  it("lets a spoken surface prefer the cloud while keeping the plan", () => {
+    expect(ladder({ model: PLAN, planReachable: true, prefer: "cloud" })).toEqual([
+      { brain: "cloud", model: "" },
+      { brain: "plan", model: "claude-opus-5-5" },
+    ]);
+  });
+
+  it("has no rungs at all when the PC is off and nothing was picked", () => {
+    // Auto is a cloud pick, so there IS a rung — the empty case is plan-only
+    // with no PC, which is what a phone with a subscription pick looks like.
+    expect(ladder({ model: PLAN, planReachable: false, planBackstop: false })).toHaveLength(1);
+  });
+});
+
+describe("stepNote", () => {
+  it("names the plan as the one that could not answer, and the cloud as the one that did", () => {
+    const note = stepNote({ brain: "plan", model: "" }, { brain: "cloud", model: "" }, "Claude isn't signed in on this PC.");
+    expect(note).toContain("Your PC's Claude couldn't take this step");
+    expect(note).toContain("Claude isn't signed in on this PC");
+    expect(note).toContain("the cloud model answered instead");
+  });
+
+  it("works the other way round", () => {
+    const note = stepNote({ brain: "cloud", model: "x/y" }, { brain: "plan", model: "" }, "out of credit");
+    expect(note).toMatch(/^The cloud model couldn't take this step \(out of credit\)/);
+    expect(note).toContain("your own Claude plan answered instead");
+  });
+
+  it("reads as a sentence when there is no reason to give", () => {
+    expect(stepNote({ brain: "plan", model: "" }, { brain: "cloud", model: "" }, "")).toBe(
+      "Your PC's Claude couldn't take this step — the cloud model answered instead.",
+    );
+  });
+});
+
+describe("exhaustedMessage", () => {
+  it("passes a single failure through, so the one real reason is not buried", () => {
+    expect(exhaustedMessage([{ rung: { brain: "cloud", model: "" }, why: "Your OpenRouter key isn't working." }])).toBe(
+      "Your OpenRouter key isn't working.",
+    );
+  });
+
+  it("names BOTH when both failed", () => {
+    const msg = exhaustedMessage([
+      { rung: { brain: "plan", model: "" }, why: "Claude isn't signed in on this PC." },
+      { rung: { brain: "cloud", model: "" }, why: "Your OpenRouter account is out of credit." },
+    ]);
+    expect(msg).toContain("Neither brain could answer");
+    expect(msg).toContain("isn't signed in");
+    expect(msg).toContain("out of credit");
+  });
+});
+
+describe("isAbort", () => {
+  it("is true for the owner pressing stop", () => {
+    expect(isAbort(Object.assign(new Error("The user aborted a request."), { name: "AbortError" }))).toBe(true);
+  });
+
+  it("is FALSE for a timeout — a slow brain must step down, not end the turn", () => {
+    expect(isAbort(Object.assign(new Error("signal timed out"), { name: "TimeoutError" }))).toBe(false);
+  });
+
+  it("recognises the PC brain's own word for it", () => {
+    expect(isAbort(new Error("Stopped."))).toBe(true);
+  });
+
+  it("is false for an ordinary failure", () => {
+    expect(isAbort(new Error("Claude isn't signed in on this PC."))).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// askBrain — the behaviour the owner actually hit.
+// ---------------------------------------------------------------------------
+
+const reply = (text: string): BrainReply => ({ toolCall: null, text });
+
+describe("askBrain", () => {
+  it("answers on the owner's plan when it works, with no note", async () => {
+    const plan: RungRunner = vi.fn(async () => reply("from the plan"));
+    const cloud: RungRunner = vi.fn(async () => reply("from the cloud"));
+
+    const out = await askBrain({ model: PLAN, planReachable: true, plan, cloud });
+
+    expect(out.text).toBe("from the plan");
+    expect(out.brain).toBe("plan");
+    expect(out.note).toBe("");
+    expect(cloud).not.toHaveBeenCalled();
+  });
+
+  it("falls through to the cloud when the PC's Claude isn't signed in — the bug this fixes", async () => {
+    const plan: RungRunner = vi.fn(async () => {
+      throw new Error("Claude isn't signed in on this PC. Open Claude Code…");
+    });
+    const cloud: RungRunner = vi.fn(async () => reply("from the cloud"));
+    const notes: string[] = [];
+
+    const out = await askBrain({ model: PLAN, planReachable: true, plan, cloud, onNote: (n) => notes.push(n) });
+
+    expect(out.text).toBe("from the cloud");
+    expect(out.brain).toBe("cloud");
+    expect(out.note).toContain("Your PC's Claude couldn't take this step");
+    // Said while the turn was still running, not only at the end.
+    expect(notes).toEqual([out.note]);
+  });
+
+  it("asks the cloud for its default, never for the subscription id", async () => {
+    const cloud: RungRunner = vi.fn(async () => reply("ok"));
+    await askBrain({
+      model: PLAN,
+      planReachable: true,
+      plan: async () => {
+        throw new Error("nope");
+      },
+      cloud,
+    });
+    expect(cloud).toHaveBeenCalledWith({ brain: "cloud", model: "" });
+  });
+
+  it("falls the other way too: a dead cloud lands on the owner's plan", async () => {
+    const out = await askBrain({
+      model: "deepseek/deepseek-v4.1-flash",
+      planReachable: true,
+      plan: async () => reply("from the plan"),
+      cloud: async () => {
+        throw new Error("Your OpenRouter account is out of credit.");
+      },
+    });
+    expect(out.brain).toBe("plan");
+    expect(out.note).toContain("your own Claude plan answered instead");
+  });
+
+  it("does NOT spend cloud credit on a turn the owner stopped", async () => {
+    const cloud: RungRunner = vi.fn(async () => reply("from the cloud"));
+    const stop = Object.assign(new Error("aborted"), { name: "AbortError" });
+
+    await expect(
+      askBrain({
+        model: PLAN,
+        planReachable: true,
+        plan: async () => {
+          throw stop;
+        },
+        cloud,
+      }),
+    ).rejects.toBe(stop);
+    expect(cloud).not.toHaveBeenCalled();
+  });
+
+  it("steps down on a TIMEOUT, which is not a stop", async () => {
+    const out = await askBrain({
+      model: PLAN,
+      planReachable: true,
+      plan: async () => {
+        throw Object.assign(new Error("signal timed out"), { name: "TimeoutError" });
+      },
+      cloud: async () => reply("from the cloud"),
+    });
+    expect(out.brain).toBe("cloud");
+  });
+
+  it("fails only when every brain failed, and says what each one said", async () => {
+    await expect(
+      askBrain({
+        model: PLAN,
+        planReachable: true,
+        plan: async () => {
+          throw new Error("Claude isn't signed in on this PC.");
+        },
+        cloud: async () => {
+          throw new Error("Your OpenRouter account is out of credit.");
+        },
+      }),
+    ).rejects.toThrow(/Neither brain could answer.*signed in.*out of credit/s);
+  });
+
+  it("carries the fast lane's answer through untouched", async () => {
+    const fast: BrainReply = { toolCall: { id: "c1", name: "browser_read", args: {} }, text: "", fast: "rule" };
+    const out = await askBrain({ model: PLAN, planReachable: true, plan: async () => fast, cloud: async () => reply("no") });
+    expect(out.toolCall).toEqual(fast.toolCall);
+    expect(out.fast).toBe("rule");
+  });
+});

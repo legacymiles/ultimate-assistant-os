@@ -575,6 +575,9 @@ function Turn({
             </div>
           )}
 
+          {/* The brain changed mid-turn — said quietly, above the answer. */}
+          {block.note && <p className="njc-note">{block.note}</p>}
+
           {block.answer && (
             <div className="njc-answer">
               <Markdown text={block.answer} />

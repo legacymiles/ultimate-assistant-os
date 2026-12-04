@@ -638,6 +638,13 @@ export function BlockView({
 
           {block.gate && <GateCard gate={block.gate} onAnswer={onAnswerGate} />}
 
+          {/* The brain changed mid-turn. Said quietly, above the answer, so
+              "why does this sound like a different model" has an answer on
+              screen instead of in a console. */}
+          {block.note && (
+            <p className="border-t border-line-soft px-3 py-1.5 text-[11.5px] leading-snug text-ink-muted">{block.note}</p>
+          )}
+
           {block.answer && (
             <div className="border-t border-line-soft px-3 py-2.5 text-[13px] leading-relaxed text-ink">
               {/* The model writes markdown whether or not you ask it to, so

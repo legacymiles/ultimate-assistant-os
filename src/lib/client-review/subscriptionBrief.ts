@@ -11,9 +11,17 @@
 // list of ids moves faster than a menu can, and "opus" always means "the Opus
 // your plan has". Whichever answers is what the badge shows, so the screen
 // never claims a model that did not write the words.
+//
+// Below BOTH of those sits the cloud, through the shared brain ladder
+// (src/lib/jarvis-brain). This used to refuse outright when the PC helper was
+// off, and throw whatever the bridge said when it was on but Claude was not
+// signed in — so the Improve button did nothing and the owner had to work out
+// which of five things to go and fix. The brief is the same brief whoever
+// writes it; the badge and the note say who did.
 // ---------------------------------------------------------------------------
 
-import { call, probe, BridgeError } from "@/lib/new-jarvis/bridge";
+import { probe } from "@/lib/new-jarvis/bridge";
+import { askBrain, cloudBrain, planBrain, type RungRunner, type WireMessage } from "@/lib/jarvis-brain";
 import { briefPrompt, BRIEF_SYSTEM } from "./briefPrompt";
 import { SUBSCRIPTION_PREFIX } from "./models";
 import type { ClientProject, RequestBatch } from "./types";
@@ -28,9 +36,9 @@ const FAMILY_ALIAS: Record<string, string> = {
 
 export interface PlanBrief {
   brief: string;
-  /** What the bridge says actually answered ("claude-subscription:claude-…"). */
+  /** What actually answered ("Claude plan · …", or the cloud model's id). */
   model: string;
-  /** Set when the versioned id was not available and the alias answered instead. */
+  /** Set when the brief was not written the way the menu said it would be. */
   note?: string;
 }
 
@@ -41,41 +49,42 @@ function isUnknownModel(message: string): boolean {
 
 export async function writeBriefOnPlan(p: ClientProject, batch: RequestBatch, value: string): Promise<PlanBrief> {
   const asked = value.slice(SUBSCRIPTION_PREFIX.length);
-
+  const messages: WireMessage[] = [{ role: "user", content: briefPrompt(p, batch) }];
   const health = await probe();
-  if (!health.up) {
-    throw new Error(
-      "Jarvis's PC helper isn't running, so your Claude plan can't be reached. Start it on this PC — or pick an OpenRouter model in the model menu.",
-    );
-  }
 
-  const messages = [{ role: "user", content: briefPrompt(p, batch) }];
-  const ask = async (model: string) =>
-    call<{ text?: string; model?: string }>("brain/claude", {
-      system: BRIEF_SYSTEM,
-      messages,
-      ...(model ? { model } : {}),
-    });
+  /** Set when the plan answered, but not as the exact model the menu named. */
+  let aliasNote = "";
 
-  let out: { text?: string; model?: string };
-  let note: string | undefined;
-  try {
-    out = await ask(asked);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const alias = FAMILY_ALIAS[asked];
-    if (!alias || !isUnknownModel(message)) {
-      throw err instanceof BridgeError ? new Error(message) : err;
+  // The alias retry lives INSIDE the plan rung, because "ask my plan by a name
+  // it knows" is still the plan answering — not a step down the ladder.
+  const plan: RungRunner = async (rung) => {
+    const ask = (model: string) => planBrain({ system: BRIEF_SYSTEM, messages, raw: true })({ ...rung, model });
+    try {
+      return await ask(rung.model);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const alias = FAMILY_ALIAS[rung.model];
+      if (!alias || !isUnknownModel(message)) throw err;
+      const out = await ask(alias);
+      aliasNote = `Your Claude plan didn't offer “${rung.model}”, so Claude used its default ${alias}.`;
+      return out;
     }
-    // The plan doesn't offer that exact id. Let it answer with the family's
-    // current model rather than failing the button over a version number.
-    out = await ask(alias);
-    note = `Your Claude plan didn't offer “${asked}”, so Claude used its default ${alias}.`;
-  }
+  };
 
-  const brief = String(out.text ?? "").trim();
+  const answer = await askBrain({
+    model: value,
+    planReachable: health.up,
+    plan,
+    // The same prompt, written by a cloud Claude. Not the server's brief
+    // action: that one re-routes refusals and applies the project's lane, and
+    // a fallback quietly changing those rules is worse than changing machine.
+    cloud: cloudBrain({ body: { system: BRIEF_SYSTEM, raw: true }, messages }),
+  });
+
+  const brief = String(answer.text ?? "").trim();
   if (!brief) throw new Error("Claude answered with nothing. Try again, or pick another model.");
-  const reported = out.model || value;
+
+  const reported = String(answer.model ?? "") || value;
   return {
     brief,
     // The bridge reports "claude-subscription:claude-opus-5-5-20260…", which is
@@ -83,6 +92,6 @@ export async function writeBriefOnPlan(p: ClientProject, batch: RequestBatch, va
     model: reported.startsWith(SUBSCRIPTION_PREFIX)
       ? `Claude plan · ${reported.slice(SUBSCRIPTION_PREFIX.length)}`
       : reported,
-    note,
+    note: [answer.note, aliasNote].filter(Boolean).join(" ") || undefined,
   };
 }

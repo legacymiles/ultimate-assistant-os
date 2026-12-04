@@ -95,9 +95,10 @@ import { addBirthday, deleteBirthday, getBirthdays, useBirthdays } from "@/lib/b
 import { birthdayDigest, birthdayEvents, formatBirthday, possessive } from "@/lib/birthdays/engine";
 import { identityDigest } from "@/lib/identity/registry";
 import { identityCardsNow } from "@/lib/identity/sync";
-import { CHAT_MODEL_KEY, isSubscription, subscriptionModel } from "@/lib/new-jarvis/chatModels";
+import { CHAT_MODEL_KEY } from "@/lib/new-jarvis/chatModels";
 import { CHAT_MODEL_EVENT, announceChatModel } from "@/lib/new-jarvis/useChatModel";
-import { plainBridgeError, plainSiteError } from "@/lib/new-jarvis/plainErrors";
+import { plainSiteError } from "@/lib/new-jarvis/plainErrors";
+import { askBrain, type BrainReply, type RungRunner } from "@/lib/jarvis-brain";
 import { BridgeError } from "@/lib/new-jarvis/bridge";
 import { MAX_CHAT_MEDIA, buildUserContent, prepareMedia, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { noteLaunch } from "@/lib/new-jarvis/launcher";
@@ -1139,29 +1140,41 @@ ${reflex.best.excerpt ?? ""}`.trim()
               return data;
             };
 
-            // Claude on the person's own plan: the PC's local agent thinks,
-            // with exactly the instructions and tools the cloud brain gets.
-            // With the PC off it does NOT stop: the cloud brain takes the turn,
-            // same instructions and tools, so the job still gets done.
-            if (isSubscription(chatModel) && bridge.health.up && bridge.health.paired) {
+            // Which brain thinks is the ladder's call, not this component's
+            // (src/lib/jarvis-brain). Both rungs get exactly the same
+            // instructions and the same tools, so a step down changes who
+            // answers and nothing else about the job.
+            //
+            // This used to be an `if`: the owner's plan, and the cloud only
+            // when the PC was off. A PC that was ON but whose Claude was not
+            // signed in — or was over its limit — threw that at the owner and
+            // ended the turn, with a working cloud brain one call away. A turn
+            // now only fails when NEITHER brain can answer.
+            const plan: RungRunner = async (rung) => {
+              // Prepared on the server because the PC brain needs the same
+              // instructions and tool list the cloud one builds — and it needs
+              // no key, so it works when the cloud cannot think at all.
               // Sent with the messages so the fast lane (Jev clicks, reads
               // after a click) can answer this step without the PC thinking.
               const prepared = await post({ ...ask, messages, prepare: true });
-              if (prepared.toolCall) return prepared as never;
-              try {
-                return (await bridge.run("brain/claude", {
-                  system: prepared.system,
-                  tools: prepared.tools,
-                  messages,
-                  ...(subscriptionModel(chatModel) ? { model: subscriptionModel(chatModel) } : {}),
-                })) as never;
-              } catch (e) {
-                if (e instanceof BridgeError) throw new Error(plainBridgeError(e.status, e.message));
-                throw e;
-              }
-            }
+              if (prepared.toolCall) return prepared as BrainReply;
+              return (await bridge.run("brain/claude", {
+                system: prepared.system,
+                tools: prepared.tools,
+                messages,
+                ...(rung.model ? { model: rung.model } : {}),
+              })) as BrainReply;
+            };
 
-            return (await post({ messages, ...ask, ...(chatModel && !isSubscription(chatModel) ? { model: chatModel } : {}) })) as never;
+            const answer = await askBrain({
+              model: chatModel,
+              planReachable: bridge.health.up && bridge.health.paired,
+              plan,
+              cloud: async (rung) => (await post({ messages, ...ask, ...(rung.model ? { model: rung.model } : {}) })) as BrainReply,
+              // Said while the turn is still running, not revealed at the end.
+              onNote: (note) => patch(block.id, { note }),
+            });
+            return answer as never;
           },
           runTool,
           askGate: (gate: Gate) =>
