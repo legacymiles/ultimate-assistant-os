@@ -21,6 +21,14 @@
 // there; and because re-sending a note never makes a duplicate here (keyOf +
 // fingerprint), "the newest 10" is simpler than any date window and needs no
 // filter at all. Don't reintroduce the filter.
+//
+// The last two actions (step 8) are the roster: one more URL + Get Contents of
+// URL AFTER End Repeat, posting a field called `names` holding the Notes
+// variable. That is the only way Jarvis can learn a note was deleted on the
+// phone — there is no Notes API and no delete webhook, so the phone simply
+// stops listing it. engine.reconcile() holds the guards that stop a failed
+// action wiping everything. They are optional on purpose: a Shortcut without
+// them works exactly as before.
 // ---------------------------------------------------------------------------
 
 import { useState } from "react";
@@ -212,6 +220,41 @@ export function IphoneNotesSetup({
           </table>
           <span className="ipn-faint">
             That one field is all Jarvis needs — it reads the title from the note itself. (Optional extras, each a <b>Repeat Item</b> bubble you tap to pick a property: <span className="ipn-mono">created</span> = Creation Date, <span className="ipn-mono">folder</span> = Folder.)
+          </span>
+        </li>
+        <li>
+          <b>Optional — let Jarvis notice when you delete a note.</b> Scroll to the very bottom, <b>under</b> <i>End Repeat</i>, and add two
+          more actions there:
+          <table className="ipn-table">
+            <thead>
+              <tr>
+                <th>Add this</th>
+                <th>Set it to</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <b>URL</b>
+                </td>
+                <td>Paste the same link again</td>
+              </tr>
+              <tr>
+                <td>
+                  <b>Get Contents of URL</b>
+                </td>
+                <td>
+                  <b>▸ Show More</b> → Method <b>POST</b>, Request Body <b>JSON</b>, then <b>Add new field → Text</b>: Key{" "}
+                  <span className="ipn-mono">names</span>, and for the Value tap the box and pick <b>Notes</b> (the one from Find
+                  Notes — <i>not</i> Repeat Item)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <span className="ipn-faint">
+            This sends the list of notes you still have, so anything you deleted on your phone stops showing here too. Skip it and
+            everything else still works — notes just never disappear on their own. Your notes are never changed: Jarvis only stops
+            showing one. Anything it already added to a list or your calendar stays there.
           </span>
         </li>
         <li>

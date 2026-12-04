@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { BATCHED_REASON, describeArrival, ECHO_REASON, emptyReason, ingest, isBatched, isEcho, MAX_BODY, readIncoming } from "@/lib/iphone-notes/engine";
+import { BATCHED_REASON, describeArrival, ECHO_REASON, emptyReason, ingest, isBatched, isEcho, MAX_BODY, purgeRemoved, readIncoming, readRoster, reconcile } from "@/lib/iphone-notes/engine";
 import { readNote } from "@/lib/iphone-notes/server/brain";
 import { uidForPushKey, updateNotes } from "@/lib/iphone-notes/server/store";
 
@@ -48,6 +48,28 @@ export async function POST(req: Request) {
   if (type.includes("json")) body = await req.json().catch(() => null);
   else if (type.includes("form")) body = Object.fromEntries((await req.formData().catch(() => new FormData())).entries());
   else body = await req.text().catch(() => "");
+
+  // A roster push is checked first: its one field is a list of names, which
+  // readIncoming would otherwise happily save as a note called "Eggs".
+  const roster = isEcho(body) ? null : readRoster(body);
+  if (roster) {
+    try {
+      const { out } = await updateNotes(uid, (doc) => {
+        const r = reconcile(purgeRemoved(doc), roster);
+        return { doc: r.doc, out: r };
+      });
+      if (out.skipped) return NextResponse.json({ ok: true, message: out.skipped });
+      return NextResponse.json({
+        ok: true,
+        message: out.removed.length
+          ? `${out.removed.length} note${out.removed.length === 1 ? "" : "s"} you deleted on your phone ${out.removed.length === 1 ? "was" : "were"} removed here.`
+          : "Nothing to remove — your phone and Jarvis match.",
+      });
+    } catch (e) {
+      console.error("[iphone-notes] roster failed:", e);
+      return NextResponse.json({ ok: false, error: "Couldn't check which notes are still on your phone." }, { status: 500 });
+    }
+  }
 
   const incoming = isEcho(body) || isBatched(body) ? null : readIncoming(body);
   if (!incoming) {

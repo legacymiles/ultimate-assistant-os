@@ -7,12 +7,20 @@
 // self-improving confidence score — and NOTHING happens until the owner taps
 // Approve (owner's rule, Oct 2026). The score sorts and filters; it never acts.
 //
-// The toy is the Confidence Rail across the top: every waiting proposal is a
-// tick at its score; drag the handle to show only what is at least that sure
-// (or flip it to see the least sure first), tap a tick to jump to its card.
+// Two panes (owner, 2026-12-04 — picked "Glass console" from three mockups):
+// the notes on the left, the ONE Jarvis agent docked on the right, so a note
+// can be read and argued about in the same breath. NotesChat.tsx says why that
+// is a borrowed agent and not a second one.
+//
+// The toy is the Confidence Rail, now folded into the toolbar: every waiting
+// proposal is a tick at its score; drag the handle to show only what is at
+// least that sure, tap a tick to jump to its card. It used to eat a whole
+// band of the page for one slider.
 //
 // Look: Jarvis HUD (Oxanium + JetBrains Mono, cyan on near-black) via the
-// interactive-web-studio skill. Words always sit on solid panels.
+// interactive-web-studio skill, finished as glass — one hairline highlight on
+// each panel, scores as rings, pill buttons. Words always sit on solid
+// panels; the glass is a border and a wash, never a blur under text.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +29,7 @@ import { ACTION_LABEL, splitList, type NoteAction, type NoteItem, type NoteView,
 import { sortByConfidence, type ConfidenceSort } from "@/lib/confidence/calibrate";
 import { actionLine, decideItem, editTarget, runItem, useIphoneNotes } from "@/lib/iphone-notes/client";
 import { IphoneNotesSetup } from "./IphoneNotesSetup";
+import { NotesChat } from "./NotesChat";
 import "./iphone-notes.css";
 
 type Tab = "waiting" | "done" | "all";
@@ -60,6 +69,8 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
   const [setupOpen, setSetupOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
+  /** The note the chat is talking about — whichever was touched last. */
+  const [focusId, setFocusId] = useState<string | null>(null);
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -158,10 +169,16 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
   };
 
   const learning = view?.learning;
+  const removed = view?.removed ?? [];
+  // The chat talks about whichever note was touched last; falling back to the
+  // first one shown means the pane is never addressing nothing.
+  const focus = useMemo(() => shown.find((x) => x.id === focusId) ?? null, [shown, focusId]);
 
   return (
     <div className={`ipn ${embedded ? "" : "ipn-page"}`}>
       <div className="ipn-wrap">
+        <div className="ipn-split">
+          <div className="ipn-main">
         {!embedded && (
           <header className="ipn-head">
             <span className="ipn-glyph" aria-hidden>
@@ -211,7 +228,25 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
           />
         )}
 
-        <ConfidenceRail items={waitingItems} min={min} setMin={setMin} onJump={jumpTo} />
+        {removed.length > 0 && (
+          <p className="ipn-trail" role="status">
+            <Icon.Trash width={12} height={12} aria-hidden />
+            <span>
+              <b>
+                {removed.length} note{removed.length === 1 ? "" : "s"}
+              </b>{" "}
+              you deleted on your phone {removed.length === 1 ? "was" : "were"} removed here —{" "}
+              {removed
+                .slice(0, 3)
+                .map((r) => `“${r.title}”`)
+                .join(", ")}
+              {removed.length > 3 ? ` and ${removed.length - 3} more` : ""}. Nothing they already did was undone.
+            </span>
+            <button type="button" className="ipn-icon ipn-trail-x" aria-label="Clear this" onClick={() => void run("trail", { action: "removed.clear" })}>
+              <Icon.Close width={12} height={12} aria-hidden />
+            </button>
+          </p>
+        )}
 
         <div className="ipn-controls">
           <div className="ipn-seg" role="tablist" aria-label="Which notes">
@@ -233,6 +268,7 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
               </select>
             </label>
           )}
+          {tab === "waiting" && waitingItems.length > 0 && <ConfidenceRail items={waitingItems} min={min} setMin={setMin} onJump={jumpTo} />}
           <input className="ipn-input ipn-search" type="search" placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
         </div>
 
@@ -263,13 +299,19 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
               onApprove={approve}
               onDecline={decline}
               onChange={(instruction) => run(`change:${note.id}`, { action: "change", noteId: note.id, instruction }, "Read it again with your words.")}
+              focused={focus?.id === note.id}
+              onFocus={() => setFocusId(note.id)}
               onRetry={() => run(`change:${note.id}`, { action: "retry", noteId: note.id })}
               onRemove={() => {
                 if (window.confirm(`Remove "${note.title}" from Jarvis? It stays on your iPhone.`)) void run(`rm:${note.id}`, { action: "remove", noteId: note.id }, "Removed from Jarvis — still on your phone.");
               }}
             />
           ))}
-        </ul>
+            </ul>
+          </div>
+
+          <NotesChat note={focus} inJarvis={inJarvis} onClearNote={() => setFocusId(null)} />
+        </div>
       </div>
 
       {toast && (
@@ -282,6 +324,12 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
 }
 
 // --- the toy: the Confidence Rail --------------------------------------------
+//
+// Folded into the toolbar (owner, 2026-12-04): it used to take a panel and a
+// band of its own to hold one slider. The ticks are the point and they survive
+// — every waiting proposal sits at its score, tap one to jump to its card —
+// but at toolbar height, with the reading ("12 at 50%+") in the label rather
+// than a line above it.
 
 function ConfidenceRail({
   items,
@@ -304,21 +352,12 @@ function ConfidenceRail({
   };
   const shownCount = items.filter((x) => x.item.confidence.score >= min).length;
   return (
-    <section className="ipn-panel ipn-rail-wrap" aria-label="Confidence rail">
-      <div className="ipn-rail-top">
-        <p className="ipn-kicker">Confidence</p>
-        <p className="ipn-soft ipn-mono">
-          {min > 0 ? `showing ${shownCount} at ${min}%+` : `${items.length} waiting · drag to filter`}
-          {min > 0 && (
-            <button type="button" className="ipn-link" onClick={() => setMin(0)}>
-              show all
-            </button>
-          )}
-        </p>
-      </div>
+    <div className="ipn-conf" aria-label="Confidence">
+      <span className="ipn-kicker ipn-conf-label">Conf</span>
       <div
         ref={rail}
         className="ipn-rail"
+        title={min > 0 ? `${shownCount} of ${items.length} are ${min}% sure or better` : `${items.length} waiting — drag to show only the surer ones`}
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest(".ipn-tick")) return;
           dragging.current = true;
@@ -333,25 +372,23 @@ function ConfidenceRail({
         <span className="ipn-rail-band ipn-rail-band--mid" aria-hidden />
         <span className="ipn-rail-band ipn-rail-band--high" aria-hidden />
         <span className="ipn-rail-shade" style={{ width: `${min}%` }} aria-hidden />
-        {items.map(({ note, item }, k) => (
+        {items.map(({ note, item }) => (
           <button
             key={item.id}
             type="button"
             className="ipn-tick"
             data-band={item.confidence.band}
             data-dim={item.confidence.score < min || undefined}
-            style={{ left: `${item.confidence.score}%`, ["--lift" as string]: `${(k % 3) * 7}px` }}
+            style={{ left: `${item.confidence.score}%` }}
             title={`${item.confidence.score}% — ${item.label}`}
             aria-label={`${item.label}, ${item.confidence.score}% sure — go to it`}
             onClick={() => onJump(note.id)}
           />
         ))}
-        <span className="ipn-handle" style={{ left: `${min}%` }} aria-hidden>
-          <span className="ipn-mono">{min}%</span>
-        </span>
+        <span className="ipn-handle" style={{ left: `${min}%` }} aria-hidden />
       </div>
       <input
-        className="sr-only"
+        className="ipn-conf-range"
         type="range"
         min={0}
         max={95}
@@ -360,13 +397,15 @@ function ConfidenceRail({
         onChange={(e) => setMin(Number(e.target.value))}
         aria-label="Only show proposals at least this sure"
       />
-      <div className="ipn-rail-scale ipn-mono" aria-hidden>
-        <span>0</span>
-        <span>50</span>
-        <span>80</span>
-        <span>100</span>
-      </div>
-    </section>
+      <button
+        type="button"
+        className="ipn-mono ipn-conf-num"
+        onClick={() => setMin(0)}
+        aria-label={min > 0 ? `Showing ${shownCount} at ${min} percent or better — show all` : "No filter"}
+      >
+        {min > 0 ? `${min}+` : "0+"}
+      </button>
+    </div>
   );
 }
 
@@ -390,18 +429,23 @@ function NoteCard({
   note,
   now,
   busy,
+  focused,
   onApprove,
   onDecline,
   onChange,
+  onFocus,
   onRetry,
   onRemove,
 }: {
   note: NoteView;
   now: number;
   busy: string | null;
+  /** This is the note the chat beside it is talking about. */
+  focused: boolean;
   onApprove: (note: NoteView, item: ItemView, edit?: Edit) => void;
   onDecline: (note: NoteView, item: ItemView) => void;
   onChange: (instruction: string) => Promise<boolean>;
+  onFocus: () => void;
   onRetry: () => void;
   onRemove: () => void;
 }) {
@@ -412,7 +456,14 @@ function NoteCard({
   const body = note.body.trim();
   const long = body.length > 220;
   return (
-    <li id={`ipn-${note.id}`} className="ipn-panel ipn-note" data-reading={note.status === "reading" || rereading || undefined}>
+    <li
+      id={`ipn-${note.id}`}
+      className="ipn-panel ipn-note"
+      data-reading={note.status === "reading" || rereading || undefined}
+      data-focused={focused || undefined}
+      onPointerDownCapture={onFocus}
+      onFocusCapture={onFocus}
+    >
       <header className="ipn-note-head">
         <div className="min-w-0">
           <h3 className="ipn-display ipn-note-title">{note.title}</h3>

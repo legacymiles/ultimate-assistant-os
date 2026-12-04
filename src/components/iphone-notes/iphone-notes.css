@@ -49,12 +49,34 @@
   outline-offset: 2px;
 }
 .ipn-wrap {
-  max-width: 980px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* Two panes: the notes, and the one Jarvis agent docked beside them.
+   1060px is the viewport width at which the Jarvis widget's sheet reaches its
+   own max (64rem) — below it the sheet is narrower than two columns deserve,
+   so the chat goes under the notes, and on a phone it docks to the bottom of
+   the screen so its bar is always in reach. */
+.ipn-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.ipn-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 1060px) {
+  .ipn-split {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  }
 }
 .ipn-page .ipn-wrap {
   padding-top: max(16px, env(safe-area-inset-top));
@@ -101,9 +123,10 @@
   padding: 4px 2px;
 }
 .ipn-head h1 {
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 .ipn-glyph {
   width: 38px;
@@ -117,12 +140,16 @@
   box-shadow: 0 0 24px -10px var(--ipn-hud);
 }
 
+/* Glass: a hairline highlight along the top edge and the faintest wash down
+   the panel. No backdrop blur anywhere — words sit on a solid colour, which
+   is the one rule this HUD has never broken. */
 .ipn-panel {
   position: relative;
-  background: var(--ipn-panel);
+  background: linear-gradient(rgb(255 255 255 / 0.028), rgb(255 255 255 / 0)) , var(--ipn-panel);
   border: 1px solid var(--ipn-line);
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 16px;
+  padding: 15px;
+  box-shadow: inset 0 1px 0 rgb(190 235 255 / 0.07), 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
 /* --- summary ---------------------------------------------------------------- */
@@ -163,8 +190,8 @@
   justify-content: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 12px;
-  border-radius: 10px;
+  padding: 0 15px;
+  border-radius: 999px;
   border: 1px solid var(--ipn-line-2);
   background: var(--ipn-panel-2);
   color: var(--ipn-ink);
@@ -272,26 +299,35 @@ textarea.ipn-input {
 }
 
 /* --- the Confidence Rail --------------------------------------------------------------- */
-.ipn-rail-wrap {
-  padding-bottom: 10px;
-}
-.ipn-rail-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+/* --- the Confidence Rail, folded into the toolbar ---------------------------------------
+   It was a panel of its own with a 44px rail and a scale under it. One slider
+   does not earn a band of the page, so it is now toolbar-height: the ticks,
+   the shade and the handle survive; the reading moved into the title. */
+.ipn-conf {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--ipn-line);
+  background: var(--ipn-panel);
+}
+.ipn-conf-label {
+  font-size: 9px;
 }
 .ipn-rail {
   position: relative;
-  height: 44px;
-  margin: 0 8px;
+  width: 118px;
+  height: 20px;
   touch-action: pan-y;
   cursor: ew-resize;
 }
 .ipn-rail-band {
   position: absolute;
-  bottom: 8px;
+  top: 50%;
+  margin-top: -2px;
   height: 4px;
   border-radius: 4px;
   opacity: 0.55;
@@ -316,21 +352,21 @@ textarea.ipn-input {
   left: 0;
   top: 0;
   bottom: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   background: repeating-linear-gradient(135deg, rgb(5 6 10 / 0.75) 0 6px, rgb(5 6 10 / 0.55) 6px 12px);
   transition: width 140ms var(--ipn-ease);
   pointer-events: none;
 }
 .ipn-tick {
   position: absolute;
-  bottom: calc(16px + var(--lift, 0px));
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
   border-radius: 50%;
-  border: 2px solid var(--ipn-canvas);
+  border: 1.5px solid var(--ipn-panel);
   background: var(--c, var(--ipn-mid));
-  box-shadow: 0 0 12px var(--c, var(--ipn-mid));
+  box-shadow: 0 0 8px var(--c, var(--ipn-mid));
   cursor: pointer;
   transition: transform 200ms var(--ipn-spring), opacity 200ms var(--ipn-ease);
   animation: ipn-breathe 2.8s var(--ipn-ease) infinite;
@@ -339,7 +375,7 @@ textarea.ipn-input {
 .ipn-tick::after {
   content: "";
   position: absolute;
-  inset: -12px;
+  inset: -11px;
 }
 .ipn-tick[data-band="high"] {
   --c: var(--ipn-high);
@@ -348,7 +384,7 @@ textarea.ipn-input {
   --c: var(--ipn-low);
 }
 .ipn-tick:hover {
-  transform: scale(1.5);
+  transform: scale(1.6);
 }
 .ipn-tick[data-dim] {
   opacity: 0.25;
@@ -356,54 +392,45 @@ textarea.ipn-input {
 }
 .ipn-handle {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 1px;
+  bottom: 1px;
   width: 2px;
   margin-left: -1px;
+  border-radius: 2px;
   background: var(--ipn-ink);
   pointer-events: none;
   transition: left 140ms var(--ipn-ease);
 }
-.ipn-handle span {
+/* The real control, sat over the drawing so a keyboard and a screen reader
+   get a plain range — the ticks are the picture, never the only way in. */
+.ipn-conf-range {
   position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 1px 6px;
-  border-radius: 6px;
-  font-size: 10px;
-  background: var(--ipn-ink);
-  color: var(--ipn-canvas);
-  white-space: nowrap;
+  left: 44px;
+  right: 34px;
+  top: 0;
+  bottom: 0;
+  width: auto;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
 }
-.ipn-rail-scale {
+.ipn-conf-range:focus-visible {
+  opacity: 1;
+}
+.ipn-conf-num {
   position: relative;
-  height: 14px;
-  margin: 2px 8px 0;
-  font-size: 10px;
-  color: var(--ipn-ink-faint);
-}
-.ipn-rail-scale span {
-  position: absolute;
-  transform: translateX(-50%);
-}
-.ipn-rail-scale span:nth-child(1) {
-  left: 0;
-  transform: none;
-}
-.ipn-rail-scale span:nth-child(2) {
-  left: 50%;
-}
-.ipn-rail-scale span:nth-child(3) {
-  left: 80%;
-}
-.ipn-rail-scale span:nth-child(4) {
-  right: 0;
-  transform: none;
+  z-index: 1;
+  min-width: 26px;
+  font-size: 11px;
+  color: var(--ipn-ink-soft);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 @keyframes ipn-breathe {
   50% {
-    box-shadow: 0 0 4px var(--c, var(--ipn-mid));
+    box-shadow: 0 0 3px var(--c, var(--ipn-mid));
   }
 }
 
@@ -492,14 +519,17 @@ textarea.ipn-input {
   flex-direction: column;
   gap: 8px;
 }
+/* A proposal is not a card inside a card. It is a row on the note, marked by
+   its score ring and a hairline above it when there is more than one. */
 .ipn-item {
   display: grid;
   grid-template-columns: 44px 1fr;
   gap: 12px;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--ipn-panel-2);
-  border: 1px solid var(--ipn-line);
+  padding: 2px 0 0;
+}
+.ipn-item + .ipn-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--ipn-line);
 }
 .ipn-item[data-state="done"],
 .ipn-item[data-state="declined"] {
@@ -828,5 +858,395 @@ textarea.ipn-input {
   .ipn *::before {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* --- notes the phone deleted: the trail ------------------------------------------------
+   A quiet amber hairline strip, not a card. It names what went, because a
+   waiting count that silently drops by two is the thing it exists to prevent. */
+.ipn-trail {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px 9px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--ipn-low) 34%, transparent);
+  border-left-width: 2px;
+  background: color-mix(in oklab, var(--ipn-low) 7%, var(--ipn-panel));
+  color: var(--ipn-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.ipn-trail > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ipn-low);
+}
+.ipn-trail b {
+  color: var(--ipn-low);
+}
+.ipn-trail-x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -2px -4px 0 auto;
+}
+
+/* --- the Jarvis pane -------------------------------------------------------------------
+   One borrowed agent (see NotesChat.tsx). It is a column on a laptop and a
+   docked bar on a phone, and the border beam runs only while it is working. */
+.ipn-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  overflow: hidden;
+  min-height: 300px;
+}
+@media (min-width: 1060px) {
+  .ipn-chat {
+    position: sticky;
+    top: 16px;
+    height: calc(100dvh - 150px);
+    min-height: 440px;
+  }
+}
+.ipn-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 15px;
+  border-bottom: 1px solid var(--ipn-line);
+}
+.ipn-chat-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ipn-ink-faint);
+}
+.ipn-chat-dot[data-on] {
+  background: var(--ipn-hud);
+  box-shadow: 0 0 10px var(--ipn-hud);
+  animation: ipn-breathe 1.6s var(--ipn-ease) infinite;
+}
+.ipn-chat-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ipn-chat-tools {
+  margin-top: 4px;
+  letter-spacing: 0.04em;
+}
+.ipn-chat-pill {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ipn-line-2);
+  background: var(--ipn-panel-2);
+  color: var(--ipn-hud);
+  font-size: 10px;
+  cursor: pointer;
+}
+.ipn-chat-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: thin;
+}
+.ipn-chat-hello {
+  line-height: 1.55;
+}
+.ipn-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+/* What the owner said, set in from the left so a run reads as a conversation. */
+.ipn-said {
+  align-self: stretch;
+  margin-left: 18px;
+  padding: 10px 13px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--ipn-panel-2);
+  border: 1px solid var(--ipn-line);
+  color: var(--ipn-ink);
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.ipn-answer {
+  color: var(--ipn-ink);
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.ipn-step {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ipn-ink-faint);
+  word-break: break-word;
+}
+.ipn-step-tool {
+  color: var(--ipn-hud);
+  margin-right: 6px;
+}
+.ipn-step[data-status="failed"] .ipn-step-tool,
+.ipn-step[data-status="refused"] .ipn-step-tool {
+  color: var(--ipn-bad);
+}
+.ipn-step-bad {
+  color: var(--ipn-bad);
+}
+.ipn-chat-note {
+  line-height: 1.45;
+}
+.ipn-working {
+  font-size: 11px;
+  color: var(--ipn-hud);
+  letter-spacing: 0.08em;
+}
+.ipn-gate {
+  margin: 0 15px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--ipn-low) 42%, transparent);
+  background: color-mix(in oklab, var(--ipn-low) 9%, var(--ipn-panel));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ipn-gate .ipn-kicker {
+  color: var(--ipn-low);
+}
+.ipn-gate-what {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.ipn-chat-bar {
+  padding: 12px 15px 14px;
+  border-top: 1px solid var(--ipn-line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ipn-chat-box {
+  position: relative;
+}
+.ipn-chat-input {
+  min-height: 46px;
+  max-height: 140px;
+  padding-right: 52px;
+  border-radius: 14px;
+  resize: none;
+  line-height: 1.4;
+}
+.ipn-send {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ipn-hud);
+  background: color-mix(in oklab, var(--ipn-hud) 22%, var(--ipn-panel));
+  color: var(--ipn-hud);
+  cursor: pointer;
+  transition: transform 160ms var(--ipn-spring), opacity 160ms var(--ipn-ease);
+}
+.ipn-send:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.ipn-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ipn-chat-modes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ipn-mode {
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ipn-line);
+  background: none;
+  color: var(--ipn-ink-faint);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ipn-mode[aria-pressed="true"] {
+  border-color: var(--ipn-hud);
+  color: var(--ipn-hud);
+  background: color-mix(in oklab, var(--ipn-hud) 12%, transparent);
+}
+.ipn-mode:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ipn-chat-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--ipn-ink-faint);
+  cursor: pointer;
+}
+.ipn-chat-attach input {
+  accent-color: var(--ipn-hud);
+}
+
+/* The note the chat is talking about, marked so the two panes agree. */
+.ipn-note[data-focused] {
+  border-color: var(--ipn-line-2);
+  box-shadow: inset 0 1px 0 rgb(190 235 255 / 0.1), 0 0 0 1px color-mix(in oklab, var(--ipn-hud) 22%, transparent);
+}
+
+/* --- the Jarvis pane on a phone --------------------------------------------------------
+   Docked to the bottom of the screen showing only its bar, opening over the
+   notes when asked. A chat you have to scroll past every note to reach is a
+   chat nobody uses — and this is the half the owner said was missing. */
+@media (max-width: 760px) {
+  .ipn-chat {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 30;
+    max-height: 64px;
+    min-height: 0;
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgb(190 235 255 / 0.07), 0 -10px 30px -12px rgb(0 0 0 / 0.9);
+    transition: max-height 260ms var(--ipn-ease);
+  }
+  .ipn-chat[data-open] {
+    max-height: min(70dvh, 560px);
+  }
+  .ipn-chat-head {
+    border-bottom-color: transparent;
+  }
+  .ipn-chat[data-open] .ipn-chat-head {
+    border-bottom-color: var(--ipn-line);
+  }
+  /* Collapsed, the header is ALL there is: left in the flow the feed and the
+     bar still take their share of 70px and squash the name out of sight. */
+  .ipn-chat-head {
+    flex: none;
+  }
+  .ipn-chat-feed,
+  .ipn-chat-bar,
+  .ipn-gate {
+    display: none;
+  }
+  .ipn-chat[data-open] .ipn-chat-feed,
+  .ipn-chat[data-open] .ipn-chat-bar {
+    display: flex;
+  }
+  .ipn-chat[data-open] .ipn-gate {
+    display: flex;
+  }
+  /* Room under the list for the docked bar. */
+  .ipn-split {
+    padding-bottom: 64px;
+  }
+}
+.ipn-chat-grab {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: none;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ipn-line-2);
+  background: var(--ipn-panel-2);
+  color: var(--ipn-ink-soft);
+  cursor: pointer;
+}
+.ipn-chat-grab svg {
+  transform: rotate(-90deg);
+  transition: transform 220ms var(--ipn-ease);
+}
+.ipn-chat[data-open] .ipn-chat-grab svg {
+  transform: rotate(90deg);
+}
+@media (max-width: 760px) {
+  .ipn-chat-grab {
+    display: grid;
+    margin-left: auto;
+  }
+  .ipn-chat-pill {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ipn-chat,
+  .ipn-chat-feed,
+  .ipn-chat-bar,
+  .ipn-gate,
+  .ipn-chat-grab svg,
+  .ipn-chat-dot[data-on] {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* --- the toolbar on a narrow screen ----------------------------------------------------
+   Four full-width rows before the first note is four rows too many. The tabs
+   and the search take a line each; the sort and the Confidence Rail share one. */
+@media (max-width: 560px) {
+  .ipn-seg,
+  .ipn-search {
+    flex: 1 1 100%;
+  }
+  .ipn-select {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+  .ipn-select select {
+    width: 100%;
+  }
+  .ipn-conf {
+    flex: 0 0 auto;
+  }
+  .ipn-rail {
+    width: 92px;
+  }
+}
+
+/* The docked bar must fit its own header: one line of tools, no wrap. */
+.ipn-chat-tools {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  .ipn-chat {
+    max-height: 70px;
+  }
+  .ipn-chat-head {
+    padding: 12px 14px;
+  }
+  .ipn-split {
+    padding-bottom: 72px;
+  }
+  /* Modes above the box on a phone: Jarvis's own floating orb sits in the
+     bottom-left corner and would otherwise cover the Do pill. */
+  .ipn-chat-bar {
+    flex-direction: column-reverse;
   }
 }

@@ -103,6 +103,12 @@ export interface Note {
   error?: string;
   /** The owner's own words from "Change it" — kept so a re-read follows them. */
   instruction?: string;
+  /**
+   * When the phone reported this note gone. Set by reconcile(), never by the
+   * owner's own Remove — that deletes outright. A removed note stays in the
+   * doc for REMOVED_MS so the page can SAY what went, then is purged.
+   */
+  removedAt?: string;
 }
 
 /** A past decision, as the model sees it next time. */
@@ -143,6 +149,14 @@ const MAX_EXAMPLES = 40;
 const PROMPT_EXAMPLES = 16;
 /** AI reads per account per day; past it, notes are read in simple mode. */
 export const DAILY_AI_CAP = 400;
+/** How long a note the phone deleted stays visible as a trail before it is purged. */
+export const REMOVED_MS = 24 * 60 * 60 * 1000;
+/**
+ * The fewest names a roster must carry before it is allowed to delete anything.
+ * A Shortcut action that fails returns one empty value, and an empty roster
+ * that reconciled would wipe every note the owner has. One name is not a list.
+ */
+export const MIN_ROSTER = 2;
 
 export function emptyDoc(): NotesDoc {
   return { notes: [], outcomes: [], examples: [] };
@@ -340,7 +354,10 @@ export function ingest(doc: NotesDoc, inc: Incoming, now = new Date()): { doc: N
     if (found.hash === hash) {
       // Same words — but the Shortcut may now send a real title or dates where
       // it used to send none (a setup mistake fixed). Take them, no re-read.
-      const better = (inc.title && inc.title !== found.title) || (inc.created && !found.createdAt) || (inc.folder && !found.folder);
+      // A note restored from Recently Deleted arrives here too: it is on the
+      // phone again, so it stops being part of the deleted trail.
+      const better =
+        (inc.title && inc.title !== found.title) || (inc.created && !found.createdAt) || (inc.folder && !found.folder) || Boolean(found.removedAt);
       if (!better) return { doc, out: { kind: "same", note: found } };
       const note: Note = {
         ...found,
@@ -349,6 +366,7 @@ export function ingest(doc: NotesDoc, inc: Incoming, now = new Date()): { doc: N
         createdAt: inc.created ?? found.createdAt,
         modifiedAt: inc.modified ?? found.modifiedAt,
         folder: inc.folder ?? found.folder,
+        removedAt: undefined,
       };
       return { doc: { ...doc, notes: doc.notes.map((n) => (n.id === found.id ? note : n)) }, out: { kind: "same", note } };
     }
@@ -362,6 +380,7 @@ export function ingest(doc: NotesDoc, inc: Incoming, now = new Date()): { doc: N
       receivedAt: at,
       status: "reading",
       error: undefined,
+      removedAt: undefined,
       // Undecided guesses are about the old text; the read replaces them.
       items: found.items.filter((i) => i.state !== "waiting"),
     };
@@ -382,6 +401,108 @@ export function ingest(doc: NotesDoc, inc: Incoming, now = new Date()): { doc: N
     items: [],
   };
   return { doc: { ...doc, notes: [note, ...doc.notes].slice(0, MAX_NOTES), lastPushAt: at }, out: { kind: "new", note } };
+}
+
+// --- notes the phone no longer has --------------------------------------------------
+//
+// There is no Notes API and no delete webhook, so the only way to know a note
+// is gone is that the phone stops listing it. The Shortcut posts the names of
+// the notes Find Notes just returned ("the roster"), and that roster is read
+// against the notes Jarvis holds.
+//
+// The danger is obvious and the guards are the whole design. A roster is the
+// phone's NEWEST N notes, never all of them, so only the notes above the
+// deepest match may be judged — everything older is simply out of view. An
+// empty or one-line roster (a Shortcut action that failed) deletes nothing.
+// A roster that matches nothing Jarvis holds deletes nothing either: that is
+// a wrong link or a different phone, not an empty Notes app.
+//
+// Nothing an approved item already did is undone. Removing the note takes the
+// note off this page; the to-do, the event and the shopping line stay where
+// they were written.
+
+/**
+ * The names a roster push carried, or null when the body is not a roster.
+ * Split on line breaks first (how Shortcuts joins a list), then on commas
+ * only if that gave one line — a note called "Eggs, milk, bread" must not
+ * become three names.
+ */
+export function readRoster(body: unknown): string[] | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const r: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(body as Record<string, unknown>)) r[k.toLowerCase().replace(/[^a-z]/g, "")] = v;
+  const raw = ["names", "roster", "titles", "all", "allnotes"].map((k) => r[k]).find((v) => typeof v === "string");
+  if (typeof raw !== "string") return null;
+  if (isPlaceholder(raw)) return [];
+  let lines = raw.replace(/\r\n/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 1) lines = lines[0].split(",").map((l) => l.trim()).filter(Boolean);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const l of lines) {
+    const k = norm(l);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(l.slice(0, 200));
+    if (out.length >= MAX_NOTES) break;
+  }
+  return out;
+}
+
+/** Is this note's title one of the names the phone just listed? */
+function inRoster(title: string, names: Set<string>, blob: string): boolean {
+  const t = norm(title);
+  if (!t) return false;
+  if (names.has(t)) return true;
+  // The variable may have rendered note BODIES rather than names. A body
+  // starts with its own title, so containment still finds it — and erring
+  // towards "still there" only keeps a gone note one cycle longer.
+  return t.length >= 4 && blob.includes(t);
+}
+
+export interface Reconciled {
+  doc: NotesDoc;
+  removed: Note[];
+  /** Why nothing was removed, when nothing was. Empty when it ran normally. */
+  skipped: string;
+}
+
+/**
+ * Mark the notes the phone no longer lists. Pure; the caller stores the doc.
+ */
+export function reconcile(doc: NotesDoc, roster: string[], now = new Date()): Reconciled {
+  if (roster.length < MIN_ROSTER) {
+    return { doc, removed: [], skipped: "The list of note names came through empty, so nothing was removed." };
+  }
+  const names = new Set(roster.map(norm));
+  const blob = roster.map(norm).join("\n");
+  const live = doc.notes.filter((n) => !n.removedAt);
+  // How far down the phone's list reaches: the deepest note Jarvis holds that
+  // the phone still has. Below it there is no evidence either way.
+  let deepest = -1;
+  for (let i = 0; i < live.length; i++) if (inRoster(live[i].title, names, blob)) deepest = i;
+  if (deepest < 0) {
+    return { doc, removed: [], skipped: "None of those names match the notes here, so nothing was removed." };
+  }
+  const gone = new Set(
+    live.slice(0, deepest).filter((n) => !inRoster(n.title, names, blob)).map((n) => n.id),
+  );
+  if (!gone.size) return { doc, removed: [], skipped: "" };
+  const at = now.toISOString();
+  const notes = doc.notes.map((n) => (gone.has(n.id) ? { ...n, removedAt: at } : n));
+  return { doc: { ...doc, notes }, removed: notes.filter((n) => gone.has(n.id)), skipped: "" };
+}
+
+/** Drop the trail once it has been there a day. */
+export function purgeRemoved(doc: NotesDoc, now = new Date()): NotesDoc {
+  const cut = now.getTime() - REMOVED_MS;
+  const notes = doc.notes.filter((n) => !n.removedAt || Date.parse(n.removedAt) > cut);
+  return notes.length === doc.notes.length ? doc : { ...doc, notes };
+}
+
+/** Clear the trail now — the "x" on the strip. */
+export function clearRemoved(doc: NotesDoc): NotesDoc {
+  const notes = doc.notes.filter((n) => !n.removedAt);
+  return notes.length === doc.notes.length ? doc : { ...doc, notes };
 }
 
 // --- which project a change belongs to -------------------------------------------------

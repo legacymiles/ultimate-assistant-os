@@ -1,9 +1,11 @@
 import { after, NextResponse } from "next/server";
 import {
   askAgain,
+  clearRemoved,
   decide,
   ingest,
   NotesError,
+  purgeRemoved,
   pushUrl,
   readIncoming,
   removeNote,
@@ -33,6 +35,7 @@ import { aiEndpoint } from "@/lib/ai/provider";
 //   retry   {noteId}                read it again as it is
 //   add     {title?, body}          a note typed or pasted on the page
 //   remove  {noteId}                forget the note here (not on the phone)
+//   removed.clear                   clear the "deleted on your phone" trail
 //   key.rotate                      new Shortcut link; the old one stops working
 // ---------------------------------------------------------------------------
 
@@ -68,8 +71,14 @@ async function view(req: Request, uid: string, doc: NotesDoc, rotate = false) {
   } catch (e) {
     pushError = e instanceof Error ? e.message : "Couldn't make your Shortcut link.";
   }
+  // Notes the phone deleted leave the list and become the trail, so the page
+  // can say what went instead of a count quietly dropping by two.
   return NextResponse.json({
-    notes: doc.notes.map((n) => viewNote(n, doc.outcomes)),
+    notes: doc.notes.filter((n) => !n.removedAt).map((n) => viewNote(n, doc.outcomes)),
+    removed: doc.notes
+      .filter((n) => n.removedAt)
+      .map((n) => ({ id: n.id, title: n.title, at: n.removedAt as string }))
+      .sort((a, b) => b.at.localeCompare(a.at)),
     learning: trackRecord(doc.outcomes),
     push,
     pushError,
@@ -86,6 +95,8 @@ export async function GET(req: Request) {
   try {
     const tz = new URL(req.url).searchParams.get("tz") ?? "";
     let doc = await readNotes(uid);
+    const purged = purgeRemoved(doc);
+    if (purged !== doc) doc = (await updateNotes(uid, (d) => ({ doc: purgeRemoved(d), out: null }))).doc;
     if (tz && tz.length < 64 && tz !== doc.tz) doc = (await updateNotes(uid, (d) => ({ doc: { ...d, tz }, out: null }))).doc;
     // A read that never finished (the server stopped mid-thought) gets another go.
     const left = stuck(doc).slice(0, 3);
@@ -148,6 +159,10 @@ export async function POST(req: Request) {
       }
       case "remove": {
         const { doc } = await updateNotes(uid, (doc) => ({ doc: removeNote(doc, noteId), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "removed.clear": {
+        const { doc } = await updateNotes(uid, (doc) => ({ doc: clearRemoved(doc), out: null }));
         return await view(req, uid, doc);
       }
       case "key.rotate":

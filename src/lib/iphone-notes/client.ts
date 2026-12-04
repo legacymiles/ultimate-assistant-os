@@ -33,6 +33,8 @@ function listKey(s: string): string {
 
 export interface NotesView {
   notes: NoteView[];
+  /** Notes the phone no longer has — the trail, newest first. */
+  removed: { id: string; title: string; at: string }[];
   learning: { decisions: number; accepted: number };
   push: string;
   pushError: string;

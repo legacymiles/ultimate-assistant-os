@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyRead,
   askAgain,
+  clearRemoved,
   decide,
   emptyDoc,
   ingest,
@@ -10,7 +11,10 @@ import {
   matchApp,
   normalizeDoc,
   parseItems,
+  purgeRemoved,
   readIncoming,
+  readRoster,
+  reconcile,
   spendDaily,
   splitList,
   stuck,
@@ -18,6 +22,7 @@ import {
   viewNote,
   DAILY_AI_CAP,
   MAX_LIST,
+  REMOVED_MS,
   type NotesDoc,
 } from "./engine";
 
@@ -374,5 +379,64 @@ describe("simple mode and housekeeping", () => {
   it("survives a junk stored doc", () => {
     expect(normalizeDoc("nope")).toEqual(emptyDoc());
     expect(normalizeDoc({ notes: [{ id: "x" }, 4] }).notes).toHaveLength(1);
+  });
+});
+
+describe("notes deleted on the phone", () => {
+  /** Three notes, newest first: "Third", "Second", "First". */
+  function three(): NotesDoc {
+    let doc = emptyDoc();
+    for (const [i, title] of ["First", "Second", "Third"].entries()) {
+      doc = ingest(doc, { title, body: `${title} body`, created: `Oct ${20 + i}, 2026` }, NOW).doc;
+    }
+    return doc;
+  }
+
+  it("reads the roster however Shortcuts joined it", () => {
+    expect(readRoster({ names: "Third\nSecond\nFirst" })).toEqual(["Third", "Second", "First"]);
+    expect(readRoster({ Names: "Third, Second" })).toEqual(["Third", "Second"]);
+    // A note whose own NAME has commas must not become three names.
+    expect(readRoster({ names: "Eggs, milk, bread\nSecond" })).toEqual(["Eggs, milk, bread", "Second"]);
+  });
+  it("is not a roster when there is no roster field", () => {
+    expect(readRoster({ body: "Call dentist" })).toBeNull();
+    expect(readRoster("Call dentist")).toBeNull();
+  });
+
+  it("removes the note the phone no longer lists", () => {
+    const r = reconcile(three(), ["Third", "First"], NOW);
+    expect(r.removed.map((n) => n.title)).toEqual(["Second"]);
+    expect(r.doc.notes.filter((n) => !n.removedAt)).toHaveLength(2);
+  });
+  it("never removes anything on an empty or one-name roster", () => {
+    expect(reconcile(three(), [], NOW).removed).toHaveLength(0);
+    expect(reconcile(three(), ["Third"], NOW).removed).toHaveLength(0);
+    expect(reconcile(three(), [], NOW).skipped).not.toBe("");
+  });
+  it("never removes anything when no name matches — a wrong link is not an empty phone", () => {
+    const r = reconcile(three(), ["Shopping", "Gym", "Work"], NOW);
+    expect(r.removed).toHaveLength(0);
+    expect(r.skipped).not.toBe("");
+  });
+  it("leaves notes older than the roster's reach alone", () => {
+    // The phone only listed its newest two; "First" is below that and unjudged.
+    const r = reconcile(three(), ["Third", "Second"], NOW);
+    expect(r.removed).toHaveLength(0);
+  });
+  it("still finds a note when the roster carried bodies instead of names", () => {
+    const r = reconcile(three(), ["Third body", "First body"], NOW);
+    expect(r.removed.map((n) => n.title)).toEqual(["Second"]);
+  });
+  it("brings a note back when it returns from Recently Deleted", () => {
+    const gone = reconcile(three(), ["Third", "First"], NOW).doc;
+    expect(gone.notes.find((n) => n.title === "Second")?.removedAt).toBeTruthy();
+    const back = ingest(gone, { title: "Second", body: "Second body", created: "Oct 21, 2026" }, NOW).doc;
+    expect(back.notes.find((n) => n.title === "Second")?.removedAt).toBeUndefined();
+  });
+  it("purges the trail after a day, and on demand", () => {
+    const gone = reconcile(three(), ["Third", "First"], NOW).doc;
+    expect(purgeRemoved(gone, NOW).notes).toHaveLength(3);
+    expect(purgeRemoved(gone, new Date(NOW.getTime() + REMOVED_MS + 1)).notes).toHaveLength(2);
+    expect(clearRemoved(gone).notes).toHaveLength(2);
   });
 });
