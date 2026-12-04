@@ -599,7 +599,7 @@ export const AGENT_TOOLS: AgentTool[] = [
     kind: "hub",
     route: "hub/tutorial_show",
     description:
-      "When the owner asks HOW to do something in one of his own apps — \"how do I set up the Notes Shortcut\", \"show me how to add a recipe\", \"where is the approve button\" — try this FIRST, before explaining in words. If he has approved a tutorial for it, the app opens with the walk-through running on it, highlighting the real buttons as he goes, which beats any description. It answers whether a tutorial matched: if nothing matched, nothing happened, so then explain it in words yourself. Only ever opens a tutorial the owner already approved; it never writes or publishes one. To MAKE a tutorial, that is Tutorial Studio at /apps/tutorial-studio.",
+      "When the owner asks HOW to do something in one of his own apps — \"how do I set up the Notes Shortcut\", \"show me how to add a recipe\", \"where is the approve button\" — try this FIRST, before explaining in words. If he has approved a tutorial for it, the app opens with the walk-through running on it, highlighting the real buttons as he goes, which beats any description. It answers whether a tutorial matched: if nothing matched, nothing happened, so then explain it in words yourself. Only ever opens a tutorial the owner already approved; it never writes or publishes one. To MAKE a tutorial, that is Jarvis Tutorials at /apps/tutorial-studio.",
     parameters: {
       type: "object",
       properties: {

@@ -29,7 +29,7 @@ import { aiEndpoint } from "@/lib/ai/provider";
 import type { Device, TutorialStep } from "@/lib/tutorial-studio/types";
 
 // ---------------------------------------------------------------------------
-// Tutorial Studio, for the browser.
+// Jarvis Tutorials, for the browser.
 //
 //   GET                            -> the studio: every tutorial, every app
 //   GET ?for=<slug>&device=<d>     -> the APPROVED tutorials for one app, which

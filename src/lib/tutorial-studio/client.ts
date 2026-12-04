@@ -25,7 +25,7 @@ export function deviceOf(width: number): Exclude<Device, "any"> {
   return width <= PHONE_MAX ? "phone" : "laptop";
 }
 
-/** Tutorial Studio's own UI, which must never become a target. */
+/** Jarvis Tutorials's own UI, which must never become a target. */
 const OURS = ".driver-popover, .driver-overlay, [data-tutorial-ui], #tutorial-studio-runner";
 
 // ---------------------------------------------------------------------------

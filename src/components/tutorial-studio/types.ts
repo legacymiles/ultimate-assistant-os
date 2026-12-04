@@ -1,4 +1,4 @@
-// What the Tutorial Studio screen is handed by /api/tutorial-studio.
+// What the Jarvis Tutorials screen is handed by /api/tutorial-studio.
 //
 // The server works out the parts that must not be re-derived in the browser —
 // whether a tutorial may be approved, where this reader got to, what the last

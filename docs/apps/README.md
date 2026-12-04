@@ -69,7 +69,7 @@
 | **Friends Night Out** | `/apps/friends-night-out` | An event finder built around the events you never hear about. |
 | **Cook Connect** | `/apps/cook-connect` | A cookbook and a card table in one social app. |
 | **God's Eye View** | `/apps/gods-eye-view` | A spy-satellite simulator in the browser, where the data turns out to be real. |
-| **Tutorial Studio** | `/apps/tutorial-studio` | Interactive, step-by-step tutorials for every app in the hub, made in one place instead of forty-eight help pages. |
+| **Jarvis Tutorials** | `/apps/tutorial-studio` | Interactive, step-by-step tutorials for every app in the hub, made in one place instead of forty-eight help pages. |
 | **Game Creator** | `/apps/game-creator` | Type an idea for a video game and Unreal Engine 5.8 on your own PC builds it. |
 | **DTF Studio** | `/apps/dtf-studio` | A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. |
 | **Game Studio** | `/apps/game-studio` | Every game in one place. |

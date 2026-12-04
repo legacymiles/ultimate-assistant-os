@@ -151,7 +151,7 @@ export function TutorialRunner() {
         // Every step's target has gone. Say so where the reader is looking,
         // rather than flashing an empty overlay.
         setRunning(null);
-        setNothing(`"${tutorial.title}" does not match this screen any more. It needs a look in Tutorial Studio.`);
+        setNothing(`"${tutorial.title}" does not match this screen any more. It needs a look in Jarvis Tutorials.`);
       }
     },
     [save],

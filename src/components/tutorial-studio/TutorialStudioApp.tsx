@@ -1,8 +1,12 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Tutorial Studio — write a step-by-step tour for any app in the hub, preview
+// Jarvis Tutorials — write a step-by-step tour for any app in the hub, preview
 // it on the real screen, approve it, and only then does anyone see it.
+//
+// Called Tutorial Studio until 2026-12-04, and still `tutorial-studio`
+// everywhere a name is stored: the route, the per-account document and every
+// tutorial already saved. Only what people read changed.
 //
 // The order of the buttons is the order of the work, and it is deliberate:
 //
@@ -191,7 +195,7 @@ export function TutorialStudioApp() {
     <div className="ts" data-device={device}>
       <header className="ts-head">
         <div className="ts-head-words">
-          <p className="ts-kicker">Tutorial Studio</p>
+          <p className="ts-kicker">Jarvis · App plugin</p>
           <h1>Show someone the real button.</h1>
           <p className="ts-lede">
             An interactive walk-through for any app in the hub. Jarvis writes the first draft from what is actually on the screen; you preview it,

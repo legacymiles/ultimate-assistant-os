@@ -1,8 +1,8 @@
-# Tutorial Studio
+# Jarvis Tutorials
 
 Route: `/apps/tutorial-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-03
+Record reviewed: 2026-12-04
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,8 @@ Record reviewed: 2026-12-03
 Interactive, step-by-step tutorials for every app in the hub, made in one place instead of forty-eight help pages. Pick an app and its live screen is read first: every button a step may point at comes from the page as it really is, which is what stops the thing that makes a walk-through worse than none at all — confidently naming a button that was moved or renamed, so the reader decides the app is broken. Jarvis then writes the first draft and is handed that same closed list, allowed to choose from it and nothing else; a target it invents anyway is dropped and counted on the screen. With no AI key the draft comes from the app's own record instead and says so, and everything after that works identically. You preview it on the real app while it is still a draft, in a new tab, and fix the words. Nothing reaches anyone until you press Approve — only then does a "Show me how" pill appear on that app, and only then will Jarvis launch it when someone asks how something works. A step can belong to the phone, the laptop or both. If a button has gone by the time someone runs the tour, the step is left out and named in plain English at the end rather than highlighting empty space, and the health check opens each tutorial's own page to tell you which steps would do that before a reader finds out. It remembers where you got to, on every device.
 
 ## Features
+
+- **A Jarvis App plugin, called Jarvis Tutorials** (owner, 2026-12-04). It is in `PLUGIN_SLUGS` in `src/lib/studio/plugins.ts`, so it is a card on Jarvis > App plugins rather than a tile on the hub grid. Only the name on screen changed: the slug, the route `/apps/tutorial-studio`, the per-account document `.tutorial-studio.<uid>.json` and every tutorial already saved keep the old one, the same way Tap Safe and Music Video Studio do.
 
 - **One engine, every app.** A tutorial names an app slug from `src/lib/catalog.ts`, and the tour itself runs from a single mount in the root layout (`TutorialRunner`). Adding a walk-through to any of the 49 apps is writing one here — not editing that app. There is no second help page anywhere.
 - **Every step points at something that is really there.** Before a draft is written, the app's own page is opened out of sight in a same-origin iframe and its buttons are read straight out of its DOM (`usePageReader` → `scanHooks`). Hidden elements do not count: a button inside a closed menu matches its selector perfectly and highlights a rectangle nobody can see, which is the same failure as pointing at nothing, only harder to find.
@@ -36,6 +38,7 @@ Interactive, step-by-step tutorials for every app in the hub, made in one place 
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- **The slug stays `tutorial-studio`.** The rename on 2026-12-04 was the display name only. The slug names the route people have links to, the server document each account's tutorials live in, and the `app:` folder in In Queue. Changing it would orphan every saved tutorial.
 - **Only `approve` publishes, and it is checked on the server.** `publishedFor` (approved only), `normalizeDoc` (approved needs an `approvedAt`), and `updateTutorial` (an edit un-approves) are the gate. The `?for=` and `?ask=` routes must never return a draft; `?preview=<id>` is the single exception and returns one tutorial, by id, that is not approved.
 - **A step must never highlight nothing.** `resolveStep` tries each target in order and returns `missing` with a sentence when none of them are on the page; the runner leaves those steps out. Visibility is part of it (`probeIn`, `scanHooks`) — matching a selector is not enough.
 - **The model's targets stay bounded by the live page.** If `parseDraft` ever stops filtering against `facts.hooks`, drafts go back to pointing at invented selectors, which is the failure this whole app exists to stop.

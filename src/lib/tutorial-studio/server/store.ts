@@ -1,7 +1,7 @@
 import "server-only";
 
 // ---------------------------------------------------------------------------
-// Where Tutorial Studio keeps each account's tutorials: one server document
+// Where Jarvis Tutorials keeps each account's tutorials: one server document
 // per account in public.server_docs (service role only, no migration), or a
 // file locally — the same pattern as iPhone Notes and Find My Life.
 //

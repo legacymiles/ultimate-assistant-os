@@ -68,6 +68,9 @@ export const PLUGIN_SLUGS = [
   "queue-247",
   "friends-night-out",
   "std-safe",
+  // The walk-throughs are written here and run on every other app, so the
+  // place to open it from is the one place that reaches them all.
+  "tutorial-studio",
 ] as const;
 
 /**
@@ -164,6 +167,13 @@ function firstSentence(text: string): string {
 }
 
 const WHY: Record<string, string> = {
+  "tutorial-studio":
+    "Where the walk-throughs are written, and the only app here whose work shows up inside the others. Pick any "
+    + "app and its live screen is read first, so a step can only point at a button that is really there - which is "
+    + "what stops a tutorial confidently naming something that was moved or renamed. Jarvis writes the first draft "
+    + "from that list and may not invent a target; with no key it drafts from the app's own record instead and says "
+    + "so. You preview it on the real screen while it is still a draft, and nothing reaches anyone until you approve "
+    + "it.",
   "h3-experiments":
     "The lab that teaches itself how to prompt MiniMax H3. One Master Prompt Guide - the only one, published "
     + "as the one h3-prompt skill - and experiments that change a few prompting techniques at a time, render "

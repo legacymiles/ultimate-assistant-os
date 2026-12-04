@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Tutorial Studio — what a tutorial is.
+// Jarvis Tutorials — what a tutorial is.
 //
 // A tutorial belongs to ONE app slug from the catalog, and is a list of steps
 // that each point at a REAL element on that app's screen. That is the whole

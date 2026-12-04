@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Tutorial Studio — every state change, with no server and no DOM in sight.
+// Jarvis Tutorials — every state change, with no server and no DOM in sight.
 //
 // Two rules are enforced here rather than in the UI, so no screen can route
 // around them:

@@ -613,7 +613,10 @@ export const PROJECTS: CatalogProject[] = [
   },
   {
     slug: "tutorial-studio",
-    title: "Tutorial Studio",
+    // Called "Jarvis Tutorials" on screen (owner, 2026-12-04). The slug, the
+    // route and the server document keep the old name so every tutorial
+    // already saved, and every link to one, still works.
+    title: "Jarvis Tutorials",
     tag: "Walk-throughs that point at the real button",
     category: "Apps",
     overview:
