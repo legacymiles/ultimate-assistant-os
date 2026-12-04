@@ -187,6 +187,11 @@ describe("the pod it makes", () => {
     expect(POD_BOOT_SCRIPT).toContain("def pod_watchdog");
     expect(POD_BOOT_SCRIPT).toContain("--model musetalk");
     expect(POD_BOOT_SCRIPT).toContain('POD_IDLE_SECONDS="${POD_IDLE_SECONDS:-60}"');
+    // A setup that fails or hangs stops the pod itself.
+    expect(POD_BOOT_SCRIPT).toMatch(/fail\(\) \{[\s\S]*?stop_me[\s\S]*?sleep infinity/);
+    expect(POD_BOOT_SCRIPT).toContain("POD_BOOT_LIMIT:-3600");
+    // Weights over many connections: one was too slow to be usable on a pod.
+    expect(POD_BOOT_SCRIPT).toContain("-x16 -s16");
   });
 });
 

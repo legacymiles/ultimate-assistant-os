@@ -5,7 +5,8 @@
 # The hub starts the pod (src/lib/realtime-agent/pod.ts) with this script as
 # its boot command, fetched from /api/realtime-agent/pod/boot. Everything slow
 # lands on the pod's saved drive (/workspace, a RunPod network volume), so the
-# first start takes ~10 minutes and every later start under two:
+# first start takes 30-40 minutes (the Python packages onto the drive are the
+# slow part: 22 minutes measured) and later starts only a few:
 #
 #   /workspace/rta/livetalking   the code, pinned to the commit used on the PC
 #   /workspace/rta/venv          its Python packages, on top of the image's torch
@@ -37,10 +38,18 @@ status() {
   printf '{"step":"%s","detail":"%s","at":%s}\n' "$1" "${2:-}" "$(date +%s)" > "$STATUS"
   echo "==> $1 ${2:-}"
 }
+# Stop this pod: compute stops billing, the saved drive stays.
+stop_me() {
+  [ -n "${RUNPOD_POD_ID:-}" ] || return 0
+  runpodctl stop pod "$RUNPOD_POD_ID" >/dev/null 2>&1 && return 0
+  curl -fsS -m 60 -X POST "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" -A live-face/boot     -H "Authorization: Bearer ${RUNPOD_API_KEY:-}" -H "Content-Type: application/json" -d '{"action":"stop"}' >/dev/null
+}
 fail() {
   status failed "$1"
   echo "!! $1" >&2
-  # Leave the status server up so the page can read why; the hub stops the pod.
+  # Long enough for the page to read why; then it must not sit there billing.
+  sleep 120
+  stop_me
   sleep infinity
 }
 
@@ -67,12 +76,15 @@ PY
 
 status booting "checking the saved drive"
 
+# A setup that hangs must not bill for ever either.
+( sleep "${POD_BOOT_LIMIT:-3600}"; grep -q '"step":"ready"' "$STATUS" || { echo "!! setup took too long, stopping"; stop_me; } ) &
+
 # ------------------------------------------------------------ system packages
 # The container disk is wiped on every stop, so these come back each start.
-if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v turnserver >/dev/null 2>&1; then
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v turnserver >/dev/null 2>&1 || ! command -v aria2c >/dev/null 2>&1; then
   status installing "system packages"
-  apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg libgl1 libglib2.0-0 coturn >/dev/null \
-    || fail "could not install ffmpeg and coturn"
+  apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg libgl1 libglib2.0-0 coturn aria2 >/dev/null \
+    || fail "could not install ffmpeg, coturn and aria2"
 fi
 
 # ------------------------------------------------------------ the video relay
@@ -110,41 +122,40 @@ fi
 # ------------------------------------------------------------ weights
 mkdir -p "$WORK/models"
 [ -L "$LT/models" ] || { rm -rf "$LT/models"; ln -s "$WORK/models" "$LT/models"; }
+# Sixteen connections at once: measured on a pod (Dec 4 2026), one connection
+# from Hugging Face gave 1.4 MB/s (an hour for these 4 GB) and sometimes froze;
+# sixteen gave 29 MB/s. Downloaded to the pod's own disk, then copied across, so
+# a half-finished file can never pass for a weight on the saved drive.
+fetch() { # url  path-under-models
+  local dest="$WORK/models/$2"
+  [ -s "$dest" ] && return 0
+  status installing "MuseTalk weights: $2"
+  rm -rf /tmp/rta-dl && mkdir -p /tmp/rta-dl "$(dirname "$dest")"
+  aria2c --console-log-level=warn --summary-interval=0 --download-result=hide \
+    -x16 -s16 -k4M --max-tries=10 --retry-wait=3 --connect-timeout=20 --timeout=60 --lowest-speed-limit=50K \
+    -d /tmp/rta-dl -o part "$1" || return 1
+  cp /tmp/rta-dl/part "$dest.part" && mv "$dest.part" "$dest" && rm -rf /tmp/rta-dl
+}
+hf() { # repo  revision  file  path-under-models
+  fetch "https://huggingface.co/$1/resolve/$2/$3" "$4" || fail "could not fetch $4"
+}
 status installing "MuseTalk weights"
-MODELS="$WORK/models" "$PY" - <<'PY' || fail "could not fetch the MuseTalk weights"
-import os, pathlib, shutil, urllib.request
-from huggingface_hub import hf_hub_download
-MODELS = pathlib.Path(os.environ["MODELS"])
-WANT = [
-    ("TMElyralab/MuseTalk", "c9ac4cdcedcae22c186fbbf67261961e246c4760",
-     [("musetalkV15/unet.pth", "musetalkV15/unet.pth"), ("musetalkV15/musetalk.json", "musetalkV15/musetalk.json")]),
-    ("stabilityai/sd-vae-ft-mse", "31f26fdeee1355a5c34592e401dd41e45d25a493",
-     [("config.json", "sd-vae/config.json"), ("diffusion_pytorch_model.safetensors", "sd-vae/diffusion_pytorch_model.safetensors")]),
-    ("openai/whisper-tiny", "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
-     [("config.json", "whisper/config.json"), ("preprocessor_config.json", "whisper/preprocessor_config.json"), ("model.safetensors", "whisper/model.safetensors")]),
-    # Third-party mirror of the BiSeNet face-parsing weights; MuseTalk's own installer uses it.
-    ("ManyOtherFunctions/face-parse-bisent", "0073b233a5a3c4b1377d4dbf49245017938a72b5",
-     [("79999_iter.pth", "face-parse-bisent/79999_iter.pth"), ("resnet18-5c106cde.pth", "face-parse-bisent/resnet18-5c106cde.pth")]),
-]
-for repo, rev, files in WANT:
-    for remote, local in files:
-        dest = MODELS / local
-        if dest.exists() and dest.stat().st_size > 0:
-            continue
-        print("  fetch", local)
-        src = hf_hub_download(repo_id=repo, filename=remote, revision=rev)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
-s3fd = pathlib.Path("avatars/musetalk/utils/face_detection/detection/sfd/s3fd.pth")
-keep = MODELS / "s3fd.pth"
-if not keep.exists():
-    print("  fetch s3fd")
-    urllib.request.urlretrieve("https://www.adrianbulat.com/downloads/python-fan/s3fd-619a316812.pth", keep)
-s3fd.parent.mkdir(parents=True, exist_ok=True)
-if not s3fd.exists():
-    shutil.copy2(keep, s3fd)
-print("  weights ready")
-PY
+MT=c9ac4cdcedcae22c186fbbf67261961e246c4760
+hf TMElyralab/MuseTalk $MT musetalkV15/unet.pth musetalkV15/unet.pth
+hf TMElyralab/MuseTalk $MT musetalkV15/musetalk.json musetalkV15/musetalk.json
+VAE=31f26fdeee1355a5c34592e401dd41e45d25a493
+hf stabilityai/sd-vae-ft-mse $VAE config.json sd-vae/config.json
+hf stabilityai/sd-vae-ft-mse $VAE diffusion_pytorch_model.safetensors sd-vae/diffusion_pytorch_model.safetensors
+WH=169d4a4341b33bc18d8881c4b69c2e104e1cc0af
+for f in config.json preprocessor_config.json model.safetensors; do hf openai/whisper-tiny $WH $f whisper/$f; done
+# Third-party mirror of the BiSeNet face-parsing weights; MuseTalk's own installer uses it.
+FP=0073b233a5a3c4b1377d4dbf49245017938a72b5
+hf ManyOtherFunctions/face-parse-bisent $FP 79999_iter.pth face-parse-bisent/79999_iter.pth
+hf ManyOtherFunctions/face-parse-bisent $FP resnet18-5c106cde.pth face-parse-bisent/resnet18-5c106cde.pth
+fetch https://www.adrianbulat.com/downloads/python-fan/s3fd-619a316812.pth s3fd.pth || fail "could not fetch s3fd"
+S3FD="$LT/avatars/musetalk/utils/face_detection/detection/sfd/s3fd.pth"
+[ -s "$S3FD" ] || { mkdir -p "$(dirname "$S3FD")" && cp "$WORK/models/s3fd.pth" "$S3FD"; } || fail "could not place s3fd"
+echo "==> weights ready"
 
 # ------------------------------------------------------------ Alex
 mkdir -p "$WORK/avatars" data

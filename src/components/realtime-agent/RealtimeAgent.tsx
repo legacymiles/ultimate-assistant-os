@@ -348,6 +348,11 @@ export default function RealtimeAgent() {
     return () => clearInterval(t);
   }, [pod.billing, boot?.step]);
 
+  // Setup that failed is not worth paying for: stop, and keep the reason on screen.
+  useEffect(() => {
+    if (pod.billing && boot?.step === "failed") void stopRef.current(`Setup stopped: ${boot.detail ?? "unknown"}. The pod was stopped. Start it again to retry.`);
+  }, [pod.billing, boot?.step, boot?.detail]);
+
   const avatarVoice: AvatarVoice = {
     state: talk.state === "off" ? "off" : talk.state === "listening" ? "waiting" : talk.state,
     analyser: solo.analyser,
