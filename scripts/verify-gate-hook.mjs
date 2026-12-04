@@ -62,11 +62,11 @@
 // ---------------------------------------------------------------------------
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { orphansIn } from "./verify-gate-sweep.mjs";
+import { gateModulesName, orphansIn } from "./verify-gate-sweep.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STAMP = join(ROOT, "node_modules", ".cache", "verify-gate", "passed");
@@ -74,6 +74,49 @@ const WIN = process.platform === "win32";
 
 /** Every throwaway checkout this repo's gate makes is named from this. */
 const WT_PREFIX = `verify-gate-${basename(ROOT)}-`;
+
+/**
+ * The node_modules the throwaway checkout runs against — the gate's own, never
+ * the repo's. Why that matters is written over gateModulesName().
+ *
+ * Read from the lockfile at ROOT rather than the worktree's, because the gate
+ * only ever checks HEAD and the two agree there; it is also needed before the
+ * worktree exists.
+ */
+function gateModules() {
+  let lock = "";
+  try {
+    lock = readFileSync(join(ROOT, "package-lock.json"), "utf8");
+  } catch {
+    /* no lockfile: one cache for that case is still better than sharing */
+  }
+  return join(tmpdir(), gateModulesName(lock));
+}
+
+/**
+ * Make sure the gate's own node_modules exists, and hand back its path.
+ *
+ * `npm ci` wants the tree beside the package.json it is installing for, so it
+ * runs in the worktree and what it produces is kept. The first run on a new
+ * lockfile pays for this; every run after it reuses the result.
+ */
+function ensureGateModules(wt) {
+  const cache = gateModules();
+  if (existsSync(join(cache, ".package-lock.json"))) return cache;
+  rmSync(cache, { recursive: true, force: true });
+  const made = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], {
+    cwd: wt,
+    encoding: "utf8",
+    shell: WIN,
+    env: { ...process.env, VERIFY_HOOK: "off", NEXT_TELEMETRY_DISABLED: "1" },
+  });
+  const built = join(wt, "node_modules");
+  if (made.status !== 0 || !existsSync(built)) {
+    throw new Error(`could not install the gate's own node_modules: ${(made.stderr || "").slice(0, 200)}`);
+  }
+  renameSync(built, cache);
+  return cache;
+}
 
 /** The paths a change to which makes the gate worth running. */
 const MATTERS = /^(src\/|tools\/|scripts\/|docs\/apps\/|package\.json|package-lock\.json|tsconfig|next\.config|vitest\.config)/;
@@ -156,10 +199,13 @@ const wtModules = join(wt, "node_modules");
  * Take the worktree down.
  *
  * ORDER MATTERS AND IS NOT COSMETIC. node_modules inside the worktree is a
- * junction (Windows) or symlink (POSIX) pointing at the REAL one. Deleting the
- * worktree while that link is in place walks through it and destroys the real
- * node_modules. So the link is unlinked first, by a call that removes the link
- * and never follows it, and only then does the worktree go.
+ * junction (Windows) or symlink (POSIX) pointing at the gate's own cached
+ * install. Deleting the worktree while that link is in place walks through it
+ * and destroys what it points at. So the link is unlinked first, by a call that
+ * removes the link and never follows it, and only then does the worktree go.
+ *
+ * That link used to point at the REPO's node_modules, which is what made this
+ * ordering load-bearing for the owner's install rather than for a cache.
  */
 function teardown(dir) {
   const dirModules = join(dir, "node_modules");
@@ -224,12 +270,15 @@ try {
   });
   if (made.status !== 0) throw new Error(made.stderr || "worktree add failed");
 
-  // node_modules is not in git, and installing it per run would cost minutes.
+  // node_modules is not in git. The gate keeps its OWN, cached per lockfile, and
+  // links that in — never the repo's, which a run of this gate must not be able
+  // to write to or delete. See gateModulesName().
+  const cache = ensureGateModules(wt);
   if (WIN) {
-    const linked = spawnSync("cmd", ["/c", "mklink", "/J", wtModules, join(ROOT, "node_modules")], { stdio: "ignore" });
+    const linked = spawnSync("cmd", ["/c", "mklink", "/J", wtModules, cache], { stdio: "ignore" });
     if (linked.status !== 0) throw new Error("could not link node_modules");
   } else {
-    symlinkSync(join(ROOT, "node_modules"), wtModules, "dir");
+    symlinkSync(cache, wtModules, "dir");
   }
 
   ran = spawnSync("npm", ["run", "verify"], {

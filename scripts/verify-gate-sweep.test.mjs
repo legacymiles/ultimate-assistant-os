@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orphansIn, pidOf } from "./verify-gate-sweep.mjs";
+import { gateModulesName, orphansIn, pidOf } from "./verify-gate-sweep.mjs";
 
 const PREFIX = "verify-gate-jarvis-plugins-studios-";
 const name = (pid, sha = "2d4697b33b4a") => `${PREFIX}${sha}-${pid}`;
@@ -51,5 +51,32 @@ describe("which leftover worktrees may be reclaimed", () => {
     };
     expect(orphansIn([name(7), name(8)], PREFIX, 999, onlyPid7IsAlive)).toEqual([name(8)]);
     expect(seen).toEqual([7, 8]); // asked about each, guessed at neither
+  });
+});
+
+/**
+ * The gate's own node_modules.
+ *
+ * It had none: it junctioned the repo's install into its throwaway checkout,
+ * so every run was a writer on the install the owner and every other session
+ * use — and a live link to it sat inside a directory that teardown and `git
+ * worktree remove` delete. Twice in one afternoon that left node_modules/.bin
+ * empty and two declared packages unextracted, and the gate then failed the
+ * NEXT run at whichever binary npm reached for first.
+ */
+describe("the gate's own node_modules", () => {
+  it("is named from the lockfile, so one install serves every run until the dependencies change", () => {
+    const lock = '{"name":"x","lockfileVersion":3}';
+    expect(gateModulesName(lock)).toBe(gateModulesName(lock));
+    expect(gateModulesName(lock)).not.toBe(gateModulesName('{"name":"x","lockfileVersion":4}'));
+  });
+
+  it("is never the repo's own node_modules — the name says whose it is", () => {
+    expect(gateModulesName("{}")).toMatch(/^verify-gate-modules-[0-9a-f]{12}$/);
+  });
+
+  it("still names a directory when there is no lockfile to read", () => {
+    expect(gateModulesName("")).toMatch(/^verify-gate-modules-[0-9a-f]{12}$/);
+    expect(gateModulesName(undefined)).toBe(gateModulesName(""));
   });
 });
