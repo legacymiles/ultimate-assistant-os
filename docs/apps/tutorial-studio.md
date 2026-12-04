@@ -84,6 +84,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Tests
 
+- `src/lib/tutorial-studio/client.test.ts`
 - `src/lib/tutorial-studio/draft.test.ts`
 - `src/lib/tutorial-studio/engine.test.ts`
+- `src/lib/tutorial-studio/server/store.test.ts`
 <!-- code:end -->

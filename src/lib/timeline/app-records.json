@@ -5362,6 +5362,7 @@
    "Every step points at something that is really there. Before a draft is written, the app's own page is opened out of sight in a same-origin iframe and its buttons are read straight out of its DOM (`usePageReader` → `scanHooks`). Hidden elements do not count: a button inside a closed menu matches its selector perfectly and highlights a rectangle nobody can see, which is the same failure as pointing at nothing, only harder to find.",
    "The model may not invent a selector. Jarvis is handed that closed list, each entry with the words printed on it, and told to copy a target exactly or leave it empty. `parseDraft` keeps a target only if it is in the list; anything else is dropped, the step is kept as a note about the screen, and the count is said on the page (\"1 step asked for a button that is not on the page\"). Asked for CSS, a model writes `.settings-button` — it looks right, passes a read-through, and highlights nothing.",
    "It works with no AI key. With no key, a 402, or an answer that will not parse, the draft comes from the app's own record (`src/lib/timeline/app-records.json`) and the same list of real buttons, matched to the feature bullet that explains each one. It is not a placeholder: its targets are real, so previewing works and the owner is editing words rather than hunting selectors. The screen says which it got and why, in the reason `describeFailure` gives.",
+   "Most apps have nothing to point at, so a step can point at the words on a button. Measured across this hub: nearly every app writes `<button>Send</button>` with no id, no aria-label and no test handle, so a picker offering only CSS selectors would be empty on 47 of the 49. `text=Send` is a target of this app's own, resolved in `client.ts` rather than by `querySelector`, with a counter (`text=Copy#2`) when several controls say the same thing. It degrades the right way: if the words change, the step is skipped with its note, which is correct — a step that says \"press Send\" is stale anyway once the button says Share. A `data-tutorial` hook is still sturdier, and the picker offers hooks first.",
    "The target picker speaks English. A step points at \"Approve\", not `[data-tutorial=\"approve\"]`. The dropdown is the buttons read off the live screen, grouped by how sturdy they are. Typing a selector by hand is still allowed under \"Something else\", and it is marked against the last read, so a typo shows up in the studio instead of in front of a reader.",
    "Nothing publishes without Approve. `publishedFor` returns approved tutorials only, and only `approve` sets that — on the server, so no screen can route around it. A document claiming to be approved with no approval time is read back as a draft. Editing an approved tutorial puts it back to a draft, because otherwise \"approve\" would mean nothing after the first press.",
    "Preview it on the real app while it is still a draft. The one way a draft reaches a real page is `?tutorial=<id>&tutorialPreview=1`, from this screen's own Preview button, carrying that single tutorial by id. The pill never lists a draft and Jarvis never launches one.",
@@ -5381,6 +5382,7 @@
    "It must work with no AI key. `draftTutorial` never throws and never returns nothing: no key, a failed call and unreadable JSON all end in the offline draft with the reason shown. Nothing here may 500 because a key is missing.",
    "The runner must stay invisible on an app with no approved tutorial. It is mounted in the root layout for all 49 apps; anything it renders unasked is clutter on every one of them.",
    "Reading an app's page needs the same origin and the owner's own session. The iframe reads another app's DOM directly, which only works because it is the hub reading itself in the signed-in tab. An app behind the password gate shows the gate, and the studio says so rather than reporting zero buttons as fact.",
+   "A text target is matched in DOM order. `text=Copy#2` is the second control on the page saying Copy, so if the two swap places in the markup the step follows the markup, not the screen. That is the trade for working on an app with no hooks; a hook is the fix where it matters.",
    "`data-tutorial` hooks in other apps are load-bearing. The seven in `src/components/iphone-notes/IphoneNotesApp.tsx` (`summary`, `setup`, `refresh`, `rail`, `tabs`, `search`, `paste`) are the starter tutorial's targets. Renaming one breaks that tutorial; the health check is how that gets noticed.",
    "Lists that show numbers or bullets must ask for them by name. Tailwind's preflight sets `list-style: none` on every list in this app, and `display: flex` on a list drops `::marker` in Chrome. `.ts-how` and the popover's `.ts-skips` both set their own `list-style`. This bit the iPhone Notes walk-through the day before this app was written.",
    "Progress is a convenience and must never interrupt a tour. Every progress POST from the runner swallows its own failure."
@@ -5427,8 +5429,10 @@
    ],
    "callers": [],
    "tests": [
+    "src/lib/tutorial-studio/client.test.ts",
     "src/lib/tutorial-studio/draft.test.ts",
-    "src/lib/tutorial-studio/engine.test.ts"
+    "src/lib/tutorial-studio/engine.test.ts",
+    "src/lib/tutorial-studio/server/store.test.ts"
    ]
   }
  },
