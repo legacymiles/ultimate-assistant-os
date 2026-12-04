@@ -1,5 +1,14 @@
 [
  {
+  "id": "96def8de:website-studio",
+  "date": "2026-12-04",
+  "slug": "website-studio",
+  "title": "Every design skill generates free and local, on WanGP",
+  "detail": "The owner asked for every paid API in the design skills to be repointed: video to MiniMax H3, images to Flux 2 Klein, both on WanGP in Pinokio.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "fe76cecc:jarvis",
   "date": "2026-12-04",
   "slug": "jarvis",
