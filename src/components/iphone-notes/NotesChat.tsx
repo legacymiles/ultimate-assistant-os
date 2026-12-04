@@ -26,6 +26,7 @@ import { BorderBeam } from "../magicui/border-beam";
 import { Icon } from "../icons";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
 import { mine, stepLine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
+import { purposeById } from "@/lib/jarvis-chat/purposes";
 import type { Mode } from "@/lib/new-jarvis/types";
 import type { NoteView } from "@/lib/iphone-notes/engine";
 
@@ -34,6 +35,17 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "ask", label: "Ask", hint: "Just answer. Nothing on your PC is touched." },
   { id: "browse", label: "Browse", hint: "Drive the browser: open, read, click, fill." },
 ];
+/**
+ * The lane this pane asks in (src/lib/jarvis-chat/purposes.ts).
+ *
+ * A purpose is not a smaller agent — the tools, the brain and the gates are the
+ * same everywhere. It only says what this chat reaches for FIRST, which here is
+ * filing what the owner wrote down. Without it a turn sent from this pane would
+ * open with the main chat's instructions and the notes lane would be lost on
+ * the way over.
+ */
+const PURPOSE = purposeById("notes");
+
 /** The note's own words sent with the question, so "file this" means something. */
 const NOTE_CHARS = 1_200;
 /**
@@ -106,7 +118,7 @@ export function NotesChat({ note, inJarvis, onClearNote }: { note: NoteView | nu
     if (agent) {
       // The agent makes the block; this pane claims it back by words + time.
       setSent((s) => [...s.slice(-19), { text: full, at: Date.now() }]);
-      askJarvis({ text: full, send: true, mode });
+      askJarvis({ text: full, send: true, mode, purpose: PURPOSE.id });
       return;
     }
     // No agent on this page: In Queue is where the job waits for Claude Code.
@@ -221,7 +233,7 @@ export function NotesChat({ note, inJarvis, onClearNote }: { note: NoteView | nu
             className="ipn-input ipn-chat-input"
             rows={1}
             value={text}
-            placeholder={note ? `Tell Jarvis what to do with “${note.title}”…` : "Tell Jarvis what to do…"}
+            placeholder={note ? `Tell Jarvis what to do with “${note.title}”…` : PURPOSE.placeholder}
             aria-label="Tell Jarvis what to do"
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
