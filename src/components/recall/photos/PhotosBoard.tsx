@@ -860,7 +860,7 @@ export function PhotosBoard({
       {/* Face recognition — profile photos waiting on a yes, and who Autopilot
           is looking for. Above the review queue because it is why a photo in
           that queue came back unidentified. */}
-      <FaceRecognitionSection onToast={onToast} />
+      <FaceRecognitionSection onToast={onToast} onItemsChanged={() => onData(getData())} />
 
       {/* Needs you — the review queue, under a heading that says what it is. */}
       {pending.length > 0 && (

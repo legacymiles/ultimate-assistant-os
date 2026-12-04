@@ -111,11 +111,20 @@ export async function confirmPerson(node: ProfileNode, accept: string[], decline
  */
 export function useProfilesBlob(): [ProfilesData | null, () => void] {
   const [data, setData] = useState<ProfilesData | null>(null);
+  // Local first, ALWAYS. readProfiles() settles against the account before it
+  // answers, and a screen that cannot reach Supabase — a preview, a signed-out
+  // device, a flaky connection — then shows nothing at all and reports that
+  // nobody is enrolled, which is a lie about data sitting in this browser.
+  // The settle still happens, just behind the first paint.
   const reload = useCallback(() => {
-    void import("./sync").then((m) => m.readProfiles()).then(setData);
+    void import("./sync").then((m) => m.readProfiles(false)).then(setData);
   }, []);
   useEffect(() => {
     reload();
+    void import("./sync")
+      .then((m) => m.readProfiles())
+      .then((d) => d && setData(d))
+      .catch(() => undefined);
     const on = () => reload();
     window.addEventListener("profiles:external-change", on);
     window.addEventListener("jarvis:identity-changed", on);

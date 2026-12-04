@@ -18,6 +18,7 @@ import { Icon } from "../../icons";
 import { buildIdentities } from "@/lib/identity/registry";
 import { confirmSummary, pending, suggested, type FaceRead, type PendingPerson } from "@/lib/identity/enroll";
 import { confirmPerson, screenPerson, useProfilesBlob, writeProfiles } from "@/lib/identity/inbox";
+import { FaceSweep } from "./FaceSweep";
 import type { Media, ProfileNode } from "@/lib/profiles/types";
 
 const PROFILES_HREF = "/apps/profiles";
@@ -29,7 +30,14 @@ const READ_WORD: Record<FaceRead, string> = {
   unknown: "hard to read",
 };
 
-export function FaceRecognitionSection({ onToast }: { onToast: (msg: string) => void }) {
+export function FaceRecognitionSection({
+  onToast,
+  onItemsChanged,
+}: {
+  onToast: (msg: string) => void;
+  /** A sweep tags pictures in the library, so the board around us is stale. */
+  onItemsChanged?: () => void;
+}) {
   const [data, reload] = useProfilesBlob();
   const [faces, setFaces] = useState<Record<string, string[]>>({});
   const queue = useMemo(() => pending(data), [data]);
@@ -65,6 +73,10 @@ export function FaceRecognitionSection({ onToast }: { onToast: (msg: string) => 
       {queue.map((p) => (
         <PersonQueue key={p.id} p={p} node={data.nodes[p.id]} onToast={onToast} onDone={reload} />
       ))}
+
+      {/* The back catalogue. Under the inbox, because enrolling someone is what
+          makes this row appear and what it is offering to act on. */}
+      {live.length > 0 && <FaceSweep people={live} onToast={onToast} onItemsChanged={onItemsChanged} />}
 
       {live.length > 0 && (
         <div className="space-y-1.5">

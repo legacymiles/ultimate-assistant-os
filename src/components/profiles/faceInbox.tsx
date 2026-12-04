@@ -25,6 +25,7 @@ import type { Media, ProfileNode, ProfilesData } from "@/lib/profiles/types";
 import { buildIdentities } from "@/lib/identity/registry";
 import { confirmSummary, pending, suggested, type FaceRead, type PendingPerson } from "@/lib/identity/enroll";
 import { confirmPerson, screenPerson, type Apply } from "@/lib/identity/inbox";
+import { sweepPlan } from "@/lib/identity/sweepRun";
 import { MediaTile } from "./bits";
 import type { Nav } from "./views";
 
@@ -277,4 +278,51 @@ export function FacePendingBanner({ data, nodeId, onGo }: { data: ProfilesData; 
 /** Jarvis-wide count, for a badge. */
 export function useFaceQueue(data: ProfilesData): PendingPerson[] {
   return useMemo(() => pending(data), [data]);
+}
+
+/**
+ * The back catalogue, from the Profiles side.
+ *
+ * Enrolling somebody only points Camera Autopilot at NEW photos; the pictures
+ * already filed were triaged when nobody knew that face. The run itself lives
+ * in the Photos tab, where the library is — this is the line that tells the
+ * owner it is worth going, with the number that makes it worth going.
+ */
+export function FaceSweepNote({ cards }: { cards: { id: string; name: string }[] }) {
+  const [counts, setCounts] = useState<{ name: string; n: number }[]>([]);
+  const key = cards.map((c) => c.id).join(",");
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const out: { name: string; n: number }[] = [];
+      for (const c of cards) {
+        const { counts: n } = await sweepPlan(c.id);
+        if (n.checkable > 0) out.push({ name: c.name, n: n.checkable });
+      }
+      if (live) setCounts(out);
+    })();
+    return () => {
+      live = false;
+    };
+    // Keyed on who is enrolled, not on the array's identity, which changes every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  if (!counts.length) return null;
+  const total = counts.reduce((n, c) => n + c.n, 0);
+  return (
+    <div className="pf-field" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+      <span>
+        Photos already in the library
+        <small>
+          {total} picture{total === 1 ? "" : "s"} have never been checked for{" "}
+          {counts.length === 1 ? counts[0].name : `${counts.length} of these people`}. Enrolling only points Camera
+          Autopilot at new photos — the back catalogue is a separate look, one AI call per picture, and it runs in Photos.
+        </small>
+      </span>
+      <a className="pf-btn" href="/apps/jarvis#photos">
+        Look through them
+      </a>
+    </div>
+  );
 }

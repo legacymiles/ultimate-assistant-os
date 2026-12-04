@@ -158,6 +158,15 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   is the answer to "why wasn't that filed under my son?", on the screen where the question gets
   asked (`src/components/recall/photos/FaceRecognitionSection.tsx`, rules in
   `src/lib/identity/enroll.ts`).
+- **Photos › the back catalogue (Dec 2026)** — under that section, one row per enrolled person:
+  "Look through the photos already here for <name> — N photos in Unsorted have never been checked
+  for them, one AI look each." It never starts by itself, runs six photos per call with a Stop
+  that keeps what it found, and reads each picture at full size from this device rather than the
+  card thumbnail. Matches are shown with the confidence and the reason; ticking them **tags** the
+  photo with the person (it turns up under their name everywhere) and moves nothing. Checked
+  photos are remembered, so a second look only costs the new ones
+  (`src/components/recall/photos/FaceSweep.tsx`, `src/lib/identity/sweep.ts`,
+  `POST /api/identity/face-sweep`).
 
 - **One brain, no dead ends (Dec 2026)** — which brain thinks is now decided in one place,
   `src/lib/jarvis-brain`: the owner's Claude plan on their PC, and a cloud model through

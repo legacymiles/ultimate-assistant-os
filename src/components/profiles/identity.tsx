@@ -19,7 +19,7 @@ import type { Media, ProfileNode } from "@/lib/profiles/types";
 import { buildIdentities, eligibleMedia, enrolledRefs, findDuplicates } from "@/lib/identity/registry";
 import { IDENTITY_CHANGED } from "@/lib/identity/sync";
 import { DEFAULT_FACE_SETTINGS, FACE_SETTINGS_CHANGED, getFaceSettings, saveFaceSettings, type FaceSettings } from "@/lib/identity/settings";
-import { FaceInbox, FaceRoster } from "./faceInbox";
+import { FaceInbox, FaceRoster, FaceSweepNote } from "./faceInbox";
 import { fileToMedia, MediaTile } from "./bits";
 import type { Nav } from "./views";
 
@@ -338,6 +338,7 @@ export function FaceSettingsSection({ store, nav }: { store: ProfilesStore; nav:
       {/* The roster replaces the old comma-separated list of names: who is
           being looked for is a question about FACES, so it shows them. */}
       <FaceRoster store={store} nav={nav} faces={faces} />
+      <FaceSweepNote cards={enrolled} />
       <div className="pf-field" style={{ flexWrap: "wrap" }}>
         <span>
           File as the person at {Math.round(s.autoAssign * 100)}% sure

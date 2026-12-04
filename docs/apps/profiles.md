@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-04 — auto-enrolment of profile photos (Dec 2026) written by hand
+Record reviewed: 2026-12-04 — auto-enrolment of profile photos + the back-catalogue sweep (Dec 2026) written by hand
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -75,6 +75,22 @@ tab bars.
   the roster of who is being looked for appear in **both** places the owner looks: Profiles ›
   Face recognition (per person and for everyone) and the **Photos** tab, above the review queue —
   because that is where someone stands when they ask why a photo was not filed under their son.
+- **"Look through the photos already here for Leo" (Dec 2026)** — enrolling someone only points
+  Camera Autopilot at photos that arrive from now on. Everything already filed was triaged when
+  nobody knew that face, so the son's photos sit in Unsorted under nobody's name. The catch-up is
+  a row in the **Photos** tab (Profiles › Face recognition carries a note pointing at it, since
+  the library is not in Profiles): it says how many pictures have never been checked for that
+  person and that it is one AI look each, and it only runs when the owner presses the button.
+  Six photos per call, one call at a time, stoppable at any point and it keeps what it found
+  (`src/lib/identity/sweep.ts` for the rules, `sweepRun.ts` for the run,
+  `POST /api/identity/face-sweep` for the look). Each picture is read at full size out of this
+  device's storage, never the 180px card thumbnail — a face at the edge of the frame is not in
+  that crop at all, and photos whose pixels this browser no longer holds are counted and named as
+  only checkable on the device they came in on. Sure matches arrive ticked, maybes do not. A
+  confirmed match **tags** the picture with the person so it turns up under their name
+  everywhere; it is never moved, because re-filing hundreds of photos is a far bigger action than
+  the owner asked for. Every photo looked at is remembered (`identity-swept:v1`), so looking
+  again only costs the ones that arrived since.
 - **Face recognition for Camera Autopilot** — Autopilot matches new photos ONLY against the
   reference photos authorized in profiles, for people whose consent is on. Profiles › Settings ›
   Face recognition holds the master switch, the two thresholds (file-by and ask-me), whether face
