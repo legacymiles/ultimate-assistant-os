@@ -1,5 +1,68 @@
 [
  {
+  "id": "8855f13d:jarvis-brain",
+  "date": "2026-12-04",
+  "slug": "jarvis-brain",
+  "title": "One brain, so a signed-out Claude no longer ends the turn",
+  "detail": "The chat tried the owner's Claude plan only when the PC was OFF. A PC that was ON but whose Claude Code was not signed in — or was over its limit, or missing the Agent SDK — threw \"Claude isn't signed in on this PC\" at the owner and ended the turn, with a working cloud brain one function call away.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8855f13d:jarvis",
+  "date": "2026-12-04",
+  "slug": "jarvis",
+  "title": "One brain, so a signed-out Claude no longer ends the turn",
+  "detail": "The chat tried the owner's Claude plan only when the PC was OFF. A PC that was ON but whose Claude Code was not signed in — or was over its limit, or missing the Agent SDK — threw \"Claude isn't signed in on this PC\" at the owner and ended the turn, with a working cloud brain one function call away.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8855f13d:client-review",
+  "date": "2026-12-04",
+  "slug": "client-review",
+  "title": "One brain, so a signed-out Claude no longer ends the turn",
+  "detail": "The chat tried the owner's Claude plan only when the PC was OFF. A PC that was ON but whose Claude Code was not signed in — or was over its limit, or missing the Agent SDK — threw \"Claude isn't signed in on this PC\" at the owner and ended the turn, with a working cloud brain one function call away.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8855f13d:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "One brain, so a signed-out Claude no longer ends the turn",
+  "detail": "The chat tried the owner's Claude plan only when the PC was OFF. A PC that was ON but whose Claude Code was not signed in — or was over its limit, or missing the Agent SDK — threw \"Claude isn't signed in on this PC\" at the owner and ended the turn, with a working cloud brain one function call away.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ae88c03b:identity",
+  "date": "2026-12-04",
+  "slug": "identity",
+  "title": "Every profile photo gets asked about, once",
+  "detail": "Adding photos to someone's profile did nothing. A photo only reaches recognition carrying `ref: true` with the person's `faceConsent` granted, and of the four ways a picture gets into a profile only one — the \"Add reference photos\" button buried in their settings — ever set that flag. The gallery's ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ae88c03b:profiles",
+  "date": "2026-12-04",
+  "slug": "profiles",
+  "title": "Every profile photo gets asked about, once",
+  "detail": "Adding photos to someone's profile did nothing. A photo only reaches recognition carrying `ref: true` with the person's `faceConsent` granted, and of the four ways a picture gets into a profile only one — the \"Add reference photos\" button buried in their settings — ever set that flag. The gallery's ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ae88c03b:dashboard",
+  "date": "2026-12-04",
+  "slug": "dashboard",
+  "title": "Every profile photo gets asked about, once",
+  "detail": "Adding photos to someone's profile did nothing. A photo only reaches recognition carrying `ref: true` with the person's `faceConsent` granted, and of the four ways a picture gets into a profile only one — the \"Add reference photos\" button buried in their settings — ever set that flag. The gallery's ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a3d39036:realtime-agent",
   "date": "2026-12-04",
   "slug": "realtime-agent",
