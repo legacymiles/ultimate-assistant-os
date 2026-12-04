@@ -189,7 +189,17 @@ export function TutorialStudioApp() {
     [tutorial, post],
   );
 
-  const device = typeof window === "undefined" ? "laptop" : deviceOf(window.innerWidth);
+  // Measured AFTER mounting, never during render. Reading window.innerWidth
+  // while rendering makes the server say "laptop" and a phone say "phone",
+  // and React throws a hydration mismatch over the attribute below — which
+  // the design check catches as a console error on the page.
+  const [device, setDevice] = useState<"phone" | "laptop">("laptop");
+  useEffect(() => {
+    const measure = () => setDevice(deviceOf(window.innerWidth));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   return (
     <div className="ts" data-device={device}>
