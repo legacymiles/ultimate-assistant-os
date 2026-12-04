@@ -1,5 +1,32 @@
 [
  {
+  "id": "67d98205:realtime-agent",
+  "date": "2026-12-04",
+  "slug": "realtime-agent",
+  "title": "Faster weights, a longer wait while he sets up, and setup that fails stops the pod",
+  "detail": "First real pod run found three things. One connection from Hugging Face gave 1.4 MB/s and stalled, so every weight now comes down with aria2 over sixteen connections (29 MB/s) onto the pod's own disk and is copied across when whole. A background tab's timers slow to one a minute and can freeze, so t",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "67d98205:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Faster weights, a longer wait while he sets up, and setup that fails stops the pod",
+  "detail": "First real pod run found three things. One connection from Hugging Face gave 1.4 MB/s and stalled, so every weight now comes down with aria2 over sixteen connections (29 MB/s) onto the pod's own disk and is copied across when whole. A background tab's timers slow to one a minute and can freeze, so t",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e038b026:realtime-agent",
+  "date": "2026-12-04",
+  "slug": "realtime-agent",
+  "title": "Faster weight downloads, and a failed or hung setup stops the pod",
+  "detail": "One connection from Hugging Face gave 1.4 MB/s on a real pod and froze; the boot script now fetches every weight with aria2 over sixteen connections to the pod's own disk, then copies it to the saved drive. Setup that fails or runs past an hour stops its own pod, and the page stops it too.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d56251e9:iphone-notes",
   "date": "2026-12-04",
   "slug": "iphone-notes",
