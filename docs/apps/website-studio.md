@@ -69,13 +69,12 @@ into hub** on its Build tab.
   read (`/api/redesign/scrape`) and everything it does today becomes must-keep features.
 - **Web design skills** — a dropdown built from the real design-skill roster, so a skill installed
   tomorrow appears tomorrow. One look at a time (bases replace each other), craft passes and
-  centrepieces stack, Impeccable always closes. A skill that **makes pictures or footage** is
-  flagged "renders media · free, local" and is opt-in because each render takes GPU minutes, one at
-  a time; a skill that still **bills real money** is flagged "costs money" and is never picked for
-  the owner. Since 2026-12-04 only `scroll-world` is in the second group — every other generator
-  was repointed to Flux 2 Klein and MiniMax H3 on WanGP in Pinokio, on the owner's own GPU, so the
-  roster costs nothing. `scroll-world` is the paid muapi/Seedance twin of `h3-scroll-world`, which
-  does the same build free, and the brief says so. The picks reach the build brief as
+  centrepieces stack, Impeccable always closes. **Nothing in the roster is labelled "costs money"
+  any more** (2026-12-04): every generator was repointed to Flux 2 Klein and MiniMax H3 on WanGP in
+  Pinokio, on the owner's own GPU, so the whole roster is free. A skill that **makes pictures or
+  footage** is flagged "renders media · free, local" and stays opt-in, because a render is GPU
+  minutes and the card does one at a time. The "costs money" flag and its plumbing are kept for a
+  future skill that really does bill on its default path. The picks reach the build brief as
   `<design_skills>`, in run order, with the line that tells the PC to generate locally and never
   fall back to a paid source.
 

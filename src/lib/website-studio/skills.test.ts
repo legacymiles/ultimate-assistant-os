@@ -8,6 +8,7 @@ import {
   comboLabel,
   inferRole,
   skillGroups,
+  slashEntries,
   studioSkills,
   toggleSkill,
 } from "./skills";
@@ -44,13 +45,22 @@ describe("the dropdown is the real registry", () => {
   });
 
   // Every generator was repointed to WanGP on the owner's own GPU on 2026-12-04,
-  // so "renders media" stopped meaning "costs money". scroll-world is the one
-  // that still bills: it is the paid muapi/Seedance twin of h3-scroll-world.
-  it("marks only what still bills real money as paid", () => {
-    expect(ALL.filter((s) => s.paid).map((s) => s.name)).toEqual(["scroll-world"]);
-    expect(ALL.find((s) => s.name === "h3-scroll-world")!.paid).toBe(false);
-    expect(ALL.find((s) => s.name === "scroll-craft")!.paid).toBe(false);
-    expect(ALL.find((s) => s.name === DEFAULT_BASE)!.paid).toBe(false);
+  // so "renders media" stopped meaning "costs money" — and nothing is labelled
+  // "costs money" any more. The flag and its plumbing stay for a future skill
+  // that really does bill on its default path.
+  it("labels nothing as costing money, because nothing does", () => {
+    expect(ALL.filter((s) => s.paid).map((s) => s.name)).toEqual([]);
+    for (const name of ["scroll-world", "h3-scroll-world", "scroll-craft", "brandkit", DEFAULT_BASE]) {
+      expect(ALL.find((s) => s.name === name)!.paid).toBe(false);
+    }
+  });
+
+  it("every skill that renders media says so, and says it is free", () => {
+    const entries = slashEntries(ALL);
+    for (const s of ALL.filter((x) => x.renders)) {
+      expect(entries.find((e) => e.id === s.name)!.overview).toContain("free, local");
+    }
+    for (const e of entries) expect(e.overview).not.toContain("costs money");
   });
 
   it("carries the Skills Library's 'best for' line where the guide has one", () => {
@@ -143,12 +153,12 @@ describe("combining", () => {
     expect(comboBrief(combine(["soft-skill"], ALL))).not.toMatch(/opted in/);
   });
 
-  it("says plainly when a pick still bills money, and points at the free twin", () => {
+  it("treats scroll-world like the rest: renders media, free and local", () => {
     const c = combine(["soft-skill", "scroll-world"], ALL);
-    expect(c.paid).toEqual(["scroll-world"]);
-    expect(c.renders).not.toContain("scroll-world");
-    expect(comboBrief(c)).toMatch(/bills real money/);
-    expect(comboBrief(c)).toMatch(/h3-scroll-world/);
+    expect(c.paid).toEqual([]);
+    expect(c.renders).toContain("scroll-world");
+    expect(comboBrief(c)).not.toMatch(/bills real money/);
+    expect(comboBrief(c)).toMatch(/Never a paid or cloud generator/);
   });
 
   it("the brief names the order and who owns the look", () => {

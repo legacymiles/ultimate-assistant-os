@@ -98,11 +98,17 @@ const ROLE: Record<string, SkillRole> = {
 const BEFORE = new Set(["ui-ux-pro-max"]);
 
 /**
- * Still bills money, so opt-in and never picked for the owner. Everything else
- * was repointed to WanGP on 2026-12-04 and costs nothing; scroll-world is the
- * paid muapi/Seedance twin of h3-scroll-world, which does the same build free.
+ * EMPTY, on purpose (the owner's call, 2026-12-04): every design skill in the
+ * roster was repointed to WanGP on their own GPU, so nothing here bills money
+ * and no skill carries a "costs money" label any more. scroll-world's own
+ * references still describe the paid muapi/Seedance pipeline, but its SKILL.md
+ * names that route as not used and sends the build to h3-scroll-world, the free
+ * twin — so it does not spend either unless the owner asks for it by name.
+ *
+ * Put a name back in here only if a skill genuinely bills on its DEFAULT path.
+ * "Generates media" is not that: it is `RENDERS` below, which is free and local.
  */
-const PAID = new Set(["scroll-world"]);
+const PAID = new Set<string>([]);
 
 /**
  * Free, but generates pictures or footage on the owner's own GPU — so opt-in
