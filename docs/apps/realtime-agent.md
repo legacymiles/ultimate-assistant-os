@@ -58,7 +58,8 @@ The pod image this app starts is built in the LiveTalking checkout, at
   one offer after ICE gathering completes. It keeps the `sessionid` from the answer — without it
   you can see the face but cannot say anything to it.
 - **The confirm gate** (the point of the app) — starting the RunPod agent opens a modal that quotes
-  RunPod's rate (or about $0.89/h for an RTX 4090 before a pod exists), what ten minutes cost, and the
+  RunPod's rate (or about $0.89/h for an RTX 4090 before a pod exists), what ten minutes of talking
+  cost, and the
   stop rules; it says billing starts when the pod starts, and that the first start also makes his
   saved drive (30 GB, about $2 a month). Nothing is called until "Start it and bill me".
 - **The meter** (`data-standout`) — exists only while the pod is actually billing, and while it
@@ -78,15 +79,21 @@ The pod image this app starts is built in the LiveTalking checkout, at
      pod: a line resets the clock; silence fires the stop.
   3. *The hub:* the page says "still here" every 15 s; a once-a-minute check
      (`/api/realtime-agent/pod/tick`, `vercel.json` crons) stops a pod whose page has gone quiet for
-     90 s — a closed laptop or a crashed tab.
+     90 s — a closed laptop or a crashed tab. While he is still setting up the page is only
+     waiting, so it gets six minutes instead (`SETUP_GONE_MS`): a browser slows a background tab's
+     timers to one a minute and can freeze them, which killed a real 42-minute setup on Dec 4 2026.
+     Coming back to the tab says "still here" at once as well.
 - **How the pod is made** (`src/lib/realtime-agent/pod.ts`, the Music Creator pattern) — his code,
   packages, MuseTalk weights and face live on a RunPod network volume (`realtime-agent-alex`, 30 GB,
   made on the first start where a card is in stock, EU-RO-1 first: it is the data centre that had a card free in every sample). The pod is found by name
   (`realtime-agent`); a stopped one is resumed, and one whose machine has no free card is replaced
   by a new pod on the same volume. Its boot command fetches one script from
   `/api/realtime-agent/pod/boot` with a key that is new on every start (`tools/runpod-agent/boot.sh`
-  + `tools/live-face/serve.py`, packed by `tools/runpod-agent/pack.mjs`): first start ~10 minutes
-  (packages, weights, Alex's MuseTalk face built from his talking clip), later ~2. It reports its
+  + `tools/live-face/serve.py`, packed by `tools/runpod-agent/pack.mjs`): first start 30-40 minutes
+  (measured Dec 4 2026 — 22 of them are pip writing the packages onto the network drive, then the
+  weights, then Alex's MuseTalk face built from his talking clip), later ~2. Weights come down with
+  `aria2` over sixteen connections onto the pod's own disk and are copied across when whole: one
+  connection from Hugging Face measured 1.4 MB/s and stalled, sixteen measured 29 MB/s. It reports its
   setup progress on port 8011, and the stage shows it.
 - **The video relay** (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so
   a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh`
@@ -160,9 +167,9 @@ The pod image this app starts is built in the LiveTalking checkout, at
 
 ## Known limits, honestly
 
-- **Not yet run on a real pod.** Built and tested against RunPod's v2 API schema with a fake RunPod,
-  and the pod-side stop proven on this PC; the first real start will be the first time MuseTalk
-  sets itself up on a pod. Expect to fix something small on it.
+- **First run on a real pod: Dec 4 2026.** An RTX 4090 in EU-RO-1 at $0.89/h. What it proved: the
+  pod's own relay gets a public address, the drive is made and kept, setup reports its steps, and
+  the minute check really does stop a pod whose page went quiet. What it cost to learn: $0.62.
 - **The saved drive is pinned to one data centre** (the first where a card was free, EU-RO-1
   first). A start fails in plain words when none of the chosen cards is free there.
 - **The pod hears through this PC or the browser**, not on the pod: speech recognition stays with

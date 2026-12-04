@@ -75,9 +75,12 @@ export async function POST(request: Request) {
   if (missing) return NextResponse.json({ error: missing }, { status: 503 });
 
   let action: unknown;
+  let ready = false;
   try {
     // A beacon posts text; a fetch posts JSON. Both are read the same way.
-    action = (JSON.parse(await request.text()) as { action?: unknown })?.action;
+    const sent = JSON.parse(await request.text()) as { action?: unknown; ready?: unknown };
+    action = sent?.action;
+    ready = sent?.ready === true;
   } catch {
     return NextResponse.json({ error: "Send an action." }, { status: 400 });
   }
@@ -86,12 +89,13 @@ export async function POST(request: Request) {
   try {
     if (action === "keepalive") {
       const s = await readSession();
-      if (s.active) await writeSession({ ...s, lastSeen: now });
+      // `ready` only ever goes up: once he can be talked to, the strict 90 s applies.
+      if (s.active) await writeSession({ ...s, lastSeen: now, ready: s.ready || ready });
       return NextResponse.json({ ok: true }, noStore);
     }
     if (action === "stop") {
       const s = await readSession();
-      await writeSession({ ...s, active: false, bootKey: "", turnSecret: "" });
+      await writeSession({ ...s, active: false, bootKey: "", turnSecret: "", ready: false });
       await stopPod();
       return NextResponse.json({ ok: true, ...(await describe()) }, noStore);
     }
@@ -105,7 +109,7 @@ export async function POST(request: Request) {
       }
       const bootKey = newBootKey();
       // Remembered before RunPod is asked, so the minute check watches it even if this call dies half way.
-      await writeSession({ active: true, lastSeen: now, startedAt: now, bootKey, turnSecret });
+      await writeSession({ active: true, lastSeen: now, startedAt: now, bootKey, turnSecret, ready: false });
       const origin = new URL(request.url).origin;
       await startPod({ bootUrl: `${origin}/api/realtime-agent/pod/boot?k=${encodeURIComponent(bootKey)}`, sourceUrl, turn, turnSecret });
       return NextResponse.json({ ok: true, ...(await describe()) }, noStore);

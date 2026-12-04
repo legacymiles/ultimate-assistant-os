@@ -204,13 +204,23 @@ export default function RealtimeAgent() {
 
   // While it bills: tell the hub every 15 s that someone is still here. If that
   // stops (a closed laptop, a crashed tab), its once-a-minute check stops it.
+  // A background tab's timers are slowed to a tick a minute and can freeze
+  // altogether, so coming back to the tab says so at once as well.
+  const setUp = boot?.step === "ready";
   useEffect(() => {
     if (!pod.billing) return;
-    const ping = () => void podApi({ action: "keepalive" }).catch(() => {});
+    const ping = () => void podApi({ action: "keepalive", ready: setUp }).catch(() => {});
     ping();
     const t = setInterval(ping, 15_000);
-    return () => clearInterval(t);
-  }, [pod.billing]);
+    const back = () => {
+      if (document.visibilityState === "visible") ping();
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [pod.billing, setUp]);
 
   // Leaving the page stops it at once: a beacon still gets out while the page closes.
   const billingRef = useRef(false);

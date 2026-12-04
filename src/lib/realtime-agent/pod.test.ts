@@ -25,7 +25,7 @@ import {
   type Pod,
 } from "./pod";
 import { POD_BOOT_SCRIPT } from "./podBoot.generated";
-import { PAGE_GONE_MS, pageGone } from "./podState";
+import { PAGE_GONE_MS, SETUP_GONE_MS, pageGone } from "./podState";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -317,10 +317,17 @@ describe("the video relay login", () => {
 
 describe("the minute check", () => {
   it("stops a pod whose page has gone quiet, and only then", () => {
-    const s = { active: true, lastSeen: 1_000, startedAt: 1_000, bootKey: "k", turnSecret: "" };
+    const s = { active: true, lastSeen: 1_000, startedAt: 1_000, bootKey: "k", turnSecret: "", ready: true };
     expect(pageGone(s, 1_000 + PAGE_GONE_MS - 1)).toBe(false);
     expect(pageGone(s, 1_000 + PAGE_GONE_MS + 1)).toBe(true);
     expect(pageGone({ ...s, active: false }, 10 ** 9)).toBe(false);
+  });
+
+  it("waits longer while he is still setting up: a background tab's timers slow right down", () => {
+    const s = { active: true, lastSeen: 1_000, startedAt: 1_000, bootKey: "k", turnSecret: "", ready: false };
+    expect(SETUP_GONE_MS).toBeGreaterThan(PAGE_GONE_MS);
+    expect(pageGone(s, 1_000 + PAGE_GONE_MS + 1)).toBe(false);
+    expect(pageGone(s, 1_000 + SETUP_GONE_MS + 1)).toBe(true);
   });
 });
 
