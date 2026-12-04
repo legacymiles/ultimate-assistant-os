@@ -62,7 +62,7 @@
 // ---------------------------------------------------------------------------
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,7 +83,7 @@ const WT_PREFIX = `verify-gate-${basename(ROOT)}-`;
  * only ever checks HEAD and the two agree there; it is also needed before the
  * worktree exists.
  */
-function gateModules() {
+function gateHome() {
   let lock = "";
   try {
     lock = readFileSync(join(ROOT, "package-lock.json"), "utf8");
@@ -96,26 +96,72 @@ function gateModules() {
 /**
  * Make sure the gate's own node_modules exists, and hand back its path.
  *
- * `npm ci` wants the tree beside the package.json it is installing for, so it
- * runs in the worktree and what it produces is kept. The first run on a new
- * lockfile pays for this; every run after it reuses the result.
+ * `npm ci` installs into `<cwd>/node_modules` and needs nothing from the project
+ * but its package.json and lockfile, so it runs in a directory holding copies of
+ * exactly those two and the result is ALREADY where it belongs. The first
+ * attempt renamed a freshly written tree into place and Windows refused it with
+ * EPERM, so there is no rename here and nothing to be refused.
+ *
+ * ONE BUILDER AT A TIME. Two Stop hooks can fire at once, and the second one
+ * found the cache half-written, decided it was junk and tried to delete it while
+ * the first one's npm was still extracting into it — EPERM, and a cache left in
+ * a state that failed the NEXT run at tsc with a wall of implicit-any errors in
+ * files nobody had touched. mkdir is atomic, so the run that creates the lock
+ * builds and the others fall back to the working-tree run for that one turn
+ * rather than deleting a tree somebody else is writing.
+ *
+ * The first run on a new lockfile pays for the install; every run after it
+ * reuses the result and writes nothing.
  */
-function ensureGateModules(wt) {
-  const cache = gateModules();
-  if (existsSync(join(cache, ".package-lock.json"))) return cache;
-  rmSync(cache, { recursive: true, force: true });
-  const made = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], {
-    cwd: wt,
-    encoding: "utf8",
-    shell: WIN,
-    env: { ...process.env, VERIFY_HOOK: "off", NEXT_TELEMETRY_DISABLED: "1" },
-  });
-  const built = join(wt, "node_modules");
-  if (made.status !== 0 || !existsSync(built)) {
-    throw new Error(`could not install the gate's own node_modules: ${(made.stderr || "").slice(0, 200)}`);
+function ensureGateModules() {
+  const home = gateHome();
+  const cache = join(home, "node_modules");
+  const done = join(cache, ".package-lock.json");
+  if (existsSync(done)) return cache;
+
+  const lock = `${home}.building`;
+  try {
+    mkdirSync(lock);
+  } catch {
+    // Someone else holds it. A builder that died still holds it, so a lock
+    // older than the longest install this repo has ever needed is taken over.
+    let stale = false;
+    try {
+      stale = Date.now() - lstatSync(lock).mtimeMs > 30 * 60 * 1000;
+    } catch {
+      stale = true; // vanished between the mkdir and the stat: it is ours to take
+    }
+    if (!stale) throw new Error("another run is installing the gate's node_modules");
+    rmSync(lock, { recursive: true, force: true });
+    mkdirSync(lock, { recursive: true });
   }
-  renameSync(built, cache);
-  return cache;
+
+  try {
+    rmSync(home, { recursive: true, force: true });
+    mkdirSync(home, { recursive: true });
+    for (const f of ["package.json", "package-lock.json", ".npmrc"]) {
+      try {
+        writeFileSync(join(home, f), readFileSync(join(ROOT, f)));
+      } catch {
+        /* .npmrc is optional; a missing package.json fails the install below */
+      }
+    }
+    // Scripts are NOT skipped: sharp and esbuild fetch their binaries in a
+    // postinstall, and the root package has no lifecycle script of its own to
+    // worry about running beside a package.json with no source next to it.
+    const made = spawnSync("npm", ["ci", "--no-audit", "--no-fund"], {
+      cwd: home,
+      encoding: "utf8",
+      shell: WIN,
+      env: { ...process.env, VERIFY_HOOK: "off", NEXT_TELEMETRY_DISABLED: "1" },
+    });
+    if (made.status !== 0 || !existsSync(done)) {
+      throw new Error(`could not install the gate's own node_modules: ${(made.stderr || "").slice(0, 200)}`);
+    }
+    return cache;
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
 }
 
 /** The paths a change to which makes the gate worth running. */
@@ -273,7 +319,7 @@ try {
   // node_modules is not in git. The gate keeps its OWN, cached per lockfile, and
   // links that in — never the repo's, which a run of this gate must not be able
   // to write to or delete. See gateModulesName().
-  const cache = ensureGateModules(wt);
+  const cache = ensureGateModules();
   if (WIN) {
     const linked = spawnSync("cmd", ["/c", "mklink", "/J", wtModules, cache], { stdio: "ignore" });
     if (linked.status !== 0) throw new Error("could not link node_modules");
