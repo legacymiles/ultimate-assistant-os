@@ -1,5 +1,41 @@
 [
  {
+  "id": "8e01a534:tutorial-studio",
+  "date": "2026-12-04",
+  "slug": "tutorial-studio",
+  "title": "Interactive walk-throughs that point at the real button",
+  "detail": "A new app at /apps/tutorial-studio. Write a step-by-step tutorial for any of the 49 apps in the hub, preview it on the real screen, and approve it before anyone sees it.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "8e01a534:iphone-notes",
+  "date": "2026-12-04",
+  "slug": "iphone-notes",
+  "title": "Interactive walk-throughs that point at the real button",
+  "detail": "A new app at /apps/tutorial-studio. Write a step-by-step tutorial for any of the 49 apps in the hub, preview it on the real screen, and approve it before anyone sees it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8e01a534:jarvis",
+  "date": "2026-12-04",
+  "slug": "jarvis",
+  "title": "Interactive walk-throughs that point at the real button",
+  "detail": "A new app at /apps/tutorial-studio. Write a step-by-step tutorial for any of the 49 apps in the hub, preview it on the real screen, and approve it before anyone sees it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8e01a534:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Interactive walk-throughs that point at the real button",
+  "detail": "A new app at /apps/tutorial-studio. Write a step-by-step tutorial for any of the 49 apps in the hub, preview it on the real screen, and approve it before anyone sees it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d387fced:iphone-notes",
   "date": "2026-12-03",
   "slug": "iphone-notes",
