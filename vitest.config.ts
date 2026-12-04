@@ -25,7 +25,7 @@ export default defineConfig({
     // globbed, for the same reason as above.
     // tools/studio-bridge turns a music video's edit list into ffmpeg graphs; its
     // tests (vitest syntax) are what hold every catalog "post" technique to being real.
-    include: ["src/**/*.test.ts", "tools/jarvis-bridge/*.test.mjs", "scripts/build-lock.test.mjs", "tools/studio-bridge/*.test.mjs"],
+    include: ["src/**/*.test.ts", "tools/jarvis-bridge/*.test.mjs", "scripts/build-lock.test.mjs", "scripts/verify-gate-sweep.test.mjs", "tools/studio-bridge/*.test.mjs"],
 
     exclude: ["**/node_modules/**", "src/lib/auteur/director/director.test.ts"],
   },

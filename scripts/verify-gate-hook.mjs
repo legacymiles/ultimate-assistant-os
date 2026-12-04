@@ -62,14 +62,18 @@
 // ---------------------------------------------------------------------------
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { orphansIn } from "./verify-gate-sweep.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const STAMP = join(ROOT, "node_modules", ".cache", "verify-gate", "passed");
 const WIN = process.platform === "win32";
+
+/** Every throwaway checkout this repo's gate makes is named from this. */
+const WT_PREFIX = `verify-gate-${basename(ROOT)}-`;
 
 /** The paths a change to which makes the gate worth running. */
 const MATTERS = /^(src\/|tools\/|scripts\/|docs\/apps\/|package\.json|package-lock\.json|tsconfig|next\.config|vitest\.config)/;
@@ -103,6 +107,10 @@ if (process.env.VERIFY_HOOK === "off" || existsSync(join(ROOT, ".claude", "verif
 
 const head = git(["rev-parse", "HEAD"]);
 if (!head) pass(); // not a git repo, or no commits yet: nothing to measure
+
+// Before any early exit: a Stop that skips the gate (nothing unpushed, stamp
+// still good) is the common case, and it must still take out the rubbish.
+sweepOrphans();
 
 // What this session would push. An upstream is the honest baseline; without
 // one, fall back to the default branch, and failing that verify HEAD anyway
@@ -141,7 +149,7 @@ if (existsSync(STAMP)) {
 // sessions on one checkout do it too. Sharing a path meant one run's opening
 // teardown() deleted the other's worktree mid-verify, which produced a leaked
 // worktree and a pass stamp for a commit that had actually failed.
-const wt = join(tmpdir(), `verify-gate-${basename(ROOT)}-${head.slice(0, 12)}-${process.pid}`);
+const wt = join(tmpdir(), `${WT_PREFIX}${head.slice(0, 12)}-${process.pid}`);
 const wtModules = join(wt, "node_modules");
 
 /**
@@ -153,39 +161,64 @@ const wtModules = join(wt, "node_modules");
  * node_modules. So the link is unlinked first, by a call that removes the link
  * and never follows it, and only then does the worktree go.
  */
-function teardown() {
+function teardown(dir) {
+  const dirModules = join(dir, "node_modules");
   // Only a LINK is dangerous. A real directory there is the worktree's own
   // copy and may be deleted with it; a link points at the real node_modules
   // and must be unlinked first. Node reports a Windows junction as a symlink.
   let link = false;
   try {
-    link = lstatSync(wtModules).isSymbolicLink();
+    link = lstatSync(dirModules).isSymbolicLink();
   } catch {
     /* nothing there */
   }
   if (link) {
-    if (WIN) spawnSync("cmd", ["/c", "rmdir", wtModules], { stdio: "ignore" });
-    else spawnSync("rm", [wtModules], { stdio: "ignore" }); // no -r, no -f: unlink only
+    if (WIN) spawnSync("cmd", ["/c", "rmdir", dirModules], { stdio: "ignore" });
+    else spawnSync("rm", [dirModules], { stdio: "ignore" }); // no -r, no -f: unlink only
     // Still a link? Then stop. Deleting the worktree now would follow it and
     // take the real node_modules with it. A stray worktree is the lesser evil.
     try {
-      if (lstatSync(wtModules).isSymbolicLink()) return;
+      if (lstatSync(dirModules).isSymbolicLink()) return;
     } catch {
       /* gone, as intended */
     }
   }
-  spawnSync("git", ["-C", ROOT, "worktree", "remove", "--force", wt], { stdio: "ignore" });
+  spawnSync("git", ["-C", ROOT, "worktree", "remove", "--force", dir], { stdio: "ignore" });
   try {
-    rmSync(wt, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   } catch {
     /* already gone */
   }
   spawnSync("git", ["-C", ROOT, "worktree", "prune"], { stdio: "ignore" });
 }
 
+/**
+ * Reclaim the worktrees of runs that were killed.
+ *
+ * The pid in the path is what makes two concurrent runs safe, and it is also
+ * why a killed run leaks: the opening teardown() only knows THIS process's
+ * path, so nothing ever looked at anyone else's. Sixteen of them had piled up
+ * in tmpdir before someone counted, each holding a live junction to the real
+ * node_modules. So every run now also sweeps the ones whose pid is gone.
+ *
+ * Which pids count as gone, and why a live one is never touched, is in
+ * verify-gate-sweep.mjs.
+ */
+function sweepOrphans() {
+  let names;
+  try {
+    names = readdirSync(tmpdir());
+  } catch {
+    return; // no tmpdir to read is not this hook's problem
+  }
+  // Which of them are over is decided in verify-gate-sweep.mjs, where it is
+  // pure and tested. Everything dangerous happens here, in teardown().
+  for (const name of orphansIn(names, WT_PREFIX, process.pid)) teardown(join(tmpdir(), name));
+}
+
 let ran;
 try {
-  teardown(); // a worktree left behind by a killed run
+  teardown(wt); // this pid's own leftover, from a run that never landed
   const made = spawnSync("git", ["-C", ROOT, "worktree", "add", "--detach", "--quiet", wt, head], {
     encoding: "utf8",
   });
@@ -218,7 +251,7 @@ try {
     ran.stdout = `${ran.stdout ?? ""}\n(ran in the working tree, not a clean HEAD: ${err.message})`;
   }
 } finally {
-  teardown();
+  teardown(wt);
 }
 
 if (ran.status === 0) {
