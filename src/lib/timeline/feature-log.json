@@ -1,5 +1,14 @@
 [
  {
+  "id": "e4482ab2:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record for the two new test files",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8e01a534:tutorial-studio",
   "date": "2026-12-04",
   "slug": "tutorial-studio",
@@ -32,6 +41,42 @@
   "slug": "projects-timeline",
   "title": "Interactive walk-throughs that point at the real button",
   "detail": "A new app at /apps/tutorial-studio. Write a step-by-step tutorial for any of the 49 apps in the hub, preview it on the real screen, and approve it before anyone sees it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fe76cecc:jarvis",
+  "date": "2026-12-04",
+  "slug": "jarvis",
+  "title": "Say what the reflex thenable check does not cover",
+  "detail": "The check proves nothing is awaited, so it catches a model call, which is the case that matters. A synchronous blocking call would pass it. That is close to impossible in this file and not worth complicating the test for, but the comment read as though the check guarded slowness in general, and some",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4649eb77:seedance-studio",
+  "date": "2026-12-04",
+  "slug": "seedance-studio",
+  "title": "Surprise me picks a look and a cut for you",
+  "detail": "A pill beside the picker's tabs sets both choices in one press, and never the pair already chosen — with 13 looks and 8 cuts, plain random repeats often enough to read as a dead button. shuffleStyles in create/styles.ts is pure with the random source injected, so \"it never hands back what is already",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4649eb77:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Surprise me picks a look and a cut for you",
+  "detail": "A pill beside the picker's tabs sets both choices in one press, and never the pair already chosen — with 13 looks and 8 cuts, plain random repeats often enough to read as a dead button. shuffleStyles in create/styles.ts is pure with the random source injected, so \"it never hands back what is already",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2d4697b3:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record for the Shortcut tutorial fix",
+  "detail": "main was red: `check:records` failed on a78cbbf4 because d3b9e564 changed the Shortcut tutorial without regenerating the record. This is exactly what `npm run apps:records` writes, nothing hand-edited.",
   "group": "supporting",
   "source": "git"
  },

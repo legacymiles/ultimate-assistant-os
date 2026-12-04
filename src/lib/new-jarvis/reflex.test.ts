@@ -203,6 +203,12 @@ describe("it is a REFLEX, not a request", () => {
     // hand back a finished answer, not a promise, and that verdict is identical
     // on every machine. So the timing is REPORTED and never asserted, and
     // vitest's own testTimeout stays as the backstop for a true hang.
+    //
+    // Know what this does NOT say: it proves nothing is AWAITED, so it catches
+    // a model call, which is the case that matters here. A synchronous blocking
+    // call (execSync, a sync request) would pass it. That is close to
+    // impossible in this file and not worth complicating the test for — but do
+    // not read the check as a guarantee against slowness in general.
     const many = Array.from({ length: 2000 }, (_, i) => ({
       key: `n${i}`,
       title: `Note ${i}`,

@@ -38,7 +38,7 @@ import { h3Serif, isaBody } from "@/lib/fonts";
 import { TrailHero } from "./TrailHero";
 import { StylePicker, type StyleTab } from "./StylePicker";
 import { IdeaShelf } from "./IdeaShelf";
-import { cutImage, cutLine, lookFor, lookImage, LOOKS } from "@/lib/seedance/create/styles";
+import { cutImage, cutLine, lookFor, lookImage, LOOKS, shuffleStyles } from "@/lib/seedance/create/styles";
 import type { Idea } from "@/lib/seedance/create/ideas";
 import "./create.css";
 
@@ -396,6 +396,35 @@ export function CinemaCreate() {
     say({ changed: `Done: every shot rendered as ${name}. The cut is unchanged.` });
   };
 
+  /**
+   * "Surprise me": both choices at once, neither of them the current one.
+   *
+   * It re-cuts the same way pickCut does rather than leaving the plan stale,
+   * and it says what it landed on — a button that silently randomises two
+   * settings is one the user cannot undo in their head.
+   */
+  const shuffle = () => {
+    const was = preset;
+    const pair = shuffleStyles(presets, { presetId: saved.presetId, look: lookFor(saved.look, preset) });
+    const next = presets.find((p) => p.id === pair.presetId);
+    if (!next) return;
+    const lookName = LOOKS.find((l) => l.id === pair.look)?.name ?? pair.look;
+    set({ presetId: pair.presetId, look: pair.look, pinned: true });
+    setPicker(null);
+    if (song && plan) {
+      const { d } = replan(song, { vision, presetId: pair.presetId, coverage: saved.coverage, surprise: saved.surprise, aspect: saved.aspect, variation, refs: sentRefs });
+      const before = plan;
+      setPlan(d);
+      say({
+        reply: replyFor(d, song.map, next, sentRefs.map(({ name, role }) => ({ name, role }))),
+        changed: `Surprised you: cut like ${next.name}, every shot as ${lookName}.${changedLine(before, d, was.name, next.name) ? ` ${changedLine(before, d, was.name, next.name)}` : ""}`,
+        live: true,
+      });
+    } else {
+      say({ changed: `Surprised you: cut like ${next.name} — ${cutLine(next, song?.map.bpm ?? 100)} Every shot rendered as ${lookName}.` });
+    }
+  };
+
   /** An idea from the shelf: sets both choices and writes the first message. */
   const useIdea = (idea: Idea) => {
     set({ presetId: idea.presetId, pinned: true, look: idea.look });
@@ -666,6 +695,7 @@ export function CinemaCreate() {
           songLabel={song ? `${title} · ${Math.round(song.map.bpm)} BPM` : undefined}
           onPickCut={pickCut}
           onPickLook={pickLook}
+          onSurprise={shuffle}
           onClose={() => setPicker(null)}
         />
       )}

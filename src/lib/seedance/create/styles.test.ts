@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_PRESETS } from "../presets/library";
 import { RENDERING_STYLES } from "../taxonomy";
-import { LOOKS, barSeconds, cutLine, cutTicks, cutsPerMinute, lookFor, secondsPerCut } from "./styles";
+import { LOOKS, barSeconds, cutLine, cutTicks, cutsPerMinute, lookFor, secondsPerCut, shuffleStyles } from "./styles";
 
 const byId = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
 
@@ -99,5 +99,51 @@ describe("the looks", () => {
   it("falls back to the director's own first look until the user picks one", () => {
     expect(lookFor("auto", byId("larger-than-life"))).toBe("cinematic-realism");
     expect(lookFor("anime", byId("larger-than-life"))).toBe("anime");
+  });
+});
+
+describe("surprise me", () => {
+  const current = { presetId: "larger-than-life", look: "cinematic-realism" as const };
+
+  it("never hands back what is already set — that would read as a dead button", () => {
+    // Every position of the random dial, not one sample: a surprise that
+    // repeats the current choice is the one bug this function exists to avoid.
+    for (let i = 0; i < 100; i++) {
+      const r = shuffleStyles(BUILT_IN_PRESETS, current, () => i / 100);
+      expect(r.presetId).not.toBe(current.presetId);
+      expect(r.look).not.toBe(current.look);
+    }
+  });
+
+  it("only ever returns real ids", () => {
+    for (let i = 0; i < 100; i++) {
+      const r = shuffleStyles(BUILT_IN_PRESETS, current, () => i / 100);
+      expect(BUILT_IN_PRESETS.some((p) => p.id === r.presetId)).toBe(true);
+      expect(RENDERING_STYLES.some((s) => s.id === r.look)).toBe(true);
+    }
+  });
+
+  it("survives a rand that returns exactly 1, which would otherwise index past the end", () => {
+    const r = shuffleStyles(BUILT_IN_PRESETS, current, () => 1);
+    expect(r.presetId).toBeTruthy();
+    expect(BUILT_IN_PRESETS.some((p) => p.id === r.presetId)).toBe(true);
+    expect(RENDERING_STYLES.some((s) => s.id === r.look)).toBe(true);
+  });
+
+  it("keeps the only cut there is rather than returning nothing", () => {
+    const one = [{ id: "larger-than-life" }];
+    expect(shuffleStyles(one, current, () => 0).presetId).toBe("larger-than-life");
+  });
+
+  it("reaches every other cut and every other look across the dial", () => {
+    const cuts = new Set<string>();
+    const looks = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      const r = shuffleStyles(BUILT_IN_PRESETS, current, () => i / 200);
+      cuts.add(r.presetId);
+      looks.add(r.look);
+    }
+    expect(cuts.size).toBe(BUILT_IN_PRESETS.length - 1);
+    expect(looks.size).toBe(LOOKS.length - 1);
   });
 });
