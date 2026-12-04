@@ -50,6 +50,10 @@ import { useProfilesBlob } from "@/lib/identity/inbox";
 import { IphoneSources } from "./IphoneSources";
 import { VideosBoard } from "./VideosBoard";
 import { cachedFaces } from "@/lib/identity/faces";
+import { AskPhotos } from "./AskPhotos";
+import { OccasionTray } from "./OccasionTray";
+import type { AskPerson } from "@/lib/recall/photos/ask";
+import { vocabulary } from "@/lib/recall/photos/occasions";
 import { IDENTITY_CHANGED } from "@/lib/identity/sync";
 import { relTime } from "@/lib/recall/folderStats";
 import {
@@ -630,6 +634,31 @@ export function PhotosBoard({
     );
   }
 
+  // What the library holds goes to Jarvis Memory as an index — counts, dates
+  // and names, never pixels — so "do I have any Thanksgiving photos?" is
+  // answered from the library instead of guessed at. Unchanged costs nothing.
+  useEffect(() => {
+    if (!allPhotos.length) return;
+    const used = new Set<string>();
+    for (const it of allPhotos) for (const t of it.tags ?? []) used.add(t);
+    void import("@/lib/recall/photos/occasionRun").then((m) =>
+      m.syncOccasionMemory(
+        allPhotos,
+        vocabulary([...used]),
+        photos.people.map((p) => ({ id: p.identityId ?? undefined, name: p.name })),
+      ),
+    );
+  }, [allPhotos, photos.people]);
+
+  /**
+   * Who a question may name. The role comes along so "my son" finds him
+   * without his name — which is how people actually ask.
+   */
+  const askPeople = useMemo<AskPerson[]>(
+    () => photos.people.map((p) => ({ id: p.identityId ?? undefined, name: p.name, role: p.role })),
+    [photos.people],
+  );
+
   /** Photos a person appears in, anywhere under Photos (by identity, else by name). */
   const photosOf = (person: PhotosData["people"][number]) =>
     allPhotos.filter(
@@ -871,10 +900,22 @@ export function PhotosBoard({
         </div>
       )}
 
+      {/* Ask first. It is the reason the tags below exist, and the one thing
+          on this screen somebody opens Photos in order to do. */}
+      <AskPhotos items={allPhotos} people={askPeople} onOpenItem={onOpenItem} />
+
       {/* Face recognition — profile photos waiting on a yes, and who Autopilot
           is looking for. Above the review queue because it is why a photo in
           that queue came back unidentified. */}
       <FaceRecognitionSection onToast={onToast} onItemsChanged={() => onData(getData())} />
+
+      {/* WHO is answered above; this answers WHEN. */}
+      <OccasionTray
+        items={allPhotos}
+        people={photos.people.map((p) => p.name)}
+        onToast={onToast}
+        onTagged={() => onData(getData())}
+      />
 
       {/* Needs you — the review queue, under a heading that says what it is. */}
       {pending.length > 0 && (

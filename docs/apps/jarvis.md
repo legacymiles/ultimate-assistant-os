@@ -163,6 +163,33 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   their photos and the PEOPLE block every chat is handed. Another tab on the same device lands
   instantly; another device lands when you come back to the tab, or on a slow tick while it is
   visible (`src/lib/identity/live.ts`, `refreshProfiles` in `src/lib/identity/sync.ts`).
+- **Ask your photos (Dec 2026)** — a box at the top of the Photos tab that answers "thanksgiving
+  with my son" out of the tags, and SHOWS ITS WORKING: every result carries the terms that put it
+  there, hovering a result lights the reason that matched it, and hovering a reason lifts the
+  photos it brought in. Terms are AND, because that is what the sentence means; when nothing
+  satisfies all of them the near misses are shown, labelled as near misses. A word it does not
+  know is named back ("I don't know `skiing` yet") instead of being quietly dropped. No model is
+  called — the words that matter are a closed set, so it is instant, free and identical on a
+  device with no keys (`src/lib/recall/photos/ask.ts`, `AskPhotos.tsx`). It reads the words people
+  actually use: "my son" finds whoever is filed as a child, and means ANY of them, not all of
+  them in one photo.
+- **Occasion tags (Dec 2026)** — the other half of that question. A camera roll records nowhere
+  what a photo was taken FOR: the file is IMG_4821.HEIC and the folder is Unsorted. So the Photos
+  tab reads it off the picture — against a closed vocabulary of about 27 everyday occasions
+  (Thanksgiving, birthday, funeral, basketball, the beach…) plus any word the owner adds, because
+  a model asked openly for "tags" returns `family`, `familial` and `family-gathering` across one
+  dinner and nothing ever matches again. `none` is a first-class answer and most photos get it.
+  Sure reads arrive ticked, unsure ones do not, and nothing is written without a yes — these
+  words end up in what Jarvis says out loud, so a wrong one is Jarvis calling a funeral a
+  birthday. The live feed IS the progress bar: each row lands when that photo's answer landed
+  (Magic UI's Animated List), so a stall looks like a stall. Photos already read are remembered,
+  so a second look only costs the new ones (`src/lib/recall/photos/occasions.ts`,
+  `occasionRun.ts`, `OccasionTray.tsx`, `POST /api/photos/occasions`).
+- **Jarvis knows what the library HAS (Dec 2026)** — the pictures never leave the browser, so
+  "do I have any Thanksgiving photos?" would otherwise be answered by a model that has never seen
+  them. What travels is the INDEX, not the library: one `occasion` memory per tag — how many, the
+  span of dates, who is in them, and where to look — hash-gated, and deleted when its last photo
+  is untagged (`src/lib/recall/photos/occasionMemory.ts`, `POST /api/photos/memory`). No pixels.
 - **Photos › the back catalogue (Dec 2026)** — under that section, one row per enrolled person:
   "Look through the photos already here for <name> — N photos in Unsorted have never been checked
   for them, one AI look each." It never starts by itself, runs six photos per call with a Stop
@@ -755,6 +782,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/inboxSync.test.ts`
 - `src/lib/new-jarvis/keySetup.test.ts`
 - `src/lib/new-jarvis/launcher.test.ts`
+- `src/lib/new-jarvis/liveChat.test.ts`
 - `src/lib/new-jarvis/persist.test.ts`
 - `src/lib/new-jarvis/plainErrors.test.ts`
 - `src/lib/new-jarvis/queue.test.ts`

@@ -36,7 +36,12 @@ export type MemorySource =
   | "profile" // derived from the Four-Cs intake
   // Who a person is, mirrored from Profiles (one row per identity,
   // `identity:<profile id>`). Profiles is the source of truth; edit it there.
-  | "identity";
+  | "identity"
+  // What the photo library HAS, one row per occasion tag (`occasion:<tag>`).
+  // The pictures never leave the owner's browser, so this is the index — how
+  // many, the span of dates, who is in them — which is what a question like
+  // "do I have any Thanksgiving photos?" is really asking.
+  | "occasion";
 
 export const MEMORY_SOURCES: MemorySource[] = [
   "vault",
@@ -49,6 +54,7 @@ export const MEMORY_SOURCES: MemorySource[] = [
   "event",
   "profile",
   "identity",
+  "occasion",
 ];
 
 /** Human labels for the source filter list. */
@@ -63,6 +69,7 @@ export const SOURCE_LABEL: Record<MemorySource, string> = {
   event: "Calendar",
   profile: "Profile",
   identity: "People",
+  occasion: "Photo occasions",
 };
 
 /**
