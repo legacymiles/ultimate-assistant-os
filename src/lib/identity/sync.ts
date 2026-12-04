@@ -21,6 +21,7 @@ import { ensureFaces, facesSnapshot, wipeFaces } from "./faces";
 import { carriedKey, carryPlan, linkPlan, recognitionPeople } from "./link";
 import { buildIdentities, identityMemory, type IdentityCard } from "./registry";
 import { getFaceSettings } from "./settings";
+import { NAME_TAGS_KEY, rememberTags, renames, retagPlan, type NameTagsAtRest } from "./tags";
 import type { PhotoCategory, Person } from "@/lib/recall/photos/types";
 
 export const PROFILES_KEY = "profiles:v1";
@@ -94,6 +95,60 @@ export async function syncIdentityMemory(cards: IdentityCard[], force = false): 
 
 let running: Promise<SyncReport> | null = null;
 
+/**
+ * The blob this page has already pushed out to Photos, the templates and
+ * Jarvis Memory. Everything derived from Profiles is only as current as this.
+ */
+let pushedOut = "";
+let refreshing: Promise<boolean> | null = null;
+let lastPullAt = 0;
+
+/** How often an open page re-checks the account for edits made somewhere else. */
+export const PROFILE_REFRESH_MS = 60_000;
+/** A burst of focus/visibility events must not become a burst of requests. */
+const MIN_PULL_GAP_MS = 10_000;
+
+/**
+ * Pick up a profile edit made somewhere this page cannot see — another tab,
+ * the owner's phone, Jarvis on the VPS — and push it everywhere.
+ *
+ * Without this a page settled Profiles against the account once, at load, and
+ * never again: rename a child on your phone and the laptop tab left open since
+ * breakfast still shows the old name in the Photos people list, in Face
+ * recognition and in the PEOPLE block every chat is handed. Reading the blob
+ * again is not enough on its own, because the Photos person's NAME, the face
+ * templates and the identity memory cards are all copies made at sync time.
+ *
+ * Returns true when something actually changed, so callers can stay quiet.
+ */
+export async function refreshProfiles({ pull = true }: { pull?: boolean } = {}): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (refreshing) return refreshing;
+  const run = (async () => {
+    if (pull) {
+      const since = Date.now() - lastPullAt;
+      if (since < MIN_PULL_GAP_MS) return false;
+      lastPullAt = Date.now();
+      await import("@/lib/sync/appState")
+        .then(({ reconcile }) => reconcile(PROFILES_KEY))
+        .catch(() => undefined);
+    }
+    const next = loadLocal<ProfilesData | null>(PROFILES_KEY, null);
+    if (!next || next.version !== 1 || !next.nodes?.root) return false;
+    if (JSON.stringify(next) === pushedOut) return false;
+    // Pages that read Profiles directly re-read here; syncIdentity then brings
+    // everything DERIVED from it back into step and fires IDENTITY_CHANGED.
+    window.dispatchEvent(new Event(PROFILES_EXTERNAL_CHANGE));
+    await syncIdentity(next).catch(() => undefined);
+    return true;
+  })();
+  refreshing = run;
+  void run.finally(() => {
+    if (refreshing === run) refreshing = null;
+  });
+  return run;
+}
+
 export interface SyncReport {
   carried: number;
   linked: boolean;
@@ -153,6 +208,23 @@ export function syncIdentity(profiles?: ProfilesData | null): Promise<SyncReport
       /* leave Photos as it was */
     }
 
+    // 2b. The person's name is also written on their photos as a word, so
+    //     "pictures of my son" is findable by search and by the memory index
+    //     without knowing an id. Rename them and that word is wrong on every
+    //     photo at once, so the rename is carried across the library here.
+    try {
+      const people = buildIdentities(data).map((c) => ({ id: c.id, name: c.name }));
+      const at = loadLocal<NameTagsAtRest | null>(NAME_TAGS_KEY, null);
+      const moved = renames(at, people);
+      if (moved.length) {
+        const { getData, updateItem } = await import("@/lib/recall/store");
+        for (const r of moved) for (const row of retagPlan(getData().items, r)) updateItem(row.id, { tags: row.tags });
+      }
+      saveSynced(NAME_TAGS_KEY, rememberTags(at, people));
+    } catch {
+      /* the word is a convenience; the id on the photo is the truth */
+    }
+
     // 3. Templates: build what is new, drop what lost consent.
     const faces = await ensureFaces(data, { persist: true }).catch(() => ({}) as Record<string, string[]>);
     report.enrolled = Object.keys(faces).length;
@@ -165,6 +237,9 @@ export function syncIdentity(profiles?: ProfilesData | null): Promise<SyncReport
     const real = Object.values(data.nodes).some((n) => n.id !== "root" && !n.example);
     if (cards.length || real) await syncIdentityMemory(cards);
 
+    // What every other app is now describing. A later refresh compares against
+    // this to tell a real edit from a re-read of the same thing.
+    pushedOut = JSON.stringify(data);
     window.dispatchEvent(new Event(IDENTITY_CHANGED));
     return report;
   })().finally(() => {

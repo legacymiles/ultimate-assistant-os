@@ -91,6 +91,19 @@ tab bars.
   everywhere; it is never moved, because re-filing hundreds of photos is a far bigger action than
   the owner asked for. Every photo looked at is remembered (`identity-swept:v1`), so looking
   again only costs the ones that arrived since.
+- **A rename reaches every copy of it (Dec 2026)** — Profiles is the one people store, but the
+  person's NAME is copied into several places at sync time: the Photos person, the word tagged on
+  their photos, the identity card Jarvis is handed in chat. A page used to settle Profiles against
+  the account once, at load, and never again — so renaming a child on a phone left a laptop tab
+  open since breakfast showing the old name everywhere, with nothing on screen saying it was
+  stale. Now an open page picks the edit up by itself (`src/lib/identity/live.ts`): instantly from
+  another tab on the same device (a `storage` event, no request), when the owner comes back to the
+  tab, and on a slow tick while the tab is actually visible — a hidden tab is left alone rather
+  than spending Supabase quota on pixels nobody is looking at. Anything that changed is pushed
+  back out through `syncIdentity`, so the Photos people list, the face templates and the memory
+  cards follow. The tag word follows too: the word last written for each person is remembered
+  (`identity-name-tags:v1`), and a rename rewrites it across every photo of theirs in one pass
+  (`src/lib/identity/tags.ts`) — only the tag this wrote, never one the owner typed.
 - **Face recognition for Camera Autopilot** — Autopilot matches new photos ONLY against the
   reference photos authorized in profiles, for people whose consent is on. Profiles › Settings ›
   Face recognition holds the master switch, the two thresholds (file-by and ask-me), whether face

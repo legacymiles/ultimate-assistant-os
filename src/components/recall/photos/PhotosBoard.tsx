@@ -50,6 +50,7 @@ import { useProfilesBlob } from "@/lib/identity/inbox";
 import { IphoneSources } from "./IphoneSources";
 import { VideosBoard } from "./VideosBoard";
 import { cachedFaces } from "@/lib/identity/faces";
+import { IDENTITY_CHANGED } from "@/lib/identity/sync";
 import { relTime } from "@/lib/recall/folderStats";
 import {
   ensureVideosRoot,
@@ -137,6 +138,19 @@ export function PhotosBoard({
   }, []);
 
   useRemotePull(PHOTOS_KEY, () => setPhotos(getPhotos()));
+
+  // Profiles is the one people store, and a rename there renames the person
+  // here, in the tags on their photos and in the face templates. Without this
+  // the screen keeps the name it was drawn with, which reads as "the rename
+  // did not work" on the page where you go to check that it did.
+  useEffect(() => {
+    const again = () => {
+      setPhotos(getPhotos());
+      onData(getData());
+    };
+    window.addEventListener(IDENTITY_CHANGED, again);
+    return () => window.removeEventListener(IDENTITY_CHANGED, again);
+  }, [onData]);
 
   const existingTags = useMemo(() => {
     const set = new Set<string>();

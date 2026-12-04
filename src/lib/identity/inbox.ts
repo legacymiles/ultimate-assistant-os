@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Change, ProfileNode, ProfilesData } from "@/lib/profiles/types";
 import { confirmChanges, screenChanges, unread, type Screened } from "./enroll";
+import { useProfilesLive } from "./live";
 
 /** How a surface writes to Profiles. Profiles passes its store's `apply`. */
 export type Apply = (changes: Change[], text?: string) => unknown;
@@ -111,6 +112,9 @@ export async function confirmPerson(node: ProfileNode, accept: string[], decline
  */
 export function useProfilesBlob(): [ProfilesData | null, () => void] {
   const [data, setData] = useState<ProfilesData | null>(null);
+  // An edit made on another device or in another tab reaches this page by
+  // itself; without it the names and faces here are whatever was true at load.
+  useProfilesLive();
   // Local first, ALWAYS. readProfiles() settles against the account before it
   // answers, and a screen that cannot reach Supabase — a preview, a signed-out
   // device, a flaky connection — then shows nothing at all and reports that

@@ -23,6 +23,7 @@ import { emptyProfiles, seedProfiles } from "./seed";
 import { hueOf, whereLabel } from "./tree";
 import type { Change, LogEntry, Media, ProfilesData } from "./types";
 import type { RecallData } from "@/lib/recall/types";
+import { useProfilesLive } from "@/lib/identity/live";
 
 /** Read Profiles' own blob, bring in the Life record and Dashboard profiles. */
 async function withImports(base: ProfilesData): Promise<ProfilesData | null> {
@@ -107,6 +108,10 @@ export function useProfiles(): ProfilesStore {
     void runImports();
     void readRecall().then(setRecall);
   });
+
+  // An edit made on the owner's phone, or in another tab, reaches this page by
+  // itself — the Profiles page is the last place that should show a stale name.
+  useProfilesLive();
 
   // The identity sync (lib/identity/sync) writes this blob when it carries
   // faces over or deletes face data; reload so this page never saves over it.

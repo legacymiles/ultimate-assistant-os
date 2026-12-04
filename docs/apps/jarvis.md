@@ -158,6 +158,11 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   is the answer to "why wasn't that filed under my son?", on the screen where the question gets
   asked (`src/components/recall/photos/FaceRecognitionSection.tsx`, rules in
   `src/lib/identity/enroll.ts`).
+- **Names stay current without a reload (Dec 2026)** — rename someone in Profiles on any device
+  and an open Jarvis tab follows: the Photos people list, Face recognition, the word tagged on
+  their photos and the PEOPLE block every chat is handed. Another tab on the same device lands
+  instantly; another device lands when you come back to the tab, or on a slow tick while it is
+  visible (`src/lib/identity/live.ts`, `refreshProfiles` in `src/lib/identity/sync.ts`).
 - **Photos › the back catalogue (Dec 2026)** — under that section, one row per enrolled person:
   "Look through the photos already here for <name> — N photos in Unsorted have never been checked
   for them, one AI look each." It never starts by itself, runs six photos per call with a Stop

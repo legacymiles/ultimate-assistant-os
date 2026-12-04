@@ -24,6 +24,7 @@
 // ---------------------------------------------------------------------------
 
 import type { Folder, Item, RecallData } from "@/lib/recall/types";
+import { personTag } from "./tags";
 
 /** Photos sent to the model in one call. Six keeps each answer short and cheap. */
 export const SWEEP_BATCH = 6;
@@ -177,7 +178,7 @@ export function splitSweep(hits: SweepHit[], autoAssign: number, suggestFloor: n
 
 /** What tagging one picture as this person changes on the item. */
 export function tagPatch(item: Item, identityId: string, name: string): Partial<Item> {
-  const tag = name.toLowerCase().trim().replace(/\s+/g, "-");
+  const tag = personTag(name);
   return {
     identityIds: [...new Set([...(item.identityIds ?? []), identityId])],
     tags: tag ? [...new Set([...(item.tags ?? []), tag])] : item.tags,
