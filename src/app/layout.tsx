@@ -4,6 +4,7 @@ import { IdentityBoundary } from "@/components/IdentityBoundary";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { BackNav } from "@/components/BackNav";
 import { VoiceProvider } from "@/components/voice/VoiceProvider";
+import { TutorialRunner } from "@/components/tutorial-studio/TutorialRunner";
 
 // The hub's own identity. Every app page sets its own full title
 // ("Jarvis · Ultimate Assistant OS"), so this is the default for `/` and for
@@ -36,6 +37,11 @@ export default function RootLayout({
         {/* Every `data-back` link steps the browser back instead of throwing
             the owner out to a front page (components/BackNav.tsx). */}
         <BackNav />
+        {/* One mount is what makes every app in the hub tutorial-able, instead
+            of 48 help pages. It renders nothing at all on an app with no
+            APPROVED tutorial, and only loads driver.js when a tour starts
+            (components/tutorial-studio/TutorialRunner.tsx). */}
+        <TutorialRunner />
         {/* One always-listening voice for every owner page: it talks to
             whichever chat or harness thread is in use (components/voice). */}
         <VoiceProvider>{children}</VoiceProvider>

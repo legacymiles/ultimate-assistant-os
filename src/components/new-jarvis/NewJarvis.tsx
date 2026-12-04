@@ -844,6 +844,36 @@ export function NewJarvis() {
         return data;
       }
 
+      if (tool === "tutorial_show") {
+        // A walk-through beats a paragraph. If the tutorial is for the page
+        // already open, it starts here without a reload; otherwise the app
+        // opens in its own tab with the tour already running.
+        const question = String(args.question ?? "").trim();
+        if (question.length < 3) throw new Error("Say what he wants to know how to do.");
+        const res = await fetch(`/api/tutorial-studio?ask=${encodeURIComponent(question)}`, { cache: "no-store" }).catch(() => null);
+        const data = (await res?.json().catch(() => null)) as
+          | { match?: { id: string; slug: string; title: string; url: string; steps: number } | null; error?: string }
+          | null;
+        if (!res || !res.ok) throw new Error(data?.error ?? "The tutorials couldn't be read. Sign in to Jarvis and try again.");
+        const match = data?.match;
+        if (!match) {
+          return {
+            matched: false,
+            note: "No approved tutorial covers that. Nothing was opened — explain it in words yourself, in one short answer.",
+          };
+        }
+        const { slugOfPath, startTutorial } = await import("@/lib/tutorial-studio/launchEvent");
+        const here = slugOfPath(window.location.pathname);
+        if (here === match.slug) startTutorial({ id: match.id });
+        else window.open(match.url, "_blank", "noopener");
+        return {
+          matched: true,
+          tutorial: match.title,
+          steps: match.steps,
+          note: `"${match.title}" is now running ${here === match.slug ? "on this screen" : "in a new tab"} — ${match.steps} steps, each one highlighting the real button. Tell him that in one short line and stop.`,
+        };
+      }
+
       if (tool === "queue_build") {
         // A change to an existing app, handed to Claude Code through In Queue —
         // how code gets written with the PC off.

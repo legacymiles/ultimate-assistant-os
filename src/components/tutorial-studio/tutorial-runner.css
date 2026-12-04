@@ -1,0 +1,277 @@
+/* ---------------------------------------------------------------------------
+   The tour as it appears ON TOP OF another app — the pill, the little list,
+   and driver.js's popover restyled into the hub's language (DESIGN.md: near
+   black, one indigo, colour reserved for state).
+
+   This file is loaded by TutorialRunner, which is in the root layout, so every
+   selector here is prefixed. Nothing in it may style a bare element: it would
+   land on all 48 apps.
+
+   Phone first: the pill sits above the home bar (safe-area), targets are 44px,
+   and the popover is a sheet rather than a tooltip under 480px.
+   --------------------------------------------------------------------------- */
+
+.ts-runner {
+  --ts-canvas: #0a0b0f;
+  --ts-panel: #12141c;
+  --ts-panel-2: #1d212d;
+  --ts-line: #262a38;
+  --ts-ink: #e9ecf3;
+  --ts-ink-muted: #9aa3b5;
+  --ts-brand: #6366f1;
+  --ts-accent: #00cae0;
+
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  pointer-events: none;
+}
+.ts-runner > * {
+  pointer-events: auto;
+}
+
+.ts-runner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ts-panel) 88%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ts-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+  transition: transform 160ms cubic-bezier(0.2, 0.85, 0.2, 1), border-color 160ms, background 160ms;
+}
+.ts-runner-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ts-accent);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--ts-accent) 70%, transparent);
+}
+.ts-runner-pill:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab, var(--ts-brand) 60%, var(--ts-line));
+  background: var(--ts-panel-2);
+}
+.ts-runner-pill:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 2px;
+}
+
+.ts-runner-list,
+.ts-runner-say {
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid var(--ts-line);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ts-panel) 94%, transparent);
+  backdrop-filter: blur(14px);
+  color: var(--ts-ink);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55);
+  animation: ts-rise 180ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+
+.ts-runner-head {
+  margin: 2px 4px 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ts-ink-muted);
+}
+.ts-runner-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-runner-list button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ts-runner-list button:hover,
+.ts-runner-list button:focus-visible {
+  border-color: var(--ts-line);
+  background: var(--ts-panel-2);
+  outline: none;
+}
+.ts-runner-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts-runner-meta {
+  display: block;
+  margin-top: 2px;
+  font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  color: var(--ts-ink-muted);
+}
+
+.ts-runner-say p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.ts-runner-say button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ts-line);
+  border-radius: 8px;
+  background: var(--ts-panel-2);
+  color: var(--ts-ink);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@keyframes ts-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   driver.js's popover, in the hub's clothes. `.ts-pop` is set per step by
+   tour.ts, so these never touch another library's popovers.
+   --------------------------------------------------------------------------- */
+
+.driver-popover.ts-pop {
+  max-width: min(360px, calc(100vw - 28px));
+  padding: 14px 14px 10px;
+  border: 1px solid #262a38;
+  border-radius: 12px;
+  background: #12141c;
+  color: #e9ecf3;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.driver-popover.ts-pop .driver-popover-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #e9ecf3;
+}
+.driver-popover.ts-pop .driver-popover-description {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c3cad8;
+}
+.driver-popover.ts-pop .driver-popover-description p {
+  margin: 0 0 6px;
+}
+.driver-popover.ts-pop .driver-popover-description p:last-child {
+  margin-bottom: 0;
+}
+.driver-popover.ts-pop .ts-shot {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #262a38;
+  border-radius: 8px;
+}
+.driver-popover.ts-pop .ts-skips {
+  margin: 6px 0;
+  padding-left: 18px;
+  /* Tailwind's preflight sets `list-style: none` on every list in this app, so
+     a bulleted list has to ask for its bullets back by name. */
+  list-style: disc;
+}
+.driver-popover.ts-pop .ts-skips li {
+  margin-bottom: 4px;
+  color: #9aa3b5;
+}
+.driver-popover.ts-pop .driver-popover-arrow {
+  border-color: #12141c;
+}
+.driver-popover.ts-pop .driver-popover-progress-text {
+  font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  color: #6b7385;
+  font-variant-numeric: tabular-nums;
+}
+.driver-popover.ts-pop .driver-popover-footer button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #262a38;
+  border-radius: 8px;
+  background: #1d212d;
+  color: #e9ecf3;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-shadow: none;
+}
+.driver-popover.ts-pop .driver-popover-footer button:hover {
+  background: #262a38;
+}
+.driver-popover.ts-pop .driver-popover-next-btn {
+  border-color: color-mix(in oklab, #6366f1 70%, #262a38);
+  background: #4f46e5;
+}
+.driver-popover.ts-pop .driver-popover-next-btn:hover {
+  background: #4338ca;
+}
+.driver-popover.ts-pop .driver-popover-close-btn {
+  color: #9aa3b5;
+}
+.driver-popover.ts-pop-skip .driver-popover-title {
+  color: #f59e0b;
+}
+
+/* A step about the whole screen is a small sheet in the middle, not a tooltip
+   hanging off nothing. */
+.driver-popover.ts-pop-screen {
+  max-width: min(420px, calc(100vw - 28px));
+}
+
+@media (max-width: 480px) {
+  .driver-popover.ts-pop {
+    max-width: calc(100vw - 20px);
+  }
+  .ts-runner-pill {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-runner-list,
+  .ts-runner-say {
+    animation: none;
+  }
+  .ts-runner-pill {
+    transition: none;
+  }
+  .ts-runner-pill:hover {
+    transform: none;
+  }
+}
