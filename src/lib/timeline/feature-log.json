@@ -1,5 +1,32 @@
 [
  {
+  "id": "d56251e9:iphone-notes",
+  "date": "2026-12-04",
+  "slug": "iphone-notes",
+  "title": "The chat beside the notes asks in the notes lane",
+  "detail": "The one-chat purposes landed while this was being built, so the pane now sends purpose \"notes\" with every turn. Not a smaller agent — same tools, same brain, same gates — it only says what this chat reaches for first, which here is filing what the owner wrote down. Without it a turn sent from beside",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0c4f1120:iphone-notes",
+  "date": "2026-12-04",
+  "slug": "iphone-notes",
+  "title": "Jarvis sits beside the notes, and notes you delete on your phone go here too",
+  "detail": "Three things the owner asked for, after picking \"Glass console\" from three mockups.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0c4f1120:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Jarvis sits beside the notes, and notes you delete on your phone go here too",
+  "detail": "Three things the owner asked for, after picking \"Glass console\" from three mockups.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8336d149:projects-timeline",
   "date": "2026-12-04",
   "slug": "projects-timeline",
