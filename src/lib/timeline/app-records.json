@@ -3384,6 +3384,15 @@
   "seeded": null,
   "whatItDoes": "An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. The track is decoded in the browser and never uploaded — tempo, bar lines, sections, energy and the exact moments it drops are all measured locally and free. A listening model transcribes the words with their times (or paste your own lyrics and have them timed), and then Jarvis's Studio chat — the same @-mentioned workflows, the same people out of your Photos library, the same camera deck, the same uploads — plans the film as a SCORE: a shot sheet where every cut is pinned to a second of the track, snapped to a measured bar line, and landing on the drops. Lip-sync ranges say which seconds are sung to camera, and on those cuts the words outrank the prompt: the performer is on camera, mouthing those exact words, and the visual idea becomes the world around them. The board is editable after the plan and after the render — move a cut, split it, lock it, toggle whether it sings, rewrite the woven prompt, or render one cut on its own before committing the queue — with a second board showing just the cuts that sing. The film renders free on the owner's own GPU, every clip trimmed back to its planned slot so the picture cannot drift, and the song laid over it at full level as the master. The original three-lane cutting room is still there behind a toggle. Video prompts run end to end under the track — add them with a +, drag to reorder, drag an edge to trim, and open any one to write its prompt, attach reference images and set the Studio camera deck: Film setup (genre, era, tempo), Camera, Movement as ordered #tokens, Style, Color palette and Lighting, all layered over a reel-wide direction every block inherits. The first image becomes that block's artwork, so the lane reads as a storyboard before anything is rendered. The song lane draws the real waveform, decoded in the browser. The lip-sync lane holds plain ranges — no prompts, just drag and trim them onto the seconds you want sung; whichever video prompts they land on turn amber and lip-sync to the audio, while the rest play under the music. Wired to Seedance 2 through the Vercel AI Gateway (real video when AI_GATEWAY_API_KEY is set), with graded stand-ins so the cutting room is fully usable offline.",
   "features": [
+   "Three tabs, not two — the picker is now How it looks · How it's cut · From a video. The first two keep the separation taxonomy.ts exists for; the third answers both at once by measuring, never by mixing the vocabularies.",
+   "Pick one editing style, or two and slide between them (`create/StylePicker.tsx`) — the Cut tab is a mixer: two style cards, a blend slider on the ribbon, and the split written in plain words (\"50% Larger Than Life, 50% Raw Kinetic — about 10 cuts a minute, between Larger Than Life's 8 and Raw Kinetic's 13, with Raw Kinetic deciding the calls that have no middle\").",
+   "A 5-second preview you judge it by (`create/MixPreview.tsx` over `create/preview.ts`) — the hook's real cut rhythm running over the user's own photos, with the style's transitions and its grade as a CSS filter. It is free and instant: nothing is generated and no key is needed, because the preview and the film come off the same preset. Deterministic, so two attempts can be compared — which is the whole point of \"go back and keep trying\". Flash-safe like the rendered film.",
+   "Nothing is used until you press Use this mix — the Cut tab holds a draft. Sliding, swapping and talking to the chat change the draft and re-cut the preview; the film only changes on the button. \"Keep trying\" puts the draft back to what is on the film.",
+   "Every mix you've tried, kept — each version watched is remembered newest-first and deduped by its stable mix id, so backing out of an attempt never loses it. One click puts any of them back on screen.",
+   "A mix is one string — the chosen cut is saved as `larger-than-life` or `mix:larger-than-life+raw-kinetic@62` either way, so a mix survives a reload, and the director engine, the plan and the render needed no changes: a mix is an ordinary preset by the time they see it.",
+   "Tell it what to change, in your own words (`create/TuneChat.tsx` over `create/tune.ts`, route `/api/seedance/tune`) — \"too choppy\", \"more of the first one\", \"70% Velvet Noir\", \"swap them over\". The preview re-cuts and the old version stays in the history. It works with no key: the rules reading is pure and tested, and the model only runs for sentences the rules cannot read. A reply that names a style the library does not have is discarded.",
+   "From a video: drop a clip and it copies the style (`create/FromVideoTab.tsx` over `create/fromVideo.ts` + `create/probeVideo.client.ts`) — decoded on the user's own machine by seeking, so a long file costs no more than a short one. It reports the look with an honest confidence (the gap to the runner-up) and the cut as a blend that lands on the video's real pace. Only the style is copied, never the footage, and the summary says so every time.",
+   "The look: \"Lit from within\" — still a dark room, no longer a gloomy one. Surfaces lift from `#0a0b0f` to a violet `#141028` with a `#1e1840` card gradient, and one ribbon (`#e8a33d` → `#ff4d9d` → `#00cae0`) runs through the headline, the live tile, the blend slider and every primary button. Magic UI's `MagicCard` lights the style cards under the cursor; `BorderBeam` still runs the modal's edge.",
    "Two directors, one slider (`src/lib/seedance/create/mix.ts`, pure + tested) — pick one editing style or two and blend them. The contract the UI can rely on: the ends of the slider are exact — at 0 the mix *is* style A, at 1 it *is* style B, field for field, proved over all 56 pairs of built-in directors both ways round. In between, numbers blend (bars-per-cut, drop moves, grade), weighted pools blend by weight so a move fades in rather than pops in, and discrete choices (booleans, typography mode, which sections get a special pace) follow whichever style leads and flip at the midpoint. A mix carries its own id (`mix:a+b@70`) and a plain-English label, so a blend can be named, saved and re-opened.",
    "A mix is never a back door to an approved preset — a blend is `testing` unless *both* parents are approved, and both parents' clichés are avoided whoever leads. The registry rule that only the owner approves a style still holds.",
    "Read a style off any video (`src/lib/seedance/create/fromVideo.ts`, pure + tested) — the video is measured in the browser: no upload, no key, nothing paid. It reads the cut rate, the median shot length, letterboxing, motion, and per-frame brightness, saturation, contrast, edge density, colour count and warmth. Only the style is copied — never the footage, and the summary says so out loud.",
@@ -3432,6 +3441,12 @@
    "The chat still plans a score and \"Make the film\" still renders it through the bridge's `/film`.",
    "Every edit the director makes stays flash-safe (≤ 3 flashes in any second).",
    "Lip-synced shots are never sped up, slowed, reversed or stuttered.",
+   "The picker's three tabs never mix their vocabularies: a rendering style never appears as a cut, or the taxonomy is broken.",
+   "Sliding, swapping or talking to the chat changes only the draft. The film changes on \"Use this mix\" and nowhere else.",
+   "The preview is the same every time for the same mix, or two attempts cannot be compared.",
+   "The preview shows a frame at rest, not a black rectangle — an unplayed preview that looks broken is worse than none.",
+   "The confirmation chat answers with no API key set, and never names a style the library does not have.",
+   "An uploaded video is read on the user's own machine, and the page always says only the style is copied.",
    "A mix's endpoints are exact: a blend at 0 or 1 is the parent style itself, or the slider lies about what will be rendered.",
    "A mix only counts as approved when both parent styles are approved — blending is not a way around the owner's approval.",
    "Reading a style off an uploaded video happens in the browser with no upload and no key, and never copies the footage itself.",
@@ -3480,6 +3495,14 @@
      ],
      "access": "owner",
      "file": "src/app/api/seedance/transcribe/route.ts"
+    },
+    {
+     "path": "/api/seedance/tune",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/seedance/tune/route.ts"
     }
    ],
    "signIn": [],
@@ -3543,11 +3566,18 @@
      "files": [
       "src/app/api/seedance/transcribe/route.ts"
      ]
+    },
+    {
+     "what": "SEEDANCE_TUNE_MODEL",
+     "files": [
+      "src/app/api/seedance/tune/route.ts"
+     ]
     }
    ],
    "ai": [
     "src/app/api/seedance/interpret/route.ts",
-    "src/app/api/seedance/transcribe/route.ts"
+    "src/app/api/seedance/transcribe/route.ts",
+    "src/app/api/seedance/tune/route.ts"
    ],
    "callers": [],
    "tests": [
@@ -3558,7 +3588,9 @@
     "src/lib/seedance/create/fromVideo.test.ts",
     "src/lib/seedance/create/mix.test.ts",
     "src/lib/seedance/create/plan.test.ts",
+    "src/lib/seedance/create/preview.test.ts",
     "src/lib/seedance/create/styles.test.ts",
+    "src/lib/seedance/create/tune.test.ts",
     "src/lib/seedance/direction/coverage.test.ts",
     "src/lib/seedance/direction/director.test.ts",
     "src/lib/seedance/presets/presets.test.ts",

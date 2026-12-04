@@ -30,6 +30,7 @@ import { BRIDGE_HELP, bridgeState, fileToDataUrl, shrinkImage, startEdit, watchE
 import { applyCoverage, changedLine, parseIntent, presetFromText, replyFor, scoreFrom, type CreateRef, type Reply } from "@/lib/seedance/create/plan";
 import { BUILT_IN_PRESETS } from "@/lib/seedance/presets/library";
 import { PRESET_STATE_KEY, emptyPresetState, publishedPresets, type PresetState } from "@/lib/seedance/presets/registry";
+import type { DirectorPreset } from "@/lib/seedance/presets/types";
 import { toStoryboard } from "@/lib/seedance/score";
 import { RENDERING_STYLES, type RenderingStyleId } from "@/lib/seedance/taxonomy";
 import { FilmError, startFilm, watchFilm } from "@/lib/studio/film";
@@ -39,6 +40,7 @@ import { TrailHero } from "./TrailHero";
 import { StylePicker, type StyleTab } from "./StylePicker";
 import { IdeaShelf } from "./IdeaShelf";
 import { cutImage, cutLine, lookFor, lookImage, LOOKS, shuffleStyles } from "@/lib/seedance/create/styles";
+import { idOf, mixLabel, resolveMix, specOf } from "@/lib/seedance/create/mix";
 import type { Idea } from "@/lib/seedance/create/ideas";
 import "./create.css";
 
@@ -68,6 +70,12 @@ type Msg =
   | { id: string; role: "jarvis"; text?: string; reply?: Reply; changed?: string; live?: boolean };
 
 interface Saved {
+  /**
+   * The chosen cut: a single style's id, or a mix id (`mix:a+b@62`) when two
+   * are blended. One field either way, so a mix survives a reload without a
+   * second field that could fall out of step with it — mix.ts `specOf` reads
+   * it back.
+   */
   presetId: string;
   pinned: boolean;
   /** The picture itself. "auto" = whatever the chosen director would pick. */
@@ -75,8 +83,13 @@ interface Saved {
   coverage: "auto" | CoverageMix;
   surprise: number;
   aspect: "16:9" | "9:16" | "1:1";
+  /** Every mix watched, newest first, as ids. "Keep every mix you tried." */
+  mixes: string[];
   messages: Msg[];
 }
+
+/** How many past mixes to keep. Enough to go back through an evening's tries. */
+const MIX_HISTORY = 24;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const ROLE_NEXT: Record<Ref["role"], Ref["role"]> = { artist: "place", place: "look", look: "artist" };
@@ -91,6 +104,7 @@ export function CinemaCreate() {
     coverage: "auto",
     surprise: 0.5,
     aspect: "16:9",
+    mixes: [],
     messages: [],
   }));
   const [presetState, setPresetState] = useState<PresetState>(emptyPresetState);
@@ -160,7 +174,17 @@ export function CinemaCreate() {
     const list = publishedPresets(presetState);
     return list.length ? list : BUILT_IN_PRESETS;
   }, [presetState]);
-  const preset = presets.find((p) => p.id === saved.presetId) ?? presets[0];
+  /**
+   * The style on the film. `saved.presetId` may be a mix id, so it is resolved
+   * through mix.ts rather than looked up — a mix is an ordinary DirectorPreset
+   * by the time anything downstream sees it, which is why the director engine,
+   * the plan and the render needed no changes for this feature.
+   */
+  const presetFor = useCallback(
+    (id: string): DirectorPreset => resolveMix(specOf(id), presets) ?? presets[0],
+    [presets],
+  );
+  const preset = presetFor(saved.presetId);
   const set = (patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch }));
   const say = (m: Omit<Extract<Msg, { role: "jarvis" }>, "id" | "role">) =>
     setSaved((s) => ({ ...s, messages: [...s.messages.map((x) => (x.role === "jarvis" ? { ...x, live: false } : x)), { id: uid(), role: "jarvis", ...m }] }));
@@ -237,7 +261,7 @@ export function CinemaCreate() {
 
   // ----- planning ---------------------------------------------------------------
   const replan = useCallback((s: Song, opts: { vision: string; presetId: string; coverage: Saved["coverage"]; surprise: number; aspect: Saved["aspect"]; variation: number; refs: Ref[] }) => {
-    const p = presets.find((x) => x.id === opts.presetId) ?? presets[0];
+    const p = presetFor(opts.presetId);
     return {
       p,
       d: direct({
@@ -253,7 +277,7 @@ export function CinemaCreate() {
         vision: [opts.vision, opts.refs.some((r) => r.role === "artist") ? "The artist must look exactly like the reference photo in every shot." : ""].filter(Boolean).join(" "),
       }),
     };
-  }, [interp, presets]);
+  }, [interp, presetFor]);
 
   const send = async () => {
     const text = draft.trim();
@@ -368,11 +392,25 @@ export function CinemaCreate() {
   };
 
   // ----- the two style choices -------------------------------------------------------
+  /**
+   * Keep every mix that was watched. The owner asked for it ("keep every mix
+   * you tried") and the preview flow needs it: backing out of an attempt must
+   * not lose it, or "go back and keep trying" costs you the thing you liked.
+   *
+   * Newest first, no duplicates — the same blend of the same pair is the same
+   * mix, which is what the stable id in mix.ts is for.
+   */
+  const remember = useCallback((id: string) => {
+    setSaved((s) => (s.mixes[0] === id ? s : { ...s, mixes: [id, ...s.mixes.filter((x) => x !== id)].slice(0, MIX_HISTORY) }));
+  }, []);
+
+
   /** Pick a director. The plan is re-cut at once, so the change is visible, not promised. */
   const pickCut = (id: string) => {
-    const next = presets.find((p) => p.id === id);
+    const next = presetFor(id);
     if (!next) return;
     const was = preset;
+    remember(id);
     set({ presetId: id, pinned: true });
     setPicker(null);
     if (song && plan) {
@@ -597,7 +635,9 @@ export function CinemaCreate() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <span className="mvc-oth"><img src={cutImage(preset.id)} alt="" /></span>
             <b>Cut</b>
-            <s>{preset.name}</s>
+            {/* A mix reads with its split ("Velvet Noir × Raw Kinetic 62/38"),
+                because the two names alone do not say which one is leading. */}
+            <s>{(() => { const sp = specOf(saved.presetId); const pa = presets.find((p) => p.id === sp.a); const pb = sp.b ? presets.find((p) => p.id === sp.b) ?? null : null; return pa ? mixLabel(pa, pb, sp.blend) : preset.name; })()}</s>
           </button>
           <button type="button" className="mvc-opt" onClick={() => songInput.current?.click()}>
             <span className="mvc-oth mvc-oth-song" aria-hidden="true">
@@ -689,10 +729,13 @@ export function CinemaCreate() {
           tab={picker}
           onTab={setPicker}
           presets={presets}
-          presetId={preset.id}
+          presetId={saved.presetId}
           look={saved.look}
           bpm={song?.map.bpm ?? 100}
           songLabel={song ? `${title} · ${Math.round(song.map.bpm)} BPM` : undefined}
+          history={saved.mixes}
+          photos={[...sentRefs, ...pending].map((r) => r.url).filter((u): u is string => !!u)}
+          onTried={remember}
           onPickCut={pickCut}
           onPickLook={pickLook}
           onSurprise={shuffle}

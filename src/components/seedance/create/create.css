@@ -1,14 +1,34 @@
-/* Music Video Studio — Create ("Cinema"). Black, one serif voice, one amber. */
+/* Music Video Studio — Create ("Cinema").
+   "Lit from within" (the owner's pick, 2026-12-04): still a dark room, but no
+   longer a gloomy one. The page was flat black; now the surface lifts from
+   #0a0b0f to a violet #141028, cards carry a #1e1840 gradient, and ONE ribbon
+   — amber → magenta → cyan — runs through the headline, the live tile, the
+   blend slider and every primary button. One ribbon, used sparingly, is what
+   keeps it vibrant rather than noisy. */
 
 .mvc {
-  --ink: #f2f0ea;
-  --muted: #b3ad9f;
-  --faint: #7d786e;
-  --line: #2b2925;
-  --amber: #f5a524;
+  --ink: #f4f1ff;
+  --muted: #b4abd4;
+  --faint: #7a7298;
+  --line: #2b2550;
+  --amber: #e8a33d;
+  --magenta: #ff4d9d;
+  --cyan: #00cae0;
+  --ribbon: linear-gradient(100deg, var(--amber), var(--magenta) 48%, var(--cyan));
+  --bg: #0a0b0f;
+  --bg2: #141028;
+  --card: #1e1840;
+  --card2: #171232;
+  --mc-surface: #171232;
+  --mc-border: rgba(255,255,255,.12);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   min-height: 100dvh;
-  background: #000;
+  background:
+    radial-gradient(900px 480px at 15% -8%, rgba(232,163,61,.16), transparent 62%),
+    radial-gradient(760px 420px at 88% 4%, rgba(0,202,224,.14), transparent 60%),
+    radial-gradient(700px 520px at 50% 108%, rgba(255,77,157,.12), transparent 62%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-isa-body), ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
@@ -35,16 +55,19 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-back { color: var(--muted); text-decoration: none; transition: color .2s; }
 .mvc-back:hover { color: var(--ink); }
 .mvc-dm {
-  color: #000; background: var(--amber); border-radius: 999px; padding: 9px 18px; font-weight: 600; text-decoration: none;
+  color: #1a1206; background: var(--ribbon); border-radius: 999px; padding: 9px 18px; font-weight: 600; text-decoration: none;
   transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
-.mvc-dm:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(245,165,36,.35); }
+.mvc-dm:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,77,157,.35); }
 .mvc-title {
   margin: clamp(28px, 7vh, 76px) auto 0; padding: 0 20px; text-align: center; max-width: 900px;
   font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: clamp(40px, 6.4vw, 76px);
   line-height: 1; letter-spacing: -0.025em;
 }
-.mvc-title em { font-style: italic; color: var(--amber); }
+.mvc-title em {
+  font-style: italic;
+  background: var(--ribbon); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 
 /* ----- conversation ----------------------------------------------------------- */
 .mvc-col { width: min(820px, calc(100% - 32px)); margin: 0 auto; }
@@ -160,7 +183,12 @@ video.mvc-hero-media { object-fit: contain; }
   transition: border-color .2s, transform .35s var(--ease);
 }
 .mvc-opt:hover { border-color: var(--muted); transform: translateY(-2px); }
-.mvc-opt.is-on { border-color: var(--amber); }
+.mvc-opt.is-on {
+  border-color: transparent;
+  background: linear-gradient(var(--card2), var(--card2)) padding-box, var(--ribbon) border-box;
+  border: 1.5px solid transparent;
+}
+.mvc-opt.is-on s { color: var(--amber); }
 .mvc-oth { display: block; height: 42px; border-radius: 9px; overflow: hidden; background: #1a1816; margin-bottom: 8px; }
 .mvc-oth img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mvc-oth-song { display: grid; place-items: center; color: var(--faint); }
@@ -182,7 +210,7 @@ video.mvc-hero-media { object-fit: contain; }
      110px sideways into nothing. Nothing here ever needs to scroll sideways;
      the body grid collapses to one column below 640. */
   position: relative; width: min(1040px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto; overflow-x: hidden;
-  background: #0b0a09; border: 1px solid var(--line); border-radius: 24px;
+  background: linear-gradient(180deg, var(--card), var(--card2)); border: 1px solid var(--line); border-radius: 24px;
   box-shadow: 0 50px 140px rgba(0,0,0,.95); animation: mvc-rise .3s var(--ease);
 }
 @keyframes mvc-rise { from { opacity: 0; transform: translateY(14px); } }
@@ -196,7 +224,15 @@ video.mvc-hero-media { object-fit: contain; }
   border: 1px solid var(--line); border-radius: 999px; padding: 7px 15px; transition: color .2s, border-color .2s;
 }
 .mvc-tabs button:hover { color: var(--ink); }
-.mvc-tabs button.is-on { color: var(--amber); border-color: var(--amber); background: rgba(245,165,36,.07); }
+.mvc-tabs button.is-on { color: var(--ink); border-color: transparent; background: linear-gradient(var(--card2), var(--card2)) padding-box, var(--ribbon) border-box; border: 1px solid transparent; }
+/* The new tab says so, once. A permanent NEW badge is noise; this one is the
+   only way someone who knows the old picker finds the third tab. */
+.mvc-tnu { color: var(--cyan); }
+.mvc-tnu::after {
+  content: "NEW"; font-size: 9px; font-weight: 700; letter-spacing: .08em; margin-left: 7px;
+  padding: 2px 5px; border-radius: 4px; background: rgba(0,202,224,.16); color: var(--cyan); vertical-align: 1px;
+}
+.mvc-tnu.is-on::after { background: rgba(0,202,224,.22); }
 .mvc-mmeta { margin-left: auto; color: var(--faint); font-size: 12.5px; }
 .mvc-mx { font: inherit; font-size: 17px; color: var(--faint); background: none; border: 0; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
 .mvc-mx:hover { color: var(--ink); background: #1a1714; }
@@ -208,7 +244,7 @@ video.mvc-hero-media { object-fit: contain; }
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px;
   transition: color .2s, border-color .2s, background .2s;
 }
-.mvc-surprise:hover { color: var(--amber); border-color: var(--amber); background: rgba(245,165,36,.07); }
+.mvc-surprise:hover { color: var(--amber); border-color: rgba(232,163,61,.5); background: rgba(232,163,61,.09); }
 .mvc-mb { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 20px 22px 24px; align-items: start; }
 
 .mvc-big figure { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--amber); }
@@ -323,4 +359,219 @@ video.mvc-hero-media { object-fit: contain; }
 
 @media (prefers-reduced-motion: reduce) {
   .mvc *, .mvc *::before { animation: none !important; transition: none !important; }
+}
+
+/* ===== the mixer: two editing styles, a slider, a preview and the tries ======
+   The Cut tab stopped being a list the moment a style could be TWO styles. It
+   is laid out as the decision actually runs: the pair on top, the slider that
+   joins them, then the 5-second preview you judge it by with the history of
+   every version beside it, so going back costs one click. */
+
+.mvc-mb.mvc-mix { display: block; }
+.mvc-mixhead { display: flex; align-items: baseline; gap: 12px; }
+.mvc-plab { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; }
+.mvc-rate { margin-left: auto; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+.mvc-pair { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 12px; align-items: stretch; }
+.mvc-pair.is-single { grid-template-columns: 1fr 1fr; }
+.mvc-sc { border-radius: 14px; }
+.mvc-scbtn {
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; cursor: pointer; padding: 12px; border-radius: 14px; position: relative;
+}
+.mvc-scbtn img { width: 100%; height: 112px; object-fit: cover; object-position: 50% 28%; border-radius: 10px; display: block; margin-bottom: 10px; }
+.mvc-scn b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.mvc-scn s { display: block; text-decoration: none; margin-top: 5px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.mvc-scswap {
+  position: absolute; top: 18px; right: 18px; font-size: 11px; font-weight: 600; color: var(--ink);
+  background: rgba(10,8,20,.72); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 4px 10px;
+  opacity: 0; transition: opacity .2s;
+}
+.mvc-scbtn:hover .mvc-scswap, .mvc-scbtn:focus-visible .mvc-scswap { opacity: 1; }
+
+.mvc-slot { display: grid; place-items: center; }
+.mvc-xx {
+  width: 34px; height: 34px; border-radius: 999px; background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.18); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.mvc-xx:hover { color: #ff8b73; border-color: #5a2a20; background: rgba(255,80,60,.1); }
+
+.mvc-add {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 190px; width: 100%; font: inherit; color: var(--muted); cursor: pointer;
+  background: rgba(255,255,255,.025); border: 1.5px dashed var(--line); border-radius: 14px;
+  transition: border-color .2s, color .2s, background .2s;
+}
+.mvc-add:hover { border-color: var(--magenta); color: var(--ink); background: rgba(255,77,157,.06); }
+.mvc-add span { font-size: 26px; line-height: 1; color: var(--magenta); }
+.mvc-add b { font-size: 14px; font-weight: 600; }
+.mvc-add s { text-decoration: none; font-size: 12px; color: var(--faint); }
+
+/* ----- the blend slider ----- */
+.mvc-blend { margin-top: 18px; }
+.mvc-pctr { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.mvc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: none; cursor: pointer; display: block; }
+.mvc-range::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--ribbon); }
+.mvc-range::-moz-range-track { height: 8px; border-radius: 999px; background: var(--ribbon); }
+.mvc-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 999px; background: #fff; border: 0;
+  margin-top: -9px; box-shadow: 0 3px 12px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.12);
+}
+.mvc-range::-moz-range-thumb {
+  width: 26px; height: 26px; border-radius: 999px; background: #fff; border: 0;
+  box-shadow: 0 3px 12px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.12);
+}
+.mvc-mixline { margin: 12px 2px 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* ----- preview + history side by side ----- */
+.mvc-cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-top: 20px; align-items: start; }
+
+.mvc-pv { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #06060c; }
+.mvc-pvh { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.mvc-pvdot { width: 7px; height: 7px; border-radius: 999px; background: var(--cyan); box-shadow: 0 0 9px var(--cyan); flex: none; }
+.mvc-pvsp { flex: 1; }
+.mvc-pvn { color: var(--faint); font-size: 11.5px; text-align: right; }
+.mvc-pvstage { position: relative; aspect-ratio: 16 / 9; background: #06060c; overflow: hidden; }
+.mvc-pvstage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; opacity: 0; }
+.mvc-pvstage img.is-on { opacity: 1; }
+/* A dissolve is the only transition that reads at this size; the rest are a
+   hard cut, which is what most of them are anyway. */
+.mvc-pvstage img.is-on[data-trans="dissolve"],
+.mvc-pvstage img.is-on[data-trans="crossfade"] { animation: mvc-diss .22s var(--ease); }
+@keyframes mvc-diss { from { opacity: 0; } }
+.mvc-pvstage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0,0,0,.72)); pointer-events: none; }
+.mvc-accent { position: absolute; inset: 0; background: rgba(255,255,255,.5); animation: mvc-flash .16s ease-out; pointer-events: none; }
+@keyframes mvc-flash { from { opacity: .65; } to { opacity: 0; } }
+.mvc-play {
+  position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; border-radius: 999px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.93); color: #14102a; font-size: 19px; z-index: 3; box-shadow: 0 8px 26px rgba(0,0,0,.5);
+  transition: transform .2s var(--ease);
+}
+.mvc-play:hover { transform: scale(1.07); }
+.mvc-scrub { position: absolute; left: 13px; right: 13px; bottom: 13px; z-index: 2; }
+.mvc-ticks { display: flex; gap: 3px; margin-bottom: 6px; }
+.mvc-ticks s { height: 14px; border-radius: 2px; background: rgba(255,255,255,.2); text-decoration: none; flex-basis: 0; }
+.mvc-ticks s.is-cut { background: var(--amber); box-shadow: 0 0 8px rgba(232,163,61,.75); }
+.mvc-bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,.26); position: relative; overflow: hidden; }
+.mvc-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ribbon); border-radius: 999px; }
+.mvc-pvf { display: flex; gap: 9px; padding: 12px 13px; }
+.mvc-pvb {
+  flex: 1; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 10px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.18); background: none; color: var(--muted); transition: color .2s, border-color .2s;
+}
+.mvc-pvb:hover:not(:disabled) { color: var(--ink); border-color: var(--muted); }
+.mvc-pvb.is-go { border-color: transparent; background: var(--ribbon); color: #1a1206; box-shadow: 0 6px 20px rgba(255,77,157,.3); }
+.mvc-pvb:disabled { opacity: .55; cursor: default; }
+
+/* ----- every mix you've tried ----- */
+.mvc-hist { border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: rgba(255,255,255,.02); }
+.mvc-hist ul { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
+.mvc-hist li + li { border-top: 1px solid var(--line); }
+.mvc-hist li.is-on { background: rgba(255,77,157,.1); border: 1px solid rgba(255,77,157,.32); border-radius: 9px; }
+.mvc-hist button {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; cursor: pointer; padding: 9px 8px; border-radius: 9px;
+}
+.mvc-hist button:disabled { cursor: default; }
+.mvc-hist button:hover:not(:disabled) { background: rgba(255,255,255,.04); }
+.mvc-hist img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: none; display: block; }
+.mvc-hist b { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.mvc-hist s { display: block; text-decoration: none; font-size: 11px; color: var(--faint); }
+.mvc-hist em { margin-left: auto; font-style: normal; font-size: 11.5px; color: var(--cyan); font-weight: 600; flex: none; }
+
+.mvc-foot { text-align: center; color: var(--faint); font-size: 12.5px; margin: 18px 0 0; }
+
+/* ----- choosing which style fills a slot ----- */
+.mvc-choose .mvc-chh { display: flex; align-items: baseline; gap: 12px; }
+.mvc-again { margin-left: auto; font: inherit; font-size: 12.5px; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.mvc-again:hover { color: var(--ink); border-color: var(--muted); }
+.mvc-list.mvc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; max-height: 50vh; }
+.mvc-list button.is-on { border-color: var(--magenta); background: rgba(255,77,157,.07); }
+.mvc-peek { display: flex; align-items: center; gap: 12px; padding: 10px 22px 16px; font-size: 12px; color: var(--faint); }
+.mvc-peek .mvc-track { flex: 1; max-width: 260px; }
+
+/* ----- the chat on the confirmation page ----- */
+.mvc-tune { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: rgba(255,255,255,.02); }
+.mvc-tlines { max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.mvc-thint { margin: 0; font-size: 12.5px; color: var(--faint); line-height: 1.5; }
+.mvc-tyou, .mvc-tjar { margin: 0; font-size: 13px; line-height: 1.5; border-radius: 10px; padding: 8px 11px; max-width: 92%; }
+.mvc-tyou { align-self: flex-end; background: rgba(255,255,255,.07); color: var(--ink); }
+.mvc-tjar { align-self: flex-start; background: rgba(0,202,224,.08); border: 1px solid rgba(0,202,224,.2); color: var(--muted); }
+.mvc-tjar.is-wait { color: var(--faint); font-style: italic; }
+.mvc-tchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mvc-tchips button {
+  font: inherit; font-size: 12px; color: var(--muted); background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; transition: color .2s, border-color .2s;
+}
+.mvc-tchips button:hover:not(:disabled) { color: var(--amber); border-color: rgba(232,163,61,.5); }
+.mvc-tform { display: flex; gap: 8px; margin-top: 10px; }
+.mvc-tform input {
+  flex: 1; font: inherit; font-size: 13.5px; color: var(--ink); background: rgba(255,255,255,.04);
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+}
+.mvc-tform input::placeholder { color: var(--faint); }
+.mvc-tform button {
+  width: 38px; flex: none; border: 0; border-radius: 10px; cursor: pointer; background: var(--ribbon); color: #1a1206; font-size: 16px;
+}
+.mvc-tform button:disabled { opacity: .45; cursor: default; }
+
+/* ----- from a video ----- */
+.mvc-fv { min-height: 260px; }
+.mvc-drop {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  padding: 40px 28px; border: 1.5px dashed var(--line); border-radius: 16px; background: rgba(255,255,255,.02);
+  color: var(--muted); transition: border-color .2s, background .2s;
+}
+.mvc-drop.is-over { border-color: var(--cyan); background: rgba(0,202,224,.07); }
+.mvc-drop svg { color: var(--cyan); }
+.mvc-drop b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.mvc-drop s { text-decoration: none; font-size: 12.5px; color: var(--faint); max-width: 440px; line-height: 1.5; }
+.mvc-dropb {
+  margin-top: 8px; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 10px 20px;
+  border: 0; border-radius: 10px; background: var(--ribbon); color: #1a1206;
+}
+.mvc-dropb:disabled { opacity: .55; cursor: default; }
+.mvc-prog { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.mvc-progbar { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; }
+.mvc-progbar i { display: block; height: 100%; background: var(--ribbon); transition: width .2s linear; }
+.mvc-bad { margin-top: 12px; font-size: 13px; color: #ff8b73; }
+
+.mvc-rohead { display: flex; align-items: baseline; gap: 12px; }
+.mvc-rohead b { font-size: 15px; font-weight: 600; }
+.mvc-rosum { margin: 10px 0 16px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.mvc-rogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mvc-rocard { border: 1px solid var(--line); border-radius: 14px; padding: 13px; background: rgba(255,255,255,.02); }
+.mvc-rolab { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.mvc-rocard img { width: 100%; height: 120px; object-fit: cover; object-position: 50% 28%; border-radius: 10px; display: block; margin: 9px 0 10px; }
+.mvc-rocard h4 { margin: 0; font-size: 16px; font-weight: 600; }
+.mvc-roconf { display: block; text-decoration: none; font-size: 11.5px; color: var(--cyan); font-weight: 600; margin-top: 3px; }
+.mvc-roconf[data-level="A close call"] { color: var(--amber); }
+.mvc-rocard p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.mvc-rofoot { display: flex; gap: 9px; margin-top: 16px; }
+
+@media (max-width: 900px) {
+  .mvc-cols, .mvc-rogrid { grid-template-columns: 1fr; }
+  .mvc-hist ul { max-height: 220px; }
+}
+@media (max-width: 640px) {
+  /* On a phone the pair stacks and the × sits between them as a row, so the
+     two cards stay full width instead of squeezing to half a screen each. */
+  .mvc-pair, .mvc-pair.is-single { grid-template-columns: 1fr; }
+  .mvc-slot { padding: 2px 0; }
+  .mvc-add { min-height: 120px; }
+  .mvc-scbtn img { height: 150px; }
+  .mvc-list.mvc-grid { grid-template-columns: 1fr; }
+  .mvc-pvf, .mvc-rofoot { flex-direction: column; }
+  .mvc-mixhead { flex-wrap: wrap; }
+  .mvc-rate { margin-left: 0; }
+  /* The caption and the title fought for one line and overlapped. On a phone
+     the caption goes under, where it has the width to read. */
+  .mvc-pvh { flex-wrap: wrap; }
+  .mvc-pvsp { display: none; }
+  .mvc-pvn { flex-basis: 100%; text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mvc-pvstage img.is-on { animation: none; }
+  .mvc-accent { animation: none; opacity: 0; }
 }

@@ -69,6 +69,45 @@ export function mixId(a: string, b: string, blend: number): string {
 /** True for an id `mixPresets` produced. Used to keep mixes out of the registry. */
 export const isMixId = (id: string): boolean => id.startsWith("mix:");
 
+/**
+ * Read a mix id back into the choice that made it.
+ *
+ * This is what lets the id be the ONE thing stored. The chosen cut is saved as
+ * a plain string either way — `raw-kinetic` or `mix:larger-than-life+raw-kinetic@62`
+ * — so a mix survives a reload, a share and a saved film without a second
+ * field that could fall out of step with the first.
+ *
+ * Preset ids are kebab-case, so `+` and `@` cannot appear in one; the id is
+ * unambiguous to split. Anything malformed returns null rather than a guess,
+ * because a half-read mix would silently re-cut the film.
+ */
+export function parseMixId(id: string): MixSpec | null {
+  if (!isMixId(id)) return null;
+  const m = /^mix:([^+@]+)\+([^+@]+)@(\d{1,3})$/.exec(id);
+  if (!m) return null;
+  const pct = Number(m[3]);
+  if (!Number.isFinite(pct) || pct > 100) return null;
+  return { a: m[1], b: m[2], blend: pct / 100 };
+}
+
+/**
+ * The choice behind any saved cut id: a mix id read back, or a single style.
+ * Callers that just want "what did they pick" use this and never branch on
+ * the string shape themselves.
+ */
+export function specOf(id: string): MixSpec {
+  return parseMixId(id) ?? { a: id, b: null, blend: 0 };
+}
+
+/** The id for a spec — the inverse of `specOf`, so round-tripping is stable. */
+export function idOf(spec: MixSpec): string {
+  if (!spec.b || spec.b === spec.a) return spec.a;
+  const pct = Math.round(clamp01(spec.blend) * 100);
+  if (pct === 0) return spec.a;
+  if (pct === 100) return spec.b;
+  return mixId(spec.a, spec.b, spec.blend);
+}
+
 /** Blend two weighted pools. A technique only one side uses fades in with it. */
 function mixWeighted(a: Weighted[] = [], b: Weighted[] = [], t: number): Weighted[] {
   const out = new Map<string, number>();

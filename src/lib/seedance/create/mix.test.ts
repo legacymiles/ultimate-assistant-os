@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILT_IN_PRESETS } from "../presets/library";
 import { publishedPresets, emptyPresetState } from "../presets/registry";
 import { cutsPerMinute } from "./styles";
-import { describeMix, isMixId, mixId, mixLabel, mixPresets, resolveMix } from "./mix";
+import { describeMix, idOf, isMixId, mixId, mixLabel, mixPresets, parseMixId, resolveMix, specOf } from "./mix";
 
 const byId = (id: string) => BUILT_IN_PRESETS.find((p) => p.id === id)!;
 const LTL = byId("larger-than-life");
@@ -200,5 +200,58 @@ describe("the user can read the mix back", () => {
     expect(mixLabel(LTL, RAW, 0)).toBe(LTL.name);
     expect(mixLabel(LTL, RAW, 1)).toBe(RAW.name);
     expect(mixLabel(LTL, RAW, 0.3)).toContain("70/30");
+  });
+});
+
+describe("the id is the one thing stored", () => {
+  // A mix survives a reload because the chosen cut is saved as a plain string
+  // either way. That only holds if the id reads back exactly.
+  it("round-trips every pair at every whole percentage", () => {
+    for (const a of BUILT_IN_PRESETS) {
+      for (const b of BUILT_IN_PRESETS) {
+        if (a.id === b.id) continue;
+        for (const pct of [1, 7, 25, 50, 62, 99]) {
+          const spec = { a: a.id, b: b.id, blend: pct / 100 };
+          expect(parseMixId(idOf(spec))).toEqual(spec);
+        }
+      }
+    }
+  });
+
+  it("reads a single style back as a single style", () => {
+    expect(specOf("larger-than-life")).toEqual({ a: "larger-than-life", b: null, blend: 0 });
+    expect(parseMixId("larger-than-life")).toBeNull();
+  });
+
+  it("reduces an id at either end to the parent style, not a mix", () => {
+    // Otherwise the registry would see `mix:a+b@0` where the user chose a.
+    expect(idOf({ a: "one", b: "two", blend: 0 })).toBe("one");
+    expect(idOf({ a: "one", b: "two", blend: 1 })).toBe("two");
+    expect(isMixId(idOf({ a: "one", b: "two", blend: 0 }))).toBe(false);
+  });
+
+  it("drops a second style that is the same as the first", () => {
+    expect(idOf({ a: "one", b: "one", blend: 0.5 })).toBe("one");
+  });
+
+  it("refuses a malformed id rather than guessing at it", () => {
+    // A half-read mix would silently re-cut the film, so null is the only
+    // honest answer.
+    for (const bad of ["mix:", "mix:a", "mix:a+b", "mix:a+b@", "mix:a+b@abc", "mix:a+b@101", "mix:a+b+c@50", "mix:a@50"]) {
+      expect(parseMixId(bad)).toBeNull();
+    }
+  });
+
+  it("keeps order, because A+B at 30% is a different reading of B+A at 70%", () => {
+    expect(mixId("a", "b", 0.3)).not.toBe(mixId("b", "a", 0.3));
+    expect(parseMixId(mixId("a", "b", 0.3))).toEqual({ a: "a", b: "b", blend: 0.3 });
+  });
+
+  it("resolves a stored id to the same preset the slider made", () => {
+    const [a, b] = BUILT_IN_PRESETS;
+    const spec = { a: a.id, b: b.id, blend: 0.62 };
+    const fromSlider = mixPresets(a, b, 0.62);
+    const fromId = resolveMix(parseMixId(idOf(spec))!, BUILT_IN_PRESETS);
+    expect(fromId).toEqual(fromSlider);
   });
 });
