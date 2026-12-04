@@ -24,6 +24,14 @@ const ROSTER = join(REPO, "src/lib/redesigner/design-skills.json");
 const SKINS_FILE = join(REPO, "src/lib/redesigner/skins.ts");
 const SKILLS_DIR = join(homedir(), ".claude/skills");
 const DRY = process.argv.includes("--dry-run");
+// Write the roster but leave git alone - for a run where no commit is wanted.
+const LOCAL = process.argv.includes("--local");
+// `npm run verify` gate. A design skill with no skin used to print one line into a
+// hook's swallowed stdout and then sit out of the dropdown indefinitely (awwwards,
+// hallmark and design-md-library each did, for months). --check turns that silence
+// into a failed verify, so either the skin gets written or the skill goes in
+// NOT_DESIGN - and the Redesigner can no longer quietly fall behind the skills.
+const CHECK = process.argv.includes("--check");
 
 // Skills that talk about websites but aren't a design style to redesign with.
 const NOT_DESIGN = new Set([
@@ -38,6 +46,16 @@ const NOT_DESIGN = new Set([
   "imagegen-frontend-mobile",
   "higgsfield-models",
   "video-analyzer",
+  // Process, scoring and pipeline skills. Each runs *around* a design - none is a
+  // look you can redesign a page into, so none has a skin, or ever should.
+  "design-intelligence",
+  "website-edit-mockups",
+  "jury",
+  "rea-to-workflow",
+  // Video and mobile. The Redesigner skins a website; neither of these is one.
+  "promo-video",
+  "supercut",
+  "expo-design-system",
 ]);
 
 /**
@@ -133,8 +151,15 @@ if (existsSync(SKILLS_DIR)) {
 if (needSkin.length) {
   console.log(
     `sync-design-skills: ${needSkin.join(", ")} look like design skills but have no skin in `
-    + "src/lib/redesigner/skins.ts. Add an ENTRIES entry for each and re-run to roster them.",
+    + "src/lib/redesigner/skins.ts. Add an ENTRIES entry for each and re-run to roster them,"
+    + " or list it in NOT_DESIGN in this script if it is not a look.",
   );
+  if (CHECK) process.exit(1);
+}
+
+if (CHECK) {
+  console.log("sync-design-skills: every design skill on disk has a skin.");
+  process.exit(0);
 }
 
 if (!added.length) {
@@ -147,6 +172,11 @@ if (DRY) process.exit(0);
 
 writeFileSync(ROSTER, JSON.stringify(roster, null, 2) + "\n");
 
+if (LOCAL) {
+  console.log("sync-design-skills: roster written locally; not committed (--local).");
+  process.exit(0);
+}
+
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, stdio: "pipe" }).toString().trim();
 const path = relative(REPO, ROSTER).replace(/\\/g, "/");
 const message =
@@ -158,7 +188,13 @@ const message =
 // with no upstream and the push failed silently, so the live Redesigner never
 // saw the new skills.) A throwaway worktree on origin/main takes only the
 // roster; the working tree and the checked-out branch are never touched.
-const wt = join(REPO, ".git", "sync-design-skills-wt");
+// This repo is normally entered through a LINKED WORKTREE (C:/dev/jarvis-plugins-studios
+// is a worktree of C:/dev/claude-code-files), and in a linked worktree REPO/.git is a
+// FILE, not a directory - so join(REPO, ".git", …) made `git worktree add` fail on every
+// run, and the catch below wrote the reason into a hook's swallowed stdout. Nobody saw it,
+// and the live Redesigner stopped getting new skills. Ask git for the real common dir.
+const commonDir = git(REPO, "rev-parse", "--path-format=absolute", "--git-common-dir");
+const wt = join(commonDir, "sync-design-skills-wt");
 try {
   git(REPO, "fetch", "-q", "origin", "main");
   try { git(REPO, "worktree", "remove", "--force", wt); } catch { /* not there */ }

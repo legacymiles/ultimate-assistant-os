@@ -29,7 +29,7 @@ video.mvc-hero-media { object-fit: contain; }
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(0,0,0,.55) 0, transparent 20%, transparent 52%, #000 100%);
 }
-.mvc-top { position: absolute; inset: 0 0 auto 0; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 22px 36px; font-size: 14px; }
+.mvc-top { position: relative; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 22px 36px; font-size: 14px; }
 .mvc-top b { font-weight: 600; letter-spacing: -0.01em; }
 .mvc-sp { flex: 1; }
 .mvc-back { color: var(--muted); text-decoration: none; transition: color .2s; }
@@ -40,10 +40,11 @@ video.mvc-hero-media { object-fit: contain; }
 }
 .mvc-dm:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(245,165,36,.35); }
 .mvc-title {
-  position: absolute; z-index: 3; left: 36px; bottom: 40px; margin: 0; pointer-events: none;
-  font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: clamp(52px, 8vw, 108px);
-  line-height: .92; letter-spacing: -0.025em; text-shadow: 0 2px 40px rgba(0,0,0,.6);
+  margin: clamp(28px, 7vh, 76px) auto 0; padding: 0 20px; text-align: center; max-width: 900px;
+  font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: clamp(40px, 6.4vw, 76px);
+  line-height: 1; letter-spacing: -0.025em;
 }
+.mvc-title em { font-style: italic; color: var(--amber); }
 
 /* ----- conversation ----------------------------------------------------------- */
 .mvc-col { width: min(820px, calc(100% - 32px)); margin: 0 auto; }
@@ -141,12 +142,161 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-sl b { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
 .mvc-why { margin-top: 10px !important; }
 
+/* ----- the opening screen: the chat is the page ---------------------------------- */
+.mvc.is-start { padding-bottom: 0; }
+.mvc.is-start .mvc-comp {
+  position: static; transform: none; margin: 26px auto 0; backdrop-filter: none;
+  background: #0a0908; border: 1px solid var(--line); padding: 14px 16px 12px;
+}
+.mvc.is-start .mvc-comp::before { content: none; }
+.mvc.is-start .mvc-lede { margin: 16px auto 0; text-align: center; max-width: 620px; }
+
+/* ----- the four choices, on the chat ---------------------------------------------- */
+.mvc-opts { display: flex; gap: 10px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+.mvc-opts::-webkit-scrollbar { display: none; }
+.mvc-opt {
+  flex: none; width: 104px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: #0f0e0c; border: 1px solid var(--line); border-radius: 14px; padding: 9px;
+  transition: border-color .2s, transform .35s var(--ease);
+}
+.mvc-opt:hover { border-color: var(--muted); transform: translateY(-2px); }
+.mvc-opt.is-on { border-color: var(--amber); }
+.mvc-oth { display: block; height: 42px; border-radius: 9px; overflow: hidden; background: #1a1816; margin-bottom: 8px; }
+.mvc-oth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mvc-oth-song { display: grid; place-items: center; color: var(--faint); }
+.mvc-opt b { display: block; font-size: 13px; font-weight: 600; }
+/* #8f897e, not --faint: at 10.5px on the tile's own #0f0e0c, --faint measures
+   4.4:1 and misses AA. This reads 5.5:1 and still sits under the label. */
+.mvc-opt s { display: block; text-decoration: none; color: #8f897e; font-size: 11.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ----- the big picker -------------------------------------------------------------- */
+.mvc-scrim {
+  position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); backdrop-filter: blur(2px);
+  display: grid; place-items: center; padding: 24px; animation: mvc-fade .25s var(--ease);
+}
+@keyframes mvc-fade { from { opacity: 0; } }
+.mvc-modal {
+  position: relative; width: min(1040px, 100%); max-height: calc(100dvh - 48px); overflow: auto;
+  background: #0b0a09; border: 1px solid var(--line); border-radius: 24px;
+  box-shadow: 0 50px 140px rgba(0,0,0,.95); animation: mvc-rise .3s var(--ease);
+}
+@keyframes mvc-rise { from { opacity: 0; transform: translateY(14px); } }
+.mvc-modal:focus-visible { outline: none; }
+.mvc-beam { border-radius: 24px; }
+.mvc-mh { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; padding: 18px 22px 15px; border-bottom: 1px solid var(--line); }
+.mvc-mt { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 28px; margin: 0; }
+.mvc-tabs { display: flex; gap: 7px; }
+.mvc-tabs button {
+  font: inherit; font-size: 13px; color: var(--muted); background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 15px; transition: color .2s, border-color .2s;
+}
+.mvc-tabs button:hover { color: var(--ink); }
+.mvc-tabs button.is-on { color: var(--amber); border-color: var(--amber); background: rgba(245,165,36,.07); }
+.mvc-mmeta { margin-left: auto; color: var(--faint); font-size: 12.5px; }
+.mvc-mx { font: inherit; font-size: 17px; color: var(--faint); background: none; border: 0; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+.mvc-mx:hover { color: var(--ink); background: #1a1714; }
+.mvc-mb { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 20px 22px 24px; align-items: start; }
+
+.mvc-big figure { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--amber); }
+/* The frames are portrait; cropped to 16:9 from the middle they lose the face,
+   so the crop is held high. */
+.mvc-big figure img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; display: block; }
+.mvc-chz {
+  position: absolute; top: 11px; left: 11px; background: rgba(0,0,0,.76); border: 1px solid var(--amber);
+  color: var(--amber); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+}
+.mvc-gen { color: var(--amber); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; font-weight: 600; margin-top: 13px; }
+.mvc-big h3 { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 30px; margin: 2px 0 0; }
+.mvc-big p { color: var(--muted); font-size: 14.5px; margin: 8px 0 0; max-width: 520px; }
+.mvc-rhythm { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mvc-rl { display: flex; justify-content: space-between; color: var(--faint); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+.mvc-track { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
+/* mvc-tick, not mvc-pop: the popover above already owns that name, and a second
+   @keyframes with the same name silently replaces the first for EVERY user of
+   it — the popover was being opened with the strip's height/background frames. */
+.mvc-track i { flex: 1; background: #2a2622; border-radius: 2px; height: 6px; animation: mvc-tick 3.6s linear infinite; }
+.mvc-track i.is-cut { background: #54401f; }
+@keyframes mvc-tick { 0%, 90% { background: #2a2622; height: 6px; } 7% { background: var(--amber); height: 24px; } 30% { background: #54401f; height: 9px; } }
+.mvc-use-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mvc-use, .mvc-auto {
+  font: inherit; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 11px 22px; cursor: pointer;
+  margin-top: 16px; transition: transform .35s var(--ease), background .2s, border-color .2s;
+}
+.mvc-use { background: var(--amber); color: #000; border: 0; }
+.mvc-use:hover { transform: translateY(-2px); }
+.mvc-auto { background: none; color: var(--muted); border: 1px solid var(--line); }
+.mvc-auto:hover { color: var(--ink); border-color: var(--muted); }
+.mvc-auto[aria-pressed="true"] { color: var(--amber); border-color: var(--amber); }
+
+.mvc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; max-height: 460px; overflow: auto; }
+.mvc-list button {
+  display: flex; gap: 11px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: #000; border: 1px solid var(--line); border-radius: 13px; padding: 8px; cursor: pointer; transition: border-color .2s;
+}
+.mvc-list button:hover { border-color: var(--muted); }
+.mvc-list img { width: 74px; height: 50px; border-radius: 9px; object-fit: cover; display: block; flex: none; }
+.mvc-list b { display: block; font-size: 13.5px; font-weight: 600; }
+.mvc-list s { display: block; text-decoration: none; color: var(--muted); font-size: 11.6px; line-height: 1.35; }
+.mvc-mini { display: flex; gap: 2px; align-items: flex-end; height: 8px; margin-top: 5px; width: 88px; }
+.mvc-mini i { flex: 1; height: 2px; background: #2b2724; border-radius: 1px; }
+.mvc-mini i.is-cut { background: var(--amber); height: 8px; }
+
+.mvc-looks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; max-height: 460px; overflow: auto; }
+.mvc-looks button {
+  width: 100%; font: inherit; color: var(--ink); background: #000; border: 1px solid var(--line);
+  border-radius: 12px; overflow: hidden; cursor: pointer; padding: 0 0 8px; transition: border-color .2s;
+}
+.mvc-looks button:hover { border-color: var(--muted); }
+.mvc-looks button.is-on { border-color: var(--amber); }
+.mvc-looks img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.mvc-looks b { display: block; font-size: 12px; font-weight: 600; padding: 7px 8px 0; }
+
+/* ----- start from an idea --------------------------------------------------------- */
+.mvc-ideas { width: min(1180px, calc(100% - 32px)); margin: 64px auto 40px; }
+.mvc-ih { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.mvc-ih h2 { font-family: var(--font-h3-serif), Georgia, serif; font-weight: 400; font-size: 30px; margin: 0; }
+.mvc-ih span { color: var(--faint); font-size: 13.5px; }
+.mvc-vids { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.mvc-v {
+  position: relative; display: block; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: #0b0a09; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; padding: 0;
+  transition: border-color .2s, transform .35s var(--ease);
+}
+.mvc-v:hover { border-color: var(--muted); transform: translateY(-3px); }
+.mvc-v figure { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; }
+.mvc-v img, .mvc-v video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mvc-v figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(8,7,6,.9)); }
+.mvc-vtag {
+  position: absolute; z-index: 2; top: 10px; left: 10px; background: rgba(245,165,36,.92); color: #000;
+  font-weight: 600; border-radius: 999px; font-size: 10.5px; padding: 3px 9px;
+}
+.mvc-vlbl { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 11px; }
+.mvc-vlbl b { display: block; font-size: 13.5px; font-weight: 600; }
+.mvc-vlbl s { display: block; text-decoration: none; color: var(--muted); font-size: 11.5px; }
+
 /* ----- phone ------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .mvc-mb { grid-template-columns: 1fr; }
+  .mvc-list, .mvc-looks { max-height: none; }
+  .mvc-vids { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 640px) {
   .mvc-stage { height: 52vh; min-height: 360px; }
   .mvc-top { padding: 16px; gap: 12px; }
   .mvc-top b { display: none; }
-  .mvc-title { left: 18px; bottom: 26px; }
+  .mvc-title { margin-top: 22px; font-size: clamp(34px, 11vw, 46px); }
+  .mvc-scrim { padding: 0; align-items: stretch; }
+  .mvc-modal { max-height: 100dvh; border-radius: 0; border: 0; }
+  .mvc-mh { padding: 14px 16px 12px; }
+  .mvc-mb { padding: 16px; }
+  .mvc-looks { grid-template-columns: repeat(2, 1fr); }
+  .mvc-ideas { margin-top: 40px; }
+  /* All four choices fit a 390px screen, so none is hidden off the edge. */
+  .mvc-opts { gap: 8px; }
+  .mvc-opt { width: 78px; padding: 7px; }
+  .mvc-oth { height: 34px; margin-bottom: 6px; }
+  .mvc-opt b { font-size: 12px; }
+  .mvc-opt s { font-size: 10.5px; }
   .mvc-say { font-size: 16.5px; }
   .mvc-plan li { grid-template-columns: 1fr; gap: 2px; }
   .mvc-line { flex-wrap: wrap; }

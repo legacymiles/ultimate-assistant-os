@@ -36,6 +36,60 @@
   "source": "git"
  },
  {
+  "id": "d3b9e564:iphone-notes",
+  "date": "2026-12-03",
+  "slug": "iphone-notes",
+  "title": "Fix the Shortcut tutorial's URL and Get Contents of URL order",
+  "detail": "The tutorial told people to add Get Contents of URL and \"tap the blue URL and paste your link\" — inside a Repeat that field is a variable slot, so there is nowhere to paste. The owner hit this building it on his own phone (screenshots showed the correct working shortcut).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5983ac1d:jarvis",
+  "date": "2026-12-03",
+  "slug": "jarvis",
+  "title": "The graph speed check counts the work instead of the clock",
+  "detail": "The 2000-node tick test asserted `per-tick < 12ms`. That measures the machine, not the code: it failed at 15ms on a loaded laptop for a commit that had not touched the integrator, and a real return to O(n^2) would sit in the same 5-15ms band as ordinary contention, so no threshold could tell the two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "da91fba3:website-redesigner",
+  "date": "2026-12-03",
+  "slug": "website-redesigner",
+  "title": "The design-skill roster keeps itself current again",
+  "detail": "The sync that rosters new design skills had been dead for weeks, and twice over, both times silently.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "da91fba3:projects-timeline",
+  "date": "2026-12-03",
+  "slug": "projects-timeline",
+  "title": "The design-skill roster keeps itself current again",
+  "detail": "The sync that rosters new design skills had been dead for weeks, and twice over, both times silently.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8d32c594:seedance-studio",
+  "date": "2026-12-03",
+  "slug": "seedance-studio",
+  "title": "The coverage popover opens with its own animation again",
+  "detail": "create.css defined @keyframes mvc-pop twice — once for the popover's fade-and-rise, and again further down for the cut picker's rhythm strip. A second @keyframes block with the same name silently replaces the first for every element that references it, so the popover was being opened with the strip'",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e2cae1ff:jarvis",
+  "date": "2026-12-03",
+  "slug": "jarvis",
+  "title": "The reflex speed check reports its timing instead of failing on it",
+  "detail": "The 2000-note reflex call had a wall-clock ceiling of 50ms. It measures the machine's spare capacity, not this code: the same call takes 1-2ms idle, 53ms on a CI runner (which failed clean-clone on run 46960807319 against a commit touching only tools/studio-bridge/) and 189ms under a full parallel s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d387fced:iphone-notes",
   "date": "2026-12-03",
   "slug": "iphone-notes",
@@ -77,6 +131,24 @@
   "slug": "projects-timeline",
   "title": "Shopping goes to To-Buy, app changes reach that project, and Jarvis asks when it can't tell",
   "detail": "A note that lists things to buy is now one To-Buy card holding every item, written to the family board's buy list instead of the to-do list, and things already on To-Buy are not added twice.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6e4b0952:seedance-studio",
+  "date": "2026-12-02",
+  "slug": "seedance-studio",
+  "title": "Pick the look and the cut from the chat, with a picture for each",
+  "detail": "The page offered one control, \"Larger Than Life\", and nothing explaining it. A director preset is a whole editing philosophy and its name says none of that, so the one real choice on the page was unreadable — and the 13 rendering styles the engine already supports were not offered at all. The owner'",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6e4b0952:projects-timeline",
+  "date": "2026-12-02",
+  "slug": "projects-timeline",
+  "title": "Pick the look and the cut from the chat, with a picture for each",
+  "detail": "The page offered one control, \"Larger Than Life\", and nothing explaining it. A director preset is a whole editing philosophy and its name says none of that, so the one real choice on the page was unreadable — and the 13 rendering styles the engine already supports were not offered at all. The owner'",
   "group": "supporting",
   "source": "git"
  },
