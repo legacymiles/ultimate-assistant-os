@@ -81,7 +81,7 @@ The pod image this app starts is built in the LiveTalking checkout, at
      90 s — a closed laptop or a crashed tab.
 - **How the pod is made** (`src/lib/realtime-agent/pod.ts`, the Music Creator pattern) — his code,
   packages, MuseTalk weights and face live on a RunPod network volume (`realtime-agent-alex`, 30 GB,
-  made on the first start where a card is in stock, US-IL-1 first). The pod is found by name
+  made on the first start where a card is in stock, EU-RO-1 first: it is the data centre that had a card free in every sample). The pod is found by name
   (`realtime-agent`); a stopped one is resumed, and one whose machine has no free card is replaced
   by a new pod on the same volume. Its boot command fetches one script from
   `/api/realtime-agent/pod/boot` with a key that is new on every start (`tools/runpod-agent/boot.sh`
@@ -163,7 +163,7 @@ The pod image this app starts is built in the LiveTalking checkout, at
 - **Not yet run on a real pod.** Built and tested against RunPod's v2 API schema with a fake RunPod,
   and the pod-side stop proven on this PC; the first real start will be the first time MuseTalk
   sets itself up on a pod. Expect to fix something small on it.
-- **The saved drive is pinned to one data centre** (the first where a card was free, US-IL-1
+- **The saved drive is pinned to one data centre** (the first where a card was free, EU-RO-1
   first). A start fails in plain words when none of the chosen cards is free there.
 - **The pod hears through this PC or the browser**, not on the pod: speech recognition stays with
   LiveTalking on this PC when it runs, else the browser's own.

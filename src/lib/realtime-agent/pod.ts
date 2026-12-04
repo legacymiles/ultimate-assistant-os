@@ -37,20 +37,40 @@ export const POD_IDLE_SECONDS = 60;
 export const POD_IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404";
 
 /**
- * Best first. MuseTalk runs real time on any of these with room to spare; the
- * order is speed per dollar, then what RunPod tends to have in stock.
+ * Best first. MuseTalk runs real time on any of these; the order is speed per
+ * dollar. Secure-cloud stock is thin and moves minute to minute (measured Dec 4
+ * 2026: one or two of these free at a time), so the list is wide on purpose and
+ * stops below about $1.40 an hour.
  */
 export const GPU_CHOICES = [
   "NVIDIA GeForce RTX 4090",
   "NVIDIA RTX 6000 Ada Generation",
-  "NVIDIA L40S",
   "NVIDIA GeForce RTX 5090",
+  "NVIDIA L40S",
   "NVIDIA L40",
+  "NVIDIA RTX PRO 4500 Blackwell",
   "NVIDIA RTX A6000",
+  "NVIDIA A40",
+  "NVIDIA RTX PRO 4000 Blackwell",
 ] as const;
 
-/** Where the volume may live — closest to Ohio first. */
-export const DATA_CENTERS = ["US-IL-1", "US-WA-1", "US-TX-3", "EU-RO-1", "EUR-IS-2"] as const;
+/**
+ * Where the volume may live. The drive is pinned to its data centre for good,
+ * so the one that most often has a card free comes first: EU-RO-1 had one of
+ * these in every sample taken (about 120 ms from Ohio, fine for talking). The
+ * rest are tried in order when it has none at the first start.
+ */
+export const DATA_CENTERS = [
+  "EU-RO-1",
+  "US-IL-1",
+  "US-TX-3",
+  "US-KS-2",
+  "CA-MTL-1",
+  "EU-CZ-1",
+  "EU-SE-1",
+  "EUR-IS-2",
+  "EUR-NO-1",
+] as const;
 
 export type PodStatus = "PROVISIONING" | "STARTING" | "RUNNING" | "EXITED" | "ERROR" | "TERMINATED";
 

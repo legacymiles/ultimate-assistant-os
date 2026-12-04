@@ -126,9 +126,9 @@ describe("picking the card", () => {
     expect(pickGpu(cat, "US-IL-1")?.id).toBe(GPU_CHOICES[1]);
   });
 
-  it("puts a new drive where a card is actually free, closest first", () => {
-    expect(pickDataCenter([stock(GPU_CHOICES[0], [["EU-RO-1", "LOW"]])])).toBe("EU-RO-1");
-    expect(pickDataCenter([stock(GPU_CHOICES[0], [["EU-RO-1", "LOW"], ["US-IL-1", "LOW"]])])).toBe("US-IL-1");
+  it("puts a new drive where a card is actually free, the best-stocked data centre first", () => {
+    expect(pickDataCenter([stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]])])).toBe("US-IL-1");
+    expect(pickDataCenter([stock(GPU_CHOICES[0], [["US-IL-1", "LOW"], ["EU-RO-1", "LOW"]])])).toBe("EU-RO-1");
     expect(pickDataCenter([])).toBeNull();
   });
 
