@@ -1,5 +1,131 @@
 [
  {
+  "id": "0afc00fc:realtime-agent",
+  "date": "2026-12-04",
+  "slug": "realtime-agent",
+  "title": "Try more graphics cards and data centres when starting the RunPod agent",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0afc00fc:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Try more graphics cards and data centres when starting the RunPod agent",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a7d7993a:dashboard",
+  "date": "2026-12-04",
+  "slug": "dashboard",
+  "title": "A rename reaches every copy of the name",
+  "detail": "Profiles is the one people store, but the NAME is copied out of it at sync time — into the Photos person, into the word tagged on their photos, into the identity card every chat is handed. A page settled Profiles against the account once, at load, and never again, so renaming a child on a phone left",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a7d7993a:identity",
+  "date": "2026-12-04",
+  "slug": "identity",
+  "title": "A rename reaches every copy of the name",
+  "detail": "Profiles is the one people store, but the NAME is copied out of it at sync time — into the Photos person, into the word tagged on their photos, into the identity card every chat is handed. A page settled Profiles against the account once, at load, and never again, so renaming a child on a phone left",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a7d7993a:profiles",
+  "date": "2026-12-04",
+  "slug": "profiles",
+  "title": "A rename reaches every copy of the name",
+  "detail": "Profiles is the one people store, but the NAME is copied out of it at sync time — into the Photos person, into the word tagged on their photos, into the identity card every chat is handed. A page settled Profiles against the account once, at load, and never again, so renaming a child on a phone left",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a7d7993a:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "A rename reaches every copy of the name",
+  "detail": "Profiles is the one people store, but the NAME is copied out of it at sync time — into the Photos person, into the word tagged on their photos, into the identity card every chat is handed. A page settled Profiles against the account once, at load, and never again, so renaming a child on a phone left",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8c715a6d:seedance-studio",
+  "date": "2026-12-04",
+  "slug": "seedance-studio",
+  "title": "Mix two editing styles, preview the mix, or read one off a video",
+  "detail": "The Create screen's style picker becomes a mixer, and the page stops being gloomy without stopping being dark.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8c715a6d:magicui",
+  "date": "2026-12-04",
+  "slug": "magicui",
+  "title": "Mix two editing styles, preview the mix, or read one off a video",
+  "detail": "The Create screen's style picker becomes a mixer, and the page stops being gloomy without stopping being dark.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8c715a6d:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Mix two editing styles, preview the mix, or read one off a video",
+  "detail": "The Create screen's style picker becomes a mixer, and the page stops being gloomy without stopping being dark.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a94a0127:identity",
+  "date": "2026-12-04",
+  "slug": "identity",
+  "title": "Look through the pictures already here for someone",
+  "detail": "Enrolling a face only points Camera Autopilot at photos that arrive from now on. Everything already filed was triaged when nobody knew that face, so the owner's son sits in Unsorted under nobody's name — which is the half of \"it isn't finding him\" that confirming profile photos does not answer.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a94a0127:profiles",
+  "date": "2026-12-04",
+  "slug": "profiles",
+  "title": "Look through the pictures already here for someone",
+  "detail": "Enrolling a face only points Camera Autopilot at photos that arrive from now on. Everything already filed was triaged when nobody knew that face, so the owner's son sits in Unsorted under nobody's name — which is the half of \"it isn't finding him\" that confirming profile photos does not answer.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a94a0127:dashboard",
+  "date": "2026-12-04",
+  "slug": "dashboard",
+  "title": "Look through the pictures already here for someone",
+  "detail": "Enrolling a face only points Camera Autopilot at photos that arrive from now on. Everything already filed was triaged when nobody knew that face, so the owner's son sits in Unsorted under nobody's name — which is the half of \"it isn't finding him\" that confirming profile photos does not answer.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a94a0127:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Look through the pictures already here for someone",
+  "detail": "Enrolling a face only points Camera Autopilot at photos that arrive from now on. Everything already filed was triaged when nobody knew that face, so the owner's son sits in Unsorted under nobody's name — which is the half of \"it isn't finding him\" that confirming profile photos does not answer.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c554d582:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Fold the face-recognition entries into app-records.json",
+  "detail": "check:records was failing on HEAD: docs/apps/profiles.md carried the two Dec 2026 face-recognition features but the generated index did not, so a clean clone regenerated a different file. Regenerated from a clean checkout of HEAD, where every app's code is committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8855f13d:jarvis-brain",
   "date": "2026-12-04",
   "slug": "jarvis-brain",
