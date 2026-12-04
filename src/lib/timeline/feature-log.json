@@ -1,5 +1,32 @@
 [
  {
+  "id": "bd57c8b9:tutorial-studio",
+  "date": "2026-12-04",
+  "slug": "tutorial-studio",
+  "title": "Tutorial Studio is now an App plugin, renamed",
+  "detail": "Owner's call, 2026-12-04. It is a card on Jarvis > App plugins rather than a tile on the hub grid, and it is called Jarvis Tutorials on screen.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bd57c8b9:jarvis",
+  "date": "2026-12-04",
+  "slug": "jarvis",
+  "title": "Tutorial Studio is now an App plugin, renamed",
+  "detail": "Owner's call, 2026-12-04. It is a card on Jarvis > App plugins rather than a tile on the hub grid, and it is called Jarvis Tutorials on screen.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bd57c8b9:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Tutorial Studio is now an App plugin, renamed",
+  "detail": "Owner's call, 2026-12-04. It is a card on Jarvis > App plugins rather than a tile on the hub grid, and it is called Jarvis Tutorials on screen.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e4482ab2:projects-timeline",
   "date": "2026-12-04",
   "slug": "projects-timeline",
