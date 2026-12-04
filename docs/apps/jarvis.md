@@ -150,6 +150,13 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   people as *From Profiles* (edit there); adding someone goes to Profiles. Every chat, the agent
   and the Autopilot chat get the same PEOPLE block (`src/lib/identity`), and each person is an
   `identity` memory for search, the MCP and the harness.
+- **Photos › Face recognition (Dec 2026)** — a section above the review queue showing the profile
+  photos still waiting on a yes and everyone Autopilot is currently looking for, with the faces it
+  compares against. Confirming here writes to Profiles — the one people store — and pushes the new
+  templates straight back out, so a photo confirmed in either place disappears from the other. It
+  is the answer to "why wasn't that filed under my son?", on the screen where the question gets
+  asked (`src/components/recall/photos/FaceRecognitionSection.tsx`, rules in
+  `src/lib/identity/enroll.ts`).
 
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the

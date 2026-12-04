@@ -17,7 +17,9 @@ import { Check, ImagePlus, ScanFace, Star, Trash2, X } from "lucide-react";
 import type { ProfilesStore } from "@/lib/profiles/useProfiles";
 import type { Media, ProfileNode } from "@/lib/profiles/types";
 import { buildIdentities, eligibleMedia, enrolledRefs, findDuplicates } from "@/lib/identity/registry";
+import { IDENTITY_CHANGED } from "@/lib/identity/sync";
 import { DEFAULT_FACE_SETTINGS, FACE_SETTINGS_CHANGED, getFaceSettings, saveFaceSettings, type FaceSettings } from "@/lib/identity/settings";
+import { FaceInbox, FaceRoster } from "./faceInbox";
 import { fileToMedia, MediaTile } from "./bits";
 import type { Nav } from "./views";
 
@@ -215,6 +217,9 @@ export function FaceSection({ store, node, nav, hue }: { store: ProfilesStore; n
   return (
     <section className="pf-group pf-rise" style={sty({ "--i": 1.5 })}>
       <h3>Face recognition</h3>
+      {/* Photos of them sitting in the profile unused. First, because it is the
+          one thing on this screen that is waiting on an answer. */}
+      <FaceInbox data={store.data} apply={store.apply} toast={nav.toast} nodeId={node.id} />
       <div className="pf-field">
         <span>
           Recognise {node.name} by face
@@ -293,12 +298,21 @@ export function FaceSettingsSection({ store, nav }: { store: ProfilesStore; nav:
   const [s, setS] = useState<FaceSettings>(DEFAULT_FACE_SETTINGS);
   const [sealed, setSealed] = useState<boolean | null>(null);
   const [confirmWipe, setConfirmWipe] = useState(false);
+  // The templates recognition is actually holding, not what the profiles imply:
+  // a reference whose template failed to build must not show as a live face.
+  const [faces, setFaces] = useState<Record<string, string[]>>({});
   useEffect(() => {
     const load = () => void getFaceSettings().then(setS);
     load();
+    const readFaces = () => void import("@/lib/identity/faces").then((f) => setFaces(f.facesSnapshot()));
+    readFaces();
     window.addEventListener(FACE_SETTINGS_CHANGED, load);
+    window.addEventListener(IDENTITY_CHANGED, readFaces);
     void import("@/lib/identity/faces").then((f) => f.sealConfigured()).then(setSealed);
-    return () => window.removeEventListener(FACE_SETTINGS_CHANGED, load);
+    return () => {
+      window.removeEventListener(FACE_SETTINGS_CHANGED, load);
+      window.removeEventListener(IDENTITY_CHANGED, readFaces);
+    };
   }, []);
   const cards = useMemo(() => buildIdentities(store.data), [store.data]);
   const enrolled = cards.filter((c) => c.enrolled);
@@ -313,13 +327,17 @@ export function FaceSettingsSection({ store, nav }: { store: ProfilesStore; nav:
   return (
     <section className="pf-group pf-rise" style={sty({ "--i": 1.5 })}>
       <h3>Face recognition</h3>
+      <FaceInbox data={store.data} apply={store.apply} toast={nav.toast} onOpen={(id) => nav.open({ t: "node", id })} />
       <div className="pf-field">
         <span>
           Camera Autopilot recognises people
-          <small>{enrolled.length ? `${enrolled.length} enrolled: ${enrolled.map((c) => c.name).join(", ")}` : "Nobody enrolled yet — switch it on inside a person's settings."}</small>
+          <small>{enrolled.length ? `${enrolled.length} enrolled — every photo they are in is filed under their name.` : "Nobody enrolled yet. Add photos to someone's profile and confirm them above."}</small>
         </span>
         <button type="button" role="switch" aria-checked={s.enabled} aria-label="Face recognition" className="pf-switch" onClick={() => set({ enabled: !s.enabled })} />
       </div>
+      {/* The roster replaces the old comma-separated list of names: who is
+          being looked for is a question about FACES, so it shows them. */}
+      <FaceRoster store={store} nav={nav} faces={faces} />
       <div className="pf-field" style={{ flexWrap: "wrap" }}>
         <span>
           File as the person at {Math.round(s.autoAssign * 100)}% sure

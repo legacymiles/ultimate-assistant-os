@@ -16,6 +16,7 @@ import type { Item, Media, ProfileNode, ProfilesData, Section } from "@/lib/prof
 import type { ProfilesStore } from "@/lib/profiles/useProfiles";
 import { fileToMedia, Ico, ICON_NAMES, MediaTile, Mark, offCardPointer, onCardPointer } from "./bits";
 import { FaceSection, FaceSettingsSection, LibraryPicker, TileBadges } from "./identity";
+import { FacePendingBanner } from "./faceInbox";
 import type { HarnessStatus } from "@/lib/profiles/harnessBrain";
 
 export type View = { t: "node" | "gallery" | "settings"; id: string };
@@ -249,6 +250,11 @@ export function NodeView({ store, nav, stack, id, highlight, reveal, setReveal }
           {node.sub ? <p className="pf-sub">{node.sub}</p> : null}
         </div>
       </div>
+
+      {/* Photos of this person that recognition has not been offered yet. Here,
+          not only in Settings, because this is the page the owner is on right
+          after dropping pictures in. */}
+      {node.kind === "person" && !node.example ? <FacePendingBanner data={data} nodeId={id} onGo={() => nav.open({ t: "settings", id })} /> : null}
 
       {inside.length || media.length ? (
         <>
@@ -529,7 +535,15 @@ export function GalleryView({ store, nav, stack, id, lightbox }: { store: Profil
     const made = (await Promise.all([...files].slice(0, 24).map(fileToMedia))).filter((m): m is Media => Boolean(m));
     if (!made.length) return nav.toast("Those files aren't photos or videos");
     store.apply([{ op: "add_media", node: id, media: made }], `Added ${made.length} to ${node?.name ?? "photos"}`);
-    nav.toast(`Added ${made.length} to ${node?.name}`, "last");
+    // For a person, say that recognition is about to ask — otherwise the photos
+    // look filed and done, which is exactly how they used to go unused.
+    const photos = made.filter((m) => m.kind === "photo").length;
+    nav.toast(
+      node?.kind === "person" && !node.example && photos
+        ? `Added ${made.length} to ${node.name} — checking which show their face`
+        : `Added ${made.length} to ${node?.name}`,
+      "last",
+    );
   };
   if (!node) return null;
   return (

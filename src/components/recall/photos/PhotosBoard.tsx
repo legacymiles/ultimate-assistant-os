@@ -44,6 +44,9 @@ import type { Folder, Item, RecallData } from "@/lib/recall/types";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { ReviewQueue, type NewAlbum } from "./ReviewQueue";
 import { PeopleManager } from "./PeopleManager";
+import { FaceRecognitionSection } from "./FaceRecognitionSection";
+import { buildIdentities } from "@/lib/identity/registry";
+import { useProfilesBlob } from "@/lib/identity/inbox";
 import { IphoneSources } from "./IphoneSources";
 import { VideosBoard } from "./VideosBoard";
 import { cachedFaces } from "@/lib/identity/faces";
@@ -98,6 +101,9 @@ export function PhotosBoard({
    * recognise a photo, and a filename is not.
    */
   const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+  // Profiles is the one people store; this screen reads it to tell who is
+  // actually enrolled. Re-reads whenever any surface writes people out.
+  const [profiles] = useProfilesBlob();
   const [photos, setPhotos] = useState<PhotosData>(() => ({
     people: [],
     categories: [],
@@ -633,7 +639,15 @@ export function PhotosBoard({
   };
 
   const needsSetup = photos.people.length === 0;
-  const withoutFaces = photos.people.filter((p) => p.refs.length === 0);
+  // A person who comes from Profiles NEVER holds reference faces here — theirs
+  // are supplied from their profile at match time — so counting `p.refs` told
+  // the owner that everybody they had just enrolled still had no photos. Ask
+  // the profiles instead; `enrolled` is consent AND an authorized reference.
+  const enrolledIds = useMemo(
+    () => new Set((profiles ? buildIdentities(profiles) : []).filter((c) => c.enrolled).map((c) => c.id)),
+    [profiles],
+  );
+  const withoutFaces = photos.people.filter((p) => (p.identityId ? !enrolledIds.has(p.identityId) : p.refs.length === 0));
 
   return (
     <div>
@@ -842,6 +856,11 @@ export function PhotosBoard({
           {busy}
         </div>
       )}
+
+      {/* Face recognition — profile photos waiting on a yes, and who Autopilot
+          is looking for. Above the review queue because it is why a photo in
+          that queue came back unidentified. */}
+      <FaceRecognitionSection onToast={onToast} />
 
       {/* Needs you — the review queue, under a heading that says what it is. */}
       {pending.length > 0 && (

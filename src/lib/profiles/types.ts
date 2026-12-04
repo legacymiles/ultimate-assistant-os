@@ -73,6 +73,31 @@ export interface Media {
    * while the person's `faceConsent` is granted.
    */
   ref?: boolean;
+  /**
+   * Where this photo got to on its way to face recognition. Absent on a photo
+   * nobody has been asked about yet, which is exactly what makes it a
+   * candidate — see lib/identity/enroll.
+   */
+  faceAsk?: FaceAsk;
+}
+
+/**
+ * A profile photo offered to face recognition, and what came of it.
+ *
+ * Every photo added to a person's profile is offered: a picture of them is no
+ * use to Camera Autopilot while it sits in the gallery unflagged. But a profile
+ * also collects logos, screenshots, school letters and the dog, so the owner
+ * confirms before anything becomes biometric data. Vision reads each picture
+ * first and pre-ticks the clear faces, so confirming is a glance, not a chore.
+ */
+export interface FaceAsk {
+  /** "pending" is waiting on the owner; "declined" is a no, never asked again. */
+  state: "pending" | "declined";
+  /** What vision made of it: one clear face, several faces, or not a face at all. */
+  read?: "face" | "group" | "notface" | "unknown";
+  /** The one line shown with the picture ("a company logo, no face"). */
+  why?: string;
+  at: string;
 }
 
 /**
@@ -204,7 +229,7 @@ export type Change =
   // The page's own settings edits (colour, icon, privacy) — never from a brain.
   | { op: "patch_node"; node: string; patch: Partial<Pick<ProfileNode, "hue" | "icon" | "initials" | "hidden" | "aliases" | "avatar" | "primaryMediaId" | "faceConsent">> }
   // Flags on one photo the owner set inside the profile (face reference).
-  | { op: "patch_media"; node: string; media: string; patch: Partial<Pick<Media, "ref" | "caption">> };
+  | { op: "patch_media"; node: string; media: string; patch: Partial<Pick<Media, "ref" | "caption" | "faceAsk">> };
 
 /** What a brain hands back: words, plus anything it wants the page to do. */
 export interface AgentActions {

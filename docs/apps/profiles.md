@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-11-22
+Record reviewed: 2026-12-04 — auto-enrolment of profile photos (Dec 2026) written by hand
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -59,6 +59,22 @@ tab bars.
   *Use for face recognition*; gallery tiles show a star / face badge. Person › Settings › **Face
   recognition**: the consent switch (off = their face data is deleted everywhere), the profile
   picture, the reference strip and *Add reference photos* (uploads straight into the profile).
+- **Every profile photo is offered to recognition, and confirmed once (Dec 2026)** — the bug this
+  fixes: only the *Add reference photos* button ever set the `ref` flag, so photos added the
+  ordinary way — the gallery's **Add photos**, the Images-library picker, Jarvis dropping one in —
+  sat in the profile doing nothing, and face recognition never looked for that person. Now every
+  photo in a person's profile that is not already a reference is a **candidate**
+  (`src/lib/identity/enroll.ts`), derived rather than written, so photos already sitting in
+  profiles catch up by themselves. Vision reads them first (`POST /api/identity/face-check`) and
+  says of each: one clear face, more than one face, no face in it (a logo, a letter, a
+  screenshot, the dog), or hard to read — the clear faces arrive pre-ticked, the rest listed with
+  the reason beside the picture. The owner confirms, and that one tap does everything: the photos
+  become references, the person's face recognition **switches itself on** if it was off, and
+  `syncIdentity()` builds the templates and hands them to Camera Autopilot. No second switch, no
+  apply button. A photo turned down is remembered and never offered again. The confirm card and
+  the roster of who is being looked for appear in **both** places the owner looks: Profiles ›
+  Face recognition (per person and for everyone) and the **Photos** tab, above the review queue —
+  because that is where someone stands when they ask why a photo was not filed under their son.
 - **Face recognition for Camera Autopilot** — Autopilot matches new photos ONLY against the
   reference photos authorized in profiles, for people whose consent is on. Profiles › Settings ›
   Face recognition holds the master switch, the two thresholds (file-by and ask-me), whether face
