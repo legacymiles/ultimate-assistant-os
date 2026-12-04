@@ -1,0 +1,714 @@
+/* ---------------------------------------------------------------------------
+   Jarvis Tutorials — the hub's own language (DESIGN.md): a near-black
+   instrument panel, one indigo, colour reserved for state, JetBrains Mono for
+   anything a machine decided. Dense over roomy, because the owner reads lists.
+
+   Every selector is under `.ts`. Phone first: one column, 16px inputs (iOS
+   zooms a smaller one), 44px targets.
+
+   Tailwind's preflight sets `list-style: none` on EVERY list in this app, so
+   any list meant to show numbers or bullets asks for them back by name, and is
+   never `display: flex` (Chrome drops `::marker` on flex items). That exact
+   pair bit the iPhone Notes walk-through the day before this app was written.
+   --------------------------------------------------------------------------- */
+
+.ts {
+  --ts-canvas: #0a0b0f;
+  --ts-panel: #12141c;
+  --ts-panel-2: #181b25;
+  --ts-elevated: #1d212d;
+  --ts-line: #262a38;
+  --ts-line-soft: #1e222e;
+  --ts-ink: #e9ecf3;
+  --ts-muted: #9aa3b5;
+  --ts-faint: #6b7385;
+  --ts-brand: #6366f1;
+  --ts-brand-2: #4f46e5;
+  --ts-ok: #22c55e;
+  --ts-warn: #f59e0b;
+  --ts-stop: #ef4444;
+  --ts-accent: #00cae0;
+  --ts-mono: var(--font-nj-mono, "JetBrains Mono"), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ts-ease: cubic-bezier(0.2, 0.85, 0.2, 1);
+
+  min-height: 100dvh;
+  padding: 18px 14px 56px;
+  background:
+    radial-gradient(900px 420px at 12% -8%, rgb(99 102 241 / 0.13), transparent 62%),
+    radial-gradient(700px 380px at 92% 2%, rgb(0 202 224 / 0.08), transparent 60%),
+    var(--ts-canvas);
+  color: var(--ts-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- head ---------------------------------------------------------------- */
+
+.ts-head {
+  display: grid;
+  gap: 18px;
+  max-width: 1320px;
+  margin: 0 auto 20px;
+}
+.ts-kicker {
+  margin: 0 0 8px;
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ts-accent);
+}
+.ts-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 6vw, 38px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.ts-lede {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ts-muted);
+}
+
+/* --- the standout: a tour running on a fake app -------------------------- */
+
+.ts-stage {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ts-line);
+  border-radius: 14px;
+  background: linear-gradient(170deg, rgb(24 27 37 / 0.9), rgb(10 11 15 / 0.9));
+  overflow: hidden;
+}
+.ts-stage-window {
+  position: relative;
+  border: 1px solid var(--ts-line);
+  border-radius: 10px;
+  background: var(--ts-panel);
+  overflow: hidden;
+}
+.ts-stage-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ts-line-soft);
+  background: var(--ts-panel-2);
+}
+.ts-stage-bar span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ts-line);
+}
+.ts-stage-bar p {
+  margin: 0 0 0 6px;
+  font-family: var(--ts-mono);
+  font-size: 10.5px;
+  color: var(--ts-faint);
+}
+.ts-stage-body {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 12px 18px;
+}
+.ts-stage-control {
+  padding: 7px 12px;
+  border: 1px solid var(--ts-line);
+  border-radius: 7px;
+  background: var(--ts-elevated);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ts-muted);
+  transition: color 240ms var(--ts-ease), border-color 240ms var(--ts-ease);
+}
+.ts-stage-control[data-lit] {
+  color: var(--ts-ink);
+  border-color: color-mix(in oklab, var(--ts-accent) 55%, var(--ts-line));
+}
+.ts-stage-rows {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+}
+.ts-stage-rows span {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--ts-line-soft);
+}
+.ts-stage-rows span:nth-child(2) {
+  width: 72%;
+}
+.ts-stage-rows span:nth-child(3) {
+  width: 48%;
+}
+
+/* The ring. Three resting places, one transition — the whole illusion. */
+.ts-stage-ring {
+  position: absolute;
+  top: 44px;
+  left: 12px;
+  width: 78px;
+  height: 34px;
+  border: 1.5px solid var(--ts-accent);
+  border-radius: 9px;
+  box-shadow: 0 0 0 4px rgb(0 202 224 / 0.12), 0 0 22px rgb(0 202 224 / 0.3);
+  transition: transform 520ms var(--ts-ease), width 520ms var(--ts-ease);
+  pointer-events: none;
+}
+.ts-stage-ring[data-at="1"] {
+  transform: translateX(86px);
+  width: 76px;
+}
+.ts-stage-ring[data-at="2"] {
+  transform: translateX(168px);
+  width: 82px;
+}
+
+.ts-stage-pop {
+  padding: 11px 12px;
+  border: 1px solid var(--ts-line);
+  border-left: 2px solid var(--ts-accent);
+  border-radius: 9px;
+  background: var(--ts-panel-2);
+}
+.ts-stage-pop[data-tone="skip"] {
+  border-left-color: var(--ts-warn);
+}
+.ts-stage-pop[data-tone="gate"] {
+  border-left-color: var(--ts-brand);
+}
+.ts-stage-pop-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts-stage-pop-body {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ts-muted);
+}
+.ts-stage-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 9px;
+}
+.ts-stage-dots span {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ts-line);
+  transition: background 240ms var(--ts-ease);
+}
+.ts-stage-dots span[data-on] {
+  background: var(--ts-accent);
+}
+
+/* --- make one ------------------------------------------------------------ */
+
+.ts-make {
+  max-width: 1320px;
+  margin: 0 auto 14px;
+  padding: 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--ts-panel) 92%, transparent);
+}
+.ts-make-row {
+  display: grid;
+  gap: 10px;
+}
+.ts-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.ts-field > span {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ts-faint);
+}
+.ts-make-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ts-make-say {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ts-faint);
+}
+
+.ts input,
+.ts select,
+.ts textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--ts-line);
+  border-radius: 8px;
+  background: var(--ts-canvas);
+  color: var(--ts-ink);
+  /* 16px or iOS zooms the page when a field is tapped. */
+  font-size: 16px;
+  font-family: inherit;
+}
+.ts textarea {
+  min-height: 72px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.ts input:focus-visible,
+.ts select:focus-visible,
+.ts textarea:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.ts button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 8px;
+  background: var(--ts-elevated);
+  color: var(--ts-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 140ms var(--ts-ease), border-color 140ms var(--ts-ease);
+}
+.ts button:hover:not(:disabled) {
+  background: var(--ts-line);
+}
+.ts button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ts button:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 2px;
+}
+.ts .ts-primary {
+  border-color: color-mix(in oklab, var(--ts-brand) 70%, var(--ts-line));
+  background: var(--ts-brand-2);
+}
+.ts .ts-primary:hover:not(:disabled) {
+  background: var(--ts-brand);
+}
+.ts .ts-approve {
+  border-color: color-mix(in oklab, var(--ts-ok) 55%, var(--ts-line));
+  color: color-mix(in oklab, var(--ts-ok) 85%, white);
+}
+.ts .ts-pull,
+.ts .ts-delete {
+  border-color: color-mix(in oklab, var(--ts-stop) 45%, var(--ts-line));
+  color: #f87171;
+}
+
+.ts-say {
+  max-width: 1320px;
+  margin: 0 auto 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--ts-line);
+  border-left: 2px solid var(--ts-accent);
+  border-radius: 8px;
+  background: var(--ts-panel);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* --- list + editor ------------------------------------------------------- */
+
+.ts-body {
+  display: grid;
+  gap: 14px;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.ts-list {
+  border: 1px solid var(--ts-line);
+  border-radius: 12px;
+  background: var(--ts-panel);
+  overflow: hidden;
+}
+.ts-list-head {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--ts-line-soft);
+  background: var(--ts-panel-2);
+}
+.ts-count {
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  color: var(--ts-faint);
+}
+.ts-list ul {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.ts-list li + li {
+  margin-top: 3px;
+}
+.ts-list li button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-weight: 400;
+}
+.ts-list li button[data-on] {
+  border-color: color-mix(in oklab, var(--ts-brand) 55%, var(--ts-line));
+  background: var(--ts-elevated);
+}
+.ts-row-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts-row-meta,
+.ts-row-state {
+  font-family: var(--ts-mono);
+  font-size: 10.5px;
+  color: var(--ts-faint);
+}
+.ts-row-state[data-state="approved"] {
+  color: color-mix(in oklab, var(--ts-ok) 80%, white);
+}
+.ts-row-state[data-state="draft"] {
+  color: var(--ts-warn);
+}
+.ts-empty {
+  margin: 0;
+  padding: 18px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ts-muted);
+}
+
+.ts-editor {
+  padding: 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 12px;
+  background: var(--ts-panel);
+  min-width: 0;
+}
+.ts-editor-empty h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ts-how {
+  margin: 0;
+  padding-left: 22px;
+  /* Preflight killed the numbers; this list is a sequence, so it needs them. */
+  list-style: decimal;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ts-muted);
+}
+.ts-how li {
+  margin-bottom: 8px;
+}
+.ts-how strong {
+  color: var(--ts-ink);
+  font-weight: 600;
+}
+
+.ts-editor-head {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ts-line-soft);
+}
+.ts-editor-headings {
+  display: grid;
+  gap: 8px;
+}
+.ts .ts-title-input {
+  font-size: 18px;
+  font-weight: 600;
+  min-height: 48px;
+}
+.ts .ts-summary-input {
+  font-size: 14px;
+  color: var(--ts-muted);
+}
+.ts-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.ts-facts dt {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ts-faint);
+}
+.ts-facts dd {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ts-facts dd[data-state="approved"] {
+  color: color-mix(in oklab, var(--ts-ok) 80%, white);
+}
+.ts-facts dd[data-state="draft"] {
+  color: var(--ts-warn);
+}
+
+.ts-note {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--ts-line);
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ts-muted);
+}
+
+.ts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.ts-saved {
+  font-family: var(--ts-mono);
+  font-size: 10.5px;
+  color: var(--ts-faint);
+}
+.ts-saved[data-dirty] {
+  color: var(--ts-warn);
+}
+
+.ts-checks {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.ts-check {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ts-line);
+  border-left: 2px solid var(--ts-line);
+  border-radius: 7px;
+  background: var(--ts-panel-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ts-muted);
+}
+.ts-check[data-tone="stop"] {
+  border-left-color: var(--ts-stop);
+}
+.ts-check[data-tone="warn"] {
+  border-left-color: var(--ts-warn);
+}
+.ts-check[data-tone="ok"] {
+  border-left-color: var(--ts-ok);
+}
+
+/* --- steps --------------------------------------------------------------- */
+
+.ts-steps {
+  margin: 0;
+  padding: 0;
+  /* Numbered by `.ts-step-n` so each number can carry the step's own state. */
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.ts-step {
+  border: 1px solid var(--ts-line);
+  border-radius: 9px;
+  background: var(--ts-panel-2);
+  overflow: hidden;
+}
+.ts-step[data-open] {
+  border-color: color-mix(in oklab, var(--ts-brand) 45%, var(--ts-line));
+}
+.ts-step-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+.ts .ts-step-open {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  font-weight: 400;
+}
+.ts-step-n {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ts-line);
+  border-radius: 6px;
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  color: var(--ts-muted);
+}
+.ts-step-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ts-step-state {
+  flex: 0 0 auto;
+  font-family: var(--ts-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ts-faint);
+}
+.ts-step-state[data-tone="ok"] {
+  color: color-mix(in oklab, var(--ts-ok) 80%, white);
+}
+.ts-step-state[data-tone="gone"] {
+  color: #f87171;
+}
+.ts-step-state[data-tone="shaky"] {
+  color: var(--ts-warn);
+}
+.ts-step-moves {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+}
+.ts .ts-step-moves button {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ts-muted);
+  font-size: 13px;
+}
+.ts .ts-step-moves button:hover:not(:disabled) {
+  background: var(--ts-line);
+  color: var(--ts-ink);
+}
+
+.ts-step-body {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border-top: 1px solid var(--ts-line-soft);
+}
+.ts-step-body label,
+.ts-step-grid label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.ts-step-body label > span,
+.ts-step-grid label > span {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ts-faint);
+}
+.ts-step-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ts-target-say {
+  margin: 0;
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ts-faint);
+}
+.ts-target-say[data-tone="ok"] {
+  color: color-mix(in oklab, var(--ts-ok) 75%, white);
+}
+.ts-target-say[data-tone="gone"] {
+  color: #f87171;
+}
+.ts-target-say[data-tone="shaky"] {
+  color: var(--ts-warn);
+}
+
+.ts-editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ts-line-soft);
+}
+
+/* --- wider screens ------------------------------------------------------- */
+
+@media (min-width: 768px) {
+  .ts {
+    padding: 26px 22px 64px;
+  }
+  .ts-head {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+  }
+  .ts-make-row {
+    grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.6fr) auto;
+    align-items: end;
+  }
+  .ts-body {
+    grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .ts-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ts-step-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

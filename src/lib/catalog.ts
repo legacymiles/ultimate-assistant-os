@@ -612,6 +612,31 @@ export const PROJECTS: CatalogProject[] = [
     hue: [190, 140],
   },
   {
+    slug: "tutorial-studio",
+    // Called "Jarvis Tutorials" on screen (owner, 2026-12-04). The slug, the
+    // route and the server document keep the old name so every tutorial
+    // already saved, and every link to one, still works.
+    title: "Jarvis Tutorials",
+    tag: "Walk-throughs that point at the real button",
+    category: "Apps",
+    overview:
+      "Interactive, step-by-step tutorials for every app in the hub, made in one place instead of forty-eight help pages. Pick an app and its " +
+      "live screen is read first: every button a step may point at comes from the page as it really is, which is what stops the thing that " +
+      "makes a walk-through worse than none at all — confidently naming a button that was moved or renamed, so the reader decides the app is " +
+      "broken. Jarvis then writes the first draft and is handed that same closed list, allowed to choose from it and nothing else; a target it " +
+      "invents anyway is dropped and counted on the screen. With no AI key the draft comes from the app's own record instead and says so, and " +
+      "everything after that works identically. You preview it on the real app while it is still a draft, in a new tab, and fix the words. " +
+      "Nothing reaches anyone until you press Approve — only then does a \"Show me how\" pill appear on that app, and only then will Jarvis " +
+      "launch it when someone asks how something works. A step can belong to the phone, the laptop or both. If a button has gone by the time " +
+      "someone runs the tour, the step is left out and named in plain English at the end rather than highlighting empty space, and the health " +
+      "check opens each tutorial's own page to tell you which steps would do that before a reader finds out. It remembers where you got to, on " +
+      "every device.",
+    status: "live",
+    appUrl: "/apps/tutorial-studio",
+    iconStyle: "rings",
+    hue: [250, 186],
+  },
+  {
     slug: "text-inbox",
     title: "Text Inbox",
     tag: "Your texts, answered in your voice — you approve every reply",

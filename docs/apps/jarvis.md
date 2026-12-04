@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-11-30 — the Bills tab, the voice half, the avatar, Folders RAG and Backups written by hand; the rest of the
+Record reviewed: 2026-12-04
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -16,6 +16,13 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Ask how to do something and the walk-through starts** (Dec 4 2026) — the `tutorial_show` chat tool
+  (`src/lib/new-jarvis/agentTools.ts`, dispatched in `NewJarvis.tsx`) scores the question against the
+  tutorials approved in Jarvis Tutorials. Over the floor it runs the tour: on this screen if that app is
+  already open, otherwise the app opens in its own tab with the tour going. Under it nothing happens and
+  Jarvis answers in words instead. Matching is by keyword (`src/lib/tutorial-studio/launch.ts`), so it
+  works with no AI key, and it can only ever open a tutorial already approved -- it never writes one.
 
 - **Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, "Command deck")** —
   Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in
@@ -746,6 +753,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/studio/kids-flow/plan.test.ts`
 - `src/lib/studio/models.test.ts`
 - `src/lib/studio/panels.test.ts`
+- `src/lib/studio/plugins.test.ts`
 - `src/lib/studio/preflight.test.ts`
 - `src/lib/studio/queueText.test.ts`
 - `src/lib/studio/references.test.ts`

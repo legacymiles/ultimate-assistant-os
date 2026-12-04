@@ -174,7 +174,7 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
           </header>
         )}
 
-        <section className="ipn-panel ipn-summary" aria-label="Summary">
+        <section className="ipn-panel ipn-summary" aria-label="Summary" data-tutorial="summary" data-tutorial-label="How many notes are waiting">
           <div>
             <p className="ipn-big ipn-mono" data-num>
               {waitingItems.length}
@@ -188,10 +188,10 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
             {view && !view.ai && " · Simple mode (no AI key yet) — guesses are scored low."}
           </p>
           <div className="ipn-head-actions">
-            <button type="button" className="ipn-btn" onClick={() => setSetupOpen((o) => !o)} aria-expanded={setupOpen}>
+            <button type="button" className="ipn-btn" data-tutorial="setup" onClick={() => setSetupOpen((o) => !o)} aria-expanded={setupOpen}>
               <Icon.Settings width={13} height={13} aria-hidden /> {setupOpen ? "Hide setup" : "iPhone setup"}
             </button>
-            <button type="button" className="ipn-btn" onClick={() => void n.load()} aria-label="Check for new notes">
+            <button type="button" className="ipn-btn" data-tutorial="refresh" onClick={() => void n.load()} aria-label="Check for new notes">
               <Icon.Refresh width={13} height={13} aria-hidden />
             </button>
           </div>
@@ -214,7 +214,7 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
         <ConfidenceRail items={waitingItems} min={min} setMin={setMin} onJump={jumpTo} />
 
         <div className="ipn-controls">
-          <div className="ipn-seg" role="tablist" aria-label="Which notes">
+          <div className="ipn-seg" role="tablist" aria-label="Which notes" data-tutorial="tabs" data-tutorial-label="Waiting, Decided and All">
             {(["waiting", "done", "all"] as Tab[]).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
                 {t === "waiting" ? `Waiting${waitingItems.length ? ` · ${waitingItems.length}` : ""}` : t === "done" ? "Decided" : "All"}
@@ -233,7 +233,7 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
               </select>
             </label>
           )}
-          <input className="ipn-input ipn-search" type="search" placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
+          <input className="ipn-input ipn-search" data-tutorial="search" type="search" placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search notes" />
         </div>
 
         <PasteNote busy={busy === "add"} onAdd={(title, body) => run("add", { action: "add", title, body }, "Read it — see what Jarvis proposes below.")} />
@@ -304,7 +304,7 @@ function ConfidenceRail({
   };
   const shownCount = items.filter((x) => x.item.confidence.score >= min).length;
   return (
-    <section className="ipn-panel ipn-rail-wrap" aria-label="Confidence rail">
+    <section className="ipn-panel ipn-rail-wrap" aria-label="Confidence rail" data-tutorial="rail" data-tutorial-label="The Confidence Rail">
       <div className="ipn-rail-top">
         <p className="ipn-kicker">Confidence</p>
         <p className="ipn-soft ipn-mono">
@@ -675,7 +675,7 @@ function PasteNote({ busy, onAdd }: { busy: boolean; onAdd: (title: string, body
   const [text, setText] = useState("");
   if (!open) {
     return (
-      <button type="button" className="ipn-link ipn-paste-open" onClick={() => setOpen(true)}>
+      <button type="button" className="ipn-link ipn-paste-open" data-tutorial="paste" onClick={() => setOpen(true)}>
         + Paste or type a note to try it
       </button>
     );

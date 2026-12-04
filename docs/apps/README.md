@@ -2,7 +2,7 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-48 projects — 48 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+49 projects — 49 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
 ## AI (15)
 
@@ -61,7 +61,7 @@
 | **APEX/01 Kart Teardown** | `/apps/kart-showcase` | A cinematic, interactive 3D racing-kart teardown. |
 | **Website Studio** | `/apps/website-studio` | One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have alre… |
 
-## Apps (10)
+## Apps (11)
 
 | App | Route | What it is |
 |---|---|---|
@@ -69,6 +69,7 @@
 | **Friends Night Out** | `/apps/friends-night-out` | An event finder built around the events you never hear about. |
 | **Cook Connect** | `/apps/cook-connect` | A cookbook and a card table in one social app. |
 | **God's Eye View** | `/apps/gods-eye-view` | A spy-satellite simulator in the browser, where the data turns out to be real. |
+| **Jarvis Tutorials** | `/apps/tutorial-studio` | Interactive, step-by-step tutorials for every app in the hub, made in one place instead of forty-eight help pages. |
 | **Game Creator** | `/apps/game-creator` | Type an idea for a video game and Unreal Engine 5.8 on your own PC builds it. |
 | **DTF Studio** | `/apps/dtf-studio` | A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. |
 | **Game Studio** | `/apps/game-studio` | Every game in one place. |

@@ -361,6 +361,11 @@ export function classify(op: BridgeOp): Verdict {
     case "hub/web_read":
       return free(`Read ${truncate(String(args.url ?? "a page"), 70)}.`);
 
+    case "hub/tutorial_show":
+      // Opens a walk-through the owner already approved, on his own screen.
+      // It writes nothing and publishes nothing, so there is nothing to ask.
+      return free(`Show him how: "${truncate(String(args.question ?? "that"), 60)}".`);
+
     case "hub/queue_build":
       // Only files a request in In Queue, where the owner can see or delete it.
       return free(`Hand "${truncate(String(args.request ?? "a change"), 50)}" to Claude Code for ${truncate(String(args.app ?? "the app"), 30)}.`);
