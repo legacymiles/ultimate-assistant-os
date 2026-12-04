@@ -21,9 +21,11 @@ export interface PodSession {
   startedAt: number;
   /** The pod fetches its boot script with this; new on every start. */
   bootKey: string;
+  /** The pod's own relay secret for this start ("" when a relay elsewhere is used). */
+  turnSecret: string;
 }
 
-const EMPTY: PodSession = { active: false, lastSeen: 0, startedAt: 0, bootKey: "" };
+const EMPTY: PodSession = { active: false, lastSeen: 0, startedAt: 0, bootKey: "", turnSecret: "" };
 
 export async function readSession(): Promise<PodSession> {
   return { ...EMPTY, ...((await readDoc<Partial<PodSession>>(DOC, dataDir())) ?? {}) };

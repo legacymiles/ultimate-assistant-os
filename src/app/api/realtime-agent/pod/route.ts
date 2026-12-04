@@ -3,12 +3,13 @@ import {
   FACE_PORT,
   PodError,
   STATUS_PORT,
-  getPod,
+  getPodLive,
   isBilling,
   isPending,
   missingSetup,
   newBootKey,
   podEndpoint,
+  podRelay,
   proxyUrl,
   startPod,
   stopPod,
@@ -38,7 +39,9 @@ function fail(e: unknown) {
 const noStore = { headers: { "Cache-Control": "no-store" } };
 
 async function describe() {
-  const [pod, session, turn] = await Promise.all([getPod(), readSession(), relay()]);
+  const [pod, session, elsewhere] = await Promise.all([getPodLive(), readSession(), relay()]);
+  // A relay set up elsewhere wins; otherwise the pod's own, once it has a public address.
+  const turn = elsewhere ?? (pod && session.active ? podRelay(pod, session.turnSecret, Date.now()) : null);
   const billing = pod ? isBilling(pod.status) : false;
   return {
     configured: true,
@@ -88,27 +91,23 @@ export async function POST(request: Request) {
     }
     if (action === "stop") {
       const s = await readSession();
-      await writeSession({ ...s, active: false, bootKey: "" });
+      await writeSession({ ...s, active: false, bootKey: "", turnSecret: "" });
       await stopPod();
       return NextResponse.json({ ok: true, ...(await describe()) }, noStore);
     }
     if (action === "start") {
       const turn = await relay(now);
-      if (!turn) {
-        return NextResponse.json(
-          { error: "The video relay isn't set up yet, so his picture can't reach you from RunPod. Run tools/runpod-agent/turn/setup.mjs on this PC first." },
-          { status: 503 },
-        );
-      }
+      // No relay elsewhere: the pod runs its own, with a secret new on every start.
+      const turnSecret = turn ? "" : newBootKey();
       const sourceUrl = await faceClipUrl();
       if (!sourceUrl) {
         return NextResponse.json({ error: "Alex's clip isn't uploaded yet. Run tools/runpod-agent/upload-face.mjs on this PC." }, { status: 503 });
       }
       const bootKey = newBootKey();
       // Remembered before RunPod is asked, so the minute check watches it even if this call dies half way.
-      await writeSession({ active: true, lastSeen: now, startedAt: now, bootKey });
+      await writeSession({ active: true, lastSeen: now, startedAt: now, bootKey, turnSecret });
       const origin = new URL(request.url).origin;
-      await startPod({ bootUrl: `${origin}/api/realtime-agent/pod/boot?k=${encodeURIComponent(bootKey)}`, sourceUrl, turn });
+      await startPod({ bootUrl: `${origin}/api/realtime-agent/pod/boot?k=${encodeURIComponent(bootKey)}`, sourceUrl, turn, turnSecret });
       return NextResponse.json({ ok: true, ...(await describe()) }, noStore);
     }
   } catch (e) {

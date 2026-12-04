@@ -2,7 +2,7 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-12-02
+Record reviewed: 2026-12-04
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -60,8 +60,7 @@ The pod image this app starts is built in the LiveTalking checkout, at
 - **The confirm gate** (the point of the app) — starting the RunPod agent opens a modal that quotes
   RunPod's rate (or about $0.89/h for an RTX 4090 before a pod exists), what ten minutes cost, and the
   stop rules; it says billing starts when the pod starts, and that the first start also makes his
-  saved drive (30 GB, about $2 a month). Nothing is called until "Start it and bill me", which stays
-  off until the video relay exists.
+  saved drive (30 GB, about $2 a month). Nothing is called until "Start it and bill me".
 - **The meter** (`data-standout`) — exists only while the pod is actually billing, and while it
   exists it owns the page: dollars spent this session at 28px in JetBrains Mono with tabular
   figures, elapsed time, the rate, and a countdown to the idle stop. It **stays visible after
@@ -89,10 +88,15 @@ The pod image this app starts is built in the LiveTalking checkout, at
   + `tools/live-face/serve.py`, packed by `tools/runpod-agent/pack.mjs`): first start ~10 minutes
   (packages, weights, Alex's MuseTalk face built from his talking clip), later ~2. It reports its
   setup progress on port 8011, and the stage shows it.
-- **The video relay** — RunPod pods take no UDP, so a WebRTC picture from a pod needs a TURN relay.
-  It runs on the VPS (`tools/runpod-agent/turn/setup.mjs`: coturn, TCP 3478), the browser and the
-  pod both reach it over TCP, and logins are short-lived TURN REST credentials made from a shared
-  secret (`turnCredentials`), so no password is stored.
+- **The video relay** (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so
+  a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh`
+  starts coturn on `3478/tcp`, which RunPod maps to a public IP:port; the hub reads that from the
+  pod's live ports (`getPodLive` → `podRelay`) and gives the page a relay-only login. The browser
+  relays everything through it, and coturn hands the packets to the face over the pod's own network
+  (it may only send to the pod's own address). Logins are short-lived TURN REST credentials from a
+  secret that is new on every start (`turnCredentials`, kept in the pod session doc). A relay
+  elsewhere (`TURN_URLS` + `TURN_SECRET`, or `tools/runpod-agent/turn/setup.mjs` on a VPS) wins
+  when set.
 - **Nothing destructive is reachable** — stopping is RunPod's `stop` (frees the GPU, keeps the
   drive). The only DELETE in `pod.ts` is the one stuck pod a start replaces, which holds nothing of its
   own; no call can delete the network volume, and the module exports no terminate/delete
@@ -107,7 +111,7 @@ The pod image this app starts is built in the LiveTalking checkout, at
   real size change. Do not "simplify" any of those three back: each one on its own reproduces a
   blank stage. Verified at 1440px and 390px, and across a live resize between them.
 - **Demo mode** — with no `RUNPOD_API_KEY` the RunPod card reads "not set up" and names the key; with
-  no relay or no uploaded clip, Start says exactly which script to run. The other two agents are
+  no uploaded clip, Start says exactly which script to run. The other two agents are
   unaffected.
 
 ## Must keep working
@@ -119,7 +123,7 @@ The pod image this app starts is built in the LiveTalking checkout, at
 - Stop is reachable in one press whenever the pod is billing.
 - Leaving the page while the pod bills stops it; a minute with nobody talking stops it; a page that
   goes quiet (closed laptop) is stopped by the minute check within about 90 s.
-- Start is refused, in plain words, without the relay or Alex's uploaded clip; a low RunPod balance
+- Start is refused, in plain words, without Alex's uploaded clip; a low RunPod balance
   says so instead of a raw error.
 - `pod.ts` exports no terminate/delete/destroy (`pod.test.ts` asserts this).
 - A failed RunPod call explains itself in plain English — rejected key, unknown pod id, no free
@@ -157,9 +161,10 @@ The pod image this app starts is built in the LiveTalking checkout, at
 ## Known limits, honestly
 
 - **Not yet run on a real pod.** Built and tested against RunPod's v2 API schema with a fake RunPod,
-  and the pod-side stop proven on this PC; the first real start (needs RunPod credit and the relay)
-  will be the first time MuseTalk sets itself up on a pod. Expect to fix something small on it.
-- **The relay needs the VPS.** Until `tools/runpod-agent/turn/setup.mjs` has run, Start stays off.
+  and the pod-side stop proven on this PC; the first real start will be the first time MuseTalk
+  sets itself up on a pod. Expect to fix something small on it.
+- **The saved drive is pinned to one data centre** (the first where a card was free, US-IL-1
+  first). A start fails in plain words when none of the chosen cards is free there.
 - **The pod hears through this PC or the browser**, not on the pod: speech recognition stays with
   LiveTalking on this PC when it runs, else the browser's own.
 - **MuseTalk has no idle moves yet** — he loops his talking clip; the sip/laugh/wave clips are

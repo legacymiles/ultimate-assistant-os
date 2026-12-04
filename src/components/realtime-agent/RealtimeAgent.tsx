@@ -286,7 +286,7 @@ export default function RealtimeAgent() {
       ? null
       : agent.id === "local-face"
         ? LIVETALKING_URL
-        : pod.endpoint && pod.billing && boot?.step === "ready"
+        : pod.endpoint && pod.billing && boot?.step === "ready" && pod.ice
           ? pod.endpoint
           : null;
 
@@ -554,7 +554,7 @@ export default function RealtimeAgent() {
             ) : (
               <>
                 <strong>{agent.id === "local-face" ? "Alex couldn\u2019t wake up" : `${agent.name} is not running`}</strong>
-                {agent.id === "pod-face" ? stoppedWhy || (pod.relay ? "Press Start to rent a GPU for him." : agent.needs) : face.note || agent.needs}
+                {agent.id === "pod-face" ? stoppedWhy || "Press Start to rent a GPU for him." : face.note || agent.needs}
                 {agent.id === "pod-face" && pod.configured && (
                   <span className="rta-empty-fix">
                     <button className="rta-btn" data-kind="primary" onClick={() => setConfirming(true)}>
@@ -702,12 +702,6 @@ export default function RealtimeAgent() {
               It stops the moment you leave this page, and after a minute with nobody talking to him. If the page
               can&apos;t say so (a closed laptop), the pod stops itself, and the hub checks every minute too.
             </p>
-            {!pod.relay && (
-              <p className="rta-error">
-                The video relay isn&apos;t set up yet, so his picture can&apos;t reach you from RunPod. Starting is
-                switched off until it is.
-              </p>
-            )}
             {error && (
               <p className="rta-error" role="alert">
                 {error}
@@ -717,7 +711,7 @@ export default function RealtimeAgent() {
               <button className="rta-btn" onClick={() => setConfirming(false)} disabled={busy}>
                 Not now
               </button>
-              <button className="rta-btn" data-kind="primary" onClick={() => void startPod()} disabled={busy || !pod.relay}>
+              <button className="rta-btn" data-kind="primary" onClick={() => void startPod()} disabled={busy}>
                 {busy ? "Starting…" : "Start it and bill me"}
               </button>
             </div>
@@ -733,6 +727,6 @@ function podLine(pod: PodState, boot: BootStatus | null): string {
   if (pod.pending || !pod.statusUrl) return "RunPod is finding a GPU and starting it. It is already billing.";
   if (!boot) return "The GPU is up and starting its setup…";
   if (boot.step === "failed") return `Setup stopped: ${boot.detail ?? "unknown"}. Stop it, then try again.`;
-  if (boot.step === "ready") return "Connecting to him…";
+  if (boot.step === "ready") return pod.ice ? "Connecting to him…" : "Opening his video link…";
   return `${boot.step === "installing" ? "Setting up" : "Starting"}: ${boot.detail ?? ""}. The first start takes about ten minutes; later ones about two.`;
 }
