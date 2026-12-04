@@ -29,6 +29,8 @@ export const VOLUME_NAME = "realtime-agent-alex";
 export const VOLUME_GB = 30;
 export const FACE_PORT = 8010;
 export const STATUS_PORT = 8011;
+/** The pod's own video relay (coturn), over TCP: RunPod maps it to a public address. */
+export const TURN_PORT = 3478;
 /** Seconds with nobody talking before the pod stops itself (the owner's rule: a minute). */
 export const POD_IDLE_SECONDS = 60;
 /** The image the pod runs: RunPod's PyTorch build; boot.sh adds the rest onto the volume. */
@@ -191,6 +193,16 @@ export async function getPod(fetchFn: Fetch = fetch): Promise<Pod | null> {
 }
 
 /**
+ * The same, with its live ports: RunPod's list leaves them out, and the pod's
+ * relay address is one of them, so a running pod is read again by id.
+ */
+export async function getPodLive(fetchFn: Fetch = fetch): Promise<Pod | null> {
+  const pod = await getPod(fetchFn);
+  if (!pod || pod.status !== "RUNNING") return pod;
+  return toPod(await call<unknown>(`/pods/${encodeURIComponent(pod.id)}`, {}, fetchFn).catch(() => null)) ?? pod;
+}
+
+/**
  * The card to ask for: the best-stocked choice in that data centre, earlier in
  * GPU_CHOICES winning a tie. Null when none of them is free there. Pure.
  */
@@ -231,8 +243,10 @@ export interface WakeOptions {
   bootUrl: string;
   /** A link to Alex's talking clip, used once to build his face. */
   sourceUrl: string;
-  /** The video relay, so the browser and the pod can reach each other. */
+  /** A relay set up elsewhere (TURN_URLS/TURN_SECRET), used instead of the pod's own. */
   turn: TurnCredentials | null;
+  /** The secret of the pod's own relay for this start, when there is no other. */
+  turnSecret?: string;
 }
 
 /** What a pod is told about this start. Pure. */
@@ -241,7 +255,11 @@ export function podEnv(o: WakeOptions): Record<string, string> {
     BOOT_URL: o.bootUrl,
     SRC_URL: o.sourceUrl,
     POD_IDLE_SECONDS: String(POD_IDLE_SECONDS),
-    ...(o.turn ? { TURN_URLS: o.turn.urls.join(","), TURN_USER: o.turn.username, TURN_PASS: o.turn.credential } : {}),
+    ...(o.turn
+      ? { TURN_URLS: o.turn.urls.join(","), TURN_USER: o.turn.username, TURN_PASS: o.turn.credential }
+      : o.turnSecret
+        ? { TURN_SECRET: o.turnSecret }
+        : {}),
   };
 }
 
@@ -253,7 +271,7 @@ export function podRequest(gpuId: string, volume: { id: string; dataCenter: stri
     gpu: { id: gpuId, count: 1 },
     cloud: "SECURE",
     disk: 40,
-    ports: [`${FACE_PORT}/http`, `${STATUS_PORT}/http`],
+    ports: [`${FACE_PORT}/http`, `${STATUS_PORT}/http`, `${TURN_PORT}/tcp`],
     dataCenterIds: [volume.dataCenter],
     mounts: { network: [{ volumeId: volume.id, path: "/workspace" }] },
     env: podEnv(o),
@@ -300,7 +318,11 @@ export async function stopPod(fetchFn: Fetch = fetch): Promise<Pod | null> {
 
 // ---------------------------------------------------------------------------
 // The video relay. RunPod pods take no UDP, so WebRTC from a pod needs a TURN
-// server; this one runs on the owner's VPS (tools/runpod-agent/turn). Logins
+// server reached over TCP. The pod runs its own (coturn, boot.sh) on TURN_PORT,
+// which RunPod maps to a public address; a relay elsewhere (TURN_URLS +
+// TURN_SECRET, e.g. tools/runpod-agent/turn on a VPS) is used instead when set.
+// The browser relays everything through it; the relay hands the packets to
+// the face on the pod's own network, so the pod needs no public UDP. Logins
 // are the standard short-lived TURN REST kind: name = expiry time, password =
 // HMAC of it with the secret the relay shares, so no password is ever stored.
 // ---------------------------------------------------------------------------
@@ -331,4 +353,14 @@ export function relayFromEnv(now = Date.now()): TurnCredentials | null {
 /** A boot key for one start: the pod proves it is the pod this hub just made. */
 export function newBootKey(): string {
   return randomBytes(24).toString("base64url");
+}
+
+/**
+ * The pod's own relay, once RunPod has given its TCP port a public address.
+ * Null before then (the pod is still coming up). Pure.
+ */
+export function podRelay(pod: Pod, secret: string, now: number): TurnCredentials | null {
+  if (pod.status !== "RUNNING" || !secret) return null;
+  const port = pod.runtime?.ports?.find((p) => p.private === TURN_PORT && p.public && p.ip);
+  return port ? turnCredentials([`turn:${port.ip}:${port.public}?transport=tcp`], secret, now) : null;
 }

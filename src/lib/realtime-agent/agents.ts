@@ -51,7 +51,7 @@ export const AGENTS: readonly AgentDef[] = [
     tag: "Alex in MuseTalk on a rented GPU: sharper, billed by the hour, and stops the moment you leave.",
     surface: "livetalking",
     billed: true,
-    needs: "RUNPOD_API_KEY, credit on RunPod, and the video relay on the VPS.",
+    needs: "RUNPOD_API_KEY and credit on RunPod.",
   },
 ] as const;
 

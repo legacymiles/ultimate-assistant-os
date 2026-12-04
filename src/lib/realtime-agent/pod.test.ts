@@ -8,6 +8,7 @@ import {
   POD_NAME,
   PodError,
   getPod,
+  getPodLive,
   isBilling,
   isConfigured,
   isPending,
@@ -15,6 +16,7 @@ import {
   pickDataCenter,
   pickGpu,
   podEndpoint,
+  podRelay,
   podRequest,
   startPod,
   stopPod,
@@ -136,17 +138,48 @@ describe("picking the card", () => {
 });
 
 describe("the pod it makes", () => {
-  it("boots from the hub, mounts the drive, opens both ports, and carries the minute rule", () => {
+  it("boots from the hub, mounts the drive, opens its ports, and carries the minute rule", () => {
     const req = podRequest(GPU_CHOICES[0], { id: "vol1", dataCenter: "US-IL-1" }, wake);
     expect(req.name).toBe(POD_NAME);
     expect(req.cloud).toBe("SECURE");
-    expect(req.ports).toEqual(["8010/http", "8011/http"]);
+    expect(req.ports).toEqual(["8010/http", "8011/http", "3478/tcp"]);
     expect(req.mounts).toEqual({ network: [{ volumeId: "vol1", path: "/workspace" }] });
     expect(req.dataCenterIds).toEqual(["US-IL-1"]);
     expect(req.env.POD_IDLE_SECONDS).toBe(String(POD_IDLE_SECONDS));
     expect(POD_IDLE_SECONDS).toBe(60);
     expect(req.env.TURN_URLS).toContain("transport=tcp");
     expect(req.cmd.join(" ")).toContain("$BOOT_URL");
+  });
+
+  it("runs its own relay when there is none elsewhere, with this start's secret", () => {
+    const own = podRequest(GPU_CHOICES[0], { id: "vol1", dataCenter: "US-IL-1" }, { ...wake, turn: null, turnSecret: "sek" });
+    expect(own.env.TURN_SECRET).toBe("sek");
+    expect(own.env.TURN_URLS).toBeUndefined();
+    // A relay elsewhere wins: the pod is not told to run one.
+    const req = podRequest(GPU_CHOICES[0], { id: "vol1", dataCenter: "US-IL-1" }, { ...wake, turnSecret: "sek" });
+    expect(req.env.TURN_SECRET).toBeUndefined();
+    expect(POD_BOOT_SCRIPT).toContain("turnserver --listening-port 3478");
+    expect(POD_BOOT_SCRIPT).toContain('--static-auth-secret "$TURN_SECRET"');
+  });
+
+  it("hands the browser the pod's relay only once RunPod has given it a public address", () => {
+    const now = Date.parse("2026-12-04T12:00:00Z");
+    const tcp = { private: 3478, public: 40123, type: "tcp", ip: "203.0.113.7" };
+    expect(podRelay(pod({ runtime: { ports: [tcp] } }), "sek", now)?.urls).toEqual(["turn:203.0.113.7:40123?transport=tcp"]);
+    expect(podRelay(pod({ runtime: { ports: [{ ...tcp, public: null }] } }), "sek", now)).toBeNull();
+    expect(podRelay(pod({ runtime: null }), "sek", now)).toBeNull();
+    expect(podRelay(pod({ status: "STARTING", runtime: { ports: [tcp] } }), "sek", now)).toBeNull();
+    expect(podRelay(pod({ runtime: { ports: [tcp] } }), "", now)).toBeNull();
+  });
+
+  it("reads a running pod again by id for its live ports", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "k");
+    const tcp = { private: 3478, public: 40123, type: "tcp", ip: "203.0.113.7" };
+    const rp = fakeRunPod({ "GET /pods": { pods: [pod()] }, "GET /pods/pod123": pod({ runtime: { ports: [tcp] } }) });
+    expect((await getPodLive(rp.fn))?.runtime?.ports).toEqual([tcp]);
+    const off = fakeRunPod({ "GET /pods": { pods: [pod({ status: "EXITED" })] } });
+    expect((await getPodLive(off.fn))?.status).toBe("EXITED");
+    expect(off.calls).toHaveLength(1);
   });
 
   it("is booted by a script that writes the face server and stops itself when nobody talks", () => {
@@ -279,7 +312,7 @@ describe("the video relay login", () => {
 
 describe("the minute check", () => {
   it("stops a pod whose page has gone quiet, and only then", () => {
-    const s = { active: true, lastSeen: 1_000, startedAt: 1_000, bootKey: "k" };
+    const s = { active: true, lastSeen: 1_000, startedAt: 1_000, bootKey: "k", turnSecret: "" };
     expect(pageGone(s, 1_000 + PAGE_GONE_MS - 1)).toBe(false);
     expect(pageGone(s, 1_000 + PAGE_GONE_MS + 1)).toBe(true);
     expect(pageGone({ ...s, active: false }, 10 ** 9)).toBe(false);

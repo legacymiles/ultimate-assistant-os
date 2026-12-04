@@ -69,10 +69,23 @@ status booting "checking the saved drive"
 
 # ------------------------------------------------------------ system packages
 # The container disk is wiped on every stop, so these come back each start.
-if ! command -v ffmpeg >/dev/null 2>&1; then
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v turnserver >/dev/null 2>&1; then
   status installing "system packages"
-  apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg libgl1 libglib2.0-0 >/dev/null \
-    || fail "could not install ffmpeg"
+  apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg libgl1 libglib2.0-0 coturn >/dev/null \
+    || fail "could not install ffmpeg and coturn"
+fi
+
+# ------------------------------------------------------------ the video relay
+if [ -n "${TURN_SECRET:-}" ] && [ -z "${TURN_URLS:-}" ]; then
+  # The address the face's own candidates carry: the relay may only send there.
+  POD_IP=$(python3 -c 'import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("8.8.8.8", 80)); print(s.getsockname()[0])')
+  turnserver --listening-port 3478 --listening-ip 0.0.0.0 --relay-ip "$POD_IP" --allowed-peer-ip "$POD_IP" \
+    --use-auth-secret --static-auth-secret "$TURN_SECRET" --realm rta --fingerprint \
+    --no-tls --no-dtls --no-cli --no-multicast-peers --min-port 49160 --max-port 49400 \
+    --log-file stdout --simple-log > /tmp/turn.log 2>&1 &
+  sleep 1
+  kill -0 $! 2>/dev/null || fail "the video relay would not start"
+  echo "==> video relay up on :3478 (relaying to $POD_IP)"
 fi
 
 # ------------------------------------------------------------ the code
