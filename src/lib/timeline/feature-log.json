@@ -1,5 +1,50 @@
 [
  {
+  "id": "a3d39036:realtime-agent",
+  "date": "2026-12-04",
+  "slug": "realtime-agent",
+  "title": "The RunPod agent runs its own video relay, no VPS needed",
+  "detail": "The pod starts coturn on 3478/tcp, which RunPod maps to a public address; the hub reads it from the pod's live ports and hands the page a relay-only login with a secret that is new on every start. Start no longer waits on a VPS relay.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a3d39036:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "The RunPod agent runs its own video relay, no VPS needed",
+  "detail": "The pod starts coturn on 3478/tcp, which RunPod maps to a public address; the hub reads it from the pod's live ports and hands the page a relay-only login with a secret that is new on every start. Start no longer waits on a VPS relay.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c0a60cc7:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record for the label removal",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "53849c3e:website-studio",
+  "date": "2026-12-04",
+  "slug": "website-studio",
+  "title": "No design skill is labelled \"costs money\" any more",
+  "detail": "The owner asked for the label gone from every skill that was updated, and that is now all of them: scroll-world was the last name in PAID, and its SKILL.md already names the muapi/Seedance route as not used and sends the build to h3-scroll-world, the free local twin. So PAID is empty and nothing in ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d528623:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record for the editing-style mix and video read",
+  "detail": "`08bd6e4d` committed Music Video Studio's two new pure modules, their tests and the hand-written half of its record, but not the generated mirror the Timeline reads — so `npm run check:records`, which the clean-clone gate runs on every pull request, went red on main.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b33c97c6:image-studio",
   "date": "2026-12-04",
   "slug": "image-studio",
