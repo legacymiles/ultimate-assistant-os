@@ -1,5 +1,50 @@
 [
  {
+  "id": "b33c97c6:image-studio",
+  "date": "2026-12-04",
+  "slug": "image-studio",
+  "title": "Inspire's Chat waits for you to ask instead of writing a prompt the moment a picture lands",
+  "detail": "Dropping a picture into Chat read it straight away and handed back a recreation prompt nobody had asked for. If what you actually wanted was a poster version, or just to know the lens, that first answer was a guess you then had to talk it out of — and the screen before it was a big empty dropzone wi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b33c97c6:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Inspire's Chat waits for you to ask instead of writing a prompt the moment a picture lands",
+  "detail": "Dropping a picture into Chat read it straight away and handed back a recreation prompt nobody had asked for. If what you actually wanted was a poster version, or just to know the lens, that first answer was a guess you then had to talk it out of — and the screen before it was a big empty dropzone wi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "08bd6e4d:seedance-studio",
+  "date": "2026-12-04",
+  "slug": "seedance-studio",
+  "title": "Mix two editing styles, and read a style off a video",
+  "detail": "The engine half of the redesign, before any UI.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4535494f:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record from a clean checkout",
+  "detail": "The previous commit's record was generated in a working tree holding another session's uncommitted docs/apps edits and untracked seedance test files, so it described code that is not in any commit and check:records failed on HEAD. Generated in a detached worktree at HEAD instead, which is what the g",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6af0b08e:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record for the design-skill repointing",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "96def8de:website-studio",
   "date": "2026-12-04",
   "slug": "website-studio",
