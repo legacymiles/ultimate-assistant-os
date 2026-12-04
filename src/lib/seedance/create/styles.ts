@@ -111,6 +111,37 @@ export const LOOKS: LookOption[] = RENDERING_STYLES.map((s) => ({
 export const lookImage = (id: RenderingStyleId): string => `/seedance/looks/${id}.webp`;
 export const cutImage = (presetId: string): string => `/seedance/cuts/${presetId}.webp`;
 
+/**
+ * "Surprise me": a different cut AND a different look, in one press.
+ *
+ * Called shuffle, not surprise, because `saved.surprise` already means the
+ * engine's surprise BEAT — the moment it throws something unexpected into the
+ * cut. These are unrelated and must not read as the same switch.
+ *
+ * It never hands back what is already set. A surprise that changes nothing
+ * reads as a broken button, and with 13 looks and 8 cuts plain random repeats
+ * often enough to look exactly like one. `rand` is injected so the behaviour
+ * is tested rather than hoped for.
+ */
+export function shuffleStyles(
+  presets: Pick<DirectorPreset, "id">[],
+  current: { presetId: string; look: RenderingStyleId },
+  rand: () => number = Math.random,
+): { presetId: string; look: RenderingStyleId } {
+  const pick = <T,>(pool: T[], fallback: T): T => {
+    if (!pool.length) return fallback;
+    // A rand() of exactly 1, or anything out of range, must not index past the end.
+    const i = Math.min(pool.length - 1, Math.max(0, Math.floor(rand() * pool.length)));
+    return pool[i];
+  };
+  const cuts = presets.filter((p) => p.id !== current.presetId);
+  const looks = LOOKS.filter((l) => l.id !== current.look);
+  return {
+    presetId: pick(cuts, presets[0] ?? { id: current.presetId }).id,
+    look: pick(looks, LOOKS.find((l) => l.id === current.look) ?? LOOKS[0]).id,
+  };
+}
+
 /** The look a plan will actually use: the owner's pick, else the preset's own first choice. */
 export function lookFor(look: RenderingStyleId | "auto", preset: DirectorPreset): RenderingStyleId {
   if (look !== "auto") return look;

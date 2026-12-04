@@ -33,10 +33,12 @@ interface Props {
   songLabel?: string;
   onPickCut: (id: string) => void;
   onPickLook: (id: RenderingStyleId | "auto") => void;
+  /** Both choices at once, neither the current one. */
+  onSurprise: () => void;
   onClose: () => void;
 }
 
-export function StylePicker({ tab, onTab, presets, presetId, look, bpm, songLabel, onPickCut, onPickLook, onClose }: Props) {
+export function StylePicker({ tab, onTab, presets, presetId, look, bpm, songLabel, onPickCut, onPickLook, onSurprise, onClose }: Props) {
   const preset = presets.find((p) => p.id === presetId) ?? presets[0];
   // What the big panel shows. Starts on the current choice; hovering a row
   // previews it without committing, which is the point of a picker this size.
@@ -90,6 +92,10 @@ export function StylePicker({ tab, onTab, presets, presetId, look, bpm, songLabe
             </button>
           </div>
           <span className="mvc-mmeta">{tab === "cut" && songLabel ? `times measured against ${songLabel}` : tab === "cut" ? "drop a song and these become its real times" : "the picture itself, never the editing"}</span>
+          {/* Sits with the tabs because it answers both of them at once. */}
+          <button type="button" className="mvc-surprise" onClick={onSurprise} title="Pick a look and a cut for me — never the ones already set">
+            Surprise me
+          </button>
           <button type="button" className="mvc-mx" aria-label="Close" onClick={onClose}>✕</button>
         </div>
 

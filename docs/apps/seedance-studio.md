@@ -2,7 +2,7 @@
 
 Route: `/apps/seedance-studio` · Category: Video · Live
 
-Record reviewed: 2026-12-02
+Record reviewed: 2026-12-03
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -20,6 +20,7 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 - **One chat, in the middle of the page** — `/apps/seedance-studio` opens Create (`components/seedance/create/CinemaCreate.tsx`): "What should it feel like?" over one big chat box, and nothing else to do. Drop or paste the song and photos anywhere; each photo is tagged Artist / Place / Look (tap to change). Jarvis answers with what it heard and a three-line plan from the real director engine, then **Make my video** and **Free preview**. The chat stays centred until you send something, then pins to the bottom so it never scrolls away. The WebGL trail-reveal hero (`TrailHero.tsx`) now appears only when there is something to watch — the preview cut or the finished film.
 - **Two choices, on the chat** (2026-12-02) — four tiles inside the composer: **Look**, **Cut**, **Song**, **Photos**. Look and Cut open the big picker (`create/StylePicker.tsx`), a modal with two tabs so the two vocabularies are never mixed: **How it looks** = the 13 rendering styles, each with a frame generated in that exact style and a line of plain English, plus "Let the director choose"; **How it's cut** = the 8 directors, the chosen one large with its real cut rhythm running, the rest as a list you can preview by hovering. Magic UI's `BorderBeam` runs amber round the modal. Pictures live in `public/seedance/{looks,cuts}/`, generated free on the owner's GPU with Flux 2 Klein.
 - **What a cut actually does, in seconds** (2026-12-02) — `create/styles.ts` (pure, tested): each director's own `editing.pacing` bars-per-cut measured against the song in the room, so a tile reads "Holds a shot about 7s, then the hook cuts every 3s" and the numbers move with the tempo instead of being copy. Also the cuts-a-minute figure and the rhythm strip.
+- **Surprise me** (2026-12-03) — a pill beside the picker's tabs that sets a look and a cut in one press, never the pair already chosen (`create/styles.ts` `shuffleStyles`, pure and tested across every position of the random dial). It re-cuts the plan the way picking a director does, and the chat says what it landed on, so a randomised setting is still one the user can read back.
 - **Start from an idea** (2026-12-02) — a shelf of eight starting points under the chat (`create/IdeaShelf.tsx`, `create/ideas.ts`): press one and it sets the look, sets the cut and writes the first message, all still editable. Each plays its own clip when one exists at `public/seedance/ideas/<id>.mp4`, otherwise shows that director's frame. Hidden once the conversation starts.
 - **Follow-ups in plain words** — `lib/seedance/create/plan.ts` `parseIntent`: "more B-roll", "less of her singing", "no surprises", "try another take", "make it vertical", "use Velvet Noir"; the reply says what changed. The Advanced coverage popup (5 sliders that always total 100, Auto by default, visual-surprise slider) sits in the composer.
 - **Make my video** — plan → `scoreFrom` → `toStoryboard` → bridge `/film` on the owner's GPU (artist photo on every artist shot, place photos on the world shots) → bridge `/edit` (cut, grade, B-roll, surprise) → the finished video plays in the hero. **Free preview** cuts the plan over stand-in cards in about a minute. When the bridge is off or too old, it says exactly what to run.
@@ -65,6 +66,8 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - A cut's times are measured from the dropped song, never hard-coded; with no song yet they read against 100 BPM and say so.
 - Picking a look changes only what the shots are made of; it never re-cuts the film, and the chat says what changed.
 - Choosing a look or a cut does not count as starting the conversation — the opening layout and the idea shelf stay until the user sends something.
+- Surprise me always changes both the look and the cut; handing back what was already set reads as a dead button.
+- The picker never scrolls sideways on a phone. Its `overflow-x` stays hidden, because the BorderBeam's travelling highlight sits outside the box on a corner and `overflow: auto` counted that as 110px of pannable width.
 - The chat still plans a score and "Make the film" still renders it through the bridge's `/film`.
 - Every edit the director makes stays flash-safe (≤ 3 flashes in any second).
 - Lip-synced shots are never sped up, slowed, reversed or stuttered.

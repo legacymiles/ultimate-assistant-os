@@ -176,7 +176,12 @@ video.mvc-hero-media { object-fit: contain; }
 }
 @keyframes mvc-fade { from { opacity: 0; } }
 .mvc-modal {
-  position: relative; width: min(1040px, 100%); max-height: calc(100dvh - 48px); overflow: auto;
+  /* overflow-x hidden, not `overflow: auto`: the BorderBeam's travelling
+     highlight sits outside the box while it rounds a corner, and auto counted
+     that as scrollable width — on a phone the whole picker could be dragged
+     110px sideways into nothing. Nothing here ever needs to scroll sideways;
+     the body grid collapses to one column below 640. */
+  position: relative; width: min(1040px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto; overflow-x: hidden;
   background: #0b0a09; border: 1px solid var(--line); border-radius: 24px;
   box-shadow: 0 50px 140px rgba(0,0,0,.95); animation: mvc-rise .3s var(--ease);
 }
@@ -195,6 +200,15 @@ video.mvc-hero-media { object-fit: contain; }
 .mvc-mmeta { margin-left: auto; color: var(--faint); font-size: 12.5px; }
 .mvc-mx { font: inherit; font-size: 17px; color: var(--faint); background: none; border: 0; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
 .mvc-mx:hover { color: var(--ink); background: #1a1714; }
+/* --muted (#b3ad9f) on the modal's #0b0a09 measures about 9:1, so this stays AA
+   at 12.5px, where --faint would not. Shaped like a tab, not a primary button:
+   it offers a choice, it does not confirm one. */
+.mvc-surprise {
+  font: inherit; font-size: 12.5px; color: var(--muted); background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.mvc-surprise:hover { color: var(--amber); border-color: var(--amber); background: rgba(245,165,36,.07); }
 .mvc-mb { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 20px 22px 24px; align-items: start; }
 
 .mvc-big figure { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--amber); }
