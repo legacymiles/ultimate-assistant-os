@@ -2620,3 +2620,34 @@ video.dance-tile__player { object-fit: cover; }
   .ps-chip, .ps-day.is-over, .ps-src { transition: none; transform: none; }
   .ps-chip.is-landed, .ps-pulse, .ps-sheet, .ps-bubble.is-new, .ps-hero::before { animation: none; }
 }
+
+/* The Photos album wall (src/components/recall/photos/PhotosBoard.tsx).
+   The big tile's pictures drift, a hairline runs along its top edge, and an
+   empty album's wash breathes. All three are `motion-safe:` at the call site,
+   so reduced motion gets the same wall holding still. */
+@keyframes albumDrift {
+  0%,
+  100% {
+    transform: scale(1.01);
+  }
+  50% {
+    transform: scale(1.06) translate(-1.2%, -1.2%);
+  }
+}
+@keyframes albumBeam {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(330%);
+  }
+}
+@keyframes albumBreathe {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}

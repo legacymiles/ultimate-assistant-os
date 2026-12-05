@@ -173,3 +173,37 @@ export function unread<T extends { id: string; tags?: string[] }>(
   const seen = new Set(at?.ids ?? []);
   return items.filter((i) => !seen.has(i.id) && !(i.tags ?? []).some((t) => known.has(asTag(t))));
 }
+
+// ----- the owner's own words ------------------------------------------------
+
+/**
+ * The occasion words the owner has typed themselves.
+ *
+ * This list exists because a photo's `tags` are a single flat array shared
+ * with everything else that tags a photo — a person's name among them. Reading
+ * the vocabulary off "every tag in the library" therefore files Isaiah as an
+ * occasion, puts him on the album wall in amber beside Thanksgiving, and sends
+ * him to Jarvis Memory as one. A word is an occasion because the owner used it
+ * as one, which is a thing worth writing down rather than guessing at.
+ */
+export const OWN_KEY = "photo-occasion-words:v1";
+
+/** No ceiling worth hitting; the cap is only there so a bug cannot grow forever. */
+export const OWN_CAP = 200;
+
+export interface OwnWordsAtRest {
+  v: 1;
+  words: string[];
+}
+
+/** Remember a word the owner just used as an occasion. */
+export function rememberWord(at: OwnWordsAtRest | null, word: string): OwnWordsAtRest {
+  const id = asTag(word);
+  const kept = (at?.words ?? []).filter((w) => asTag(w) !== id);
+  return { v: 1, words: (id ? [...kept, word.trim()] : kept).slice(-OWN_CAP) };
+}
+
+/** Every occasion in play: the built-in list plus the owner's own words. */
+export function ownVocabulary(at: OwnWordsAtRest | null): Occasion[] {
+  return vocabulary(at?.words ?? []);
+}

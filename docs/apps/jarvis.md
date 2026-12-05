@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-04 — the brain ladder (one brain, no dead ends), the per-page purposes, the
+Record reviewed: 2026-12-04 — the Photos album wall and the occasion vocabulary written by
+hand today; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
 Features list below is still the seeded one and wants rewriting into plain features next time this
@@ -97,7 +98,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   photos). The review queue sits under a **Needs you** heading. A **People** row shows each
   person's face (Profiles faces via `cachedFaces`, else their refs) and how many filed photos
   they are in (by `identityIds`, else name). Album cards show the newest three pictures as a
-  cover, who is in them and when they last changed; the hover Edit button is unchanged.
+  cover, who is in them and when they last changed; the hover Edit button is unchanged. (The cards
+  became the bento album wall on Dec 4 2026 — see below.)
 - **Folders look: "Richer cards" (Nov 25 2026, picked from three coded mockups)** — the folder home
   says what is inside each folder: counts by kind for everything nested under it (notes, files,
   logins, links, to-dos, websites), up to four sub-folder chips you can jump into, and "Updated …
@@ -191,6 +193,23 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   them. What travels is the INDEX, not the library: one `occasion` memory per tag — how many, the
   span of dates, who is in them, and where to look — hash-gated, and deleted when its last photo
   is untagged (`src/lib/recall/photos/occasionMemory.ts`, `POST /api/photos/memory`). No pixels.
+- **Photos › the album wall: "Glass bento" (Dec 4 2026, picked from three coded mockups)** — the
+  even three-across folder grid is now a Magic UI Bento Grid (`src/components/magicui/bento-grid.tsx`,
+  ported from the registry; `twMerge` so a caller's span replaces the card's own `col-span-3`).
+  The fullest album leads, two columns wide and two rows tall, wearing its newest three pictures
+  under a scrim with the occasions on them (birthday, beach, basketball) and the people in them,
+  and an **Open album** row that rises on hover; two tiles stand beside it, and the last row
+  stretches so the wall never ends on a gap. Its pictures drift, a hairline runs along its top
+  edge and an empty album's wash breathes — all `motion-safe:`, so reduced motion gets the same
+  wall holding still. Above it: "Albums · N albums · N photos · N tagged occasions" and
+  **+ New album**. One column on a phone, hero included.
+- **An occasion is a word the owner used as one (Dec 4 2026)** — a photo's `tags` are one flat
+  array shared with everything else that tags a photo, a person's name included, so reading the
+  occasion vocabulary off "every tag in the library" filed **Isaiah** as an occasion: amber on the
+  album wall beside Thanksgiving, and an `occasion` memory of his own in Jarvis Memory. The words
+  the owner types in the tray are now written down (`photo-occasion-words:v1`), and the wall, the
+  tray and the memory index all read the built-in list plus that one
+  (`ownVocabulary` / `rememberWord` in `src/lib/recall/photos/occasions.ts`).
 - **Photos › the back catalogue (Dec 2026)** — under that section, one row per enrolled person:
   "Look through the photos already here for <name> — N photos in Unsorted have never been checked
   for them, one AI look each." It never starts by itself, runs six photos per call with a Stop

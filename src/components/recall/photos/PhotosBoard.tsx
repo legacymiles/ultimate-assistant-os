@@ -41,6 +41,7 @@ import { AlbumDialog, type AlbumDraft } from "./AlbumDialog";
 import { explainDriveFailure } from "@/lib/dashboard/driveBackup/driveApi";
 import { folderPaths } from "@/lib/recall/classify";
 import type { Folder, Item, RecallData } from "@/lib/recall/types";
+import { loadLocal } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { ReviewQueue, type NewAlbum } from "./ReviewQueue";
 import { PeopleManager } from "./PeopleManager";
@@ -53,7 +54,9 @@ import { cachedFaces } from "@/lib/identity/faces";
 import { AskPhotos } from "./AskPhotos";
 import { OccasionTray } from "./OccasionTray";
 import type { AskPerson } from "@/lib/recall/photos/ask";
-import { vocabulary } from "@/lib/recall/photos/occasions";
+import { occasionsOf, ownVocabulary, OWN_KEY } from "@/lib/recall/photos/occasions";
+import type { Occasion, OwnWordsAtRest } from "@/lib/recall/photos/occasions";
+import { BentoCard, BentoGrid } from "@/components/magicui/bento-grid";
 import { IDENTITY_CHANGED } from "@/lib/identity/sync";
 import { relTime } from "@/lib/recall/folderStats";
 import {
@@ -259,6 +262,33 @@ export function PhotosBoard({
   }, [photos.categories, subFolders, countOf]);
 
   const totalPhotos = allPhotos.length;
+
+  /**
+   * The wall: which album is the big tile, and how wide each of the rest runs.
+   *
+   * The fullest album leads, two columns wide and two rows tall, because a
+   * bento only earns its keep if size means something — an album with four
+   * hundred photos in it and an empty one are not the same object. The others
+   * keep the order the categories already have (a rule the owner can see is
+   * stable), and the last row stretches so the wall never ends on a gap.
+   */
+  const wall = useMemo(() => {
+    type Span = "hero" | "one" | "two" | "three";
+    if (!tiles.length) return [] as { t: (typeof tiles)[number]; span: Span }[];
+    const best = tiles.reduce((a, b) => (b.count > a.count ? b : a));
+    const hero = tiles.length > 1 && best.count > 0 ? best : null;
+    const rest = hero ? tiles.filter((t) => t.key !== hero.key) : tiles;
+    const out: { t: (typeof tiles)[number]; span: Span }[] = [
+      ...(hero ? [{ t: hero, span: "hero" as Span }] : []),
+      ...rest.map((t) => ({ t, span: "one" as Span })),
+    ];
+    // Two tiles fit beside the hero; everything after that is full rows of three.
+    const tail = hero ? Math.max(0, rest.length - 2) : rest.length;
+    const over = tail % 3;
+    if (over === 1 && out.length > 1) out[out.length - 1].span = "three";
+    else if (over === 2 && out.length > 2) out[out.length - 2].span = "two";
+    return out;
+  }, [tiles]);
 
   // ----- import ------------------------------------------------------------
 
@@ -637,18 +667,31 @@ export function PhotosBoard({
   // What the library holds goes to Jarvis Memory as an index — counts, dates
   // and names, never pixels — so "do I have any Thanksgiving photos?" is
   // answered from the library instead of guessed at. Unchanged costs nothing.
+  /**
+   * The occasion words this library actually uses: the built-in vocabulary
+   * plus anything the owner typed themselves. One list, so the memory index,
+   * the tray and the chips on the album wall all read a tag the same way.
+   */
+  const vocab = useMemo<Occasion[]>(
+    () => ownVocabulary(loadLocal<OwnWordsAtRest | null>(OWN_KEY, null)),
+    [allPhotos],
+  );
+
+  const taggedOccasions = useMemo(
+    () => occasionsOf(allPhotos.flatMap((i) => i.tags ?? []), vocab).length,
+    [allPhotos, vocab],
+  );
+
   useEffect(() => {
     if (!allPhotos.length) return;
-    const used = new Set<string>();
-    for (const it of allPhotos) for (const t of it.tags ?? []) used.add(t);
     void import("@/lib/recall/photos/occasionRun").then((m) =>
       m.syncOccasionMemory(
         allPhotos,
-        vocabulary([...used]),
+        vocab,
         photos.people.map((p) => ({ id: p.identityId ?? undefined, name: p.name })),
       ),
     );
-  }, [allPhotos, photos.people]);
+  }, [allPhotos, vocab, photos.people]);
 
   /**
    * Who a question may name. The role comes along so "my son" finds him
@@ -677,6 +720,9 @@ export function PhotosBoard({
     return {
       covers: inside.map((i) => i.attachment?.url).filter((u): u is string => Boolean(u)).slice(0, 3),
       people,
+      // What this album was taken FOR, read off the photos' own tags — the
+      // wall's big tile wears them, so "thanksgiving" is a glance, not a query.
+      occasions: occasionsOf(inside.flatMap((i) => i.tags ?? []), vocab),
       updatedAt: inside[0] ? inside[0].updatedAt || inside[0].createdAt : null,
     };
   };
@@ -1070,94 +1116,112 @@ export function PhotosBoard({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {tiles.map((t) => {
-            const disabled = !t.folderId;
-            const refs = t.category?.refs?.length ?? 0;
-            const look = t.folderId ? albumLook(t.folderId) : null;
-            return (
-              <div
-                key={t.key}
-                className={
-                  "group/tile relative overflow-hidden rounded-[14px] border border-line bg-gradient-to-br from-panel-2 to-panel transition " +
-                  (disabled ? "opacity-50" : "hover:border-amber-400/50")
-                }
-              >
-                <button
-                  onClick={() => t.folderId && setOpenFolderId(t.folderId)}
-                  disabled={disabled}
+        <>
+          {/* The wall's own header: what is here, and the one way to add to it. */}
+          <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h2 className="text-[15px] font-bold tracking-tight text-ink">Albums</h2>
+            <span className="text-[11px] tabular-nums text-ink-faint">
+              {tiles.length} {tiles.length === 1 ? "album" : "albums"} &middot; {totalPhotos}{" "}
+              {totalPhotos === 1 ? "photo" : "photos"}
+              {taggedOccasions > 0 &&
+                ` · ${taggedOccasions} tagged ${taggedOccasions === 1 ? "occasion" : "occasions"}`}
+            </span>
+            <button
+              onClick={() => setAlbumEdit({ category: null })}
+              className="ml-auto rounded-xl border border-line px-2.5 py-1.5 text-[11px] text-ink-muted transition hover:border-amber-400/40 hover:text-ink"
+            >
+              + New album
+            </button>
+          </div>
+          <BentoGrid
+            data-component="@magicui/bento-grid"
+            data-standout="album-wall"
+            className="auto-rows-[108px] grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          >
+            {wall.map(({ t, span }) => {
+              const disabled = !t.folderId;
+              const refs = t.category?.refs?.length ?? 0;
+              const look = t.folderId ? albumLook(t.folderId) : null;
+              const hero = span === "hero";
+              const count = t.count === 0 ? "empty" : `${t.count} ${t.count === 1 ? "photo" : "photos"}`;
+              return (
+                <BentoCard
+                  key={t.key}
+                  name={t.name}
                   title={t.description}
-                  className="block w-full text-left"
+                  disabled={disabled}
+                  onOpen={() => t.folderId && setOpenFolderId(t.folderId)}
+                  cta={t.count > 0 ? "Open album" : "Put photos here"}
+                  className={
+                    SPAN[span] +
+                    (hero
+                      ? " min-h-[216px] [&_h3]:text-[22px] [&_h3]:tracking-[-0.03em]"
+                      : " pl-[104px] sm:pl-[116px]")
+                  }
+                  background={
+                    hero ? (
+                      <AlbumCovers covers={look?.covers ?? []} />
+                    ) : (
+                      <AlbumEdge cover={look?.covers[0]} />
+                    )
+                  }
                 >
-                  {/* Cover: the newest three pictures, or a quiet wash when empty */}
-                  <span className="grid h-24 grid-cols-[2fr_1fr] gap-0.5 bg-canvas">
-                    {[0, 1, 2].map((n) =>
-                      n === 0 || look?.covers[n] ? (
+                  <span className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                    <span
+                      className={
+                        "h-1.5 w-1.5 shrink-0 rounded-full " +
+                        (look?.updatedAt ? "bg-emerald-400" : "bg-ink-faint/50")
+                      }
+                    />
+                    <span className="truncate">
+                      {count}
+                      {refs > 0 && ` · ${refs} ref`}
+                      {look?.updatedAt
+                        ? ` · Updated ${relTime(look.updatedAt)}`
+                        : t.description
+                          ? ` · ${t.description}`
+                          : ""}
+                    </span>
+                  </span>
+                  {look && (look.occasions.length > 0 || look.people.length > 0) && (
+                    <span className="flex flex-wrap gap-1.5">
+                      {look.occasions.slice(0, hero ? 3 : 1).map((o) => (
                         <span
-                          key={n}
-                          className={
-                            "block overflow-hidden bg-gradient-to-br from-amber-500/20 via-panel-2 to-panel " +
-                            (n === 0 ? (look?.covers[1] ? "row-span-2" : "col-span-2 row-span-2") : "")
-                          }
+                          key={o.id}
+                          className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10.5px] text-amber-200"
                         >
-                          {look?.covers[n] ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={look.covers[n]} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            n === 0 && (
-                              <span className="flex h-full w-full items-center justify-center text-amber-200/60">
-                                <Icon.Image width={22} height={22} />
-                              </span>
-                            )
-                          )}
+                          {o.label.toLowerCase()}
                         </span>
-                      ) : null,
-                    )}
-                  </span>
-                  <span className="block px-3.5 pb-3 pt-2.5">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-[13.5px] font-bold tracking-tight text-ink">{t.name}</span>
-                      <span className="ml-auto shrink-0 text-[10.5px] tabular-nums text-ink-faint">
-                        {t.count === 0 ? "empty" : `${t.count} ${t.count === 1 ? "photo" : "photos"}`}
-                        {refs > 0 && ` · ${refs} ref`}
-                      </span>
+                      ))}
+                      {look.people.slice(0, hero ? 3 : 1).map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-full border border-[#1a2536] bg-[#0d1320] px-2 py-0.5 text-[10.5px] text-ink-muted"
+                        >
+                          {name}
+                        </span>
+                      ))}
                     </span>
-                    {look && look.people.length > 0 && (
-                      <span className="mt-2 flex flex-wrap gap-1.5">
-                        {look.people.slice(0, 4).map((name) => (
-                          <span
-                            key={name}
-                            className="rounded-md border border-[#1a2536] bg-[#0d1320] px-2 py-0.5 text-[10.5px] text-ink-muted"
-                          >
-                            {name}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                    <span className="mt-2 flex items-center gap-1.5 text-[10.5px] text-ink-faint">
-                      <span className={"h-1.5 w-1.5 rounded-full " + (look?.updatedAt ? "bg-emerald-400" : "bg-ink-faint/50")} />
-                      {look?.updatedAt ? `Updated ${relTime(look.updatedAt)}` : t.description || "Nothing filed here yet"}
-                    </span>
-                  </span>
-                </button>
-                {t.category && (
-                  <button
-                    onClick={() => setAlbumEdit({ category: t.category })}
-                    title={
-                      refs > 0
-                        ? `Edit “${t.name}” and its reference pictures`
-                        : `Teach “${t.name}” with a reference picture`
-                    }
-                    aria-label={`Edit ${t.name}`}
-                    className="absolute right-2 top-2 rounded-md bg-canvas/70 p-1.5 text-ink-faint opacity-0 backdrop-blur transition hover:text-ink group-hover/tile:opacity-100 focus:opacity-100"
-                  >
-                    <Icon.Edit width={12} height={12} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  )}
+                  {t.category && (
+                    <button
+                      onClick={() => setAlbumEdit({ category: t.category })}
+                      title={
+                        refs > 0
+                          ? `Edit “${t.name}” and its reference pictures`
+                          : `Teach “${t.name}” with a reference picture`
+                      }
+                      aria-label={`Edit ${t.name}`}
+                      className="pointer-events-auto absolute right-2 top-2 z-30 rounded-md bg-canvas/70 p-1.5 text-ink-faint opacity-0 backdrop-blur transition hover:text-ink group-hover:opacity-100 focus:opacity-100"
+                    >
+                      <Icon.Edit width={12} height={12} />
+                    </button>
+                  )}
+                </BentoCard>
+              );
+            })}
+          </BentoGrid>
+        </>
       )}
 
       {peopleOpen && (
@@ -1433,5 +1497,90 @@ function Gallery({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * How wide each tile runs. The strings are written out in full because
+ * Tailwind reads the source for class names and never sees a built one.
+ *
+ * `col-span-1` is on every entry on purpose: the Bento Grid card is
+ * `col-span-3` by default (it is built for a landing page where a tile is
+ * full width until told otherwise), and tailwind-merge only replaces it when
+ * the caller names the same variant.
+ */
+const SPAN: Record<"hero" | "one" | "two" | "three", string> = {
+  hero: "col-span-1 row-span-2 sm:col-span-2",
+  one: "col-span-1",
+  two: "col-span-1 sm:col-span-2",
+  three: "col-span-1 sm:col-span-2 xl:col-span-3",
+};
+
+/**
+ * The big tile's own pictures: the newest three, laid out the way the album
+ * tiles always have been, under a scrim dark enough for the name to sit on
+ * them. The slow drift and the hairline running along the top edge are the
+ * tile's "small moving graphic" — they stop dead under reduced motion.
+ */
+function AlbumCovers({ covers }: { covers: string[] }) {
+  return (
+    <>
+      <span
+        className={
+          "absolute inset-0 grid gap-0.5 bg-canvas " +
+          (covers.length > 1 ? "grid-cols-[2.1fr_1fr]" : "grid-cols-1")
+        }
+      >
+        {[0, 1, 2].map((n) =>
+          n === 0 || covers[n] ? (
+            <span
+              key={n}
+              className={
+                "block overflow-hidden bg-gradient-to-br from-amber-500/15 via-panel-2 to-panel " +
+                (n === 0 && covers[1] ? "row-span-2" : n === 0 ? "row-span-3" : "")
+              }
+            >
+              {covers[n] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={covers[n]}
+                  alt=""
+                  className="h-full w-full object-cover motion-safe:animate-[albumDrift_22s_ease-in-out_infinite]"
+                />
+              ) : (
+                n === 0 && (
+                  <span className="flex h-full w-full items-center justify-center text-amber-200/60">
+                    <Icon.Image width={26} height={26} />
+                  </span>
+                )
+              )}
+            </span>
+          ) : null,
+        )}
+      </span>
+      <span className="absolute inset-0 bg-gradient-to-t from-canvas/95 via-canvas/70 to-transparent" />
+      <span className="absolute inset-x-0 top-0 h-px overflow-hidden">
+        <span className="absolute left-0 top-0 h-px w-1/3 bg-gradient-to-r from-transparent via-amber-300 to-transparent motion-safe:animate-[albumBeam_4.2s_linear_infinite]" />
+      </span>
+    </>
+  );
+}
+
+/** A small tile's cover: its newest picture, or a wash that breathes. */
+function AlbumEdge({ cover }: { cover?: string }) {
+  return (
+    <span className="absolute inset-y-0 left-0 w-[104px] overflow-hidden bg-gradient-to-br from-amber-500/12 via-panel-2 to-panel sm:w-[116px]">
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={cover} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <>
+          <span className="absolute inset-0 bg-[radial-gradient(60%_60%_at_40%_35%,rgba(251,191,36,0.14),transparent_70%)] motion-safe:animate-[albumBreathe_7s_ease-in-out_infinite]" />
+          <span className="relative flex h-full w-full items-center justify-center text-amber-200/50">
+            <Icon.Image width={20} height={20} />
+          </span>
+        </>
+      )}
+    </span>
   );
 }

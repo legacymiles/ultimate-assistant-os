@@ -26,13 +26,16 @@ import { getData, updateItem } from "@/lib/recall/store";
 import {
   customOccasion,
   occasionPatch,
+  OWN_KEY,
   READ_KEY,
   rememberRead,
   unread,
-  vocabulary,
+  ownVocabulary,
+  rememberWord,
   type Occasion,
   type ReadAtRest,
 } from "@/lib/recall/photos/occasions";
+import type { OwnWordsAtRest } from "@/lib/recall/photos/occasions";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { runOccasions, readable, type OccasionRead } from "@/lib/recall/photos/occasionRun";
 import { getFaceSettings } from "@/lib/identity/settings";
@@ -71,11 +74,11 @@ export function OccasionTray({
 
   // The owner's own words rank beside the built-in ones from the moment they
   // are used once, so a vocabulary nobody can grow is never the ceiling.
-  const vocab = useMemo(() => {
-    const used = new Set<string>();
-    for (const it of getData().items) for (const t of it.tags ?? []) used.add(t);
-    return vocabulary([...used]);
-  }, [stage]);
+  const vocab = useMemo(
+    () => ownVocabulary(loadLocal<OwnWordsAtRest | null>(OWN_KEY, null)),
+    // Re-read between runs so a word added during one shows up in the next.
+    [stage],
+  );
 
   // Already read and found to be nothing counts as answered: offering it
   // again on every visit would charge the owner twice for the same look.
@@ -135,6 +138,8 @@ export function OccasionTray({
   const addWord = (id: string) => {
     const o = customOccasion(word);
     if (!o) return;
+    // Written down, or the next render would not know this word is an occasion.
+    saveSynced(OWN_KEY, rememberWord(loadLocal<OwnWordsAtRest | null>(OWN_KEY, null), word));
     toggle(id, o.id);
     setWord("");
     setAdding(null);
