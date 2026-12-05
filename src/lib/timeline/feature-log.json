@@ -1,5 +1,41 @@
 [
  {
+  "id": "4c930be6:seedance-studio",
+  "date": "2026-12-04",
+  "slug": "seedance-studio",
+  "title": "The Director is one take — one desk, one playhead, and a film setup every moment inherits",
+  "detail": "The editor screen rebuilt as the picked mockup (\"One take\"), in the Create screen's own palette, scoped under .mvd so the hub's tokens re-skin every utility without a className changing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4c930be6:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "The Director is one take — one desk, one playhead, and a film setup every moment inherits",
+  "detail": "The editor screen rebuilt as the picked mockup (\"One take\"), in the Create screen's own palette, scoped under .mvd so the hub's tokens re-skin every utility without a className changing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6c829f5f:realtime-agent",
+  "date": "2026-12-04",
+  "slug": "realtime-agent",
+  "title": "Keep the pod's setup log on the drive, and say what really failed",
+  "detail": "RunPod removes a stopped pod's log with the container, so a face build that failed took its reason with it. Setup now also writes to the saved drive, and a failure puts the last of that log on the page instead of a bare 'could not'.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "efcc8db3:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "Log the first real RunPod agent run",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "67d98205:realtime-agent",
   "date": "2026-12-04",
   "slug": "realtime-agent",
