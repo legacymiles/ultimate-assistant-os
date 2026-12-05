@@ -13,8 +13,23 @@ import { cleanSelection } from "@/lib/studio/cinema";
 import { saveSynced } from "@/lib/sync/appState";
 import { scopedKey } from "@/lib/sync/identity";
 import { nowIso, uid } from "@/lib/utils";
+import { isLookId } from "./filmSetup";
 import { DEFAULT_BLOCK_SEC, MAX_BLOCK_SEC, MIN_BLOCK_SEC, blankPrompt } from "./reel";
 import type { LipRange, Reel, VideoPrompt } from "./types";
+
+/**
+ * A film-setup rail, written only when it is actually set.
+ *
+ * Spreading `{ look: undefined }` into the stored object leaves an explicit key
+ * behind, and a block carrying `look: null` reads as an override of nothing
+ * when it comes back — so it would quietly stop inheriting the reel's look.
+ */
+function setupOf(r: { look?: unknown; cut?: unknown }): { look?: Reel["look"]; cut?: string } {
+  const out: { look?: Reel["look"]; cut?: string } = {};
+  if (typeof r.look === "string" && isLookId(r.look)) out.look = r.look;
+  if (typeof r.cut === "string" && r.cut) out.cut = r.cut;
+  return out;
+}
 
 /** Also the app_state sync key; components pass it to useRemotePull. */
 export const KEY = "seedance-studio:v3";
@@ -39,6 +54,7 @@ function serialize(r: Reel): Reel {
   return {
     ...r,
     cinema: cleanSelection(r.cinema),
+    ...setupOf(r),
     song: r.song
       ? { name: r.song.name, type: r.song.type, durationSec: r.song.durationSec }
       : null,
@@ -46,6 +62,7 @@ function serialize(r: Reel): Reel {
       id: b.id,
       prompt: b.prompt,
       cinema: cleanSelection(b.cinema),
+      ...setupOf(b),
       refs: b.refs.map((x) => ({ id: x.id, name: x.name, kind: x.kind, type: x.type })),
       durationSec: b.durationSec,
       status: "idle" as const,
@@ -70,6 +87,8 @@ function revive(raw: unknown): Reel | null {
     .map((b) => ({
       ...b,
       cinema: cleanSelection(b.cinema),
+      look: setupOf(b).look,
+      cut: setupOf(b).cut,
       refs: b.refs ?? [],
       durationSec: Math.min(
         MAX_BLOCK_SEC,
@@ -89,6 +108,11 @@ function revive(raw: unknown): Reel | null {
     ...base,
     ...r,
     cinema: cleanSelection(r.cinema),
+    // Overwritten unconditionally, not spread: a stored value that is no longer
+    // a real look must be dropped, not carried forward because `...r` put it
+    // there first. Undefined is the inherit state and stringifies away.
+    look: setupOf(r).look,
+    cut: setupOf(r).cut,
     song: r.song ? { ...r.song, url: undefined, peaks: undefined } : null,
     prompts: prompts.length ? prompts : [blankPrompt()],
     lipsync,

@@ -14,6 +14,7 @@
 // ---------------------------------------------------------------------------
 
 import type { CinemaSelection } from "@/lib/studio/cinema";
+import type { RenderingStyleId } from "./taxonomy";
 
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 
@@ -39,6 +40,12 @@ export interface VideoPrompt {
   prompt: string;
   /** This block's overrides on the reel deck. rail id → option id. */
   cinema: CinemaSelection;
+  /**
+   * This moment's own film setup. Unset = inherited from the reel, which is
+   * what makes a prompt an ENHANCEMENT of the film rather than a new film.
+   */
+  look?: RenderingStyleId;
+  cut?: string;
   /** The first image is the block's own artwork until a clip is rendered. */
   refs: MediaRef[];
   durationSec: number;
@@ -74,6 +81,13 @@ export interface Reel {
   direction: string;
   /** The reel-level camera deck. A block's own `cinema` overrides a rail. */
   cinema: CinemaSelection;
+  /**
+   * Film setup — what the picture is, and how it is cut. Every prompt on the
+   * timeline inherits both; a prompt that sets its own wins for that moment.
+   * Unset means the director chooses, exactly as on the Create screen.
+   */
+  look?: RenderingStyleId;
+  cut?: string;
   aspectRatio: AspectRatio;
   song: Song | null;
   prompts: VideoPrompt[];

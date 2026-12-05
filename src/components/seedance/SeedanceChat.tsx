@@ -100,6 +100,9 @@ export function SeedanceChat({
   onSong,
   onCinema,
   onAspect,
+  bare = false,
+  incomingSong = null,
+  onTempo,
 }: {
   reel: Reel;
   /** A finished plan, for the timeline to lay out. */
@@ -109,6 +112,15 @@ export function SeedanceChat({
   /** The film-wide camera deck every prompt inherits. */
   onCinema: (s: CinemaSelection) => void;
   onAspect: (a: AspectRatio) => void;
+  /**
+   * Drop the card chrome: the Director's desk draws the border and the header,
+   * so a second card inside it would be a box in a box.
+   */
+  bare?: boolean;
+  /** A song chosen elsewhere on the page — measured here, like any other. */
+  incomingSong?: File | null;
+  /** The measured tempo, for anything upstream that describes a cut in seconds. */
+  onTempo?: (bpm: number) => void;
 }) {
   const [timeline, setTimeline] = useState<AudioTimeline | null>(null);
   const [audio, setAudio] = useState<LoadedAudio | null>(null);
@@ -177,6 +189,18 @@ export function SeedanceChat({
     // Only when the file itself changes; onSong is the parent's stable handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songFile]);
+
+  // A song dropped on the Director's big slot is measured here too, so there is
+  // one measurement of one track rather than two that can disagree.
+  useEffect(() => {
+    if (incomingSong && incomingSong !== songFile) setSongFile(incomingSong);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingSong]);
+
+  useEffect(() => {
+    if (timeline?.bpm && onTempo) onTempo(timeline.bpm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeline?.bpm]);
 
   // ----- references, numbered across the conversation -----------------------
   const references = useMemo(
@@ -430,7 +454,11 @@ export function SeedanceChat({
 
   return (
     <div
-      className="flex min-h-0 flex-col gap-2 overflow-hidden rounded-xl border border-line bg-panel p-3"
+      className={
+        bare
+          ? "flex min-h-0 flex-1 flex-col gap-2"
+          : "flex min-h-0 flex-col gap-2 overflow-hidden rounded-xl border border-line bg-panel p-3"
+      }
       onDragOver={(e) => {
         if (!Array.from(e.dataTransfer.types).includes("Files")) return;
         e.preventDefault();
@@ -445,31 +473,40 @@ export function SeedanceChat({
         void attach(referenceFiles(e.dataTransfer));
       }}
     >
-      <div className="flex items-center gap-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink">The film</h2>
-        <span className="truncate text-[10px] text-ink-faint">
-          Drop a song, say what it is — the plan lands on the timeline
-        </span>
-        <div className="ml-auto flex shrink-0 overflow-hidden rounded-md border border-line">
-          {ASPECT_RATIOS.map((a) => (
-            <button
-              key={a.value}
-              onClick={() => onAspect(a.value)}
-              aria-pressed={reel.aspectRatio === a.value}
-              title={a.note}
-              className={
-                "px-2 py-1 text-[10px] font-medium tabular-nums transition " +
-                (reel.aspectRatio === a.value
-                  ? "bg-accent/15 text-accent"
-                  : "text-ink-muted hover:bg-panel-2 hover:text-ink")
-              }
-            >
-              {a.label}
-            </button>
-          ))}
+      {/* Bare, the Director owns the header and the shape picker — the chat is
+          only the conversation. */}
+      {!bare && (
+        <div className="flex items-center gap-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink">
+            The film
+          </h2>
+          <span className="truncate text-[10px] text-ink-faint">
+            Drop a song, say what it is — the plan lands on the timeline
+          </span>
+          <div className="ml-auto flex shrink-0 overflow-hidden rounded-md border border-line">
+            {ASPECT_RATIOS.map((a) => (
+              <button
+                key={a.value}
+                onClick={() => onAspect(a.value)}
+                aria-pressed={reel.aspectRatio === a.value}
+                title={a.note}
+                className={
+                  "px-2 py-1 text-[10px] font-medium tabular-nums transition " +
+                  (reel.aspectRatio === a.value
+                    ? "bg-accent/15 text-accent"
+                    : "text-ink-muted hover:bg-panel-2 hover:text-ink")
+                }
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
+      {/* Bare, the Director's own song slot is the empty state — this strip is
+          only here once there is a track to say things about. */}
+      {(!bare || songFile || timeline) && (
       <TrackStrip
         file={songFile}
         timeline={timeline}
@@ -482,6 +519,7 @@ export function SeedanceChat({
         onProblem={setProblem}
         compact
       />
+      )}
 
       <div ref={listRef} className="relative min-h-0 flex-1 space-y-2.5 overflow-y-auto">
         {dragging && (
@@ -495,16 +533,21 @@ export function SeedanceChat({
         {!turns.length && (
           <div className="space-y-1.5">
             <p className="text-[11px] text-ink-faint">Try:</p>
-            {STARTERS.map((t) => (
-              <button
-                key={t}
-                onClick={() => void send(t)}
-                disabled={busy}
-                className="block w-full rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-left text-[11px] text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {t}
-              </button>
-            ))}
+            {/* Pills that wrap, not stacked rows: four openers cost one line of
+                height each way on a phone and two on a laptop, which is what
+                keeps the one-click button on screen under them. */}
+            <div className="flex flex-wrap gap-1.5">
+              {STARTERS.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => void send(t)}
+                  disabled={busy}
+                  className="rounded-full border border-line bg-panel-2 px-3 py-1.5 text-left text-[11px] text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
             <p className="pt-1 text-[10px] leading-relaxed text-ink-faint">
               <b className="text-ink-muted">@</b> for a skill, a person from your Photos, or an
               upload · <b className="text-ink-muted">#</b> for a camera move
@@ -752,6 +795,25 @@ export function SeedanceChat({
             </button>
           </div>
         </div>
+
+        {/* The one-click take. It sends exactly what the arrow sends — one path,
+            so the big button can never do something the small one would not. */}
+        {bare && (
+          <>
+            <button
+              onClick={() => void send(draft)}
+              disabled={busy || (!draft.trim() && !attachments.length)}
+              className="mvd-go mt-3 w-full rounded-[15px] p-4 text-[15.5px] font-semibold text-ink"
+            >
+              <span className="relative z-[1] block">
+                ✦ {busy ? "Directing…" : "Direct my video"}
+                <small className="mt-1 block text-[11.5px] font-normal text-ink-faint">
+                  One continuous storyline, cut to the song — one click
+                </small>
+              </span>
+            </button>
+          </>
+        )}
 
         <div className="mt-2">
           <CinemaBar

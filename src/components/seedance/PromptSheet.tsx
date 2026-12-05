@@ -18,10 +18,13 @@ import {
   MIN_BLOCK_SEC,
   MIN_LIP_SEC,
 } from "@/lib/seedance/reel";
+import { blockSetup, reelSetup } from "@/lib/seedance/filmSetup";
+import type { DirectorPreset } from "@/lib/seedance/presets/types";
 import type { LipRange, PlacedPrompt, Reel, VideoPrompt } from "@/lib/seedance/types";
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import { selectionCount } from "@/lib/studio/cinema";
 import { Icon } from "../icons";
+import { FilmSetup } from "./FilmSetup";
 import { Chip, CinemaBar } from "../jarvis/CinemaDeck";
 
 export type SheetTarget =
@@ -42,9 +45,15 @@ export function PromptSheet({
   onDelete,
   onMoveLip,
   onDeleteLip,
+  presets,
+  bpm,
 }: {
   reel: Reel;
   target: SheetTarget;
+  /** The cut library, so this moment can take a different one. */
+  presets: DirectorPreset[];
+  /** The song's tempo, so a cut is described in this song's seconds. */
+  bpm: number;
   onClose: () => void;
   onPatch: (patch: Partial<VideoPrompt>) => void;
   onResize: (durationSec: number) => void;
@@ -72,6 +81,8 @@ export function PromptSheet({
     <BlockPanel
       reel={reel}
       placed={target.placed}
+      presets={presets}
+      bpm={bpm}
       onClose={onClose}
       onPatch={onPatch}
       onResize={onResize}
@@ -92,6 +103,8 @@ export function PromptSheet({
 function BlockPanel({
   reel,
   placed,
+  presets,
+  bpm,
   onClose,
   onPatch,
   onResize,
@@ -104,6 +117,8 @@ function BlockPanel({
 }: {
   reel: Reel;
   placed: PlacedPrompt;
+  presets: DirectorPreset[];
+  bpm: number;
   onClose: () => void;
   onPatch: (patch: Partial<VideoPrompt>) => void;
   onResize: (durationSec: number) => void;
@@ -238,12 +253,31 @@ function BlockPanel({
 
           {own > 0 && (
             <button
-              onClick={() => onPatch({ cinema: {} })}
+              onClick={() => onPatch({ cinema: {}, look: undefined, cut: undefined })}
               className="text-[10px] font-medium text-ink-muted underline decoration-line underline-offset-2 transition hover:text-ink"
             >
               Clear this shot&rsquo;s {own} override{own === 1 ? "" : "s"} and follow the film
             </button>
           )}
+        </section>
+
+        {/* ----- Film setup, for this moment only ----- */}
+        <section className="space-y-1">
+          <h3 className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-ink-faint">
+            Film setup
+          </h3>
+          <p className="pb-1 text-[10.5px] leading-relaxed text-ink-faint">
+            Already set to the film&rsquo;s own. Change one here and only these{" "}
+            {secs(durationSec)} change.
+          </p>
+          <FilmSetup
+            own={blockSetup(block)}
+            inherited={reelSetup(reel)}
+            presets={presets}
+            bpm={bpm}
+            onLook={(look) => onPatch({ look: look ?? undefined })}
+            onCut={(cut) => onPatch({ cut: cut ?? undefined })}
+          />
         </section>
 
         {/* Images */}

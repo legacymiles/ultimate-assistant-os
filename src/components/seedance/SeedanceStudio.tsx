@@ -1,17 +1,26 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Music Video Studio — the cutting room.
+// Music Video Studio — the cutting room, "One take".
 //
 // Video prompts run end to end under the song; lip-sync ranges say which
 // seconds get sung. All the geometry rules live in src/lib/seedance/reel.ts;
 // this file owns the state, the playhead and the renders.
+//
+// The page opens on ONE job — say what happens in the video — and everything
+// else is downstream of it: the desk (chat + song), then the film, then the
+// bench. The playhead is the spine: the beam on the timeline, the scan line
+// across the film and the transport's own position are the same number, so the
+// two halves of the screen can never disagree about where you are.
+//
+// Design: the "One take" mockup, picked 2026-12-04 (awwwards art direction,
+// impeccable craft pass). Skin in director.css.
 // ---------------------------------------------------------------------------
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { decodeSong, fileToMediaRef, renderBlock } from "@/lib/seedance/client";
-import { timecode } from "@/lib/seedance/constants";
+import { ASPECT_RATIOS, timecode } from "@/lib/seedance/constants";
 import {
   DEFAULT_LIP_SEC,
   MIN_LIP_SEC,
@@ -30,9 +39,20 @@ import {
 } from "@/lib/seedance/reel";
 import { KEY as SEEDANCE_KEY, blankReel, loadReels, saveReel } from "@/lib/seedance/repo";
 import type { AspectRatio, Reel, VideoPrompt } from "@/lib/seedance/types";
+import type { RenderingStyleId } from "@/lib/seedance/taxonomy";
+import { cutHoldSec, reelSetup, setupFor } from "@/lib/seedance/filmSetup";
+import { BUILT_IN_PRESETS } from "@/lib/seedance/presets/library";
+import {
+  PRESET_STATE_KEY,
+  emptyPresetState,
+  publishedPresets,
+  type PresetState,
+} from "@/lib/seedance/presets/registry";
+import { loadLocal } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import { Icon } from "../icons";
+import { FilmSetup, useSetupLine } from "./FilmSetup";
 import { PromptSheet, type SheetTarget } from "./PromptSheet";
 import { ShotList } from "./ShotList";
 import { Spine } from "./Spine";
@@ -40,9 +60,23 @@ import { Stage } from "./Stage";
 import { SeedanceChat } from "./SeedanceChat";
 import { ScoreSheet } from "./ScoreSheet";
 import { placeShots, type Score } from "@/lib/seedance/score";
+import "./director.css";
+
+/** The waveform that surfaces under the song slot on hover. Decoration only. */
+const GHOST_WAVE = [
+  22, 48, 30, 64, 38, 78, 44, 88, 52, 70, 34, 58, 26, 46, 36, 68, 42, 82, 50, 62, 28, 44, 20, 36,
+];
 
 export function SeedanceStudio() {
   const [reel, setReel] = useState<Reel>(() => blankReel());
+  /** Open until the directing is done, then the film can own the screen. */
+  const [deskOpen, setDeskOpen] = useState(true);
+  /**
+   * A song chosen on the big slot, handed down so the chat measures the same
+   * file. Two song controls that measure different things is how a tempo ends
+   * up describing a track nobody loaded.
+   */
+  const [incomingSong, setIncomingSong] = useState<File | null>(null);
   /**
    * The shot plan the director wrote, when there is one.
    *
@@ -58,6 +92,24 @@ export function SeedanceStudio() {
   const [renderingAll, setRenderingAll] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  /**
+   * The song's tempo, as the chat measured it.
+   *
+   * It lives up here because the film-setup panel describes a cut in seconds,
+   * and seconds come from bars: the same style is 4s a shot at 70 BPM and 1.8s
+   * at 160. 120 is the stand-in until a track is loaded, and it is only ever a
+   * stand-in — nothing is rendered from it.
+   */
+  const [bpm, setBpm] = useState(120);
+
+  const [presetState, setPresetState] = useState<PresetState>(emptyPresetState);
+  useEffect(() => {
+    setPresetState(loadLocal<PresetState>(PRESET_STATE_KEY, emptyPresetState()));
+  }, []);
+  const presets = useMemo(() => {
+    const list = publishedPresets(presetState);
+    return list.length ? list : BUILT_IN_PRESETS;
+  }, [presetState]);
 
   const reelRef = useRef(reel);
   useEffect(() => {
@@ -146,7 +198,13 @@ export function SeedanceStudio() {
   // updater — an updater has to be pure or StrictMode runs it twice.
   const addPrompt = (afterIndex?: number) => {
     const before = reelRef.current.prompts;
-    const next = addBlock(before, afterIndex);
+    // The reel's cut style decides how long a new shot holds, so picking a
+    // quicker style actually cuts quicker instead of only saying so.
+    const next = addBlock(
+      before,
+      afterIndex,
+      cutHoldSec(reelRef.current.cut, presets, bpm) ?? undefined,
+    );
     setReel((r) => ({ ...r, prompts: next }));
     const fresh = next.find((b) => !before.some((o) => o.id === b.id));
     if (fresh) setSelectedId(fresh.id);
@@ -348,15 +406,71 @@ export function SeedanceStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
+  /**
+   * Keyboard scrub and nudge.
+   *
+   *   ← →            move the playhead a second, Shift for five
+   *   Home / End     the top of the reel, and the end of it
+   *   , .            step one cut back / forward, by its start
+   *   ← → with a selection, Alt held    nudge THAT clip, not the playhead
+   *
+   * Nudge is held behind Alt rather than given to a bare arrow because the
+   * selection is sticky: a clip stays selected while you watch, and an arrow
+   * that silently moved it would edit the film when you meant to look at it.
+   * Nothing nudges a video block sideways — blocks are laid end to end, so a
+   * block's position IS its order, and the one that moves is a lip-sync range.
+   */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+      // A focused lip-sync range nudges itself on arrows and says so by calling
+      // preventDefault. Without this guard the page would ALSO scrub, and one
+      // press would do two things at once.
+      if (e.defaultPrevented) return;
+      const step = e.shiftKey ? 5 : 1;
+
       if (e.code === "Space") {
         e.preventDefault();
         togglePlay();
-      } else if (e.key === "Escape" && selectedId) {
+        return;
+      }
+      if (e.key === "Escape" && selectedId) {
         setSelectedId(null);
+        return;
+      }
+
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const lip = selectedId
+          ? reelRef.current.lipsync.find((x) => x.id === selectedId)
+          : undefined;
+        if (e.altKey && lip) {
+          e.preventDefault();
+          // A nudge is a tenth at a time with Shift — fine enough to land a
+          // line on a word, which is the only reason to nudge at all.
+          nudgeLip(lip.id, dir * (e.shiftKey ? 0.1 : 0.5));
+          return;
+        }
+        e.preventDefault();
+        scrub(Math.max(0, Math.min(total, playheadSec + dir * step)));
+        return;
+      }
+
+      if (e.key === "Home") {
+        e.preventDefault();
+        scrub(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        scrub(total);
+      } else if (e.key === "," || e.key === ".") {
+        e.preventDefault();
+        const starts = layout(reelRef.current).map((p) => p.startSec);
+        const next =
+          e.key === "."
+            ? starts.find((s) => s > playheadSec + 0.05)
+            : [...starts].reverse().find((s) => s < playheadSec - 0.05);
+        scrub(next ?? (e.key === "." ? total : 0));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -367,10 +481,16 @@ export function SeedanceStudio() {
   const selectedIndex =
     target?.kind === "prompt" ? target.placed.index : -1;
 
+  // What the whole film inherits, and what the moment under the playhead
+  // actually renders with — the two lines the panel and the stage show.
+  const reelLine = useSetupLine(reelSetup(reel), presets);
+  const shotSetup = current ? setupFor(reel, current.block) : reelSetup(reel);
+  const shotLine = useSetupLine(shotSetup, presets);
+
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+    <div className="mvd flex h-dvh flex-col overflow-hidden">
       {/* Top rail */}
-      <header className="flex items-center gap-2 border-b border-line bg-panel px-3 py-2">
+      <header className="mvd-rail flex items-center gap-2 border-b border-line px-3 py-2">
         {/* Director mode is reached only from Create, so Back is Create. */}
         <Link
           href="/apps/seedance-studio" data-back
@@ -380,12 +500,15 @@ export function SeedanceStudio() {
           <Icon.ArrowLeft width={14} height={14} />
           <span className="hidden sm:inline">Back</span>
         </Link>
-        <span className="hidden text-sm font-semibold text-ink sm:inline">Music Video Studio</span>
+        <span className="mvd-brand hidden text-[13px] font-semibold text-ink sm:inline">
+          <span className="hidden md:inline">Music Video Studio</span>
+          <i className="hidden md:inline">/</i>Director
+        </span>
         <input
           value={reel.name}
           onChange={(e) => patch({ name: e.target.value })}
           aria-label="Reel name"
-          className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink outline-none transition hover:border-line focus:border-accent focus:bg-canvas"
+          className="min-w-0 max-w-[280px] flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-ink outline-none transition hover:border-line focus:border-accent focus:bg-canvas"
         />
 
         {notice && (
@@ -393,6 +516,18 @@ export function SeedanceStudio() {
             {notice}
           </span>
         )}
+
+        {/* Levels that only move while the reel plays: decoration is allowed to
+            be pretty, never to lie about what the app is doing. */}
+        <span
+          className="mvd-levels ml-auto hidden lg:flex"
+          data-on={playing ? "1" : "0"}
+          aria-hidden
+        >
+          {Array.from({ length: 12 }, (_, i) => (
+            <i key={i} style={{ animationDelay: `${(i * 0.11).toFixed(2)}s` }} />
+          ))}
+        </span>
 
         <button
           onClick={onSave}
@@ -408,7 +543,7 @@ export function SeedanceStudio() {
           aria-label={
             renderingAll ? "Rendering the reel" : `Render all ${reel.prompts.length} prompts`
           }
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-canvas transition hover:bg-accent-2 disabled:opacity-50"
+          className="mvd-prime inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-50"
         >
           {renderingAll ? (
             <Icon.Refresh width={13} height={13} className="animate-spin" />
@@ -422,11 +557,88 @@ export function SeedanceStudio() {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-          {/* Capped side by side, because the timeline is the point and the stage
-              must not push it below the fold. Stacked (narrow) the column
-              scrolls instead, so the cap would only squash both panels. */}
-          <div className="grid shrink-0 gap-3 lg:max-h-[420px] lg:grid-cols-[minmax(280px,340px)_1fr]">
+        <div className="mx-auto flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-10 pt-1">
+          {/* ---- the one job ------------------------------------------- */}
+          <div className="mx-auto w-full max-w-[1240px]">
+            <h1 className="mvd-h1 mt-8 mb-2">
+              What happens in <em>this</em> video?
+            </h1>
+            <p className="mx-auto mb-6 max-w-[548px] text-center text-[14.5px] text-ink-muted">
+              Say it once. The whole thing is cut to your song as one continuous storyline — then
+              every moment below stays yours to change.
+            </p>
+
+            {/* The desk: the chat and the song slot are one object, because
+                they are one job. It collapses, so the film can own the screen
+                once the directing is done. */}
+            <section className="mvd-desk mx-auto w-full max-w-[760px]">
+              <details className="mvd-deskh" open={deskOpen}>
+                <summary
+                  className="flex items-center gap-2.5 border-b border-line px-4 py-3.5"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setDeskOpen((o) => !o);
+                  }}
+                >
+                  <b className="text-[13.5px] font-semibold text-ink">Direct this video</b>
+                  <small className="text-[11.5px] text-ink-faint">one take, then refine</small>
+                  <span className="mvd-folded ml-2 min-w-0 items-center gap-2">
+                    <span className="truncate text-[11.5px] text-ink-muted">
+                      {reel.song?.name ?? "no song yet"} · {reel.prompts.length} prompts
+                    </span>
+                  </span>
+                  <span className="mvd-chev ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-line text-[10px] text-ink-muted">
+                    ▲
+                  </span>
+                </summary>
+
+                {/* The chat scrolls its own message list, so the one-click
+                    button never slides out of sight. */}
+                <div className="flex max-h-[430px] min-h-[278px] flex-col px-4 pb-4 pt-3">
+                  <SeedanceChat
+                    bare
+                    reel={reel}
+                    incomingSong={incomingSong}
+                    onTempo={setBpm}
+                    onScore={applyScore}
+                    onSong={onSongFile}
+                    onCinema={(cinema: CinemaSelection) => patch({ cinema })}
+                    onAspect={(aspectRatio: AspectRatio) => patch({ aspectRatio })}
+                  />
+                </div>
+              </details>
+
+              {/* The big obvious place a song goes. */}
+              <button
+                type="button"
+                onClick={() => songInputRef.current?.click()}
+                className="mvd-song flex w-full items-center justify-center gap-4 px-5 py-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+              >
+                <span className="mvd-pulse" aria-hidden />
+                <span className="mvd-ghostwave" aria-hidden>
+                  {GHOST_WAVE.map((h, i) => (
+                    <i key={i} style={{ height: `${h}%` }} />
+                  ))}
+                </span>
+                <span className="mvd-ic grid h-[46px] w-[46px] shrink-0 place-items-center rounded-2xl border border-accent/45 bg-accent/10 text-accent">
+                  <Icon.Waveform width={21} height={21} />
+                </span>
+                <span className="min-w-0">
+                  <b className="block text-[16.5px] font-semibold text-ink">
+                    {reel.song ? reel.song.name : "Drop your song here"}
+                  </b>
+                  <small className="mt-0.5 block text-[12px] text-ink-faint">
+                    {reel.song
+                      ? `${timecode(songSec(reel))}${bpm ? ` · ${bpm} BPM` : ""} — click to swap it`
+                      : "or click to choose a file — measured on this machine, never uploaded"}
+                  </small>
+                </span>
+              </button>
+            </section>
+          </div>
+
+          {/* ---- the film, and what it inherits ------------------------- */}
+          <div className="mx-auto grid w-full max-w-[1240px] shrink-0 items-start gap-4 lg:grid-cols-[1fr_minmax(300px,344px)]">
             <Stage
               reel={reel}
               placed={current}
@@ -435,19 +647,75 @@ export function SeedanceStudio() {
               totalSec={total}
               renderedCount={renderedCount}
               totalCount={reel.prompts.length}
+              setupLine={shotLine}
               onTogglePlay={togglePlay}
               onRewind={() => scrub(0)}
+              onScrub={scrub}
               onOpen={() => current && setSelectedId(current.block.id)}
             />
-            <SeedanceChat
-              reel={reel}
-              onScore={applyScore}
-              onSong={onSongFile}
-              onCinema={(cinema: CinemaSelection) => patch({ cinema })}
-              onAspect={(aspectRatio: AspectRatio) => patch({ aspectRatio })}
-            />
+
+            <aside className="overflow-hidden rounded-[18px] border border-line bg-gradient-to-b from-panel to-panel-2">
+              <div className="flex items-baseline gap-2 border-b border-line px-4 py-3.5">
+                <h2 className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-ink-faint">
+                  Film setup
+                </h2>
+                <div className="mvd-shape ml-auto flex shrink-0 overflow-hidden rounded-lg border border-line">
+                  {ASPECT_RATIOS.map((a) => (
+                    <button
+                      key={a.value}
+                      type="button"
+                      onClick={() => patch({ aspectRatio: a.value })}
+                      aria-pressed={reel.aspectRatio === a.value}
+                      title={a.note}
+                      className="px-2 py-1 text-[10px] font-semibold tabular-nums"
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="px-4 pb-4">
+                <FilmSetup
+                  own={reelSetup(reel)}
+                  presets={presets}
+                  bpm={bpm}
+                  onLook={(look) => patch({ look: look ?? undefined })}
+                  onCut={(cut) => patch({ cut: cut ?? undefined })}
+                />
+                <p className="mt-3.5 border-l-2 border-[var(--mvd-amber)] pl-3 text-[11.5px] leading-relaxed text-ink-muted">
+                  Every prompt on the timeline opens with this setup already in it. Amber means
+                  inherited from the reel; cyan means you changed it for that moment only.
+                </p>
+                <p className="sr-only">This reel: {reelLine}</p>
+
+                {/* The shortcuts live beside the film, where the hands are. */}
+                <dl className="mvd-keys mt-4 hidden border-t border-line pt-3.5 sm:block">
+                  <div>
+                    <dt>space</dt>
+                    <dd>play or pause</dd>
+                  </div>
+                  <div>
+                    <dt>← →</dt>
+                    <dd>scrub a second — shift for five</dd>
+                  </div>
+                  <div>
+                    <dt>, .</dt>
+                    <dd>step a cut at a time</dd>
+                  </div>
+                  <div>
+                    <dt>home end</dt>
+                    <dd>jump to either end</dd>
+                  </div>
+                  <div>
+                    <dt>alt + ← →</dt>
+                    <dd>nudge the lip-sync range you picked</dd>
+                  </div>
+                </dl>
+              </div>
+            </aside>
           </div>
 
+          <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-4">
           <Spine
             reel={reel}
             selectedId={selectedId}
@@ -485,6 +753,8 @@ export function SeedanceStudio() {
             onRender={(i) => void renderOne(i)}
             onAdd={() => addPrompt()}
           />
+
+          </div>
         </div>
 
         {target && (
@@ -492,6 +762,8 @@ export function SeedanceStudio() {
             <PromptSheet
               reel={reel}
               target={target}
+              presets={presets}
+              bpm={bpm}
               onClose={() => setSelectedId(null)}
               onPatch={(p) => target.kind === "prompt" && patchBlock(target.placed.block.id, p)}
               onResize={(d) => selectedIndex >= 0 && resizePrompt(selectedIndex, d)}
@@ -519,7 +791,11 @@ export function SeedanceStudio() {
         accept="audio/*"
         className="hidden"
         onChange={(e) => {
-          if (e.target.files?.[0]) void onSongFile(e.target.files[0]);
+          const file = e.target.files?.[0];
+          if (file) {
+            void onSongFile(file);
+            setIncomingSong(file);
+          }
           e.target.value = "";
         }}
       />

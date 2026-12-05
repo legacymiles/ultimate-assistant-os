@@ -7,12 +7,17 @@
 // ---------------------------------------------------------------------------
 
 import { ASPECT_CSS, ASPECT_RATIOS, SINGS, blockSkin, timecode } from "@/lib/seedance/constants";
+import { lookImage } from "@/lib/seedance/create/styles";
+import { reelSetup, setupFor } from "@/lib/seedance/filmSetup";
 import { mergedCinema, paletteOf, posterOf } from "@/lib/seedance/prompt";
 import type { AspectRatio, PlacedPrompt, Reel } from "@/lib/seedance/types";
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import { selectionCount } from "@/lib/studio/cinema";
 import { Icon } from "../icons";
 import { CinemaBar } from "../jarvis/CinemaDeck";
+
+/** The still the stage wears before anything is rendered or chosen. */
+const DEFAULT_PLATE = "/seedance/looks/cinematic-realism.webp";
 
 export function Stage({
   reel,
@@ -22,8 +27,10 @@ export function Stage({
   totalSec,
   renderedCount,
   totalCount,
+  setupLine,
   onTogglePlay,
   onRewind,
+  onScrub,
   onOpen,
 }: {
   reel: Reel;
@@ -33,8 +40,11 @@ export function Stage({
   totalSec: number;
   renderedCount: number;
   totalCount: number;
+  /** "Cinematic realism · Larger Than Life" — the film setup, in names. */
+  setupLine?: string;
   onTogglePlay: () => void;
   onRewind: () => void;
+  onScrub?: (sec: number) => void;
   onOpen: () => void;
 }) {
   const block = placed?.block;
@@ -42,14 +52,25 @@ export function Stage({
   const merged = placed ? mergedCinema(reel, placed.block) : {};
   const palette = paletteOf(merged);
   const poster = block ? posterOf(block) : null;
+  // The plate behind an unrendered shot is the film's own look, so the stage
+  // is never a blank rectangle. Unset, it is the house still.
+  const setup = placed ? setupFor(reel, placed.block) : reelSetup(reel);
+  const plate = setup.look ? lookImage(setup.look) : DEFAULT_PLATE;
+  // The scan line and the transport read the same number the beam downstairs
+  // does, which is the whole design: one playhead, shown in three places.
+  const pct = totalSec > 0 ? Math.min(100, (playheadSec / totalSec) * 100) : 0;
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="relative min-h-0 flex-1 bg-black/60 p-2">
-        <div
-          className="relative mx-auto h-full max-h-[200px] overflow-hidden rounded-lg border border-line-soft"
-          style={{ aspectRatio: ASPECT_CSS[reel.aspectRatio] }}
-        >
+    <section className="mvd-screen" style={{ aspectRatio: ASPECT_CSS[reel.aspectRatio] }}>
+      <span className="mvd-marks" aria-hidden>
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="mvd-scan" style={{ left: `${pct}%` }} aria-hidden />
+
+      <div className="absolute inset-0">
           {block?.videoUrl ? (
             <video
               key={block.id}
@@ -69,70 +90,110 @@ export function Stage({
             </>
           ) : (
             <>
-              {/* No image either: the shot's own grade, so an unrendered reel
-                  still previews as the film it is going to be. */}
+              {/* No clip and no image: a plate in the film's own look, graded
+                  to this shot. An unrendered reel previews as the film it is
+                  going to be instead of reading as a hole in the page. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={plate}
+                alt=""
+                className="mvd-plate absolute inset-0 h-full w-full object-cover"
+              />
               <span
                 aria-hidden
                 className="absolute inset-0"
                 style={{
                   background: palette
                     ? `linear-gradient(153deg, ${palette.slice(0, 6).join(", ")})`
-                    : `linear-gradient(153deg, hsl(${skin.hue} 60% 22%), hsl(${skin.hue} 40% 8%))`,
+                    : `radial-gradient(118% 112% at 72% 16%, hsl(${skin.hue} 72% 46% / 0.42), rgba(7, 5, 14, 0.9) 68%)`,
+                  opacity: palette ? 0.72 : 1,
                 }}
               />
-              <span aria-hidden className="absolute inset-0 bg-black/35" />
+              <span
+                aria-hidden
+                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/45"
+              />
             </>
           )}
 
-          {!block?.videoUrl && (
-            <div className="absolute inset-0 flex flex-col justify-end gap-1 p-3">
-              <span
-                className="flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-[0.1em]"
-                style={{ color: placed?.lipSynced ? SINGS.text : skin.text }}
-              >
-                {placed?.lipSynced && <Icon.Mic width={10} height={10} />}
-                {placed ? (placed.lipSynced ? "Lip sync" : "Under music") : "Nothing here yet"}
-              </span>
-              <p className="line-clamp-3 text-[12px] leading-snug text-ink">
-                {block?.prompt?.trim() ||
-                  (placed ? "No prompt on this shot yet." : "The cut ends before this point.")}
-              </p>
-            </div>
-          )}
-
-          {placed && (
-            <button
-              onClick={onOpen}
-              className="absolute inset-0 focus-visible:outline-none"
-              aria-label="Open this shot's prompt"
-            />
-          )}
-        </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-line px-2.5 py-2">
+      {/* The corner chip says what this moment IS before you read a word of it. */}
+      <span
+        className="absolute left-[46px] top-4 z-[5] rounded-lg border bg-black/55 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] tabular-nums backdrop-blur-sm"
+        style={{ color: skin.text, borderColor: skin.edge }}
+      >
+        {placed
+          ? `${timecode(placed.startSec)} · ${placed.lipSynced ? "Lip sync" : "Under music"}`
+          : "Nothing here yet"}
+      </span>
+
+      {!block?.videoUrl && (
+        <div className="mvd-captwrap pointer-events-none absolute inset-x-[8%] top-[44%] z-[5] text-center">
+          <p className="mvd-capt line-clamp-3 text-[13.5px] leading-snug text-ink">
+            {block?.prompt?.trim() ||
+              (placed
+                ? "No prompt on this shot yet — open it and say what happens."
+                : "The cut ends before this point.")}
+          </p>
+        </div>
+      )}
+
+      {placed && (
+        <button
+          onClick={onOpen}
+          className="absolute inset-0 z-[5] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+          aria-label="Open this shot's prompt"
+        />
+      )}
+
+      {/* ----- the transport, floating on the glass ----- */}
+      <div className="mvd-glass absolute inset-x-3 bottom-3 z-[6] flex items-center gap-3 rounded-2xl px-3 py-2.5">
         <button
           onClick={onRewind}
           aria-label="Back to the top"
-          className="rounded-md p-1.5 text-ink-muted transition hover:bg-panel-2 hover:text-ink"
+          className="shrink-0 rounded-md p-1.5 text-ink-muted transition hover:bg-white/10 hover:text-ink"
         >
           <Icon.Rewind width={14} height={14} />
         </button>
         <button
           onClick={onTogglePlay}
           aria-label={playing ? "Pause" : "Play the reel"}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-canvas transition hover:bg-accent-2"
+          className="mvd-play flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
         >
           {playing ? <Icon.Pause width={14} height={14} /> : <Icon.Play width={14} height={14} />}
         </button>
-        <span className="text-[11.5px] font-medium tabular-nums text-ink">
+        <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-ink">
           {timecode(playheadSec, true)}
-          <span className="text-ink-faint"> / {timecode(totalSec)}</span>
         </span>
-        <span className="ml-auto text-[10px] tabular-nums text-ink-muted">
+
+        <input
+          type="range"
+          min={0}
+          max={Math.max(1, Math.round(totalSec * 10))}
+          value={Math.round(playheadSec * 10)}
+          onChange={(e) => onScrub?.(Number(e.target.value) / 10)}
+          disabled={!onScrub}
+          aria-label="Playhead"
+          className="mvd-seekin h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-[var(--mvd-cyan)]"
+          style={{
+            background: `linear-gradient(90deg, var(--mvd-magenta) 0%, var(--mvd-cyan) ${pct}%, rgba(255,255,255,.2) ${pct}%)`,
+          }}
+        />
+
+        <span className="shrink-0 text-[11.5px] tabular-nums text-ink-muted">
+          {timecode(totalSec)}
+        </span>
+        <span className="hidden shrink-0 text-[10.5px] tabular-nums text-ink-faint sm:inline">
           {renderedCount}/{totalCount} rendered
         </span>
       </div>
+
+      {setupLine && (
+        <span className="absolute right-4 top-4 z-[5] hidden max-w-[45%] truncate rounded-lg border border-line bg-black/45 px-2.5 py-1 text-[10.5px] text-ink-muted backdrop-blur-sm sm:inline">
+          {setupLine}
+        </span>
+      )}
     </section>
   );
 }

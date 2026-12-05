@@ -129,7 +129,7 @@ export function Spine(p: SpineProps) {
   };
 
   return (
-    <section className="flex shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-panel">
+    <section className="mvd-well flex shrink-0 flex-col">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-3 py-2">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink">Timeline</h2>
@@ -221,11 +221,8 @@ export function Spine(p: SpineProps) {
               aria-valuemax={Math.round(total)}
               aria-valuenow={Math.round(p.playheadSec)}
               tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowLeft") p.onScrub(Math.max(0, p.playheadSec - (e.shiftKey ? 5 : 1)));
-                if (e.key === "ArrowRight")
-                  p.onScrub(Math.min(total, p.playheadSec + (e.shiftKey ? 5 : 1)));
-              }}
+              /* Arrows are handled once, by the page: two handlers on one key
+                 is how a one-second step quietly becomes two. */
             >
               {ticks.map((t) => (
                 <div
@@ -373,14 +370,17 @@ export function Spine(p: SpineProps) {
             </div>
           </Row>
 
-          {/* Playhead */}
+          {/* The beam. Same number the film's scan line uses — one playhead,
+              shown in two places, so they can never disagree. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute bottom-0 z-20 w-px bg-accent"
-            style={{ top: RULER_H, left: LABEL_W + Math.min(p.playheadSec, total) * pxPerSec }}
-          >
-            <span className="absolute -left-[3.5px] -top-[5px] h-2 w-2 rotate-45 bg-accent" />
-          </div>
+            className="mvd-beam z-20"
+            style={{
+              top: RULER_H,
+              bottom: 0,
+              left: LABEL_W + Math.min(p.playheadSec, total) * pxPerSec,
+            }}
+          />
         </div>
       </div>
 

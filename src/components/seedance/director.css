@@ -1,0 +1,594 @@
+/* ---------------------------------------------------------------------------
+   Music Video Studio — the Director, "One take".
+   Picked from three coded mockups on 2026-12-04; art direction led by the
+   awwwards skill, craft pass by impeccable.
+
+   One idea runs the screen: a single playhead of light. The beam crossing the
+   timeline, the scan line crossing the film, the lit band under the waveform
+   and the player's own scrub head are all the SAME position, so the film and
+   the timeline can never disagree about where you are. In the mockup that was
+   a shared CSS clock; here it is the real playhead, which is the point — the
+   design was drawn around a fact the app already knows.
+
+   Scoped to .mvd. The palette variables are the hub's own token names, so every
+   Tailwind utility inside the Director re-skins without a single class change;
+   only the composition below is new CSS.
+   --------------------------------------------------------------------------- */
+
+.mvd {
+  /* "Lit from within" — the same palette as the Create screen, so the two
+     halves of one app are one app. */
+  --color-canvas: #07070c;
+  --color-panel: #1e1840;
+  --color-panel-2: #171232;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-soft: rgba(255, 255, 255, 0.06);
+  --color-ink: #f4f1ff;
+  --color-ink-muted: #b4abd4;
+  /* Lifted off the stock faint so every small label clears AA (4.8:1) on
+     the violet panel — the screen is full of 11px captions. */
+  --color-ink-faint: #8d85ae;
+  --color-accent: #00cae0;
+  --color-accent-2: #39dcee;
+
+  --mvd-amber: #e8a33d;
+  --mvd-magenta: #ff4d9d;
+  --mvd-cyan: #00cae0;
+  --mvd-ribbon: linear-gradient(100deg, var(--mvd-amber), var(--mvd-magenta) 48%, var(--mvd-cyan));
+  --mvd-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  color: var(--color-ink);
+  background:
+    radial-gradient(1100px 620px at 50% -14%, rgba(255, 77, 157, 0.15), transparent 62%),
+    radial-gradient(860px 480px at 8% 4%, rgba(232, 163, 61, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 94% 8%, rgba(0, 202, 224, 0.13), transparent 60%),
+    var(--color-canvas);
+}
+
+/* ---- the transport rail ------------------------------------------------- */
+
+.mvd-rail {
+  background: rgba(7, 7, 12, 0.74);
+  backdrop-filter: blur(12px);
+}
+.mvd-brand i {
+  font-style: normal;
+  color: var(--color-ink-faint);
+  margin: 0 7px;
+}
+/* Live levels: decoration that tells the truth — they only move while the reel
+   is playing, so a still rail means a still film. */
+.mvd-levels {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 18px;
+}
+.mvd-levels i {
+  width: 2.5px;
+  height: 20%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--mvd-cyan), rgba(0, 202, 224, 0.25));
+  transform-origin: bottom;
+}
+.mvd-levels[data-on="1"] i {
+  animation: mvd-lv 1.8s ease-in-out infinite alternate;
+}
+@keyframes mvd-lv {
+  from { height: 18%; }
+  to { height: 100%; }
+}
+.mvd-prime {
+  position: relative;
+  overflow: hidden;
+  color: #17100a;
+  background: var(--mvd-ribbon);
+  transition: transform 0.25s var(--mvd-ease), box-shadow 0.25s var(--mvd-ease);
+}
+.mvd-prime:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(255, 77, 157, 0.35);
+}
+.mvd-prime::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -26%;
+  width: 24%;
+  transform: skewX(-17deg);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: mvd-sheen 3.6s linear infinite;
+}
+@keyframes mvd-sheen {
+  from { left: -26%; }
+  to { left: 108%; }
+}
+
+/* ---- the hero ----------------------------------------------------------- */
+
+.mvd-h1 {
+  font-family: var(--font-h3-serif, Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(1.85rem, 4vw, 3.1rem);
+  line-height: 1.03;
+  letter-spacing: -0.022em;
+  text-align: center;
+  text-indent: -0.04em;
+}
+.mvd-h1 em {
+  font-style: italic;
+  background: var(--mvd-ribbon);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The desk: the chat and the song slot as ONE object, because they are one
+   job — say what happens, and give it a song. A light runs its border so the
+   eye lands there first on a page with no film in it yet. */
+.mvd-desk {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.6);
+}
+.mvd-desk::before {
+  content: "";
+  position: absolute;
+  inset: -62%;
+  z-index: 0;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 70%,
+    rgba(0, 202, 224, 0.9) 79%,
+    rgba(255, 77, 157, 0.9) 88%,
+    transparent 95%
+  );
+  animation: mvd-spin 8s linear infinite;
+}
+.mvd-desk::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 22.5px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, #1b1540, #110d2c);
+}
+.mvd-desk > * {
+  position: relative;
+  z-index: 2;
+}
+@keyframes mvd-spin {
+  to { transform: rotate(1turn); }
+}
+
+.mvd-deskh > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.mvd-deskh > summary::-webkit-details-marker {
+  display: none;
+}
+.mvd-chev {
+  transition: transform 0.25s var(--mvd-ease);
+}
+.mvd-deskh[open] .mvd-chev {
+  transform: rotate(180deg);
+}
+/* Minimised, the desk still says what it is holding — a collapsed panel that
+   goes blank reads as a panel that lost its contents. */
+.mvd-deskh:not([open]) .mvd-folded {
+  display: flex;
+}
+.mvd-folded {
+  display: none;
+}
+
+/* The one main button. */
+.mvd-go {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#17122f, #17122f) padding-box,
+    var(--mvd-ribbon) border-box;
+  transition: transform 0.25s var(--mvd-ease), box-shadow 0.25s var(--mvd-ease);
+}
+.mvd-go:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 44px rgba(255, 77, 157, 0.3);
+}
+.mvd-go:disabled {
+  opacity: 0.55;
+}
+.mvd-go::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -26%;
+  width: 22%;
+  transform: skewX(-17deg);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.17), transparent);
+  animation: mvd-sheen 3s linear infinite;
+}
+
+/* The song slot — the big obvious place a track goes. */
+.mvd-song {
+  position: relative;
+  overflow: hidden;
+  min-height: 112px;
+  border-top: 1px dashed rgba(0, 202, 224, 0.42);
+  background: rgba(0, 202, 224, 0.055);
+  transition: background 0.25s var(--mvd-ease);
+}
+.mvd-song:hover,
+.mvd-song:focus-within {
+  background: rgba(0, 202, 224, 0.1);
+}
+.mvd-song .mvd-ic {
+  transition: transform 0.25s var(--mvd-ease), box-shadow 0.25s var(--mvd-ease);
+}
+.mvd-song:hover .mvd-ic {
+  transform: scale(1.08);
+  box-shadow: 0 0 26px rgba(0, 202, 224, 0.4);
+}
+.mvd-song .mvd-pulse {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 2px;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, var(--mvd-cyan), transparent);
+  animation: mvd-sheen 4.4s linear infinite;
+}
+.mvd-ghostwave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 20px;
+  opacity: 0;
+  transition: opacity 0.35s var(--mvd-ease);
+  pointer-events: none;
+}
+.mvd-song:hover .mvd-ghostwave {
+  opacity: 0.3;
+}
+.mvd-ghostwave i {
+  flex: 1;
+  background: var(--mvd-cyan);
+  border-radius: 2px 2px 0 0;
+}
+
+/* ---- the stage ---------------------------------------------------------- */
+
+.mvd-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #09060f;
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.65);
+}
+/* Scanlines and a vignette: a generated clip is flat, and a frame that reads as
+   footage is what tells you the player is a film and not a thumbnail. */
+.mvd-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
+}
+.mvd-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(92% 92% at 50% 45%, transparent 36%, rgba(0, 0, 0, 0.74) 100%);
+}
+.mvd-marks i {
+  position: absolute;
+  z-index: 4;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid rgba(244, 241, 255, 0.28);
+  pointer-events: none;
+}
+.mvd-marks i:nth-child(1) { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+.mvd-marks i:nth-child(2) { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+.mvd-marks i:nth-child(3) { bottom: 14px; left: 14px; border-right: 0; border-top: 0; }
+.mvd-marks i:nth-child(4) { bottom: 14px; right: 14px; border-left: 0; border-top: 0; }
+
+/* The scan line IS the playhead, placed from the real position — the same
+   number the beam downstairs uses. */
+.mvd-scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.85;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(0, 202, 224, 0.8) 20%,
+    rgba(0, 202, 224, 0.8) 80%,
+    transparent
+  );
+  box-shadow: 0 0 20px 4px rgba(0, 202, 224, 0.3);
+  transition: left 0.08s linear;
+}
+.mvd-capt {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(6, 5, 13, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.mvd-glass {
+  background: rgba(7, 6, 14, 0.62);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.17);
+}
+.mvd-play {
+  background: var(--mvd-ribbon);
+  color: #17100a;
+  transition: transform 0.2s var(--mvd-ease);
+}
+.mvd-play:hover {
+  transform: scale(1.08);
+}
+.mvd-seekin {
+  outline: none;
+}
+.mvd-seekin::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 4px rgba(0, 202, 224, 0.25);
+  cursor: pointer;
+}
+.mvd-seekin::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 4px rgba(0, 202, 224, 0.25);
+  cursor: pointer;
+}
+.mvd-seekin:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(0, 202, 224, 0.6);
+}
+.mvd-seekin:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px rgba(0, 202, 224, 0.6);
+}
+
+/* ---- film setup rails --------------------------------------------------- */
+
+.mvd-rl > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.mvd-rl > summary::-webkit-details-marker {
+  display: none;
+}
+.mvd-rl .mvd-th {
+  transition: transform 0.3s var(--mvd-ease);
+}
+/* Nothing picked yet is a state, not a hole: an empty slate with a frame mark
+   on it, so the row reads as "the director chooses" rather than as a bug. */
+.mvd-rl .mvd-th[data-set="0"] {
+  position: relative;
+  overflow: hidden;
+  background-image:
+    radial-gradient(130% 130% at 22% 12%, rgba(232, 163, 61, 0.28), transparent 64%),
+    linear-gradient(150deg, #241d50, #14102c);
+}
+.mvd-rl .mvd-th[data-set="0"]::after {
+  content: "";
+  position: absolute;
+  inset: 11px 14px;
+  border: 1px solid rgba(244, 241, 255, 0.34);
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px rgba(244, 241, 255, 0.07);
+}
+.mvd-rl > summary:hover .mvd-th {
+  transform: scale(1.07);
+}
+/* Amber = inherited from the reel. Cyan = changed here. One glance, one fact. */
+.mvd-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--mvd-amber);
+  box-shadow: 0 0 10px rgba(232, 163, 61, 0.85);
+}
+.mvd-dot[data-here="1"] {
+  background: var(--mvd-cyan);
+  box-shadow: 0 0 10px rgba(0, 202, 224, 0.9);
+}
+.mvd-pick i {
+  transition: transform 0.25s var(--mvd-ease), border-color 0.25s var(--mvd-ease);
+}
+.mvd-pick:hover i {
+  transform: translateY(-3px);
+  border-color: var(--mvd-cyan);
+}
+.mvd-pick[aria-pressed="true"] i {
+  border-color: var(--mvd-cyan);
+  box-shadow: 0 0 0 1px var(--mvd-cyan);
+}
+
+/* ---- the bench ---------------------------------------------------------- */
+
+.mvd-well {
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(13, 10, 28, 0.96), rgba(9, 7, 20, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.17);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+/* The beam. Wider and brighter than a hairline playhead on purpose: it is the
+   one thing on the page the eye should be able to find without looking. */
+.mvd-beam {
+  position: absolute;
+  width: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 202, 224, 0),
+    var(--mvd-cyan) 11%,
+    #dffaff 50%,
+    var(--mvd-cyan) 89%,
+    rgba(0, 202, 224, 0)
+  );
+  box-shadow: 0 0 26px 7px rgba(0, 202, 224, 0.6);
+}
+.mvd-beam::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 72px;
+  background: linear-gradient(90deg, rgba(0, 202, 224, 0), rgba(0, 202, 224, 0.14));
+}
+.mvd-beam::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -3.75px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: #dffaff;
+}
+
+
+/* The plate behind an unrendered shot breathes — a 34s drift, so the stage is
+   alive while the page is untouched without ever asking to be looked at. */
+.mvd .mvd-plate {
+  filter: saturate(1.12) contrast(1.04);
+  transform-origin: 62% 38%;
+  animation: mvd-drift 34s ease-in-out infinite alternate;
+}
+@keyframes mvd-drift {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(-1.6%, -1.1%, 0);
+  }
+}
+
+
+/* The shortcut legend: keycaps, not prose. */
+.mvd .mvd-keys > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+}
+.mvd .mvd-keys dt {
+  flex: 0 0 76px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-muted);
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 3px 4px;
+  background: rgba(244, 241, 255, 0.045);
+}
+.mvd .mvd-keys dd {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-ink-faint);
+}
+
+
+/* A short stage is a phone stage: the caption rides higher and stays two lines,
+   so the transport never eats the end of the sentence. */
+@media (max-width: 640px) {
+  .mvd .mvd-captwrap {
+    top: 24%;
+  }
+  .mvd .mvd-capt {
+    font-size: 12px;
+    line-height: 1.32;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mvd *,
+  .mvd *::before,
+  .mvd *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mvd-go::after,
+  .mvd-prime::after {
+    opacity: 0.12;
+    left: 30%;
+  }
+  .mvd-desk::before {
+    opacity: 0.45;
+  }
+  .mvd-ghostwave {
+    opacity: 0.3;
+  }
+  .mvd-levels i {
+    height: 62%;
+  }
+}
+
+/* The reel's shape, beside its other rails. Pressed is lit, not tinted, so the
+   chosen frame reads at a glance from across the desk. */
+.mvd .mvd-shape {
+  background: rgba(10, 8, 20, 0.45);
+}
+.mvd .mvd-shape button {
+  min-height: 25px;
+  color: var(--color-ink-faint);
+  transition:
+    color 0.2s var(--mvd-ease),
+    background 0.2s var(--mvd-ease);
+}
+.mvd .mvd-shape button + button {
+  border-left: 1px solid var(--color-line);
+}
+.mvd .mvd-shape button:hover {
+  color: var(--color-ink);
+  background: rgba(244, 241, 255, 0.06);
+}
+.mvd .mvd-shape button[aria-pressed="true"] {
+  color: #0b0817;
+  background: linear-gradient(180deg, var(--mvd-amber), #cf8a26);
+}
+.mvd .mvd-shape button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}

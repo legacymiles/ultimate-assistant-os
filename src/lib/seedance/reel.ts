@@ -199,8 +199,19 @@ export function reorder(prompts: VideoPrompt[], from: number, to: number): Video
 }
 
 /** Add a block after `index`, or at the end when `index` is left out. */
-export function addBlock(prompts: VideoPrompt[], index?: number): VideoPrompt[] {
-  const block = blankPrompt();
+/**
+ * A new block, at the length the reel's cut style wants a shot to hold.
+ *
+ * Passing the length in is what makes "how it's cut" more than a description:
+ * choose a quicker style and the next prompt you drop IS quicker. Unset falls
+ * back to the house default, never to a number invented here.
+ */
+export function addBlock(prompts: VideoPrompt[], index?: number, durationSec?: number): VideoPrompt[] {
+  const block = blankPrompt(
+    durationSec === undefined
+      ? DEFAULT_BLOCK_SEC
+      : Math.min(MAX_BLOCK_SEC, Math.max(MIN_BLOCK_SEC, round2(durationSec))),
+  );
   if (index === undefined || index >= prompts.length - 1) return [...prompts, block];
   const next = [...prompts];
   next.splice(index + 1, 0, block);

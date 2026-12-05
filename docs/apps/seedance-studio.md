@@ -15,6 +15,17 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 
 ## Features
 
+### Director mode rebuilt — "One take" (2026-12-04)
+
+- **One playhead of light.** The beam crossing the timeline, the scan line crossing the film and the scrub head on the transport are the same number drawn three times (`Spine.tsx` `.mvd-beam`, `Stage.tsx` `.mvd-scan`, the transport's range), so the film and the timeline can never disagree about where you are.
+- **One desk at the top, and it folds.** The chat and the song slot are one object (`.mvd-desk`), because they are one job: say what happens, drop the song. `✦ Direct my video` is a single press — one continuous storyline, cut to the song. The whole desk collapses to a summary line (`no song yet · 3 prompts`) once the directing is done, so the film owns the screen.
+- **A song slot you cannot miss** — a full-width button with a waveform that surfaces as the pointer crosses it. The file is measured on this machine by the chat's own `TrackStrip` (handed down as `incomingSong`), so there is only ever one measurement of one track and one tempo.
+- **Film setup has two new rails: How it looks and How it's cut** (`FilmSetup.tsx` over `lib/seedance/filmSetup.ts`, pure + tested) — the same 13 rendering styles and 8 directors the Create screen offers, including a mix, picked here and inherited by every prompt on the timeline. A prompt's sheet shows the same two rails: unset they read the reel's answer with an amber dot; changed, a cyan dot and a `Go back to the reel's answer` button. Exactly the rule the cinema rails already followed, extended to look and cut.
+- **"How it's cut" is geometry, not a label** — `cutHoldSec` turns the chosen style's bars-per-cut into seconds against the measured tempo, and that is the length of the next prompt you add. Choose a quicker style and the next shot you drop IS quicker. Each rail says what it means in plain words against the song in the room ("about 13 cuts a minute — roughly 4.6s a shot at 120 BPM").
+- **The stage is never a hole** — before anything is rendered it wears a plate in the film's own look, graded to the shot under the playhead (amber when it sings, violet under music) and drifting slowly, with the shot's own prompt read over it.
+- **Keyboard scrub and nudge** — `space` plays, `← →` scrub a second (shift, five), `, .` step a cut at a time, `home / end` jump to either end, and with a lip-sync range selected `alt + ← →` nudges it half a second (shift, a tenth). Typing in any field is never intercepted, and a focused lip-sync range keeps its own arrows.
+- **The look: "Lit from within", the Create screen's palette carried through** — `director.css` scopes the hub's own tokens under `.mvd` (ground `#07070c`, card `#1e1840`, ribbon `#e8a33d → #ff4d9d → #00cae0`), so the whole editor re-skins without a single className changing. A conic border beam runs the desk's edge; the rail's level meter only animates while the reel is playing.
+
 ### The style picker is a mixer, and a video can be the brief (2026-12-04, "Lit from within")
 
 - **Three tabs, not two** — the picker is now **How it looks** · **How it's cut** · **From a video**. The first two keep the separation taxonomy.ts exists for; the third answers both at once by measuring, never by mixing the vocabularies.
@@ -101,10 +112,16 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - A mix only counts as approved when both parent styles are approved — blending is not a way around the owner's approval.
 - Reading a style off an uploaded video happens in the browser with no upload and no key, and never copies the footage itself.
 - When a video's pace sits outside every style's range, the app says so rather than returning a nearest match.
+- Director mode's beam, scan line and transport always read the same second — three views of one playhead.
+- The one-click `Direct my video` button is never scrolled out of the desk; only the chat's message list scrolls.
+- A prompt opens with the reel's look and cut already in it, and clearing a rail goes back to inheriting rather than blanking it.
+- An invalid stored look is dropped on load rather than carried forward.
+- Adding a prompt uses the length the chosen cut style wants, measured against the real tempo.
+- Keyboard shortcuts never fire while the user is typing, and never double-handle a lip-sync range's own arrows.
 
 ## Requested, not built yet
 
-- Edit room redesign for Director mode (the editor is still the previous three-lane screen) and handing the Create plan into it. The design check fails that screen on `no-standout`, `no-real-component`, `no-h1` and 9 low-contrast strings — all of it pre-existing and only visible since the check started crawling `?mode=` screens.
+- Handing the Create plan into Director mode: `Director mode →` is still a bare link, so the look, the cut and the idea chosen on Create do not travel with it.
 - Real clips for the idea shelf: the eight cards show generated stills today and will play `public/seedance/ideas/<id>.mp4` as soon as those are rendered.
 - Switch on the weekly research schedule once the Preset Lab screen exists.
 - Snare lane on dense mixes: the full-mix detector finds kicks and hats reliably but misses a buried backbeat; local stem separation (Demucs) would fix it.
@@ -166,6 +183,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/seedance/create/tune.test.ts`
 - `src/lib/seedance/direction/coverage.test.ts`
 - `src/lib/seedance/direction/director.test.ts`
+- `src/lib/seedance/filmSetup.test.ts`
 - `src/lib/seedance/presets/presets.test.ts`
 - `src/lib/seedance/reel.test.ts`
 - `src/lib/seedance/score.test.ts`

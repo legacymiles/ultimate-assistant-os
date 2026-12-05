@@ -15,6 +15,7 @@ import {
   optionById,
   type CinemaSelection,
 } from "@/lib/studio/cinema";
+import { lookPrompt, setupFor, setupOverrides } from "./filmSetup";
 import type { Reel, VideoPrompt } from "./types";
 
 /** A block's own rails win; the reel's deck fills in everything it left alone. */
@@ -22,9 +23,16 @@ export function mergedCinema(reel: Reel, block: VideoPrompt): CinemaSelection {
   return { ...reel.cinema, ...block.cinema };
 }
 
-/** Which rails this block is overriding — the badge on the block. */
+/**
+ * Which rails this block is overriding — the badge on the block.
+ *
+ * Film setup counts here too. A block that changed only "how it looks" is still
+ * a block that departs from the reel, and a badge that ignored it would say a
+ * moment inherits everything while it plainly does not.
+ */
 export function overrideCount(block: VideoPrompt): number {
-  return Object.values(block.cinema).filter((id) => Boolean(optionById(id)?.prompt)).length;
+  const cinema = Object.values(block.cinema).filter((id) => Boolean(optionById(id)?.prompt)).length;
+  return cinema + setupOverrides(block);
 }
 
 /** The image a block wears until it has a rendered clip of its own. */
@@ -56,7 +64,12 @@ export function composePrompt({ reel, block, lipSynced }: ComposeOpts): string {
   const sel = mergedCinema(reel, block);
   const parts: string[] = [];
 
-  const style = railPrompt(sel, "style");
+  // "How it looks" leads, because the rendering style decides what the world is
+  // made of before anything in it is described. It outranks the camera deck's
+  // own style rail for the same reason the Create screen asks for it by name:
+  // it is the one the owner chose on purpose.
+  const look = lookPrompt(setupFor(reel, block).look);
+  const style = look ?? railPrompt(sel, "style");
   if (style) parts.push(style);
 
   // The lip-sync lane carries no words of its own, so this is the one sentence
