@@ -1,5 +1,68 @@
 [
  {
+  "id": "96605b86:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Install the face builder's missing package, so Alex's face can actually be built",
+  "detail": "MuseTalk's genavatar imports face_recognition, which LiveTalking's requirements.txt never lists. Two pods reached the last step of setup and died there. boot.sh now installs dlib-bin (the prebuilt wheel - plain dlib compiles itself) plus face-recognition-models, then face_recognition with --no-deps,",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96605b86:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Install the face builder's missing package, so Alex's face can actually be built",
+  "detail": "MuseTalk's genavatar imports face_recognition, which LiveTalking's requirements.txt never lists. Two pods reached the last step of setup and died there. boot.sh now installs dlib-bin (the prebuilt wheel - plain dlib compiles itself) plus face-recognition-models, then face_recognition with --no-deps,",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "909447a5:dashboard",
+  "date": "2026-12-06",
+  "slug": "dashboard",
+  "title": "One bar, where there were four",
+  "detail": "The owner counted four places to type on the Photos tab — the shell's search everything, TELL THE AGENT, Ask your photos and the floating Ask Jarvis button — and asked for one Jarvis bar that finds things, moves things and answers for help. Picked from three coded mockups (\"Jarvis bar\").",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "909447a5:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "One bar, where there were four",
+  "detail": "The owner counted four places to type on the Photos tab — the shell's search everything, TELL THE AGENT, Ask your photos and the floating Ask Jarvis button — and asked for one Jarvis bar that finds things, moves things and answers for help. Picked from three coded mockups (\"Jarvis bar\").",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ea81188:magicui",
+  "date": "2026-12-04",
+  "slug": "magicui",
+  "title": "The album wall, sized by what is in it",
+  "detail": "The folder grid gave a 400-photo album and an empty one the same tile. It is now a Magic UI Bento Grid: the fullest album leads, two columns wide and two rows tall, wearing its own pictures under a scrim with the occasions on them and the people in them. The last row stretches so the wall never ends",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ea81188:dashboard",
+  "date": "2026-12-04",
+  "slug": "dashboard",
+  "title": "The album wall, sized by what is in it",
+  "detail": "The folder grid gave a 400-photo album and an empty one the same tile. It is now a Magic UI Bento Grid: the fullest album leads, two columns wide and two rows tall, wearing its own pictures under a scrim with the occasions on them and the people in them. The last row stretches so the wall never ends",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7ea81188:projects-timeline",
+  "date": "2026-12-04",
+  "slug": "projects-timeline",
+  "title": "The album wall, sized by what is in it",
+  "detail": "The folder grid gave a 400-photo album and an empty one the same tile. It is now a Magic UI Bento Grid: the fullest album leads, two columns wide and two rows tall, wearing its own pictures under a scrim with the occasions on them and the people in them. The last row stretches so the wall never ends",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4c930be6:seedance-studio",
   "date": "2026-12-04",
   "slug": "seedance-studio",
