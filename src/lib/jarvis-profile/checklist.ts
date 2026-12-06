@@ -136,6 +136,7 @@ const STARTERS: Omit<ChecklistRule, "source" | "on" | "said" | "addedAt">[] = [
   // Setup & shipping
   { id: "s-simple", code: "O6", level: "Must", area: "setup", when: ALWAYS, then: "Make setup as simple as possible — do the setup steps for the user instead of listing them.", check: "A new user is set up without asking a question." },
   { id: "s-ship", code: "O7", level: "Must", area: "setup", when: "When a change is finished", then: "Commit, push and check it actually deployed, then test it live.", check: "The live site shows the change." },
+  { id: "s-onechat", code: "O8", level: "Must", area: "setup", when: "If it has a chat with Jarvis", then: "Use the ONE harness — askJarvis or askBrain with a registered lane — never a second chat loop with its own brain and its own gates.", check: "npm run check:chats passes; and with the PC's Claude signed out, a turn still gets answered by the cloud with one line saying the brain changed." },
   { id: "s-o1", code: "O1", level: "Must", area: "setup", when: ALWAYS, then: "Typecheck and tests pass before every deploy.", check: "A failing test blocks the deploy." },
   { id: "s-o2", code: "O2", level: "Should", area: "setup", when: ALWAYS, then: "Try every change on a preview deploy before it goes live.", check: "Each change has a preview link." },
   { id: "s-o3", code: "O3", level: "Should", area: "setup", when: "If it's live for other people", then: "Watch that it's up, and alert someone when it's down.", check: "An uptime check pings it every 5 minutes." },

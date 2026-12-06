@@ -108,6 +108,15 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
   `route.ts` that exports anything but a route handler while `next build` fails, and adding an
   entry to `PROJECTS` always staleness `docs/apps/README.md` (fix with `npm run apps:index` and
   commit it). A red PR is the author's to fix.
+- **A chat with Jarvis uses the ONE harness. `npm run check:chats` enforces it.** Every chat on
+  every page reaches a brain through `askBrain` (`src/lib/jarvis-brain`) or `askJarvis`
+  (`src/lib/new-jarvis/askEvent` + `liveChat`), with a lane registered in
+  `src/lib/jarvis-chat/purposes.ts` — or it mounts `<JarvisChatPane purpose="…" />`, which does
+  both. A lane changes what a chat reaches for FIRST and makes an off-lane act ask first; it never
+  takes a power away, so the video chat can still push to GitHub. Never write a second chat loop:
+  that is a second set of gates, a second brain fallback, and the dead end that already reached the
+  owner once — *"Claude isn't signed in on this PC"*, turn over, with a working cloud brain one call
+  away. The check lists every exception with its reason; add yours there if it really is one.
 - Never run two dev servers on the same `.next` dir — it corrupts it. Preview servers use their own `NEXT_DIST_DIR` (`.next-preview-<port>`).
 - A self-contained Next app nested inside this repo must be added to the root `tsconfig.json` `exclude`, or `next build` breaks.
 - The Vercel AI Gateway free tier serves no Anthropic model — keep OpenRouter as the default.

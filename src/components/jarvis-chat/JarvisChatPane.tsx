@@ -28,6 +28,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatedList } from "../magicui/animated-list";
+import { AnimatedShinyText } from "../magicui/animated-shiny-text";
+import { MagicCard } from "../magicui/magic-card";
 import { BorderBeam } from "../magicui/border-beam";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
 import { mine, stepLine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
@@ -105,18 +107,35 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
       style={{ ["--jcp-accent" as string]: accent }}
       data-purpose={purpose.id}
     >
-      <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h2 className="text-[13px] font-semibold tracking-tight">{purpose.title}</h2>
-        <p className="text-[11.5px] text-ink-muted">{purpose.tagline}</p>
-        <span className="ml-auto flex items-center gap-1.5 text-[11px] text-ink-muted" title="Which brain answers here">
-          <span
-            aria-hidden
-            className="size-1.5 rounded-full"
-            style={{ background: wake.plan || wake.cloud ? "var(--jcp-accent)" : "#6b7280" }}
-          />
-          {wake.plan ? "your Claude" : wake.cloud ? "cloud model" : wake.probed ? "no brain" : "waking…"}
-        </span>
-      </header>
+      {/* The lane, felt rather than read: the spotlight follows the pointer in
+          this studio's own accent, so a glance says which chat this is. */}
+      <MagicCard
+        mode="gradient"
+        gradientColor={accent}
+        gradientOpacity={0.14}
+        gradientSize={160}
+        className="rounded-lg"
+        data-component="magicui/magic-card"
+      >
+        <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-2.5 py-2">
+          <h2 className="text-[13px] font-semibold tracking-tight">{purpose.title}</h2>
+          <p className="text-[11.5px] text-ink-muted">{purpose.tagline}</p>
+          <span className="ml-auto flex items-center gap-1.5 text-[11px] text-ink-muted" title="Which brain answers here">
+            <span
+              aria-hidden
+              className="size-1.5 rounded-full"
+              style={{ background: wake.plan || wake.cloud ? "var(--jcp-accent)" : "#6b7280" }}
+            />
+            {/* Coming alive, not sitting dead: the greeting shimmers only while
+                the wake is still asking, and settles the moment it answers. */}
+            {wake.probed ? (
+              wake.plan ? "your Claude" : wake.cloud ? "cloud model" : "no brain"
+            ) : (
+              <AnimatedShinyText shimmerWidth={60}>waking…</AnimatedShinyText>
+            )}
+          </span>
+        </header>
+      </MagicCard>
 
       {asleep && (
         <p className="rounded-md border border-line-soft bg-black/20 px-2.5 py-2 text-[11.5px] leading-snug text-ink-muted">

@@ -48,6 +48,7 @@ import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { DEPTH_BLURB } from "@/lib/app-builder/depth";
 import { DesignSlash } from "./DesignSlash";
 import { EditChecklist } from "./EditChecklist";
+import { JarvisChatDock } from "../jarvis-chat/JarvisChatDock";
 import { EditIdeas } from "./EditIdeas";
 import { ShipPanel } from "./ShipPanel";
 import { WorkShell, type StageDevice, type WorkTab } from "./WorkShell";
@@ -807,6 +808,13 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
                 "Writing the code · …", "Deep diving for 40s …" — and, when a
                 quick edit stops before committing, the review card. */}
             {owner && building && checklist.length > 0 && <EditChecklist items={checklist} title={checklistTitle} compact />}
+            {/* The owner's own Jarvis, in the WEBSITE lane — where pushing to
+                GitHub, deploying and touching the database are in-lane rather
+                than a question. This list is edit REQUESTS, not a chat with a
+                brain, so the dock adds a door rather than a second chat.
+                Owner only: a client never sees it (portalView strips the rest
+                of the owner's half too). */}
+            {owner && <JarvisChatDock purpose="website" accent="#7bd88f" queueFolder="app:website-studio" />}
             {owner && reviewing && (
               <section className="ws-review" aria-labelledby="ws-review-h">
                 <h3 id="ws-review-h">Ready for you to look</h3>

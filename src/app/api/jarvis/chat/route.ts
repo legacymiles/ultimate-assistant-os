@@ -7,6 +7,7 @@ import { cinemaContext, cleanMoves, cleanOutput, cleanSelection, moveById } from
 import { characterContext, cleanCharacters } from "@/lib/studio/characters";
 import { cleanStudioChain } from "@/lib/studio/models";
 import { loadSkill, loadSkills } from "@/lib/studio/server/skills";
+import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
 import { cleanTimeline, timelineBrief } from "@/lib/seedance/audio/timeline";
 import { scoreRules } from "@/lib/seedance/score";
 import { cleanDirection, presetBrief } from "@/lib/seedance/presets/brief";
@@ -29,6 +30,14 @@ export const maxDuration = 300;
 
 interface Body {
   messages?: { role?: string; content?: string; images?: unknown }[];
+  /**
+   * Which page's chat this is (src/lib/jarvis-chat/purposes.ts).
+   *
+   * The Studio chat is the `video` lane. Same tools, same gates — the lane
+   * only says what it reaches for first, and that an off-lane job is done
+   * when asked for outright rather than refused.
+   */
+  purpose?: string;
   ownerName?: string;
   timezone?: string;
   extraContext?: string;
@@ -262,6 +271,10 @@ export async function POST(req: Request) {
       // outranks who is in the shot, which outranks how the shot is made, and
       // none of the three may be the block that gets truncated.
       extraContext: [
+        // The lane goes FIRST: it frames everything under it, and a block that
+        // arrives after 18,000 characters of context is a block that was
+        // truncated away.
+        purposeNote(purposeById(body.purpose), body.ownerName || "the owner"),
         audioBlock,
         // 18000, up from 10000: the Chat tab now leads this with the Life
         // Record, and 10000 truncated it together with the dashboard digest

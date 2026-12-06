@@ -550,6 +550,9 @@ export function ChatTab({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          // This is the video lane (src/lib/jarvis-chat/purposes.ts): it still
+          // holds every tool, it just opens on video work.
+          purpose: "video",
           messages: withImageBudget([...turns, asked], fullImages.current),
           ownerName: profile?.name ?? "",
           skills: skills.current,

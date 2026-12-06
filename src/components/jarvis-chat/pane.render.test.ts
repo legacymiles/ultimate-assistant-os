@@ -47,4 +47,13 @@ describe("JarvisChatPane", () => {
   it("admits it does not know yet which brain will answer", () => {
     expect(render("main")).toContain("waking…");
   });
+
+  // The design check fails a page with no real registry component on it, and
+  // every chat that adopts this pane inherits these two — so they are part of
+  // the contract, not decoration.
+  it("carries the registry components the design check looks for", () => {
+    const html = render("video");
+    expect(html).toContain('data-component="magicui/magic-card"');
+    expect(html).toContain('data-component="magicui/animated-shiny-text"');
+  });
 });

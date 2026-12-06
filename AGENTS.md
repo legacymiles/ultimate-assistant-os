@@ -234,6 +234,12 @@ Vercel, project-linked, from GitHub `main`.
 
 ## 7. Working in this repo
 
+- **A chat with Jarvis uses the ONE harness, and `npm run check:chats` fails the build if it
+  does not.** Reach a brain through `askBrain` (`src/lib/jarvis-brain`) or `askJarvis`
+  (`src/lib/new-jarvis/askEvent` + `liveChat`) with a lane registered in
+  `src/lib/jarvis-chat/purposes.ts`, or mount `<JarvisChatPane purpose="…" />`. A lane only
+  changes what the chat reaches for first; it never removes a tool. A second chat loop means a
+  second set of gates and a brain fallback that dead-ends.
 - **`main` is the truth.** Before building on top of anything, `git fetch` and confirm
   you are not behind. Several checkouts of this repo exist on the owner's machine on
   different branches with different app counts; an app that looks missing is almost
