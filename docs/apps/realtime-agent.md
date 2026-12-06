@@ -102,6 +102,13 @@ The pod image this app starts is built in the LiveTalking checkout, at
   a C++ toolchain) plus `face-recognition-models`, then `face_recognition` with `--no-deps`, and
   imports it once to prove it. That step has its own marker (`.face-deps`, not `.deps-<commit>`) so
   a drive provisioned before the fix picks it up without reinstalling the other 22 minutes' worth.
+- **Must keep working: the quiet clock does not run before anyone has connected.** Dec 6 2026 two
+  pods reached `ready` and stopped themselves ~60 s later, before the page had finished fetching
+  the relay and opening WebRTC - the owner saw "not running" and a charge, which is the worst of
+  both. `tools/live-face/serve.py` now holds a `_talked` flag: until a real request lands, the
+  watchdog uses `POD_FIRST_CONNECT_SECONDS` (5 minutes); after it, `POD_IDLE_SECONDS` (1 minute) as
+  before. Nothing else was loosened - leaving the page still stops him in 90 seconds, the hub's
+  minute check still enforces it, and the boot watchdog still caps a hung setup at an hour.
 - **The video relay** (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so
   a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh`
   starts coturn on `3478/tcp`, which RunPod maps to a public IP:port; the hub reads that from the

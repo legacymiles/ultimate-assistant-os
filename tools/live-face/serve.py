@@ -43,6 +43,12 @@ IDLE_MIN = float(os.environ.get("LIVE_FACE_IDLE_MIN", "20"))
 PHONON = os.environ.get("LIVE_FACE_PHONON", "http://127.0.0.1:8123/v1/tts")
 HOST = os.environ.get("LIVE_FACE_HOST", "127.0.0.1")
 POD_IDLE = float(os.environ.get("POD_IDLE_SECONDS", "0") or 0)
+# The quiet clock is only fair once somebody has actually reached him. Before
+# that the page is still polling, fetching his relay and opening WebRTC, and a
+# 60 s clock started at "ready" kills the pod mid-handshake (Dec 6 2026: it did,
+# twice). Until the first real request lands he gets this window instead; after
+# it, POD_IDLE as before. Leaving the page still stops him in 90 s either way.
+POD_FIRST_CONNECT = float(os.environ.get("POD_FIRST_CONNECT_SECONDS", "300") or 0)
 POD_ID = os.environ.get("RUNPOD_POD_ID", "")
 TURN_URLS = [u.strip() for u in os.environ.get("TURN_URLS", "").split(",") if u.strip()]
 VOICE = os.environ.get("LIVE_FACE_VOICE", "Easton")
@@ -177,11 +183,15 @@ def warm():
 # --- talking to it is what keeps a rented pod running -------------------------
 
 _last_talk = time.time()
+_talked = False
 
 
-def touch():
-    global _last_talk
+def touch(real=True):
+    """real=False restarts the clock without claiming anyone has connected."""
+    global _last_talk, _talked
     _last_talk = time.time()
+    if real:
+        _talked = True
 
 
 def _counted(fn):
@@ -231,11 +241,17 @@ def pod_watchdog():
     while True:
         time.sleep(5)
         quiet = time.time() - _last_talk
-        if quiet >= POD_IDLE:
-            logger.warning("[live-face] nobody has talked for %.0f s - stopping pod %s", quiet, POD_ID)
+        limit = POD_IDLE if _talked else max(POD_IDLE, POD_FIRST_CONNECT)
+        if quiet >= limit:
+            logger.warning(
+                "[live-face] %s for %.0f s - stopping pod %s",
+                "nobody has talked" if _talked else "nobody ever connected",
+                quiet,
+                POD_ID,
+            )
             if stop_own_pod():
                 return
-            touch()  # try again after another quiet window
+            touch(False)  # try again after another quiet window
 
 
 # --- the video goes through a relay when the pod can't take UDP ----------------
@@ -273,7 +289,7 @@ def local_site(self, runner, host=None, port=None, **kw):
     threading.Thread(target=warm, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
     if POD_IDLE > 0 and POD_ID:
-        touch()  # the clock starts when he can first be talked to
+        touch(False)  # the clock starts when he can first be talked to
         threading.Thread(target=pod_watchdog, daemon=True).start()
 
 
