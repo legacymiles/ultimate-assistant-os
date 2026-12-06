@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-06 — Photos' one Jarvis bar written by hand today; the album wall and
+Record reviewed: 2026-12-06 — the one Jarvis bar, now on every tab, written by hand today; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
@@ -193,25 +193,36 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   them. What travels is the INDEX, not the library: one `occasion` memory per tag — how many, the
   span of dates, who is in them, and where to look — hash-gated, and deleted when its last photo
   is untagged (`src/lib/recall/photos/occasionMemory.ts`, `POST /api/photos/memory`). No pixels.
-- **Photos › one bar, where there were four (Dec 6 2026, picked from three coded mockups —
-  "Jarvis bar")** — the owner counted four places to type on this screen: the shell's "search
-  everything" field, TELL THE AGENT, "Ask your photos" and the floating Ask Jarvis button. There
-  is now one: a 46px glass command bar under the Photos heading
-  (`src/components/recall/photos/JarvisBar.tsx`), with a Magic UI Border Beam running round it
-  while Photos is working — an import, or the agent reading an instruction — and not while you
-  type. ⌘K from anywhere in Dashboard lands in it; the floating launcher stays down while Photos
-  is open, and the shell's search field folds into a small **Search** button that still reaches
-  notes, logins and websites the photo bar does not.
-  What you type is read by a word list, not a model (`src/lib/recall/photos/bar.ts`), and sent to
-  whichever engine can carry it out: a line made of names and occasion words runs the free tag
-  search (instant, no key, offline); a line about "these" is staged for the next import and shows
-  as an amber chip beside **Add photos** until it is used or removed; anything that changes the
-  library, and any question the vocabulary cannot answer, goes to the Jarvis agent, which shows
-  the change and waits for a yes. Under the bar sits ONE card saying which of those happened and
-  why — the words that found the photos as chips (hovering one lifts the photos it brought in),
-  the album they are in as **Open <album> →**, or the line that was handed over and what sent it
-  there. A word nobody has tagged yet is named back rather than dropped. No second chat loop: the
-  bar borrows the Dashboard agent the page already has (`npm run check:chats` passes).
+- **One bar, on every tab (Dec 6 2026, picked from three coded mockups — "Jarvis bar";
+  extended to every tab the same day on "yes, all tabs")** — the owner counted four places to
+  type on the Photos screen: the shell's "search everything" field, TELL THE AGENT, "Ask your
+  photos" and the floating Ask Jarvis button. There is now one, and it is the same one on every
+  board: a 46px glass command bar under the heading (`src/components/recall/JarvisBar.tsx`), with
+  a Magic UI Border Beam running round it while that board is working — an import, or the agent
+  reading an instruction — and not while you type. ⌘K and ⌘J from anywhere land in it, the bar
+  owning that shortcut itself so it means one thing everywhere; the floating launcher stays down
+  wherever the bar is up, and the shell's search field folds into a small **Search** button that
+  still reaches notes, logins and websites the photo bar does not.
+  What you type is read by a word list, not a model (`src/lib/recall/bar.ts`, 14 tests), and sent
+  to whichever engine can carry it out: a line made of names and occasion words runs that board's
+  own free search (instant, no key, offline); a line about "these" is staged for the next import
+  and shows as an amber chip beside **Add photos** until it is used or removed; anything that
+  changes things, and any question the words cannot answer, goes to the Jarvis agent, which shows
+  the change and waits for a yes. The unknown word is the one thing that differs by board, and
+  deliberately: Photos has a closed vocabulary, so a word nobody tagged is named back and handed
+  to the agent, while every other board takes free text and searches for it.
+  **The lanes** (`id`, placeholder, three examples each): `photos` — one card under the bar
+  saying what happened and why, the words that found the photos as chips (hovering one lifts the
+  photos it brought in) and the album as **Open <album> →**. `folders`, `profiles`, `memory` and
+  `folder` narrow the Dashboard in place. `lists` and `calendar` are Jarvis's own panels, so the
+  bar sits above them in `NewJarvis.tsx` and narrows the board through a `query` prop
+  (`ListsBoard` matches an entry's words, its note and its link; `CalendarTab` matches an event's
+  title, place and notes **and the bills on the month grid** — a tab where the events hid but the
+  money stayed answers half the question). Reminders and the .ics export deliberately keep the
+  full list, so a filter on screen never becomes a filter on what gets exported or reminded.
+  No second chat loop anywhere: each bar borrows the one agent the page already has — the
+  Dashboard's through `agentSay`, Jarvis's own through `askJarvis` (`npm run check:chats`
+  passes).
 - **Photos › the album wall: "Glass bento" (Dec 4 2026, picked from three coded mockups)** — the
   even three-across folder grid is now a Magic UI Bento Grid (`src/components/magicui/bento-grid.tsx`,
   ported from the registry; `twMerge` so a caller's span replaces the card's own `col-span-3`).

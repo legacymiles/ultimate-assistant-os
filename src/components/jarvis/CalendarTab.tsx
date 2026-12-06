@@ -81,6 +81,7 @@ export function CalendarTab({
   dashboard,
   onDashboard,
   onBirthdays,
+  query = "",
 }: {
   store: JarvisStore;
   commit: (s: JarvisStore) => void;
@@ -89,6 +90,8 @@ export function CalendarTab({
   onDashboard: (events: CalendarEvent[]) => void;
   /** Open the Birthdays sheet (family & friends). */
   onBirthdays?: () => void;
+  /** What the one bar above is looking for — it narrows what this tab shows. */
+  query?: string;
 }) {
   const today = new Date();
   const todayIso = localDate(today);
@@ -179,10 +182,17 @@ export function CalendarTab({
     [birthdays, grid],
   );
 
-  const events = useMemo<CalEvent[]>(
-    () => [...bdayEvents, ...(remote ?? []), ...store.events, ...dashboard.map(toCalEvent)],
-    [bdayEvents, remote, store.events, dashboard],
-  );
+  const events = useMemo<CalEvent[]>(() => {
+    const all = [...bdayEvents, ...(remote ?? []), ...store.events, ...dashboard.map(toCalEvent)];
+    // Finding, from the one bar above this tab. The whole tab narrows — grid
+    // and lists together — because "when is the dentist" is answered by the
+    // square it sits in, not by a list somewhere else on the page.
+    const q = query.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((e) =>
+      `${e.title ?? ""} ${e.where ?? ""} ${e.notes ?? ""}`.toLowerCase().includes(q),
+    );
+  }, [bdayEvents, remote, store.events, dashboard, query]);
   const clashes = useMemo(() => new Set(overlaps(events).flat()), [events]);
   const byDay = useMemo(() => {
     const map = new Map<string, CalEvent[]>();
@@ -206,11 +216,17 @@ export function CalendarTab({
     }),
     [cursor],
   );
-  /** The month's bills before the profile filter — what the pills count. */
-  const monthAll = useMemo(
-    () => dueBills(bills.bills, month.from, month.to, bills.data.paid, todayIso),
-    [bills.bills, bills.data.paid, month, todayIso],
-  );
+  /**
+   * The month's bills before the profile filter — what the pills count. The
+   * bar narrows these too: a tab where the events hid but the money stayed is
+   * a tab that answered half the question.
+   */
+  const monthAll = useMemo(() => {
+    const all = dueBills(bills.bills, month.from, month.to, bills.data.paid, todayIso);
+    const q = query.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((d) => d.bill.name.toLowerCase().includes(q));
+  }, [bills.bills, bills.data.paid, month, todayIso, query]);
   const monthList = useMemo(() => {
     let list = filterByOwner(monthAll, owner);
     if (show === "unpaid") list = list.filter((d) => !d.paid);
@@ -218,16 +234,15 @@ export function CalendarTab({
     return sortDueBills(list, sort);
   }, [monthAll, owner, show, sort]);
   /** The whole six-week grid, so the cells either side of the month are right. */
-  const billDays = useMemo(
-    () =>
-      billsByDay(
-        filterByOwner(
-          dueBills(bills.bills, localDate(grid[0]), localDate(grid[41]), bills.data.paid, todayIso),
-          owner,
-        ),
-      ),
-    [bills.bills, bills.data.paid, grid, owner, todayIso],
-  );
+  const billDays = useMemo(() => {
+    let due = filterByOwner(
+      dueBills(bills.bills, localDate(grid[0]), localDate(grid[41]), bills.data.paid, todayIso),
+      owner,
+    );
+    const q = query.trim().toLowerCase();
+    if (q) due = due.filter((d) => d.bill.name.toLowerCase().includes(q));
+    return billsByDay(due);
+  }, [bills.bills, bills.data.paid, grid, owner, todayIso, query]);
 
   const addManual = () => {
     if (!draft.title.trim()) return;

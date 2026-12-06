@@ -62,6 +62,7 @@ import { ChatView } from "./ChatView";
 import { Recall } from "../recall/Recall";
 import { ListsBoard } from "../recall/lists/ListsBoard";
 import { CalendarTab } from "../jarvis/CalendarTab";
+import { JarvisBar } from "../recall/JarvisBar";
 import { StudioRoot } from "../jarvis/StudioRoot";
 import { InboxTab } from "../jarvis/InboxTab";
 import { SkillsLibrary } from "../skills/SkillsLibrary";
@@ -104,7 +105,7 @@ import { MAX_CHAT_MEDIA, buildUserContent, prepareMedia, type ChatMedia } from "
 import { noteLaunch } from "@/lib/new-jarvis/launcher";
 import { useVault } from "@/lib/new-jarvis/useVault";
 import { noteOpened, useImprove } from "@/lib/new-jarvis/useImprove";
-import { ASK_EVENT, parseAsk } from "@/lib/new-jarvis/askEvent";
+import { ASK_EVENT, askJarvis, parseAsk } from "@/lib/new-jarvis/askEvent";
 import { isOffLane, purposeById, type PurposeId } from "@/lib/jarvis-chat/purposes";
 import { clearChat, publishChat } from "@/lib/new-jarvis/liveChat";
 import { useUpdates } from "@/lib/jarvis/useUpdates";
@@ -505,6 +506,13 @@ export function NewJarvis() {
   // and in Notifications from 2 days before. Sheet opens from the Calendar
   // tab, the Calendar widget, or /apps/jarvis#birthdays.
   const [birthdaysOpen, setBirthdaysOpen] = useState(false);
+  /**
+   * What the one bar on the lists and the calendar is looking for. Those two
+   * boards are their own stores, not part of the account-wide text search, so
+   * finding there narrows the board rather than opening a results page that
+   * could never hold the answer.
+   */
+  const [boardFind, setBoardFind] = useState("");
   const birthdays = useBirthdays().list;
   const updates = useUpdates(briefStore, commit, dash.events, camera.inbox);
   // The Calendar widget wants one list: the Dashboard calendar plus anything
@@ -1375,6 +1383,8 @@ ${reflex.best.excerpt ?? ""}`.trim()
     setTab(id);
     window.location.hash = id;
     setMoreOpen(false);
+    // A find belongs to the board it was typed on, not to the next one.
+    setBoardFind("");
     // What the self-audit's "nobody opens this" finding is measured from.
     // Device-local on purpose: a phone that never opens Studio must not teach
     // the auditor that the laptop never opens Studio either.
@@ -1767,13 +1777,55 @@ ${reflex.best.excerpt ?? ""}`.trim()
                   tab === "photos") && (
                   <Recall section={tab} onSection={(s) => go(s as TabId)} />
                 )}
+                {/*
+                  Lists and the calendar are Jarvis's own panels rather than
+                  Dashboard screens, so they get the one bar here (owner, Dec 6
+                  2026: "yes, all tabs"). Finding narrows the board in place —
+                  neither store is in the account-wide text search — and an
+                  instruction or a question goes to the ONE agent through
+                  askJarvis, the same door every other pane borrows.
+                */}
                 {tab === "lists" && (
                   <div className="p-3">
-                    <ListsBoard />
+                    <JarvisBar
+                      lane={{
+                        id: "lists",
+                        placeholder: [
+                          "Ask Jarvis — find anything, add to a list, or ask for help…",
+                          "Ask Jarvis — find or add…",
+                        ],
+                        tries: ["milk", "add milk to the shopping list", "how do shared lists work?"],
+                        find: { kind: "live", run: setBoardFind },
+                      }}
+                      people={[]}
+                      vocab={[]}
+                      working={false}
+                      onAgent={(text) => askJarvis({ text, send: true })}
+                    />
+                    <ListsBoard query={boardFind} />
                   </div>
                 )}
                 {tab === "calendar" && (
-                  <CalendarTab store={store} commit={commit} dashboard={dash.events} onDashboard={dash.setEvents} onBirthdays={() => setBirthdaysOpen(true)} />
+                  <>
+                    <div className="px-3 pt-3">
+                      <JarvisBar
+                        lane={{
+                          id: "calendar",
+                          placeholder: [
+                            "Ask Jarvis — find anything, move an event, or ask for help…",
+                            "Ask Jarvis — find or move…",
+                          ],
+                          tries: ["dentist", "move the dentist to Friday", "what's on next week?"],
+                          find: { kind: "live", run: setBoardFind },
+                        }}
+                        people={[]}
+                        vocab={[]}
+                        working={false}
+                        onAgent={(text) => askJarvis({ text, send: true })}
+                      />
+                    </div>
+                    <CalendarTab store={store} commit={commit} dashboard={dash.events} onDashboard={dash.setEvents} onBirthdays={() => setBirthdaysOpen(true)} query={boardFind} />
+                  </>
                 )}
                 {tab === "inbox" && <InboxTab store={store} commit={commit} profile={profile} />}
                 {tab === "studio" && (

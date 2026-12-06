@@ -36,7 +36,7 @@
 // capability away.
 // ---------------------------------------------------------------------------
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Icon } from "../icons";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import type { Item } from "@/lib/recall/types";
@@ -105,6 +105,7 @@ export function JarvisBar({
   /** Hand the line to the Jarvis agent — it shows the change before making it. */
   onAgent: (text: string) => void;
 }) {
+  const own = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const [said, setSaid] = useState<Said | null>(null);
   /** Which "because" chip is being hovered, so its own photos lift. */
@@ -123,6 +124,27 @@ export function JarvisBar({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
+
+  /**
+   * ⌘K and ⌘J belong to whichever bar is on screen. The bar claims them
+   * itself rather than the page it sits in, so a board that mounts it — the
+   * lists and the calendar inside Jarvis, which are not Dashboard screens —
+   * gets the same two keys without wiring anything.
+   */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k !== "k" && k !== "j") return;
+      const el = inputRef?.current ?? own.current;
+      if (!el) return;
+      e.preventDefault();
+      el.focus();
+      el.select();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inputRef]);
 
   const termKey = (t: Term) => `${t.kind}:${t.key}`;
   const placeholder = lane.placeholder[wide ? 0 : 1];
@@ -193,7 +215,7 @@ export function JarvisBar({
           className="h-5 w-5 shrink-0 rounded-full bg-[radial-gradient(circle_at_42%_36%,#8b8cf8,#4f46e5_62%,#2a2470)] shadow-[0_0_14px_rgba(99,102,241,0.5)]"
         />
         <input
-          ref={inputRef}
+          ref={inputRef ?? own}
           value={draft}
           onChange={(e) => onType(e.target.value)}
           placeholder={placeholder}
