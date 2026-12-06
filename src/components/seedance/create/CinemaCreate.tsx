@@ -32,6 +32,7 @@ import { BUILT_IN_PRESETS } from "@/lib/seedance/presets/library";
 import { PRESET_STATE_KEY, emptyPresetState, publishedPresets, type PresetState } from "@/lib/seedance/presets/registry";
 import type { DirectorPreset } from "@/lib/seedance/presets/types";
 import { toStoryboard } from "@/lib/seedance/score";
+import { buildHandoff, clearHandoff, isEmpty, writeHandoff } from "@/lib/seedance/handoff";
 import { RENDERING_STYLES, type RenderingStyleId } from "@/lib/seedance/taxonomy";
 import { FilmError, startFilm, watchFilm } from "@/lib/studio/film";
 import { loadLocal, saveLocal } from "@/lib/sync/appState";
@@ -359,6 +360,41 @@ export function CinemaCreate() {
     }
   };
 
+  /**
+   * Opening the Director takes the film with it.
+   *
+   * Written on the click rather than kept in step with Create, because this is
+   * a handoff and not a sync: the two screens answer different questions, and
+   * a Director that silently followed Create would overwrite the editing done
+   * in it. The other side reads this once and clears it.
+   *
+   * The board is built here, the same way "Make my video" builds it, so what
+   * lands on the timeline is the plan the owner was just looking at — not a
+   * second plan made from the same words.
+   */
+  const handOff = () => {
+    const style = RENDERING_STYLES.find((s) => s.id === lookFor(saved.look, preset)) ?? RENDERING_STYLES[0];
+    const board =
+      plan && song
+        ? scoreFrom(plan, song.timeline, preset, {
+            title: song.name.replace(/\.[^.]+$/, ""),
+            vision,
+            refs: sentRefs.map(({ name, role }) => ({ name, role })),
+            renderingPrompt: style.prompt,
+          })
+        : undefined;
+    const h = buildHandoff({
+      presetId: saved.presetId,
+      look: saved.look,
+      aspect: saved.aspect,
+      idea: vision,
+      song: song ? { name: song.name, durationSec: song.durationSec } : undefined,
+      score: board,
+    });
+    if (isEmpty(h)) clearHandoff();
+    else writeHandoff(h);
+  };
+
   const make = async () => {
     if (!plan || !song || work) return;
     if (!(await ensureBridge())) return;
@@ -507,7 +543,7 @@ export function CinemaCreate() {
         <Link href="/" data-back className="mvc-back">← Back</Link>
         <b>Music Video Studio</b>
         <span className="mvc-sp" />
-        <Link href="/apps/seedance-studio?mode=director" className="mvc-dm">Director mode →</Link>
+        <Link href="/apps/seedance-studio?mode=director" className="mvc-dm" onClick={handOff}>Director mode →</Link>
       </header>
 
       {/* The screen leads with the chat. The stage only exists once there is

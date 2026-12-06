@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { uid } from "@/lib/utils";
+import { placeShots, type Score } from "./score";
 import type { Interval, LipRange, PlacedPrompt, Reel, VideoPrompt } from "./types";
 
 /** Seedance renders 5–10s; the editor allows a wider range for shaping a cut. */
@@ -235,4 +236,26 @@ export function duplicateBlock(prompts: VideoPrompt[], index: number): VideoProm
   const next = [...prompts];
   next.splice(index + 1, 0, { ...src, id: uid("vid"), status: "idle", videoUrl: undefined, error: undefined });
   return next;
+}
+
+// ---------------------------------------------------------------------------
+// From a planned board to the timeline.
+// ---------------------------------------------------------------------------
+
+/**
+ * The shots of a score as video prompts, laid out end to end.
+ *
+ * One path, used by both the chat's "here is your plan" and the handoff from
+ * the Create screen. Two copies of this mapping is how a board applied one way
+ * ends up a different length from the same board applied the other.
+ */
+export function promptsFromScore(score: Score): VideoPrompt[] {
+  return placeShots(score).map((p) => ({
+    id: p.shot.id,
+    prompt: p.shot.action,
+    cinema: {},
+    refs: [],
+    durationSec: p.durationSec,
+    status: "idle" as const,
+  }));
 }

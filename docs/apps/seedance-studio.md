@@ -2,7 +2,7 @@
 
 Route: `/apps/seedance-studio` · Category: Video · Live
 
-Record reviewed: 2026-12-04
+Record reviewed: 2026-12-06
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -77,6 +77,15 @@ An audio-driven video engine: drop a song and the film is cut TO it, not laid ov
 - **Lyric passages** — `direction/lyrics.ts`: consecutive lines grouped into passages, each literal / emotional / metaphorical / narrative / performance / none (literal capped at 1 in 5); a passage that carries on is one continuous scene across slots.
 - **Weekly preset research** — skill `music-video-preset-research` (saved to Jarvis): research → original candidates → tested on real songs → PR for approval. Never approves anything itself.
 
+### The Create plan travels into Director mode (2026-12-06)
+
+- **One link, the whole plan** — `Director mode →` on Create now writes a handoff (`lib/seedance/handoff.ts`, pure + tests) and the Director reads it once on arrival: the look, the cut, the idea, the shape, the track's name and length, and the planned board laid out as prompts on the timeline with its lip-sync ranges. Nothing is set twice.
+- **A handoff, not a sync** — written on the click, read once, then cleared. The two screens are not two views of one thing: Create is where a film is decided, the Director is where it is edited, and a live sync would let one overwrite the other.
+- **It never lands on top of work** — a blank Director takes the plan straight away; a Director with anything in it (a written prompt, a reference image, a camera rail, a second shot, a song, a lip-sync range, a look or a cut) is asked first, with **Bring it in** / **Not now**. Either answer clears the handoff, so a declined plan does not come back.
+- **The offer says what it would cost, and only that** — `handoffWarning` names the real changes against this reel: "It would change the look" when the cut already matches, "…replace all 3 shots on this timeline and the lip sync on them, change the look and the cut, swap the track…" when it would. A rail the plan agrees with is not listed.
+- **The song's name and length travel; the file does not** — a File cannot be serialised and an object URL dies with the page that made it. The timeline is the right width and names the track, and the line says to drop the file in again. Better than a reel that looks loaded and cannot play.
+- **A plan goes stale** — a handoff older than 24 hours is dropped rather than offered, because a link clicked last week is not a plan anyone is still holding in their head.
+
 ### Earlier
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
@@ -118,10 +127,14 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - An invalid stored look is dropped on load rather than carried forward.
 - Adding a prompt uses the length the chosen cut style wants, measured against the real tempo.
 - Keyboard shortcuts never fire while the user is typing, and never double-handle a lip-sync range's own arrows.
+- `Director mode →` carries the Create plan over; a Director that already has work in it is asked before any of it is replaced.
+- The offer's small print lists only what would really change on this reel — a bar that warns about nothing teaches the owner to stop reading it.
+- Both answers to the offer clear the handoff: a plan turned down does not reappear on the next visit.
+- The handed-over song arrives as a name and a length with no url, and the page says to drop the file in again.
+- A field Create never answered leaves the reel's own alone, so bringing a plan in can only add.
 
 ## Requested, not built yet
 
-- Handing the Create plan into Director mode: `Director mode →` is still a bare link, so the look, the cut and the idea chosen on Create do not travel with it.
 - Real clips for the idea shelf: the eight cards show generated stills today and will play `public/seedance/ideas/<id>.mp4` as soon as those are rendered.
 - Switch on the weekly research schedule once the Preset Lab screen exists.
 - Snare lane on dense mixes: the full-mix detector finds kicks and hats reliably but misses a buried backbeat; local stem separation (Demucs) would fix it.
@@ -155,6 +168,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Data & database rules
 
 - Saved data `mv-create:v1` — `src/components/seedance/create/CinemaCreate.tsx`
+- Saved data `mv-handoff:v1` — `src/lib/seedance/handoff.ts`
 - Saved data `mv-presets:v1` — `src/lib/seedance/presets/registry.ts`
 - Saved data `seedance-chat:v1` — `src/components/seedance/SeedanceChat.tsx`
 - Saved data `seedance-studio:v3` — `src/lib/seedance/repo.ts`
@@ -184,6 +198,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/seedance/direction/coverage.test.ts`
 - `src/lib/seedance/direction/director.test.ts`
 - `src/lib/seedance/filmSetup.test.ts`
+- `src/lib/seedance/handoff.test.ts`
 - `src/lib/seedance/presets/presets.test.ts`
 - `src/lib/seedance/reel.test.ts`
 - `src/lib/seedance/score.test.ts`

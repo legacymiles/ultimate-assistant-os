@@ -3398,7 +3398,7 @@
   "title": "Music Video Studio",
   "route": "/apps/seedance-studio",
   "category": "Video",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-06",
   "seeded": null,
   "whatItDoes": "An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. The track is decoded in the browser and never uploaded — tempo, bar lines, sections, energy and the exact moments it drops are all measured locally and free. A listening model transcribes the words with their times (or paste your own lyrics and have them timed), and then Jarvis's Studio chat — the same @-mentioned workflows, the same people out of your Photos library, the same camera deck, the same uploads — plans the film as a SCORE: a shot sheet where every cut is pinned to a second of the track, snapped to a measured bar line, and landing on the drops. Lip-sync ranges say which seconds are sung to camera, and on those cuts the words outrank the prompt: the performer is on camera, mouthing those exact words, and the visual idea becomes the world around them. The board is editable after the plan and after the render — move a cut, split it, lock it, toggle whether it sings, rewrite the woven prompt, or render one cut on its own before committing the queue — with a second board showing just the cuts that sing. The film renders free on the owner's own GPU, every clip trimmed back to its planned slot so the picture cannot drift, and the song laid over it at full level as the master. The original three-lane cutting room is still there behind a toggle. Video prompts run end to end under the track — add them with a +, drag to reorder, drag an edge to trim, and open any one to write its prompt, attach reference images and set the Studio camera deck: Film setup (genre, era, tempo), Camera, Movement as ordered #tokens, Style, Color palette and Lighting, all layered over a reel-wide direction every block inherits. The first image becomes that block's artwork, so the lane reads as a storyboard before anything is rendered. The song lane draws the real waveform, decoded in the browser. The lip-sync lane holds plain ranges — no prompts, just drag and trim them onto the seconds you want sung; whichever video prompts they land on turn amber and lip-sync to the audio, while the rest play under the music. Wired to Seedance 2 through the Vercel AI Gateway (real video when AI_GATEWAY_API_KEY is set), with graded stand-ins so the cutting room is fully usable offline.",
   "features": [
@@ -3449,6 +3449,12 @@
    "Visual surprise — `direction/surprise.ts`: about one a minute (max 4, level 0–1, 0 = off) at the drop, first chorus, bridge/breakdown, last chorus or the beat after a silence — symbolic images chosen from what the song is about (never its nouns), with framing direction, never on a lip-synced shot.",
    "Lyric passages — `direction/lyrics.ts`: consecutive lines grouped into passages, each literal / emotional / metaphorical / narrative / performance / none (literal capped at 1 in 5); a passage that carries on is one continuous scene across slots.",
    "Weekly preset research — skill `music-video-preset-research` (saved to Jarvis): research → original candidates → tested on real songs → PR for approval. Never approves anything itself.",
+   "One link, the whole plan — `Director mode →` on Create now writes a handoff (`lib/seedance/handoff.ts`, pure + tests) and the Director reads it once on arrival: the look, the cut, the idea, the shape, the track's name and length, and the planned board laid out as prompts on the timeline with its lip-sync ranges. Nothing is set twice.",
+   "A handoff, not a sync — written on the click, read once, then cleared. The two screens are not two views of one thing: Create is where a film is decided, the Director is where it is edited, and a live sync would let one overwrite the other.",
+   "It never lands on top of work — a blank Director takes the plan straight away; a Director with anything in it (a written prompt, a reference image, a camera rail, a second shot, a song, a lip-sync range, a look or a cut) is asked first, with Bring it in / Not now. Either answer clears the handoff, so a declined plan does not come back.",
+   "The offer says what it would cost, and only that — `handoffWarning` names the real changes against this reel: \"It would change the look\" when the cut already matches, \"…replace all 3 shots on this timeline and the lip sync on them, change the look and the cut, swap the track…\" when it would. A rail the plan agrees with is not listed.",
+   "The song's name and length travel; the file does not — a File cannot be serialised and an object URL dies with the page that made it. The timeline is the right width and names the track, and the line says to drop the file in again. Better than a reel that looks loaded and cannot play.",
+   "A plan goes stale — a handoff older than 24 hours is dropped rather than offered, because a link clicked last week is not a plan anyone is still holding in their head.",
    "Free first, by what the request actually carries — Every general call now picks its model from the request rather than from a single default, at one seam (planCall in src/lib/ai/provider.ts), so none of the 37 call sites needed touching.",
    "An @ names the photo you just uploaded, in every chat — The Chat tab already offered this conversation's uploads behind @. The two other composers for the same conversation did not, which is the wrong two: the Studio idea box is where a shot actually star…",
    "Seedance Studio cuts to the song, and the Skills tab survives a deploy — The skills library was reading ~/.claude/skills, a folder that exists on one PC. Deployed, the Toolbox came back empty — the opposite of what a library is for. Every personal SKILL.md is now mirrored…",
@@ -3482,10 +3488,14 @@
    "A prompt opens with the reel's look and cut already in it, and clearing a rail goes back to inheriting rather than blanking it.",
    "An invalid stored look is dropped on load rather than carried forward.",
    "Adding a prompt uses the length the chosen cut style wants, measured against the real tempo.",
-   "Keyboard shortcuts never fire while the user is typing, and never double-handle a lip-sync range's own arrows."
+   "Keyboard shortcuts never fire while the user is typing, and never double-handle a lip-sync range's own arrows.",
+   "`Director mode →` carries the Create plan over; a Director that already has work in it is asked before any of it is replaced.",
+   "The offer's small print lists only what would really change on this reel — a bar that warns about nothing teaches the owner to stop reading it.",
+   "Both answers to the offer clear the handoff: a plan turned down does not reappear on the next visit.",
+   "The handed-over song arrives as a name and a length with no url, and the page says to drop the file in again.",
+   "A field Create never answered leaves the reel's own alone, so bringing a plan in can only add."
   ],
   "requested": [
-   "Handing the Create plan into Director mode: `Director mode →` is still a bare link, so the look, the cut and the idea chosen on Create do not travel with it.",
    "Real clips for the idea shelf: the eight cards show generated stills today and will play `public/seedance/ideas/<id>.mp4` as soon as those are rendered.",
    "Switch on the weekly research schedule once the Preset Lab screen exists.",
    "Snare lane on dense mixes: the full-mix detector finds kicks and hats reliably but misses a buried backbeat; local stem separation (Demucs) would fix it.",
@@ -3546,6 +3556,12 @@
      "what": "mv-create:v1",
      "files": [
       "src/components/seedance/create/CinemaCreate.tsx"
+     ]
+    },
+    {
+     "what": "mv-handoff:v1",
+     "files": [
+      "src/lib/seedance/handoff.ts"
      ]
     },
     {
@@ -3626,6 +3642,7 @@
     "src/lib/seedance/direction/coverage.test.ts",
     "src/lib/seedance/direction/director.test.ts",
     "src/lib/seedance/filmSetup.test.ts",
+    "src/lib/seedance/handoff.test.ts",
     "src/lib/seedance/presets/presets.test.ts",
     "src/lib/seedance/reel.test.ts",
     "src/lib/seedance/score.test.ts"

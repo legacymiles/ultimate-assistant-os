@@ -38,6 +38,17 @@ import {
   spanSec,
 } from "@/lib/seedance/reel";
 import { KEY as SEEDANCE_KEY, blankReel, loadReels, saveReel } from "@/lib/seedance/repo";
+import {
+  applyHandoff,
+  clearHandoff,
+  handoffSummary,
+  handoffWarning,
+  isEmpty as handoffIsEmpty,
+  isFresh as handoffIsFresh,
+  isUntouched,
+  readHandoff,
+  type CreateHandoff,
+} from "@/lib/seedance/handoff";
 import type { AspectRatio, Reel, VideoPrompt } from "@/lib/seedance/types";
 import type { RenderingStyleId } from "@/lib/seedance/taxonomy";
 import { cutHoldSec, reelSetup, setupFor } from "@/lib/seedance/filmSetup";
@@ -71,6 +82,13 @@ export function SeedanceStudio() {
   const [reel, setReel] = useState<Reel>(() => blankReel());
   /** Open until the directing is done, then the film can own the screen. */
   const [deskOpen, setDeskOpen] = useState(true);
+  /**
+   * A plan Create handed over that this reel is not empty enough to take
+   * without asking. Null once the owner answers it, either way.
+   */
+  const [offer, setOffer] = useState<CreateHandoff | null>(null);
+  /** What arrived from Create, in names — shown until the owner dismisses it. */
+  const [handedOff, setHandedOff] = useState<string | null>(null);
   /**
    * A song chosen on the big slot, handed down so the chat measures the same
    * file. Two song controls that measure different things is how a tempo ends
@@ -128,7 +146,27 @@ export function SeedanceStudio() {
 
   useEffect(() => {
     const list = loadReels();
-    if (list.length) setReel(list[0]);
+    const base = list.length ? list[0] : null;
+    if (base) setReel(base);
+
+    // What Create handed over on the way here. A reel with nothing in it takes
+    // the plan straight away; a reel with work in it is asked first, because a
+    // handoff that overwrites an edit is worse than no handoff at all. With no
+    // saved reel the state is the blank one this component opened with, which
+    // is untouched by definition.
+    const h = readHandoff();
+    if (!h) return;
+    if (handoffIsEmpty(h) || !handoffIsFresh(h)) {
+      clearHandoff();
+      return;
+    }
+    if (base && !isUntouched(base)) {
+      setOffer(h);
+      return;
+    }
+    clearHandoff();
+    setReel((r) => applyHandoff(base ?? r, h));
+    setHandedOff(handoffSummary(h, BUILT_IN_PRESETS));
   }, []);
 
   const say = useCallback((msg: string) => {
@@ -560,6 +598,62 @@ export function SeedanceStudio() {
         <div className="mx-auto flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-10 pt-1">
           {/* ---- the one job ------------------------------------------- */}
           <div className="mx-auto w-full max-w-[1240px]">
+            {/* Create handed a plan over. Offered, never applied behind the
+                owner's back, when this reel already has work in it. */}
+            {offer && (
+              <div className="mvd-handoff mx-auto mt-6 flex w-full max-w-[760px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] px-4 py-3">
+                <span className="text-[13px] text-ink">
+                  <b className="font-semibold">Create has a plan ready</b>{" "}
+                  <span className="text-ink-muted">— {handoffSummary(offer, presets)}</span>
+                </span>
+                <span className="ml-auto flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReel((r) => applyHandoff(r, offer));
+                      setHandedOff(handoffSummary(offer, presets));
+                      setOffer(null);
+                      clearHandoff();
+                      setSelectedId(null);
+                    }}
+                    className="rounded-full bg-accent px-3.5 py-1.5 text-[12px] font-semibold text-canvas transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    Bring it in
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOffer(null);
+                      clearHandoff();
+                    }}
+                    className="rounded-full border border-line px-3.5 py-1.5 text-[12px] text-ink-muted transition hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    Not now
+                  </button>
+                </span>
+                <p className="w-full text-[11.5px] leading-relaxed text-ink-faint">
+                  {handoffWarning(offer, reel)}
+                </p>
+              </div>
+            )}
+
+            {handedOff && (
+              <p className="mvd-handoff mx-auto mt-6 flex w-full max-w-[760px] items-center gap-3 rounded-[14px] px-4 py-2.5 text-[12.5px] text-ink-muted">
+                <span>
+                  From Create: <b className="font-semibold text-ink">{handedOff}</b>
+                  {reel.song && !reel.song.url ? " — drop the song file in again to play it." : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setHandedOff(null)}
+                  aria-label="Dismiss"
+                  className="ml-auto shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-faint transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Got it
+                </button>
+              </p>
+            )}
+
             <h1 className="mvd-h1 mt-8 mb-2">
               What happens in <em>this</em> video?
             </h1>
