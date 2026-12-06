@@ -2,8 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-04 — the Photos album wall and the occasion vocabulary written by
-hand today; the brain ladder (one brain, no dead ends), the per-page purposes, the
+Record reviewed: 2026-12-06 — Photos' one Jarvis bar written by hand today; the album wall and
+the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
 Features list below is still the seeded one and wants rewriting into plain features next time this
@@ -193,6 +193,25 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   them. What travels is the INDEX, not the library: one `occasion` memory per tag — how many, the
   span of dates, who is in them, and where to look — hash-gated, and deleted when its last photo
   is untagged (`src/lib/recall/photos/occasionMemory.ts`, `POST /api/photos/memory`). No pixels.
+- **Photos › one bar, where there were four (Dec 6 2026, picked from three coded mockups —
+  "Jarvis bar")** — the owner counted four places to type on this screen: the shell's "search
+  everything" field, TELL THE AGENT, "Ask your photos" and the floating Ask Jarvis button. There
+  is now one: a 46px glass command bar under the Photos heading
+  (`src/components/recall/photos/JarvisBar.tsx`), with a Magic UI Border Beam running round it
+  while Photos is working — an import, or the agent reading an instruction — and not while you
+  type. ⌘K from anywhere in Dashboard lands in it; the floating launcher stays down while Photos
+  is open, and the shell's search field folds into a small **Search** button that still reaches
+  notes, logins and websites the photo bar does not.
+  What you type is read by a word list, not a model (`src/lib/recall/photos/bar.ts`), and sent to
+  whichever engine can carry it out: a line made of names and occasion words runs the free tag
+  search (instant, no key, offline); a line about "these" is staged for the next import and shows
+  as an amber chip beside **Add photos** until it is used or removed; anything that changes the
+  library, and any question the vocabulary cannot answer, goes to the Jarvis agent, which shows
+  the change and waits for a yes. Under the bar sits ONE card saying which of those happened and
+  why — the words that found the photos as chips (hovering one lifts the photos it brought in),
+  the album they are in as **Open <album> →**, or the line that was handed over and what sent it
+  there. A word nobody has tagged yet is named back rather than dropped. No second chat loop: the
+  bar borrows the Dashboard agent the page already has (`npm run check:chats` passes).
 - **Photos › the album wall: "Glass bento" (Dec 4 2026, picked from three coded mockups)** — the
   even three-across folder grid is now a Magic UI Bento Grid (`src/components/magicui/bento-grid.tsx`,
   ported from the registry; `twMerge` so a caller's span replaces the card's own `col-span-3`).
@@ -268,6 +287,32 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   is the collapsed form, mounted only on sections with no chat of their own: Video Studio's Planner,
   Library, Analytics and Registry get it; Home and Create already have the deck's chat and do not
   double up.
+
+- **The harness is enforced, not requested (Dec 2026)** — the owner's rule: *"make sure that this
+  harness is used for all future chat bots in my jarvis apps."* A line in a document does not do
+  that, so `npm run check:chats` (`scripts/check-chats.mjs`) sits inside `npm run verify` and fails
+  the build on the three signatures of a second harness: a file calling the PC agent's
+  `brain/claude` route by hand, a chat mounted with a lane nobody registered, and a chat component
+  that posts to an API without going through a door. Every failure prints the fix — which door to
+  use, where the lane goes — because a check that only names the failure gets worked around. Both
+  exception lists live in the script WITH A REASON each (`MAY_CALL_BRAIN`, `NOT_A_JARVIS_CHAT`), so
+  the list is something that can shrink rather than something that quietly grows. `O8` in the
+  Backend checklist carries the same rule into every build brief, and the `jarvis-chat-harness`
+  skill carries it to the owner's phone and VPS, which a file in this repo cannot reach.
+
+- **The lanes the older chats joined (Dec 2026)** — the Studio chat (`jarvis/ChatTab.tsx` →
+  `/api/jarvis/chat`) now sends `purpose: "video"`, and that route folds `purposeNote` in at the
+  HEAD of its context, before the 18,000-character block that would otherwise truncate it away.
+  Website Studio's site workspace mounts the dock in the `website` lane, owner-only — its Chat tab
+  is a list of edit REQUESTS rather than a chat with a brain, so the dock adds a door instead of a
+  second chat, and GitHub, Vercel and the database are in-lane there rather than a question.
+
+- **What the pane shows of itself (Dec 2026)** — the header is a `@magicui magic-card` whose
+  spotlight follows the pointer in the lane's own accent, so which chat you are in is felt rather
+  than read; and while the wake is still asking, the brain label is `@magicui animated-shiny-text`,
+  settling to plain words the moment one answers. That shine is plain CSS in
+  `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
+  lives in one `globals.css` that several sessions edit at once.
 
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the
@@ -449,6 +494,10 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   simply asleep trains the owner to ignore the one that matters (`src/lib/jarvis-chat/wake.test.ts`).
 - **One agent per tab.** A pane borrows the agent through `askJarvis` + `liveChat`; it never starts
   a second loop, which would mean a second set of gates and two agents racing for the same PC.
+- **`npm run check:chats` stays inside `npm run verify`.** It is the only thing stopping the next
+  session writing a sixth hand-rolled chat — the rule lived in a document for exactly as long as it
+  took one chat to dead-end. Exceptions go in the script's two lists with a reason, never by
+  loosening a rule.
 - **The registry can't be talked into anything.** `statusOf` derives the status from tests; approving
   without a passing render test is refused; a later failure removes the approval
   (`src/lib/video-hub/hub.test.ts`). No tool, timer or connector can approve.

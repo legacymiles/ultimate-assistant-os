@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Icon } from "../../icons";
 import {
   categoryPath,
@@ -51,7 +51,7 @@ import { useProfilesBlob } from "@/lib/identity/inbox";
 import { IphoneSources } from "./IphoneSources";
 import { VideosBoard } from "./VideosBoard";
 import { cachedFaces } from "@/lib/identity/faces";
-import { AskPhotos } from "./AskPhotos";
+import { JarvisBar, type AlbumRef } from "./JarvisBar";
 import { OccasionTray } from "./OccasionTray";
 import type { AskPerson } from "@/lib/recall/photos/ask";
 import { occasionsOf, ownVocabulary, OWN_KEY } from "@/lib/recall/photos/occasions";
@@ -92,6 +92,14 @@ interface Props {
   onOpenItem: (item: Item) => void;
   /** Bump when the calendar may have changed (an event photo was approved). */
   onCalendarChanged?: () => void;
+  /**
+   * Hand a line from the one bar to the Jarvis agent. It is the shell that
+   * owns the chat, so a change to the library is carried out by the same agent
+   * the rest of Dashboard uses — and shown for a yes before it happens.
+   */
+  onAgent?: (text: string) => void;
+  /** The shell's ⌘K lands in the one bar while Photos is the open tab. */
+  barRef?: RefObject<HTMLInputElement | null>;
 }
 
 export function PhotosBoard({
@@ -101,6 +109,8 @@ export function PhotosBoard({
   onToast,
   onOpenItem,
   onCalendarChanged,
+  onAgent,
+  barRef,
 }: Props) {
   /**
    * Opening a photo folder stays INSIDE Photos as a gallery. The ordinary
@@ -129,10 +139,13 @@ export function PhotosBoard({
   const [view, setView] = useState<"folders" | "all" | "videos">("folders");
   /** Open with null to create a folder, or with a category to teach one. */
   const [albumEdit, setAlbumEdit] = useState<{ category: PhotoCategory | null } | null>(null);
-  /** The user's instructions for what they are importing, read by the agent. */
+  /**
+   * An instruction for the next batch, staged from the one bar ("make these
+   * into a collage"). It used to have a box of its own; it is now whatever the
+   * bar understood as being about photos that are not here yet, and it shows
+   * as a chip beside Add photos so it is never carried out invisibly.
+   */
   const [instruction, setInstruction] = useState("");
-  /** The example instructions show while the box is in use, not all the time. */
-  const [instructionFocus, setInstructionFocus] = useState(false);
   /** iPhone import / Autopilot: a quiet chip that opens the full panel. */
   const [iphoneOpen, setIphoneOpen] = useState(false);
   /** What the agent did with those instructions on the last import. */
@@ -727,6 +740,24 @@ export function PhotosBoard({
     };
   };
 
+  /**
+   * The album a set of answers lives in, when they all live in one. "Open
+   * album" has to be the album the photos are actually in — offering the
+   * fullest one, or the first, would send the owner somewhere the answer is
+   * not.
+   */
+  const albumOf = useCallback(
+    (hits: Item[]): AlbumRef | null => {
+      if (!hits.length) return null;
+      const ids = new Set(hits.map((i) => i.folderId).filter((x): x is string => Boolean(x)));
+      if (ids.size !== 1) return null;
+      const id = [...ids][0];
+      const folder = data.folders.find((f) => f.id === id);
+      return folder ? { folderId: folder.id, name: folder.name } : null;
+    },
+    [data.folders],
+  );
+
   const needsSetup = photos.people.length === 0;
   // A person who comes from Profiles NEVER holds reference faces here — theirs
   // are supplied from their profile at match time — so counting `p.refs` told
@@ -818,6 +849,25 @@ export function PhotosBoard({
             <span className="hidden sm:inline">From Drive</span>
           </button>
         )}
+        {/* What the bar staged for the next batch. Visible, and removable:
+            an instruction carried out invisibly is how a collage nobody asked
+            for ends up in the review queue. */}
+        {instruction && (
+          <span
+            className="inline-flex max-w-[340px] items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/[0.07] px-2.5 py-2 text-[11.5px] text-amber-200"
+            title={`Applies to the next photos you add: ${instruction}`}
+          >
+            <Icon.Sparkles width={13} height={13} className="shrink-0" />
+            <span className="truncate">{instruction}</span>
+            <button
+              onClick={() => setInstruction("")}
+              aria-label="Forget that instruction"
+              className="shrink-0 text-amber-200/70 transition hover:text-amber-100"
+            >
+              <Icon.Close width={11} height={11} />
+            </button>
+          </span>
+        )}
         <button
           onClick={() => fileRef.current?.click()}
           disabled={Boolean(busy)}
@@ -828,47 +878,6 @@ export function PhotosBoard({
           {busy ? "Working…" : "Add photos"}
         </button>
       </div>
-
-      {/*
-        The batch instruction. It used to be a hint about what the photos WERE;
-        it is now an instruction the agent carries out — because "make these
-        into a collage" has to change the pictures before any of them is
-        queued, not merely colour how they are filed.
-      */}
-      <label
-        className="mb-1.5 flex h-[38px] items-center gap-2.5 rounded-xl border border-line bg-canvas px-3 transition focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/25"
-        title="Optional — applies to the next batch you add"
-      >
-        <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-muted">
-          Tell the agent
-        </span>
-        <input
-          value={instruction}
-          onChange={(e) => setInstruction(e.target.value)}
-          onFocus={() => setInstructionFocus(true)}
-          onBlur={() => setTimeout(() => setInstructionFocus(false), 150)}
-          placeholder='e.g. "make these into a collage and put a short quote about hard work at the bottom"'
-          className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-ink-faint"
-        />
-      </label>
-
-      {(instructionFocus || instruction) && (
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        {[
-          "Make these into a collage",
-          "Collage these and put “FOR SALE” across the bottom",
-          "These are all recipes",
-        ].map((example) => (
-          <button
-            key={example}
-            onClick={() => setInstruction(example)}
-            className="rounded-lg border border-line px-2 py-1 text-[10.5px] text-ink-faint transition hover:text-ink"
-          >
-            {example}
-          </button>
-        ))}
-      </div>
-      )}
 
       {planNote && (
         <div className="mb-2 rounded-xl border border-brand/30 bg-brand/[0.06] px-3 py-2 text-[11.5px] leading-relaxed">
@@ -946,9 +955,22 @@ export function PhotosBoard({
         </div>
       )}
 
-      {/* Ask first. It is the reason the tags below exist, and the one thing
-          on this screen somebody opens Photos in order to do. */}
-      <AskPhotos items={allPhotos} people={askPeople} onOpenItem={onOpenItem} />
+      {/* The one bar. Four places to type became this (owner, Dec 6 2026):
+          it finds photos for free off the tags, stages an instruction for the
+          next import, and hands a change or a question to the Jarvis agent. */}
+      <JarvisBar
+        items={allPhotos}
+        people={askPeople}
+        vocab={vocab}
+        working={Boolean(busy)}
+        inputRef={barRef}
+        albumOf={albumOf}
+        onOpenItem={onOpenItem}
+        onOpenAlbum={(folderId) => setOpenFolderId(folderId)}
+        onAgent={(text) => onAgent?.(text)}
+        onBatch={(text) => setInstruction(text)}
+        onAddPhotos={() => fileRef.current?.click()}
+      />
 
       {/* Face recognition — profile photos waiting on a yes, and who Autopilot
           is looking for. Above the review queue because it is why a photo in

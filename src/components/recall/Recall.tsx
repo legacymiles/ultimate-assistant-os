@@ -127,6 +127,14 @@ export function Recall({ section, onSection }: RecallProps = {}) {
   const [calendarNonce, setCalendarNonce] = useState(0);
   const [photosNonce, setPhotosNonce] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
+  /**
+   * The one bar on the Photos tab (owner, Dec 6 2026). Photos used to carry
+   * four places to type; it now carries one, and the shell's own search field
+   * steps aside for it rather than competing with it.
+   */
+  const photosBarRef = useRef<HTMLInputElement>(null);
+  /** The shell search, reopened from the small button Photos leaves behind. */
+  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     // Read only. Anything that writes (migration, the Photos root) waits for
@@ -201,8 +209,10 @@ export function Recall({ section, onSection }: RecallProps = {}) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        searchRef.current?.focus();
-        searchRef.current?.select();
+        // On Photos the one bar IS the front door, so ⌘K lands there.
+        const to = photosBarRef.current ?? searchRef.current;
+        to?.focus();
+        if (to === searchRef.current) searchRef.current?.select();
       }
       // ⌘J — the Ask bar when it is on screen, else the chat itself.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
@@ -213,11 +223,19 @@ export function Recall({ section, onSection }: RecallProps = {}) {
       if (e.key === "Escape" && document.activeElement === searchRef.current) {
         setQuery("");
         searchRef.current?.blur();
+        // On Photos the field folds back into its button, so Escape leaves
+        // the screen as it was before the search instead of half-open.
+        setSearchOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Leaving Photos folds its search field back into the button it came from.
+  useEffect(() => {
+    if (homeTab !== "photos") setSearchOpen(false);
+  }, [homeTab]);
 
   useEffect(() => {
     if (!toast) return;
@@ -299,6 +317,13 @@ export function Recall({ section, onSection }: RecallProps = {}) {
   const searching = query.trim().length > 0;
   /** The Ask bar shows wherever folders are on screen. */
   const showAskBar = ready && !searching && homeTab === "folders" && !profileId;
+  /**
+   * Photos is on screen, so the shell's search field folds into a button and
+   * the floating launcher stays down: the one bar under the Photos heading is
+   * the only place to type while this tab is open.
+   */
+  const onPhotos = ready && !searching && homeTab === "photos" && !profileId && folderId === null;
+  const photosCollapsed = onPhotos && !searchOpen;
   const activeProfile =
     profileId && homeTab === "profiles"
       ? data.profiles.find((p) => p.id === profileId) ?? null
@@ -345,7 +370,26 @@ export function Recall({ section, onSection }: RecallProps = {}) {
             </span>
           )}
 
-          {/* One search box over everything */}
+          {/* One search box over everything — except on Photos, where the one
+              bar under the heading is the front door and this would be the
+              second place to type on the same screen. It stays one click
+              away, because "search everything" still reaches notes, logins
+              and websites that the photo bar does not. */}
+          {photosCollapsed ? (
+            <div className="ml-1 flex min-w-0 flex-1 items-center justify-end gap-2">
+              <button
+                onClick={() => {
+                  setSearchOpen(true);
+                  setTimeout(() => searchRef.current?.focus(), 0);
+                }}
+                title="Search everything — profiles, notes, files, logins, websites"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-ink-faint transition hover:text-ink"
+              >
+                <Icon.Search width={13} height={13} />
+                <span className="hidden sm:inline">Search</span>
+              </button>
+            </div>
+          ) : (
           <div className="relative ml-1 min-w-0 flex-1">
             <Icon.Search
               width={15}
@@ -369,6 +413,7 @@ export function Recall({ section, onSection }: RecallProps = {}) {
               </button>
             )}
           </div>
+          )}
 
           {/* Drive backup as a quiet status chip; the full card opens under it. */}
           <DriveBackupCard data={data} onToast={setToast} onStoreChanged={() => setData(getData())} variant="chip" />
@@ -606,6 +651,8 @@ export function Recall({ section, onSection }: RecallProps = {}) {
                 onToast={setToast}
                 onOpenItem={setDetailItem}
                 onCalendarChanged={() => setCalendarNonce((n) => n + 1)}
+                onAgent={(text) => setAgentSay(text)}
+                barRef={photosBarRef}
               />
             )}
             {homeTab === "calendar" && (
@@ -658,7 +705,7 @@ export function Recall({ section, onSection }: RecallProps = {}) {
         label={embedded ? "Ask Jarvis" : undefined}
         say={agentSay}
         onSayConsumed={() => setAgentSay(null)}
-        hideLauncher={showAskBar}
+        hideLauncher={showAskBar || onPhotos}
       />
 
       {securityOpen && (
