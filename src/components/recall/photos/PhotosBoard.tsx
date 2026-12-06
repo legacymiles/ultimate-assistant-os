@@ -51,7 +51,7 @@ import { useProfilesBlob } from "@/lib/identity/inbox";
 import { IphoneSources } from "./IphoneSources";
 import { VideosBoard } from "./VideosBoard";
 import { cachedFaces } from "@/lib/identity/faces";
-import { JarvisBar, type AlbumRef } from "./JarvisBar";
+import { JarvisBar, type AlbumRef } from "../JarvisBar";
 import { OccasionTray } from "./OccasionTray";
 import type { AskPerson } from "@/lib/recall/photos/ask";
 import { occasionsOf, ownVocabulary, OWN_KEY } from "@/lib/recall/photos/occasions";
@@ -959,17 +959,32 @@ export function PhotosBoard({
           it finds photos for free off the tags, stages an instruction for the
           next import, and hands a change or a question to the Jarvis agent. */}
       <JarvisBar
-        items={allPhotos}
+        lane={{
+          id: "photos",
+          placeholder: [
+            "Ask Jarvis — find a photo, move it, or ask for help…",
+            "Ask Jarvis — find or move…",
+          ],
+          tries: [
+            "thanksgiving with my son",
+            "move the beach ones into Summer",
+            "how do I get photos off my iPhone?",
+          ],
+          find: {
+            kind: "card",
+            items: allPhotos,
+            albumOf,
+            onOpenItem,
+            onOpenAlbum: (folderId) => setOpenFolderId(folderId),
+          },
+          onBatch: (text) => setInstruction(text),
+          batchAction: { label: "Add photos", run: () => fileRef.current?.click() },
+        }}
         people={askPeople}
         vocab={vocab}
         working={Boolean(busy)}
         inputRef={barRef}
-        albumOf={albumOf}
-        onOpenItem={onOpenItem}
-        onOpenAlbum={(folderId) => setOpenFolderId(folderId)}
         onAgent={(text) => onAgent?.(text)}
-        onBatch={(text) => setInstruction(text)}
-        onAddPhotos={() => fileRef.current?.click()}
       />
 
       {/* Face recognition — profile photos waiting on a yes, and who Autopilot

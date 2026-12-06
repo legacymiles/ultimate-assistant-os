@@ -24,6 +24,7 @@ import { FolderDialog, type FolderDraft } from "./FolderDialog";
 import { MoveFolderDialog } from "./MoveFolderDialog";
 import { DriveBackupCard } from "./DriveBackupCard";
 import { FolderHome } from "./FolderHome";
+import { JarvisBar, type BarLane } from "./JarvisBar";
 import { SecurityDialog } from "./SecurityDialog";
 import { ListsBoard } from "./lists/ListsBoard";
 import { PhotosBoard } from "./photos/PhotosBoard";
@@ -94,10 +95,8 @@ export function Recall({ section, onSection }: RecallProps = {}) {
    */
   const [wide, setWide] = useState(false);
   const [treeDocked, setTreeDocked] = useState(true);
-  /** Text from the Ask bar, sent to the agent as typed. */
+  /** Text from the one bar, sent to the agent as typed. */
   const [agentSay, setAgentSay] = useState<string | null>(null);
-  const [askDraft, setAskDraft] = useState("");
-  const askRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [folderDialog, setFolderDialog] = useState<FolderDialogState | null>(null);
   const [movingFolder, setMovingFolder] = useState<Folder | null>(null);
@@ -128,13 +127,23 @@ export function Recall({ section, onSection }: RecallProps = {}) {
   const [photosNonce, setPhotosNonce] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   /**
-   * The one bar on the Photos tab (owner, Dec 6 2026). Photos used to carry
-   * four places to type; it now carries one, and the shell's own search field
-   * steps aside for it rather than competing with it.
+   * THE one bar (owner, Dec 6 2026: "yes, all tabs"). Dashboard used to carry
+   * a search field, an Ask bar, a floating launcher and — on Photos — two more
+   * boxes. It now carries one bar per screen, and this ref is how ⌘K and ⌘J
+   * both land in whichever one is mounted: the shell's, or the one Photos
+   * draws for itself because its find is the photo vocabulary, not the text
+   * search.
    */
-  const photosBarRef = useRef<HTMLInputElement>(null);
+  const barRef = useRef<HTMLInputElement>(null);
   /** The shell search, reopened from the small button Photos leaves behind. */
   const [searchOpen, setSearchOpen] = useState(false);
+  /**
+   * Lists and the calendar are not in the account-wide text search — their
+   * entries are their own stores — so finding on those two tabs narrows the
+   * board in place instead of replacing it with a results page that could
+   * never contain what was asked for.
+   */
+  const [boardQuery, setBoardQuery] = useState("");
 
   useEffect(() => {
     // Read only. Anything that writes (migration, the Photos root) waits for
@@ -209,15 +218,16 @@ export function Recall({ section, onSection }: RecallProps = {}) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        // On Photos the one bar IS the front door, so ⌘K lands there.
-        const to = photosBarRef.current ?? searchRef.current;
+        // The one bar is the front door everywhere it is mounted.
+        const to = barRef.current ?? searchRef.current;
         to?.focus();
-        if (to === searchRef.current) searchRef.current?.select();
+        to?.select();
       }
-      // ⌘J — the Ask bar when it is on screen, else the chat itself.
+      // ⌘J — the same bar. It was the Ask bar's shortcut and the Ask bar is
+      // now this one, so the muscle memory keeps working.
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
-        if (askRef.current) askRef.current.focus();
+        if (barRef.current) barRef.current.focus();
         else setAgentOpen(true);
       }
       if (e.key === "Escape" && document.activeElement === searchRef.current) {
@@ -232,9 +242,11 @@ export function Recall({ section, onSection }: RecallProps = {}) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Leaving Photos folds its search field back into the button it came from.
+  // Leaving a tab folds away what belonged to it: Photos' search field, and
+  // the board find, which means nothing on the tab you just moved to.
   useEffect(() => {
     if (homeTab !== "photos") setSearchOpen(false);
+    setBoardQuery("");
   }, [homeTab]);
 
   useEffect(() => {
@@ -315,12 +327,11 @@ export function Recall({ section, onSection }: RecallProps = {}) {
   }
 
   const searching = query.trim().length > 0;
-  /** The Ask bar shows wherever folders are on screen. */
-  const showAskBar = ready && !searching && homeTab === "folders" && !profileId;
   /**
-   * Photos is on screen, so the shell's search field folds into a button and
-   * the floating launcher stays down: the one bar under the Photos heading is
-   * the only place to type while this tab is open.
+   * Photos draws its own bar, because finding there means the photo
+   * vocabulary rather than the text search. So the shell's field folds into a
+   * button on that tab (the one thing its bar cannot reach is notes, logins
+   * and websites) and the floating launcher stays down.
    */
   const onPhotos = ready && !searching && homeTab === "photos" && !profileId && folderId === null;
   const photosCollapsed = onPhotos && !searchOpen;
@@ -328,6 +339,62 @@ export function Recall({ section, onSection }: RecallProps = {}) {
     profileId && homeTab === "profiles"
       ? data.profiles.find((p) => p.id === profileId) ?? null
       : null;
+
+  /**
+   * Every other screen gets the same bar from here, with the lane that says
+   * what finding means on it. Find is live: the router reads each keystroke,
+   * a line that reads as a search drives the search below as you type, and a
+   * line that reads as an instruction or a question waits for Enter and goes
+   * to the agent. Nothing is taken away by the lane — the suggestions and the
+   * words change, the capabilities do not.
+   */
+  const shellLane = useMemo<BarLane | null>(() => {
+    if (!ready || onPhotos || photosCollapsed) return null;
+    if (homeTab === "photos" && folderId === null && !profileId) return null;
+    const onBoard = homeTab === "calendar" || homeTab === "lists";
+    const find = {
+      kind: "live" as const,
+      run: (text: string) => (onBoard ? setBoardQuery(text) : setQuery(text)),
+    };
+    const short = "Ask Jarvis — find or file…";
+    const lane =
+      folderId !== null
+        ? {
+            id: "folder",
+            long: "Ask Jarvis — find anything, file it here, or ask for help…",
+            tries: ["invoices", "move this into Receipts", "how do sub-folders work?"],
+          }
+        : homeTab === "profiles"
+          ? {
+              id: "profiles",
+              long: "Ask Jarvis — find a person, add one, or ask for help…",
+              tries: ["Isaiah", "add my dentist", "what is a profile for?"],
+            }
+          : homeTab === "memory"
+            ? {
+                id: "memory",
+                long: "Ask Jarvis — find what he knows, tag it, or ask for help…",
+                tries: ["the lease", "tag the lease as important", "what do you know about me?"],
+              }
+            : homeTab === "calendar"
+              ? {
+                  id: "calendar",
+                  long: "Ask Jarvis — find anything, move an event, or ask for help…",
+                  tries: ["dentist", "move the dentist to Friday", "what's on next week?"],
+                }
+              : homeTab === "lists"
+                ? {
+                    id: "lists",
+                    long: "Ask Jarvis — find anything, add to a list, or ask for help…",
+                    tries: ["milk", "add milk to the shopping list", "how do shared lists work?"],
+                  }
+                : {
+                    id: "folders",
+                    long: "Ask Jarvis — find anything, file it, or ask for help…",
+                    tries: ["invoices", "make a folder for the car", "how do I back this up?"],
+                  };
+    return { id: lane.id, placeholder: [lane.long, short] as [string, string], tries: lane.tries, find };
+  }, [ready, onPhotos, photosCollapsed, homeTab, folderId, profileId, activeProfile]);
 
   return (
     <div className={embedded ? "flex flex-col" : "flex min-h-dvh flex-col"}>
@@ -375,7 +442,11 @@ export function Recall({ section, onSection }: RecallProps = {}) {
               second place to type on the same screen. It stays one click
               away, because "search everything" still reaches notes, logins
               and websites that the photo bar does not. */}
-          {photosCollapsed ? (
+          {shellLane ? (
+            // The one bar below is the search on this screen; a second field
+            // up here is the thing the owner asked us to get rid of.
+            <span className="ml-1 min-w-0 flex-1" />
+          ) : photosCollapsed ? (
             <div className="ml-1 flex min-w-0 flex-1 items-center justify-end gap-2">
               <button
                 onClick={() => {
@@ -500,34 +571,15 @@ export function Recall({ section, onSection }: RecallProps = {}) {
         </aside>
       )}
       <main className="min-w-0 flex-1 px-3 py-5 sm:px-5">
-        {/* Ask bar — the front door to the Folders agent (⌘J). Shown wherever
-            folders are on screen; elsewhere the floating launcher stays. */}
-        {showAskBar && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const text = askDraft.trim();
-              if (!text) return setAgentOpen(true);
-              setAgentSay(text);
-              setAskDraft("");
-            }}
-            className="mb-4 flex h-[42px] items-center gap-2.5 rounded-xl border border-brand/45 bg-gradient-to-r from-brand/[0.12] to-sky-400/[0.04] px-3.5 transition focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/25"
-          >
-            <Icon.Sparkles width={15} height={15} className="shrink-0 text-brand" />
-            <input
-              ref={askRef}
-              value={askDraft}
-              onChange={(e) => setAskDraft(e.target.value)}
-              placeholder={
-                wide
-                  ? "Ask Jarvis about your folders — or paste something and I'll find where it belongs"
-                  : "Ask Jarvis, or paste to file…"
-              }
-              aria-label="Ask Jarvis about your folders"
-              className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none placeholder:text-[#c7c9ff]/75"
-            />
-            <kbd className="hidden shrink-0 rounded-md border border-line px-1.5 py-px font-mono text-[10px] text-ink-faint sm:inline">⌘J</kbd>
-          </form>
+        {shellLane && (
+          <JarvisBar
+            lane={shellLane}
+            people={[]}
+            vocab={[]}
+            working={false}
+            inputRef={barRef}
+            onAgent={(text) => setAgentSay(text)}
+          />
         )}
         {activeTags.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -553,16 +605,6 @@ export function Recall({ section, onSection }: RecallProps = {}) {
 
         {!ready ? (
           <p className="py-16 text-center text-sm text-ink-muted">Loading…</p>
-        ) : searching ? (
-          <SearchResults
-            query={query}
-            data={data}
-            activeTags={activeTags}
-            onToggleTag={toggleTag}
-            onNavigate={navigate}
-            onOpenItem={setDetailItem}
-            onOpenProfile={openProfile}
-          />
         ) : activeProfile ? (
           <ProfileView
             profile={activeProfile}
@@ -609,6 +651,21 @@ export function Recall({ section, onSection }: RecallProps = {}) {
             </div>
             )}
 
+            {/* The bar above IS the search here, so the tab switch stays put
+                while the results show — the screen you were on does not
+                disappear because you started typing in it. */}
+            {searching ? (
+              <SearchResults
+                query={query}
+                data={data}
+                activeTags={activeTags}
+                onToggleTag={toggleTag}
+                onNavigate={navigate}
+                onOpenItem={setDetailItem}
+                onOpenProfile={openProfile}
+              />
+            ) : (
+            <>
             {homeTab === "folders" && (
               <>
               <FolderHome
@@ -652,12 +709,13 @@ export function Recall({ section, onSection }: RecallProps = {}) {
                 onOpenItem={setDetailItem}
                 onCalendarChanged={() => setCalendarNonce((n) => n + 1)}
                 onAgent={(text) => setAgentSay(text)}
-                barRef={photosBarRef}
+                barRef={barRef}
               />
             )}
             {homeTab === "calendar" && (
               <CalendarBoard
                 key={calendarNonce}
+                query={boardQuery}
                 onToast={setToast}
                 onOpenItem={(id) => {
                   const it = data.items.find((x) => x.id === id);
@@ -665,8 +723,20 @@ export function Recall({ section, onSection }: RecallProps = {}) {
                 }}
               />
             )}
-            {homeTab === "lists" && <ListsBoard />}
+            {homeTab === "lists" && <ListsBoard query={boardQuery} />}
+            </>
+            )}
           </>
+        ) : searching ? (
+          <SearchResults
+            query={query}
+            data={data}
+            activeTags={activeTags}
+            onToggleTag={toggleTag}
+            onNavigate={navigate}
+            onOpenItem={setDetailItem}
+            onOpenProfile={openProfile}
+          />
         ) : (
           <FolderWorkspace
             data={data}
@@ -705,7 +775,7 @@ export function Recall({ section, onSection }: RecallProps = {}) {
         label={embedded ? "Ask Jarvis" : undefined}
         say={agentSay}
         onSayConsumed={() => setAgentSay(null)}
-        hideLauncher={showAskBar || onPhotos}
+        hideLauncher={Boolean(shellLane) || onPhotos}
       />
 
       {securityOpen && (

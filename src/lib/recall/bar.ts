@@ -27,8 +27,8 @@
 // knows what kind of thing you said is a bar nobody uses twice.
 // ---------------------------------------------------------------------------
 
-import { readQuestion, type AskPerson } from "./ask";
-import type { Occasion } from "./occasions";
+import { readQuestion, type AskPerson } from "./photos/ask";
+import type { Occasion } from "./photos/occasions";
 
 export type BarIntent = "find" | "batch" | "move" | "help";
 
@@ -52,10 +52,18 @@ const DO_WORDS = [
 
 /** Openings that are asking for help rather than for photographs. */
 const HELP_OPENERS = [
-  "how", "why", "what", "which", "who can", "can you", "can i", "could you",
-  "where do", "where does", "does", "do i", "is there", "are there", "help",
-  "explain", "teach me", "remind me",
+  "how", "how's", "hows", "why", "what", "what's", "whats", "which", "who can",
+  "can you", "can i", "could you", "where do", "where does", "where's",
+  "does", "do i", "is there", "are there", "help", "explain", "teach me",
+  "remind me",
 ];
+
+/**
+ * Longer than anybody types into a search box, or more than one line: this is
+ * something pasted in to be filed, which is what the old Ask bar offered and
+ * the one thing a text search would do nothing useful with.
+ */
+const PASTED = 140;
 
 /**
  * "These" cannot mean anything already filed — there is no selection on this
@@ -69,6 +77,19 @@ function hasWord(text: string, word: string): boolean {
   return new RegExp(`(^|[^a-z])${word.replace(/ /g, "[ -]")}([^a-z]|$)`, "i").test(text);
 }
 
+export interface RouteOptions {
+  /**
+   * What a line made of words the tag vocabulary does not know should be.
+   *
+   * On Photos the only free find is a closed list of names and occasions, so
+   * an unknown word is a dead end and the agent is the better answer. On every
+   * other tab "find" is the account-wide text search, which can look for any
+   * word at all — so there an unknown word IS a search, and sending it to a
+   * model instead would be slower and worse.
+   */
+  fallback?: "help" | "find";
+}
+
 /**
  * Decide where a typed line goes. Returns null for an empty line.
  *
@@ -77,7 +98,12 @@ function hasWord(text: string, word: string): boolean {
  * people and no tags yet routes everything to the agent, which is right: it
  * is the only one of the four that can answer anything at that point.
  */
-export function route(raw: string, people: AskPerson[], vocab: Occasion[]): BarRoute | null {
+export function route(
+  raw: string,
+  people: AskPerson[],
+  vocab: Occasion[],
+  opts: RouteOptions = {},
+): BarRoute | null {
   const text = raw.trim().replace(/\s+/g, " ");
   if (!text) return null;
   const low = text.toLowerCase();
@@ -96,6 +122,10 @@ export function route(raw: string, people: AskPerson[], vocab: Occasion[]): BarR
     return { intent: "help", text, because: "a question about how things work" };
   }
 
+  if (text.length > PASTED || raw.includes("\n") || raw.includes("\r")) {
+    return { intent: "move", text, because: "pasted — Jarvis finds where it belongs" };
+  }
+
   const question = readQuestion(text, people, vocab);
   if (question.terms.length > 0) {
     return {
@@ -106,7 +136,10 @@ export function route(raw: string, people: AskPerson[], vocab: Occasion[]): BarR
   }
 
   // Nothing here is a name, an occasion, an instruction or a question word.
-  // Silence would be the worst answer, so the agent gets it — it can read the
-  // whole account, and it can say what it did not understand.
-  return { intent: "help", text, because: "none of these words are tags yet" };
+  // Silence would be the worst answer, so either the text search takes it or
+  // the agent does — it can read the whole account, and it can say what it did
+  // not understand.
+  return opts.fallback === "find"
+    ? { intent: "find", text, because: `everything matching “${text}”` }
+    : { intent: "help", text, because: "none of these words are tags yet" };
 }

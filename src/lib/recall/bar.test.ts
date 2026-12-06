@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { route } from "./bar";
-import { vocabulary } from "./occasions";
-import type { AskPerson } from "./ask";
+import { vocabulary } from "./photos/occasions";
+import type { AskPerson } from "./photos/ask";
 
 const people: AskPerson[] = [{ id: "p1", name: "Isaiah", role: "son" }];
 const vocab = vocabulary([]);
@@ -52,6 +52,37 @@ describe("the one bar's router", () => {
     const out = r("skiing in Colorado");
     expect(out?.intent).toBe("help");
     expect(out?.because).toContain("tags");
+  });
+
+  // Every tab but Photos searches free text, so an unknown word is a search
+  // there, not a question for a model.
+  it("searches for an unknown word on a tab whose find is the text search", () => {
+    const out = route("skiing in Colorado", people, vocab, { fallback: "find" });
+    expect(out?.intent).toBe("find");
+    expect(out?.because).toContain("skiing");
+  });
+
+  it("still sends an instruction to the agent on those tabs", () => {
+    expect(route("move it to Receipts", people, vocab, { fallback: "find" })?.intent).toBe("move");
+    expect(route("how does this work", people, vocab, { fallback: "find" })?.intent).toBe("help");
+  });
+
+  // The old Ask bar took a paste and found where it belonged. A text search
+  // would do nothing useful with it, so length and line breaks are a signal.
+  it("hands a pasted blob to the agent rather than searching for it", () => {
+    const pasted = "Lease agreement for 14 Oak Street. " + "Term twelve months. ".repeat(8);
+    expect(route(pasted, people, vocab, { fallback: "find" })?.intent).toBe("move");
+    expect(route("line one\nline two", people, vocab, { fallback: "find" })?.intent).toBe("move");
+  });
+
+  it("still reads a long question as a question", () => {
+    const q = "how do I get every photo off my old iPhone and into the right album " +
+      "without doing it one at a time, and does it keep the dates?";
+    expect(route(q, people, vocab, { fallback: "find" })?.intent).toBe("help");
+  });
+
+  it("reads the contractions people actually type", () => {
+    expect(route("what's on next week?", people, vocab, { fallback: "find" })?.intent).toBe("help");
   });
 
   it("does not mistake a word inside another word for an instruction", () => {

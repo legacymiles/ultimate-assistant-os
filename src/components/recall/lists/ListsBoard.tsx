@@ -31,9 +31,11 @@ const FILTER_KEY = "recall:lists:filter";
 interface Props {
   /** True when this is the whole page rather than a tab inside Recall. */
   standalone?: boolean;
+  /** What the one bar above is looking for — it narrows the entries shown. */
+  query?: string;
 }
 
-export function ListsBoard({ standalone = false }: Props) {
+export function ListsBoard({ standalone = false, query = "" }: Props) {
   const [board, setBoard] = useState<BoardPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -135,10 +137,17 @@ export function ListsBoard({ standalone = false }: Props) {
 
   const filtered = useMemo(() => {
     if (!board) return [];
-    return filter.length === 0
-      ? board.items
-      : board.items.filter((i) => filter.includes(i.authorId));
-  }, [board, filter]);
+    const byAuthor =
+      filter.length === 0 ? board.items : board.items.filter((i) => filter.includes(i.authorId));
+    // Finding, from the one bar above this board: the words a line is made of,
+    // against what it says and the note under it. Nothing else on the board
+    // moves, so you can still see which list each hit belongs to.
+    const q = query.trim().toLowerCase();
+    if (!q) return byAuthor;
+    return byAuthor.filter((i) =>
+      `${i.text} ${i.note ?? ""} ${i.url ?? ""}`.toLowerCase().includes(q),
+    );
+  }, [board, filter, query]);
 
   /** Open items per member, for the count on each filter chip. */
   const counts = useMemo(() => {

@@ -51,10 +51,27 @@ interface Props {
   onToast: (msg: string) => void;
   /** Open the item a photo-sourced event came from. */
   onOpenItem?: (itemId: string) => void;
+  /** What the one bar above is looking for — it narrows what the board shows. */
+  query?: string;
 }
 
-export function CalendarBoard({ onToast, onOpenItem }: Props) {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+export function CalendarBoard({ onToast, onOpenItem, query = "" }: Props) {
+  const [allEvents, setEvents] = useState<CalendarEvent[]>([]);
+  /**
+   * Finding, from the one bar above this board: the whole board narrows —
+   * the month grid and the agenda both — so a search shows you WHEN the thing
+   * you asked for is, which is the question somebody opens a calendar with.
+   * Reminders and the .ics export deliberately keep the full list: a filter on
+   * screen must never quietly become a filter on what gets exported or what
+   * you are reminded about.
+   */
+  const events = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return allEvents;
+    return allEvents.filter((e) =>
+      `${e.title} ${e.notes ?? ""} ${e.location ?? ""}`.toLowerCase().includes(q),
+    );
+  }, [allEvents, query]);
   const [view, setView] = useState<"agenda" | "month">("agenda");
   const [cursor, setCursor] = useState(() => {
     const now = new Date();
@@ -72,7 +89,7 @@ export function CalendarBoard({ onToast, onOpenItem }: Props) {
   // Events added on the phone land in localStorage first, then here.
   useRemotePull(CALENDAR_KEY, () => setEvents(getEvents()));
 
-  const { queue, dismiss } = useReminders(events);
+  const { queue, dismiss } = useReminders(allEvents);
 
   const today = todayKey();
   const soon = useMemo(() => upcoming(events, 40), [events]);
@@ -221,8 +238,8 @@ export function CalendarBoard({ onToast, onOpenItem }: Props) {
           )}
           <button
             onClick={() => {
-              if (!events.length) return onToast("Nothing to export yet");
-              downloadIcs(events);
+              if (!allEvents.length) return onToast("Nothing to export yet");
+              downloadIcs(allEvents);
               onToast("Downloaded — open it to add these to your phone's calendar");
             }}
             title="Export every event as .ics for your phone's calendar"

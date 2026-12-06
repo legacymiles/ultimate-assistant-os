@@ -21,17 +21,27 @@
 //   answered by a loop over the tags — instant, no key, no model, identical
 //   offline. Only what the loop cannot answer costs a round trip. See bar.ts.
 //
-// The beam runs while Photos is actually working (an import, the agent reading
+// The beam runs while the tab is actually working (an import, the agent reading
 // an instruction), not while you type: a light that spins for show is a light
 // that stops meaning anything.
+//
+// ONE BAR, A LANE PER TAB (owner, Dec 6 2026: "yes, all tabs"). Every home tab
+// of Dashboard mounts this same bar; a lane only changes what FIND means there
+// and what it suggests. On Photos find is the closed tag vocabulary, drawn as
+// an answer card with its working shown. Everywhere else find is the
+// account-wide text search the tab already had, so the bar drives it live as
+// you type and the results render below in the page's own way — a search that
+// waited for Enter would be a slower search wearing a new coat. Change and
+// question go to the same one agent on every tab; the lane never takes a
+// capability away.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState, type RefObject } from "react";
-import { Icon } from "../../icons";
+import { Icon } from "../icons";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import type { Item } from "@/lib/recall/types";
 import { ask, saidBack, type Answer, type AskPerson, type AskResult, type Term } from "@/lib/recall/photos/ask";
-import { route, type BarIntent } from "@/lib/recall/photos/bar";
+import { route, type BarIntent } from "@/lib/recall/bar";
 import type { Occasion } from "@/lib/recall/photos/occasions";
 
 /** The album every one of these photos sits in, when they share one. */
@@ -45,34 +55,55 @@ type Said =
   | { kind: "handed"; intent: Exclude<BarIntent, "find" | "batch">; text: string; because: string }
   | { kind: "batch"; text: string };
 
+/**
+ * What finding means on this tab.
+ *
+ *  - `live`: the tab already has a text search over everything. The bar runs it
+ *    as you type and draws no card, because the results ARE the answer.
+ *  - `card`: Photos. A closed vocabulary of names and occasions, answered on
+ *    Enter as one card that shows which words found what.
+ */
+export type BarFind =
+  | { kind: "live"; run: (text: string) => void }
+  | {
+      kind: "card";
+      items: Item[];
+      albumOf: (hits: Item[]) => AlbumRef | null;
+      onOpenItem: (item: Item) => void;
+      onOpenAlbum: (folderId: string) => void;
+    };
+
+export interface BarLane {
+  /** The tab this bar is standing on, for the test and the DOM. */
+  id: string;
+  /** Long, then the short one a phone has room for. */
+  placeholder: [string, string];
+  /** Three suggestions, one per thing the bar does here. */
+  tries: string[];
+  find: BarFind;
+  /** Photos only: an instruction about photos that are not here yet. */
+  onBatch?: (text: string) => void;
+  /** What carries that instruction out, so the card can offer it. */
+  batchAction?: { label: string; run: () => void };
+}
+
 export function JarvisBar({
-  items,
+  lane,
   people,
   vocab,
   working,
   inputRef,
-  albumOf,
-  onOpenItem,
-  onOpenAlbum,
   onAgent,
-  onBatch,
-  onAddPhotos,
 }: {
-  items: Item[];
+  lane: BarLane;
   people: AskPerson[];
   vocab: Occasion[];
-  /** True while an import or the photo agent is running — the beam. */
+  /** True while this tab is actually working — the beam. */
   working: boolean;
   /** So ⌘K from anywhere in Dashboard lands here. */
   inputRef?: RefObject<HTMLInputElement | null>;
-  albumOf: (hits: Item[]) => AlbumRef | null;
-  onOpenItem: (item: Item) => void;
-  onOpenAlbum: (folderId: string) => void;
   /** Hand the line to the Jarvis agent — it shows the change before making it. */
   onAgent: (text: string) => void;
-  /** Stage an instruction for the next batch of photos added. */
-  onBatch: (text: string) => void;
-  onAddPhotos: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [said, setSaid] = useState<Said | null>(null);
@@ -94,29 +125,60 @@ export function JarvisBar({
   }, []);
 
   const termKey = (t: Term) => `${t.kind}:${t.key}`;
-  const placeholder = wide
-    ? "Ask Jarvis — find a photo, move it, or ask for help…"
-    : "Ask Jarvis — find or move…";
+  const placeholder = lane.placeholder[wide ? 0 : 1];
+  const live = lane.find.kind === "live" ? lane.find.run : null;
+  const opts = { fallback: live ? ("find" as const) : ("help" as const) };
+
+  /**
+   * Typing is the search on every tab whose find is live. The router runs on
+   * each keystroke, so "beach" filters while "move the beach ones" does not —
+   * and the moment a line stops reading as a search the results go away rather
+   * than sitting under an instruction nobody ran.
+   */
+  function onType(text: string) {
+    setDraft(text);
+    if (!live) return;
+    const r = route(text, people, vocab, opts);
+    live(r && r.intent === "find" ? r.text : "");
+    if (r && r.intent === "find") setSaid(null);
+  }
+
+  function clear() {
+    setDraft("");
+    setSaid(null);
+    live?.("");
+  }
 
   function submit() {
-    const r = route(draft, people, vocab);
+    const r = route(draft, people, vocab, opts);
     if (!r) return;
     if (r.intent === "find") {
-      const result = ask(r.text, items, people, vocab);
+      // A live lane is already showing them; there is nothing to say twice.
+      if (live) return live(r.text);
+      if (lane.find.kind !== "card") return;
+      const result = ask(r.text, lane.find.items, people, vocab);
       const shown = (result.hits.length ? result.hits : result.near).map((a) => a.item);
-      setSaid({ kind: "find", result, album: albumOf(shown) });
-    } else if (r.intent === "batch") {
-      onBatch(r.text);
+      setSaid({ kind: "find", result, album: lane.find.albumOf(shown) });
+    } else if (r.intent === "batch" && lane.onBatch) {
+      lane.onBatch(r.text);
       setSaid({ kind: "batch", text: r.text });
     } else {
+      // A tab with nothing to stage treats "do this to these" as an ordinary
+      // instruction — the agent can ask what "these" are; the bar cannot.
       onAgent(r.text);
-      setSaid({ kind: "handed", intent: r.intent, text: r.text, because: r.because });
+      setSaid({
+        kind: "handed",
+        intent: r.intent === "batch" ? "move" : r.intent,
+        text: r.text,
+        because: r.because,
+      });
     }
     setDraft("");
+    live?.("");
   }
 
   return (
-    <section className="mb-2.5" data-standout="jarvis-bar">
+    <section className="mb-2.5" data-standout="jarvis-bar" data-lane={lane.id}>
       {/* The bar. The beam is clipped to the border by the component itself. */}
       <form
         onSubmit={(e) => {
@@ -133,15 +195,15 @@ export function JarvisBar({
         <input
           ref={inputRef}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => onType(e.target.value)}
           placeholder={placeholder}
-          aria-label="Ask Jarvis about your photos — find, move or ask for help"
+          aria-label={placeholder}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-muted"
         />
-        {said && (
+        {(said || draft) && (
           <button
             type="button"
-            onClick={() => setSaid(null)}
+            onClick={clear}
             className="shrink-0 text-[11px] text-ink-faint transition hover:text-ink"
           >
             Clear
@@ -165,14 +227,10 @@ export function JarvisBar({
       {!said && !draft && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-ink-faint">Try</span>
-          {[
-            "thanksgiving with my son",
-            "move the beach ones into Summer",
-            "how do I get photos off my iPhone?",
-          ].map((e) => (
+          {lane.tries.map((e) => (
             <button
               key={e}
-              onClick={() => setDraft(e)}
+              onClick={() => onType(e)}
               className="rounded-full border border-line px-2 py-0.5 text-[10.5px] text-ink-muted transition hover:border-brand/50 hover:text-ink"
             >
               {e}
@@ -181,15 +239,15 @@ export function JarvisBar({
         </div>
       )}
 
-      {said?.kind === "find" && (
+      {said?.kind === "find" && lane.find.kind === "card" && (
         <FindCard
           result={said.result}
           album={said.album}
           lit={lit}
           onLight={setLit}
           termKey={termKey}
-          onOpenItem={onOpenItem}
-          onOpenAlbum={onOpenAlbum}
+          onOpenItem={lane.find.onOpenItem}
+          onOpenAlbum={lane.find.onOpenAlbum}
         />
       )}
 
@@ -222,12 +280,14 @@ export function JarvisBar({
           <div className="mt-2 flex items-center gap-1.5">
             <Label />
             <Chip tone="quiet">nothing already filed is touched</Chip>
-            <button
-              onClick={onAddPhotos}
-              className="ml-auto rounded-[9px] border border-amber-400/50 px-2.5 py-1 text-[10.5px] text-amber-200 transition hover:bg-amber-400/10"
-            >
-              Add photos →
-            </button>
+            {lane.batchAction && (
+              <button
+                onClick={lane.batchAction.run}
+                className="ml-auto rounded-[9px] border border-amber-400/50 px-2.5 py-1 text-[10.5px] text-amber-200 transition hover:bg-amber-400/10"
+              >
+                {lane.batchAction.label} →
+              </button>
+            )}
           </div>
         </Card>
       )}
