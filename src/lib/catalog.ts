@@ -796,6 +796,28 @@ export const PROJECTS: CatalogProject[] = [
     hue: [265, 330],
   },
   {
+    slug: "reverse-engineer-studio",
+    title: "Reverse Engineer Anything Studio",
+    tag: "Screenshot, recording, link or ZIP in; a tested app out",
+    category: "Apps",
+    overview:
+      "Drop in screenshots, a screen recording, a web address or a source ZIP, say what you want, and six " +
+      "agents rebuild it as a working app on your own PC. ffmpeg cuts a recording at every screen change, a " +
+      "local Chrome captures a site at three widths and measures its colours, fonts and network calls, a ZIP " +
+      "is unpacked and never run, and REA maps a site's or project's routes. The Investigation agent grades " +
+      "every finding confirmed, inferred or assumed with the frame or file behind it and asks before guessing " +
+      "anything that matters. Then Architecture plans pages, tables, API routes and test scenarios, Coding " +
+      "writes the real project, it launches in its own process with none of your keys, and Testing clicks " +
+      "through it in a real browser and sends failures back for repair. Nothing is called verified unless it " +
+      "launched and every check passed. This page opens the Studio when it is running on this PC and shows " +
+      "the one command that starts it when it is not.",
+    status: "live",
+    appUrl: "/apps/reverse-engineer-studio",
+    iconStyle: "mesh",
+    hue: [78, 196],
+    noPreview: true,
+  },
+  {
     slug: "dtf-studio",
     title: "DTF Studio",
     tag: "Design it on the real garment — the shop prints it",

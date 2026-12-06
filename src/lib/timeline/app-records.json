@@ -6387,6 +6387,50 @@
   }
  },
  {
+  "slug": "reverse-engineer-studio",
+  "title": "Reverse Engineer Anything Studio",
+  "route": "/apps/reverse-engineer-studio",
+  "category": "Apps",
+  "reviewed": "2026-12-06",
+  "seeded": null,
+  "whatItDoes": "Drop in screenshots, a screen recording, a web address or a source ZIP, say what you want, and six agents rebuild it as a working app on your own PC. ffmpeg cuts a recording at every screen change, a local Chrome captures a site at three widths and measures its colours, fonts and network calls, a ZIP is unpacked and never run, and REA maps a site's or project's routes. The Investigation agent grades every finding confirmed, inferred or assumed with the frame or file behind it and asks before guessing anything that matters. Then Architecture plans pages, tables, API routes and test scenarios, Coding writes the real project, it launches in its own process with none of your keys, and Testing clicks through it in a real browser and sends failures back for repair. Nothing is called verified unless it launched and every check passed. This page opens the Studio when it is running on this PC and shows the one command that starts it when it is not.\n\n**This page is a door, not the app.** The Studio itself is a separate project that runs on the owner's PC\n(`C:dev\reverse-engineer-anything-studio`, repo `legacymiles/reverse-engineer-anything-studio`, its own\n`CLAUDE.md`): Node + Hono + SQLite + Vite/React, served at `http://localhost:4780`. It cannot run on Vercel because it\nneeds the local Chrome, ffmpeg and a process per generated app. Change the Studio in its own repo; change only the door here.",
+  "features": [
+   "Live status of the Studio on this PC — the page asks `http://localhost:4780/api/health` every 8 s while visible (the Studio answers that one route to any site, including Chrome's private-network preflight) and says Running / Not running / Looking.",
+   "Open the Studio — when it is running, one button opens it in a new tab; the card's Magic UI Border Beam runs only then.",
+   "Start it — when it is not running, the one PowerShell command that starts it, with a copy button and Check again; the page notices the Studio by itself once it is up.",
+   "What goes in — screenshots, screen recordings, web addresses, ZIPs/source, and what each becomes.",
+   "How a teardown runs (the page's standout) — the six stages and which agent owns each, and the rule that nothing is called verified unless it launched and every check passed."
+  ],
+  "mustKeep": [
+   "The status reads \"Not running on this PC\" (never a spinner forever) when the Studio is off or the page is opened on another device; the start command and copy button work then.",
+   "With the Studio running (`npm start` in its folder), the status turns to Running within 8 s and Open the Studio opens `http://localhost:4780`.",
+   "The page stays readable at 390 px: the start command scrolls inside its box, never the page."
+  ],
+  "requested": [],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/reverse-engineer-studio",
+     "access": "owner"
+    }
+   ],
+   "folders": [
+    "src/components/reverse-engineer-studio/"
+   ],
+   "api": [],
+   "signIn": [],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [],
+   "serverDocs": [],
+   "env": [],
+   "ai": [],
+   "callers": [],
+   "tests": []
+  }
+ },
+ {
   "slug": "dtf-studio",
   "title": "DTF Studio",
   "route": "/apps/dtf-studio",
