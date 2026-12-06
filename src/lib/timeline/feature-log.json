@@ -1,5 +1,95 @@
 [
  {
+  "id": "a42485f8:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Don't stop the pod before the page has had a chance to reach him",
+  "detail": "Two pods reached ready and stopped themselves about 60 s later, while the page was still fetching the relay and opening WebRTC - so the owner saw \"not running\" and a charge, which is the worst of both. serve.py now keeps a _talked flag: until a real request lands the watchdog uses POD_FIRST_CONNECT_",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a42485f8:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Don't stop the pod before the page has had a chance to reach him",
+  "detail": "Two pods reached ready and stopped themselves about 60 s later, while the page was still fetching the relay and opening WebRTC - so the owner saw \"not running\" and a charge, which is the worst of both. serve.py now keeps a _talked flag: until a real request lands the watchdog uses POD_FIRST_CONNECT_",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6ccf7ead:reverse-engineer-studio",
+  "date": "2026-12-06",
+  "slug": "reverse-engineer-studio",
+  "title": "Add it to the plugins app",
+  "detail": "A new Apps tile and /apps/reverse-engineer-studio page. The Studio runs on the owner's PC (C:\\dev\\reverse-engineer-anything-studio, its own repo) because it needs the local Chrome, ffmpeg and a process per generated app, so this page is its door: it checks http://localhost:4780 every few seconds, op",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "6ccf7ead:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Add it to the plugins app",
+  "detail": "A new Apps tile and /apps/reverse-engineer-studio page. The Studio runs on the owner's PC (C:\\dev\\reverse-engineer-anything-studio, its own repo) because it needs the local Chrome, ffmpeg and a process per generated app, so this page is its door: it checks http://localhost:4780 every few seconds, op",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c1c23143:dashboard",
+  "date": "2026-12-06",
+  "slug": "dashboard",
+  "title": "The same one bar on every tab",
+  "detail": "The bar Photos got yesterday is now the bar on Folders, Profiles, Memory, the calendar, the lists and inside a folder — one place to type per screen, and ⌘K (and ⌘J, which was the Ask bar's) lands in whichever one is mounted. The Ask bar and the toolbar's \"search everything\" field are gone into it; ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9add49db:dashboard",
+  "date": "2026-12-06",
+  "slug": "dashboard",
+  "title": "Put JarvisBar and lib/recall/photos/bar back where the code expects them",
+  "detail": "My earlier log commit (432f2d05) swept three renames out of this shared index that a parallel session had staged but not finished: JarvisBar.tsx and lib/recall/photos/bar.{ts,test.ts} moved up a folder with their imports unchanged, so on a clean checkout tsc could not resolve ../../icons, @/lib/reca",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "339b278f:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "The Director handoff's storage key and its tests",
+  "detail": "A parallel session regenerated this file from the committed tree a moment before the handoff commit landed, and the merge kept its copy — so the two entries the handoff adds (the mv-handoff:v1 key and handoff.test.ts) went missing and check:records went red on HEAD.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8c638149:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records against what is actually committed",
+  "detail": "main's generated app-records.json referenced src/lib/seedance/handoff.ts, which is not in the repo, so check:records failed on a clean checkout. This is the generated half only; nothing hand-written changed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96605b86:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Install the face builder's missing package, so Alex's face can actually be built",
+  "detail": "MuseTalk's genavatar imports face_recognition, which LiveTalking's requirements.txt never lists. Two pods reached the last step of setup and died there. boot.sh now installs dlib-bin (the prebuilt wheel - plain dlib compiles itself) plus face-recognition-models, then face_recognition with --no-deps,",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "96605b86:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Install the face builder's missing package, so Alex's face can actually be built",
+  "detail": "MuseTalk's genavatar imports face_recognition, which LiveTalking's requirements.txt never lists. Two pods reached the last step of setup and died there. boot.sh now installs dlib-bin (the prebuilt wheel - plain dlib compiles itself) plus face-recognition-models, then face_recognition with --no-deps,",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d8c5ff86:seedance-studio",
   "date": "2026-12-06",
   "slug": "seedance-studio",

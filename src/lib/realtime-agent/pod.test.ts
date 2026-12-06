@@ -196,6 +196,9 @@ describe("the pod it makes", () => {
     expect(POD_BOOT_SCRIPT).toContain("pip install -q dlib-bin face-recognition-models");
     expect(POD_BOOT_SCRIPT).toContain("--no-deps face_recognition");
     expect(POD_BOOT_SCRIPT).toContain('[ ! -f "$WORK/.face-deps" ]');
+    // The quiet clock only counts once somebody has actually reached him.
+    expect(POD_BOOT_SCRIPT).toContain("POD_FIRST_CONNECT_SECONDS");
+    expect(POD_BOOT_SCRIPT).toContain("POD_IDLE if _talked else max(POD_IDLE, POD_FIRST_CONNECT)");
   });
 });
 
