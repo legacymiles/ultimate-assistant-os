@@ -3560,6 +3560,12 @@
      ]
     },
     {
+     "what": "mv-handoff:v1",
+     "files": [
+      "src/lib/seedance/handoff.ts"
+     ]
+    },
+    {
      "what": "mv-presets:v1",
      "files": [
       "src/lib/seedance/presets/registry.ts"
@@ -3637,6 +3643,7 @@
     "src/lib/seedance/direction/coverage.test.ts",
     "src/lib/seedance/direction/director.test.ts",
     "src/lib/seedance/filmSetup.test.ts",
+    "src/lib/seedance/handoff.test.ts",
     "src/lib/seedance/presets/presets.test.ts",
     "src/lib/seedance/reel.test.ts",
     "src/lib/seedance/score.test.ts"
