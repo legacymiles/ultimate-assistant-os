@@ -56,7 +56,7 @@ stop_me() {
 fail() {
   # The last of the log goes on screen with it: one line, no quotes to break the JSON.
   local tail_text
-  tail_text=$(tail -n 8 "$LOG" 2>/dev/null | tr -d '"\' | tr -s "[:space:]" " " | tail -c 400)
+  tail_text=$(tail -n 8 "$LOG" 2>/dev/null | tr -d '"\\' | tr -s "[:space:]" " " | tail -c 400)
   status failed "$1 — $tail_text"
   echo "!! $1" >&2
   # Long enough for the page to read why; then it must not sit there billing.
@@ -129,6 +129,19 @@ if [ ! -x "$PY" ] || [ ! -f "$WORK/.deps-$COMMIT" ]; then
   "$PY" -m pip install -q --upgrade pip >/dev/null
   "$PY" -m pip install -q -r requirements.txt huggingface_hub diffusers accelerate omegaconf || fail "pip install failed"
   touch "$WORK/.deps-$COMMIT"
+fi
+
+# MuseTalk's face builder imports face_recognition, which LiveTalking never
+# declares (Dec 6 2026: this is the one thing that stopped Alex's face being
+# built, twice). dlib-bin is the prebuilt wheel - plain dlib compiles itself,
+# which needs a C++ toolchain and several minutes. Its own marker, so a drive
+# provisioned before today picks it up without redoing the rest.
+if [ ! -f "$WORK/.face-deps" ]; then
+  status installing "the face builder's packages"
+  "$PY" -m pip install -q dlib-bin face-recognition-models || fail "could not install dlib"
+  "$PY" -m pip install -q --no-deps face_recognition || fail "could not install face_recognition"
+  "$PY" -c "import face_recognition" || fail "face_recognition still will not import"
+  touch "$WORK/.face-deps"
 fi
 
 # ------------------------------------------------------------ weights

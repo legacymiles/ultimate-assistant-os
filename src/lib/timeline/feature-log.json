@@ -1,5 +1,50 @@
 [
  {
+  "id": "d8c5ff86:seedance-studio",
+  "date": "2026-12-06",
+  "slug": "seedance-studio",
+  "title": "The plan you made on Create walks into the Director",
+  "detail": "\"Director mode →\" was a bare link. The look, the cut, the idea and the whole planned board stayed on the Create screen and the editor opened blank, so every decision was made twice.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d8c5ff86:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "The plan you made on Create walks into the Director",
+  "detail": "\"Director mode →\" was a bare link. The look, the cut, the idea and the whole planned board stayed on the Create screen and the editor opened blank, so every decision was made twice.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "733d8401:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Regenerate from the committed tree",
+  "detail": "The copy in HEAD was generated in the shared working tree, so it listed a saved-data key and a test file that exist only in another session's uncommitted work — which made check:records, and so npm run verify, fail on a clean checkout. Regenerated from a clean worktree at HEAD. When that session com",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "432f2d05:dashboard",
+  "date": "2026-12-06",
+  "slug": "dashboard",
+  "title": "Log the chat-harness gate",
+  "detail": "Also carries three file renames (recall/photos/JarvisBar.tsx and lib/recall/photos/bar.{ts,test.ts} moving up a folder) that a parallel session had staged in this shared index when this commit was made. Their content edits are still in that session's working tree.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "432f2d05:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Log the chat-harness gate",
+  "detail": "Also carries three file renames (recall/photos/JarvisBar.tsx and lib/recall/photos/bar.{ts,test.ts} moving up a folder) that a parallel session had staged in this shared index when this commit was made. Their content edits are still in that session's working tree.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6fb928e4:jarvis",
   "date": "2026-12-06",
   "slug": "jarvis",

@@ -192,6 +192,10 @@ describe("the pod it makes", () => {
     expect(POD_BOOT_SCRIPT).toContain("POD_BOOT_LIMIT:-3600");
     // Weights over many connections: one was too slow to be usable on a pod.
     expect(POD_BOOT_SCRIPT).toContain("-x16 -s16");
+    // MuseTalk imports face_recognition, which LiveTalking does not declare.
+    expect(POD_BOOT_SCRIPT).toContain("pip install -q dlib-bin face-recognition-models");
+    expect(POD_BOOT_SCRIPT).toContain("--no-deps face_recognition");
+    expect(POD_BOOT_SCRIPT).toContain('[ ! -f "$WORK/.face-deps" ]');
   });
 });
 

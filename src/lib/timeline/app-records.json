@@ -1362,7 +1362,7 @@
   "title": "Realtime Agent",
   "route": "/apps/realtime-agent",
   "category": "AI",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-06",
   "seeded": null,
   "whatItDoes": "One switchboard for the owner's three talking agents, so they are picked from a single screen\ninstead of three different places. Two are free and one is a rented GPU that bills by the hour,\nand the whole screen is arranged around that asymmetry: the paid one is the only thing behind a\ngate, and once it is running the money is the loudest thing on the page.\n\n| Agent | What it is | Cost |\n|---|---|---|\n| 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant=\"hero\"`) | free, always there |\n| Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |\n| RunPod agent | Alex in LiveTalking + MuseTalk on a rented GPU (RTX 4090 first, about $0.89/h), started from a button, stopped when you leave or go quiet for a minute | **billed by the second** |\n\nBoth photoreal faces are reached over WebRTC through the existing `LiveTalking` client in\n`src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses — pointed at either\nlocalhost or the pod's reported address. Nothing about an agent is re-implemented here; this app\nis the switch, the gate and the meter.\n\nThe pod image this app starts is built in the LiveTalking checkout, at\n`C:\\dev\\livetalking\\deploy\\runpod` (Dockerfile, entrypoint, model fetcher and deploy notes).",
   "features": [
@@ -1377,6 +1377,7 @@
    "Stop — red, in the meter, never behind a menu, one press. On success it also drops the selection back to the 3D agent so the stage is not left pointing at a dead pod.",
    "It stops by itself, three ways (Dec 2 2026, the owner's rule: \"when user leaves the page it should stop asap, or after 1 min of not talking\") — 1. *The page:* leaving it (closing, reloading, going to another page) sends a stop with `navigator.sendBeacon`; and a minute with nobody talking (no speech heard, nothing typed, nothing said) stops it. The meter counts the seconds down. 2. *The pod:* `tools/live-face/serve.py` in pod mode stops its own pod after `POD_IDLE_SECONDS` (60) with nothing said to it, through `runpodctl` or RunPod's API. Proven on this PC with a fake pod: a line resets the clock; silence fires the stop. 3. *The hub:* the page says \"still here\" every 15 s; a once-a-minute check (`/api/realtime-agent/pod/tick`, `vercel.json` crons) stops a pod whose page has gone quiet for 90 s — a closed laptop or a crashed tab. While he is still setting up the page is only waiting, so it gets six minutes instead (`SETUP_GONE_MS`): a browser slows a background tab's timers to one a minute and can freeze them, which killed a real 42-minute setup on Dec 4 2026. Coming back to the tab says \"still here\" at once as well.",
    "How the pod is made (`src/lib/realtime-agent/pod.ts`, the Music Creator pattern) — his code, packages, MuseTalk weights and face live on a RunPod network volume (`realtime-agent-alex`, 30 GB, made on the first start where a card is in stock, EU-RO-1 first: it is the data centre that had a card free in every sample). The pod is found by name (`realtime-agent`); a stopped one is resumed, and one whose machine has no free card is replaced by a new pod on the same volume. Its boot command fetches one script from `/api/realtime-agent/pod/boot` with a key that is new on every start (`tools/runpod-agent/boot.sh` + `tools/live-face/serve.py`, packed by `tools/runpod-agent/pack.mjs`): first start 30-40 minutes (measured Dec 4 2026 — 22 of them are pip writing the packages onto the network drive, then the weights, then Alex's MuseTalk face built from his talking clip), later ~2. Weights come down with `aria2` over sixteen connections onto the pod's own disk and are copied across when whole: one connection from Hugging Face measured 1.4 MB/s and stalled, sixteen measured 29 MB/s. It reports its setup progress on port 8011, and the stage shows it.",
+   "Must keep working: the face builder's own packages. MuseTalk's `genavatar` imports `face_recognition`, which LiveTalking's `requirements.txt` never lists — Dec 6 2026 it is what stopped Alex's face being built on two separate pods, both of them reaching the last step before failing. `boot.sh` installs `dlib-bin` (the prebuilt wheel; plain `dlib` compiles itself and needs a C++ toolchain) plus `face-recognition-models`, then `face_recognition` with `--no-deps`, and imports it once to prove it. That step has its own marker (`.face-deps`, not `.deps-<commit>`) so a drive provisioned before the fix picks it up without reinstalling the other 22 minutes' worth.",
    "The video relay (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh` starts coturn on `3478/tcp`, which RunPod maps to a public IP:port; the hub reads that from the pod's live ports (`getPodLive` → `podRelay`) and gives the page a relay-only login. The browser relays everything through it, and coturn hands the packets to the face over the pod's own network (it may only send to the pod's own address). Logins are short-lived TURN REST credentials from a secret that is new on every start (`turnCredentials`, kept in the pod session doc). A relay elsewhere (`TURN_URLS` + `TURN_SECRET`, or `tools/runpod-agent/turn/setup.mjs` on a VPS) wins when set.",
    "Nothing destructive is reachable — stopping is RunPod's `stop` (frees the GPU, keeps the drive). The only DELETE in `pod.ts` is the one stuck pod a start replaces, which holds nothing of its own; no call can delete the network volume, and the module exports no terminate/delete (`pod.test.ts` asserts both).",
    "Owner-only, fail-closed — the app and its route are not in any PUBLIC list, so `routeAccess` defaults them to `\"owner\"` and the middleware answers 401/403 before the handler runs. This matters more than usual: the endpoint can spend the owner's money.",
@@ -3559,12 +3560,6 @@
      ]
     },
     {
-     "what": "mv-handoff:v1",
-     "files": [
-      "src/lib/seedance/handoff.ts"
-     ]
-    },
-    {
      "what": "mv-presets:v1",
      "files": [
       "src/lib/seedance/presets/registry.ts"
@@ -3642,7 +3637,6 @@
     "src/lib/seedance/direction/coverage.test.ts",
     "src/lib/seedance/direction/director.test.ts",
     "src/lib/seedance/filmSetup.test.ts",
-    "src/lib/seedance/handoff.test.ts",
     "src/lib/seedance/presets/presets.test.ts",
     "src/lib/seedance/reel.test.ts",
     "src/lib/seedance/score.test.ts"

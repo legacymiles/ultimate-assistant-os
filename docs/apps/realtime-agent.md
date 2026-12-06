@@ -2,7 +2,7 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-12-04
+Record reviewed: 2026-12-06
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -95,6 +95,13 @@ The pod image this app starts is built in the LiveTalking checkout, at
   `aria2` over sixteen connections onto the pod's own disk and are copied across when whole: one
   connection from Hugging Face measured 1.4 MB/s and stalled, sixteen measured 29 MB/s. It reports its
   setup progress on port 8011, and the stage shows it.
+- **Must keep working: the face builder's own packages.** MuseTalk's `genavatar` imports
+  `face_recognition`, which LiveTalking's `requirements.txt` never lists — Dec 6 2026 it is what
+  stopped Alex's face being built on two separate pods, both of them reaching the last step before
+  failing. `boot.sh` installs `dlib-bin` (the prebuilt wheel; plain `dlib` compiles itself and needs
+  a C++ toolchain) plus `face-recognition-models`, then `face_recognition` with `--no-deps`, and
+  imports it once to prove it. That step has its own marker (`.face-deps`, not `.deps-<commit>`) so
+  a drive provisioned before the fix picks it up without reinstalling the other 22 minutes' worth.
 - **The video relay** (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so
   a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh`
   starts coturn on `3478/tcp`, which RunPod maps to a public IP:port; the hub reads that from the
