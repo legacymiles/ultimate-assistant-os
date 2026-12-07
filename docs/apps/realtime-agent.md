@@ -122,6 +122,27 @@ agent is re-implemented here; this app is the switch.
   on a 390px screen a letterboxed one inside a padded panel is a postage stamp. While he is live the
   stage breaks out of the page padding, fills the width at 3:4 and crops the frame's empty edges
   (`object-fit: cover`). Only while live — an empty black full-bleed box would be a hole in the page.
+- **He can wear your own face (Dec 7 2026)** — on the API agent's start screen, before you press
+  anything: upload a photo and Anam builds an avatar from it, which is then the face that answers.
+  Every Anam plan includes this, the free one too (ten builds a day). The photo passes straight
+  through to Anam and is never written here — Anam returns an id and its own hosted still, and the
+  id is what the session uses, so there is no second copy of anybody's face to leak. Building takes
+  about a minute, so it polls and says how it's going rather than freezing; `videoUrl` turning from
+  null into a URL is the only "finished" signal Anam gives. A refused photo says *which* thing to
+  change — too wide a crop, a moderation block, an unreadable image each get their own line,
+  because collapsing them into "upload failed" throws away the useful half of the answer. The
+  gallery of faces already in the account is one press away, and the chosen face outranks the
+  gallery's first for every session after.
+- **Redesigned to the house standard (Dec 7 2026)** — the owner's words were "this website looks
+  scary and boring", and both halves were fair. The page now opens with a real title, a **Feature
+  Rail** naming the five things it does in words, and glass panels over a slow-moving light with
+  grain. Nothing on the page is under 15px any more (those 10px uppercase labels were the single
+  biggest reason it read as unfriendly), every button is 56px, every tap target 44px, and there is
+  exactly one filled accent action per screen. The agent cards are Magic UI's Magic Card, so the
+  pointer lights the one it's over.
+- **A missing voice is its own answer** — Anam refuses a session that has a face and no voice
+  (400 `avatar_only_requires_integration`). That is now checked before the call and said as
+  "he has a face but no voice yet", instead of arriving as "couldn't start a session".
 - **One paste and he talks (Dec 7 2026)** — the key goes into a box on the page itself, not into a
   hosting dashboard. Paste it, press Save and start, and the next press opens a session: no
   environment variable, no redeploy, no second place to remember. It is kept server-side
@@ -140,6 +161,11 @@ agent is re-implemented here; this app is the switch.
 ## Must keep working
 
 - Opening the app with no keys set shows three cards and never a blank panel or a crash.
+- **The uploaded photo is never stored here.** It goes to Anam and nowhere else. A route that
+  writes it to disk, to Storage or to a database is the bug.
+- **Nothing on the page is under 15px, and nothing tappable is under 44px.** Those two counts are
+  what the owner feels as "scary"; they were zero on Dec 7 2026 and must stay zero.
+- **Exactly one `data-primary` per screen.** Two filled accent buttons means neither is the action.
 - **The Anam key goes one way.** `/api/realtime-agent/anam/key` answers with `set`, `source` and the
   last four characters, and never the key. A GET that returns the key is the bug: this page is the
   one place it could leak from.
@@ -246,6 +272,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 | Methods | Route | Who can call it |
 |---|---|---|
+| GET POST PUT DELETE | `/api/realtime-agent/anam/avatar` | owner's sign-in |
 | GET POST DELETE | `/api/realtime-agent/anam/key` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/minutes` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/session` | owner's sign-in |
@@ -253,7 +280,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Data & database rules
 
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/keyStore.ts`, `src/lib/realtime-agent/server/minutesStore.ts`
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/faceStore.ts`, `src/lib/realtime-agent/server/keyStore.ts`, `src/lib/realtime-agent/server/minutesStore.ts`
 
 ### Keys & outside services
 
@@ -265,6 +292,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/realtime-agent/agents.test.ts`
 - `src/lib/realtime-agent/anam.test.ts`
+- `src/lib/realtime-agent/avatar.test.ts`
 - `src/lib/realtime-agent/chime.test.ts`
 - `src/lib/realtime-agent/key.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`

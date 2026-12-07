@@ -1,515 +1,678 @@
-/* Realtime Agent — one switchboard for the three agents.
- *
- * DESIGN.md, held to: near-black instrument panel, colour reserved for state,
- * monospace reserved for machine truth. The standout is the free-minutes
- * reading (.rta-free) and the beam around a live face: between them they say
- * the two things worth knowing at a glance — he is on, and this is still free.
- */
+/* ---------------------------------------------------------------------------
+   Realtime Agent — the house standard.
+
+   Rewritten Dec 7 2026. The owner's words were "this website looks scary and
+   boring", and both halves were fair. Scary: a near-black field, 10px
+   uppercase labels, a red error row, and a meter that used to count money.
+   Boring: four flat panels stacked down the page, nothing moving, nothing
+   leading the eye.
+
+   What changed, in the order it is felt:
+
+     * SCALE. Nothing is under 15px any more — those 10px labels were the
+       single biggest reason it read as unfriendly. The title is a real title,
+       the buttons are 56px, the body is 17px.
+     * A FEATURE RAIL at the top, naming what the page does in words. The
+       features were always here; they were never announced.
+     * GLASS over a slow light instead of flat dark panels. The light is what
+       makes glass glass — a panel over a flat fill is grey plastic.
+     * ONE accent, a cool blue, on the primary action and the live state only.
+
+   The dense parts stay dense: a transcript and a status row are a record, and
+   the owner likes a record tight. Dense never means small — 15px floor and
+   44px targets, everywhere.
+   --------------------------------------------------------------------------- */
 
 .rta {
-  --canvas: #0a0b0f;
-  --panel: #12141c;
-  --panel-2: #181b25;
-  --elevated: #1d212d;
-  --line: #262a38;
-  --line-soft: #1e222e;
-  --ink: #e9ecf3;
-  --ink-muted: #9aa3b5;
-  --ink-faint: #6b7385;
-  --brand: #6366f1;
-  --brand-2: #4f46e5;
-  --core: #22c55e;
-  --waiting: #f59e0b;
-  --failed: #ef4444;
-  --failed-ink: #f87171;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rta-field: #06080c;
+  --rta-glass: rgba(255, 255, 255, 0.045);
+  --rta-glass-hi: rgba(255, 255, 255, 0.075);
+  --rta-edge-top: rgba(255, 255, 255, 0.1);
+  --rta-edge: rgba(255, 255, 255, 0.06);
+  --rta-ink: rgba(255, 255, 255, 0.94);
+  --rta-ink-2: rgba(255, 255, 255, 0.64);
+  /* The one accent. It marks the primary action and the live state, nothing else. */
+  --rta-accent: #6ea8ff;
+  --rta-accent-2: #7af2e0;
+  --rta-accent-edge: rgba(110, 168, 255, 0.42);
+  --rta-live: #5ddf9e;
+  --rta-wait: #f0c66b;
+  --rta-stop: #ff8f8f;
+  --rta-mono: var(--font-jetbrains-mono, ui-monospace, "SF Mono", Menlo, monospace);
 
-  min-height: 100dvh;
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 13px;
-  line-height: 1.625;
-  padding: 16px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+  padding: clamp(28px, 5vw, 72px) clamp(20px, 5vw, 64px) 96px;
+  background: var(--rta-field);
+  color: var(--rta-ink);
+  font-size: 17px;
+  line-height: 1.6;
 }
 
+/* The thing behind the glass: two slow lights and a grain. Without it every
+   panel below is a flat grey rectangle — the look this replaced. */
+.rta-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(70ch 52ch at 12% -8%, rgba(110, 168, 255, 0.17), transparent 62%),
+    radial-gradient(60ch 46ch at 92% 8%, rgba(122, 242, 224, 0.09), transparent 60%),
+    radial-gradient(90ch 60ch at 50% 108%, rgba(110, 168, 255, 0.07), transparent 66%);
+  animation: rta-drift 34s ease-in-out infinite alternate;
+}
+
+/* The grain. It is what stops the gradients banding into stripes, which is the
+   one tell that reads as cheap on a dark page. */
+.rta-sky::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes rta-drift {
+  to { transform: translate3d(-2.5%, 1.5%, 0) scale(1.06); }
+}
+
+/* --- the title ---------------------------------------------------------- */
+
+/* The measure belongs to each line, not to the block: capping the whole
+   header at 24ch squeezed the sentence under the title into a narrow column. */
+.rta-head { margin-bottom: clamp(36px, 5vw, 64px); }
+.rta-head h1 { max-width: 14ch; }
+
 .rta-head h1 {
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  margin: 0;
+  margin: 0 0 18px;
+  font-size: clamp(3.25rem, 7vw, 7rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+  color: var(--rta-ink);
 }
 
 .rta-head p {
-  margin: 2px 0 0;
-  color: var(--ink-muted);
-  max-width: 68ch;
+  margin: 0;
+  max-width: 46ch;
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--rta-ink-2);
 }
 
-/* ---- the picker: three agents, always all three visible ---------------- */
+/* --- the feature rail --------------------------------------------------- */
+/* What this page can do, in words, before anything is clicked. */
 
-.rta-picker {
+.rta-rail {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1px;
+  margin-bottom: clamp(32px, 4vw, 56px);
+  border: 1px solid var(--rta-edge);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--rta-edge);
+  backdrop-filter: blur(24px) saturate(140%);
 }
 
-.rta-card {
-  appearance: none;
-  text-align: left;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
-  color: var(--ink);
-  cursor: pointer;
+.rta-rail-item {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: border-color 120ms ease, background 120ms ease;
+  min-height: 132px;
+  padding: 22px 22px 24px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  transition: background 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.rta-card:hover:not(:disabled) {
-  background: var(--panel-2);
-  border-color: #32384a;
+.rta-rail-item:hover { background: var(--rta-glass-hi); }
+.rta-rail-item > svg { color: var(--rta-accent); margin-bottom: 4px; }
+
+.rta-rail-label {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--rta-ink);
 }
 
-.rta-card:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+.rta-rail-line { font-size: 15px; line-height: 1.5; color: var(--rta-ink-2); }
+
+/* --- the agent picker --------------------------------------------------- */
+
+.rta-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
 }
 
-.rta-card[data-selected="true"] {
-  border-color: var(--brand);
-  background: var(--elevated);
+/* MagicCard's own root. The spotlight is its job; the shape is this one's. */
+.rta-card {
+  border-radius: 20px;
+  overflow: hidden;
+  backdrop-filter: blur(24px) saturate(140%);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rta-card[data-on="true"] {
+  box-shadow:
+    inset 0 1px 0 var(--rta-edge-top),
+    0 0 0 1px var(--rta-accent-edge),
+    0 18px 50px -28px rgba(110, 168, 255, 0.55);
+}
+
+.rta-card:hover { transform: translateY(-2px); }
+
+/* The whole card is the button, so the target is the card, not a word in it. */
+.rta-card-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-height: 150px;
+  padding: 22px;
+  background: none;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .rta-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
 .rta-card-name {
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
   font-weight: 600;
-  line-height: 1.3;
+  letter-spacing: -0.015em;
 }
 
-.rta-card-tag {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--ink-muted);
-}
+.rta-card-name > svg { color: var(--rta-accent); }
+.rta-card-tag { font-size: 15px; line-height: 1.55; color: var(--rta-ink-2); }
 
-/* What LiveTalking is actually serving: avatar · backend, read from it. */
-.rta-card-live {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-muted);
-}
-
-/* Running the project's demo face instead of the owner's is a mistake worth
- * seeing, not a neutral fact. */
-.rta-card-live[data-sample="true"] { color: var(--waiting); }
-
-/* A cost warning on the card itself, so the billed agent is never a surprise. */
+.rta-card-live,
 .rta-card-cost {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  color: var(--waiting);
+  font-family: var(--rta-mono);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--rta-ink-2);
 }
 
-/* ---- state: always a dot AND a word, never colour alone ---------------- */
+.rta-card-live[data-sample="true"] { color: var(--rta-wait); }
+
+/* --- live state --------------------------------------------------------- */
 
 .rta-state {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 10.5px;
+  gap: 8px;
+  font-size: 15px;
   font-weight: 500;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--rta-ink-2);
   white-space: nowrap;
 }
 
-.rta-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: var(--ink-faint);
-  flex: none;
-}
+.rta-dot { width: 9px; height: 9px; border-radius: 999px; background: currentColor; flex: none; }
 
-.rta-state[data-health="ready"] .rta-dot { background: var(--core); }
-.rta-state[data-health="billing"] .rta-dot { background: var(--waiting); }
-.rta-state[data-health="starting"] .rta-dot { background: var(--waiting); animation: rta-pulse 1.1s ease-in-out infinite; }
-.rta-state[data-health="offline"] .rta-dot { background: var(--ink-faint); }
-.rta-state[data-health="unset"] .rta-dot { background: transparent; border: 1px dashed var(--ink-faint); }
+.rta-state[data-health="ready"],
+.rta-state[data-health="billing"] { color: var(--rta-live); }
+.rta-state[data-health="starting"] { color: var(--rta-wait); }
+.rta-state[data-health="starting"] .rta-dot { animation: rta-pulse 1.6s ease-in-out infinite; }
 
 @keyframes rta-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  50% { opacity: 0.25; transform: scale(0.8); }
 }
 
-/* ---- the stage ---------------------------------------------------------- */
-
-.rta-stage {
-  position: relative;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-  min-height: 340px;
-  /* Without a cap the stage eats the viewport and leaves whatever is in it
-   * adrift in the middle of a very dark panel. */
-  max-height: 56dvh;
-  flex: 1 1 auto;
-  display: grid;
-  place-items: center;
-}
-
-/* The 3D scene sizes ITSELF: `.jav--hero` is min(340px, 70vw) with a square
- * aspect. Stretching its container does not enlarge it, it just unanchors it —
- * so the stage centres it and is capped above, rather than growing tall and
- * leaving the face adrift in the dark. */
-.rta-stage[data-surface="three"] {
-  min-height: 0;
-  padding: 16px;
-}
-
-/* Anam's SDK attaches to this <video> by element id, so it has to be in the
- * document BEFORE the session starts - it cannot be rendered only once he is
- * live. Until then it is an empty black box over the "not running" panel, so
- * it is hidden rather than unmounted. */
-.rta-stage video[data-live="false"] { display: none; }
-
-.rta-stage video {
-  width: 100%;
-  height: 100%;
-  max-height: 68dvh;
-  object-fit: contain;
-  background: #000;
-  display: block;
-}
-
-/* AvatarScene does not size itself. In new-jarvis the caller supplies the box
- * (`.jav--hero`) and avatar.css positions `.jav-canvas` inside it. Importing
- * the whole of avatar.css here drags in its variant and aura rules, which this
- * layout has no wrapper for — so only the two positioning rules the canvas
- * actually needs are restated, scoped to this app. */
-/* Fixed pixels, not a percentage of the stage.
- *
- * React Three Fiber measures this box to size its drawing buffer, and it
- * measures on first layout. A height derived from the parent (`height: 100%`,
- * or `aspect-ratio` resolved against a flexed parent) is not final at that
- * moment, so the canvas gets measured at the wrong size and draws nothing
- * until some later reflow — in practice, until the user scrolls. A fixed box
- * is correct on the first layout pass, so the face is there on first paint.
- * It must also stay smaller than the stage, which clips. */
-.rta-stage-3d {
-  position: relative;
-  width: 300px;
-  height: 300px;
-  max-width: 100%;
-}
-
-.rta-stage-3d .jav-canvas,
-.rta-stage-3d .jav-canvas > div {
-  position: absolute;
-  inset: 0;
-}
-
-/* Never a blank panel: every non-ready state explains itself (R4). */
-.rta-empty {
-  padding: 24px;
-  text-align: center;
-  max-width: 46ch;
-  color: var(--ink-muted);
-}
-
-.rta-empty strong {
-  display: block;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.rta-empty code {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 1px 5px;
-}
-
-.rta-empty-fix { display: block; margin-top: 12px; }
-
-/* Still him while he wakes up, so the stage is never an empty box. */
-.rta-waking {
-  display: block;
-  width: 132px;
-  height: 176px;
-  margin: 0 auto 12px;
-  border-radius: 12px;
-  object-fit: cover;
-  object-position: 50% 18%;
-  opacity: 0.8;
-  animation: rta-breathe 4.5s ease-in-out infinite;
-}
-@keyframes rta-breathe { 50% { transform: scale(1.02); opacity: 1; } }
-
-/* ---- talking to it ------------------------------------------------------ */
-
-.rta-talk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.rta-mic { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; border-radius: 999px; }
-.rta-btn.rta-mic[data-on="true"] { background: transparent; border-color: var(--core); color: var(--ink); }
-.rta-talk-state { color: var(--ink-muted); }
-.rta-talk-state[data-state="listening"], .rta-talk-state[data-state="hearing"] { color: var(--core); }
-.rta-talk-state[data-state="thinking"] { color: var(--waiting); }
-
-.rta-lines {
-  max-height: 168px;
-  overflow-y: auto;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  background: var(--panel);
-  padding: 8px 12px;
-}
-.rta-line { margin: 3px 0; color: var(--ink); overflow-wrap: anywhere; }
-.rta-line b { color: var(--ink-faint); font-weight: 600; margin-right: 4px; }
-.rta-line[data-role="agent"] b { color: var(--brand); }
-.rta-line[data-live="true"] { opacity: 0.65; }
-
-/* ---- saying something to it -------------------------------------------- */
-
-.rta-say {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.rta-say input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font: inherit;
-  font-size: 13px;
-  height: 36px;
-  padding: 0 10px;
-  background: var(--panel-2);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-.rta-say input::placeholder { color: var(--ink-faint); }
-.rta-say input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
-.rta-say input:disabled { opacity: 0.55; }
-
-/* ---- buttons ----------------------------------------------------------- */
-
-.rta-btn {
-  appearance: none;
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.4;
-  border-radius: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.rta-btn:hover:not(:disabled) { background: var(--panel-2); }
-.rta-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.rta-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.rta-btn[data-kind="primary"] {
-  background: var(--brand-2);
-  border-color: var(--brand-2);
-  color: #fff;
-}
-
-.rta-btn[data-kind="primary"]:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--brand-2) 82%, black);
-}
-
-/* Stop is the kill switch for a thing that costs money: it never hides. */
-.rta-btn[data-kind="stop"] {
-  background: var(--failed);
-  border-color: var(--failed);
-  color: #fff;
-  font-weight: 500;
-}
-
-.rta-btn[data-kind="stop"]:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--failed) 84%, black);
-}
-
-.rta-field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.rta-field label {
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-
-.rta-field select {
-  font: inherit;
-  font-size: 12px;
-  background: var(--panel-2);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 5px 8px;
-}
-
-.rta-error {
-  color: var(--failed-ink);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-/* ---- phone -------------------------------------------------------------- */
-
-@media (max-width: 760px) {
-  .rta { padding: 12px; }
-  .rta-head h1 { font-size: 22px; }
-  .rta-head p { font-size: 12px; }
-  .rta-picker { grid-template-columns: 1fr; }
-  .rta-card { padding: 8px 10px; }
-  .rta-card-tag { display: none; }
-  /* The stage has to stay ON SCREEN on a phone: stacked cards push it down,
-   * and once it falls below the fold AvatarScene's IntersectionObserver sets
-   * frameloop="never" and the 3D face never draws. */
-  /* `.rta-stage-3d` keeps its 300px box at every width on purpose: R3F sizes
-   * its drawing buffer once, so changing the box at a breakpoint leaves the
-   * canvas measured for the old size and drawing nothing. 300px still fits a
-   * 390px phone inside the 12px padding. */
-  .rta-stage { min-height: 320px; max-height: 52dvh; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rta-waking { animation: none; }
-  .rta-card,
-  .rta-state[data-health="starting"] .rta-dot {
-    transition: none;
-    animation: none;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   The month's free minutes.
-
-   Deliberately NOT the old money meter this replaced. That one filled up red
-   as a rented GPU spent real credit, and had to shout. This is a fact: a free
-   allowance, counting down, which stops rather than charging. So it reads as
-   an instrument reading - mono, tabular, calm - and only the "used up" state
-   changes colour at all. Never red: nothing went wrong and nothing was charged.
-   --------------------------------------------------------------------------- */
+/* --- the free minutes --------------------------------------------------- */
 
 .rta-free {
   display: flex;
-  align-items: flex-end;
-  gap: 26px;
+  align-items: center;
+  gap: 24px 44px;
   flex-wrap: wrap;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 20px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  backdrop-filter: blur(24px) saturate(140%);
 }
 
-.rta-free-spacer {
-  flex: 1 1 auto;
-}
-
-.rta-free-label {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-  margin-bottom: 4px;
-}
+.rta-free-cell { display: flex; flex-direction: column; gap: 4px; }
+.rta-free-label { font-size: 15px; color: var(--rta-ink-2); }
 
 .rta-free-figure {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  font-family: var(--mono);
+  gap: 8px;
+  font-family: var(--rta-mono);
+  font-size: 40px;
   font-variant-numeric: tabular-nums;
-  font-size: 30px;
+  line-height: 1.1;
+  color: var(--rta-ink);
+}
+
+.rta-free-unit { font-size: 17px; color: var(--rta-ink-2); }
+.rta-free-fact { max-width: 44ch; font-size: 16px; line-height: 1.5; color: var(--rta-ink); }
+.rta-free-count { font-family: var(--rta-mono); font-variant-numeric: tabular-nums; }
+.rta-free-spacer { flex: 1 1 0; }
+
+/* Out of minutes is the plan working, not a fault. Amber, never red: nothing
+   went wrong and nothing was charged. */
+.rta-free[data-out="true"] { border-color: rgba(240, 198, 107, 0.4); }
+.rta-free[data-out="true"] .rta-free-figure,
+.rta-free[data-out="true"] .rta-free-fact { color: var(--rta-wait); }
+
+/* --- the stage ---------------------------------------------------------- */
+
+.rta-stage {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 460px;
+  max-height: 74dvh;
+  margin-bottom: 24px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow:
+    inset 0 1px 0 var(--rta-edge-top),
+    0 40px 120px -60px rgba(110, 168, 255, 0.5);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.rta-stage video {
+  width: 100%;
+  height: 100%;
+  max-height: 74dvh;
+  object-fit: contain;
+  background: #000;
+}
+
+.rta-stage video[data-live="false"] { display: none; }
+.rta-stage-3d { width: 100%; height: 100%; min-height: 460px; }
+
+.rta-empty { padding: 36px 28px; text-align: center; max-width: 56ch; color: var(--rta-ink-2); }
+
+.rta-empty strong {
+  display: block;
+  color: var(--rta-ink);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
+}
+
+.rta-empty-line { display: block; font-size: 17px; line-height: 1.6; }
+.rta-empty-fix { display: block; margin-top: 24px; }
+
+.rta-waking {
+  width: 132px;
+  height: auto;
+  border-radius: 18px;
+  margin-bottom: 20px;
+  opacity: 0.55;
+  filter: grayscale(0.4);
+  animation: rta-breathe 4s ease-in-out infinite;
+}
+
+@keyframes rta-breathe {
+  50% { transform: scale(1.02); opacity: 0.75; }
+}
+
+/* --- buttons ------------------------------------------------------------ */
+/* 56px tall, 17px label, never an icon on its own. */
+
+.rta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 24px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 14px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  color: var(--rta-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  backdrop-filter: blur(16px);
+  transition:
+    background 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 200ms;
+}
+
+.rta-btn:hover:not(:disabled) { background: var(--rta-glass-hi); transform: translateY(-1px); }
+.rta-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.rta-btn:focus-visible {
+  outline: none;
+  border-color: var(--rta-accent);
+  box-shadow:
+    inset 0 1px 0 var(--rta-edge-top),
+    0 0 0 4px rgba(110, 168, 255, 0.26);
+}
+
+/* The one filled accent element on the screen. */
+.rta-btn[data-kind="primary"] {
+  min-width: 190px;
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--rta-accent), #4b86e8);
+  color: #05101f;
   font-weight: 600;
-  line-height: 1;
-  color: var(--ink);
+  box-shadow: 0 14px 34px -18px rgba(110, 168, 255, 0.95);
 }
 
-.rta-free-unit {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-faint);
+.rta-btn[data-kind="primary"]:hover:not(:disabled) {
+  background: linear-gradient(180deg, #86b8ff, var(--rta-accent));
 }
 
-.rta-free-fact {
-  font-size: 12.5px;
-  line-height: 1.5;
-  max-width: 44ch;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
+/* Large, but not the primary: a second filled accent would mean neither is. */
+.rta-btn[data-kind="strong"] {
+  min-width: 190px;
+  border-color: var(--rta-accent-edge);
+  background: rgba(110, 168, 255, 0.12);
 }
 
-.rta-free[data-out="true"] {
-  border-color: color-mix(in srgb, var(--waiting) 45%, var(--line));
+.rta-btn[data-kind="stop"] { border-color: rgba(255, 143, 143, 0.4); color: var(--rta-stop); }
+.rta-mic[data-on="true"] { background: linear-gradient(180deg, var(--rta-accent-2), #44c9b4); }
+
+/* --- talking ------------------------------------------------------------ */
+
+.rta-talk { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.rta-talk-state { font-size: 17px; color: var(--rta-ink-2); }
+.rta-talk-state[data-state="listening"],
+.rta-talk-state[data-state="hearing"] { color: var(--rta-accent-2); }
+.rta-talk-state[data-state="speaking"] { color: var(--rta-live); }
+
+.rta-lines {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 18px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  backdrop-filter: blur(20px);
 }
 
-.rta-free[data-out="true"] .rta-free-figure {
-  color: var(--waiting);
+/* A transcript is a record, so it is tight. Tight, not small: 16px at 1.55. */
+.rta-line { margin: 0 0 10px; font-size: 16px; line-height: 1.55; color: var(--rta-ink); }
+.rta-line:last-of-type { margin-bottom: 0; }
+
+.rta-line b {
+  display: inline-block;
+  min-width: 48px;
+  margin-right: 8px;
+  font-weight: 600;
+  color: var(--rta-ink-2);
 }
+
+.rta-line[data-role="you"] b { color: var(--rta-accent); }
+.rta-line[data-live="true"] { opacity: 0.6; }
+
+.rta-say { display: flex; gap: 12px; margin-bottom: 20px; }
+
+.rta-say input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 14px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  color: var(--rta-ink);
+  font: inherit;
+  font-size: 17px;
+}
+
+.rta-say input::placeholder { color: rgba(255, 255, 255, 0.42); }
+
+.rta-say input:focus-visible {
+  outline: none;
+  border-color: var(--rta-accent);
+  box-shadow: 0 0 0 4px rgba(110, 168, 255, 0.22);
+}
+
+.rta-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+
+.rta-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  border: 1px solid rgba(255, 143, 143, 0.32);
+  border-radius: 14px;
+  background: rgba(255, 143, 143, 0.07);
+  color: var(--rta-stop);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.rta-error[role="status"] {
+  border-color: var(--rta-edge);
+  background: var(--rta-glass);
+  color: var(--rta-ink-2);
+}
+
+/* --- pasting the key ---------------------------------------------------- */
+
+.rta-key { margin-top: 24px; text-align: left; border-top: 1px solid var(--rta-edge); padding-top: 24px; }
+
+.rta-key-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--rta-ink);
+  margin-bottom: 10px;
+}
+
+.rta-key-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.rta-key-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--rta-ink);
+  font-family: var(--rta-mono);
+  font-size: 16px;
+}
+
+.rta-key-input:focus-visible {
+  outline: none;
+  border-color: var(--rta-accent);
+  box-shadow: 0 0 0 4px rgba(110, 168, 255, 0.22);
+}
+
+.rta-key-note { margin: 14px 0 0; font-size: 16px; line-height: 1.55; color: var(--rta-ink-2); }
+
+.rta-key-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 16px;
+  color: var(--rta-stop);
+}
+
+.rta-key-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: 0;
+  /* Grown to a 44px target without moving the words it sits among: the
+     padding is paid straight back by the negative margin. */
+  padding: 10px 2px;
+  margin: -10px -2px;
+  font: inherit;
+  font-size: inherit;
+  color: var(--rta-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.rta-key-link:hover { color: var(--rta-ink); }
+
+/* --- choosing his face -------------------------------------------------- */
+
+.rta-faces { margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--rta-edge); text-align: left; }
+.rta-faces-main { display: flex; align-items: flex-start; gap: 22px; flex-wrap: wrap; }
+
+.rta-face-preview {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  color: var(--rta-ink-2);
+}
+
+.rta-face-preview[data-has="true"] { border-color: var(--rta-accent-edge); }
+.rta-face-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+.rta-face-words { flex: 1 1 260px; min-width: 0; }
+
+.rta-face-title {
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--rta-ink);
+}
+
+.rta-face-line { margin: 0; max-width: 54ch; font-size: 16px; line-height: 1.55; color: var(--rta-ink-2); }
+.rta-face-acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+
+/* The real input. It is reached by its own labelled button, never by a bare
+   icon, so it need not be seen — only stay reachable. */
+.rta-face-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rta-face-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 18px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--rta-stop);
+}
+
+.rta-face-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.rta-face-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 16px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  color: var(--rta-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 200ms, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rta-face-tile:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--rta-accent-edge); }
+.rta-face-tile[data-on="true"] { border-color: var(--rta-accent); box-shadow: 0 0 0 1px var(--rta-accent-edge); }
+.rta-face-tile:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.rta-face-tile img,
+.rta-face-tile-blank {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.rta-face-tile-name {
+  font-size: 15px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rta-face-tile-busy { font-size: 15px; color: var(--rta-wait); }
+
+.rta-spin { animation: rta-turn 0.9s linear infinite; }
+
+@keyframes rta-turn {
+  to { transform: rotate(360deg); }
+}
+
+/* --- phone -------------------------------------------------------------- */
 
 @media (max-width: 640px) {
-  .rta-free {
-    gap: 14px 20px;
-    padding: 12px 14px;
-  }
+  .rta { padding: 24px 16px 72px; }
+  .rta-head { margin-bottom: 28px; }
+  .rta-head p { font-size: 17px; }
+  .rta-rail { margin-bottom: 28px; }
+  .rta-rail-item { min-height: 0; padding: 18px 18px 20px; }
+  .rta-stage { min-height: 340px; max-height: 60dvh; }
+  .rta-stage-3d { min-height: 340px; }
+  .rta-free-figure { font-size: 34px; }
+  .rta-free-fact { max-width: none; }
+  .rta-btn { min-height: 52px; }
+  .rta-talk .rta-btn[data-kind="primary"] { width: 100%; }
 
-  .rta-free-figure {
-    font-size: 26px;
-  }
-
-  .rta-free-fact {
-    max-width: none;
-  }
-
-  /* Full-bleed face on a phone. A talking head is the whole point of this
-     agent, and on a 390px screen a letterboxed one inside a padded panel is a
-     postage stamp. So while he is live the stage breaks out of the page's 16px
-     padding and fills the width, and the video covers the box rather than
-     fitting inside it - cropping the edges of the frame, which is the part
-     with nothing in it.
-
-     Only while live, hence :has(): an empty black full-bleed box would just be
-     a hole in the page. */
+  /* A talking head is the whole point of this agent, and a letterboxed one
+     inside a padded panel on a 390px screen is a postage stamp. Only while
+     live, hence :has() — an empty black full-bleed box is a hole in the page. */
   .rta-stage:has(video[data-live="true"]) {
     margin-inline: -16px;
     border-radius: 0;
@@ -519,100 +682,21 @@
     aspect-ratio: 3 / 4;
   }
 
-  .rta-stage video[data-live="true"] {
-    max-height: none;
-    object-fit: cover;
-  }
+  .rta-stage video[data-live="true"] { max-height: none; object-fit: cover; }
 }
-
-/* ---------------------------------------------------------------------------
-   The one paste.
-   Shown in place of the "not set up" link, because a key pasted here is kept
-   server-side and works on the next press — no environment variable, no
-   redeploy. It sits inside .rta-empty, so it inherits that block's centring
-   and its 46ch measure; only the row itself is left-aligned, because a label
-   over an input reads badly centred.
-   --------------------------------------------------------------------------- */
-
-.rta-key {
-  margin-top: 14px;
-  text-align: left;
-  border-top: 1px solid var(--line-soft);
-  padding-top: 14px;
-}
-
-.rta-key-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-  margin-bottom: 7px;
-}
-
-.rta-key-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.rta-key-input {
-  flex: 1 1 200px;
-  min-width: 0;
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: var(--ink);
-  background: var(--canvas);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 8px 10px;
-}
-
-.rta-key-input:focus-visible {
-  outline: none;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 25%, transparent);
-}
-
-.rta-key-note {
-  margin: 9px 0 0;
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--ink-faint);
-}
-
-.rta-key-error {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin: 9px 0 0;
-  font-size: 11.5px;
-  color: var(--failed-ink);
-}
-
-.rta-key-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: var(--ink-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.rta-key-link:hover { color: var(--ink); }
-
-.rta-spin { animation: rta-turn 0.9s linear infinite; }
-
-@keyframes rta-turn { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rta-spin { animation: none; }
+  .rta-sky,
+  .rta-waking,
+  .rta-spin,
+  .rta-state[data-health="starting"] .rta-dot { animation: none; }
+
+  .rta-card,
+  .rta-btn,
+  .rta-rail-item,
+  .rta-face-tile { transition: none; }
+
+  .rta-card:hover,
+  .rta-btn:hover:not(:disabled),
+  .rta-face-tile:hover:not(:disabled) { transform: none; }
 }

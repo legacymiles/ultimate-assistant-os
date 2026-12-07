@@ -23,7 +23,22 @@
 // brain (askAgent): Anam does not think, it only speaks and has a face.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleAlert, Cloud, Mic, MicOff, MonitorPlay, Radio, RefreshCw, Send, Square, Boxes } from "lucide-react";
+import {
+  Boxes,
+  CircleAlert,
+  Cloud,
+  Gauge,
+  ImagePlus,
+  Keyboard,
+  Mic,
+  MicOff,
+  MonitorPlay,
+  Radio,
+  RefreshCw,
+  Send,
+  Square,
+  Users,
+} from "lucide-react";
 import AvatarScene, { type AvatarVoice } from "@/components/new-jarvis/avatar/AvatarScene";
 import { useTalk, type TalkState } from "@/lib/live-face/useTalk";
 import { connectPc, START_LINK } from "@/lib/new-jarvis/bridge";
@@ -36,6 +51,8 @@ import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-ag
 import { armChime, playChime } from "@/lib/realtime-agent/chime";
 import { blockerText, planLine } from "@/lib/realtime-agent/anam";
 import { AnamKeyBox } from "./AnamKeyBox";
+import { AnamFacePicker } from "./AnamFacePicker";
+import { MagicCard } from "@/components/magicui/magic-card";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import { VIDEO_ID, useAnam } from "@/lib/realtime-agent/useAnam";
@@ -64,6 +81,21 @@ const ICONS: Record<AgentId, typeof Boxes> = {
   "local-face": MonitorPlay,
   "api-face": Cloud,
 };
+
+/**
+ * The Feature Rail: this page saying out loud what it can do.
+ *
+ * It exists because a feature reachable only by noticing it is not shipped.
+ * Every item is an icon AND a word AND a line - no hover, no unlabelled glyph,
+ * nothing folded away behind a menu.
+ */
+const RAIL = [
+  { icon: Users, label: "Pick an agent", line: "Three faces on one page. Switch whenever you like." },
+  { icon: Mic, label: "Talk out loud", line: "Press Talk and just speak. He answers in his own voice." },
+  { icon: ImagePlus, label: "Give him a face", line: "Upload a photo on the API agent and he wears it." },
+  { icon: Keyboard, label: "Or type to him", line: "The box at the bottom is the same conversation." },
+  { icon: Gauge, label: "Free, and it shows", line: "30 free minutes a month, counted here. Nothing bills you." },
+] as const;
 
 export default function RealtimeAgent() {
   const [selected, setSelected] = useState<AgentId>(DEFAULT_AGENT);
@@ -319,12 +351,28 @@ export default function RealtimeAgent() {
 
   return (
     <div className="rta">
+      {/* Glass needs something behind it. One slow light and a grain, nothing
+          decorative on top of them. */}
+      <div className="rta-sky" aria-hidden />
+
       <header className="rta-head">
         <h1>Realtime Agent</h1>
         <p>
-          Every agent in one place. Switch between them and talk — all three are free, and none of them can bill you.
+          Four faces, one page. Pick one, press Talk, and speak — they answer out loud. None of them can bill you.
         </p>
       </header>
+
+      {/* The page introducing itself. Every feature on this screen is named
+          here in words, because the owner should never hunt for one. */}
+      <nav className="rta-rail" data-rail="realtime-agent" aria-label="What this page does">
+        {RAIL.map((r) => (
+          <div className="rta-rail-item" key={r.label}>
+            <r.icon size={20} aria-hidden />
+            <span className="rta-rail-label">{r.label}</span>
+            <span className="rta-rail-line">{r.line}</span>
+          </div>
+        ))}
+      </nav>
 
       {stoppedWhy && !live && isApi && (
         <p className="rta-error" role="status">
@@ -336,28 +384,28 @@ export default function RealtimeAgent() {
           only while a session is open: the useful moment is BEFORE you press
           Talk. It is a quiet fact, not the alarm the old money meter was. */}
       {isApi && anam.minutes && (
-        <section className="rta-free" data-standout data-out={anam.minutes.out} aria-live="polite">
-          <div>
+        <section className="rta-free" data-out={anam.minutes.out} aria-live="polite">
+          <div className="rta-free-cell">
             <div className="rta-free-label">Free minutes left</div>
             <div className="rta-free-figure">
-              <NumberTicker value={anam.minutes.left} data-component="magicui/number-ticker" />
+              <NumberTicker value={anam.minutes.left} data-component="@magicui/number-ticker" />
               <span className="rta-free-unit">of 30</span>
             </div>
           </div>
-          <div>
+          <div className="rta-free-cell">
             <div className="rta-free-label">This month</div>
             <div className="rta-free-fact">{anam.minutes.line}</div>
           </div>
           {live && (
-            <div>
+            <div className="rta-free-cell">
               <div className="rta-free-label">Ends if quiet in</div>
-              <div className="rta-free-fact">{quietSecs}s</div>
+              <div className="rta-free-fact rta-free-count">{quietSecs}s</div>
             </div>
           )}
           <span className="rta-free-spacer" />
           {live && (
             <button className="rta-btn" data-kind="stop" onClick={() => stopApi()}>
-              <Square size={13} aria-hidden /> End the session
+              <Square size={17} aria-hidden /> End the session
             </button>
           )}
         </section>
@@ -367,46 +415,53 @@ export default function RealtimeAgent() {
         {AGENTS.map((a) => {
           const h = health(a);
           const Icon = ICONS[a.id];
+          const on = selected === a.id;
           return (
-            <button
+            <MagicCard
               key={a.id}
               className="rta-card"
-              data-selected={selected === a.id}
-              aria-pressed={selected === a.id}
-              onClick={() => pick(a.id)}
+              gradientSize={240}
+              gradientColor="rgba(120,160,255,0.09)"
+              gradientFrom="#6ea8ff"
+              gradientTo="#7af2e0"
+              surface="var(--rta-glass)"
+              restingBorder={on ? "var(--rta-accent-edge)" : "var(--rta-edge)"}
+              data-on={String(on)}
+              data-component="@magicui/magic-card"
             >
-              <div className="rta-card-top">
-                <span className="rta-card-name">
-                  <Icon size={14} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />
-                  {a.name}
+              <button className="rta-card-hit" aria-pressed={on} onClick={() => pick(a.id)}>
+                <span className="rta-card-top">
+                  <span className="rta-card-name">
+                    <Icon size={20} aria-hidden />
+                    {a.name}
+                  </span>
+                  <span className="rta-state" data-health={h}>
+                    <span className="rta-dot" aria-hidden />
+                    {HEALTH_LABEL[h]}
+                  </span>
                 </span>
-                <span className="rta-state" data-health={h}>
-                  <span className="rta-dot" aria-hidden />
-                  {HEALTH_LABEL[h]}
-                </span>
-              </div>
-              <span className="rta-card-tag">{a.tag}</span>
-              {/* What it is really serving, read from LiveTalking itself. */}
-              {a.id === "local-face" && localCfg && (
-                <span className="rta-card-live" data-sample={localCfg.sample}>
-                  {describeLive(localCfg)}
-                  {localCfg.sample && " — LiveTalking's demo avatar, not yours"}
-                </span>
-              )}
-              {a.id === "api-face" && <span className="rta-card-cost">{planLine()}</span>}
-            </button>
+                <span className="rta-card-tag">{a.tag}</span>
+                {/* What it is really serving, read from LiveTalking itself. */}
+                {a.id === "local-face" && localCfg && (
+                  <span className="rta-card-live" data-sample={localCfg.sample}>
+                    {describeLive(localCfg)}
+                    {localCfg.sample && " — LiveTalking's demo avatar, not yours"}
+                  </span>
+                )}
+                {a.id === "api-face" && <span className="rta-card-cost">{planLine()}</span>}
+              </button>
+            </MagicCard>
           );
         })}
       </nav>
 
       {error && (
         <p className="rta-error" role="alert">
-          <CircleAlert size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          {error}
+          <CircleAlert size={17} aria-hidden /> {error}
         </p>
       )}
 
-      <section className="rta-stage" data-surface={agent.surface} aria-label={`${agent.name} stage`}>
+      <section className="rta-stage" data-standout data-surface={agent.surface} aria-label={`${agent.name} stage`}>
         {agent.surface === "three" ? (
           <div className="rta-stage-3d" ref={stage3d}>
             {canvasReady && <AvatarScene key={canvasKey} voice={avatarVoice} busy={talk.state === "thinking"} variant="hero" reduced={reduced} />}
@@ -420,12 +475,12 @@ export default function RealtimeAgent() {
                 means: he is live, and the month's minutes are running. */}
             {anam.state === "live" && (
               <BorderBeam
-                size={90}
+                size={120}
                 duration={7}
                 borderWidth={2}
-                colorFrom="#6366f1"
-                colorTo="#22d3ee"
-                dataComponent="magicui/border-beam"
+                colorFrom="#6ea8ff"
+                colorTo="#7af2e0"
+                dataComponent="@magicui/border-beam"
               />
             )}
             {anam.state !== "live" && (
@@ -433,24 +488,20 @@ export default function RealtimeAgent() {
                 {anam.state === "connecting" ? (
                   <>
                     <strong>Starting him</strong>
-                    {anam.note || "Opening the session."}
+                    <span className="rta-empty-line">{anam.note || "Opening the session."}</span>
                   </>
                 ) : anam.state === "unset" ? (
                   <>
                     <strong>The API agent is not set up yet</strong>
-                    {blockerText(anam.blocker)}
+                    <span className="rta-empty-line">{blockerText(anam.blocker)}</span>
                     {/* The box rather than a link away: a key pasted here works
                         on the next press, with no environment variable and no
                         redeploy. `recheck` is what turns the box into a face. */}
                     {anam.blocker === "no-key" ? (
-                      <AnamKeyBox
-                        onSaved={() => {
-                          anam.recheck();
-                        }}
-                      />
+                      <AnamKeyBox onSaved={() => anam.recheck()} />
                     ) : (
                       <span className="rta-empty-fix">
-                        <a className="rta-btn" data-kind="primary" href="/apps/jarvis#connections/realtime-agent">
+                        <a className="rta-btn" data-kind="primary" data-primary href="/apps/jarvis#connections/realtime-agent">
                           Set up the key
                         </a>
                       </span>
@@ -459,10 +510,13 @@ export default function RealtimeAgent() {
                 ) : (
                   <>
                     <strong>Not running</strong>
-                    {anam.error || stoppedWhy || planLine()}
+                    <span className="rta-empty-line">{anam.error || stoppedWhy || planLine()}</span>
+                    {/* Which face he wears is part of starting him, so it is
+                        asked here rather than hidden behind a settings cog. */}
+                    <AnamFacePicker onChosen={() => anam.recheck()} />
                     <span className="rta-empty-fix">
-                      <button className="rta-btn" data-kind="primary" onClick={startApi}>
-                        Start the API agent
+                      <button className="rta-btn" data-kind="primary" data-primary onClick={startApi}>
+                        <Radio size={17} aria-hidden /> Start the API agent
                       </button>
                     </span>
                   </>
@@ -477,19 +531,19 @@ export default function RealtimeAgent() {
             {/* eslint-disable-next-line @next/next/no-img-element -- the same 145 KB still the other live pages use */}
             <img className="rta-waking" src="/ai-live-studio/alex.jpg" width={900} height={1612} alt="" />
             <strong>{face.state === "waking" ? "Waking Alex up" : `Connecting to ${agent.name}`}</strong>
-            {face.note || "Opening the video channel."}
+            <span className="rta-empty-line">{face.note || "Opening the video channel."}</span>
           </div>
         ) : (
           <div className="rta-empty">
             <strong>Alex couldn&rsquo;t wake up</strong>
-            {face.note || agent.needs}
+            <span className="rta-empty-line">{face.note || agent.needs}</span>
             <span className="rta-empty-fix">
               {face.fix === "connect" ? (
-                <button className="rta-btn" data-kind="primary" onClick={() => void connectHelper()}>
+                <button className="rta-btn" data-kind="primary" data-primary onClick={() => void connectHelper()}>
                   Connect to my PC
                 </button>
               ) : (
-                <button className="rta-btn" data-kind="primary" onClick={face.retry}>
+                <button className="rta-btn" data-kind="primary" data-primary onClick={face.retry}>
                   Wake him up
                 </button>
               )}
@@ -503,20 +557,21 @@ export default function RealtimeAgent() {
         <button
           className="rta-btn rta-mic"
           data-kind="primary"
+          {...(ready ? { "data-primary": "" } : {})}
           data-on={talk.on}
           aria-pressed={talk.on}
           onClick={talk.toggle}
           disabled={!ready && !talk.on}
         >
-          {talk.on ? <MicOff size={16} aria-hidden /> : <Mic size={16} aria-hidden />}
+          {talk.on ? <MicOff size={20} aria-hidden /> : <Mic size={20} aria-hidden />}
           {talk.on ? "Stop talking" : "Talk to him"}
         </button>
         <span className="rta-talk-state" data-state={talk.state} role="status">
-          {talk.on || talk.state !== "off" ? TALK_LABEL[talk.state] : ready ? "Press Talk, then just speak. He answers out loud." : "He can talk as soon as he's awake."}
+          {talk.on || talk.state !== "off" ? TALK_LABEL[talk.state] : ready ? "Press Talk, then just speak. He answers out loud." : "He can talk as soon as he\u2019s awake."}
         </span>
         {talk.state === "speaking" && (
           <button className="rta-btn" type="button" onClick={talk.interrupt}>
-            <Square size={13} aria-hidden /> Cut him off
+            <Square size={17} aria-hidden /> Cut him off
           </button>
         )}
       </div>
@@ -550,38 +605,36 @@ export default function RealtimeAgent() {
         <input
           value={line}
           onChange={(e) => setLine(e.target.value)}
-          placeholder={ready ? "Or type to him…" : "Not connected yet"}
+          placeholder={ready ? "Or type to him\u2026" : "Not connected yet"}
           disabled={!ready}
           maxLength={600}
           aria-label={`What to say to the ${agent.name}`}
         />
         <button className="rta-btn" type="submit" disabled={!ready || !line.trim()}>
-          <Send size={13} aria-hidden /> Send
+          <Send size={17} aria-hidden /> Send
         </button>
       </form>
 
       {talk.error && (
         <p className="rta-error" role="alert">
-          <CircleAlert size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          {talk.error}
+          <CircleAlert size={17} aria-hidden /> {talk.error}
         </p>
       )}
 
       {(isApi ? anam.error : face.error) && (
         <p className="rta-error" role="alert">
-          <CircleAlert size={13} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
-          {isApi ? anam.error : face.error}
+          <CircleAlert size={17} aria-hidden /> {isApi ? anam.error : face.error}
         </p>
       )}
 
-      <div className="rta-field">
+      <div className="rta-foot">
         <button className="rta-btn" onClick={recheck}>
-          <RefreshCw size={13} aria-hidden /> Re-check
+          <RefreshCw size={17} aria-hidden /> Re-check
         </button>
         {live && (
           <span className="rta-state" data-health={(isApi ? anam.speaking : face.speaking) ? "billing" : "ready"}>
             <span className="rta-dot" aria-hidden />
-            <Radio size={12} aria-hidden /> {(isApi ? anam.speaking : face.speaking) ? "Speaking" : "Streaming"}
+            <Radio size={16} aria-hidden /> {(isApi ? anam.speaking : face.speaking) ? "Speaking" : "Streaming"}
           </span>
         )}
         {isApi && live && anam.avatar && <span className="rta-card-live">Anam face: {anam.avatar}</span>}

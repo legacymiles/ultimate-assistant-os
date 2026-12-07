@@ -12,6 +12,7 @@ import { TALK_SYSTEM } from "@/lib/realtime-agent/talk";
 import { canStart, leftMinutes, leftSeconds, minutesLine } from "@/lib/realtime-agent/minutes";
 import { readMinutes, viewerUid } from "@/lib/realtime-agent/server/minutesStore";
 import { anamKey } from "@/lib/realtime-agent/server/keyStore";
+import { chosenFace } from "@/lib/realtime-agent/server/faceStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,16 +64,27 @@ async function anam(url: string, init?: RequestInit): Promise<{ ok: boolean; sta
  * has chosen, otherwise the first in their Anam gallery - so an API key on its
  * own is enough to get him talking, with nothing else to fill in.
  */
-async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null }> {
+async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null; own: boolean }> {
   const envAvatar = process.env.ANAM_AVATAR_ID;
   const envVoice = process.env.ANAM_VOICE_ID;
+  // A face the owner chose or built from their own photo outranks the gallery:
+  // they picked it on this page, which is a stronger statement than "whichever
+  // Anam lists first". An environment variable still outranks both.
+  const own = envAvatar ? null : await chosenFace();
   const [av, vo] = await Promise.all([
-    envAvatar ? null : anam(AVATARS_URL),
+    envAvatar || own ? null : anam(AVATARS_URL),
     envVoice ? null : anam(VOICES_URL),
   ]);
   return {
-    avatar: envAvatar ? { id: envAvatar, name: "Chosen in the settings" } : av?.ok ? firstChoice(av.body) : null,
+    avatar: envAvatar
+      ? { id: envAvatar, name: "Chosen in the settings" }
+      : own
+        ? { id: own.id, name: own.name }
+        : av?.ok
+          ? firstChoice(av.body)
+          : null,
     voice: envVoice ? { id: envVoice, name: "Chosen in the settings" } : vo?.ok ? firstChoice(vo.body) : null,
+    own: Boolean(own),
   };
 }
 
@@ -87,10 +99,10 @@ export async function GET() {
   if (!(await anamKey())) {
     return NextResponse.json({ ready: false, blocker: "no-key", minutes: m }, noStore);
   }
-  const { avatar, voice } = await picked();
+  const { avatar, voice, own } = await picked();
   if (!avatar) return NextResponse.json({ ready: false, blocker: "no-avatar", minutes: m }, noStore);
   return NextResponse.json(
-    { ready: true, blocker: null, avatar: avatar.name, voice: voice?.name ?? "his default", minutes: m },
+    { ready: true, blocker: null, avatar: avatar.name, own, voice: voice?.name ?? "his default", minutes: m },
     noStore,
   );
 }
@@ -105,10 +117,23 @@ export async function POST() {
   if (m.out) {
     return NextResponse.json({ error: m.line, blocker: "no-minutes", minutes: m }, { status: 429, ...noStore });
   }
-  const { avatar, voice } = await picked();
+  const { avatar, voice, own } = await picked();
   if (!avatar) {
     return NextResponse.json(
       { error: "That Anam account has no avatar to use yet.", blocker: "no-avatar", minutes: m },
+      { status: 503, ...noStore },
+    );
+  }
+  // Anam refuses an avatarId with no voiceId on the default transport
+  // (400 avatar_only_requires_integration), so an empty voice is not something
+  // to send hopefully - it is a thing to say, with somewhere to fix it.
+  if (!voice?.id) {
+    return NextResponse.json(
+      {
+        error: "This Anam account has a face but no voice yet. Pick a voice in Anam Lab and he can speak.",
+        blocker: "no-voice",
+        minutes: m,
+      },
       { status: 503, ...noStore },
     );
   }
@@ -120,9 +145,7 @@ export async function POST() {
         // side and the hub's own count cannot disagree by much.
         maxSessionSeconds: m.leftSeconds,
         avatarId: avatar.id,
-        // No voice in the gallery is not a reason to refuse: Anam uses the
-        // avatar's own when none is named.
-        voiceId: voice?.id ?? "",
+        voiceId: voice.id,
         systemPrompt: TALK_SYSTEM,
       }),
     ),
@@ -136,5 +159,5 @@ export async function POST() {
       { status: res.status === 401 ? 401 : 502, ...noStore },
     );
   }
-  return NextResponse.json({ sessionToken: token, avatar: avatar.name, minutes: m }, noStore);
+  return NextResponse.json({ sessionToken: token, avatar: avatar.name, own, minutes: m }, noStore);
 }

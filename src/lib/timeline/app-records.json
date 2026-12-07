@@ -1386,11 +1386,17 @@
    "The quiet countdown (Dec 6 2026) — while he is live the strip shows Ends if quiet in Ns, ticking down from a minute and reset by every word either of you says. The rule existed already; what is new is that you can see it coming instead of being surprised by it. The timer that enforces it now runs once a second too, so the number on screen is the number it acts on.",
    "The beam (Dec 6 2026) — a Border Beam (Magic UI, `data-component`) travels the edge of the video, and only while a session is actually open. It is the one moving thing on the page, and it means exactly one thing: he is on, and the month's minutes are running.",
    "Full-bleed face on a phone (Dec 6 2026) — a talking head is the whole point of this agent, and on a 390px screen a letterboxed one inside a padded panel is a postage stamp. While he is live the stage breaks out of the page padding, fills the width at 3:4 and crops the frame's empty edges (`object-fit: cover`). Only while live — an empty black full-bleed box would be a hole in the page.",
+   "He can wear your own face (Dec 7 2026) — on the API agent's start screen, before you press anything: upload a photo and Anam builds an avatar from it, which is then the face that answers. Every Anam plan includes this, the free one too (ten builds a day). The photo passes straight through to Anam and is never written here — Anam returns an id and its own hosted still, and the id is what the session uses, so there is no second copy of anybody's face to leak. Building takes about a minute, so it polls and says how it's going rather than freezing; `videoUrl` turning from null into a URL is the only \"finished\" signal Anam gives. A refused photo says *which* thing to change — too wide a crop, a moderation block, an unreadable image each get their own line, because collapsing them into \"upload failed\" throws away the useful half of the answer. The gallery of faces already in the account is one press away, and the chosen face outranks the gallery's first for every session after.",
+   "Redesigned to the house standard (Dec 7 2026) — the owner's words were \"this website looks scary and boring\", and both halves were fair. The page now opens with a real title, a Feature Rail naming the five things it does in words, and glass panels over a slow-moving light with grain. Nothing on the page is under 15px any more (those 10px uppercase labels were the single biggest reason it read as unfriendly), every button is 56px, every tap target 44px, and there is exactly one filled accent action per screen. The agent cards are Magic UI's Magic Card, so the pointer lights the one it's over.",
+   "A missing voice is its own answer — Anam refuses a session that has a face and no voice (400 `avatar_only_requires_integration`). That is now checked before the call and said as \"he has a face but no voice yet\", instead of arriving as \"couldn't start a session\".",
    "One paste and he talks (Dec 7 2026) — the key goes into a box on the page itself, not into a hosting dashboard. Paste it, press Save and start, and the next press opens a session: no environment variable, no redeploy, no second place to remember. It is kept server-side (`server_docs`, service role only) and read only by the route that calls Anam; the page is told nothing but its last four characters, so which key is in use is visible and the key itself is not. `ANAM_API_KEY` still wins when the host sets one, and then the box is replaced by one line saying there is nothing to paste. \"Use a different one\" forgets the saved key. The paste is forgiving on purpose: a whole `ANAM_API_KEY=\"…\"` line, smart quotes or a trailing newline all read as the key, and the three common wrong pastes — the URL of the keys page, something with a space in it, something far too short — each say which mistake it was.",
    "Demo mode — with no key at all the API card reads \"not set up\", says in plain words what to do and why it is free, and shows the paste box. With a key but an empty gallery it says that instead, and offers the Connections page, because that is an Anam Lab problem and not a missing key. The other two agents are unaffected either way."
   ],
   "mustKeep": [
    "Opening the app with no keys set shows three cards and never a blank panel or a crash.",
+   "The uploaded photo is never stored here. It goes to Anam and nowhere else. A route that writes it to disk, to Storage or to a database is the bug.",
+   "Nothing on the page is under 15px, and nothing tappable is under 44px. Those two counts are what the owner feels as \"scary\"; they were zero on Dec 7 2026 and must stay zero.",
+   "Exactly one `data-primary` per screen. Two filled accent buttons means neither is the action.",
    "The Anam key goes one way. `/api/realtime-agent/anam/key` answers with `set`, `source` and the last four characters, and never the key. A GET that returns the key is the bug: this page is the one place it could leak from.",
    "`ANAM_API_KEY` in the environment keeps winning over a pasted one (`anamKey()` reads env first). A host that already sets it must behave exactly as it did before the box existed.",
    "A host that cannot save a key says so. With no service-role key there is nowhere to keep it, and the save answers with what to do instead — never a silent success that loses the paste.",
@@ -1426,6 +1432,17 @@
     "src/lib/realtime-agent/"
    ],
    "api": [
+    {
+     "path": "/api/realtime-agent/anam/avatar",
+     "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "DELETE"
+     ],
+     "access": "owner",
+     "file": "src/app/api/realtime-agent/anam/avatar/route.ts"
+    },
     {
      "path": "/api/realtime-agent/anam/key",
      "methods": [
@@ -1469,6 +1486,7 @@
    "rpcs": [],
    "savedKeys": [],
    "serverDocs": [
+    "src/lib/realtime-agent/server/faceStore.ts",
     "src/lib/realtime-agent/server/keyStore.ts",
     "src/lib/realtime-agent/server/minutesStore.ts"
    ],
@@ -1497,6 +1515,7 @@
    "tests": [
     "src/lib/realtime-agent/agents.test.ts",
     "src/lib/realtime-agent/anam.test.ts",
+    "src/lib/realtime-agent/avatar.test.ts",
     "src/lib/realtime-agent/chime.test.ts",
     "src/lib/realtime-agent/key.test.ts",
     "src/lib/realtime-agent/liveConfig.test.ts",
