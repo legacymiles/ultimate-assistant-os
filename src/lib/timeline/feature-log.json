@@ -1,5 +1,41 @@
 [
  {
+  "id": "57a8982f:realtime-agent",
+  "date": "2026-12-07",
+  "slug": "realtime-agent",
+  "title": "A fourth agent, Google's own, with its meter on screen",
+  "detail": "Gemini Live Avatar on Vertex AI (model gemini-3.8-live) joins the three free agents. It is the only one that can cost money, so the page is honest about it: a confirm gate before you switch to it, quoting the rate; a running meter showing this session, an hour at this rate, today, and every session;",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57a8982f:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A fourth agent, Google's own, with its meter on screen",
+  "detail": "Gemini Live Avatar on Vertex AI (model gemini-3.8-live) joins the three free agents. It is the only one that can cost money, so the page is honest about it: a confirm gate before you switch to it, quoting the rate; a running meter showing this session, an hour at this rate, today, and every session;",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57a8982f:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "A fourth agent, Google's own, with its meter on screen",
+  "detail": "Gemini Live Avatar on Vertex AI (model gemini-3.8-live) joins the three free agents. It is the only one that can cost money, so the page is honest about it: a confirm gate before you switch to it, quoting the rate; a running meter showing this session, an hour at this rate, today, and every session;",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a6249b67:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Re-log after the merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3a15af17:jarvis",
   "date": "2026-12-07",
   "slug": "jarvis",
