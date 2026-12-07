@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-07 — the Bills sections (the nudges, talking to bills, the duplicate and
+Record reviewed: 2026-12-07 — the free rung under the brain ladder, the subscription pick that is
+never billed, and the agent health that admits an expired sign-in; before that, the Bills sections (the nudges, talking to bills, the duplicate and
 date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
@@ -259,10 +260,39 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   chat's route hands them over on `prepare: true`, which needs no key — so a step down changes who
   answers and nothing else about the job. The chat used to try the plan only when the PC was OFF;
   a PC that was ON but whose Claude was not signed in threw *"Claude isn't signed in on this PC"*
-  at the owner and ended the turn with a working cloud brain one call away. A turn now fails only
-  when NEITHER brain can answer, and that message names what each one said. `/api/jarvis-brain` is
+  at the owner and ended the turn with a working cloud brain one call away. `/api/jarvis-brain` is
   the cloud twin of the agent's `/brain/claude` — same inputs, same outputs — so any page can ask
   Jarvis for words with `askJarvisText` and get the whole ladder for free.
+
+- **A free rung at the bottom (7 Dec 2026)** — the ladder's last rung is now a FREE model
+  (`FREE_BRAIN_MODEL`, `nvidia/nemotron-3.5-super-vl:free`), run through the same route with the
+  same system prompt and the same tools, so a turn cannot run out of brains. Two rungs were not
+  enough because both cost something: the owner's PC sign-in had expired with no refresh token AND
+  their OpenRouter balance had gone negative, within the same minute, and the chat answered
+  *"Neither brain could answer"* while eleven free models were answering fine. The site router
+  gained the matching rule: when every planned model refuses over MONEY (401/402) it drops below
+  its own rank to a free one, and never when the request itself was refused, because a weak answer
+  to a hard question reads as a success and a 400 must fail where the caller can see it. A missing
+  key is deliberately not money — that keeps naming the key.
+
+- **Picking your own plan never bills OpenRouter (7 Dec 2026)** — *Claude · my subscription* is
+  pinned above all 361 models in the hub's own model menu, from the same list the chat's picker
+  uses. The plan itself is browser-only (the agent's token lives in a tab, so the server cannot
+  reach 127.0.0.1), so what the server owes the pick is the other half of the promise: the id is
+  never sent to a provider, the paid fallbacks behind it are never reached, and the free chain
+  takes those calls instead. `modelId()` had to learn the value as well — the menu offered the plan
+  and the settings route answered 400, so the one pick that costs nothing was the one that would
+  not stick.
+
+- **The agent stops claiming a brain it hasn't got (7 Dec 2026)** — `/health` used to answer
+  `brain: true` whenever the Agent SDK was installed, and said so in its own comment. It now
+  reports what the last real attempt proved, with `brainWhy` in the agent's own words, and
+  `planBrainReady()` is the single rule four call sites were each getting wrong by asking only
+  whether the agent was up and paired. An expired sign-in is told apart from never having signed
+  in, because they have different fixes: the Claude desktop app refreshes auth through its own
+  host process and never writes `~/.claude/.credentials.json`, and a terminal the Claude app
+  opened inherits `ANTHROPIC_*` variables the agent strips on purpose — so it has to be a NEW
+  terminal, then `/login`.
 
 - **One chat, a purpose per page (Dec 2026)** — the owner's rule: *"there should be 1 unified chat
   harness that does everything, but all pages can have a different purpose … the video studio's

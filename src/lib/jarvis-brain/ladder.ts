@@ -20,7 +20,21 @@
 
 import { isSubscription, subscriptionModel } from "@/lib/new-jarvis/chatModels";
 
-export type BrainId = "plan" | "cloud";
+export type BrainId = "plan" | "cloud" | "free";
+
+/**
+ * The free rung's model.
+ *
+ * Pinned, and deliberately not "" — an empty model means "that brain's own
+ * default", and the cloud's default is the Claude sentinel, which is the PAID
+ * chain that just failed. Naming a free id is the only thing that guarantees
+ * this rung is a different outcome rather than the same wall twice.
+ *
+ * This one because it is the strongest free model that also reads pictures and
+ * calls tools (src/lib/ai/router.ts pins it as the free reader): a chat turn
+ * carries tools, and a rung that cannot call them answers the wrong way.
+ */
+export const FREE_BRAIN_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 
 export interface Rung {
   brain: BrainId;
@@ -54,6 +68,14 @@ export interface LadderOptions {
    * vendor would be wrong rather than merely different.
    */
   planBackstop?: boolean;
+  /**
+   * Keep the free rung at the bottom of the ladder.
+   *
+   * On by default, and the thing that stops a turn ending in an apology. Turn
+   * it off only where a weaker answer would be worse than no answer — a client
+   * deliverable, say — never to save money, because this rung is free.
+   */
+  freeBackstop?: boolean;
 }
 
 /**
@@ -64,7 +86,7 @@ export interface LadderOptions {
  * which is Claude, so "my plan" degrading to "the cloud" keeps the vendor the
  * owner chose and only changes who pays for it.
  */
-export function ladder({ model = "", planReachable, prefer, planBackstop = true }: LadderOptions): Rung[] {
+export function ladder({ model = "", planReachable, prefer, planBackstop = true, freeBackstop = true }: LadderOptions): Rung[] {
   const pickedPlan = isSubscription(model);
   const plan: Rung = { brain: "plan", model: pickedPlan ? subscriptionModel(model) : "" };
   // A subscription pick falls to the cloud's DEFAULT (Claude), not to its own id.
@@ -73,17 +95,28 @@ export function ladder({ model = "", planReachable, prefer, planBackstop = true 
   const order: Rung[] =
     prefer === "cloud" ? [cloud, plan] : prefer === "plan" ? [plan, cloud] : pickedPlan ? [plan, cloud] : [cloud, plan];
 
-  return order.filter((r) => {
+  const rungs = order.filter((r) => {
     if (r.brain === "plan" && !planReachable) return false;
     // A cloud pick only drops to the plan when the surface allows it.
     if (r.brain === "plan" && !pickedPlan && prefer !== "plan" && !planBackstop) return false;
     return true;
   });
+
+  // The floor. Both rungs above cost something in their own way — the plan
+  // spends the owner's limits, the cloud spends their credit — and on 7 Dec
+  // 2026 both ran out at the same moment: an expired PC login and an OpenRouter
+  // balance of -$0.20, which ended the turn with "neither brain could answer"
+  // while a free model answered a test request in the same minute. A ladder
+  // whose last rung still costs something is a ladder that can run out.
+  if (!freeBackstop) return rungs;
+  if (rungs.some((r) => r.brain === "free" || r.model === FREE_BRAIN_MODEL)) return rungs;
+  return [...rungs, { brain: "free", model: FREE_BRAIN_MODEL }];
 }
 
 export const BRAIN_LABEL: Record<BrainId, string> = {
   plan: "your Claude plan",
   cloud: "the cloud model",
+  free: "a free model",
 };
 
 /** The one sentence shown when the ladder steps down. Never a stack, never a status code. */
@@ -104,7 +137,11 @@ export function exhaustedMessage(failures: { rung: Rung; why: string }[]): strin
   if (!failures.length) return "No brain was available to answer. Start Jarvis's PC helper, or add an OpenRouter key in Setup › Keys.";
   if (failures.length === 1) return failures[0].why;
   const parts = failures.map((f) => `${cap(BRAIN_LABEL[f.rung.brain])}: ${f.why.replace(/\.$/, "")}.`);
-  return `Neither brain could answer. ${parts.join(" ")}`;
+  // "Neither" only when there were two of them. Three rungs failing and being
+  // told "neither" is the kind of small wrongness that makes an error message
+  // feel like it was not written for the thing that happened.
+  const opener = failures.length === 2 ? "Neither brain could answer." : "No brain could answer.";
+  return `${opener} ${parts.join(" ")}`;
 }
 
 function cap(s: string): string {

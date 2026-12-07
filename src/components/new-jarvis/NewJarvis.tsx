@@ -100,7 +100,7 @@ import { CHAT_MODEL_KEY } from "@/lib/new-jarvis/chatModels";
 import { CHAT_MODEL_EVENT, announceChatModel } from "@/lib/new-jarvis/useChatModel";
 import { plainSiteError } from "@/lib/new-jarvis/plainErrors";
 import { askBrain, type BrainReply, type RungRunner } from "@/lib/jarvis-brain";
-import { BridgeError } from "@/lib/new-jarvis/bridge";
+import { BridgeError, planBrainReady } from "@/lib/new-jarvis/bridge";
 import { MAX_CHAT_MEDIA, buildUserContent, prepareMedia, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { noteLaunch } from "@/lib/new-jarvis/launcher";
 import { useVault } from "@/lib/new-jarvis/useVault";
@@ -1200,7 +1200,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
             const answer = await askBrain({
               model: chatModel,
-              planReachable: bridge.health.up && bridge.health.paired,
+              planReachable: planBrainReady(bridge.health),
               plan,
               cloud: async (rung) => (await post({ messages, ...ask, ...(rung.model ? { model: rung.model } : {}) })) as BrainReply,
               // Said while the turn is still running, not revealed at the end.

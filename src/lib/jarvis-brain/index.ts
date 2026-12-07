@@ -31,7 +31,7 @@ import { plainCloudError, plainBridgeError, plainSiteError } from "@/lib/new-jar
 import type { StepResponse, WireMessage } from "@/lib/new-jarvis/runner";
 import { exhaustedMessage, isAbort, ladder, stepNote, type BrainId, type LadderOptions, type Rung } from "./ladder";
 
-export { BRAIN_LABEL, exhaustedMessage, ladder, stepNote } from "./ladder";
+export { BRAIN_LABEL, exhaustedMessage, FREE_BRAIN_MODEL, ladder, stepNote } from "./ladder";
 export type { BrainId, LadderOptions, Rung } from "./ladder";
 /** Re-exported so a page imports its whole brain surface from one place. */
 export type { WireMessage } from "@/lib/new-jarvis/runner";
@@ -52,6 +52,15 @@ export type RungRunner = (rung: Rung) => Promise<BrainReply>;
 export interface AskBrainOptions extends LadderOptions {
   plan: RungRunner;
   cloud: RungRunner;
+  /**
+   * The free rung at the bottom of the ladder.
+   *
+   * Defaults to `cloud`, which is almost always right: the free rung is the
+   * same route, the same system prompt and the same tools, with a free model
+   * named instead of the paid default. A surface only passes its own when its
+   * cloud runner cannot take a model id at all.
+   */
+  free?: RungRunner;
   /**
    * Fired the moment the ladder steps down.
    *
@@ -77,7 +86,8 @@ export async function askBrain(o: AskBrainOptions): Promise<BrainAnswer> {
   for (let i = 0; i < rungs.length; i += 1) {
     const rung = rungs[i];
     try {
-      const reply = await (rung.brain === "plan" ? o.plan : o.cloud)(rung);
+      const runner = rung.brain === "plan" ? o.plan : rung.brain === "free" ? (o.free ?? o.cloud) : o.cloud;
+      const reply = await runner(rung);
       const last = failures[failures.length - 1];
       return { ...reply, brain: rung.brain, note: last ? stepNote(last.rung, rung, last.why) : "" };
     } catch (e) {

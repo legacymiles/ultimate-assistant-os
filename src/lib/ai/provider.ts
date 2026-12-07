@@ -27,13 +27,14 @@
 // ---------------------------------------------------------------------------
 
 import { DEFAULT_FALLBACKS, canRead, mediaIn, pinnedReader, wantsStrictJson } from "./models";
-import { planRoute, readRequest, type RoutePlan, type TaskHint } from "./router";
+import { freeFallback, planRoute, readRequest, type RoutePlan, type TaskHint } from "./router";
 import { cachedSettings, loadSettings, recordError, recordOk, type ProviderId } from "./settings";
 import { recordCall, usageOf, type RawUsage } from "./spend";
 import { spendKey, type RouteTier } from "@/lib/skills/spend";
 import { routeSkill } from "@/lib/skills/server/routeSkill";
 import { troubleBody, type Attempt } from "./trouble";
 import { markRefused, skipCooling } from "./cooldown";
+import { isSubscription } from "@/lib/new-jarvis/chatModels";
 
 export interface AiEndpoint {
   url: string;
@@ -145,6 +146,32 @@ function fallbackFor(primary: AiEndpoint): AiEndpoint | null {
 /** Worth retrying elsewhere: bad key, no credit, rate limit, outage. Not a bad request. */
 function retryable(status: number): boolean {
   return status === 401 || status === 402 || status === 403 || status === 429 || status >= 500;
+}
+
+/**
+ * Did this whole chain fail over MONEY rather than over the request?
+ *
+ * The distinction is the whole licence for the last-resort rung. "No credit"
+ * and "dead key" say nothing about whether a cheaper model could have answered
+ * well; a 400 does. So a rescue needs at least one money refusal and not a
+ * single refusal that was about the request itself — a malformed body must fail
+ * where the caller can see it, not quietly go and get answered by something
+ * weaker.
+ */
+function aboutMoney(attempts: Attempt[]): boolean {
+  if (!attempts.length) return false;
+  let money = false;
+  for (const a of attempts) {
+    // No status = a missing key or a network error. Neither blocks a rescue,
+    // and neither earns one either. A missing key especially: that is the owner
+    // not having configured something, and the useful answer is to NAME the key
+    // rather than to quietly run on a free model and let them believe their
+    // setup works.
+    if (a.status === undefined) continue;
+    if (a.status === 401 || a.status === 402) money = true;
+    else if (!retryable(a.status)) return false;
+  }
+  return money;
 }
 
 async function describe(res: Response): Promise<string> {
@@ -263,30 +290,56 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
       recordCall({ model, provider: usedProvider, usage, plan: call.plan, app: call.app, skipped, skill: call.skill, route: call.route }),
     );
   };
-  for (const model of call.models) {
-    usedModel = model;
-    // A model that lives at ONE provider cannot be retried at another. OrcaRouter
-    // ids are not OpenRouter ids, so the "try the other provider" rule that saves
-    // every other model here would turn a working retry into a 400. The model
-    // decides where it goes; the rest of the chain still runs if it refuses.
-    const home = providerForModel(model);
-    if (home) {
-      const ep = endpointFor(home);
-      if (!ep) {
-        // Not a failure of the model — a missing key. Recorded so the sentence the
-        // owner gets names ORCAROUTER_API_KEY rather than "the provider refused".
-        attempts.push({ model, provider: home, message: missingKey(home) });
+  /**
+   * One chain, in order: the first model that answers wins. Null = all refused.
+   *
+   * A function rather than a loop in place because it is run TWICE — once for
+   * the plan, once for the last resort — and the second run has to go through
+   * exactly the same providers, ledger and cooldown bookkeeping as the first.
+   */
+  const runModels = async (models: string[]): Promise<Response | null> => {
+    for (const model of models) {
+      // Never. It is not a provider's model id, and a 400 spent on learning that
+      // is a 400 too many.
+      if (isSubscription(model)) continue;
+      usedModel = model;
+      // A model that lives at ONE provider cannot be retried at another. OrcaRouter
+      // ids are not OpenRouter ids, so the "try the other provider" rule that saves
+      // every other model here would turn a working retry into a 400. The model
+      // decides where it goes; the rest of the chain still runs if it refuses.
+      const home = providerForModel(model);
+      if (home) {
+        const ep = endpointFor(home);
+        if (!ep) {
+          // Not a failure of the model — a missing key. Recorded so the sentence the
+          // owner gets names ORCAROUTER_API_KEY rather than "the provider refused".
+          attempts.push({ model, provider: home, message: missingKey(home) });
+          continue;
+        }
+        const res = await attempt(ep, (e) => sendable(call.body, model, e.provider));
+        if (res instanceof Response && (res.ok || res.status === 413)) return finished(res, model);
+        last = res;
         continue;
       }
-      const res = await attempt(ep, (e) => sendable(call.body, model, e.provider));
+      const res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
       if (res instanceof Response && (res.ok || res.status === 413)) return finished(res, model);
       last = res;
-      continue;
     }
-    const res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
-    if (res instanceof Response && (res.ok || res.status === 413)) return finished(res, model);
-    last = res;
+    return null;
+  };
+
+  const answered = await runModels(call.models);
+  if (answered) return answered;
+
+  // Every planned model refused. If that was about money and not about the
+  // request, the rank rule steps aside: a free model answering is better than
+  // the hub answering nothing, which is what the owner actually got when an
+  // OpenRouter balance of -$0.20 took out every paid rung at once.
+  if (call.lastResort.length && (call.rescueAnyFailure || aboutMoney(attempts))) {
+    const rescued = await runModels(skipCooling(call.lastResort));
+    if (rescued) return rescued;
   }
+
   recordCall({
     model: usedModel || "unknown",
     provider: usedProvider,
@@ -437,6 +490,22 @@ interface PlannedCall {
   skill?: string;
   /** Jev's routing for that skill, when it changed the plan. */
   route?: { tier: RouteTier | null; saved: boolean };
+  /**
+   * Models to try ONLY when every model above refused over money.
+   *
+   * Empty for a route that named a specialist: rescuing an image painter with a
+   * free text model would answer the wrong question rather than fail, which is
+   * the one outcome worse than failing.
+   */
+  lastResort: string[];
+  /**
+   * Try `lastResort` on ANY refusal, not only a money one.
+   *
+   * Only for a chain that is already free: there is no cost to protect and no
+   * rank to respect, so a busy pool should hand the request to the next free
+   * model rather than end the turn.
+   */
+  rescueAnyFailure?: boolean;
 }
 
 /**
@@ -480,7 +549,24 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
 
   const asked = typeof body.model === "string" ? body.model : "";
   const general = asked === DEFAULT_MODEL || asked === process.env.AI_MODEL || asked.startsWith("anthropic/");
-  if (!general) return { body, models: [asked], plan: null, app, skill };
+
+  // Read once, above every branch, because three of them want it: the free
+  // rescue each one carries, and the router's own plan at the end.
+  const req = readRequest(hint ? { ...body, task: hint } : body);
+  const free = freeFallback(req);
+
+  if (!general) {
+    // A FREE model named by hand is the brain ladder's bottom rung
+    // (jarvis-brain/ladder.ts FREE_BRAIN_MODEL): the last thing standing
+    // between a turn and an apology. Its siblings back it up, and for ANY
+    // refusal rather than only a money one — a busy free pool answers 429, and
+    // "the floor was rate-limited" must not be the reason the hub says nothing.
+    const siblings = free.includes(asked) ? free.filter((id) => id !== asked) : [];
+    // Every other specialist keeps its model and gets NO rescue: an image
+    // painter replaced by a free text model would answer in words and look
+    // like a success.
+    return { body, models: [asked], plan: null, app, skill, lastResort: siblings, rescueAnyFailure: siblings.length > 0 };
+  }
 
   // What this request carries, and the free reader pinned to it. Worked out ONCE,
   // above every branch below, because the answer is the same whoever ends up
@@ -501,14 +587,34 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
     const declared = [...new Set(hint.models)].slice(0, 7);
     const readable: string[] = [];
     for (const m of declared) if (await canRead(m, need).catch(() => true)) readable.push(m);
-    if (readable.length) return { body, models: skipCooling(readable), plan: null, app, skill };
+    if (readable.length) return { body, models: skipCooling(readable), plan: null, app, skill, lastResort: free };
     // Nothing they picked can read this request. The pinned free reader takes it
     // rather than the router guessing, and if there is none, the router finds
     // something that can rather than sending it somewhere guaranteed to fail.
-    if (pinned) return { body, models: skipCooling([pinned, ...declared]), plan: null, app, skill };
+    if (pinned) return { body, models: skipCooling([pinned, ...declared]), plan: null, app, skill, lastResort: free };
   }
 
   const { model, fallbackModels, router } = cachedSettings();
+
+  // THE OWNER PICKED THEIR OWN CLAUDE PLAN.
+  //
+  // This server cannot reach it, and that is by design rather than an
+  // oversight: the plan runs in Claude Code on their PC, behind a bridge on
+  // 127.0.0.1 whose token only a browser tab holds (new-jarvis/bridge.ts). So
+  // every surface that CAN honour this pick honours it in the browser, through
+  // askBrain (src/lib/jarvis-brain) — and what lands here is the background
+  // work that cannot.
+  //
+  // What matters is what we do NOT do with it. The pick is the owner saying
+  // "spend nothing on this", so the id is never sent to a provider (it is not
+  // an OpenRouter id and would 400), and the paid fallbacks behind it are never
+  // reached either. The free chain takes it instead. Honouring half a pick by
+  // billing them for the other half is exactly the complaint that produced this
+  // rule on 7 Dec 2026: "it shouldn't charge openrouter with my claude code
+  // subscription option selected."
+  if (isSubscription(model ?? "") && free.length) {
+    return { body, models: skipCooling(free), plan: null, app, skill, lastResort: [], rescueAnyFailure: true };
+  }
 
   // The owner's pick, or the old single-default behaviour when they have turned
   // the router off. `asked` is never the destination in either case: it is the
@@ -533,18 +639,17 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
     // handed a photo to a text-only model and produced "the vision model couldn't
     // read that image" — on a free account, with a free reader sitting right there.
     const chain = readable.length ? readable : wanted;
-    return { body, models: [...new Set(pinned ? [pinned, ...chain] : chain)].slice(0, 3), plan: null, app, skill };
+    return { body, models: [...new Set(pinned ? [pinned, ...chain] : chain)].slice(0, 3), plan: null, app, skill, lastResort: free };
   }
 
-  const req = readRequest(hint ? { ...body, task: hint } : body);
   const plan = planRoute(req);
   // A skill run: the owner's pin, its weekly cap, or Jev picks the tier it needs.
   if (skill) {
     const r = await routeSkill(skill, body, req, plan);
-    return { body, models: skipCooling(lead(pinned, r.models)), plan, app, skill, route: { tier: r.tier, saved: r.saved } };
+    return { body, models: skipCooling(lead(pinned, r.models)), plan, app, skill, route: { tier: r.tier, saved: r.saved }, lastResort: plan.lastResort };
   }
   // The plan is what the rules say; this is what is actually answering today.
-  return { body, models: skipCooling(lead(pinned, plan.models)), plan, app };
+  return { body, models: skipCooling(lead(pinned, plan.models)), plan, app, lastResort: plan.lastResort };
 }
 
 /**

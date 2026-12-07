@@ -26,6 +26,8 @@ export interface BridgeCapabilities {
   browserWhy?: string;
   /** Claude (the owner's own subscription) can be Jarvis's brain on this PC. */
   brain?: boolean;
+  /** Why it cannot, in the agent's own words. Shown verbatim. */
+  brainWhy?: string;
   /** At least one coding harness (Claude Code or DeepSeek Harness) can run here. */
   harness?: boolean;
   /** Which ones, and why not when one cannot. */
@@ -34,6 +36,30 @@ export interface BridgeCapabilities {
   mcp?: boolean;
   /** The CLI inventory can be read from this PC. */
   cli?: boolean;
+}
+
+/**
+ * Can this PC actually THINK with the owner's Claude plan right now?
+ *
+ * Three facts, and every caller used to check only two. The agent answers, it
+ * holds our token — and its Claude can still authenticate, which is the one the
+ * four call sites all skipped. On 7 Dec 2026 the first two were true and the
+ * third was false (an expired sign-in with no refresh token), so the ladder put
+ * the plan rung first, spent the turn's first second failing on it, and showed
+ * the owner "Claude isn't signed in" as though they had done something wrong.
+ *
+ * `brain !== false` rather than `brain === true`: an older agent, or one that
+ * has not been asked to think yet, reports nothing here, and the right move
+ * then is to TRY — the ladder steps down on its own if it cannot.
+ */
+export function planBrainReady(health: BridgeHealth | null | undefined): boolean {
+  return Boolean(health?.up && health.paired && health.capabilities?.brain !== false);
+}
+
+/** Why the plan cannot think, in the agent's own words, or "" when it can. */
+export function planBrainWhy(health: BridgeHealth | null | undefined): string {
+  if (planBrainReady(health)) return "";
+  return health?.capabilities?.brainWhy || health?.problem || "";
 }
 
 export interface BridgeHealth {

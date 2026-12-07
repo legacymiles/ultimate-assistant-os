@@ -33,6 +33,19 @@ export function explainBrainError(raw) {
   if (/ENOENT|spawn .*claude|claude code (executable|binary)|not found.*claude|executable not found/i.test(t)) {
     return "Claude Code isn't installed on this PC. Install it from claude.com/code, sign in with your Claude account, then try again.";
   }
+  // BEFORE the generic login branch below, because this one is a DIFFERENT
+  // fix and the generic sentence sent the owner to do something that does not
+  // work. 7 Dec 2026: ~/.claude/.credentials.json held an expired access token
+  // and no refresh token at all, so the SDK could not renew it. They had Claude
+  // running in front of them the whole time — the desktop app refreshes auth
+  // through its own host process, which never writes that file — and were told
+  // they were not signed in. Launching `claude` from a terminal the Claude app
+  // opened does not fix it either: that terminal inherits the app's
+  // ANTHROPIC_* variables, and this agent strips them at the door on purpose
+  // (server.mjs), so the child falls back to the stale file every time.
+  if (/could not be refreshed|session expired|token (has )?expired|refresh token/i.test(t)) {
+    return "Your Claude sign-in on this PC has expired and couldn't renew itself. Open a NEW terminal (not one the Claude app opened), run `claude`, sign in with /login, then try again. Until then Jarvis thinks with a free cloud model.";
+  }
   if (/log ?in|logged out|not authenticated|authentication|invalid api key|oauth|401|credential/i.test(t)) {
     return "Claude isn't signed in on this PC. Open Claude Code (type `claude` in a terminal), sign in with your Claude account using /login, then try again.";
   }
@@ -120,6 +133,35 @@ export function parseMove(text) {
 let seq = 0;
 
 /**
+ * What the last real attempt to think PROVED, so /health can stop guessing.
+ *
+ * /health used to answer `brain: true` whenever the Agent SDK was installed,
+ * and said so in its own comment: whether Claude Code is signed in "is only
+ * known by trying". The cost of that honesty-by-omission was the owner's 7 Dec
+ * 2026 turn — every surface showed a working brain, the wake stayed silent, and
+ * the failure arrived in the middle of a sentence they had already typed.
+ *
+ * So every attempt records its verdict here and /health reports it. One real
+ * attempt is worth more than any amount of inspecting credentials files, and it
+ * costs nothing extra: this is the answer to a call that was happening anyway.
+ */
+let lastVerdict = { at: 0, ok: null, problem: "" };
+
+/** The last verdict, for /health. `ok: null` = nothing has been tried yet. */
+export function brainVerdict() {
+  return { ...lastVerdict };
+}
+
+/** Record what happened, and hand back the error to throw. */
+function brainFailed(raw, status) {
+  const problem = explainBrainError(raw);
+  // A stop is the owner's doing, not a broken brain: recording it would grey
+  // out a perfectly good plan because they changed their mind once.
+  if (problem !== "Stopped.") lastVerdict = { at: Date.now(), ok: false, problem };
+  return Object.assign(new Error(problem), { status });
+}
+
+/**
  * One step of thinking. Returns the same shape the website's agent route does:
  * { toolCall, assistant, text } or { text }.
  */
@@ -128,7 +170,7 @@ export async function think({ system = "", tools = [], messages = [], model = ""
   try {
     ({ query } = await import("@anthropic-ai/claude-agent-sdk"));
   } catch (e) {
-    throw Object.assign(new Error(explainBrainError(e)), { status: 503 });
+    throw brainFailed(e, 503);
   }
   mkdirSync(SCRATCH, { recursive: true });
 
@@ -188,10 +230,12 @@ export async function think({ system = "", tools = [], messages = [], model = ""
   } catch (e) {
     // A turn cap after Claude already wrote its move is not a failure: use the move.
     if (!(reply.trim() && /maximum number of turns|max_turns/i.test(String(e?.message ?? e)))) {
-      throw Object.assign(new Error(explainBrainError(e)), { status: 502 });
+      throw brainFailed(e, 502);
     }
   }
-  if (!reply && failure) throw Object.assign(new Error(explainBrainError(failure)), { status: 502 });
+  if (!reply && failure) throw brainFailed(failure, 502);
+
+  lastVerdict = { at: Date.now(), ok: true, problem: "" };
 
   const model_ = usedModel ? `claude-subscription:${usedModel}` : "claude-subscription";
   if (raw) return { toolCall: null, text: reply.trim() || "Nothing came back.", model: model_ };

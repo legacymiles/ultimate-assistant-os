@@ -375,6 +375,22 @@ export interface RoutePlan {
   long: boolean;
   /** One line, plain English, for the Toolbox and the spend ledger. */
   why: string;
+  /**
+   * Capable models BELOW the chosen rank, cheapest first — the ones the rank
+   * rule deliberately refuses to retry on.
+   *
+   * They are not retries and must never be tried for a CAPABILITY failure: a
+   * weak answer to a hard question reads as a success and is not one. They
+   * exist for the one failure that is not about the model at all — no credit, a
+   * dead key — where the alternative is not "a worse answer" but no answer.
+   * The owner met that on 7 Dec 2026: an OpenRouter balance of -$0.20 took out
+   * every paid rung, the Jarvis chat ended the turn, and a free model that
+   * answers fine was sitting one call away the whole time.
+   *
+   * provider.ts tries these only after every planned model has refused over
+   * money, and the ledger records which one answered.
+   */
+  lastResort: string[];
 }
 
 /** The rung a request asks for, before capability is checked. */
@@ -418,7 +434,16 @@ export function planRoute(req: RouteRequest): RoutePlan {
   const retries = atOrAbove.length ? atOrAbove : below;
   const models = [pick.id, ...retries.map((m) => m.id)].slice(0, 4);
 
-  return { tier: pick.tier, models, difficulty, long, why: reason(req, difficulty, long, tier, pick) };
+  return {
+    tier: pick.tier,
+    models,
+    difficulty,
+    long,
+    why: reason(req, difficulty, long, tier, pick),
+    // Empty when `below` is already the retry chain: there is no point naming
+    // models the plan is going to try anyway.
+    lastResort: atOrAbove.length ? below.map((m) => m.id) : [],
+  };
 }
 
 function reason(req: RouteRequest, difficulty: Difficulty, long: boolean, tier: TierId, pick: RouterModel): string {
@@ -452,6 +477,21 @@ export const TIER_RULES: { tier: TierId; when: string; model: RouterModel }[] = 
   { tier: "hardest", when: "The hardest questions", model: tierModel("hardest") },
   { tier: "long", when: "Could take too long, or is enormous", model: tierModel("long") },
 ];
+
+/**
+ * The free rungs that can actually serve this request, cheapest first.
+ *
+ * For a chain the ROUTER did not choose — the owner's own front-page pick, or a
+ * surface carrying its own list — where there is no rank to reason about and so
+ * no `lastResort` on a plan. Capability is still enforced: a free model that
+ * cannot read the picture in the request is not a fallback, it is a failure in
+ * a different costume.
+ */
+export function freeFallback(req: RouteRequest): string[] {
+  return ROUTER_MODELS.filter((m) => m.price?.[0] === 0 && m.price?.[1] === 0 && capable(m, req))
+    .sort(byCost)
+    .map((m) => m.id);
+}
 
 /** The models the router is allowed to reach for, for the ledger and the Toolbox. */
 export const ROUTER_MODEL_IDS = ROUTER_MODELS.map((m) => m.id);
