@@ -96,6 +96,9 @@ describe("what is in the way", () => {
     expect(blockerText("no-key")).toContain("Anam API key");
     expect(blockerText("no-key")).toContain("free");
     expect(blockerText("no-avatar")).toContain("Anam Lab");
+    // A face with no voice is a refusal Anam makes at the moment of starting;
+    // naming it here is what stops it arriving as "couldn't start a session".
+    expect(blockerText("no-voice")).toContain("no voice");
     expect(blockerText(null)).toBe("");
   });
 });

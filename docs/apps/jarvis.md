@@ -4,8 +4,10 @@ Route: `/apps/jarvis` · Category: AI · Live
 
 Record reviewed: 2026-12-07 — Bills rebuilt as the month list (one line per bill, tick it green,
 undo on the row, the all-paid celebration, a Pay link only when typed, a passed day that states its
-date instead of counting up, and the missed-payment nudges switched off at the owner's word);
-before that, the uncensored pair that answered with nothing, the free rung under the brain ladder, the subscription pick that is
+date instead of counting up, and the missed-payment nudges switched off at the owner's word); App
+plugins rebuilt as the front door (the picked mockup, the house standard's floors, the Jarvis
+chrome retrofitted with it); before that, the uncensored pair that
+answered with nothing, the free rung under the brain ladder, the subscription pick that is
 never billed, and the agent health that admits an expired sign-in; before that, the Bills sections (the nudges, talking to bills, the duplicate and
 date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
@@ -54,6 +56,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     `src/lib/video-hub/tools.ts`); main Jarvis has the same tools. Nothing it does approves, renders
     or posts.
   - New workflows: Faceless short, Action sequence. New styles: Realistic, Stick figure.
+- **App plugins is a front door, not a list (Dec 7 2026, picked from three coded mockups: 3,
+  "Front door")** — this page is what `/` lands on, and it opened on a 14px heading over a wall of
+  11px cards whose only pin control was a 36px star carrying its word in an `aria-label`. That is
+  22 controls a visitor cannot read on the page the whole site opens with, which is precisely the
+  owner's "features are small and hidden and I have to find them". `src/components/jarvis/
+  PluginsTab.tsx` + `plugins-tab.css` now open with a hero (eyebrow "Your front door", a 64px
+  weight-300 `App plugins` h1, the count in plain words) carrying the screen's one primary action,
+  **Open your Dashboard** — filled amber `#f0873c`, 56px, `data-primary`, wired to `go("dashboard")`
+  through the new `onDashboard` prop. Beside it the **Feature Rail** (`data-rail="app-plugins"`)
+  says what the page can do in four large tiles: open an app, pin one, search them all, read what
+  each does. Every card ends in labelled 44px **Open** and **Pin** / **Pinned** pills —
+  `toggleFavorite`, `aria-pressed` and the aria-label are all unchanged, what the pin gained is a
+  word and 8px of thumb. A **search box** sits in the grid head, because the rail promises one and
+  a rail that names a feature the page does not have is the same lie in a nicer font; it filters on
+  an app's name, tag and description and its empty state teaches and clears itself. The page's
+  standout and its real component are the same thing: `@aceternity/spotlight`, ported from its
+  registry JSON into `src/components/aceternity/spotlight.tsx` (the `animate-spotlight` utility it
+  expects lives in `globals.css` and stops under `prefers-reduced-motion`, where the cone stays
+  lit). The 22 card thumbnails hold their pose and only orbit on the card under the pointer.
+- **The Jarvis chrome came up to the floor with it (Dec 7 2026)** — the shared shell is measured as
+  part of whatever page it frames, so the page could not pass while the chrome failed: the rail's
+  labels were 9.5px and its buttons 3px apart, "Standing by" was 9.5px, the back link was 31×23,
+  Setup was 86×27, the dock's readouts were 11px and the voice orb was a 26px button whose only
+  name was an aria-label. Now: `--nj-rail` 68 → 88px with 15px labels and 8px between buttons; the
+  orb carries the visible word **Jarvis**; the back link, Setup and every dock item are 44px with
+  15px type; and `ChatVoiceAvatar`'s two controls are 44px pills reading **Talk** / **Stop** and
+  **Voice** (the orb is now a mark inside the button, `jav-chat__orb`, so the hit area grew without
+  the orb growing). At phone width the live-state pill is hidden — the dock at the bottom says the
+  same word and the Setup button must not be pushed off the edge.
 - **The hub's front page is gone; App plugins is the home (Nov 25 2026)** — `/` was "Explore the
   workshop", a gallery nobody started a day in, and it was where every app's back button threw you.
   It is now a redirect to `/apps/jarvis?tab=plugins`, and the nine apps it still held (Profiles,
@@ -683,6 +714,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   page someone could type a card number into.
 - **A bill's name is never truncated on a phone.** It wraps. Everything else on the row can be
   inferred from the rest of the screen; the name cannot.
+- **Nothing on App plugins goes back to being an icon.** The pin button keeps its visible word,
+  its 44px and its `aria-pressed` + aria-label; the page keeps exactly one `data-primary` and its
+  `data-rail="app-plugins"`. Those six things are what the design check fails a build over
+  (`src/lib/design-intelligence/slop.ts`), and this page is the one the site opens on.
+- **The Feature Rail only names features that are on the screen.** "Search them all" is there
+  because the search box is there. Adding a line to the rail means adding the control, not the
+  sentence.
 - **A purpose never removes a power.** Every page's chat keeps the whole tool list, the whole
   ladder and the same gates; a lane only changes what it reaches for first and makes an off-lane
   ACT ask. Asking the video chat to push to GitHub must still push to GitHub. Covered by

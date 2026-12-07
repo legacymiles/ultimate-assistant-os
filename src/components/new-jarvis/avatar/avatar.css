@@ -97,19 +97,36 @@
 
 /* --- the avatar inside a chat box: the one voice button -------------------- */
 
-.jav-chat { position: relative; display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.jav-chat { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .jav-chat__face {
+  --jav-orb: 34px;
   position: relative;
-  display: block;
-  width: 34px;
-  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 5px;
+  border-radius: 999px;
+  background: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgb(233 236 243);
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+.jav-chat__orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--jav-orb);
+  height: var(--jav-orb);
   border-radius: 50%;
-  padding: 0;
   background: radial-gradient(circle, rgb(71 232 255 / 0.12), rgb(6 10 18 / 0.9) 70%);
   box-shadow: 0 0 0 1px rgb(71 232 255 / 0.4), 0 0 16px -4px rgb(71 232 255 / 0.7);
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.4), box-shadow 0.25s ease;
+  transition: box-shadow 0.25s ease;
 }
-.jav-chat--sm .jav-chat__face { width: 26px; height: 26px; }
+.jav-chat__word { white-space: nowrap; }
+.jav-chat--sm .jav-chat__face { --jav-orb: 26px; }
 .jav-chat__face .jav--pill { width: 100%; height: 100%; }
 .jav-chat__face .jav--pill .jav-aura { display: none; }
 .jav-chat__face:hover:not(:disabled) { transform: scale(1.08); }
@@ -120,9 +137,9 @@
 .jav-chat[data-state="hearing"] .jav-chat__ring { border-color: #ff5d73; animation: jav-ring 1.2s ease-out infinite; }
 .jav-chat[data-state="thinking"] .jav-chat__ring { border-color: rgb(124 92 255 / 0.8); border-top-color: transparent; animation: jav-spin 1s linear infinite; }
 .jav-chat[data-state="speaking"] .jav-chat__ring { border-color: rgb(71 232 255 / 0.85); }
-.jav-chat[data-live] .jav-chat__face { box-shadow: 0 0 0 1px rgb(255 93 115 / 0.6), 0 0 18px -4px rgb(255 93 115 / 0.8); }
+.jav-chat[data-live] .jav-chat__orb { box-shadow: 0 0 0 1px rgb(255 93 115 / 0.6), 0 0 18px -4px rgb(255 93 115 / 0.8); }
 .jav-more { display: inline-flex; flex: none; }
-.jav-chat__more { display: grid; place-items: center; width: 16px; height: 26px; border-radius: 6px; color: rgb(154 163 181); }
+.jav-chat__more { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; color: rgb(154 163 181); }
 .jav-chat__more:hover { color: #e9ecf3; background: rgb(255 255 255 / 0.06); }
 @keyframes jav-spin { to { transform: rotate(360deg); } }
 

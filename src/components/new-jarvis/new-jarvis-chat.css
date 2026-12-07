@@ -722,7 +722,7 @@
 .njc-card__ctl { grid-area: ctl; display: flex; min-width: 0; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 14px; }
 .njc-card__left { display: inline-flex; align-items: center; gap: 4px; }
 .njc-card .jav-face { margin: 0; }
-.njc-card .jav-chat__more { width: 30px; height: 30px; }
+.njc-card .jav-chat__more { min-height: 44px; }
 .njc-card .jav-voice--big .jav-voice__btn { width: 52px; height: 52px; box-shadow: 0 0 0 6px rgb(71 232 255 / 0.08), 0 0 30px rgb(71 232 255 / 0.45); }
 .njc-card .jav-voice[data-live] .jav-voice__btn { box-shadow: 0 0 0 6px rgb(255 93 115 / 0.1), 0 0 30px rgb(255 93 115 / 0.5); }
 

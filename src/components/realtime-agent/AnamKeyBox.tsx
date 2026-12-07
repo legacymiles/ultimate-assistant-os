@@ -127,7 +127,9 @@ export function AnamKeyBox({ onSaved }: { onSaved: () => void }) {
             if (e.key === "Enter") void save();
           }}
         />
-        <button className="rta-btn" data-kind="primary" onClick={() => void save()} disabled={busy || !key.trim()}>
+        {/* The screen's one filled accent action while there is no key: there
+            is nothing else here worth doing. */}
+        <button className="rta-btn" data-kind="primary" data-primary onClick={() => void save()} disabled={busy || !key.trim()}>
           {busy ? <Loader2 size={13} className="rta-spin" aria-hidden /> : null}
           {busy ? "Saving" : "Save and start"}
         </button>

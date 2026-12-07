@@ -27,6 +27,78 @@
   "source": "git"
  },
  {
+  "id": "2fcea601:realtime-agent",
+  "date": "2026-12-07",
+  "slug": "realtime-agent",
+  "title": "A redesign to the house standard, and his face can be yours",
+  "detail": "Two things the owner asked for in one breath: \"this website looks scary and boring redesign it\", and let people upload the face the API agent wears.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2fcea601:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "A redesign to the house standard, and his face can be yours",
+  "detail": "Two things the owner asked for in one breath: \"this website looks scary and boring redesign it\", and let people upload the face the API agent wears.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:aceternity",
+  "date": "2026-12-07",
+  "slug": "aceternity",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:voice",
+  "date": "2026-12-07",
+  "slug": "voice",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2f176f0:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Regenerate the derived app record d1578f01 left stale",
+  "detail": "Not my change. d1578f01 (\"Jarvis chat: the uncensored models answer\") edited docs/apps/jarvis.md and did not run apps:records, so src/lib/timeline/app-records.json no longer matches it and check:records fails on main as it stands. The one line this adds is that commit's own record text, copied out o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a5163e9f:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "The ramp starts at 15px now, and the ceiling rule is gone",
+  "detail": "The house standard locked a 15px floor and the design check started failing builds for breaking it, while this file still told every agent that read it to keep the whole working ramp between 9.5px and 14px. It had a named rule for it, the Fourteen-Pixel Ceiling Rule, so the document was not merely o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dffb4969:jarvis",
   "date": "2026-12-07",
   "slug": "jarvis",

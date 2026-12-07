@@ -951,11 +951,11 @@ export function SetupButton({ setup, onOpen }: { setup: SetupStatus; onOpen: () 
       type="button"
       onClick={onOpen}
       title={setup.left ? `${setup.left} setup step${setup.left === 1 ? "" : "s"} left — pick up where you left off` : "Setup"}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition hover:bg-panel-2 hover:text-ink ${
+      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1 text-[15px] transition hover:bg-panel-2 hover:text-ink ${
         setup.left ? "border-[var(--hud)] text-ink" : "border-line text-ink-muted"
       }`}
     >
-      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden>
+      <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden>
         <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
         <circle
           cx="8"

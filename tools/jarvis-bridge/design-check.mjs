@@ -90,7 +90,7 @@ export function routeArg(v) {
 const MODES = new Set(["build", "redesign", "review"]);
 
 export function parseArgs(argv) {
-  const o = { url: "", important: [], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 0, json: false, mode: "build" };
+  const o = { url: "", important: [], paths: [], src: process.cwd(), useSrc: true, out: "", widths: [390, 1440], maxPages: 0, json: false, mode: "build", dismiss: [] };
   const list = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const routes = (v) => list(v).map(routeArg);
   for (let i = 0; i < argv.length; i++) {
@@ -104,6 +104,7 @@ export function parseArgs(argv) {
     else if (a === "--widths") o.widths = list(next()).map(Number).filter((n) => n > 0);
     else if (a === "--max-pages") o.maxPages = Math.max(1, Number(next()) || 6);
     else if (a === "--mode") o.mode = MODES.has(next()) ? argv[i] : "build";
+    else if (a === "--dismiss") o.dismiss = list(next());
     else if (a === "--json") o.json = true;
     else if (a === "--help" || a === "-h") o.help = true;
     else if (!a.startsWith("--") && !o.url) o.url = a;
@@ -584,6 +585,23 @@ function measure() {
   };
 }
 
+/**
+ * Click away anything that covers the page before it is measured.
+ *
+ * A first-run modal is not what the page looks like, but it is what a fresh
+ * browser profile sees — Jarvis opens its setup wizard over every tab, so the
+ * check was grading the wizard. Opt-in and best effort: a selector that matches
+ * nothing, or a click that changes nothing, costs one tick and is not an error.
+ */
+async function dismissOverlays(page, selectors) {
+  for (const sel of selectors) {
+    const el = page.locator(sel).first();
+    if (!(await el.count().catch(() => 0))) continue;
+    await el.click({ timeout: 2_000 }).catch(() => null);
+    await page.waitForTimeout(400);
+  }
+}
+
 /** Scroll the whole page so reveal-on-scroll content is actually on screen when measured. */
 async function scrollThrough(page) {
   await page.evaluate(async () => {
@@ -777,6 +795,7 @@ export async function designCheck(opts, deps = {}) {
   const { scanPage, scanSource, verdict, report, isComponentRef, componentUrl, isBoilerplatePage } = await rules();
   // A build or a redesign holds every page it opens to the bar; a review holds none.
   const everyPage = opts.mode === "build" || opts.mode === "redesign";
+  const dismiss = opts.dismiss ?? [];
   // "Every page" needs room to find them: 6 was the old default and stopped at 6 screens.
   const maxPages = opts.maxPages || (everyPage ? 14 : 6);
   const base = new URL(opts.url);
@@ -839,6 +858,7 @@ export async function designCheck(opts, deps = {}) {
           const res = await page.goto(url, { waitUntil: "networkidle", timeout: 45_000 }).catch(async () => page.goto(url, { waitUntil: "load", timeout: 45_000 }));
           status = res?.status() ?? 0;
           await page.waitForTimeout(1200);
+          if (dismiss.length) await dismissOverlays(page, dismiss);
           await scrollThrough(page);
           const snap = await page.evaluate(measure);
           const shot = join(out, `${prefix}${pathSlug(path)}-${width}.jpg`);
@@ -864,6 +884,7 @@ export async function designCheck(opts, deps = {}) {
             const rp = await rm.newPage();
             await rp.goto(url, { waitUntil: "load", timeout: 45_000 }).catch(() => null);
             await rp.waitForTimeout(800);
+            if (dismiss.length) await dismissOverlays(rp, dismiss);
             const still = await rp.evaluate(() => [...document.querySelectorAll("[data-standout]")].some((el) => {
               const r = el.getBoundingClientRect();
               const cs = getComputedStyle(el);
@@ -965,6 +986,8 @@ const HELP = `design check — judge a running site the way the owner would.
                the legibility numbers without gating on them
   --important  seeds the crawl, and in review mode picks the pages held to the bar
   --src        folder whose source is scanned for placeholder copy and tells (default: here)
+  --dismiss    CSS selectors, comma separated, clicked once after each page loads —
+               for a first-run modal that would otherwise be what gets graded
 Exit 0 pass · 1 fail · 2 could not run.`;
 
 async function main() {

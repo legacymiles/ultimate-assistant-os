@@ -81,15 +81,18 @@
   flex-shrink: 0;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 0.25rem;
-  padding: 0.15rem 0.3rem;
+  min-height: 44px;
+  border-radius: 0.5rem;
+  padding: 0.15rem 0.5rem;
 }
+/* A thumb must not be able to hit two of these at once. */
+.nj-dock__line > * + * { margin-left: 8px; }
 
 .nj-dock__btn { transition: background-color var(--nj-fast) var(--nj-ease); }
 .nj-dock__btn:hover { background: var(--color-elevated); }
 
 .nj-dock__label {
-  font-size: 0.6875rem;
+  font-size: 15px;
   color: var(--color-ink-muted);
   white-space: nowrap;
 }

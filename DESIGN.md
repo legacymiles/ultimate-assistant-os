@@ -24,44 +24,45 @@ colors:
   accent-cyan: "#00cae0"
   accent-cyan-2: "#00a5b8"
 typography:
+  hero:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+    fontSize: "clamp(3.25rem, 7vw, 7rem)"
+    fontWeight: 300
+    lineHeight: 1.02
+    letterSpacing: "-0.03em"
   display:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-    fontSize: "30px"
-    fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.01em"
+    fontSize: "clamp(2rem, 4vw, 3.5rem)"
+    fontWeight: 400
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
   title:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-    fontSize: "14px"
+    fontSize: "21px"
     fontWeight: 600
-    lineHeight: 1.3
+    lineHeight: 1.25
   body:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-    fontSize: "13px"
+    fontSize: "17px"
     fontWeight: 400
-    lineHeight: 1.625
+    lineHeight: 1.6
   dense:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-    fontSize: "12px"
+    fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.4
+    lineHeight: 1.45
   mono:
     fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace"
-    fontSize: "11.5px"
+    fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.625
+    lineHeight: 1.55
     fontFeature: "tnum 1"
   label:
     fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-    fontSize: "10.5px"
+    fontSize: "15px"
     fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: "0.025em"
-  micro:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-    fontSize: "9.5px"
-    fontWeight: 400
-    lineHeight: 1
+    letterSpacing: "0.02em"
 rounded:
   sm: "4px"
   md: "6px"
@@ -82,15 +83,18 @@ components:
     backgroundColor: "{colors.brand-2}"
     textColor: "#ffffff"
     rounded: "{rounded.md}"
-    padding: "6px 12px"
-    typography: "{typography.dense}"
+    padding: "16px 28px"
+    minHeight: "56px"
+    minWidth: "180px"
+    typography: "{typography.body}"
   button-primary-hover:
     backgroundColor: "{colors.brand-press}"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.md}"
-    padding: "6px 12px"
+    padding: "11px 16px"
+    minHeight: "44px"
     typography: "{typography.dense}"
   button-ghost-hover:
     backgroundColor: "{colors.elevated}"
@@ -99,13 +103,16 @@ components:
     backgroundColor: "transparent"
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.md}"
-    padding: "6px 12px"
+    padding: "11px 16px"
+    minHeight: "44px"
     typography: "{typography.dense}"
   chip-mode:
     backgroundColor: "transparent"
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.sm}"
-    padding: "2px 6px"
+    padding: "11px 14px"
+    minHeight: "44px"
+    gap: "8px"
     typography: "{typography.label}"
   chip-mode-selected:
     backgroundColor: "{colors.brand-2}"
@@ -114,34 +121,45 @@ components:
     backgroundColor: "{colors.panel}"
     textColor: "{colors.ink}"
     rounded: "{rounded.block}"
-    padding: "8px 12px"
+    padding: "12px 16px"
   input-text:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink}"
     rounded: "{rounded.sm}"
-    padding: "4px 8px"
+    padding: "11px 12px"
+    minHeight: "44px"
     typography: "{typography.mono}"
   command-line:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
-    padding: "8px 10px"
+    padding: "14px 16px"
+    minHeight: "48px"
     typography: "{typography.body}"
   table-header:
     backgroundColor: "{colors.panel-2}"
     textColor: "{colors.ink-muted}"
-    padding: "6px 12px"
+    padding: "10px 16px"
+    minHeight: "44px"
     typography: "{typography.label}"
   rail-item:
     backgroundColor: "transparent"
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.md}"
-    padding: "6px 0"
-    typography: "{typography.micro}"
-    width: "56px"
+    padding: "10px 4px"
+    minHeight: "64px"
+    gap: "8px"
+    typography: "{typography.label}"
+    width: "72px"
   rail-item-selected:
     backgroundColor: "{colors.elevated}"
     textColor: "{colors.ink}"
+  table-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    padding: "11px 16px"
+    minHeight: "44px"
+    typography: "{typography.dense}"
   status-dot:
     rounded: "{rounded.full}"
     width: "7px"
@@ -161,11 +179,14 @@ Colour does not decorate here; it reports. When something on this surface goes i
 green, amber or red, a machine is telling you its state, and that is the only reason
 those hues ever appear.
 
-The register is dense and factual. The whole working type ramp lives between 9.5px and
-14px, and the single largest thing on a typical screen is a 14px semibold word. That is
-not an accident of scale — it is the product's stated position: the one person who uses
-this reads fast, knows the domain, and would rather see forty real values than eight
-pretty cards. Monospace carries the other half of the argument. Every command, path,
+The register is dense and factual, and density here is a matter of rhythm rather than
+size. The working ramp starts at 15px and never goes under it: what makes this surface
+show forty real values instead of eight pretty cards is tight vertical spacing, hairline
+boundaries and tables, not small type. The one person who uses this reads fast and knows
+the domain; reading fast is a reason to set text at a size the eye does not have to work
+for, not a licence to shrink it. A row is 44px tall because a finger has to hit it, and
+its text is 15px because an eye has to read it; both of those are floors, and the density
+is bought above them. Monospace carries the other half of the argument. Every command, path,
 ref, count and elapsed time is set in JetBrains Mono with tabular figures, so a column of
 numbers can be compared by eye instead of re-measured; prose is set in the system sans so
 the two never get confused for one another.
@@ -178,7 +199,8 @@ because a raised surface implies an importance the data has not earned. Depth is
 
 **Key Characteristics:**
 - Near-black canvas with four tonal surface steps, separated by 1px hairlines
-- A working type ramp that tops out at 14px; display type is exceptional, not structural
+- A working type ramp with a 15px floor and a 17px body; display type is exceptional,
+  not structural
 - Monospace with tabular figures for every machine fact; sans for every human sentence
 - One indigo for what is armed or current; green/amber/red strictly for state
 - Flat by construction — no drop shadows in the component layer
@@ -215,7 +237,9 @@ hues that are only ever allowed to mean something.
   6%, and colours the shield icon beside it. Nothing decorative is ever amber.
 - **Refused Red** (`state-failed`) and **Refused Red Ink** (`state-failed-ink`): the
   failure pair. The saturated value carries borders and backgrounds; the lighter value
-  carries text, because the saturated one does not clear contrast on canvas at 11px.
+  carries text. Measured on canvas, the saturated value is 5.2:1 and the lighter one
+  7.1:1 — both clear 4.5:1, but a sentence set in the saturated red sits close enough to
+  the floor that a panel background (4.9:1) eats the margin, so text takes the lighter.
 - **Editor Cyan** (`accent-cyan` / `accent-cyan-2`): scoped, not systemic. It is the
   CapCut-editor accent belonging to the video surfaces. Treat it as that app's local
   colour and do not reach for it as a general accent.
@@ -239,7 +263,11 @@ hues that are only ever allowed to mean something.
 - **Ink Muted** (`ink-muted`): the workhorse. Labels, secondary rows, explanatory lines,
   every inactive control. Most text on a given screen is this colour.
 - **Ink Faint** (`ink-faint`): structural punctuation only — separator dots, a directory
-  slash, an off capability's indicator. Never a sentence anyone has to read.
+  slash, an off capability's indicator. Never a sentence anyone has to read, and that is
+  now a measurement rather than a preference: 4.1:1 on canvas and 3.9:1 on a panel, both
+  under 4.5:1, and raising the type floor to 15px does not rescue it (15px is not "large
+  text"). Either it carries no words, or the hex has to come up. Until it does, a caption
+  you want faint is `ink-muted` (7.8:1), set in `label`.
 
 ### Named Rules
 
@@ -275,22 +303,29 @@ The pairing works because the split is semantic rather than decorative — you c
 kind of thing you are looking at before you read a word of it.
 
 ### Hierarchy
-- **Display** (600, 30px, 1.15): rare, and exceptional by design. Roughly two dozen uses
-  across the whole codebase — the hub's front page, an app's own landing header. A working
-  surface does not have one.
-- **Title** (600, 14px, 1.3): the name of the surface you are on, and section headings
-  inside a dense panel. This is the largest type on a normal screen.
-- **Body** (400, 13px, 1.625): answers, prose, anything written in sentences by a person
-  or a model. Generous leading because this is the only text anyone reads at length.
-- **Dense** (400, 12px, 1.4): the workhorse row — step summaries, list items, secondary
-  controls. Most of the interface is this size.
-- **Mono** (400, 11.5px, 1.625, tabular): commands, paths, shell output, diffs, table
-  cells, IDs, byte counts. Always JetBrains Mono, always `font-variant-numeric: tabular-nums`.
-- **Label** (500, 10.5px, +0.025em, uppercase): panel headings, table column headers, mode
+
+Three of these appear on any one screen. The ramp is the vocabulary, not a checklist.
+
+- **Hero** (300, `clamp(3.25rem, 7vw, 7rem)`, 1.02, -0.03em): the one line a landing
+  surface opens on. A working surface does not have one.
+- **Display** (400, `clamp(2rem, 4vw, 3.5rem)`, 1.1): section headings on a page built to
+  be read top to bottom, and the hub's own front page. Rare, and exceptional by design.
+- **Title** (600, 21px, 1.25): the name of the surface you are on, and section headings
+  inside a dense panel. This is the largest type on a normal working screen.
+- **Body** (400, 17px, 1.6): answers, prose, anything written in sentences by a person or
+  a model. Generous leading because this is the only text anyone reads at length.
+- **Dense** (400, 15px, 1.45): the workhorse row — step summaries, list items, secondary
+  controls, table cells. Most of the interface is this size, and this size is the floor.
+- **Mono** (400, 15px, 1.55, tabular): commands, paths, shell output, diffs, table cells,
+  IDs, byte counts. Always JetBrains Mono, always `font-variant-numeric: tabular-nums`.
+- **Label** (500, 15px, +0.02em, uppercase): panel headings, table column headers, mode
   chips, metadata. Uppercase and tracked so a two-word label reads as a *classification*
-  rather than as a short sentence.
-- **Micro** (400, 9.5px, 1): the rail's icon captions and similar sub-labels, where the
-  word exists to disambiguate an icon and nothing more.
+  rather than as a short sentence. Tracking is lighter than it was, because 15px uppercase
+  does not need 0.025em to separate.
+
+There is no size under `dense`. The old `micro` step (9.5px, for the rail's icon captions)
+is gone: a word small enough to be decoration was a word nobody read, which is how the
+rail ended up being navigated by icon shape. Rail captions are `label`.
 
 ### Named Rules
 
@@ -299,9 +334,15 @@ compare it to another string — a command, a path, a ref, a count, an elapsed t
 size, a PID — it is monospace with tabular figures. If a human wrote it, it is sans.
 There is no third case.
 
-**The Fourteen-Pixel Ceiling Rule.** On a working surface, 14px semibold is the top of the
-ramp. Reaching for 20px or 24px to signal importance is the card-grid instinct wearing
-different clothes; signal importance with position and colour instead.
+**The Fifteen-Pixel Floor Rule.** Nothing on any surface is set under 15px — not a
+caption, not a table cell, not a column header, not a unit suffix, not a timestamp. There
+is no exception for "it is only metadata": metadata nobody can read is metadata that is
+not there. This replaces the Fourteen-Pixel Ceiling Rule, which said the opposite and was
+the reason a working screen's largest word was 14px. The instinct that rule was defending
+against is still real — reaching for 24px to signal importance is the card-grid instinct
+wearing different clothes — so importance is still signalled with position and colour.
+The answer to "this is not important" is less weight, less contrast or further down the
+page, never fewer pixels.
 
 **The Loaded-Not-Asked Rule.** Naming a font in a token does not load it. `--font-mono`
 asked for JetBrains Mono for a long time while every string on every machine quietly fell
@@ -316,17 +357,29 @@ scrolls. The rest — header, rail, right column, command line — is pinned and
 away, because what those regions say (what can I do, what is running, where am I) is worth
 nothing if you have to scroll back to it.
 
-The canonical three-column arrangement is a **56px icon rail** hard left, a fluid centre
+The canonical three-column arrangement is a **72px icon rail** hard left, a fluid centre
 column, and a **300px fixed right column**. Both flanking widths are tokens
 (`--nj-rail`, `--nj-aside`) so the centre's bounds are computed rather than guessed. The
-rail is icon-over-caption, not icon-only: at 56px there is room for a 15px icon and a
-9.5px word, and the word is worth more than the eight pixels it costs.
+rail is icon-over-caption, not icon-only: at 72px there is room for a 20px icon and a
+15px word, each item is 64px tall with an 8px gap to the next, and the word is worth far
+more than the sixteen pixels it costs over the old 56px. A rail of unlabelled icons is
+the single thing the owner complained about by name, and it is what the Feature Rail
+below exists to prevent. (The built value is behind the token: `new-jarvis.css` still
+says 56px and the HUD 68px. Raising them is a visible change to a live surface, so it
+goes through the three-mockup route, not through this document.)
 
 **Spacing rhythm.** A 2px base with a compressed early scale — 4 / 6 / 8 / 10 / 12 / 16.
-The interface lives almost entirely in the 6–12 band: `12px` horizontal padding and `8px`
-vertical on a container, `6px` vertical on a table row, `8px` gaps between siblings,
-`6px` between rows in a list. Anything past 16px is either a deliberate section break or a
-mistake.
+The interface lives almost entirely in the 8–16 band: `16px` horizontal padding and
+`12px` vertical on a container, `11px` vertical on a table row (which is what puts the
+row at 44px), `8px` gaps between siblings, `8px` between rows in a list. Anything past
+16px is either a deliberate section break or a mistake.
+
+**Two controls are never closer than 8px.** `hair`, `xs` and `sm` (2 / 4 / 6px) are for
+space *inside* a thing — an icon from its own label, a border from its own text. The
+moment the space is between two separately clickable things, the floor is 8px, because
+under that the two are one target to a thumb and the design check fails the page for it.
+A segmented control whose segments share an edge is one surface and is exempt; two
+buttons 6px apart are not.
 
 **Responsive behaviour.** One breakpoint does the real work: at `lg` (1024px) the right
 column appears. Below it, the fixed column is replaced by a single tappable summary strip
@@ -342,6 +395,19 @@ dropped below `sm` rather than being scrolled to.
 **The Nothing-Scrolls-Away Rule.** Exactly one region scrolls. If a status, a capability
 list or the input itself can leave the screen, the arrangement has failed regardless of
 how it looks at rest.
+
+**The Feature Rail Rule.** Every page carries a visible rail, marked `data-rail="<page>"`,
+listing what that page can do in words — not a hamburger, not a row of bare icons, not a
+menu that opens on hover. Each entry is an icon over a 15px word. Anything a visitor has
+to discover by clicking around to find is not on the rail yet, and nothing the page can do
+is more than two clicks from it. The design check fails a build-mode page with no
+`data-rail`; the exemptions are the boilerplate routes (`/legal`, `/privacy`, `/terms`,
+`/404`), which it names in its report rather than skipping silently.
+
+**The One-Primary Rule.** Exactly one control per screen is the primary action, marked
+`data-primary`, filled in `brand-2`, at least 56px tall and 180px wide with a 17px label.
+Zero primaries means the screen does not say what it is for; two means it does not know.
+Every other control on the screen is ghost or outline, and the gate counts them.
 
 **The Same-X Rule.** Every element in a column shares its left edge — the command line,
 each block, the empty state, the section headings. Centring one thing "because it's the
@@ -415,9 +481,12 @@ needs a second frame, give it a `line-soft` inset pane on `canvas` — a hole, n
 ### Buttons
 - **Shape:** small, tight corners (6px `rounded-md`; 4px on micro-controls), 1px border or
   none, never a pill unless it is genuinely a chip.
-- **Primary:** `brand-2` fill, white text, 6px × 12px padding, 12px medium weight. This is
-  the only white-on-colour fill in the system and it is rationed — typically one per
-  decision point.
+- **Primary:** `brand-2` fill, white text, 16px × 28px padding, 17px label, at least 56px
+  tall (52px on a phone) and 180px wide, marked `data-primary`. This is the only
+  white-on-colour fill in the system and it is rationed to exactly one per screen.
+- **Everything else clears 44px.** Ghost, outline, icon button, chip, row: 44 × 44px
+  minimum with 8px to its neighbour, however secondary it is. A control too small to hit
+  is not a quiet control, it is a broken one.
 - **Hover / Focus:** primary hovers to `brand-press` (darker). Ghost and outline buttons
   hover to an `elevated` background with text promoted from `ink-muted` to `ink`.
   Transitions are 160ms on the exponential ease.
@@ -429,7 +498,8 @@ needs a second frame, give it a `line-soft` inset pane on `canvas` — a hole, n
   place and stays readable as a shape; it does not vanish.
 
 ### Chips
-- **Style:** 4px corners, 2px × 6px padding, 10.5px uppercase tracked label.
+- **Style:** 4px corners, 11px × 14px padding, 15px uppercase tracked label, 44px tall,
+  8px from the next chip.
 - **State:** selected is a `brand-2` fill with white text; unselected is bare `ink-muted`
   that hovers to `elevated`/`ink`. Selection is announced with `aria-pressed`, not implied
   by colour alone.
@@ -440,7 +510,7 @@ There are no cards. The container primitive is the **bordered strip** (see Shape
 - **Background:** `panel` for the strip; `canvas` for inset panes inside it.
 - **Shadow Strategy:** none — see Elevation & Depth.
 - **Border:** 1px `line` outside, 1px `line-soft` for internal divisions.
-- **Internal Padding:** 12px horizontal, 8px vertical. Sections inside a strip are divided
+- **Internal Padding:** 16px horizontal, 12px vertical. Sections inside a strip are divided
   by a `line-soft` rule and repeat the same padding rather than being indented.
 - **State:** a strip's border is the status channel — mixed 34% toward `brand` while
   running, 44% toward `state-waiting` while it needs an answer, 34% toward `state-failed`
@@ -448,8 +518,8 @@ There are no cards. The container primitive is the **bordered strip** (see Shape
 
 ### Inputs / Fields
 - **Style:** `canvas` background inside a `panel` container — a field is a hole, not a
-  tile. 1px `line` border, 4–8px corners, monospace at 11.5px for anything machine-shaped,
-  `ink-muted` placeholder.
+  tile. 1px `line` border, 4–8px corners, 44px tall, monospace at 15px for anything
+  machine-shaped, `ink-muted` placeholder.
 - **Focus:** one focus ring for the whole surface, keyboard-only:
   `outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 6px` on
   `:focus-visible`. It is declared once at the surface root so every control gets it,
@@ -458,25 +528,26 @@ There are no cards. The container primitive is the **bordered strip** (see Shape
   transparent with `ink` text. The browser's defaults belong to no design system and are
   overridden at the surface root.
 - **Auto-growing text:** a multi-line command field grows with its content between a 22px
-  floor and a 200px ceiling rather than scrolling inside three lines. Measure in a frame
+  floor of 44px and a 200px ceiling rather than scrolling inside three lines. Measure in a frame
   (`requestAnimationFrame`) and re-measure on `document.fonts.ready` — measured inline on
   mount, `scrollHeight` reports the container and pins the field open at the ceiling.
 
 ### Navigation
-- **Style:** a 56px vertical icon rail on `panel`, separated from the centre by a 1px
-  `line`. Each item is a 15px stroke icon over a 9.5px caption, in a 6px-radius hit area
-  inset 6px from the rail's edges.
+- **Style:** a 72px vertical icon rail on `panel`, marked `data-rail`, separated from the
+  centre by a 1px `line`. Each item is a 20px stroke icon over a 15px caption, in a
+  6px-radius hit area 64px tall, inset 4px from the rail's edges, 8px from the next item.
 - **States:** rest is `ink-muted` on transparent; hover is `panel-2` with `ink` text;
   current is `elevated` with `ink` text plus `aria-current="page"`. A per-tab live dot
   (`brand`, pulsing) sits top-right of the item when that section has work in flight.
 - **Icons:** one inline SVG set (`src/components/icons.tsx`) — 24 viewBox, `currentColor`,
-  2px round-capped strokes, rendered at 11–15px. There is no icon font and no emoji.
+  2px round-capped strokes, rendered at 18–20px. There is no icon font and no emoji, and
+  no icon is the only thing a control says — see the Feature Rail Rule.
 
 ### Tables
-- **Header:** `panel-2` background, sticky, 10px uppercase tracked `ink-muted` labels,
+- **Header:** `panel-2` background, sticky, 15px uppercase tracked `ink-muted` labels,
   medium weight.
-- **Rows:** monospace 11.5px, 4px vertical padding, separated by `line-soft` with the last
-  border removed. Numeric cells carry `data-num` for tabular figures and align on their
+- **Rows:** monospace 15px, 11px vertical padding — which is what puts a row at 44px —
+  separated by `line-soft` with the last border removed. Numeric cells carry `data-num` for tabular figures and align on their
   digits.
 - **Density:** tables are the default way to show a list of records. They scroll inside a
   bounded pane (`max-h-72`) rather than growing the page.
@@ -549,8 +620,11 @@ curve on a surface is a second opinion about what kind of machine this is.
   the rest colour rather than a lighter sibling.
 - **Do** pair every status indicator with a word, and every off state with the specific
   reason it is off and the command that fixes it.
-- **Do** keep the whole working ramp between 9.5px and 14px, and reach for position,
-  weight and colour before size.
+- **Do** keep the whole working ramp between 15px and 21px on a working surface, and reach
+  for position, weight and colour before size. Density comes from the spacing scale and
+  from tables, never from shrinking the type.
+- **Do** give every page a `data-rail` listing what it can do in words, and exactly one
+  `data-primary` saying what it is for.
 - **Do** declare `:focus-visible` once at a surface's root (2px `brand`, 2px offset) so
   every control is reachable and visible by keyboard.
 - **Do** let new content arrive at full opacity and settle, on the one curve, at 160 or
@@ -577,6 +651,12 @@ curve on a surface is a second opinion about what kind of machine this is.
   The steps and their outputs are the product.
 - **Don't** introduce a second easing curve, a second radius scale, or a font size outside
   the ramp because one component "needs" it.
+- **Don't** set anything under 15px, and don't ship a control whose only label is an icon.
+  Both are gate failures, not style notes: `node tools/jarvis-bridge/design-check.mjs
+  --mode build` fails the page and names the selector. Close (×), back and the command
+  palette are the only wordless controls, and only with an `aria-label`.
+- **Don't** put two clickable things closer than 8px, or make one smaller than 44 × 44.
+  "It is a dense interface" is not a defence: a dense table has 15px type and 44px rows.
 - **Don't** animate `height`, `width` or `top` on anything that runs continuously — scale
   and translate a fixed box instead.
 - **Don't** copy the glows, pill radii or saturated pinks and cyans from the `mcl-*` and
