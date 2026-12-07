@@ -1,5 +1,23 @@
 [
  {
+  "id": "2525382a:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Let him move to America - a near drive beats a set-up one",
+  "detail": "Putting North America at the top of DATA_CENTERS changed nothing on the owner's try, and this is why: a network volume is pinned to its data centre for good, ensureVolume returned the drive by name wherever it lived, and startPod resumed the pod already beside it. His only drive was in EU-RO-1, so e",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2525382a:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Let him move to America - a near drive beats a set-up one",
+  "detail": "Putting North America at the top of DATA_CENTERS changed nothing on the owner's try, and this is why: a network volume is pinned to its data centre for good, ensureVolume returned the drive by name wherever it lived, and startPod resumed the pod already beside it. His only drive was in EU-RO-1, so e",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c3755bdb:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
