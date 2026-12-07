@@ -20,6 +20,7 @@ import { SheetPortal } from "../new-jarvis/Widgets";
 import { money, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
 import { CADENCE_LABEL, SORTS, type Bill, type DueBill, type SortMode } from "@/lib/bills/types";
 import type { BillsStore } from "@/lib/bills/useBills";
+import { monthEndSafe, parts } from "@/lib/finance/dates";
 import type { Day } from "@/lib/finance/types";
 
 const btn =
@@ -620,20 +621,27 @@ function AddBill({
     date: month.from,
     profile: "",
   });
+  // One tap, one bill. Without this a double-tap ran save() twice before the
+  // panel closed and wrote the bill twice — how the owner's duplicate was
+  // made. createBill refuses the repeat as well; this stops it being asked.
+  const [saving, setSaving] = useState(false);
 
   const save = () => {
-    if (!draft.name.trim()) return;
+    if (!draft.name.trim() || saving) return;
+    setSaving(true);
     const profile = store.profiles.find((p) => p.id === draft.profile);
     const day = Math.min(31, Math.max(1, Number(draft.day) || 1));
     const oneOff = draft.cadence === "one_off";
+    const [y, m] = parts(month.from);
     store.add({
       name: draft.name,
       amount: Number(draft.amount) || 0,
       cadence: draft.cadence,
       dayOfMonth: oneOff ? null : day,
-      firstDue: oneOff
-        ? draft.date
-        : `${month.from.slice(0, 8)}${String(day).padStart(2, "0")}`,
+      // monthEndSafe, not a string paste: picking the 31st while November is
+      // on screen used to build "2026-11-31", a date that does not exist, and
+      // the bill then vanished from November entirely.
+      firstDue: oneOff ? draft.date : monthEndSafe(y, m, day),
       profileId: profile?.id ?? null,
       profileName: profile?.name ?? null,
       ownerId: profile?.id ?? null,
@@ -708,8 +716,8 @@ function AddBill({
         </select>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <button className={btn} onClick={save} disabled={!draft.name.trim()}>
-          <Icon.Plus width={13} height={13} /> Add it
+        <button className={btn} onClick={save} disabled={!draft.name.trim() || saving}>
+          <Icon.Plus width={13} height={13} /> {saving ? "Adding…" : "Add it"}
         </button>
         <button className={btn} onClick={onClose}>
           Cancel

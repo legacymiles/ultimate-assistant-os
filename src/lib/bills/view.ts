@@ -13,6 +13,7 @@
 import { diffDays } from "@/lib/finance/dates";
 import { occurrences } from "@/lib/finance/occurrences";
 import type { Bill as FinanceBill } from "@/lib/finance/types";
+import { dedupeBills } from "./dedupe";
 import { paidKey, type Bill, type BillOverride, type DueBill, type Day, type SortMode } from "./types";
 
 /** "all" = everything · "none" = bills in no profile · otherwise a profile id. */
@@ -36,22 +37,27 @@ export function applyOverride(bill: Bill, override: BillOverride | undefined): B
   };
 }
 
-/** Everything Jarvis knows about, from both sources, as one list. */
+/**
+ * Everything Jarvis knows about, from both sources, as one list — and ONE
+ * entry per bill.
+ *
+ * The dedupe is here rather than in either store because this is the only
+ * place both sources meet, and the duplicate the owner saw on the calendar
+ * came from exactly that meeting: a bill typed here and also filed in a
+ * profile has two different ids, so nothing upstream could see it was one
+ * bill. See ./dedupe for the three ways it happens.
+ *
+ * Overrides are applied BEFORE the dedupe, so a bill the owner corrected or
+ * dropped is judged on what it is now, not on what Profiles said it was.
+ */
 export function allBills(
   typed: Bill[],
   fromProfiles: Bill[],
   overrides: Record<string, BillOverride> = {},
 ): Bill[] {
-  const out: Bill[] = [];
-  for (const b of fromProfiles) {
-    const next = applyOverride(b, overrides[b.id]);
-    if (next) out.push(next);
-  }
-  for (const b of typed) {
-    const next = applyOverride(b, overrides[b.id]);
-    if (next) out.push(next);
-  }
-  return out;
+  const corrected = (list: Bill[]) =>
+    list.map((b) => applyOverride(b, overrides[b.id])).filter((b): b is Bill => b !== null);
+  return dedupeBills(corrected(fromProfiles), corrected(typed)).bills;
 }
 
 /** The shape the finance engine expands. The reconciliation fields are unused. */

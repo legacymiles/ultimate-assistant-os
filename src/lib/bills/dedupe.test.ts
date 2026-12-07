@@ -1,0 +1,179 @@
+import { describe, expect, it } from "vitest";
+import {
+  billFingerprint,
+  dedupeBills,
+  nearMatches,
+  remapPaid,
+  repairBills,
+} from "./dedupe";
+import { emptyBills, paidKey, type Bill } from "./types";
+
+function bill(over: Partial<Bill> = {}): Bill {
+  return {
+    id: "b1",
+    name: "Spectrum Internet",
+    amount: 89.99,
+    currency: "USD",
+    cadence: "monthly",
+    dayOfMonth: 12,
+    weekday: null,
+    monthOfYear: null,
+    firstDue: "2026-11-12",
+    endDate: null,
+    autopay: false,
+    paused: false,
+    profileId: null,
+    profileName: null,
+    ownerId: null,
+    ownerName: null,
+    source: "typed",
+    createdAt: "2026-11-01T10:00:00.000Z",
+    updatedAt: "2026-11-01T10:00:00.000Z",
+    ...over,
+  };
+}
+
+describe("billFingerprint", () => {
+  it("ignores case and extra spacing in the name", () => {
+    expect(billFingerprint(bill({ name: "Spectrum  internet " }))).toBe(
+      billFingerprint(bill({ name: "Spectrum Internet" })),
+    );
+  });
+
+  it("does not let the month a repeat was typed in separate two copies", () => {
+    // The add form builds firstDue from the month on screen, so the same bill
+    // typed in October and in November carries two different firstDues.
+    expect(billFingerprint(bill({ firstDue: "2026-10-12" }))).toBe(
+      billFingerprint(bill({ firstDue: "2026-11-12" })),
+    );
+  });
+
+  it("keeps two bills apart when the day differs", () => {
+    expect(billFingerprint(bill({ dayOfMonth: 1 }))).not.toBe(
+      billFingerprint(bill({ dayOfMonth: 15 })),
+    );
+  });
+
+  it("keeps two bills apart when the amount differs by a cent", () => {
+    expect(billFingerprint(bill({ amount: 89.99 }))).not.toBe(
+      billFingerprint(bill({ amount: 89.98 })),
+    );
+  });
+});
+
+describe("dedupeBills", () => {
+  it("collapses the same bill typed twice and keeps the first one", () => {
+    const first = bill({ id: "bill_a", createdAt: "2026-11-01T10:00:00.000Z" });
+    const second = bill({ id: "bill_b", createdAt: "2026-11-01T10:00:01.000Z" });
+    const { bills, merged } = dedupeBills([], [second, first]);
+    expect(bills).toHaveLength(1);
+    expect(bills[0].id).toBe("bill_a");
+    expect(merged.get("bill_b")).toBe("bill_a");
+  });
+
+  it("lets the Profiles row win over a typed copy of the same bill", () => {
+    const fromProfiles = bill({ id: "profiles:item1", source: "profiles" });
+    const typed = bill({ id: "bill_a" });
+    const { bills, merged } = dedupeBills([fromProfiles], [typed]);
+    expect(bills).toHaveLength(1);
+    expect(bills[0].source).toBe("profiles");
+    expect(merged.get("bill_a")).toBe("profiles:item1");
+  });
+
+  it("collapses one Profiles row that was read twice", () => {
+    const a = bill({ id: "profiles:item1", source: "profiles" });
+    const { bills, merged } = dedupeBills([a, { ...a }], []);
+    expect(bills).toHaveLength(1);
+    expect(merged.get("profiles:item1")).toBe("profiles:item1");
+  });
+
+  it("keeps two real bills that only share a name", () => {
+    const rent = bill({ id: "b1", name: "Rent", amount: 1400, dayOfMonth: 1 });
+    const room = bill({ id: "b2", name: "Rent", amount: 600, dayOfMonth: 1 });
+    expect(dedupeBills([], [rent, room]).bills).toHaveLength(2);
+  });
+
+  it("keeps the same bill on two different days apart", () => {
+    const a = bill({ id: "b1", dayOfMonth: 1 });
+    const b = bill({ id: "b2", dayOfMonth: 15 });
+    expect(dedupeBills([], [a, b]).bills).toHaveLength(2);
+  });
+});
+
+describe("remapPaid", () => {
+  it("moves a paid mark from the dropped bill onto its keeper", () => {
+    const paid = { [paidKey("bill_b", "2026-11-12")]: "2026-11-12T09:00:00.000Z" };
+    const out = remapPaid(paid, new Map([["bill_b", "bill_a"]]));
+    expect(out[paidKey("bill_a", "2026-11-12")]).toBe("2026-11-12T09:00:00.000Z");
+    expect(out[paidKey("bill_b", "2026-11-12")]).toBeUndefined();
+  });
+
+  it("keeps the earlier confirmation when both twins were ticked", () => {
+    const paid = {
+      [paidKey("bill_a", "2026-11-12")]: "2026-11-12T18:00:00.000Z",
+      [paidKey("bill_b", "2026-11-12")]: "2026-11-12T09:00:00.000Z",
+    };
+    const out = remapPaid(paid, new Map([["bill_b", "bill_a"]]));
+    expect(out[paidKey("bill_a", "2026-11-12")]).toBe("2026-11-12T09:00:00.000Z");
+  });
+
+  it("leaves a blob with nothing merged exactly as it was", () => {
+    const paid = { [paidKey("bill_a", "2026-11-12")]: "x" };
+    expect(remapPaid(paid, new Map())).toBe(paid);
+  });
+
+  it("survives a bill id that itself contains the separator", () => {
+    const paid = { [paidKey("profiles:a|b", "2026-11-12")]: "x" };
+    const out = remapPaid(paid, new Map([["profiles:a|b", "bill_a"]]));
+    expect(out[paidKey("bill_a", "2026-11-12")]).toBe("x");
+  });
+});
+
+describe("repairBills", () => {
+  it("cleans a blob that already holds the duplicate, carrying the tick over", () => {
+    const first = bill({ id: "bill_a", createdAt: "2026-11-01T10:00:00.000Z" });
+    const second = bill({ id: "bill_b", createdAt: "2026-11-01T10:00:02.000Z" });
+    const { data, changed } = repairBills({
+      ...emptyBills(),
+      bills: [first, second],
+      paid: { [paidKey("bill_b", "2026-11-12")]: "2026-11-12T09:00:00.000Z" },
+    });
+    expect(changed).toBe(true);
+    expect(data.bills).toHaveLength(1);
+    expect(data.bills[0].id).toBe("bill_a");
+    expect(data.paid[paidKey("bill_a", "2026-11-12")]).toBe("2026-11-12T09:00:00.000Z");
+  });
+
+  it("moves a correction made against the twin onto the keeper", () => {
+    const first = bill({ id: "bill_a", createdAt: "2026-11-01T10:00:00.000Z" });
+    const second = bill({ id: "bill_b", createdAt: "2026-11-01T10:00:02.000Z" });
+    const { data } = repairBills({
+      ...emptyBills(),
+      bills: [first, second],
+      overrides: { bill_b: { paused: true } },
+    });
+    expect(data.overrides.bill_a).toEqual({ paused: true });
+    expect(data.overrides.bill_b).toBeUndefined();
+  });
+
+  it("reports no change for a clean blob, so nothing is re-pushed", () => {
+    const data = { ...emptyBills(), bills: [bill()] };
+    const out = repairBills(data);
+    expect(out.changed).toBe(false);
+    expect(out.data).toBe(data);
+  });
+});
+
+describe("nearMatches", () => {
+  it("offers the same name and amount on two different days", () => {
+    const a = bill({ id: "b1", dayOfMonth: 1, createdAt: "2026-11-01T10:00:00.000Z" });
+    const b = bill({ id: "b2", dayOfMonth: 15, createdAt: "2026-11-02T10:00:00.000Z" });
+    const groups = nearMatches([b, a]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].map((x) => x.id)).toEqual(["b1", "b2"]);
+  });
+
+  it("says nothing about two bills with different amounts", () => {
+    expect(nearMatches([bill({ id: "b1" }), bill({ id: "b2", amount: 12 })])).toEqual([]);
+  });
+});
