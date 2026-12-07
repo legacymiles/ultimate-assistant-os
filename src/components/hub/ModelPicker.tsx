@@ -4,9 +4,18 @@
 // Searchable LLM dropdown for the hub's AI panel. The list is OpenRouter's
 // catalogue (/api/ai/models), newest first, with price and whether the model
 // can see images — apps that send photos skip a model that can't.
+//
+// The owner's OWN Claude plan is pinned above that catalogue, from the same one
+// list the Jarvis chat's picker uses (new-jarvis/chatModels.ts), because a menu
+// of every model in the world that leaves out the one they already pay for is
+// the menu that sent every call to OpenRouter. Picking it here costs nothing:
+// Jarvis's chats run it on this PC through the local agent, and the background
+// work on the server — which cannot reach a bridge on 127.0.0.1 — drops to free
+// models rather than quietly billing the card (src/lib/ai/provider.ts).
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isSubscription, SUBSCRIPTION_MODELS } from "@/lib/new-jarvis/chatModels";
 import { Popover } from "../Popover";
 
 export interface ModelOption {
@@ -32,6 +41,24 @@ function loadModels(): Promise<ModelOption[]> {
 }
 
 const price = (n: number) => (n === 0 ? "free" : n < 1 ? `$${n.toFixed(2)}` : `$${n.toFixed(n < 10 ? 1 : 0)}`);
+
+/**
+ * The owner's own plan, in the shape this dropdown already renders.
+ *
+ * Built from SUBSCRIPTION_MODELS so there is ONE list of what their plan can
+ * run: add a Claude there and it appears in the Jarvis chat and here, with no
+ * second edit to forget.
+ */
+const PLAN_OPTIONS: ModelOption[] = SUBSCRIPTION_MODELS.map((m) => ({
+  id: m.id,
+  name: m.label,
+  input: m.reads.filter((r) => r !== "text"),
+  promptPrice: 0,
+  completionPrice: 0,
+  // Claude's window today. Only ever used to sort and inform, never to route.
+  context: 200_000,
+  json: true,
+}));
 
 export function ModelPicker({
   label,
@@ -61,9 +88,12 @@ export function ModelPicker({
 
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return models.filter((m) => words.every((w) => `${m.id} ${m.name}`.toLowerCase().includes(w))).slice(0, 150);
+    const match = (m: ModelOption, extra = "") => words.every((w) => `${m.id} ${m.name} ${extra}`.toLowerCase().includes(w));
+    // Searchable by what the owner would actually type, not only by model id.
+    const plan = PLAN_OPTIONS.filter((m) => match(m, "my plan subscription claude code free"));
+    return [...plan, ...models.filter((m) => match(m)).slice(0, 150)];
   }, [models, q]);
-  const current = models.find((m) => m.id === value);
+  const current = [...PLAN_OPTIONS, ...models].find((m) => m.id === value);
 
   return (
     <div>
@@ -117,12 +147,13 @@ export function ModelPicker({
                 >
                   <span className="truncate">{m.name}</span>
                   <span className="text-ink-faint">
-                    {price(m.promptPrice)}/{price(m.completionPrice)}
+                    {isSubscription(m.id) ? "on your plan" : `${price(m.promptPrice)}/${price(m.completionPrice)}`}
                   </span>
                   <span className="truncate font-mono text-[10px] text-ink-faint">{m.id}</span>
                   <span className="text-[10px] text-ink-faint">
                     {m.input.includes("image") ? "sees images" : "text only"}
                     {m.json ? "" : " · no JSON"}
+                    {isSubscription(m.id) ? " · runs on this PC" : ""}
                   </span>
                 </button>
               </li>
@@ -130,6 +161,12 @@ export function ModelPicker({
             {models.length > 0 && !shown.length && <li className="px-2 py-1 text-ink-faint">No match.</li>}
           </ul>
           <p className="px-2 pt-1 text-[10px] text-ink-faint">Price is $ per million tokens, in/out.</p>
+          {isSubscription(value ?? "") && (
+            <p className="px-2 pt-1 text-[10px] text-ink-faint">
+              Jarvis&rsquo;s chats run this on your own Claude plan through the PC helper. Background work on the server can&rsquo;t reach
+              your PC, so it uses free models instead — never your OpenRouter credit.
+            </p>
+          )}
         </div>
       </Popover>
     </div>

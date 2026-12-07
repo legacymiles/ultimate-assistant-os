@@ -13,7 +13,16 @@
 import { diffDays } from "@/lib/finance/dates";
 import { occurrences } from "@/lib/finance/occurrences";
 import type { Bill as FinanceBill } from "@/lib/finance/types";
-import { paidKey, type Bill, type BillOverride, type DueBill, type Day, type SortMode } from "./types";
+import { dedupeBills } from "./dedupe";
+import {
+  paidKey,
+  type Bill,
+  type BillOverride,
+  type BillPayment,
+  type DueBill,
+  type Day,
+  type SortMode,
+} from "./types";
 
 /** "all" = everything · "none" = bills in no profile · otherwise a profile id. */
 export type OwnerFilter = "all" | "none" | (string & {});
@@ -36,22 +45,27 @@ export function applyOverride(bill: Bill, override: BillOverride | undefined): B
   };
 }
 
-/** Everything Jarvis knows about, from both sources, as one list. */
+/**
+ * Everything Jarvis knows about, from both sources, as one list — and ONE
+ * entry per bill.
+ *
+ * The dedupe is here rather than in either store because this is the only
+ * place both sources meet, and the duplicate the owner saw on the calendar
+ * came from exactly that meeting: a bill typed here and also filed in a
+ * profile has two different ids, so nothing upstream could see it was one
+ * bill. See ./dedupe for the three ways it happens.
+ *
+ * Overrides are applied BEFORE the dedupe, so a bill the owner corrected or
+ * dropped is judged on what it is now, not on what Profiles said it was.
+ */
 export function allBills(
   typed: Bill[],
   fromProfiles: Bill[],
   overrides: Record<string, BillOverride> = {},
 ): Bill[] {
-  const out: Bill[] = [];
-  for (const b of fromProfiles) {
-    const next = applyOverride(b, overrides[b.id]);
-    if (next) out.push(next);
-  }
-  for (const b of typed) {
-    const next = applyOverride(b, overrides[b.id]);
-    if (next) out.push(next);
-  }
-  return out;
+  const corrected = (list: Bill[]) =>
+    list.map((b) => applyOverride(b, overrides[b.id])).filter((b): b is Bill => b !== null);
+  return dedupeBills(corrected(fromProfiles), corrected(typed)).bills;
 }
 
 /** The shape the finance engine expands. The reconciliation fields are unused. */
@@ -79,30 +93,74 @@ function toFinanceBill(b: Bill): FinanceBill {
   };
 }
 
-/** Every time a bill falls due between `from` and `to`, paid marks attached. */
+/**
+ * Every time a bill falls due between `from` and `to`, paid marks attached.
+ *
+ * Two sources of "paid", and they are not rivals. `paid` is the local map of
+ * ticks, which is what works with no server and no bank. `payments` is the
+ * server's rows, each one carrying the reason it exists — a matched charge, or
+ * the owner's own confirmation. A payment row wins when both exist, because
+ * only it can say why.
+ *
+ * Nothing here consults the due date to decide paid. A day that has gone makes
+ * a bill OVERDUE, never paid — the one inference this feature must not make.
+ */
 export function dueBills(
   bills: Bill[],
   from: Day,
   to: Day,
   paid: Record<string, string>,
   today: Day,
+  payments: Record<string, BillPayment> = {},
 ): DueBill[] {
   const out: DueBill[] = [];
   for (const bill of bills) {
     for (const o of occurrences(toFinanceBill(bill), from, to)) {
-      const at = paid[paidKey(bill.id, o.due)];
+      const k = paidKey(bill.id, o.due);
+      const payment = payments[k];
+      const at = payment?.paidAt ?? paid[k];
       out.push({
         bill,
         due: o.due,
         amount: o.amountExpected,
         paid: Boolean(at),
         paidAt: at,
+        payment,
         overdue: !at && o.due < today,
         dueIn: diffDays(today, o.due),
       });
     }
   }
   return sortDueBills(out, "due");
+}
+
+/** The payments, keyed the way the tab and the calendar look them up. */
+export function paymentIndex(payments: BillPayment[]): Record<string, BillPayment> {
+  const out: Record<string, BillPayment> = {};
+  for (const p of payments) out[paidKey(p.billRef, p.due)] = p;
+  return out;
+}
+
+/**
+ * The line under an auto-marked bill, naming the evidence.
+ *
+ * Written here rather than in the component because it is the sentence that
+ * makes automatic marking trustworthy, and it is worth testing.
+ */
+export function paymentProof(p: BillPayment | undefined): string {
+  if (!p) return "";
+  if (p.source === "user") return p.note || "you marked this paid";
+  const when = p.paidOn ? formatShortDay(p.paidOn) : "";
+  const amount = p.amount === null ? "" : money(p.amount, p.currency);
+  const bits = ["matched a charge", amount && `of ${amount}`, when && `on ${when}`];
+  return bits.filter(Boolean).join(" ");
+}
+
+/** "Dec 3" — short enough to sit inside a bill row. */
+function formatShortDay(day: Day): string {
+  const [y, m, d] = day.split("-").map(Number);
+  if (!y || !m || !d) return day;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 /**

@@ -12,43 +12,101 @@
 
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { nowIso, uid } from "@/lib/utils";
-import { emptyBills, paidKey, type Bill, type BillOverride, type BillsData, type Day } from "./types";
+import { monthEndSafe, parts } from "@/lib/finance/dates";
+import { billFingerprint, repairBills } from "./dedupe";
+import {
+  emptyBills,
+  paidKey,
+  type Bill,
+  type BillOverride,
+  type BillsData,
+  type Day,
+  type PayeeKind,
+} from "./types";
 
 export const BILLS_KEY = "jarvis-bills:v1";
 
+/**
+ * A day string that is a real day.
+ *
+ * "2026-11-31" is not, and it used to be writable: the add form built firstDue
+ * by pasting the chosen day onto the month on screen, so picking the 31st in
+ * November produced a date that does not exist. occurrences() compares day
+ * strings, so `d >= "2026-11-31"` was false for every day in November and the
+ * bill VANISHED from the month it was added in, reappearing in December. It is
+ * clamped on the way in and on every load, which repairs the ones already
+ * stored.
+ */
+export function safeDay(d: Day): Day {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  const [y, m, dd] = parts(d);
+  if (!y || !m || m > 12 || !dd) return d;
+  return monthEndSafe(y, m, dd);
+}
+
 /** Fill in fields added after a bill was first written. */
 function normalize(b: Bill): Bill {
+  const dom = b.dayOfMonth ?? null;
   return {
     ...b,
     currency: b.currency || "USD",
     cadence: b.cadence ?? "monthly",
-    dayOfMonth: b.dayOfMonth ?? null,
+    // 31 legitimately means "the last day"; anything outside 1–31 is a typo.
+    dayOfMonth: dom === null ? null : Math.min(31, Math.max(1, Math.round(dom))),
     weekday: b.weekday ?? null,
     monthOfYear: b.monthOfYear ?? null,
-    endDate: b.endDate ?? null,
+    firstDue: safeDay(b.firstDue),
+    endDate: b.endDate ? safeDay(b.endDate) : null,
     autopay: b.autopay === true,
     paused: b.paused === true,
     profileId: b.profileId ?? null,
     profileName: b.profileName ?? null,
     ownerId: b.ownerId ?? null,
     ownerName: b.ownerName ?? null,
+    payeeKind: b.payeeKind ?? null,
+    providerConnectionId: b.providerConnectionId ?? null,
+    // Consent is opt-in and per bill: a connected bank may be READ without
+    // being allowed to close bills on the owner's behalf.
+    autoPaidAllowed: b.autoPaidAllowed === true,
     source: b.source === "profiles" ? "profiles" : "typed",
   };
 }
 
+/**
+ * The blob, normalized and de-duplicated.
+ *
+ * repairBills runs on every read and the clean copy is written back, which is
+ * what makes the fix reach the phone: whichever device opens Bills next cleans
+ * the blob and pushes it, rather than the owner deleting the twin everywhere.
+ * It is a no-op on a clean blob, so this does not re-push on every read.
+ */
 export function load(): BillsData {
   const got = loadLocal<BillsData | null>(BILLS_KEY, null);
   if (!got || got.version !== 1 || !Array.isArray(got.bills)) return emptyBills();
-  return {
+  const read: BillsData = {
     version: 1,
     bills: got.bills.map(normalize),
     paid: got.paid && typeof got.paid === "object" ? got.paid : {},
     overrides: got.overrides && typeof got.overrides === "object" ? got.overrides : {},
   };
+  const { data, changed } = repairBills(read);
+  return changed ? save(data) : data;
 }
+
+/**
+ * The event that tells THIS tab the bills changed.
+ *
+ * `storage` only fires in the OTHER tabs, which is fine while one hook owns
+ * the blob and was not fine the moment a second reader appeared: the Updates
+ * feed watches bills too, and a bill ticked paid on the Bills tab went on
+ * being nudged as late in the panel beside it until something else happened
+ * to refresh. Anything reading bills listens for this.
+ */
+export const BILLS_CHANGED = "jarvis:bills-changed";
 
 function save(data: BillsData): BillsData {
   saveSynced(BILLS_KEY, data);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(BILLS_CHANGED));
   return data;
 }
 
@@ -69,8 +127,24 @@ export interface BillInput {
   ownerId?: string | null;
   ownerName?: string | null;
   where?: string;
+  payee?: string;
+  payeeKind?: PayeeKind | null;
+  providerConnectionId?: string | null;
+  autoPaidAllowed?: boolean;
 }
 
+/**
+ * Add a bill — unless it is already there.
+ *
+ * The second half is the fix for how the owner got one bill twice: the add
+ * form had no guard, so a double-tap ran this twice and wrote two rows. The
+ * button is disabled while saving now, but a guard in the UI only covers the
+ * UI, and the chat and the agent reach this function too. An exact repeat is
+ * therefore refused here, where every road meets.
+ *
+ * Exact means the same name, amount, currency and schedule — so two genuinely
+ * different bills that share a name still both save.
+ */
 export function createBill(input: BillInput): BillsData {
   const data = load();
   const at = nowIso();
@@ -93,10 +167,16 @@ export function createBill(input: BillInput): BillsData {
     ownerId: input.ownerId ?? null,
     ownerName: input.ownerName ?? null,
     where: input.where,
+    payee: input.payee?.trim() || undefined,
+    payeeKind: input.payeeKind ?? null,
+    providerConnectionId: input.providerConnectionId ?? null,
+    autoPaidAllowed: input.autoPaidAllowed === true,
     source: "typed",
     createdAt: at,
     updatedAt: at,
   });
+  const print = billFingerprint(bill);
+  if (data.bills.some((b) => billFingerprint(b) === print)) return data;
   return save({ ...data, bills: [...data.bills, bill] });
 }
 

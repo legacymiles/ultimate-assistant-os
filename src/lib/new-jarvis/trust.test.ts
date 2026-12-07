@@ -89,6 +89,39 @@ describe("needsGate — the complaint", () => {
     expect(asks(save, "full")).toBe(false);
   });
 
+  // Owner's rule for Bills, Dec 2026: "Never mark a bill as paid based only on
+  // its scheduled date. Require a verified transaction or user confirmation."
+  // The bank's half of that is enforced server-side (a payment row needs a
+  // txn_id); this is the other half — the model cannot close a bill quietly at
+  // any level, however trusted it is.
+  it("always asks before a bill is marked paid, below Full access", () => {
+    const close = op("hub/bill_mark_paid", { bill: "Spectrum", due: "2026-12-12" });
+    for (const trust of ["ask", "trusted", "auto"] as Trust[]) expect(asks(close, trust)).toBe(true);
+    expect(asks(close, "full")).toBe(false);
+  });
+
+  it("lets a bill be RE-OPENED without asking — that is the safe direction", () => {
+    const reopen = op("hub/bill_mark_paid", { bill: "Spectrum", due: "2026-12-12", paid: false });
+    expect(alwaysAsk(reopen)).toBe(false);
+    expect(asks(reopen, "trusted")).toBe(false);
+  });
+
+  it("always asks before a bill is allowed to close itself from a bank charge", () => {
+    // Consent, not an edit: this is the switch that lets the bank sync write a
+    // payment for this bill without the owner present.
+    const consent = op("hub/bill_set_payee", { bill: "Spectrum", auto_paid: true });
+    for (const trust of ["ask", "trusted", "auto"] as Trust[]) expect(asks(consent, trust)).toBe(true);
+    // Naming the payee is an ordinary edit and does not stop the run.
+    expect(asks(op("hub/bill_set_payee", { bill: "Spectrum", payee: "Spectrum" }), "trusted")).toBe(false);
+  });
+
+  it("cannot have a standing yes handed to it", () => {
+    // gateKind is "" for the core, so the card shows no "always allow" button:
+    // "always allow marking bills paid" is not a promise anyone means to give.
+    expect(gateKind(op("hub/bill_mark_paid", { bill: "Spectrum" }))).toBe("");
+    expect(asks(op("hub/bill_mark_paid", { bill: "Spectrum" }), "auto", ["hub/bill_mark_paid"])).toBe(true);
+  });
+
   it("asks for every one of them on Ask, which is what the owner was living with", () => {
     expect(build.filter((o) => asks(o, "ask")).length).toBe(build.length);
   });

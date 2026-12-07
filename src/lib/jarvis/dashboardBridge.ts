@@ -32,7 +32,22 @@ import type { Priority } from "@/lib/recall/lists/types";
 // the agent may only propose, executed here in the browser because that is
 // where the store lives. Its digest is NOT in dashboardDigest() — the Life
 // Record belongs in the Chat tab's context, not in Studio's.
-export const DASHBOARD_TOOL_NAMES = ["dashboard_add_note", "dashboard_add_event", "lists_add_item", "record_set", "folders_ask"];
+export const DASHBOARD_TOOL_NAMES = [
+  "dashboard_add_note",
+  "dashboard_add_event",
+  "lists_add_item",
+  "record_set",
+  "folders_ask",
+  // The Bills lane. These run here rather than on the PC agent because the
+  // bills blob lives in this browser's localStorage: a tool that ran on the
+  // PC would write a file nothing reads. runBillTool dispatches them.
+  "bills_list",
+  "bill_add",
+  "bill_update",
+  "bill_remove",
+  "bill_mark_paid",
+  "bill_set_payee",
+];
 
 /** "Trading > Gold Strategies", "Trading › Gold", "Trading / Gold" → ["Trading", "Gold …"]. */
 export function splitFolderPath(raw: string): string[] {
@@ -294,7 +309,38 @@ export async function runDashboardTool(name: string, args: Record<string, unknow
     return runRecordSet(args);
   }
 
+  if (name.startsWith("bill")) {
+    return runBillTool(name, args);
+  }
+
   throw new Error(`Unknown dashboard action ${name}.`);
+}
+
+/**
+ * The Bills chat's six tools.
+ *
+ * Imported lazily for the same reason record_set is: the bills module pulls in
+ * the Profiles tree and the finance date engine, and a chat that never asks
+ * about money should not pay for them.
+ */
+async function runBillTool(name: string, args: Record<string, unknown>): Promise<string> {
+  const chat = await import("@/lib/bills/chat");
+  switch (name) {
+    case "bills_list":
+      return chat.billsListFromChat(args);
+    case "bill_add":
+      return chat.billAddFromChat(args);
+    case "bill_update":
+      return chat.billUpdateFromChat(args);
+    case "bill_remove":
+      return chat.billRemoveFromChat(args);
+    case "bill_mark_paid":
+      return chat.billMarkPaidFromChat(args);
+    case "bill_set_payee":
+      return chat.billSetPayeeFromChat(args);
+    default:
+      throw new Error(`Unknown bill action ${name}.`);
+  }
 }
 
 /**

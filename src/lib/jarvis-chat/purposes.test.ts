@@ -11,7 +11,7 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
-    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["main", "notes", "video", "website"]);
+    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "main", "notes", "video", "website"]);
   });
 
   it("falls back to the main chat for an unknown id instead of throwing", () => {

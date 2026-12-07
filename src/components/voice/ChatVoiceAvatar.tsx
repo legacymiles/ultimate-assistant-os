@@ -60,8 +60,11 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
         aria-label={live ? "Stop" : "Talk to Jarvis"}
         title={title}
       >
-        <JarvisAvatar voice={voice} busy={busy} variant="pill" />
-        <span className="jav-chat__ring" aria-hidden />
+        <span className="jav-chat__orb">
+          <JarvisAvatar voice={voice} busy={busy} variant="pill" />
+          <span className="jav-chat__ring" aria-hidden />
+        </span>
+        <span className="jav-chat__word">{live ? "Stop" : "Talk"}</span>
       </button>
       <AvatarMore busy={busy} />
     </span>
@@ -86,7 +89,8 @@ export function AvatarMore({ busy, face = true }: { busy?: boolean; face?: boole
         aria-label="Jarvis's avatar and voice settings"
         title="Avatar and voice settings"
       >
-        <ChevronUp size={12} aria-hidden />
+        <ChevronUp size={14} aria-hidden />
+        <span className="jav-chat__word">Voice</span>
       </button>
       {open && <AvatarPopover anchor={wrap} busy={busy} face={face} onClose={() => setOpen(false)} />}
     </span>

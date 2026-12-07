@@ -313,11 +313,18 @@ async function capabilities() {
   // the page greys the picker per harness from it rather than offering a
   // choice that fails on the first turn.
   const { harnesses } = await harness.listHarnesses();
+  // The Agent SDK being installed is only half the question; the other half is
+  // whether this PC's Claude can still authenticate, which is known only by
+  // trying. brain.mjs remembers what the last attempt proved, so the answer
+  // here is a fact rather than a hope — and the moment it is "no", every page
+  // greys the plan out and the brain ladder skips that rung instead of spending
+  // the owner's turn discovering it.
+  const claudeInstalled = harnesses.some((h) => h.id === "claude" && h.available);
+  const verdict = brain.brainVerdict();
   return {
     harness: harnesses.some((h) => h.available),
-    // The Agent SDK is here, so Jarvis can think with Claude on this PC. Whether
-    // Claude Code is signed in is only known by trying — /brain/claude/check.
-    brain: harnesses.some((h) => h.id === "claude" && h.available),
+    brain: claudeInstalled && verdict.ok !== false,
+    brainWhy: claudeInstalled ? (verdict.ok === false ? verdict.problem : "") : harnesses.find((h) => h.id === "claude")?.why || "",
     harnesses: harnesses.map(({ id, label, available, why }) => ({ id, label, available, why })),
     // Names only, never values: which keys every harness run on this PC gets,
     // so a page can say "your harness already has it" instead of asking again.

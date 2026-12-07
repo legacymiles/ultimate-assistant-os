@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from "react";
-import { probe } from "@/lib/new-jarvis/bridge";
+import { planBrainReady, planBrainWhy, probe } from "@/lib/new-jarvis/bridge";
 import { ASLEEP, isStale, type WakeState } from "./wake";
 
 let state: WakeState = ASLEEP;
@@ -45,9 +45,12 @@ async function ask(): Promise<WakeState> {
   const next: WakeState = {
     // Only claim to know once both questions came back with a real answer.
     probed: cloud !== null,
-    plan: Boolean(health?.up && health.paired),
+    // The agent being up is not the same as its Claude being able to think — see
+    // planBrainReady. Asking the looser question is what kept this wake silent
+    // on the one turn it existed to warn about.
+    plan: planBrainReady(health),
     cloud: cloud === true,
-    ...(health?.problem ? { planProblem: health.problem } : {}),
+    ...(planBrainWhy(health) ? { planProblem: planBrainWhy(health) } : {}),
   };
   state = next;
   answeredAt = Date.now();

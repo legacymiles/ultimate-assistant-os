@@ -2651,3 +2651,34 @@ video.dance-tile__player { object-fit: cover; }
     opacity: 0.9;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Aceternity Spotlight                                               */
+/*                                                                     */
+/*  The registry item (src/components/aceternity/spotlight.tsx) ships  */
+/*  with Aceternity's own Tailwind config, which declares this one      */
+/*  utility. Tailwind v4 has no such config file here, so the keyframes */
+/*  live where the rest of the app's do. Under reduced motion the cone  */
+/*  is simply already there — it is the light the hero is lit by, not   */
+/*  decoration that can be dropped.                                     */
+/* ------------------------------------------------------------------ */
+@keyframes spotlight {
+  0% {
+    opacity: 0;
+    transform: translate(-72%, -62%) scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -40%) scale(1);
+  }
+}
+.animate-spotlight {
+  animation: spotlight 2s ease 0.75s 1 forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-spotlight {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -40%) scale(1);
+  }
+}

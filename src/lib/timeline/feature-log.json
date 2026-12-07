@@ -1,19 +1,199 @@
 [
  {
-  "id": "2fcea601:realtime-agent",
+  "id": "2de3959e:aceternity",
   "date": "2026-12-07",
-  "slug": "realtime-agent",
-  "title": "A redesign to the house standard, and his face can be yours",
-  "detail": "Two things the owner asked for in one breath: \"this website looks scary and boring redesign it\", and let people upload the face the API agent wears.",
+  "slug": "aceternity",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "2fcea601:projects-timeline",
+  "id": "2de3959e:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:voice",
+  "date": "2026-12-07",
+  "slug": "voice",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:projects-timeline",
   "date": "2026-12-07",
   "slug": "projects-timeline",
-  "title": "A redesign to the house standard, and his face can be yours",
-  "detail": "Two things the owner asked for in one breath: \"this website looks scary and boring redesign it\", and let people upload the face the API agent wears.",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2f176f0:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Regenerate the derived app record d1578f01 left stale",
+  "detail": "Not my change. d1578f01 (\"Jarvis chat: the uncensored models answer\") edited docs/apps/jarvis.md and did not run apps:records, so src/lib/timeline/app-records.json no longer matches it and check:records fails on main as it stands. The one line this adds is that commit's own record text, copied out o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a5163e9f:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "The ramp starts at 15px now, and the ceiling rule is gone",
+  "detail": "The house standard locked a 15px floor and the design check started failing builds for breaking it, while this file still told every agent that read it to keep the whole working ramp between 9.5px and 14px. It had a named rule for it, the Fourteen-Pixel Ceiling Rule, so the document was not merely o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:client-review",
+  "date": "2026-12-07",
+  "slug": "client-review",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:jarvis-brain",
+  "date": "2026-12-07",
+  "slug": "jarvis-brain",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:jarvis-chat",
+  "date": "2026-12-07",
+  "slug": "jarvis-chat",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f297d2eb:design-intelligence",
+  "date": "2026-12-07",
+  "slug": "design-intelligence",
+  "title": "Fail the builds that hide their features",
+  "detail": "The house standard the owner locked on 2026-12-07 was prose a model was asked to follow, so the checker still passed work that broke it: small tap targets only warned, and unlabelled icon buttons, 12px labels, the Feature Rail and the one primary action were not measured at all. \"A lot of features a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "62530e87:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "Tell me before it is due, and keep telling me after",
+  "detail": "Bill nudges join the Dashboard's Updates feed as their own source, so they also arrive as a system notification and get their own Show / Pop up switches. Four decisions, each one a way this could have become noise:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "62530e87:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Tell me before it is due, and keep telling me after",
+  "detail": "Bill nudges join the Dashboard's Updates feed as their own source, so they also arrive as a system notification and get their own Show / Pop up switches. Four decisions, each one a way this could have become noise:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82bab75e:jarvis-chat",
+  "date": "2026-12-07",
+  "slug": "jarvis-chat",
+  "title": "Wire the six tools up, and three fixes the browser found",
+  "detail": "The Bills sheet was the first pane to run inside the Jarvis shell, and it turned up three things that only show when you actually click:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82bab75e:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "Wire the six tools up, and three fixes the browser found",
+  "detail": "The Bills sheet was the first pane to run inside the Jarvis shell, and it turned up three things that only show when you actually click:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82bab75e:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Wire the six tools up, and three fixes the browser found",
+  "detail": "The Bills sheet was the first pane to run inside the Jarvis shell, and it turned up three things that only show when you actually click:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c7c03508:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "Connect a bank, say who you pay, and let one bill close itself",
+  "detail": "Two consents, kept apart, because conflating them is how a finance app ends up closing bills nobody told it to close. CONNECT is asked before Plaid's iframe opens, in plain words — you sign in on your bank's own screen, it can read balances and transactions and nothing else, it cannot move money, an",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4bbf0762:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A Bills button that opens the one harness, in a bills lane",
+  "detail": "Not a new chat — a fifth lane on the existing one. <JarvisChatPane purpose=\"bills\" /> in a sheet over the calendar, so it already has the brain ladder, the gates, the step ledger and the In Queue fallback. A second chat loop here would mean a second set of gates and a second brain fallback that dead",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4bbf0762:jarvis-chat",
+  "date": "2026-12-07",
+  "slug": "jarvis-chat",
+  "title": "A Bills button that opens the one harness, in a bills lane",
+  "detail": "Not a new chat — a fifth lane on the existing one. <JarvisChatPane purpose=\"bills\" /> in a sheet over the calendar, so it already has the brain ladder, the gates, the step ledger and the In Queue fallback. A second chat loop here would mean a second set of gates and a second brain fallback that dead",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c8696ead:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A payment is a row with evidence, not a date that passed",
+  "detail": "The tab kept \"paid\" as a map in a browser blob. Fine for a tick the owner makes; useless for the thing they asked for next — a bank charge proving a bill was paid. A server cannot safely write into a last-write-wins blob, and a blob cannot hold a foreign key to the transaction that is the evidence.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d4ba49f1:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "One bill, once — and a bill on the 31st stops vanishing",
+  "detail": "Two bugs put the owner's bill on the calendar twice, and a third hid one.",
   "group": "supporting",
   "source": "git"
  },

@@ -20,7 +20,7 @@
 // writes it; the badge and the note say who did.
 // ---------------------------------------------------------------------------
 
-import { probe } from "@/lib/new-jarvis/bridge";
+import { planBrainReady, probe } from "@/lib/new-jarvis/bridge";
 import { askBrain, cloudBrain, planBrain, type RungRunner, type WireMessage } from "@/lib/jarvis-brain";
 import { briefPrompt, BRIEF_SYSTEM } from "./briefPrompt";
 import { SUBSCRIPTION_PREFIX } from "./models";
@@ -73,7 +73,7 @@ export async function writeBriefOnPlan(p: ClientProject, batch: RequestBatch, va
 
   const answer = await askBrain({
     model: value,
-    planReachable: health.up,
+    planReachable: planBrainReady(health),
     plan,
     // The same prompt, written by a cloud Claude. Not the server's brief
     // action: that one re-routes refusals and applies the project's lane, and

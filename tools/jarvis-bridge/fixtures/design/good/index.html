@@ -1,27 +1,42 @@
 <!doctype html>
-<!-- The design check's "considered page" fixture: a direction, real copy, one standout. -->
+<!-- The design check's "considered page" fixture: a direction, real copy, one standout,
+     and since the house standard was locked (2026-12-07) a Feature Rail, one primary
+     action, no text under 15px and no control without a word on it. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Northwind Capital</title>
 <style>
   :root { --ink: #f2ede3; --ground: #0e1412; --gold: #d4af62; }
   body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Fraunces", Georgia, serif; }
-  .label { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #b9b2a4; }
+  .label { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: #b9b2a4; }
   h1 { font-size: clamp(40px, 7vw, 88px); line-height: 1; margin: 0 0 24px; font-weight: 400; }
   main { padding: 48px clamp(16px, 5vw, 96px); max-width: 1200px; }
   p { font-size: 18px; max-width: 34em; line-height: 1.55; }
   canvas { width: 100%; height: 260px; display: block; margin: 32px 0; }
-  a.cta { display: inline-block; background: var(--gold); color: #14110a; padding: 14px 22px; text-decoration: none; font-size: 16px; }
+  a.cta { display: inline-block; background: var(--gold); color: #14110a; padding: 18px 28px; text-decoration: none; font-size: 17px; }
   ol { padding-left: 1.2em; } li { margin: 12px 0; font-size: 17px; }
+  /* The Feature Rail: what this page can do, said out loud, in words. */
+  .rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 32px 0 40px; padding: 0; list-style: none; }
+  .rail a { display: block; padding: 20px; border: 1px solid #2b332f; border-radius: 16px; background: #121a17; color: var(--ink); text-decoration: none; }
+  .rail b { display: block; font-size: 19px; font-weight: 400; margin: 8px 0 6px; }
+  .rail span { display: block; font-size: 16px; line-height: 1.45; color: #cdc6b8; }
+  .rail i { font-style: normal; font-size: 22px; }
   @media (prefers-reduced-motion: reduce) { canvas { animation: none; } }
 </style></head>
 <body><main>
   <div class="label">Northwind Capital · Est. 1987</div>
   <h1>Portfolios for families who plan in decades.</h1>
+  <ul class="rail" data-rail="home">
+    <li><a href="#approach"><i aria-hidden="true">◴</i><b>Our approach</b><span>How we decide, and what we refuse to do with your money.</span></a></li>
+    <li><a href="#curve"><i aria-hidden="true">◱</i><b>Compounding curve</b><span>Drag thirty years across the chart and watch one decision grow.</span></a></li>
+    <li><a href="#letters"><i aria-hidden="true">◲</i><b>Quarterly letters</b><span>Read the last four, written by the people who made the calls.</span></a></li>
+  </ul>
   <p>We manage long-horizon capital for <span data-component="@magicui/number-ticker">214</span> families across three generations. Drag the curve to see what thirty years of patience does to a single decision.</p>
-  <canvas data-standout="compounding curve you can drag" aria-label="Compounding curve"></canvas>
-  <a class="cta" href="#approach">Read our approach</a>
+  <canvas id="curve" data-standout="compounding curve you can drag" aria-label="Compounding curve"></canvas>
+  <a class="cta" data-primary href="#approach">Book a conversation</a>
   <h2 id="approach">How we work</h2>
   <ol><li>One adviser for the life of the relationship.</li><li>Fees fall as your horizon lengthens.</li><li>Quarterly letters written by the people who made the calls.</li></ol>
+  <h2 id="letters">Letters</h2>
+  <p>Four a year, posted on paper, kept online for the families who prefer a screen.</p>
 </main>
 <script>
   const c = document.querySelector("canvas"), x = c.getContext("2d");

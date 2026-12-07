@@ -172,6 +172,125 @@ describe("aiFetch model choice", () => {
     expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" });
   });
 
+  // 7 Dec 2026, the failure that forced the last-resort rung: an OpenRouter
+  // balance of -$0.20 made every PAID model answer 402, the rank rule forbade
+  // retrying below the chosen rung, and the Jarvis chat told the owner "neither
+  // brain could answer" while a free model that works fine sat one call away.
+  // No credit says nothing about whether a cheaper model could have answered.
+  const hard = (model: string) => JSON.stringify({ model, messages: [{ role: "user", content: "hi" }], reasoning_effort: "high" });
+
+  it("drops below the chosen rank when every paid model is out of credit", async () => {
+    doc = null;
+    answer = (model) =>
+      model.endsWith(":free") ? Response.json({ model }) : Response.json({ error: { message: "Insufficient credits" } }, { status: 402 });
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    const res = await aiFetch({ body: hard(DEFAULT_MODEL) });
+    expect(res.ok).toBe(true);
+    expect(String((await res.json()).model)).toMatch(/:free$/);
+    // The paid rung it was routed to was still tried FIRST — the rescue is a
+    // last resort, not a cheaper default.
+    expect(models[0].endsWith(":free")).toBe(false);
+  });
+
+  // The other half, and the reason the rule is about money and not about
+  // failure: a malformed request must fail where the caller can see it rather
+  // than get quietly answered by something weaker.
+  it("does not drop below the rank when the request itself was refused", async () => {
+    doc = null;
+    answer = (model) => (model.endsWith(":free") ? Response.json({ model }) : Response.json({ error: { message: "bad body" } }, { status: 400 }));
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    const res = await aiFetch({ body: hard(DEFAULT_MODEL) });
+    expect(res.ok).toBe(false);
+    expect(models.some((m) => m.endsWith(":free"))).toBe(false);
+  });
+
+  // The owner's own front-page pick has no rank to reason about, so it carries
+  // the free rungs that can serve the request instead.
+  it("rescues the owner's own pick to a free model when the credit runs out", async () => {
+    doc = { model: "openai/gpt-6-luna-pro", fallbackModels: ["xiaomi/mimo-v2.6-flash"] };
+    answer = (model) =>
+      model.endsWith(":free") ? Response.json({ model }) : Response.json({ error: { message: "Insufficient credits" } }, { status: 402 });
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    const res = await aiFetch({ body: ask(DEFAULT_MODEL) });
+    expect(res.ok).toBe(true);
+    expect(String((await res.json()).model)).toMatch(/:free$/);
+    expect(models[0]).toBe("openai/gpt-6-luna-pro");
+  });
+
+  // The brain ladder's bottom rung names this model by hand (jarvis-brain's
+  // FREE_BRAIN_MODEL). A specialist id normally gets no retries at all, but the
+  // floor of the ladder is the one place that rule would cost the owner a turn.
+  it("backs the free floor with the other free models, on any refusal", async () => {
+    doc = null;
+    answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" ? new Response("busy", { status: 429 }) : Response.json({ model }));
+    const { aiFetch } = await fresh();
+    const res = await aiFetch({ body: ask("nvidia/nemotron-3.5-super-vl:free") });
+    expect(res.ok).toBe(true);
+    expect(String((await res.json()).model)).toMatch(/:free$/);
+  });
+
+  // And no other specialist gets that treatment: an image painter answering in
+  // words would read as a success.
+  it("still gives a paid specialist no retries of its own", async () => {
+    doc = null;
+    answer = () => new Response("busy", { status: 429 });
+    const { aiFetch } = await fresh();
+    const res = await aiFetch({ body: ask("google/gemini-3.8-flash-image") });
+    expect(res.ok).toBe(false);
+    expect(models).toEqual(["google/gemini-3.8-flash-image"]);
+  });
+
+  // 7 Dec 2026, the owner: "it shouldn't charge openrouter with my claude code
+  // subscription option selected." The plan itself lives behind a bridge only a
+  // browser tab can reach, so what this server owes them is the other half of
+  // the promise: spend nothing.
+  describe("when the owner picked their own Claude plan", () => {
+    it("never sends the subscription id to a provider", async () => {
+      doc = { model: "claude-subscription:claude-opus-5-5" };
+      const { aiFetch, DEFAULT_MODEL } = await fresh();
+      await aiFetch({ body: ask(DEFAULT_MODEL) });
+      expect(models.some((m) => m.includes("claude-subscription"))).toBe(false);
+    });
+
+    it("answers on a free model rather than the paid fallbacks behind the pick", async () => {
+      doc = { model: "claude-subscription", fallbackModels: ["openai/gpt-6-luna-pro", "xiaomi/mimo-v2.6-flash"] };
+      const { aiFetch, DEFAULT_MODEL } = await fresh();
+      const res = await aiFetch({ body: ask(DEFAULT_MODEL) });
+      expect(String((await res.json()).model)).toMatch(/:free$/);
+      expect(models).toEqual(["nvidia/nemotron-3.5-super-vl:free"]);
+    });
+
+    // The hub's model menu offered the plan and the settings route answered
+    // 400, so the one pick that costs nothing was the one pick that would not
+    // stick. Found by clicking it on a real preview, not by reading the code.
+    it("is a pick the hub will actually save", async () => {
+      const { modelId } = await fresh();
+      expect(modelId("claude-subscription")).toBe("claude-subscription");
+      expect(modelId("claude-subscription:claude-opus-5-5")).toBe("claude-subscription:claude-opus-5-5");
+      // And nothing that merely looks like one.
+      expect(modelId("claude-subscriptionx")).toBe(null);
+    });
+
+    it("still reads a picture, because a free model that cannot see is not a saving", async () => {
+      doc = { model: "claude-subscription" };
+      const withPhoto = JSON.stringify({
+        model: "anthropic/claude-opus-5",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "what is this" },
+              { type: "image_url", image_url: { url: "data:image/png;base64,iVBOR" } },
+            ],
+          },
+        ],
+      });
+      const { aiFetch } = await fresh();
+      await aiFetch({ body: withPhoto });
+      expect(models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    });
+  });
+
   // Routing is what happens when NOTHING is picked. Turning it off has to
   // restore the old behaviour exactly, or the switch is a lie.
   it("router off falls back to the one cheap default", async () => {
@@ -557,6 +676,40 @@ describe("a model that lives at one provider", () => {
     const res = await aiFetch({ body: ask(DEFAULT_MODEL) });
     expect(await res.json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
     expect(calls.map((c) => c.model)).toEqual(["nvidia/nemotron-3.5-super-vl:free"]);
+  });
+
+  // Measured on OrcaRouter, 7 Dec 2026: `max_tokens: 16` to orcacyber-flash came
+  // back with `content: ""` and the whole budget spent in `reasoning_content`;
+  // the same request with reasoning off answered "Ready." The Jarvis chat caps
+  // every turn at 1,600 tokens, so picking one of these in the chat's own menu
+  // would have shown an empty reply every time. Reasoning-off-when-capped was
+  // already the rule for the pinned readers; a model named BY HAND — which is
+  // what every one of those menus does — never reached it.
+  it("turns thinking off for a capped call to a model that thinks by default", async () => {
+    const sent: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        sent.push(body);
+        return Response.json({ model: body.model });
+      }),
+    );
+    const { aiFetch } = await fresh();
+    const hi = [{ role: "user", content: "hi" }];
+
+    await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-flash-1.0", max_tokens: 1600, messages: hi }) });
+    expect(sent[0].reasoning).toEqual({ enabled: false });
+
+    // Uncapped has the room to think in.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-k3.1-pro", messages: hi }) });
+    expect(sent[0]).not.toHaveProperty("reasoning");
+
+    // And a caller with its own opinion keeps it.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-k3.1-pro", max_tokens: 1600, reasoning: { effort: "high" }, messages: hi }) });
+    expect(sent[0].reasoning).toEqual({ effort: "high" });
   });
 });
 

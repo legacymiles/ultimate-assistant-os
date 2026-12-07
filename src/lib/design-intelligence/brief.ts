@@ -58,10 +58,76 @@ export const BANNED = [
   "a centred hero that is one big heading, one sentence and two buttons",
   "the same grid of rounded, shadowed cards section after section",
   "default type at one weight (Inter/system on white) with Tailwind's stock blue button",
-  "a purple-to-pink gradient, glass panels or blur as a substitute for a direction",
+  // Glass is the house material (see HOUSE_LOOK) and a direction is still owed: the
+  // two are not in conflict, and reading this line as "no glass" was the risk, so it
+  // says which half is banned. Glass with no written direction fails both gates.
+  "a purple-to-pink gradient; or glass, blur and a gradient standing IN PLACE OF a direction — the house material is glass, and it is never the direction: you still owe the direction in 4–6 lines, and a glass page with none of it fails here and at the design check",
   "motion on everything, or no motion at all; emoji doing an icon's job",
   "shadcn/Magic UI/Aceternity components left in their demo styling — an installed component is a starting point, never the finish",
+  "anything small or hidden: an unlabelled icon, a feature inside a three-dot menu, a hover-only control, a 12px label, a 32px tap target (see the house standard below — each is a design-check fail, not a nicety)",
 ];
+
+/**
+ * The house standard — the owner's look floor, locked 2026-12-07, not the lead
+ * skill's to override.
+ *
+ * It exists because "make it better", "that looks basic" and "redesign this website"
+ * kept coming back. Every line is a pass/fail the design check measures, so none of
+ * it is advice: `node "$JARVIS_DESIGN_CHECK" <url> --mode build` fails a build that
+ * misses one. The lead skill still owns the direction, the palette and the motion
+ * personality; a named skill (hallmark, awwwards, taste-skill, brutalist-skill…)
+ * replaces the lead and may replace the glass material — it never replaces the scale
+ * floor or the Obvious Features Law.
+ */
+export const HOUSE_SCALE = [
+  "Large — the scale floor, never overridable, and measured:",
+  "- Hero h1 clamp(3.25rem, 7vw, 7rem), weight 300–400, tracking -0.03em. Section h2 clamp(2rem, 4vw, 3.5rem). Body 17–19px at line-height 1.6.",
+  "- Smallest text anywhere: 15px. Not captions, not table cells, not labels. FAIL below it.",
+  "- Primary button ≥56px tall desktop / 52px phone, ≥180px wide, 17px label. Any tappable thing ≥44×44px with ≥8px to its neighbour. FAIL below either.",
+  "- Section rhythm 128–200px desktop / 88–112px phone; ≥40% of a section is empty space; at most 6 things competing in one viewport.",
+  "- Dense beats sparse INSIDE a data table or a record list — that is the owner's taste. Dense never means small: a dense table still has 15px type and 44px rows.",
+  "Minimal: ONE accent hue, under 8% of the pixels, on the primary action and live state only. Three type sizes per screen, one family plus one mono. Nothing that carries neither information nor state.",
+].join("\n");
+
+/**
+ * The house material: glass, and the futurism that is earned by motion.
+ *
+ * This half IS replaceable — by a skill the owner names, which takes over the
+ * direction, the palette and the material. The scale floor above and the law below
+ * are not replaceable by anything, which is why they are a separate block: a
+ * Redesigner bake-off lane gets the floor and the law and chooses its own material,
+ * so the only difference between lanes stays the skill.
+ */
+export const HOUSE_MATERIAL = [
+  "Glass is the house MATERIAL (not the direction): a dark field around #06080c, panels on rgba(255,255,255,.045) with a 1px rgba(255,255,255,.10) top edge, backdrop-filter blur(24px) saturate(140%), radius 20px panels / 14px controls / 999px pills, text at .94 and .64 opacity (never below .58 on glass), 2–3% grain over the field. Copy these into the project's own token file under its own names.",
+  "- Glass needs something behind it — one slow light, a mesh, real imagery, depth. A glass panel over a flat fill is the grey-plastic look and is a FAIL. Never stack more than two glass layers.",
+  "- A skill the owner NAMES may replace this material and the palette with its own. It may never replace the scale floor above or the Obvious Features Law below.",
+  "Futuristic is how it MOVES, never sci-fi clip art: springs not eases (180–260ms for state, 500–800ms for entrances, staggered 40–60ms), numbers that roll, headlines arriving per word, surfaces answering the pointer, focus as a light. Banned on sight: HUD brackets and corner ticks, scanlines, wireframe globes, the purple-to-pink gradient, cyber display fonts, glow on everything, a decorative terminal typing effect.",
+].join("\n");
+
+/** The whole house look: the floor that cannot move, then the material that a named skill may. */
+export const HOUSE_LOOK = `${HOUSE_SCALE}\n${HOUSE_MATERIAL}`;
+
+/**
+ * The Obvious Features Law — the owner's words: "features should ALWAYS be easy for
+ * users to understand" and "I hate that a lot of features are small and hidden and I
+ * have to find them."
+ *
+ * The two markers are what make it checkable from outside the build: `data-rail` on
+ * the page's Feature Rail and `data-primary` on its one primary action. The design
+ * check fails any page of a build or a redesign that is missing either.
+ */
+export const FEATURES_LAW = [
+  "The Obvious Features Law — the law broken most often, so it is the one checked hardest. Every line is a FAIL, not a nicety:",
+  "1. A feature reachable only by hovering, by an unlabelled icon, inside a three-dot menu, or by a keyboard shortcut is NOT SHIPPED.",
+  "2. Every page opens with a Feature Rail: a visible row (desktop) or stack (phone) of what this page can do — each item an icon PLUS a word label PLUS one short line saying what it does. Mark its root data-rail=\"<page>\". It is not the nav; it is the page introducing itself. Legal, privacy, terms and error pages are the only exemptions, and the check names the ones it let through.",
+  "3. Icon-only controls are banned, with exactly three exceptions — close (×), back, and the ⌘K palette trigger — each with a visible tooltip AND an aria-label. Every other control carries a word a visitor can read; sr-only text is not a label, because the person looking at the screen cannot read it.",
+  "4. Two clicks maximum from the page the user lands on to anything the app can do. A third click means it is hidden: restructure.",
+  "5. Exactly ONE primary action per screen, marked data-primary, filled in the accent, ≥56px tall. Two primaries means neither is; none means nothing tells the visitor what to do first.",
+  "6. Empty states teach: each names its feature, says in one line what it does, and carries the button that starts it. \"No items yet\" alone is a fail.",
+  "7. Consequences in plain words on or beside any delete, send, publish or money button, before it is pressed.",
+  "8. Every feature in the spec is visible in a screenshot. If you cannot point at it in the 390px and the 1440px capture, the user cannot find it either.",
+].join("\n");
 
 const registryList = Object.keys(REGISTRIES).join(", ");
 
@@ -123,6 +189,9 @@ function checkSection(mode: DesignMode, paths: string[], beforeUrl?: string, run
     runHint ? `- ${runHint}` : "",
     `- Run \`${CHECK_COMMAND} ${flags}\` (PowerShell: \`${CHECK_COMMAND_PS} ${flags}\`) against the running site. It loads each page at 390 px and 1440 px in a real browser, saves screenshots, and fails on placeholder copy, sideways scroll, console errors, broken images, unreadable contrast, the default-AI-site look, a page of look-alike card grids, and a page with no standout${mode === "review" ? "" : ", and any page with no real sourced component"}.`,
     everyPage
+      ? "- It also measures the house standard and FAILS on each: a control with no readable word on it (only close, back and ⌘K are exempt, with an aria-label), any text under 15px, any tappable thing under 44×44px or closer than 8px to its neighbour, a page with no `data-rail`, and a page whose `data-primary` count is not exactly 1. Its second line is the Feature Legibility count (`Feature legibility: PASS · 0 unlabelled icons · 0 text<15px · 0 small targets · 0 tight gaps · rails n/n · primaries n/n`) and the per-page numbers are in report.json under `featureLegibility`. Put that line in your report beside the first."
+      : "- It counts the same house-standard numbers for this site (unlabelled controls, text under 15px, small targets and tight gaps) on its second line and gates on none of them here — but anything YOU add must still obey them.",
+    everyPage
       ? `- It holds EVERY page it opens to the standout and component rules, not only the ones named in --important, and it looks at up to 14 pages, following links only inside the section it started in (aimed at /apps/foo it grades that app, never the rest of the hub). If a screen of yours is only reachable by a click rather than a link (one route, a ?v= switch, a tab), pass it with --paths or give it an address, or it is never graded.`
       : "",
     mode === "redesign" && beforeUrl
@@ -148,6 +217,10 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
       "<design_intelligence>",
       "These are edits to a site a client already has. Its design is the brief: match its type, colour, spacing, radius and voice so every change looks native. No redesign, and no unrequested change.",
       "But never lower the bar: an edit that adds a section, a form or a component builds it in the site's own language with a real component (below), with real content — not a generic block dropped in.",
+      // The house look is not imposed on a site that already has one — that would be
+      // the redesign nobody asked for. The Obvious Features Law still governs what
+      // you ADD, because a new feature nobody can find is not a finished edit.
+      `Anything you ADD obeys the Obvious Features Law, in the site's own language — a word label on every new control, nothing new behind a hover or a three-dot menu, 15px type and 44px targets on what you add:\n${FEATURES_LAW}`,
       componentsSection(o.canInstall ?? true, o.soleSkill ?? false),
       researchSection("review"),
       `Banned in anything you add:\n${BANNED.map((b) => `- ${b}`).join("\n")}`,
@@ -159,7 +232,7 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
   const steps = [
     `1. Understand — who this is for, what it must make them feel, and the one thing they must remember. Write it in three lines before any code.${o.mode === "redesign" ? " For a redesign, also list what the current site does (the functionality inventory) and what reads as generic on it today." : ""}`,
     "2. Research — see below. Real references for this category, not memory.",
-    `3. Choose a direction — run ${skill} and commit to ONE distinctive direction it proposes for this project (type pairing, colour world, layout logic, motion personality). Say it in 4–6 lines. It must be specific to this project: if it would suit any other site, it is not a direction.`,
+    `3. Choose a direction — run ${skill} and commit to ONE distinctive direction it proposes for this project (type pairing, colour world within the house tokens, layout logic, motion personality). Say it in 4–6 lines. It must be specific to this project: if it would suit any other site, it is not a direction. The house standard below is the floor it works on, not a substitute for it.`,
     "4. Find and implement real components and effects — see below.",
     "5. Build it cohesive — one system of tokens, every screen and state (hover, focus, loading, empty, error) in the same language, real content throughout, motion that means something.",
     `6. Preview, inspect, test and refine — the design check below${o.soleSkill ? "" : ", then impeccable's closing pass"}.`,
@@ -171,6 +244,10 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
       ? "This is a redesign. Every function the site has today must still work afterwards; only the design changes. The six steps below are mandatory, in order, before and during the build."
       : "Before and during the build, these six steps are mandatory, in order. You choose the design yourself — the owner should never have to supply ideas or ask for it to be better.",
     steps.join("\n"),
+    // A bake-off lane gets the floor and the law and nothing else: its own skill owns
+    // the material, or every lane would arrive wearing the same glass.
+    `The house standard — the owner's floor, locked 2026-12-07, and not ${skill}'s to lower. Every line is a pass/fail the design check measures; the accent hue, the type pairing and the motion personality are still the design skill's to choose:\n${o.soleSkill ? HOUSE_SCALE : HOUSE_LOOK}`,
+    FEATURES_LAW,
     researchSection(o.mode),
     componentsSection(o.canInstall ?? true, o.soleSkill ?? false),
     standoutRule(surface, paths),
@@ -183,6 +260,6 @@ export function designIntelligenceBlock(o: DesignBriefOptions): string {
 /** One line for briefs that have no room (In Queue's 4000 characters). */
 export function designIntelligenceLine(mode: DesignMode): string {
   return mode === "review"
-    ? "Design Intelligence (review): match the site's own design; anything added uses a real component (@react-bits/@magicui/@aceternity) in the site's language; no placeholder or generic blocks; run the design check before and after — no new fails."
-    : `Design Intelligence (${mode}): run the design-intelligence skill — understand, research real references, commit to one direction, install real components (shadcn + @react-bits/@magicui/@aceternity/21st.dev), one data-standout and one data-component on EVERY page, then the design check (0 fails).`;
+    ? "Design Intelligence (review): match the site's own design; anything added uses a real component (@react-bits/@magicui/@aceternity) in the site's language, with a word label on every control and 15px type; no placeholder or generic blocks; run the design check before and after — no new fails."
+    : `Design Intelligence (${mode}) + house-standard: research real references, one direction, real components (shadcn + @react-bits/@magicui/@aceternity); EVERY page gets a data-standout, a data-component, a data-rail and exactly one data-primary; nothing under 15px or 44px, no icon-only controls; design check 0 fails.`;
 }

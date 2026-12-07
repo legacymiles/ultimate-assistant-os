@@ -17,9 +17,12 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { SheetPortal } from "../new-jarvis/Widgets";
-import { money, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
-import { CADENCE_LABEL, SORTS, type Bill, type DueBill, type SortMode } from "@/lib/bills/types";
+import { money, paymentProof, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
+import { nearMatches } from "@/lib/bills/dedupe";
+import { BillsConnect } from "./BillsConnect";
+import { CADENCE_LABEL, PAYEE_KINDS, SORTS, type Bill, type DueBill, type PayeeKind, type SortMode } from "@/lib/bills/types";
 import type { BillsStore } from "@/lib/bills/useBills";
+import { monthEndSafe, parts } from "@/lib/finance/dates";
 import type { Day } from "@/lib/finance/types";
 
 const btn =
@@ -145,6 +148,10 @@ export function BillsPanel({
   const [asking, setAsking] = useState<Asking | null>(null);
   const [dayDraft, setDayDraft] = useState("1");
   const [adding, setAdding] = useState(false);
+  /** The bill whose payee and auto-close permission is being set. */
+  const [payeeFor, setPayeeFor] = useState<Bill | null>(null);
+  /** Near-duplicates the owner has waved away this session. */
+  const [dismissedDupes, setDismissedDupes] = useState<string[]>([]);
 
   const totals = useMemo(() => totalsOf(list), [list]);
   const noProfileCount = useMemo(() => all.filter((d) => !d.bill.ownerId).length, [all]);
@@ -166,6 +173,22 @@ export function BillsPanel({
   const fromProfiles = useMemo(
     () => new Set(list.filter((d) => d.bill.source === "profiles").map((d) => d.bill.id)).size,
     [list],
+  );
+  /**
+   * Bills that look like the same bill twice but are not provably so — same
+   * name and amount, different due day.
+   *
+   * An EXACT repeat is collapsed on load and never reaches here (see
+   * lib/bills/dedupe). These are the ones only the owner can settle, and they
+   * are offered rather than acted on: a bill silently deleted is a worse bug
+   * than a bill shown twice.
+   */
+  const dupes = useMemo(
+    () =>
+      nearMatches(store.bills).filter(
+        (g) => !dismissedDupes.includes(g.map((b) => b.id).join("+")),
+      ),
+    [store.bills, dismissedDupes],
   );
 
   const confirm = () => {
@@ -252,6 +275,64 @@ export function BillsPanel({
           onClose={() => setAdding(false)}
         />
       )}
+
+      {/* ---- the same bill twice, offered rather than deleted ------------ */}
+      {dupes.map((group) => {
+        const key = group.map((b) => b.id).join("+");
+        const keep = group[0];
+        const rest = group.slice(1);
+        return (
+          <div
+            key={key}
+            className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-ink-muted"
+          >
+            <p className="font-semibold text-ink">
+              &ldquo;{keep.name}&rdquo; looks like it is on your list twice.
+            </p>
+            <p className="mt-1">
+              {money(keep.amount, keep.currency)} on two different days —{" "}
+              {group
+                .map((b) =>
+                  b.cadence === "one_off"
+                    ? b.firstDue
+                    : b.dayOfMonth === 31
+                      ? "the last day"
+                      : b.dayOfMonth
+                        ? `the ${ordinal(b.dayOfMonth)}`
+                        : CADENCE_LABEL[b.cadence].toLowerCase(),
+                )
+                .join(" and ")}
+              . Keeping the first one would leave it due on{" "}
+              {keep.dayOfMonth === 31 ? "the last day" : keep.dayOfMonth ? `the ${ordinal(keep.dayOfMonth)}` : keep.firstDue}.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {rest.map((b) => (
+                <button
+                  key={b.id}
+                  className={btn}
+                  onClick={() => store.remove(b)}
+                  title={
+                    b.source === "profiles"
+                      ? "Takes it off this list; the row stays in the profile"
+                      : "Removes this copy and its history"
+                  }
+                >
+                  <Icon.Close width={12} height={12} /> Remove the{" "}
+                  {b.dayOfMonth === 31 ? "last-day" : b.dayOfMonth ? ordinal(b.dayOfMonth) : "other"} one
+                </button>
+              ))}
+              <button className={btn} onClick={() => setDismissedDupes((v) => [...v, key])}>
+                They are both real
+              </button>
+            </div>
+          </div>
+        );
+      })}
+
+      {/* ---- the bank ---------------------------------------------------- */}
+      <div className="mb-3">
+        <BillsConnect onPaidChanged={store.refreshPayments} />
+      </div>
 
       {/* ---- what is still owed ----------------------------------------- */}
       <div
@@ -390,6 +471,8 @@ export function BillsPanel({
                       ? ` on the ${d.bill.dayOfMonth === 31 ? "last day" : ordinal(d.bill.dayOfMonth)}`
                       : ""}
                     {d.bill.autopay ? " · autopay" : ""}
+                    {d.bill.payee ? ` · ${d.bill.payee}` : ""}
+                    {d.bill.autoPaidAllowed ? " · closes itself when matched" : ""}
                     {d.bill.source === "profiles" ? " · from Profiles" : ""}
                     <span className="sm:hidden"> · {d.bill.ownerName ?? "No profile"}</span>
                     {d.bill.dayGuessed && (
@@ -439,7 +522,31 @@ export function BillsPanel({
                       ? `paid ${new Date(d.paidAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
                       : whenLabel(d)}
                   </span>
+                  {/* The evidence. An automatic tick the owner cannot check is
+                      a tick they have to take on faith, which is the opposite
+                      of what connecting a bank was for. */}
+                  {d.paid && d.payment && (
+                    <span
+                      className="mt-0.5 block truncate text-[9.5px] text-ink-faint"
+                      title={paymentProof(d.payment)}
+                    >
+                      {paymentProof(d.payment)}
+                    </span>
+                  )}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setPayeeFor(d.bill)}
+                  aria-label={`Set who ${d.bill.name} is paid to`}
+                  title={
+                    d.bill.payee
+                      ? `Paid to ${d.bill.payee}${d.bill.autoPaidAllowed ? " · may close itself when a matching charge appears" : ""}`
+                      : "Say who this is paid to, so a bank charge can be matched to it"
+                  }
+                  className={`w-5 shrink-0 transition hover:text-ink ${d.bill.payee ? "text-ink-muted" : "text-ink-faint"}`}
+                >
+                  <Icon.Wallet width={12} height={12} />
+                </button>
                 <button
                   type="button"
                   onClick={() => setAsking({ kind: "drop", bill: d.bill })}
@@ -471,6 +578,10 @@ export function BillsPanel({
           <b className="text-lg font-semibold tabular-nums text-ink">{money(totals.left)}</b>
         </div>
       </section>
+
+      {payeeFor && (
+        <PayeeSheet bill={payeeFor} store={store} onClose={() => setPayeeFor(null)} />
+      )}
 
       {asking && (
         <ConfirmBill
@@ -602,6 +713,128 @@ function ConfirmBill({
   );
 }
 
+/**
+ * Who a bill is paid to, and whether a bank charge may close it.
+ *
+ * The payee is the single most useful field on a bill once a bank is
+ * connected: a statement says "DUKE ENERGY PAYMNT", not "Electric", so a bill
+ * named the way the owner thinks about it cannot be matched without this.
+ *
+ * The toggle underneath is a separate consent, deliberately. Connecting a bank
+ * was permission to READ it. This is permission for ONE bill to close itself,
+ * and the wording says what it will and will not do, because a bill wrongly
+ * marked paid is a bill nobody chases.
+ */
+function PayeeSheet({
+  bill,
+  store,
+  onClose,
+}: {
+  bill: Bill;
+  store: BillsStore;
+  onClose: () => void;
+}) {
+  const [payee, setPayee] = useState(bill.payee ?? "");
+  const [kind, setKind] = useState<PayeeKind | "">(bill.payeeKind ?? "");
+  const [auto, setAuto] = useState(bill.autoPaidAllowed === true);
+
+  const fromProfile = bill.source === "profiles";
+
+  const save = () => {
+    // A profile owns the bill's name and payee; this app does not get to
+    // rewrite the profile. The permission is ours to keep, so it still saves.
+    store.update(bill.id, {
+      ...(fromProfile ? {} : { payee: payee.trim(), payeeKind: kind || null }),
+      autoPaidAllowed: auto,
+    });
+    onClose();
+  };
+
+  return (
+    <SheetPortal>
+      <div
+        className="fixed inset-0 z-[1000] grid place-items-center bg-black/60 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Who ${bill.name} is paid to`}
+      >
+        <div className="w-full max-w-md rounded-2xl border border-line bg-panel p-4 shadow-2xl">
+          <h3 className="text-sm font-semibold text-ink">{bill.name}</h3>
+          <p className="mt-0.5 text-[11px] text-ink-faint">
+            {money(bill.amount, bill.currency)} · {CADENCE_LABEL[bill.cadence].toLowerCase()}
+          </p>
+
+          <label className="mt-3 block text-[11px] text-ink-muted" htmlFor="payee-name">
+            Who do you pay?
+          </label>
+          <input
+            id="payee-name"
+            value={payee}
+            onChange={(e) => setPayee(e.target.value)}
+            placeholder="Duke Energy, Spectrum, your landlord…"
+            disabled={fromProfile}
+            className={`${field} mt-1`}
+          />
+          <p className="mt-1 text-[10px] text-ink-faint">
+            {fromProfile
+              ? `This bill comes from your ${bill.profileName ?? "profile"}, so its payee is written there. Edit that row and it updates here.`
+              : "Write it the way your bank statement would — that is what a charge is matched against."}
+          </p>
+
+          <label className="mt-3 block text-[11px] text-ink-muted" htmlFor="payee-kind">
+            What kind of bill is it?
+          </label>
+          <select
+            id="payee-kind"
+            value={kind}
+            onChange={(e) => setKind((e.target.value || "") as PayeeKind | "")}
+            disabled={fromProfile}
+            className={`${field} mt-1`}
+          >
+            <option value="">Not set</option>
+            {PAYEE_KINDS.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+
+          <div className="mt-4 rounded-lg border border-line bg-panel-2 p-3">
+            <label className="flex items-start gap-2 text-xs text-ink">
+              <input
+                type="checkbox"
+                checked={auto}
+                onChange={(e) => setAuto(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                <b className="font-semibold">
+                  Mark this bill paid by itself when a matching charge appears
+                </b>
+                <span className="mt-1 block text-[10.5px] leading-relaxed text-ink-muted">
+                  Only from a charge whose payee AND amount match this bill, inside a few days of
+                  its due date. The bill will show which charge did it, and you can undo any tick.
+                  Never from the due date alone — a date that passes with nothing paid still shows
+                  as late.
+                </span>
+              </span>
+            </label>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button className={btn} onClick={onClose}>
+              Cancel
+            </button>
+            <button className={`${btn} border-ink-faint text-ink`} onClick={save} autoFocus>
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </SheetPortal>
+  );
+}
+
 /** Bills that are not filed in any profile get typed here. */
 function AddBill({
   store,
@@ -620,20 +853,27 @@ function AddBill({
     date: month.from,
     profile: "",
   });
+  // One tap, one bill. Without this a double-tap ran save() twice before the
+  // panel closed and wrote the bill twice — how the owner's duplicate was
+  // made. createBill refuses the repeat as well; this stops it being asked.
+  const [saving, setSaving] = useState(false);
 
   const save = () => {
-    if (!draft.name.trim()) return;
+    if (!draft.name.trim() || saving) return;
+    setSaving(true);
     const profile = store.profiles.find((p) => p.id === draft.profile);
     const day = Math.min(31, Math.max(1, Number(draft.day) || 1));
     const oneOff = draft.cadence === "one_off";
+    const [y, m] = parts(month.from);
     store.add({
       name: draft.name,
       amount: Number(draft.amount) || 0,
       cadence: draft.cadence,
       dayOfMonth: oneOff ? null : day,
-      firstDue: oneOff
-        ? draft.date
-        : `${month.from.slice(0, 8)}${String(day).padStart(2, "0")}`,
+      // monthEndSafe, not a string paste: picking the 31st while November is
+      // on screen used to build "2026-11-31", a date that does not exist, and
+      // the bill then vanished from November entirely.
+      firstDue: oneOff ? draft.date : monthEndSafe(y, m, day),
       profileId: profile?.id ?? null,
       profileName: profile?.name ?? null,
       ownerId: profile?.id ?? null,
@@ -708,8 +948,8 @@ function AddBill({
         </select>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <button className={btn} onClick={save} disabled={!draft.name.trim()}>
-          <Icon.Plus width={13} height={13} /> Add it
+        <button className={btn} onClick={save} disabled={!draft.name.trim() || saving}>
+          <Icon.Plus width={13} height={13} /> {saving ? "Adding…" : "Add it"}
         </button>
         <button className={btn} onClick={onClose}>
           Cancel

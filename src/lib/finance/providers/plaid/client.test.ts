@@ -11,7 +11,17 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("configured", () => {
   it("is ok when everything is present", () => {
-    expect(configured(FULL)).toEqual({ ok: true, reason: "" });
+    expect(configured(FULL)).toEqual({ ok: true, reason: "", env: "sandbox" });
+  });
+
+  // The environment is reported whatever the verdict, because the Connect
+  // panel has to be able to say "this is Plaid's test bank" out loud. A
+  // sandbox connection that looks like a real one is the kind of thing
+  // somebody trusts with a rent payment.
+  it("names the environment, and defaults to sandbox rather than production", () => {
+    expect(configured(FULL).env).toBe("sandbox");
+    expect(configured({ ...FULL, PLAID_ENV: "production" }).env).toBe("production");
+    expect(configured({ ...FULL, PLAID_CLIENT_ID: undefined }).env).toBe("sandbox");
   });
 
   // The no-keys rule: name the missing variable so the panel can say it, and

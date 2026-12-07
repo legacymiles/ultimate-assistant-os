@@ -11,6 +11,7 @@ import { plaidProvider } from "@/lib/finance/providers/plaid";
 import { syncConnection } from "@/lib/finance/providers/sync";
 import { PlaidError } from "@/lib/finance/providers/plaid/client";
 import { reconcile } from "@/lib/finance/reconcile";
+import { applyMatchedPayments } from "@/lib/bills/server/store";
 import { addDays, todayKey } from "@/lib/finance/dates";
 
 export const runtime = "nodejs";
@@ -73,6 +74,28 @@ export async function POST() {
   });
   const { opened, resolved } = await persistFindings(ctx, result.findings);
 
+  // Marking bills paid comes AFTER the findings are written, and from the same
+  // reconciliation, so the two can never disagree: a bill cannot be recorded
+  // as paid by a charge while an open finding still calls it missed.
+  //
+  // It is also the one step that writes a conclusion about the owner's money
+  // without them asking, so it is deliberately narrow — see
+  // applyMatchedPayments: evidence or nothing, consent per bill, and a
+  // person's own tick is never overwritten.
+  let autoPaid: { marked: number; awaitingConsent: string[]; reason?: string };
+  try {
+    autoPaid = await applyMatchedPayments(ctx, result.matched);
+  } catch (e) {
+    // A sync that pulled the transactions successfully has done most of its
+    // job. Failing the whole route here would throw that away, so the reason
+    // is reported and the rest of the answer stands.
+    autoPaid = {
+      marked: 0,
+      awaitingConsent: [],
+      reason: e instanceof Error ? e.message : "Could not update bills.",
+    };
+  }
+
   return NextResponse.json({
     ok: true,
     connections: synced,
@@ -80,6 +103,7 @@ export async function POST() {
     findings: result.findings.length,
     opened,
     resolved,
+    autoPaid,
     spend: result.spend,
   });
 }

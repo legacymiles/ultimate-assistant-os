@@ -21,7 +21,7 @@
 
 import type { Mode } from "@/lib/new-jarvis/types";
 
-export type PurposeId = "main" | "video" | "website" | "notes";
+export type PurposeId = "main" | "video" | "website" | "notes" | "bills";
 
 export interface Purpose {
   id: PurposeId;
@@ -120,6 +120,26 @@ export const PURPOSES: Purpose[] = [
       "work_decide",
       "work_finish",
       "work_list",
+    ],
+  },
+  {
+    id: "bills",
+    title: "Bills chat",
+    tagline: "Tell me what you pay. I'll keep the calendar right.",
+    placeholder: "\"I pay Spectrum $89.99 on the 12th every month\"…",
+    mode: "do",
+    specialty:
+      "the owner's bills — adding one from a sentence, working out how often it repeats and which day it lands on, pausing, editing and removing them, marking one paid, saying what is due next and what has already been paid",
+    lane: ["add a bill", "how often it repeats", "mark one paid", "what's due next", "payment history"],
+    tools: [
+      ...COMMON,
+      "bills_list",
+      "bill_add",
+      "bill_update",
+      "bill_remove",
+      "bill_mark_paid",
+      "bill_set_payee",
+      "dashboard_add_event",
     ],
   },
   {

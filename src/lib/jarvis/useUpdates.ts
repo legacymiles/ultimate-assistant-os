@@ -43,6 +43,10 @@ import { getQueue } from "@/lib/recall/photos/store";
 import { CAMERA_CHANGED, type InboxEntry } from "@/lib/new-jarvis/useCameraWatch";
 import { useWatches } from "@/lib/new-jarvis/watches";
 import { useBirthdays } from "@/lib/birthdays/store";
+import { useBills } from "@/lib/bills/useBills";
+import { billNotices, LATE_HORIZON_DAYS, LEAD_DAYS } from "@/lib/bills/notices";
+import { dueBills } from "@/lib/bills/view";
+import { addDays, todayKey } from "@/lib/finance/dates";
 
 /** How often the family board is re-read. */
 const POLL_MS = 60_000;
@@ -115,6 +119,30 @@ export function useUpdates(
   const watches = useWatches();
   // Family & friends' birthdays: news only from 2 days out (src/lib/birthdays).
   const birthdays = useBirthdays().list;
+
+  // Bills coming up and bills that went unpaid (src/lib/bills/notices).
+  //
+  // `mirror: false` because the Bills tab owns the push to the server; this is
+  // a reader. The window is the one the nudges need and nothing wider —
+  // expanding a weekly bill over a year to find three rows would be work done
+  // every tick for nothing.
+  const today = todayKey();
+  const billsStore = useBills(today, { mirror: false });
+  const bills = useMemo(
+    () =>
+      billNotices(
+        dueBills(
+          billsStore.bills,
+          addDays(today, -LATE_HORIZON_DAYS),
+          addDays(today, LEAD_DAYS),
+          billsStore.data.paid,
+          today,
+          billsStore.payments,
+        ),
+        today,
+      ),
+    [billsStore.bills, billsStore.data.paid, billsStore.payments, today],
+  );
 
   // commit needs the store as it is at the moment of the click, not as it was
   // when the callback was made — a pop-up firing mid-edit must not resurrect
@@ -206,6 +234,7 @@ export function useUpdates(
         watches,
         clients,
         birthdays,
+        bills,
       },
       settings,
       state,
@@ -214,7 +243,7 @@ export function useUpdates(
     // `tick` is the clock: it is in the deps precisely so time passing
     // recomputes the feed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [board, spend, events, recall.items, photoFolderIds, store?.proposals, store?.actions, settings, state, tick, camera, inbox, watches, clients, birthdays]);
+  }, [board, spend, events, recall.items, photoFolderIds, store?.proposals, store?.actions, settings, state, tick, camera, inbox, watches, clients, birthdays, bills]);
 
   // ----- pop-ups -----------------------------------------------------------
   useEffect(() => {

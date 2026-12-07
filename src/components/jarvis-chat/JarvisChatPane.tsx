@@ -185,7 +185,15 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
       ) : null}
 
       {/* A gate the borrowed run is waiting on, answered where the owner is
-          standing rather than back in Chat. */}
+          standing rather than back in Chat.
+
+          answerGate takes the BLOCK's id, not the step's: Chat keeps one
+          resolver per run (ChatView passes `b.id`). Passing gate.stepId here
+          looked right and silently matched nothing — the Yes did nothing at
+          all and the card sat on "asking" forever. It went unseen because the
+          other two panes live in apps with no agent mounted, so their work is
+          filed in In Queue and never reaches a gate; the Bills sheet is the
+          first pane that runs inside the Jarvis shell. */}
       {latest?.gate && chat ? (
         <div className="rounded-md border border-line-soft bg-black/30 p-2.5 text-[11.5px]">
           <p className="font-medium">{latest.gate.summary}</p>
@@ -194,7 +202,7 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
             <button
               type="button"
               className="rounded border border-line-soft px-2 py-1"
-              onClick={() => chat.answerGate(latest.gate!.stepId, true)}
+              onClick={() => chat.answerGate(latest.id, true)}
             >
               Yes
             </button>
@@ -202,7 +210,7 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
               <button
                 type="button"
                 className="rounded border border-line-soft px-2 py-1 text-ink-muted"
-                onClick={() => chat.answerGate(latest.gate!.stepId, "always")}
+                onClick={() => chat.answerGate(latest.id, "always")}
               >
                 Always
               </button>
@@ -210,7 +218,7 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
             <button
               type="button"
               className="rounded border border-line-soft px-2 py-1 text-ink-muted"
-              onClick={() => chat.answerGate(latest.gate!.stepId, false)}
+              onClick={() => chat.answerGate(latest.id, false)}
             >
               No
             </button>

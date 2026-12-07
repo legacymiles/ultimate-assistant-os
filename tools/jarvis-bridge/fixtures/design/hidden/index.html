@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- The owner's complaint as a page: it is dark, typeset and has a standout and a real
+     component, so every rule the check had before 2026-12-07 passes it. Its features are
+     still hidden — three icon buttons with no word on them, 12px labels, 30px targets
+     jammed 4px apart, no Feature Rail and two primary actions. The Obvious Features Law
+     is what fails it. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ledger</title>
+<style>
+  body { margin: 0; background: #080b0f; color: #eef2f6; font-family: "Chakra Petch", Georgia, serif; }
+  main { padding: 40px 20px; }
+  h1 { font-size: clamp(38px, 7vw, 76px); margin: 0 0 20px; font-weight: 400; }
+  p { font-size: 18px; line-height: 1.55; max-width: 32em; }
+  .tools { display: flex; gap: 4px; margin: 24px 0; }
+  .tools button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #243041; background: #111822; color: #eef2f6; font-size: 16px; }
+  .meta { font-size: 12px; color: #9fb0c3; letter-spacing: .08em; text-transform: uppercase; }
+  .cell { font-size: 13px; color: #c7d2de; }
+  .go { display: inline-block; margin: 20px 10px 0 0; padding: 18px 26px; background: #4fd1c5; color: #06211f; font-size: 17px; text-decoration: none; }
+  canvas { width: 100%; height: 200px; display: block; margin: 24px 0; }
+</style></head>
+<body><main>
+  <h1>Every trade your desk made, in one ledger.</h1>
+  <p>Eleven years of fills, reconciled overnight and searchable by instrument, desk or counterparty.</p>
+  <div class="tools">
+    <button aria-label="Filter"><span aria-hidden="true">⌕</span></button>
+    <button aria-label="Export"><span aria-hidden="true">⇩</span></button>
+    <button><span aria-hidden="true">⋯</span></button>
+  </div>
+  <div class="meta">Reconciled 04:12 · 1,204,882 fills</div>
+  <div class="cell">Desk 4 · EURUSD · 2.4m notional</div>
+  <canvas data-standout="fills raining down the ledger" aria-label="Fills over time"></canvas>
+  <div data-component="@magicui/number-ticker">1204882</div>
+  <a class="go" data-primary href="#ledger">Open the ledger</a>
+  <a class="go" data-primary href="#import">Import fills</a>
+</main>
+<script>
+  const c = document.querySelector("canvas"), x = c.getContext("2d");
+  c.width = c.clientWidth; c.height = c.clientHeight;
+  x.fillStyle = "#4fd1c5";
+  for (let i = 0; i < 400; i++) x.fillRect((i * 37) % c.width, (i * 61) % c.height, 2, 2);
+</script>
+</body></html>

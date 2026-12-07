@@ -317,6 +317,15 @@ function readableClaudeError(e) {
   if (/credit|balance|quota|usage limit/i.test(raw)) {
     return `Claude stopped on an account limit: ${raw}`;
   }
+  // Before the generic one below: an EXPIRED sign-in has a different fix, and
+  // the generic sentence sends the owner to do something that does not work.
+  // See brain.mjs for the whole story — the desktop app refreshes auth through
+  // its own host process and never writes ~/.claude/.credentials.json, and a
+  // terminal the Claude app opened inherits ANTHROPIC_* variables this bridge
+  // strips on purpose, so it has to be a NEW terminal.
+  if (/could not be refreshed|session expired|token (has )?expired|refresh token/i.test(raw)) {
+    return "Your Claude sign-in on this PC has expired and couldn't renew itself. Open a NEW terminal (not one the Claude app opened), run `claude`, and sign in with /login.";
+  }
   if (/api key|unauthor|authenticat|oauth/i.test(raw)) {
     return "Claude Code is not signed in on this PC. Run `claude` once in a terminal and sign in.";
   }

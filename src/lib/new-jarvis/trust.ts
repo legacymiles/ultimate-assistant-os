@@ -134,6 +134,19 @@ export function alwaysAsk(op: BridgeOp): boolean {
     // (owner's rule, Nov 2026: nothing is filed without a yes).
     case "hub/dashboard_add_note":
       return true;
+    // Closing a bill is a claim that money has already left. The owner's rule
+    // for this feature is that only they or a matched bank charge may make it
+    // — never a date, and never the model's reading of a sentence. The bank
+    // path does not come through here at all (applyMatchedPayments writes it
+    // server-side, against a real transaction), so everything that reaches
+    // this route is the model asking to close a bill, and it asks first at
+    // every trust level. Re-OPENING one is the safe direction and just runs.
+    case "hub/bill_mark_paid":
+      return args.paid !== false;
+    // Turning on "this bill may close itself from a bank charge" is consent,
+    // not an edit. Setting the payee alone is an edit, and runs.
+    case "hub/bill_set_payee":
+      return args.auto_paid === true;
     case "vault/write":
       return args.overwrite === true;
     case "shell":

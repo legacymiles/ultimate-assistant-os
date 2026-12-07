@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import { readDoc, writeDoc } from "@/lib/server/docStore";
 import { DEFAULT_FALLBACKS } from "./models";
+import { isSubscription } from "@/lib/new-jarvis/chatModels";
 
 // ---------------------------------------------------------------------------
 // The owner's AI switchboard, chosen on the hub's front page.
@@ -81,10 +82,19 @@ let loading: Promise<AiSettings> | null = null;
 /**
  * "vendor/model[:variant]" or null. OpenRouter's rolling aliases start with
  * "~" ("~openai/gpt-sol-latest") — those are valid picks too.
+ *
+ * And "claude-subscription[:model]", which is not a provider's id at all but
+ * the owner's own Claude plan (new-jarvis/chatModels.ts). It belongs here
+ * because it is a thing they can PICK, and this function is what decides
+ * whether a pick may be saved — the hub's model menu offered the plan and the
+ * settings route answered 400, so the one choice that costs nothing was the
+ * one choice that would not stick. provider.ts is where it is honoured: never
+ * sent to a provider, and never billed.
  */
 export function modelId(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const id = v.trim();
+  if (isSubscription(id) && id.length <= 160) return id;
   return id.length <= 160 && /^~?[\w.-]+\/[\w.:+~@-]+$/.test(id) ? id : null;
 }
 

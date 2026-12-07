@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { askBrain, type BrainReply, type RungRunner } from "./index";
-import { exhaustedMessage, isAbort, ladder, stepNote } from "./ladder";
+import { exhaustedMessage, FREE_BRAIN_MODEL, isAbort, ladder, stepNote } from "./ladder";
 
 const PLAN = "claude-subscription:claude-opus-5-5";
+/** The floor every ladder now ends on, so a turn cannot run out of brains. */
+const FREE = { brain: "free", model: FREE_BRAIN_MODEL };
 
 describe("ladder", () => {
   it("puts the owner's plan first when they picked it, and keeps the cloud behind it", () => {
@@ -10,11 +12,12 @@ describe("ladder", () => {
       { brain: "plan", model: "claude-opus-5-5" },
       // NOT "claude-subscription:…" — that is not an OpenRouter id and would 404.
       { brain: "cloud", model: "" },
+      FREE,
     ]);
   });
 
   it("drops the plan rung when the PC isn't reachable", () => {
-    expect(ladder({ model: PLAN, planReachable: false })).toEqual([{ brain: "cloud", model: "" }]);
+    expect(ladder({ model: PLAN, planReachable: false })).toEqual([{ brain: "cloud", model: "" }, FREE]);
   });
 
   it("asks the plan for its default when the pick names no version", () => {
@@ -25,12 +28,14 @@ describe("ladder", () => {
     expect(ladder({ model: "deepseek/deepseek-v4.1-flash", planReachable: true })).toEqual([
       { brain: "cloud", model: "deepseek/deepseek-v4.1-flash" },
       { brain: "plan", model: "" },
+      FREE,
     ]);
   });
 
   it("drops the backstop when a surface forbids changing vendor", () => {
     expect(ladder({ model: "deepseek/deepseek-v4.1-flash", planReachable: true, planBackstop: false })).toEqual([
       { brain: "cloud", model: "deepseek/deepseek-v4.1-flash" },
+      FREE,
     ]);
   });
 
@@ -38,13 +43,23 @@ describe("ladder", () => {
     expect(ladder({ model: PLAN, planReachable: true, prefer: "cloud" })).toEqual([
       { brain: "cloud", model: "" },
       { brain: "plan", model: "claude-opus-5-5" },
+      FREE,
     ]);
   });
 
-  it("has no rungs at all when the PC is off and nothing was picked", () => {
+  it("still has the free floor when the PC is off and the cloud is forbidden", () => {
     // Auto is a cloud pick, so there IS a rung — the empty case is plan-only
     // with no PC, which is what a phone with a subscription pick looks like.
-    expect(ladder({ model: PLAN, planReachable: false, planBackstop: false })).toHaveLength(1);
+    // Even then the free rung is there: that is the whole point of a floor.
+    expect(ladder({ model: PLAN, planReachable: false, planBackstop: false })).toEqual([{ brain: "cloud", model: "" }, FREE]);
+  });
+
+  it("drops the free floor only when a surface asks it to", () => {
+    expect(ladder({ model: PLAN, planReachable: false, freeBackstop: false })).toEqual([{ brain: "cloud", model: "" }]);
+  });
+
+  it("never stacks two free rungs when the owner picked the free model by hand", () => {
+    expect(ladder({ model: FREE_BRAIN_MODEL, planReachable: false })).toEqual([{ brain: "cloud", model: FREE_BRAIN_MODEL }]);
   });
 });
 
@@ -195,6 +210,8 @@ describe("askBrain", () => {
     expect(out.brain).toBe("cloud");
   });
 
+  // All THREE rungs, since the free floor went in: the owner's 7 Dec 2026
+  // failure named two brains and stopped, with the third never asked.
   it("fails only when every brain failed, and says what each one said", async () => {
     await expect(
       askBrain({
@@ -206,8 +223,39 @@ describe("askBrain", () => {
         cloud: async () => {
           throw new Error("Your OpenRouter account is out of credit.");
         },
+        free: async () => {
+          throw new Error("The free model is busy right now.");
+        },
       }),
-    ).rejects.toThrow(/Neither brain could answer.*signed in.*out of credit/s);
+    ).rejects.toThrow(/No brain could answer.*signed in.*out of credit.*busy right now/s);
+  });
+
+  // The rung that would have saved the turn. The chat had a working free model
+  // one call away and ended the turn with an apology instead.
+  it("answers on a free model when the plan is signed out AND the credit is gone", async () => {
+    const out = await askBrain({
+      model: PLAN,
+      planReachable: true,
+      plan: async () => {
+        throw new Error("Claude isn't signed in on this PC.");
+      },
+      cloud: async () => {
+        throw new Error("Your OpenRouter account is out of credit.");
+      },
+      free: async (rung) => reply(`answered on ${rung.model}`),
+    });
+    expect(out.brain).toBe("free");
+    expect(out.text).toBe("answered on nvidia/nemotron-3.5-super-vl:free");
+    expect(out.note).toContain("a free model answered instead");
+  });
+
+  // Without its own runner the free rung IS the cloud runner with a free model
+  // named — same route, same system prompt, same tools.
+  it("uses the cloud runner for the free rung when none was given", async () => {
+    const cloud: RungRunner = vi.fn(async (rung) => (rung.model ? reply("free answer") : Promise.reject(new Error("out of credit"))));
+    const out = await askBrain({ model: "", planReachable: false, cloud, plan: async () => reply("no") });
+    expect(out.brain).toBe("free");
+    expect(cloud).toHaveBeenLastCalledWith({ brain: "free", model: FREE_BRAIN_MODEL });
   });
 
   it("carries the fast lane's answer through untouched", async () => {

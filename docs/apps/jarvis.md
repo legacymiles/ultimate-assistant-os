@@ -2,7 +2,11 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-06 — the one Jarvis bar, now on every tab, written by hand today; the album wall and
+Record reviewed: 2026-12-07 — App plugins rebuilt as the front door (the picked mockup, the house
+standard's floors, the Jarvis chrome retrofitted with it); before that, the uncensored pair that
+answered with nothing, the free rung under the brain ladder, the subscription pick that is
+never billed, and the agent health that admits an expired sign-in; before that, the Bills sections (the nudges, talking to bills, the duplicate and
+date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
@@ -49,6 +53,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     `src/lib/video-hub/tools.ts`); main Jarvis has the same tools. Nothing it does approves, renders
     or posts.
   - New workflows: Faceless short, Action sequence. New styles: Realistic, Stick figure.
+- **App plugins is a front door, not a list (Dec 7 2026, picked from three coded mockups: 3,
+  "Front door")** — this page is what `/` lands on, and it opened on a 14px heading over a wall of
+  11px cards whose only pin control was a 36px star carrying its word in an `aria-label`. That is
+  22 controls a visitor cannot read on the page the whole site opens with, which is precisely the
+  owner's "features are small and hidden and I have to find them". `src/components/jarvis/
+  PluginsTab.tsx` + `plugins-tab.css` now open with a hero (eyebrow "Your front door", a 64px
+  weight-300 `App plugins` h1, the count in plain words) carrying the screen's one primary action,
+  **Open your Dashboard** — filled amber `#f0873c`, 56px, `data-primary`, wired to `go("dashboard")`
+  through the new `onDashboard` prop. Beside it the **Feature Rail** (`data-rail="app-plugins"`)
+  says what the page can do in four large tiles: open an app, pin one, search them all, read what
+  each does. Every card ends in labelled 44px **Open** and **Pin** / **Pinned** pills —
+  `toggleFavorite`, `aria-pressed` and the aria-label are all unchanged, what the pin gained is a
+  word and 8px of thumb. A **search box** sits in the grid head, because the rail promises one and
+  a rail that names a feature the page does not have is the same lie in a nicer font; it filters on
+  an app's name, tag and description and its empty state teaches and clears itself. The page's
+  standout and its real component are the same thing: `@aceternity/spotlight`, ported from its
+  registry JSON into `src/components/aceternity/spotlight.tsx` (the `animate-spotlight` utility it
+  expects lives in `globals.css` and stops under `prefers-reduced-motion`, where the cone stays
+  lit). The 22 card thumbnails hold their pose and only orbit on the card under the pointer.
+- **The Jarvis chrome came up to the floor with it (Dec 7 2026)** — the shared shell is measured as
+  part of whatever page it frames, so the page could not pass while the chrome failed: the rail's
+  labels were 9.5px and its buttons 3px apart, "Standing by" was 9.5px, the back link was 31×23,
+  Setup was 86×27, the dock's readouts were 11px and the voice orb was a 26px button whose only
+  name was an aria-label. Now: `--nj-rail` 68 → 88px with 15px labels and 8px between buttons; the
+  orb carries the visible word **Jarvis**; the back link, Setup and every dock item are 44px with
+  15px type; and `ChatVoiceAvatar`'s two controls are 44px pills reading **Talk** / **Stop** and
+  **Voice** (the orb is now a mark inside the button, `jav-chat__orb`, so the hit area grew without
+  the orb growing). At phone width the live-state pill is hidden — the dock at the bottom says the
+  same word and the Setup button must not be pushed off the edge.
 - **The hub's front page is gone; App plugins is the home (Nov 25 2026)** — `/` was "Explore the
   workshop", a gallery nobody started a day in, and it was where every app's back button threw you.
   It is now a redirect to `/apps/jarvis?tab=plugins`, and the nine apps it still held (Profiles,
@@ -258,10 +291,52 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   chat's route hands them over on `prepare: true`, which needs no key — so a step down changes who
   answers and nothing else about the job. The chat used to try the plan only when the PC was OFF;
   a PC that was ON but whose Claude was not signed in threw *"Claude isn't signed in on this PC"*
-  at the owner and ended the turn with a working cloud brain one call away. A turn now fails only
-  when NEITHER brain can answer, and that message names what each one said. `/api/jarvis-brain` is
+  at the owner and ended the turn with a working cloud brain one call away. `/api/jarvis-brain` is
   the cloud twin of the agent's `/brain/claude` — same inputs, same outputs — so any page can ask
   Jarvis for words with `askJarvisText` and get the whole ladder for free.
+
+- **A free rung at the bottom (7 Dec 2026)** — the ladder's last rung is now a FREE model
+  (`FREE_BRAIN_MODEL`, `nvidia/nemotron-3.5-super-vl:free`), run through the same route with the
+  same system prompt and the same tools, so a turn cannot run out of brains. Two rungs were not
+  enough because both cost something: the owner's PC sign-in had expired with no refresh token AND
+  their OpenRouter balance had gone negative, within the same minute, and the chat answered
+  *"Neither brain could answer"* while eleven free models were answering fine. The site router
+  gained the matching rule: when every planned model refuses over MONEY (401/402) it drops below
+  its own rank to a free one, and never when the request itself was refused, because a weak answer
+  to a hard question reads as a success and a 400 must fail where the caller can see it. A missing
+  key is deliberately not money — that keeps naming the key.
+
+- **Picking your own plan never bills OpenRouter (7 Dec 2026)** — *Claude · my subscription* is
+  pinned above all 361 models in the hub's own model menu, from the same list the chat's picker
+  uses. The plan itself is browser-only (the agent's token lives in a tab, so the server cannot
+  reach 127.0.0.1), so what the server owes the pick is the other half of the promise: the id is
+  never sent to a provider, the paid fallbacks behind it are never reached, and the free chain
+  takes those calls instead. `modelId()` had to learn the value as well — the menu offered the plan
+  and the settings route answered 400, so the one pick that costs nothing was the one that would
+  not stick.
+
+- **The agent stops claiming a brain it hasn't got (7 Dec 2026)** — `/health` used to answer
+  `brain: true` whenever the Agent SDK was installed, and said so in its own comment. It now
+  reports what the last real attempt proved, with `brainWhy` in the agent's own words, and
+  `planBrainReady()` is the single rule four call sites were each getting wrong by asking only
+  whether the agent was up and paired. An expired sign-in is told apart from never having signed
+  in, because they have different fixes: the Claude desktop app refreshes auth through its own
+  host process and never writes `~/.claude/.credentials.json`, and a terminal the Claude app
+  opened inherits `ANTHROPIC_*` variables the agent strips on purpose — so it has to be a NEW
+  terminal, then `/login`.
+
+- **The uncensored pair answers instead of answering with nothing (7 Dec 2026)** — the two
+  OrcaCyber models the owner pays OrcaRouter for (DeepSeek V4.1 Flash Abliterated, Kimi K3.1 Pro
+  Abliterated) were listed in all four model menus and would have replied to every one of them
+  with an empty bubble. They think by default and pay for it out of `max_tokens`, and this chat
+  caps a turn at 1,600 — measured raw on OrcaRouter, a capped call came back with `content: ""`
+  and the whole budget in `reasoning_content`. Reasoning-off-when-capped was already the rule for
+  the pinned vision and audio readers; a model named BY HAND, which is what every menu does, never
+  reached it (`thinksByDefault` in `ai/models.ts`). Both now answer through `/api/jarvis-brain` at
+  the real cap, tool calls included. `ai/menus.test.ts` is the standing guard: it holds all four
+  menus — this chat, the hub picker, Client Review's brief writer, the Studio's film chain — to
+  offering the pair and to naming them something the owner can find by searching *abliterated*. A
+  new menu is added to that list, which is what makes the owner's rule outlive this commit.
 
 - **One chat, a purpose per page (Dec 2026)** — the owner's rule: *"there should be 1 unified chat
   harness that does everything, but all pages can have a different purpose … the video studio's
@@ -324,6 +399,88 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   settling to plain words the moment one answers. That shine is plain CSS in
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
+
+- **Bills that say something before they are late, and keep saying it after (Dec 2026)** — bill
+  nudges join the Dashboard's Updates feed as their own source, with their own Show / Pop up
+  switches, so they also arrive as a system notification. `src/lib/bills/notices.ts` is the whole
+  rule, and it is four decisions about not becoming noise:
+
+  *One late row per bill, not per occurrence.* A weekly bill nobody ticked for two months has eight
+  unpaid occurrences. Eight rows is a wall, not a notification — so the oldest is the row and it
+  counts the rest: "3 unpaid · $180.00 in all". The age shown is the OLDEST one's, which is the real
+  age of the problem.
+
+  *A ladder, not a drumbeat.* A bill is news on days 1, 2 and 3 late, then once a week, forever.
+  Each rung is its own id, so each pops once and dismissing one buys quiet until the next rung
+  rather than for good. Daily-forever is how a feed teaches someone to swipe it away, and the Bills
+  tab's "Late only" filter is always the complete view.
+
+  *A guessed day never accuses.* A bill read out of Profiles with no day written down gets one
+  invented (`dayGuessed`) — right for drawing it on a calendar, quite wrong for telling someone
+  they are late. Those nudge on the way IN, where the row says the day is not set, and never on the
+  way out.
+
+  *Autopay is audited, not reminded.* Telling someone to pay a thing that pays itself is noise.
+  Telling them it did not pay itself is the only reason to watch it — so autopay bills get no
+  approaching nudge and a late one that says "on autopay — check it went through".
+
+  Coming-up nudges start 3 days out. Nothing is ever news because a date passed on its own: a bill
+  the owner ticked, or one a bank charge matched, stops saying anything at once — the feed is
+  derived rather than stored, so there is no notification row to go and clean up. That needed one
+  fix underneath: `storage` is delivered to every tab EXCEPT the one that wrote, so with the
+  Updates feed reading bills alongside the Bills tab, a bill ticked paid went on being nudged in
+  the panel beside it. The store now fires `BILLS_CHANGED` on every save, and `useBills` takes a
+  `mirror: false` passenger mode so the second reader reads the server's payments without pushing
+  the bill list a second time.
+
+- **Bills you can talk to, and a bank that can confirm them (Dec 2026)** — three things that
+  belong together.
+
+  *The same bill twice.* A bill could arrive down two roads — typed here, and read out of
+  Profiles — and the two copies had different ids, so nothing upstream could see they were one
+  bill. `src/lib/bills/dedupe.ts` names a bill by what it IS (name, amount, currency, rhythm, day)
+  rather than by its id: an exact match collapses, Profiles wins over a typed copy, and within one
+  source the oldest survives, carrying the paid ticks of the copy it replaced. `repairBills` runs
+  on every read and writes the clean blob back, so the phone cleans itself the next time it opens
+  Bills instead of the owner deleting the twin everywhere. A twin that is only *nearly* the same —
+  same name and amount, different day — is not deleted; it is shown in an amber card with "remove
+  the 22nd one" and "they are both real", because that one is a judgement, not a bug. The add form
+  also refuses a second identical bill and guards its own submit button, which is how the first
+  twin got made.
+
+  *A date that did not exist.* The add form built `firstDue` by pasting the chosen day onto the
+  month on screen, so picking the 31st in November wrote `2026-11-31`. `occurrences()` compares day
+  strings, so `d >= "2026-11-31"` was false for every day in November and the bill VANISHED from the
+  month it was added in, reappearing in December. `safeDay()` clamps on the way in and on every
+  load, which repairs the ones already stored.
+
+  *Talking to it.* The **Bills** button on the Calendar header opens a sheet over the calendar
+  holding `<JarvisChatPane purpose="bills" />` — the ONE harness in its own lane, not a second chat
+  (`skills/jarvis-chat-harness`, enforced by `npm run check:chats`). Six tools behind it
+  (`src/lib/bills/chat.ts`): list, add, update, remove, mark paid, set payee. It reads a rhythm out
+  of ordinary words ("every 2 weeks", "once a year"), never builds an impossible date, never starts
+  a repeating bill already overdue, and when two bills could match a phrase it names both and asks
+  rather than writing a wrong amount onto the calendar. Two fixes the sheet turned up in the
+  harness itself: a borrowed run no longer yanks the owner onto the Chat tab (which unmounted the
+  pane mid-run — the other two panes live in their own apps and never hit it), and the pane's gate
+  buttons now answer with the block's id rather than the step's, which is why Yes used to do
+  nothing at all.
+
+  *A bank that can confirm it.* **Your bank** sits on the Bills tab: Plaid Link loaded on the click
+  rather than shipped to everyone, read-only, with the ask written out in plain words BEFORE the
+  iframe opens — what is read, that it cannot move money, and that no bill closes itself until you
+  say so. The sync (`/api/finance/sync`) matches charges to bills and `applyMatchedPayments` is the
+  only writer of a bank-sourced payment, under three rules: evidence or nothing (a `transaction`
+  payment without a `txn_id` is refused by a check constraint), consent per bill
+  (`auto_paid_allowed`, off by default — a matched charge on a bill that never opted in is
+  reported, not applied), and never overwrite what the owner said themselves. A payment carries its
+  evidence, so a paid row says which charge closed it and the tick can be undone.
+  `finance_bill_payments` is per-occurrence (`unique (bill_id, due)`) and one transaction can close
+  at most one bill (`unique (txn_id)`). **Nothing is ever marked paid because a date went by** —
+  `hub/bill_mark_paid` is in `alwaysAsk`, the short list of acts that stop the run at every trust
+  level including Auto, and it cannot be handed a standing yes. Re-opening a bill is the safe
+  direction and runs. Where there are no Plaid keys the panel says so and the rest of Bills works
+  unchanged.
 
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the
@@ -497,6 +654,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Nothing on App plugins goes back to being an icon.** The pin button keeps its visible word,
+  its 44px and its `aria-pressed` + aria-label; the page keeps exactly one `data-primary` and its
+  `data-rail="app-plugins"`. Those six things are what the design check fails a build over
+  (`src/lib/design-intelligence/slop.ts`), and this page is the one the site opens on.
+- **The Feature Rail only names features that are on the screen.** "Search them all" is there
+  because the search box is there. Adding a line to the rail means adding the control, not the
+  sentence.
 - **A purpose never removes a power.** Every page's chat keeps the whole tool list, the whole
   ladder and the same gates; a lane only changes what it reaches for first and makes an off-lane
   ACT ask. Asking the video chat to push to GitHub must still push to GitHub. Covered by
@@ -637,6 +801,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Page `/apps/jarvis` — owner's sign-in
 - Page `/apps/new-dashboard` — owner's sign-in
 - Page `/apps/new-jarvis` — owner's sign-in
+- `src/app/api/bills/`
 - `src/app/api/finance/`
 - `src/app/api/jarvis-profile/`
 - `src/app/api/jarvis/`
@@ -672,6 +837,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 | Methods | Route | Who can call it |
 |---|---|---|
+| POST DELETE | `/api/bills/payments` | owner's sign-in |
+| GET POST | `/api/bills/state` | owner's sign-in |
 | GET POST DELETE | `/api/finance/bills` | owner's sign-in |
 | GET POST | `/api/finance/link` | owner's sign-in |
 | GET POST | `/api/finance/state` | owner's sign-in |
@@ -746,7 +913,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.finance_accounts · finance_accounts_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `finance_alerts` (public.finance_alerts) · RLS on — used in `src/lib/finance/server/store.ts`
   - policy public.finance_alerts · finance_alerts_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
-- Table `finance_bills` (public.finance_bills) · RLS on — used in `src/app/api/finance/bills/route.ts`, `src/lib/finance/server/store.ts`
+- Table `finance_bill_payments` (public.finance_bill_payments) · RLS on — used in `src/lib/bills/server/store.ts`
+  - policy public.finance_bill_payments · finance_bill_payments_owner — for all using (auth.uid() = user_id) with check (auth.uid() = user_id)
+- Table `finance_bills` (public.finance_bills) · RLS on — used in `src/app/api/finance/bills/route.ts`, `src/lib/bills/server/store.ts`, `src/lib/finance/server/store.ts`
   - policy public.finance_bills · finance_bills_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `finance_connections` (public.finance_connections) · RLS on — used in `src/lib/finance/server/store.ts`
   - policy public.finance_connections · finance_connections_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
@@ -826,7 +995,12 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/components/new-jarvis/blocks.render.test.ts`
 - `src/lib/armory/catalog.test.ts`
+- `src/lib/bills/chat.test.ts`
+- `src/lib/bills/dedupe.test.ts`
 - `src/lib/bills/fromProfiles.test.ts`
+- `src/lib/bills/notices.test.ts`
+- `src/lib/bills/server/rows.test.ts`
+- `src/lib/bills/store.test.ts`
 - `src/lib/bills/view.test.ts`
 - `src/lib/finance/crypto.test.ts`
 - `src/lib/finance/dates.test.ts`

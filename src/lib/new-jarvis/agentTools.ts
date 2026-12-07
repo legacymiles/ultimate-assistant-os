@@ -487,6 +487,149 @@ export const AGENT_TOOLS: AgentTool[] = [
       required: ["title", "date"],
     },
   },
+  // ----- Bills -------------------------------------------------------------
+  // The Bills chat's own lane. Bills live in the browser (most are DERIVED
+  // from rows in the Profiles app), so these run client-side through
+  // dashboardBridge, same seam as the calendar.
+  //
+  // The descriptions carry one rule the model must not be allowed to break:
+  // a bill is NEVER paid because its date passed. bill_mark_paid is for the
+  // owner telling it they paid something; the bank sync is the only other
+  // thing that may close a bill, and it needs a matched charge.
+  {
+    name: "bills_list",
+    kind: "hub",
+    route: "hub/bills_list",
+    description:
+      "Read the owner's bills and what is due. Use it for \"what's due this week\", \"what do I still owe this month\", "
+      + "\"did I pay the electric\", \"how much are my bills\", \"what did I pay Spectrum last year\" — and ALWAYS before "
+      + "adding a bill, so an existing one is edited instead of a second copy being created. Returns each bill with its "
+      + "amount, how often it repeats, the next due date, whether it is paid, and for a paid one what proved it (the "
+      + "owner's own tick, or a matched bank charge). Read-only.",
+    parameters: {
+      type: "object",
+      properties: {
+        window: str("Optional: \"month\" (default), \"week\", \"next-30\", \"overdue\", or \"history\" for what has been paid."),
+        name: str("Optional: only bills whose name or payee matches this."),
+      },
+      required: [],
+    },
+  },
+  {
+    name: "bill_add",
+    kind: "hub",
+    route: "hub/bill_add",
+    description:
+      "Add a bill the owner pays. Use it when they say what they pay and when — \"I pay Spectrum $89.99 on the 12th\", "
+      + "\"rent is 1400 on the 1st\", \"car insurance 142 a month\", \"my domain renews every year in March\". "
+      + "Call bills_list FIRST: if the bill is already there, call bill_update instead — a second copy is the exact bug "
+      + "the owner asked to have fixed. "
+      + "If you do not know HOW OFTEN it repeats, or WHICH DAY it lands on, ASK before calling this; a bill on the wrong "
+      + "day is worse than a bill not yet added. `payee` is who the money actually goes to as it appears on a bank "
+      + "statement (\"Duke Energy\", not \"electric\") — that is what a bank charge is later matched against, so it is "
+      + "worth asking for. After it is added, say in one line what was added, how often, and the next date it falls due.",
+    parameters: {
+      type: "object",
+      properties: {
+        name: str("What the owner calls it: \"Electric\", \"Rent\", \"Spectrum\"."),
+        amount: { type: "number", description: "What they pay, per occurrence. Positive." },
+        cadence: str("weekly, fortnightly, monthly, quarterly, annual, or one_off."),
+        day_of_month: { type: "number", description: "1-31 for monthly/quarterly/annual. 31 means the last day of the month." },
+        weekday: str("For weekly/fortnightly: the day name, e.g. \"friday\"."),
+        month: str("For annual: the month name, e.g. \"march\"."),
+        date: str("YYYY-MM-DD. Required for one_off; for a repeat, the first time it falls due."),
+        payee: str("Who the money goes to, as a bank statement would show it: \"Duke Energy\", \"Spectrum\"."),
+        payee_kind: str("One of: electric, gas, water, internet, phone, tv, rent, mortgage, card, loan, insurance, subscription, tax, childcare, other."),
+        autopay: { type: "boolean", description: "True when it comes out by itself." },
+        profile: str("Optional: whose bill it is, when it belongs to a profile (a person or a business)."),
+        notes: str("Anything else worth keeping."),
+      },
+      required: ["name", "amount", "cadence"],
+    },
+  },
+  {
+    name: "bill_update",
+    kind: "hub",
+    route: "hub/bill_update",
+    description:
+      "Change a bill the owner already has, or pause/unpause it. Use it for \"the electric went up to 240\", "
+      + "\"rent moved to the 5th\", \"pause my gym membership\", \"Netflix is cancelled\" (pause it, or remove it if they "
+      + "say it is gone for good). Name the bill the way the owner did; it is matched loosely. Only send the fields that "
+      + "change. Say in one line what changed and what the next due date is now.",
+    parameters: {
+      type: "object",
+      properties: {
+        bill: str("Which bill, in the owner's words."),
+        amount: { type: "number", description: "The new amount." },
+        cadence: str("The new rhythm: weekly, fortnightly, monthly, quarterly, annual, one_off."),
+        day_of_month: { type: "number", description: "The new day, 1-31. 31 means the last day." },
+        weekday: str("For weekly/fortnightly: the new day name."),
+        date: str("YYYY-MM-DD: the new first/next due date."),
+        payee: str("Who the money goes to, as a statement shows it."),
+        payee_kind: str("electric, gas, water, internet, phone, tv, rent, mortgage, card, loan, insurance, subscription, tax, childcare, other."),
+        paused: { type: "boolean", description: "True to pause it (it stops appearing as due), false to bring it back." },
+        autopay: { type: "boolean", description: "Whether it comes out by itself." },
+        notes: str("Replacement notes."),
+      },
+      required: ["bill"],
+    },
+  },
+  {
+    name: "bill_remove",
+    kind: "hub",
+    route: "hub/bill_remove",
+    description:
+      "Take a bill off the list for good — only when the owner says it is finished, cancelled or was never theirs. "
+      + "If they might start paying it again, bill_update with paused:true is the better answer and keeps its history. "
+      + "A bill that came from a profile is taken off the Bills tab but its row stays in the profile, and you must say so.",
+    parameters: {
+      type: "object",
+      properties: { bill: str("Which bill, in the owner's words.") },
+      required: ["bill"],
+    },
+  },
+  {
+    name: "bill_mark_paid",
+    kind: "hub",
+    route: "hub/bill_mark_paid",
+    description:
+      "Record that the owner PAID a bill, when they tell you they did: \"I paid the electric\", \"rent went out "
+      + "yesterday\", \"that one's covered\". It marks ONE occurrence, not the bill forever — so work out WHICH due date "
+      + "they mean (usually the nearest unpaid one; ask if two are open). "
+      + "NEVER call this because a due date has gone by. A date that passed with no payment means the bill is LATE, and "
+      + "saying it is paid would be inventing a payment. Pass paid:false to undo a tick. "
+      + "Say in one line which bill and which due date was marked.",
+    parameters: {
+      type: "object",
+      properties: {
+        bill: str("Which bill, in the owner's words."),
+        due: str("YYYY-MM-DD: the day it was DUE. Leave out for the nearest unpaid occurrence."),
+        paid_on: str("YYYY-MM-DD: the day the money actually moved, when they said."),
+        paid: { type: "boolean", description: "False to undo a paid mark. Defaults to true." },
+      },
+      required: ["bill"],
+    },
+  },
+  {
+    name: "bill_set_payee",
+    kind: "hub",
+    route: "hub/bill_set_payee",
+    description:
+      "Say who a bill is paid THROUGH, and whether the bank may close it by itself. Use it for \"electric is Duke "
+      + "Energy\", \"that comes off my Chase card\", \"yes, mark Spectrum paid automatically when you see it\". "
+      + "`auto_paid` is permission, and it is per bill: only set it true when the owner says so in words for THAT bill. "
+      + "Connecting a bank is permission to read it, never permission to start closing bills.",
+    parameters: {
+      type: "object",
+      properties: {
+        bill: str("Which bill, in the owner's words."),
+        payee: str("Who the money goes to, as a bank statement would show it."),
+        payee_kind: str("electric, gas, water, internet, phone, tv, rent, mortgage, card, loan, insurance, subscription, tax, childcare, other."),
+        auto_paid: { type: "boolean", description: "True only when the owner has said this bill may be marked paid automatically from a matched bank charge." },
+      },
+      required: ["bill"],
+    },
+  },
   {
     name: "birthday_add",
     kind: "hub",

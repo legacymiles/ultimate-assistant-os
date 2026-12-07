@@ -189,6 +189,77 @@ describe("every page is held to the bar, except boilerplate", () => {
   });
 });
 
+// The owner's law, locked 2026-12-07: "I hate that a lot of features are small and
+// hidden and I have to find them." Each of these was advice the builder graded itself
+// on until the check could count it.
+describe("the Obvious Features Law", () => {
+  const phone: PageSnapshot = { ...clean, width: 390 };
+
+  it("passes a page that obeys it", () => {
+    const ok = { ...phone, components: ["@magicui/number-ticker"], rails: 1, primaries: 1, unlabelled: 0, tinyText: 0, tinyTargets: 0, tightGaps: 0 };
+    expect(scanPage(ok, { important: true, components: true, strict: true, features: true })).toEqual([]);
+  });
+
+  it("fails a control with no word on it, and names it", () => {
+    const s = { ...clean, unlabelled: 2, unlabelledWorst: ['button.icon[aria-label="Share"] (label hidden from sight: "Share")', "a.pill (no accessible name at all)"] };
+    const f = scanPage(s, { strict: true }).find((x) => x.rule === "unlabelled-control");
+    expect(f?.severity).toBe("fail");
+    expect(f?.message).toContain("2 controls");
+    expect(f?.message).toContain('button.icon[aria-label="Share"]');
+    // The three exemptions are named in the fix, so nobody has to guess them.
+    expect(f?.fix).toMatch(/close \(×\), a back control and the ⌘K palette/);
+    // A client's edit counts it and is not blocked by it.
+    expect(scanPage(s).find((x) => x.rule === "unlabelled-control")?.severity).toBe("warn");
+  });
+
+  it("fails text under 15px, with the count and the worst of it", () => {
+    const s = { ...clean, tinyText: 7, tinyTextWorst: ["11px span.badge — NEW", "13px td.cell — 2.4m"] };
+    const f = scanPage(s, { strict: true }).find((x) => x.rule === "text-under-15px");
+    expect(f?.severity).toBe("fail");
+    expect(f?.message).toBe("7 pieces of text are under 15px — smallest: 11px span.badge — NEW; 13px td.cell — 2.4m.");
+    expect(scanPage(s).find((x) => x.rule === "text-under-15px")?.severity).toBe("warn");
+    expect(rules(scanPage({ ...clean, tinyText: 0 }, { strict: true }))).not.toContain("text-under-15px");
+  });
+
+  it("fails one tappable thing under 44px on a build, and keeps the old 24px warning for a review", () => {
+    const small = { ...phone, tinyTargets: 1, tinyTargetsWorst: ["32×32 button.chip — Filters"], smallTargets: 0 };
+    const build = scanPage(small, { strict: true }).find((x) => x.rule === "small-tap-targets");
+    expect(build?.severity).toBe("fail");
+    expect(build?.message).toContain("32×32 button.chip");
+    // Review: the WCAG bar as it was — five under 24px tall — and nothing new.
+    expect(rules(scanPage(small))).not.toContain("small-tap-targets");
+    const old = scanPage({ ...phone, smallTargets: 5, tinyTargets: 9 }).find((x) => x.rule === "small-tap-targets");
+    expect(old?.severity).toBe("warn");
+    expect(old?.message).toContain("under 24px tall");
+    // Desktop is not where a thumb misses.
+    expect(rules(scanPage({ ...clean, width: 1440, tinyTargets: 9 }, { strict: true }))).not.toContain("small-tap-targets");
+  });
+
+  it("fails controls jammed closer than 8px on a phone", () => {
+    const s = { ...phone, tightGaps: 2, tightGapsWorst: ["4px across between button.a and button.b"] };
+    const f = scanPage(s, { strict: true }).find((x) => x.rule === "tight-target-gaps");
+    expect(f?.severity).toBe("fail");
+    expect(f?.message).toContain("4px across between button.a");
+    expect(rules(scanPage({ ...clean, width: 1440, tightGaps: 2 }, { strict: true }))).not.toContain("tight-target-gaps");
+  });
+
+  it("fails a page that never says what it can do", () => {
+    const f = scanPage({ ...clean, rails: 0, primaries: 1 }, { important: true, features: true }).find((x) => x.rule === "no-feature-rail");
+    expect(f?.severity).toBe("fail");
+    expect(f?.fix).toContain('data-rail="<page>"');
+    // Only a build or a redesign owes a rail; a review of edits does not.
+    expect(rules(scanPage({ ...clean, rails: 0 }, { important: true }))).not.toContain("no-feature-rail");
+  });
+
+  it("wants exactly one primary action: none leads nowhere, two lead nowhere", () => {
+    const of = (primaries: number) => scanPage({ ...clean, rails: 1, primaries }, { important: true, features: true }).find((x) => x.rule === "one-primary-action");
+    expect(of(0)?.message).toContain("No primary action is marked");
+    expect(of(2)?.message).toContain("2 elements are marked data-primary");
+    expect(of(0)?.severity).toBe("fail");
+    expect(of(1)).toBeUndefined();
+  });
+});
+
 describe("text on a gradient", () => {
   // Before 2026-12-02 any gradient background made text invisible to the contrast
   // check, so a gradient was a blind spot where a real fault could hide.
