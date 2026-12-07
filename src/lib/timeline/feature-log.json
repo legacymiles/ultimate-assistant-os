@@ -1,5 +1,14 @@
 [
  {
+  "id": "f297d2eb:design-intelligence",
+  "date": "2026-12-07",
+  "slug": "design-intelligence",
+  "title": "Fail the builds that hide their features",
+  "detail": "The house standard the owner locked on 2026-12-07 was prose a model was asked to follow, so the checker still passed work that broke it: small tap targets only warned, and unlabelled icon buttons, 12px labels, the Feature Rail and the one primary action were not measured at all. \"A lot of features a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "62530e87:jarvis",
   "date": "2026-12-07",
   "slug": "jarvis",
