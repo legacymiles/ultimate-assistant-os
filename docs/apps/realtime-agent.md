@@ -126,6 +126,18 @@ The pod image this app starts is built in the LiveTalking checkout, at
   what "super laggy, the lips don't match" actually was (owner, Dec 6 2026). US-IL-1, US-KS-2,
   US-TX-3 and CA-MTL-1 come first now; Europe stays on the list only as somewhere to land when no
   American card is free.
+- **Must keep working: the drive decides where he runs, so a near drive beats a set-up one.**
+  Putting North America at the top of `DATA_CENTERS` changed nothing on the owner's first try, and
+  this is why: a network volume is pinned to its data centre for good, `ensureVolume` returned the
+  existing drive by name wherever it was, and `startPod` resumed the pod that was already beside
+  it. His only drive was `realtime-agent-alex` in EU-RO-1, so the pod went on being made in
+  Romania and he tested the same quarter-second round trip twice. `pickVolume` now takes a near
+  drive over a far one even though the far one is fully set up, new near drives are named
+  `realtime-agent-alex-<dc>` so his old one is left alone rather than clashing, and `startPod`
+  deletes a pod whose `dataCenterId` no longer matches the chosen drive. A far drive is still used
+  when nowhere near has a card free - talking slowly beats not talking. **Drives are never deleted
+  from here**; `realtime-agent-alex` in EU-RO-1 stays until the owner removes it (about $2 a month),
+  and the first start on a new drive rebuilds packages, weights and his face.
 - **His face is built from a 15.5 s loop, not a 5 s one.** Every clip in `tools/alex-moves/out` is
   5.17 s, and LiveTalking plays the avatar's frames forward and back forever - so he repeated the
   same twitchy motion every few seconds ("moving in the same motion like a crackhead"). The clip at

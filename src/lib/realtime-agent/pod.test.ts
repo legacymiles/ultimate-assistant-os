@@ -14,6 +14,9 @@ import {
   isPending,
   missingSetup,
   pickDataCenter,
+  pickVolume,
+  hisVolumes,
+  isNear,
   pickGpu,
   podEndpoint,
   podRelay,
@@ -83,7 +86,9 @@ describe("the destructive call is simply absent", () => {
   it("never sends a DELETE to a network volume", () => {
     const src = readFileSync(new URL("./pod.ts", import.meta.url), "utf8");
     expect(src).not.toMatch(/network-volumes\/[^"`]*["`][^)]*DELETE/);
-    expect(src.match(/method: "DELETE"/g)?.length ?? 0).toBe(1); // the one stuck pod it replaces
+    // Two, and both are pods: the stuck one it replaces, and one left behind in
+    // the wrong data centre. Never a drive - that is the owner's data.
+    expect(src.match(/method: "DELETE"/g)?.length ?? 0).toBe(2);
   });
 });
 
@@ -134,6 +139,31 @@ describe("picking the card", () => {
     // Europe is still there to land on when no American card is free at all.
     expect(pickDataCenter([stock(GPU_CHOICES[0], [["EU-RO-1", "LOW"]])])).toBe("EU-RO-1");
     expect(pickDataCenter([])).toBeNull();
+  });
+
+  it("uses a near drive even when a far one is already set up", () => {
+    const far = { id: "v1", name: "realtime-agent-alex", dataCenter: "EU-RO-1", size: 30 };
+    const near = { id: "v2", name: "realtime-agent-alex-us-il-1", dataCenter: "US-IL-1", size: 30 };
+    // A drive cannot move, so the set-up far one is worth less than the latency
+    // it would lock in: this is what made the owner's try still come from Romania.
+    expect(pickVolume([far, near])?.id).toBe("v2");
+    expect(pickVolume([near])?.id).toBe("v2");
+    // Nothing near: say so, and let startPod decide whether to fall back.
+    expect(pickVolume([far])).toBeNull();
+    expect(pickVolume([])).toBeNull();
+  });
+
+  it("knows which drives are his, and which are close enough", () => {
+    const mine = hisVolumes([
+      { id: "a", name: "realtime-agent-alex", dataCenter: "EU-RO-1", size: 30 },
+      { id: "b", name: "realtime-agent-alex-us-il-1", dataCenter: "US-IL-1", size: 30 },
+      { id: "c", name: "someone-elses-drive", dataCenter: "US-IL-1", size: 30 },
+    ]);
+    expect(mine.map((v) => v.id)).toEqual(["a", "b"]);
+    expect(isNear({ dataCenter: "US-KS-2" })).toBe(true);
+    expect(isNear({ dataCenter: "CA-MTL-1" })).toBe(true);
+    expect(isNear({ dataCenter: "EU-RO-1" })).toBe(false);
+    expect(isNear({})).toBe(false);
   });
 
   it("ignores a card it never chose", () => {
@@ -220,7 +250,9 @@ describe("start", () => {
     expect(out.created).toBe(true);
     expect(out.pod.id).toBe("newpod");
     const vol = rp.calls.find((c) => c.method === "POST" && c.path === "/network-volumes")!.body as Record<string, unknown>;
-    expect(vol).toMatchObject({ name: "realtime-agent-alex", dataCenter: "US-IL-1" });
+    // Named after where it lives, so a far drive of his is left alone rather
+    // than clashing with the near one that replaces it.
+    expect(vol).toMatchObject({ name: "realtime-agent-alex-us-il-1", dataCenter: "US-IL-1" });
     const made = rp.calls.find((c) => c.method === "POST" && c.path === "/pods")!.body as Record<string, unknown>;
     expect(made).toMatchObject({ gpu: { id: GPU_CHOICES[0], count: 1 } });
     expect(rp.calls.some((c) => c.method === "DELETE")).toBe(false);
@@ -229,14 +261,41 @@ describe("start", () => {
   it("resumes a stopped pod with this start's boot link", async () => {
     vi.stubEnv("RUNPOD_API_KEY", "secret");
     const rp = fakeRunPod({
-      "GET /pods": { pods: [pod({ status: "EXITED" })] },
+      "GET /pods": { pods: [pod({ status: "EXITED", dataCenter: "US-IL-1" })] },
+      "GET /catalog/gpus": { gpus: [stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]])] },
+      "GET /network-volumes": { networkVolumes: [{ id: "vol1", name: "realtime-agent-alex-us-il-1", dataCenter: "US-IL-1", size: 30 }] },
       "PATCH /pods/pod123": {},
       "POST /pods/pod123/action": {},
     });
     const out = await startPod(wake, rp.fn);
     expect(out).toMatchObject({ created: false, pod: { status: "STARTING" } });
-    expect((rp.calls[1].body as { env: Record<string, string> }).env.BOOT_URL).toBe(wake.bootUrl);
-    expect(rp.calls[2].body).toEqual({ action: "start" });
+    const patch = rp.calls.find((c) => c.method === "PATCH")!;
+    expect((patch.body as { env: Record<string, string> }).env.BOOT_URL).toBe(wake.bootUrl);
+    expect(rp.calls.find((c) => c.path === "/pods/pod123/action")!.body).toEqual({ action: "start" });
+    expect(rp.calls.some((c) => c.method === "DELETE")).toBe(false);
+  });
+
+  it("lets go of a pod left behind in the wrong data centre", async () => {
+    vi.stubEnv("RUNPOD_API_KEY", "secret");
+    const rp = fakeRunPod({
+      // His old pod and drive are in Romania; a near drive exists now.
+      "GET /pods": { pods: [pod({ status: "EXITED", dataCenter: "EU-RO-1" })] },
+      "GET /catalog/gpus": { gpus: [stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]])] },
+      "GET /network-volumes": {
+        networkVolumes: [
+          { id: "old", name: "realtime-agent-alex", dataCenter: "EU-RO-1", size: 30 },
+          { id: "new", name: "realtime-agent-alex-us-il-1", dataCenter: "US-IL-1", size: 30 },
+        ],
+      },
+      "DELETE /pods/pod123": {},
+      "POST /pods": (b: unknown) => ({ id: "newpod", status: "PROVISIONING", cost: 0.89, ...(b as object) }),
+    });
+    const out = await startPod(wake, rp.fn);
+    expect(out).toMatchObject({ created: true, pod: { id: "newpod" } });
+    // The pod goes, because it cannot move. The far DRIVE is left alone.
+    expect(rp.calls.filter((c) => c.method === "DELETE").map((c) => c.path)).toEqual(["/pods/pod123"]);
+    const made = rp.calls.find((c) => c.method === "POST" && c.path === "/pods")!.body as Record<string, unknown>;
+    expect(made).toMatchObject({ dataCenterIds: ["US-IL-1"], mounts: { network: [{ volumeId: "new", path: "/workspace" }] } });
   });
 
   it("replaces a pod whose machine has no free card, on the same drive", async () => {
@@ -266,7 +325,9 @@ describe("start", () => {
   it("says plainly when the balance is empty, and never tries to replace the pod over it", async () => {
     vi.stubEnv("RUNPOD_API_KEY", "secret");
     const rp = fakeRunPod({
-      "GET /pods": { pods: [pod({ status: "EXITED" })] },
+      "GET /pods": { pods: [pod({ status: "EXITED", dataCenter: "US-IL-1" })] },
+      "GET /catalog/gpus": { gpus: [stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]])] },
+      "GET /network-volumes": { networkVolumes: [{ id: "vol1", name: "realtime-agent-alex-us-il-1", dataCenter: "US-IL-1", size: 30 }] },
       "PATCH /pods/pod123": {},
       "POST /pods/pod123/action": json({ detail: "Insufficient balance" }, 400),
     });

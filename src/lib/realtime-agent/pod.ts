@@ -26,7 +26,11 @@ import { createHmac, randomBytes } from "node:crypto";
 export const RUNPOD_API = "https://api.runpod.io/v2";
 export const POD_NAME = "realtime-agent";
 export const VOLUME_NAME = "realtime-agent-alex";
-export const VOLUME_GB = 30;
+// 30 GB fitted the packages, MuseTalk's weights and his face with little to
+// spare. The drive being made now is also where Haru's weights go (about 12 GB
+// for Haru-4B), and a drive cannot be resized or moved - getting it wrong means
+// another 30-minute rebuild - so the new one is made with room. About $4 a month.
+export const VOLUME_GB = 60;
 export const FACE_PORT = 8010;
 export const STATUS_PORT = 8011;
 /** The pod's own video relay (coturn), over TCP: RunPod maps it to a public address. */
@@ -55,10 +59,13 @@ export const GPU_CHOICES = [
 ] as const;
 
 /**
- * Where the volume may live. The drive is pinned to its data centre for good,
- * so the one that most often has a card free comes first: EU-RO-1 had one of
- * these in every sample taken (about 120 ms from Ohio, fine for talking). The
- * rest are tried in order when it has none at the first start.
+ * Where the volume may live. A drive is pinned to its data centre for good, and
+ * the pod has to run where its drive is - so this list decides the latency of
+ * every conversation, not just the first one. It used to lead with EU-RO-1
+ * because that always had a card free, on my own guess that ~120 ms from Ohio
+ * was "fine for talking". It is not: this is live video relayed through the pod,
+ * so it is paid twice per frame, and it is what the owner heard as the thing
+ * being unusable. North America first; Europe only when nothing here is free.
  */
 // North America first, and that order matters more than the price: this is live
 // video, and every frame goes from the owner's screen to the pod and back
@@ -96,6 +103,8 @@ export interface Pod {
   ports: string[];
   runtime: { ports?: PodPort[] } | null;
   gpu?: { id?: string };
+  /** Where it runs. A pod cannot move, so this decides the latency of every call. */
+  dataCenter?: string;
 }
 
 interface Volume {
@@ -208,6 +217,7 @@ export function toPod(raw: unknown): Pod | null {
     ports: Array.isArray(r.ports) ? r.ports.filter((p): p is string => typeof p === "string") : [],
     runtime: (r.runtime as Pod["runtime"]) ?? null,
     gpu: (r.gpu as Pod["gpu"]) ?? undefined,
+    dataCenter: typeof r.dataCenterId === "string" ? r.dataCenterId : undefined,
   };
 }
 
@@ -253,15 +263,54 @@ async function catalog(fetchFn: Fetch): Promise<CatalogGpu[]> {
   return Array.isArray(out) ? out : (out.gpus ?? []);
 }
 
+/** The data centres close enough to Ohio for a relayed video call to feel live. */
+export const NEAR_DATA_CENTERS: readonly string[] = ["US-IL-1", "US-KS-2", "US-TX-3", "CA-MTL-1"];
+
+export function isNear(v: { dataCenter?: string }): boolean {
+  return !!v.dataCenter && NEAR_DATA_CENTERS.includes(v.dataCenter);
+}
+
+/** Every drive of his, however it was named, newest naming first. */
+export function hisVolumes(list: Volume[]): Volume[] {
+  return list.filter((v) => v.name === VOLUME_NAME || v.name.startsWith(`${VOLUME_NAME}-`));
+}
+
+/**
+ * Which drive to use, or null to make one.
+ *
+ * A near drive always wins, even over the one that is already set up: a drive
+ * cannot move data centre, so keeping a far one means keeping the latency for
+ * good. Dec 7 2026: his only drive was in Romania, which is why putting North
+ * America at the top of DATA_CENTERS changed nothing on the owner's try - the
+ * pod went on being made where the drive was.
+ */
+export function pickVolume(list: Volume[]): Volume | null {
+  const mine = hisVolumes(list);
+  return mine.find(isNear) ?? null;
+}
+
 /** The saved drive, made once (about $0.07 a GB a month). Never deleted from here. */
 async function ensureVolume(gpus: CatalogGpu[], fetchFn: Fetch): Promise<Volume> {
   const out = await call<{ networkVolumes?: Volume[] } | Volume[]>("/network-volumes", {}, fetchFn);
   const list = Array.isArray(out) ? out : (out.networkVolumes ?? []);
-  const have = list.find((v) => v.name === VOLUME_NAME);
-  if (have) return have;
+  const near = pickVolume(list);
+  if (near) return near;
+
   const dataCenter = pickDataCenter(gpus);
   if (!dataCenter) throw new PodError(503, "No suitable GPU is free on RunPod right now. Try again in a few minutes.");
-  return call<Volume>("/network-volumes", { method: "POST", body: { name: VOLUME_NAME, size: VOLUME_GB, dataCenter } }, fetchFn);
+
+  // Nothing near. If a far drive is all there is and nowhere near has a card
+  // free either, use the far one rather than refusing to talk at all.
+  if (!NEAR_DATA_CENTERS.includes(dataCenter)) {
+    const far = hisVolumes(list)[0];
+    if (far) return far;
+  }
+  // Named after where it lives, so his old far drive is left alone rather than
+  // clashing, and so it is obvious in the RunPod console which is which.
+  const name = NEAR_DATA_CENTERS.includes(dataCenter) ? `${VOLUME_NAME}-${dataCenter.toLowerCase()}` : VOLUME_NAME;
+  const existing = list.find((v) => v.name === name);
+  if (existing) return existing;
+  return call<Volume>("/network-volumes", { method: "POST", body: { name, size: VOLUME_GB, dataCenter } }, fetchFn);
 }
 
 export interface WakeOptions {
@@ -312,7 +361,17 @@ export function podRequest(gpuId: string, volume: { id: string; dataCenter: stri
 export async function startPod(o: WakeOptions, fetchFn: Fetch = fetch): Promise<{ pod: Pod; created: boolean }> {
   const existing = await getPod(fetchFn);
   if (existing && isBilling(existing.status)) return { pod: existing, created: false };
-  if (existing) {
+
+  const gpus = await catalog(fetchFn);
+  const volume = await ensureVolume(gpus, fetchFn);
+
+  // A pod runs where its drive is and neither can move, so a pod left over in
+  // the wrong data centre would quietly keep the old latency for good - which
+  // is exactly what happened when North America went to the top of the list and
+  // the owner's try was still served out of Romania (Dec 7 2026).
+  if (existing && existing.dataCenter && existing.dataCenter !== volume.dataCenter) {
+    await call(`/pods/${encodeURIComponent(existing.id)}`, { method: "DELETE" }, fetchFn).catch(() => undefined);
+  } else if (existing) {
     try {
       // A fresh boot link and relay login for this start, then start it.
       await call(`/pods/${encodeURIComponent(existing.id)}`, { method: "PATCH", body: { env: podEnv(o) } }, fetchFn);
@@ -325,8 +384,6 @@ export async function startPod(o: WakeOptions, fetchFn: Fetch = fetch): Promise<
       await call(`/pods/${encodeURIComponent(existing.id)}`, { method: "DELETE" }, fetchFn).catch(() => undefined);
     }
   }
-  const gpus = await catalog(fetchFn);
-  const volume = await ensureVolume(gpus, fetchFn);
   const gpu = pickGpu(gpus, volume.dataCenter);
   if (!gpu) throw new PodError(503, `No suitable GPU is free in ${volume.dataCenter} right now. Try again in a few minutes.`);
   const pod = toPod(await call<unknown>("/pods", { method: "POST", body: podRequest(gpu.id, volume, o) }, fetchFn));
