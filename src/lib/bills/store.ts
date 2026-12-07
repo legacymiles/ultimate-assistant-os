@@ -14,7 +14,15 @@ import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { nowIso, uid } from "@/lib/utils";
 import { monthEndSafe, parts } from "@/lib/finance/dates";
 import { billFingerprint, repairBills } from "./dedupe";
-import { emptyBills, paidKey, type Bill, type BillOverride, type BillsData, type Day } from "./types";
+import {
+  emptyBills,
+  paidKey,
+  type Bill,
+  type BillOverride,
+  type BillsData,
+  type Day,
+  type PayeeKind,
+} from "./types";
 
 export const BILLS_KEY = "jarvis-bills:v1";
 
@@ -55,6 +63,11 @@ function normalize(b: Bill): Bill {
     profileName: b.profileName ?? null,
     ownerId: b.ownerId ?? null,
     ownerName: b.ownerName ?? null,
+    payeeKind: b.payeeKind ?? null,
+    providerConnectionId: b.providerConnectionId ?? null,
+    // Consent is opt-in and per bill: a connected bank may be READ without
+    // being allowed to close bills on the owner's behalf.
+    autoPaidAllowed: b.autoPaidAllowed === true,
     source: b.source === "profiles" ? "profiles" : "typed",
   };
 }
@@ -102,6 +115,10 @@ export interface BillInput {
   ownerId?: string | null;
   ownerName?: string | null;
   where?: string;
+  payee?: string;
+  payeeKind?: PayeeKind | null;
+  providerConnectionId?: string | null;
+  autoPaidAllowed?: boolean;
 }
 
 /**
@@ -138,6 +155,10 @@ export function createBill(input: BillInput): BillsData {
     ownerId: input.ownerId ?? null,
     ownerName: input.ownerName ?? null,
     where: input.where,
+    payee: input.payee?.trim() || undefined,
+    payeeKind: input.payeeKind ?? null,
+    providerConnectionId: input.providerConnectionId ?? null,
+    autoPaidAllowed: input.autoPaidAllowed === true,
     source: "typed",
     createdAt: at,
     updatedAt: at,

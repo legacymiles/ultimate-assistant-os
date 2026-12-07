@@ -10,7 +10,7 @@
 // anything being synced by hand.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadLocal } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { scopedKey } from "@/lib/sync/identity";
@@ -28,8 +28,8 @@ import {
   updateBill,
   type BillInput,
 } from "./store";
-import { allBills } from "./view";
-import type { Bill, BillOverride, BillsData, Day } from "./types";
+import { allBills, paymentIndex } from "./view";
+import { paidKey, type Bill, type BillOverride, type BillPayment, type BillsData, type Day } from "./types";
 
 function loadProfiles(): ProfilesData {
   const got = loadLocal<ProfilesData | null>(PROFILES_KEY, null);
@@ -44,6 +44,15 @@ export interface BillsStore {
   profiles: { id: string; name: string; count: number; hue?: number }[];
   /** False until the saved copy has replaced the first render's seed. */
   ready: boolean;
+  /**
+   * Payments the server knows about, keyed `${billId}|${due}`.
+   *
+   * Separate from `data.paid` on purpose: these carry their evidence, and some
+   * of them were written by the bank sync while every tab was closed.
+   */
+  payments: Record<string, BillPayment>;
+  /** Why the server is not answering, when it is not. Shown, never swallowed. */
+  serverReason: string;
   add: (input: BillInput) => void;
   update: (id: string, patch: Partial<Bill>) => void;
   remove: (bill: Bill) => void;
@@ -100,11 +109,105 @@ export function useBills(today: Day): BillsStore {
 
   const profiles = useMemo(() => profilesWithBills(profilesData, bills), [profilesData, bills]);
 
+  // ----- the server half ----------------------------------------------------
+  // The bills live in this browser, but matching a bank charge to one happens
+  // on a server, on a schedule, with every tab shut. So the list is mirrored
+  // up and the payments come back down. Everything below degrades to the local
+  // blob when there is no Supabase and nobody signed in.
+  const [payments, setPayments] = useState<Record<string, BillPayment>>({});
+  const [serverReason, setServerReason] = useState("");
+  // The last list pushed, so a re-render with identical bills does not re-push.
+  const pushed = useRef("");
+
+  const syncServer = useCallback(
+    async (list: Bill[]) => {
+      const body = JSON.stringify({ bills: list });
+      try {
+        const res = await fetch("/api/bills/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+        });
+        const json = (await res.json()) as {
+          available: boolean;
+          reason?: string;
+          payments?: BillPayment[];
+        };
+        if (!json.available) {
+          setServerReason(json.reason ?? "");
+          return;
+        }
+        setServerReason("");
+        setPayments(paymentIndex(json.payments ?? []));
+      } catch {
+        // Offline. The tab keeps working from the blob; it just cannot learn
+        // about a charge the bank saw.
+        setServerReason("Couldn't reach the server, so bank-matched payments may be missing.");
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!ready) return;
+    const print = JSON.stringify(bills.map((b) => [b.id, b.name, b.amount, b.cadence, b.dayOfMonth, b.weekday, b.monthOfYear, b.firstDue, b.endDate, b.paused, b.payee ?? "", b.autoPaidAllowed === true]));
+    if (print === pushed.current) return;
+    pushed.current = print;
+    void syncServer(bills);
+  }, [bills, ready, syncServer]);
+
+  /**
+   * Tick or un-tick one occurrence.
+   *
+   * Written locally FIRST so the checkbox answers immediately, then sent up.
+   * If the server refuses, the local mark still stands — the owner said they
+   * paid it, and losing that because a fetch failed would be the worse bug.
+   */
+  const confirmPaid = useCallback(
+    (id: string, due: Day, paid: boolean) => {
+      setData(setPaid(id, due, paid));
+      if (paid) {
+        const bill = bills.find((b) => b.id === id);
+        void fetch("/api/bills/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            billRef: id,
+            due,
+            amount: bill?.amount ?? null,
+            currency: bill?.currency ?? "USD",
+            note: "you marked this paid",
+          }),
+        })
+          .then((r) => r.json())
+          .then((j: { ok?: boolean; payment?: BillPayment }) => {
+            if (j.ok && j.payment) {
+              setPayments((prev) => ({ ...prev, [paidKey(id, due)]: j.payment! }));
+            }
+          })
+          .catch(() => {});
+      } else {
+        setPayments((prev) => {
+          const next = { ...prev };
+          delete next[paidKey(id, due)];
+          return next;
+        });
+        void fetch(
+          `/api/bills/payments?billRef=${encodeURIComponent(id)}&due=${encodeURIComponent(due)}`,
+          { method: "DELETE" },
+        ).catch(() => {});
+      }
+    },
+    [bills],
+  );
+
   return {
     data,
     bills,
     profiles,
     ready,
+    payments,
+    serverReason,
     add: useCallback((input: BillInput) => setData(createBill(input)), []),
     update: useCallback((id: string, patch: Partial<Bill>) => setData(updateBill(id, patch)), []),
     remove: useCallback((bill: Bill) => {
@@ -112,7 +215,7 @@ export function useBills(today: Day): BillsStore {
       // the profile. It is taken off the tab instead, and can come back.
       setData(bill.source === "profiles" ? setOverride(bill.id, { dropped: true }) : removeBill(bill.id));
     }, []),
-    confirmPaid: useCallback((id: string, due: Day, paid: boolean) => setData(setPaid(id, due, paid)), []),
+    confirmPaid,
     correct: useCallback((id: string, patch: BillOverride) => setData(setOverride(id, patch)), []),
     refresh,
   };

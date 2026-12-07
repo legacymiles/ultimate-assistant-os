@@ -222,11 +222,18 @@ export function CalendarTab({
    * a tab that answered half the question.
    */
   const monthAll = useMemo(() => {
-    const all = dueBills(bills.bills, month.from, month.to, bills.data.paid, todayIso);
+    const all = dueBills(
+      bills.bills,
+      month.from,
+      month.to,
+      bills.data.paid,
+      todayIso,
+      bills.payments,
+    );
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter((d) => d.bill.name.toLowerCase().includes(q));
-  }, [bills.bills, bills.data.paid, month, todayIso, query]);
+  }, [bills.bills, bills.data.paid, bills.payments, month, todayIso, query]);
   const monthList = useMemo(() => {
     let list = filterByOwner(monthAll, owner);
     if (show === "unpaid") list = list.filter((d) => !d.paid);
@@ -236,13 +243,20 @@ export function CalendarTab({
   /** The whole six-week grid, so the cells either side of the month are right. */
   const billDays = useMemo(() => {
     let due = filterByOwner(
-      dueBills(bills.bills, localDate(grid[0]), localDate(grid[41]), bills.data.paid, todayIso),
+      dueBills(
+        bills.bills,
+        localDate(grid[0]),
+        localDate(grid[41]),
+        bills.data.paid,
+        todayIso,
+        bills.payments,
+      ),
       owner,
     );
     const q = query.trim().toLowerCase();
     if (q) due = due.filter((d) => d.bill.name.toLowerCase().includes(q));
     return billsByDay(due);
-  }, [bills.bills, bills.data.paid, grid, owner, todayIso, query]);
+  }, [bills.bills, bills.data.paid, bills.payments, grid, owner, todayIso, query]);
 
   const addManual = () => {
     if (!draft.title.trim()) return;
