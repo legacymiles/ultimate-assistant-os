@@ -1,5 +1,23 @@
 [
  {
+  "id": "cfcb29d7:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Put Haru on the drive, where it can never stop the pod",
+  "detail": "Haru-4B is full duplex - audio in, audio and text out in 133 ms frames - so it stands in for the recognizer, the language model and the text-to-speech at once. That is three of the five stages behind the voice the owner heard lagging, and the mouth stops being painted on after the words already exis",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfcb29d7:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Put Haru on the drive, where it can never stop the pod",
+  "detail": "Haru-4B is full duplex - audio in, audio and text out in 133 ms frames - so it stands in for the recognizer, the language model and the text-to-speech at once. That is three of the five stages behind the voice the owner heard lagging, and the mouth stops being painted on after the words already exis",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2525382a:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
