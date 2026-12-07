@@ -1,5 +1,41 @@
 [
  {
+  "id": "2de3959e:aceternity",
+  "date": "2026-12-07",
+  "slug": "aceternity",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:voice",
+  "date": "2026-12-07",
+  "slug": "voice",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2de3959e:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "App plugins is a front door, not a list",
+  "detail": "The page `/` lands on opened with a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an aria-label. That is 22 controls a visitor cannot read, on the page the whole site opens with — the owner's \"features are small and hidden and I have to find them\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c2f176f0:projects-timeline",
   "date": "2026-12-07",
   "slug": "projects-timeline",
