@@ -26,7 +26,7 @@
 // an offline path, and a missing key must degrade visibly rather than 500.
 // ---------------------------------------------------------------------------
 
-import { DEFAULT_FALLBACKS, canRead, mediaIn, pinnedReader, wantsStrictJson } from "./models";
+import { DEFAULT_FALLBACKS, canRead, mediaIn, pinnedReader, thinksByDefault, wantsStrictJson } from "./models";
 import { freeFallback, planRoute, readRequest, type RoutePlan, type TaskHint } from "./router";
 import { cachedSettings, loadSettings, recordError, recordOk, type ProviderId } from "./settings";
 import { recordCall, usageOf, type RawUsage } from "./spend";
@@ -556,6 +556,11 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   const free = freeFallback(req);
 
   if (!general) {
+    // A model that thinks by default spends the caller's cap on thinking and
+    // answers with nothing. The pinned-reader path below already handles that;
+    // a model named BY HAND never reached it, which is why picking OrcaCyber in
+    // the chat — capped at 1,600 tokens a turn — returned an empty reply.
+    if (thinksByDefault(asked)) quietThinking(body);
     // A FREE model named by hand is the brain ladder's bottom rung
     // (jarvis-brain/ladder.ts FREE_BRAIN_MODEL): the last thing standing
     // between a turn and an apology. Its siblings back it up, and for ANY

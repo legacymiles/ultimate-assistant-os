@@ -154,6 +154,29 @@ export const VISION_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 /** Reads text, audio, images AND video — the only free model here that listens. */
 export const AUDIO_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
 
+/**
+ * Models that THINK by default, and pay for it out of `max_tokens`.
+ *
+ * The reason this list exists rather than a guess: a capped request to one of
+ * these comes back with the whole budget spent on reasoning and `content: ""`,
+ * which is not a worse answer but NO answer. Measured on OrcaRouter on 7 Dec
+ * 2026 — `max_tokens: 16` produced 0 characters of reply and a paragraph of
+ * thinking; the same request with reasoning off answered "Ready." So every
+ * capped call to one of these gets `reasoning: {enabled: false}` unless the
+ * caller asked for reasoning themselves (provider.ts quietThinking).
+ *
+ * The two free readers are here because the pinned-reader path already learned
+ * this the hard way; the OrcaCyber pair is here because the Jarvis chat offers
+ * them by name, caps every turn at 1,600 tokens, and so would have shown the
+ * owner an empty reply every time they picked one.
+ */
+const THINKS_BY_DEFAULT = new Set([VISION_MODEL, AUDIO_MODEL, ...ORCA_MODELS.map((m) => m.id)]);
+
+/** True when this model thinks unless told not to, so a cap has to make room. */
+export function thinksByDefault(model: string): boolean {
+  return THINKS_BY_DEFAULT.has(model);
+}
+
 /** What each pinned reader can take, so a chain can be built without a catalogue fetch. */
 const PINNED: { model: string; reads: string[]; json: boolean }[] = [
   // Narrowest first, so a plain photo goes to the reader built for pictures and

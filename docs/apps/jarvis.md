@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-07 — the free rung under the brain ladder, the subscription pick that is
+Record reviewed: 2026-12-07 — the uncensored pair that answered with nothing, the free rung under the brain ladder, the subscription pick that is
 never billed, and the agent health that admits an expired sign-in; before that, the Bills sections (the nudges, talking to bills, the duplicate and
 date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
@@ -293,6 +293,19 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   host process and never writes `~/.claude/.credentials.json`, and a terminal the Claude app
   opened inherits `ANTHROPIC_*` variables the agent strips on purpose — so it has to be a NEW
   terminal, then `/login`.
+
+- **The uncensored pair answers instead of answering with nothing (7 Dec 2026)** — the two
+  OrcaCyber models the owner pays OrcaRouter for (DeepSeek V4.1 Flash Abliterated, Kimi K3.1 Pro
+  Abliterated) were listed in all four model menus and would have replied to every one of them
+  with an empty bubble. They think by default and pay for it out of `max_tokens`, and this chat
+  caps a turn at 1,600 — measured raw on OrcaRouter, a capped call came back with `content: ""`
+  and the whole budget in `reasoning_content`. Reasoning-off-when-capped was already the rule for
+  the pinned vision and audio readers; a model named BY HAND, which is what every menu does, never
+  reached it (`thinksByDefault` in `ai/models.ts`). Both now answer through `/api/jarvis-brain` at
+  the real cap, tool calls included. `ai/menus.test.ts` is the standing guard: it holds all four
+  menus — this chat, the hub picker, Client Review's brief writer, the Studio's film chain — to
+  offering the pair and to naming them something the owner can find by searching *abliterated*. A
+  new menu is added to that list, which is what makes the owner's rule outlive this commit.
 
 - **One chat, a purpose per page (Dec 2026)** — the owner's rule: *"there should be 1 unified chat
   harness that does everything, but all pages can have a different purpose … the video studio's

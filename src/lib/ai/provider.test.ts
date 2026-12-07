@@ -677,6 +677,40 @@ describe("a model that lives at one provider", () => {
     expect(await res.json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
     expect(calls.map((c) => c.model)).toEqual(["nvidia/nemotron-3.5-super-vl:free"]);
   });
+
+  // Measured on OrcaRouter, 7 Dec 2026: `max_tokens: 16` to orcacyber-flash came
+  // back with `content: ""` and the whole budget spent in `reasoning_content`;
+  // the same request with reasoning off answered "Ready." The Jarvis chat caps
+  // every turn at 1,600 tokens, so picking one of these in the chat's own menu
+  // would have shown an empty reply every time. Reasoning-off-when-capped was
+  // already the rule for the pinned readers; a model named BY HAND — which is
+  // what every one of those menus does — never reached it.
+  it("turns thinking off for a capped call to a model that thinks by default", async () => {
+    const sent: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        sent.push(body);
+        return Response.json({ model: body.model });
+      }),
+    );
+    const { aiFetch } = await fresh();
+    const hi = [{ role: "user", content: "hi" }];
+
+    await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-flash-1.0", max_tokens: 1600, messages: hi }) });
+    expect(sent[0].reasoning).toEqual({ enabled: false });
+
+    // Uncapped has the room to think in.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-k3.1-pro", messages: hi }) });
+    expect(sent[0]).not.toHaveProperty("reasoning");
+
+    // And a caller with its own opinion keeps it.
+    sent.length = 0;
+    await aiFetch({ body: JSON.stringify({ model: "orca/orcacyber-k3.1-pro", max_tokens: 1600, reasoning: { effort: "high" }, messages: hi }) });
+    expect(sent[0].reasoning).toEqual({ effort: "high" });
+  });
 });
 
 describe("saving the model pick", () => {
