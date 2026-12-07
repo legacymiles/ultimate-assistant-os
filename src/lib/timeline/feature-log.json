@@ -1,5 +1,23 @@
 [
  {
+  "id": "fa0a7eda:magicui",
+  "date": "2026-12-06",
+  "slug": "magicui",
+  "title": "Mark the two real components, and say an untouched month in words",
+  "detail": "Verified live on bighomieai.com: the strip reads \"Free minutes left / 30 / of 30\" and /api/realtime-agent/anam/minutes returns the month. Two things it showed up.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fa0a7eda:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Mark the two real components, and say an untouched month in words",
+  "detail": "Verified live on bighomieai.com: the strip reads \"Free minutes left / 30 / of 30\" and /api/realtime-agent/anam/minutes returns the month. Two things it showed up.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "71e01849:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
