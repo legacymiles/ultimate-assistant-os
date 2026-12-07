@@ -1520,6 +1520,25 @@
      "file": "src/app/api/realtime-agent/anam/session/route.ts"
     },
     {
+     "path": "/api/realtime-agent/gemini/key",
+     "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+     ],
+     "access": "owner",
+     "file": "src/app/api/realtime-agent/gemini/key/route.ts"
+    },
+    {
+     "path": "/api/realtime-agent/gemini/session",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/realtime-agent/gemini/session/route.ts"
+    },
+    {
      "path": "/api/realtime-agent/talk",
      "methods": [
       "POST"
@@ -1535,6 +1554,7 @@
    "savedKeys": [],
    "serverDocs": [
     "src/lib/realtime-agent/server/faceStore.ts",
+    "src/lib/realtime-agent/server/geminiStore.ts",
     "src/lib/realtime-agent/server/keyStore.ts",
     "src/lib/realtime-agent/server/minutesStore.ts"
    ],
@@ -1556,6 +1576,24 @@
      "files": [
       "src/app/api/realtime-agent/anam/session/route.ts"
      ]
+    },
+    {
+     "what": "GOOGLE_CLOUD_LOCATION",
+     "files": [
+      "src/lib/realtime-agent/server/geminiStore.ts"
+     ]
+    },
+    {
+     "what": "GOOGLE_CLOUD_PROJECT",
+     "files": [
+      "src/lib/realtime-agent/server/geminiStore.ts"
+     ]
+    },
+    {
+     "what": "GOOGLE_SERVICE_ACCOUNT_JSON",
+     "files": [
+      "src/lib/realtime-agent/server/geminiStore.ts"
+     ]
     }
    ],
    "ai": [],
@@ -1565,6 +1603,7 @@
     "src/lib/realtime-agent/anam.test.ts",
     "src/lib/realtime-agent/avatar.test.ts",
     "src/lib/realtime-agent/chime.test.ts",
+    "src/lib/realtime-agent/gemini.test.ts",
     "src/lib/realtime-agent/key.test.ts",
     "src/lib/realtime-agent/liveConfig.test.ts",
     "src/lib/realtime-agent/minutes.test.ts",
