@@ -248,6 +248,15 @@ export const CAPABILITIES: Capability[] = [
     without: "Realtime Agent still has the 3D face and the LiveTalking one on this PC, both free.",
   },
   {
+    id: "gemini-live-avatar",
+    name: "Google's own talking agent",
+    what: "Gemini Live Avatar: it hears you itself, watches your camera or screen, and answers out loud. Google bills it by the minute.",
+    category: "pictures",
+    via: "key",
+    needs: ["GOOGLE_SERVICE_ACCOUNT_JSON"],
+    without: "Realtime Agent's other three agents still work, and all three are free.",
+  },
+  {
     id: "ffmpeg",
     name: "Cutting video",
     what: "Trims, stitches, loops and compresses — the free half of the pipeline.",

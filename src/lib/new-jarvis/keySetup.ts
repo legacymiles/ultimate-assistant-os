@@ -177,6 +177,19 @@ export const KEY_SOURCES: Record<string, KeySource> = {
       },
     ],
   },
+  GOOGLE_SERVICE_ACCOUNT_JSON: {
+    site: "Google Cloud",
+    url: "https://console.cloud.google.com/iam-admin/serviceaccounts",
+    how: "A project with Vertex AI on → a service account with the Vertex AI User role → Keys → Add key → JSON. Paste the whole file.",
+    cost: "Billed per minute while a Live session is open - about $0.023 a minute of conversation",
+    steps: [
+      { text: "Make or pick a Google Cloud project, and note its project id.", url: "https://console.cloud.google.com/projectselector2/home/dashboard", cta: "Open projects" },
+      { text: "Turn the Vertex AI API on for that project.", url: "https://console.cloud.google.com/apis/library/aiplatform.googleapis.com", cta: "Enable Vertex AI" },
+      { text: "Make a service account and give it the Vertex AI User role.", url: "https://console.cloud.google.com/iam-admin/serviceaccounts", cta: "Open service accounts" },
+      { text: "On that account: Keys → Add key → Create new key → JSON. Keep the file that downloads.", url: "https://console.cloud.google.com/iam-admin/serviceaccounts", cta: "Open service accounts" },
+      { text: "Live Avatar - the talking face - is allowlisted by Google. Ask for access, or the session is refused with no face.", url: "https://cloud.google.com/vertex-ai/generative-ai/docs/live-api", cta: "Read the docs" },
+    ],
+  },
   AUDD_API_TOKEN: {
     site: "AudD",
     url: "https://dashboard.audd.io/",

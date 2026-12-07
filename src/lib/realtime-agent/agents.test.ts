@@ -2,16 +2,24 @@ import { describe, expect, it } from "vitest";
 import { AGENTS, HEALTH_LABEL, agentById, isTalkable, needsConfirm, type AgentHealth } from "./agents";
 
 describe("AGENTS", () => {
-  it("holds the three agents the app switches between", () => {
-    expect(AGENTS.map((a) => a.id)).toEqual(["3d", "local-face", "api-face"]);
+  it("holds the four agents the app switches between", () => {
+    expect(AGENTS.map((a) => a.id)).toEqual(["3d", "local-face", "api-face", "gemini-live"]);
   });
 
-  // The rented GPU went on Dec 6 2026 ("i dont want my credits running out
-  // because i dont use them"), and with it the only way this app could spend
-  // anything. If an agent is ever marked billed again, that is a decision, not
-  // a slip - this test is what makes it one.
-  it("has nothing that can cost the owner money", () => {
-    expect(AGENTS.filter((a) => a.billed)).toEqual([]);
+  // This test used to assert that NOTHING was billed, so that marking one
+  // again would be a decision rather than a slip. Dec 7 2026 is that decision:
+  // Gemini Live is Vertex AI, billed by the minute with no free tier. The test
+  // keeps its job by naming the one that costs money, so a second one appearing
+  // is still a deliberate act and not an accident.
+  it("has exactly one agent that can cost the owner money, and names it", () => {
+    expect(AGENTS.filter((a) => a.billed).map((a) => a.id)).toEqual(["gemini-live"]);
+  });
+
+  // The three that were free on Dec 6 2026 are still free.
+  it("left the free three free", () => {
+    for (const id of ["3d", "local-face", "api-face"]) {
+      expect(agentById(id)?.billed).toBe(false);
+    }
   });
 
   it("says what every agent needs, so none is silently broken", () => {
@@ -34,10 +42,11 @@ describe("agentById", () => {
 });
 
 describe("needsConfirm", () => {
-  // Kept, and now true of everything: there is nothing left to gate. It stays
-  // because it is what the gate would read the day an agent costs something.
-  it("gates nothing, because nothing is billed", () => {
-    for (const a of AGENTS) expect(needsConfirm(a.id)).toBe(false);
+  // The gate exists for exactly one reason: nobody should start something that
+  // charges them without being asked first.
+  it("gates the billed agent and nothing else", () => {
+    expect(needsConfirm("gemini-live")).toBe(true);
+    for (const a of AGENTS.filter((x) => !x.billed)) expect(needsConfirm(a.id)).toBe(false);
   });
 
   it("does not gate an unknown id — it cannot spend money, so it must not look like it can", () => {

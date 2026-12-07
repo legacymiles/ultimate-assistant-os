@@ -1,10 +1,11 @@
 // ---------------------------------------------------------------------------
-// The three agents this app switches between.
+// The four agents this app switches between.
 //
 // Nothing here is new machinery. Each one is an existing surface in the hub:
 //   3d          — the Three.js avatar (src/components/new-jarvis/avatar)
 //   local-face  — LiveTalking on the owner's PC, port 8010, free
 //   api-face    — Anam's API: a face over a web call, on their free plan
+//   gemini-live — Google Gemini Live with a Live Avatar (Vertex AI, billed)
 //
 // `api-face` replaced the rented RunPod GPU on Dec 6 2026, at the owner's word:
 // "i dont want my credits running out because i dont use them". A pod charged
@@ -12,16 +13,18 @@
 // for its drive whether or not it was ever used. Anam starts in seconds and its
 // free plan has no overage at all.
 //
-// So nothing here can cost money any more, and `billed` is false everywhere.
-// It is kept rather than deleted because it is what drives the confirm gate and
-// the auto-stop, and the day an agent does cost something, setting it is the
-// whole change.
+// Three of the four cost nothing at all. The fourth, added Dec 7 2026, is
+// Google's Gemini Live with a Live Avatar: it thinks for itself, which none of
+// the others do, and it is billed by Vertex AI per minute with no free tier to
+// fall back on. That is why `billed` was kept rather than deleted when the
+// rented GPU went - it drives the confirm gate and the auto-stop, and this is
+// the day it earned its keep.
 // ---------------------------------------------------------------------------
 
-export type AgentId = "3d" | "local-face" | "api-face";
+export type AgentId = "3d" | "local-face" | "api-face" | "gemini-live";
 
 /** How the agent's face is drawn. */
-export type Surface = "three" | "livetalking" | "anam";
+export type Surface = "three" | "livetalking" | "anam" | "gemini";
 
 export interface AgentDef {
   id: AgentId;
@@ -59,6 +62,17 @@ export const AGENTS: readonly AgentDef[] = [
     surface: "anam",
     billed: false,
     needs: "An Anam API key. It's free, and it stops rather than charging you.",
+  },
+  {
+    id: "gemini-live",
+    name: "Gemini Live Avatar",
+    tag: "Google's own. He hears you himself, sees your camera or your screen, and answers in his own voice.",
+    surface: "gemini",
+    // The first agent here that genuinely costs money, and the reason `billed`
+    // was kept rather than deleted on Dec 6 2026. Google charges Vertex AI by
+    // the minute with no free ceiling, so this one is gated and metered.
+    billed: true,
+    needs: "A Google Cloud project with Vertex AI, and Live Avatar access on it.",
   },
 ] as const;
 

@@ -11,8 +11,9 @@ Record reviewed: 2026-12-07
 
 ## What it does
 
-One switchboard for the owner's three talking agents, so they are picked from a single screen
-instead of three different places. **None of them can cost money.** That is new: until Dec 6 2026
+One switchboard for the owner's four talking agents, so they are picked from a single screen
+instead of four different places. **Three of them cannot cost money. The fourth can, and says so
+on its face.** The three-free part is from Dec 6 2026: until then
 the third was a RunPod GPU rented by the hour, and the whole screen was arranged around that one
 paid agent — a confirm gate quoting a rate, a running meter, a red Stop. The owner had it removed
 ("remove the runpod agent on my wesite… i dont want my credits running out because i dont use
@@ -22,16 +23,19 @@ them") and replaced by Anam, an API.
 |---|---|---|
 | 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant="hero"`) | free, always there |
 | Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |
-| API agent | Alex over Anam's API (`@anam-ai/js-sdk`), up in seconds | free plan, **no overage** |
+| API agent | Alex over Anam's API (`@anam-ai/js-sdk`), up in seconds. Can wear a photo you upload | free plan, **no overage** |
+| Gemini Live Avatar | Google's own Live Avatar on Vertex AI, model `gemini-3.8-live`. **Thinks for itself**, hears the microphone directly, and can watch the camera or the screen | **billed by Google per minute**, meter on screen |
 
 The point of the swap is the shape of the bill, not the speed. A pod charged for every minute it
 was switched on — and for its 30–60 GB drive even while it was off — so forgetting about it cost
 money. Anam's free plan is 30 minutes a month, 3 minutes a conversation, and has no overage at
 all: run the minutes out and it refuses to start rather than reaching for a card.
 
-**Anam does not think.** All three agents are given their words by the same hub brain
+**Anam does not think.** The first three agents are given their words by the same hub brain
 (`askAgent` → `/api/realtime-agent/talk`); Anam is handed the finished sentence and supplies a
-face and a voice. That is what `llmId: "CUSTOMER_CLIENT_V1"` means in `anam.ts`.
+face and a voice. That is what `llmId: "CUSTOMER_CLIENT_V1"` means in `anam.ts`. **Gemini is the
+exception**: it is a speech-to-speech model with its own ears and its own brain, so the hub's Talk
+button and type box do not apply to it and are replaced by its own row.
 
 The local face is still reached over WebRTC through the existing `LiveTalking` client in
 `src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses. Nothing about an
@@ -158,6 +162,56 @@ agent is re-implemented here; this app is the switch.
   and offers the Connections page, because that is an Anam Lab problem and not a missing key. The
   other two agents are unaffected either way.
 
+### Gemini Live Avatar (Dec 7 2026)
+
+Asked for as "also make a another agent using gemini live", with a written brief. The three
+existing agents were left exactly as they were.
+
+- **Google's own Live Avatar, through Vertex AI** — not the Developer API, which does not serve
+  it. One WebSocket to
+  `wss://{region}-aiplatform.googleapis.com/ws/google.cloud.aiplatform.v1.LlmBidiService/BidiGenerateContent`,
+  model `gemini-3.8-live`, named once in `gemini.ts` (`LIVE_MODEL`) so a later model is one edit.
+- **The browser never holds a private key.** A browser cannot set a WebSocket `Authorization`
+  header, so `/api/realtime-agent/gemini/session` signs an RS256 JWT with `node:crypto`, swaps it
+  at `oauth2.googleapis.com` for a one-hour access token (cached server-side), and hands the page
+  only that token and the setup frame. No Google SDK is installed for this.
+- **Paste the service-account JSON into the page** — same one-way door as the Anam key:
+  `/api/realtime-agent/gemini/key` stores it in `server_docs` and answers with the service
+  account's **email, project and region only**, never the key. `GOOGLE_SERVICE_ACCOUNT_JSON` in the
+  environment still wins.
+- **Speech to speech, with interruption** — PCM16 at 16 kHz goes up from an AudioWorklet;
+  Google's reply comes back as fragmented MP4 with the audio muxed in, fed to the `<video>` through
+  MediaSource. Talking over him interrupts him, because Google's own VAD does that, not a button.
+- **Upload a photo and he wears it** — PNG or JPEG, portrait, at least 704 × 1280, under 5 MB,
+  checked in the browser against its real pixel dimensions before anything is sent, because a
+  photo refused here beats a socket that closes with code 1008. Sent as
+  `avatar_config.customized_avatar.image_data`.
+- **When Google refuses the face, the page says so.** Custom avatars are allowlisted ("only
+  available to select customers"). Close code 1008 means the image was blocked, 1007 means the
+  project has no Live Avatar access at all; `blockerFromClose` turns each into a sentence on the
+  page. **It never quietly swaps in a stock face** — the owner's brief said so, and that is the
+  one behaviour here worth protecting.
+- **The camera and the screen, toggled mid-session** — one JPEG a second at 768 × 768, started and
+  stopped from two labelled buttons on the video without restarting the session.
+- **Transcripts** — both sides' text, fragments joined (`mergeLine`), under the video in the same
+  place the other agents' conversation appears.
+- **The meter, on screen, while it spends** — this session's estimate, what an hour at this rate
+  would be, today's total, every session's total, and the seconds until Google's own cap ends it.
+  Per-session history is kept in `.realtime-agent-gemini-usage.<uid>.json`, **per account**, apart
+  from the other three agents, which have no usage file because they have no usage to record.
+- **A spending limit, enforced here** — "Stop at $" ends the session when the estimate reaches it,
+  warning at 80 %. It is remembered in `localStorage`, so it outlives the tab.
+- **Estimates are labelled estimates, in a sentence on the page.** The rates are Google's
+  published per-minute prices ($0.005 audio in, $0.018 audio out, $0.002 video in) multiplied by
+  seconds counted in the browser. Nothing here reads a billed figure back from Google, and the
+  note says the Cloud bill is the real one.
+- **The confirm gate is back, for this agent only** — `needsConfirm` is `billed === true`, and
+  `gemini-live` is the only agent it is true for. Switching to it asks first, quoting the rate; the
+  other three switch on a click. While the gate is up it is the only thing on screen, so the page
+  still has exactly one `data-primary`.
+- **Google's own session caps are shown before they bite** — 15 minutes audio-only, **2 minutes
+  with video**, ~10 minutes a connection (`LIMITS` in `gemini.ts`), counted down in the meter.
+
 ## Must keep working
 
 - Opening the app with no keys set shows three cards and never a blank panel or a crash.
@@ -166,6 +220,18 @@ agent is re-implemented here; this app is the switch.
 - **Nothing on the page is under 15px, and nothing tappable is under 44px.** Those two counts are
   what the owner feels as "scary"; they were zero on Dec 7 2026 and must stay zero.
 - **Exactly one `data-primary` per screen.** Two filled accent buttons means neither is the action.
+  The Gemini gate is why the stage is hidden while it is up: both would otherwise offer a Start.
+- **A refused custom avatar is never replaced by a stock one.** If Google blocks the photo (close
+  1008) or the project has no Live Avatar access (1007), the page says which, and offers no face.
+  Substituting Google's built-in avatar silently is the bug, and it is the owner's own rule.
+- **The Google service-account JSON goes one way.** `/api/realtime-agent/gemini/key` answers with
+  the account email, project and region. A GET that returns the key, or an error that passes
+  Google's own message through (it names the project, the key and the caller), is the bug.
+- **`agents.test.ts` names the one billed agent.** The list used to assert nothing was billed, so
+  that re-marking one would have to be a decision. It now asserts the billed list is exactly
+  `["gemini-live"]` — a second one is still a decision, not a slip.
+- **Gemini's usage is its own file.** `.realtime-agent-gemini-usage.<uid>.json`, per account, and
+  never mixed with the other three agents' state.
 - **The Anam key goes one way.** `/api/realtime-agent/anam/key` answers with `set`, `source` and the
   last four characters, and never the key. A GET that returns the key is the bug: this page is the
   one place it could leak from.
@@ -222,10 +288,26 @@ agent is re-implemented here; this app is the switch.
 
 - Asked for on 2026-11-29: "i should be able to talk and it responds back", for this, the Chat face
   and the TikTok Live agent. Done 2026-11-30.
+- Asked for on 2026-12-07: "make the api agent so users can upload a image of the avatar that they
+  want to use on startup" — done the same day. And "also make a another agent using gemini live" —
+  built the same day, **unverified**: see Known limits.
 - Asked for on 2026-11-25 as "all my agents in 1 place … it has to confirm to
   start the runpod agent because it charges me".
 
 ## Known limits, honestly
+
+- **The whole Gemini agent is unverified against Google.** It was built from Google's Live API and
+  Live Avatar documentation, and every piece of it typechecks and is unit-tested
+  (`gemini.test.ts`, 30 tests over the socket URL, the setup frame, the photo rules, the cost
+  maths and the close-code mapping) — but **no session has ever opened**, because Live Avatar needs
+  a Google Cloud project with Vertex AI *and* allowlist access to Live Avatar, and the owner has
+  neither yet. Until one does: treat the socket, the setup frame, the custom-avatar frame, the MP4
+  playback, the transcripts and every figure in the meter as written-and-plausible, not working.
+  Google answers an un-allowlisted project by closing the socket (1007), which this page detects
+  and says — that path is the one most likely to be what the owner sees first.
+- **The meter's figures are estimates, always.** Seconds are counted in the browser and multiplied
+  by published rates. A dropped frame, a reconnect or a Google-side rounding difference will make
+  the Cloud bill differ. The page says this; nothing here should ever be presented as billed.
 
 - **The Anam side is not yet verified against a real session.** Everything here was built from Anam's
   own docs and the SDK's type definitions (`@anam-ai/js-sdk@4.30.1`, read in `node_modules`, not
@@ -276,17 +358,23 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET POST DELETE | `/api/realtime-agent/anam/key` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/minutes` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/session` | owner's sign-in |
+| GET POST DELETE | `/api/realtime-agent/gemini/key` | owner's sign-in |
+| GET POST | `/api/realtime-agent/gemini/session` | owner's sign-in |
+| GET POST | `/api/realtime-agent/gemini/usage` | owner's sign-in |
 | POST | `/api/realtime-agent/talk` | owner's sign-in |
 
 ### Data & database rules
 
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/faceStore.ts`, `src/lib/realtime-agent/server/keyStore.ts`, `src/lib/realtime-agent/server/minutesStore.ts`
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/faceStore.ts`, `src/lib/realtime-agent/server/geminiStore.ts`, `src/lib/realtime-agent/server/geminiUsage.ts` +2 more
 
 ### Keys & outside services
 
 - `ANAM_API_KEY` — `src/lib/realtime-agent/server/keyStore.ts`
 - `ANAM_AVATAR_ID` — `src/app/api/realtime-agent/anam/session/route.ts`
 - `ANAM_VOICE_ID` — `src/app/api/realtime-agent/anam/session/route.ts`
+- `GOOGLE_CLOUD_LOCATION` — `src/lib/realtime-agent/server/geminiStore.ts`
+- `GOOGLE_CLOUD_PROJECT` — `src/lib/realtime-agent/server/geminiStore.ts`
+- `GOOGLE_SERVICE_ACCOUNT_JSON` — `src/lib/realtime-agent/server/geminiStore.ts`
 
 ### Tests
 
@@ -294,6 +382,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/realtime-agent/anam.test.ts`
 - `src/lib/realtime-agent/avatar.test.ts`
 - `src/lib/realtime-agent/chime.test.ts`
+- `src/lib/realtime-agent/gemini.test.ts`
 - `src/lib/realtime-agent/key.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`
 - `src/lib/realtime-agent/minutes.test.ts`

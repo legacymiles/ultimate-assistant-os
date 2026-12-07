@@ -276,6 +276,125 @@
 .rta-free[data-out="true"] .rta-free-figure,
 .rta-free[data-out="true"] .rta-free-fact { color: var(--rta-wait); }
 
+/* --- the one agent that costs money ------------------------------------- */
+
+/* The gate. It is deliberately the only thing worth looking at while it is up:
+   the owner has been charged once by something he did not mean to start, and a
+   price mentioned in small print beside a running Start button is how that
+   happens. Amber, not red - nothing has gone wrong, it is a decision. */
+.rta-gate {
+  margin-bottom: 24px;
+  padding: 28px 28px 24px;
+  border: 1px solid rgba(240, 198, 107, 0.34);
+  border-radius: 20px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.rta-gate-title {
+  margin: 0 0 10px;
+  max-width: 24ch;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  color: var(--rta-ink);
+}
+
+.rta-gate-line { margin: 0; max-width: 62ch; font-size: 17px; line-height: 1.6; color: var(--rta-ink-2); }
+.rta-gate-acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+
+/* The meter. Same furniture as the free-minutes strip on purpose - one figure
+   per cell, mono, large - because it answers the same question. */
+.rta-meter {
+  display: flex;
+  align-items: center;
+  gap: 24px 40px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 20px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.rta-meter .rta-free-figure { font-size: 34px; }
+.rta-meter-dollar { font-size: 22px; color: var(--rta-ink-2); }
+
+.rta-meter-limit { display: flex; flex-direction: column; gap: 4px; }
+.rta-meter-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  min-height: 48px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.26);
+  font-family: var(--rta-mono);
+  color: var(--rta-ink-2);
+}
+
+.rta-meter-field input {
+  /* Wide enough for the placeholder to read as a sentence, not a stub. */
+  width: 10ch;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--rta-ink);
+}
+
+.rta-meter-field input:focus-visible { outline: none; }
+.rta-meter-field:focus-within { border-color: var(--rta-accent-edge); }
+
+/* Estimates say so, in words, on the page. Not a tooltip. */
+.rta-meter-note {
+  flex: 1 1 100%;
+  margin: 4px 0 0;
+  max-width: 76ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--rta-ink-2);
+}
+
+.rta-meter[data-limit="near"] { border-color: rgba(240, 198, 107, 0.4); }
+.rta-meter[data-limit="near"] .rta-meter-note { color: var(--rta-wait); }
+.rta-meter[data-limit="over"] { border-color: rgba(240, 198, 107, 0.55); }
+.rta-meter[data-limit="over"] .rta-meter-note { color: var(--rta-wait); }
+
+/* What he can see, and how to end it - over the video, because that is the
+   thing being controlled. Labelled buttons, never a row of glyphs. */
+.rta-gem-acts {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 18px;
+  background: rgba(6, 8, 12, 0.72);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+
+.rta-gem-cap { flex: 1 1 100%; font-size: 15px; line-height: 1.5; color: var(--rta-ink-2); }
+.rta-gem-plan { margin-top: 18px; color: var(--rta-ink-2); }
+.rta-gem-row { align-items: flex-end; margin-top: 14px; }
+.rta-gem-field { display: flex; flex-direction: column; gap: 6px; }
+.rta-gem-field .rta-key-input { min-width: 16ch; }
+
+/* A service-account JSON is four lines, not one, so its box is a textarea. */
+.rta-key-area { width: 100%; min-height: 96px; font-family: var(--rta-mono); font-size: 15px; resize: vertical; }
+
 /* --- the stage ---------------------------------------------------------- */
 
 .rta-stage {
@@ -667,8 +786,15 @@
   .rta-stage-3d { min-height: 340px; }
   .rta-free-figure { font-size: 34px; }
   .rta-free-fact { max-width: none; }
+  .rta-meter .rta-free-figure { font-size: 30px; }
+  .rta-gate { padding: 22px 20px 20px; }
+  .rta-gate-acts .rta-btn { width: 100%; }
+  /* Over a full-bleed video on a phone the controls belong at the bottom of it,
+     not floating in from the sides. */
+  .rta-gem-acts { left: 0; right: 0; bottom: 0; border-radius: 0; border-left: 0; border-right: 0; }
+  .rta-gem-acts .rta-btn { flex: 1 1 100%; }
   .rta-btn { min-height: 52px; }
-  .rta-talk .rta-btn[data-kind="primary"] { width: 100%; }
+  .rta-talk .rta-mic { width: 100%; }
 
   /* A talking head is the whole point of this agent, and a letterboxed one
      inside a padded panel on a 390px screen is a postage stamp. Only while
