@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.80",
+    "@anam-ai/js-sdk": "^4.30.1",
     "@mediapipe/tasks-vision": "^1.0.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",

@@ -1,0 +1,119 @@
+import { NextResponse } from "next/server";
+
+import {
+  AVATARS_URL,
+  TOKEN_URL,
+  VOICES_URL,
+  firstChoice,
+  tokenRequest,
+  type Choice,
+} from "@/lib/realtime-agent/anam";
+import { TALK_SYSTEM } from "@/lib/realtime-agent/talk";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// GET  /api/realtime-agent/anam/session  — is he set up, and with which face
+// POST /api/realtime-agent/anam/session  — mint a session token for the browser
+//
+// ANAM_API_KEY never leaves this file. The browser gets a short-lived token
+// signed by it, which is what Anam's own guidance asks for.
+//
+// Access: none of its own, on purpose. `routeAccess` in lib/hubAccess.ts
+// defaults every unlisted path to "owner" and the middleware runs on /api, so a
+// stranger gets 401 and a signed-in non-owner 403 before this is reached.
+
+const noStore = { headers: { "Cache-Control": "no-store" } };
+
+/** Anam asked, with the key and a short timeout, never throwing. */
+async function anam(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
+  const key = process.env.ANAM_API_KEY;
+  if (!key) return { ok: false, status: 401, body: null };
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+        ...(init?.headers ?? {}),
+      },
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
+    const text = await res.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = text;
+    }
+    return { ok: res.ok, status: res.status, body };
+  } catch {
+    return { ok: false, status: 502, body: null };
+  }
+}
+
+/**
+ * Which face and voice he speaks with. Named in the environment when the owner
+ * has chosen, otherwise the first in their Anam gallery - so an API key on its
+ * own is enough to get him talking, with nothing else to fill in.
+ */
+async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null }> {
+  const envAvatar = process.env.ANAM_AVATAR_ID;
+  const envVoice = process.env.ANAM_VOICE_ID;
+  const [av, vo] = await Promise.all([
+    envAvatar ? null : anam(AVATARS_URL),
+    envVoice ? null : anam(VOICES_URL),
+  ]);
+  return {
+    avatar: envAvatar ? { id: envAvatar, name: "Chosen in the settings" } : av?.ok ? firstChoice(av.body) : null,
+    voice: envVoice ? { id: envVoice, name: "Chosen in the settings" } : vo?.ok ? firstChoice(vo.body) : null,
+  };
+}
+
+export async function GET() {
+  if (!process.env.ANAM_API_KEY) {
+    return NextResponse.json({ ready: false, blocker: "no-key" }, noStore);
+  }
+  const { avatar, voice } = await picked();
+  if (!avatar) return NextResponse.json({ ready: false, blocker: "no-avatar" }, noStore);
+  return NextResponse.json(
+    { ready: true, blocker: null, avatar: avatar.name, voice: voice?.name ?? "his default" },
+    noStore,
+  );
+}
+
+export async function POST() {
+  if (!process.env.ANAM_API_KEY) {
+    return NextResponse.json({ error: "Anam isn't set up yet.", blocker: "no-key" }, { status: 503, ...noStore });
+  }
+  const { avatar, voice } = await picked();
+  if (!avatar) {
+    return NextResponse.json(
+      { error: "That Anam account has no avatar to use yet.", blocker: "no-avatar" },
+      { status: 503, ...noStore },
+    );
+  }
+  const res = await anam(TOKEN_URL, {
+    method: "POST",
+    body: JSON.stringify(
+      tokenRequest({
+        avatarId: avatar.id,
+        // No voice in the gallery is not a reason to refuse: Anam uses the
+        // avatar's own when none is named.
+        voiceId: voice?.id ?? "",
+        systemPrompt: TALK_SYSTEM,
+      }),
+    ),
+  });
+  const token = (res.body as { sessionToken?: unknown })?.sessionToken;
+  if (!res.ok || typeof token !== "string" || !token) {
+    // Never pass Anam's own message through: it can carry account details, and
+    // it would not tell the owner what to do anyway.
+    return NextResponse.json(
+      { error: res.status === 401 ? "Anam refused that API key." : "Anam couldn't start a session just now." },
+      { status: res.status === 401 ? 401 : 502, ...noStore },
+    );
+  }
+  return NextResponse.json({ sessionToken: token, avatar: avatar.name }, noStore);
+}

@@ -238,6 +238,16 @@ export const CAPABILITIES: Capability[] = [
     without: "Studio can plan a film but not render one. Local WanGP still works through the bridge.",
   },
   {
+    id: "realtime-face",
+    name: "A face that talks back",
+    what: "Alex answers out loud with a photoreal face, in seconds, over an API.",
+    category: "pictures",
+    via: "key",
+    needs: ["ANAM_API_KEY"],
+    optional: ["ANAM_AVATAR_ID", "ANAM_VOICE_ID"],
+    without: "Realtime Agent still has the 3D face and the LiveTalking one on this PC, both free.",
+  },
+  {
     id: "ffmpeg",
     name: "Cutting video",
     what: "Trims, stitches, loops and compresses — the free half of the pipeline.",

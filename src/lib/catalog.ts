@@ -94,20 +94,20 @@ export const PROJECTS: CatalogProject[] = [
   {
     slug: "realtime-agent",
     title: "Realtime Agent",
-    tag: "Every agent in one place, and the rented one asks first",
+    tag: "Every agent in one place, and not one of them can bill you",
     category: "AI",
     overview:
-      "Three agents on one switchboard: the Three.js face that is always there and costs nothing, the photoreal " +
-      "LiveTalking face running on this PC, and the same thing on a rented RunPod GPU with MuseTalk lip sync for " +
-      "when it has to look good on a stream. Pick one and talk to it; each card says what state it is actually in — " +
-      "a dot and a word, never a colour alone — and what it needs before it can answer. " +
-      "The rented one is the only one that can spend money, so it is the only one behind a gate: choosing it quotes " +
-      "the real hourly rate, what an hour would cost and what the auto-stop caps it at, and nothing starts until you " +
-      "say so. Once it is running the meter is the loudest thing on the page — dollars spent, minutes elapsed, rate, " +
-      "and the countdown to an idle stop — and it stays up even after you switch back to a free agent, because a pod " +
-      "you forgot about is exactly how this gets expensive. Stop is red and never more than one press away, the " +
-      "server re-checks the idle timeout on every poll so a closed tab cannot leave a GPU running, and the one API " +
-      "call that could destroy the pod's volume is not wired into the app at all.",
+      "Three agents on one switchboard: the Three.js face that is always there, the photoreal LiveTalking face " +
+      "running on this PC, and the API agent — Alex over Anam's API, sharper than either and up in seconds. Pick " +
+      "one and talk to it; each card says what state it is actually in — a dot and a word, never a colour alone — " +
+      "and what it needs before it can answer. " +
+      "None of the three can spend money. The third one used to be a RunPod GPU rented by the hour, and the whole " +
+      "screen was built around warning about it: a confirm gate quoting a rate, a running meter, a red Stop. It was " +
+      "swapped for an API on a free plan that has no overage at all, so running the month's minutes out means it " +
+      "stops rather than charges. What survives is the discipline, not the warnings: the session still ends when you " +
+      "leave the page, when you switch agent and after a minute with nobody talking, and Anam caps it on its own " +
+      "side as well, so a crashed tab cannot leave one open. The words are still the hub's own brain — the API " +
+      "supplies a face and a voice, never the thinking.",
     status: "live",
     appUrl: "/apps/realtime-agent",
     iconStyle: "orbit",

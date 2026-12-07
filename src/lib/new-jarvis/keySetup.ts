@@ -162,6 +162,21 @@ export const KEY_SOURCES: Record<string, KeySource> = {
     cost: "Free to start",
     steps: [{ text: "Open your application's details tab and copy the Application ID.", url: "https://dashboard.smartcar.com/", cta: "Open dashboard" }],
   },
+  ANAM_API_KEY: {
+    site: "Anam",
+    url: "https://lab.anam.ai/api-keys",
+    how: "Sign in to Anam Lab → API keys → create one → copy it.",
+    cost: "Free: 30 minutes a month, and it stops rather than charging you",
+    steps: [
+      { text: "Sign up for Anam Lab - the free plan needs no card.", url: "https://lab.anam.ai/get-started", cta: "Sign up" },
+      { text: "Open API keys and create one, then copy it.", url: "https://lab.anam.ai/api-keys", cta: "Open API keys" },
+      {
+        text: "Optional: pick the face and voice he uses in Anam Lab, and put their ids in ANAM_AVATAR_ID and ANAM_VOICE_ID. Skip this and he uses the first in your gallery.",
+        url: "https://lab.anam.ai/build",
+        cta: "Open Anam Lab",
+      },
+    ],
+  },
   AUDD_API_TOKEN: {
     site: "AudD",
     url: "https://dashboard.audd.io/",

@@ -4,17 +4,24 @@
 // Nothing here is new machinery. Each one is an existing surface in the hub:
 //   3d          — the Three.js avatar (src/components/new-jarvis/avatar)
 //   local-face  — LiveTalking on the owner's PC, port 8010, free
-//   pod-face    — the same LiveTalking + MuseTalk on a RunPod GPU, BILLED
+//   api-face    — Anam's API: a face over a web call, on their free plan
 //
-// The only agent that can cost money is `pod-face`, and that is the one fact
-// the whole app is organised around: `billed` drives the confirm gate, the
-// running banner and the idle auto-stop.
+// `api-face` replaced the rented RunPod GPU on Dec 6 2026, at the owner's word:
+// "i dont want my credits running out because i dont use them". A pod charged
+// by the hour, took six to ten minutes to say anything, and went on charging
+// for its drive whether or not it was ever used. Anam starts in seconds and its
+// free plan has no overage at all.
+//
+// So nothing here can cost money any more, and `billed` is false everywhere.
+// It is kept rather than deleted because it is what drives the confirm gate and
+// the auto-stop, and the day an agent does cost something, setting it is the
+// whole change.
 // ---------------------------------------------------------------------------
 
-export type AgentId = "3d" | "local-face" | "pod-face";
+export type AgentId = "3d" | "local-face" | "api-face";
 
 /** How the agent's face is drawn. */
-export type Surface = "three" | "livetalking";
+export type Surface = "three" | "livetalking" | "anam";
 
 export interface AgentDef {
   id: AgentId;
@@ -46,12 +53,12 @@ export const AGENTS: readonly AgentDef[] = [
     needs: "Jarvis's PC helper on this PC, which starts him for you.",
   },
   {
-    id: "pod-face",
-    name: "RunPod agent",
-    tag: "Alex in MuseTalk on a rented GPU: sharper, billed by the hour, and stops the moment you leave.",
-    surface: "livetalking",
-    billed: true,
-    needs: "RUNPOD_API_KEY and credit on RunPod.",
+    id: "api-face",
+    name: "API agent",
+    tag: "Alex over Anam's API: sharper, here in seconds, and free — 30 minutes a month that never bill you.",
+    surface: "anam",
+    billed: false,
+    needs: "An Anam API key. It's free, and it stops rather than charging you.",
   },
 ] as const;
 
@@ -59,21 +66,11 @@ export function agentById(id: string): AgentDef | undefined {
   return AGENTS.find((a) => a.id === id);
 }
 
-/**
- * What the RunPod agent usually costs an hour before RunPod has quoted a real
- * pod: an RTX 4090 on RunPod's Secure Cloud (Dec 2026). The meter uses RunPod's
- * own figure once a pod exists.
- */
-export const POD_EST_RATE = 0.89;
-
-/** A minute with nobody talking stops the rented face (the owner's rule). */
-export const POD_QUIET_MS = 60_000;
-/** Before his video has ever connected there is nobody to be quiet: the page is
- *  still fetching his relay and opening WebRTC, and a one-minute clock started at
- *  "ready" stops the pod mid-handshake (Dec 6 2026, three times). Until the face is
- *  live he gets this window instead; after it, POD_QUIET_MS as before. Leaving the
- *  page still stops him in 90 s, and the hub's minute check still backs that up. */
-export const POD_FIRST_CONNECT_MS = 5 * 60_000;
+/** A minute with nobody talking ends the session (the owner's rule, kept from
+ *  the rented face). It is no longer about a bill - the free plan has no
+ *  overage - but Anam counts a session's seconds whether or not anyone speaks,
+ *  and an abandoned one is the only way to waste the month's free minutes. */
+export const QUIET_MS = 60_000;
 
 /** The one that opens with the page: the live face, which costs nothing. */
 export const DEFAULT_AGENT: AgentId = "local-face";
