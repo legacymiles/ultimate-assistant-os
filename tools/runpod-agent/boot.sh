@@ -30,7 +30,11 @@ LT="$WORK/livetalking"
 VENV="$WORK/venv"
 PY="$VENV/bin/python"
 COMMIT=c7269433a2b6ecebcd9342445d2ecc882c98b0da
-AVATAR_ID=alex_muse
+# Bumped when the clip his face is built from changes, so the saved drive builds
+# the new one instead of serving the old face forever. alex_muse2 (Dec 6 2026) is
+# the 15.5 s talk+idle+lean loop; alex_muse was a single 5 s clip, which is why he
+# repeated the same twitchy motion every few seconds.
+AVATAR_ID=alex_muse2
 STATUS=/tmp/rta-status.json
 mkdir -p "$WORK"
 

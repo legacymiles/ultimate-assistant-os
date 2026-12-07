@@ -60,12 +60,18 @@ export const GPU_CHOICES = [
  * these in every sample taken (about 120 ms from Ohio, fine for talking). The
  * rest are tried in order when it has none at the first start.
  */
+// North America first, and that order matters more than the price: this is live
+// video, and every frame goes from the owner's screen to the pod and back
+// through the relay running on it. A pod in Romania cost about a quarter of a
+// second of round trip from Ohio, which is what "super laggy, the lips don't
+// match" actually was (Dec 6 2026). Europe stays on the list, as somewhere to
+// land when no American card is free, but it is the fallback, never the pick.
 export const DATA_CENTERS = [
-  "EU-RO-1",
   "US-IL-1",
-  "US-TX-3",
   "US-KS-2",
+  "US-TX-3",
   "CA-MTL-1",
+  "EU-RO-1",
   "EU-CZ-1",
   "EU-SE-1",
   "EUR-IS-2",

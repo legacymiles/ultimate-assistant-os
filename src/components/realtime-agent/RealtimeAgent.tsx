@@ -26,6 +26,7 @@ import { useVoiceOnly } from "@/lib/realtime-agent/useVoiceOnly";
 import { LIVETALKING_URL } from "@/lib/ai-live-studio/livetalking";
 import { useFace } from "@/lib/realtime-agent/useFace";
 import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-agent/liveConfig";
+import { armChime, playChime } from "@/lib/realtime-agent/chime";
 import {
   AGENTS,
   DEFAULT_AGENT,
@@ -376,6 +377,20 @@ export default function RealtimeAgent() {
     return () => clearInterval(t);
   }, [pod.billing, boot?.step]);
 
+  // Six to ten minutes is too long to watch a page, so say it out loud once,
+  // on the step turning ready - not on every poll that still reads ready.
+  const sounded = useRef(false);
+  useEffect(() => {
+    if (!pod.billing) {
+      sounded.current = false;
+      return;
+    }
+    if (boot?.step === "ready" && !sounded.current) {
+      sounded.current = true;
+      playChime();
+    }
+  }, [pod.billing, boot?.step]);
+
   // Setup that failed is not worth paying for: stop, and keep the reason on screen.
   useEffect(() => {
     if (pod.billing && boot?.step === "failed") void stopRef.current(`Setup stopped: ${boot.detail ?? "unknown"}. The pod was stopped. Start it again to retry.`);
@@ -428,6 +443,9 @@ export default function RealtimeAgent() {
   async function startPod() {
     setBusy(true);
     setError(null);
+    // This click is the gesture the browser wants before it will let us make a
+    // sound. Arm it here and the chime is allowed minutes later, when he is up.
+    armChime();
     try {
       const next = await podApi({ action: "start" });
       setPod({ ...next, configured: true });

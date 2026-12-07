@@ -120,6 +120,27 @@ The pod image this app starts is built in the LiveTalking checkout, at
   reading `boot?.step`, so at the moment the pod turned ready it went stale - the card said
   "Running - billing" while the stage underneath still offered "Start the RunPod agent". `boot?.step`
   is in its dependency list now.
+- **The pod is rented in North America, and that beats the price.** `DATA_CENTERS` had EU-RO-1
+  first, because Romania always had a card free. This is live video relayed through the pod, so
+  every frame went Ohio to Romania and back - about a quarter of a second of round trip, which is
+  what "super laggy, the lips don't match" actually was (owner, Dec 6 2026). US-IL-1, US-KS-2,
+  US-TX-3 and CA-MTL-1 come first now; Europe stays on the list only as somewhere to land when no
+  American card is free.
+- **His face is built from a 15.5 s loop, not a 5 s one.** Every clip in `tools/alex-moves/out` is
+  5.17 s, and LiveTalking plays the avatar's frames forward and back forever - so he repeated the
+  same twitchy motion every few seconds ("moving in the same motion like a crackhead"). The clip at
+  `queue-videos/realtime-agent/alex-talk.mp4` is now talk + idle + lean concatenated (372 frames).
+  Those three are the only moves that keep his mouth visible and his head to camera: `think` puts a
+  hand on his chin, `sip` puts a mug over his mouth and `laugh` throws his head back, and any of
+  them would fight the lip sync. Each clip is written to start and end in the same pose, so they
+  join without a visible cut. **Changing that clip means bumping `AVATAR_ID` in `boot.sh`** (now
+  `alex_muse2`), or the saved drive serves the old face forever.
+- **A sound when he is ready** (`src/lib/realtime-agent/chime.ts`, owner's ask Dec 6 2026) - six to
+  ten minutes is too long to watch a page. Two rising notes, synthesised rather than loaded, so
+  there is no asset to 404. Browsers only allow sound after a gesture, so `armChime()` runs on the
+  Start click and `playChime()` on the step turning ready - once, not on every poll that still
+  reads ready. Both calls swallow their own errors: a device with no audio must never stop him
+  starting.
 - **The video relay** (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so
   a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh`
   starts coturn on `3478/tcp`, which RunPod maps to a public IP:port; the hub reads that from the
@@ -244,6 +265,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Tests
 
 - `src/lib/realtime-agent/agents.test.ts`
+- `src/lib/realtime-agent/chime.test.ts`
 - `src/lib/realtime-agent/cost.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`
 - `src/lib/realtime-agent/pod.test.ts`

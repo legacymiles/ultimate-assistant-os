@@ -126,9 +126,13 @@ describe("picking the card", () => {
     expect(pickGpu(cat, "US-IL-1")?.id).toBe(GPU_CHOICES[1]);
   });
 
-  it("puts a new drive where a card is actually free, the best-stocked data centre first", () => {
+  it("puts a new drive where a card is actually free, North America first", () => {
     expect(pickDataCenter([stock(GPU_CHOICES[0], [["US-IL-1", "LOW"]])])).toBe("US-IL-1");
-    expect(pickDataCenter([stock(GPU_CHOICES[0], [["US-IL-1", "LOW"], ["EU-RO-1", "LOW"]])])).toBe("EU-RO-1");
+    // This is live video relayed through the pod, so distance costs more than
+    // price does: with both free, it must not cross the Atlantic.
+    expect(pickDataCenter([stock(GPU_CHOICES[0], [["US-IL-1", "LOW"], ["EU-RO-1", "HIGH"]])])).toBe("US-IL-1");
+    // Europe is still there to land on when no American card is free at all.
+    expect(pickDataCenter([stock(GPU_CHOICES[0], [["EU-RO-1", "LOW"]])])).toBe("EU-RO-1");
     expect(pickDataCenter([])).toBeNull();
   });
 
