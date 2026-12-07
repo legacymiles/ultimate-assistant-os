@@ -1,5 +1,32 @@
 [
  {
+  "id": "618a6023:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "The API agent, in place of the rented GPU",
+  "detail": "The owner asked for the RunPod agent gone: \"i dont want my credits running out because i dont use them\". It is replaced by Anam, an API.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "618a6023:jarvis",
+  "date": "2026-12-06",
+  "slug": "jarvis",
+  "title": "The API agent, in place of the rented GPU",
+  "detail": "The owner asked for the RunPod agent gone: \"i dont want my credits running out because i dont use them\". It is replaced by Anam, an API.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "618a6023:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "The API agent, in place of the rented GPU",
+  "detail": "The owner asked for the RunPod agent gone: \"i dont want my credits running out because i dont use them\". It is replaced by Anam, an API.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b67f8d2f:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
