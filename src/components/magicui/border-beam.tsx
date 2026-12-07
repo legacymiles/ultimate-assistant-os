@@ -22,6 +22,9 @@ interface BorderBeamProps {
   /** The initial offset position (0-100). */
   initialOffset?: number;
   borderWidth?: number;
+  /** Marks this as a real registry component for the design check. Set it on
+   *  the outer box rather than the travelling light, which is masked away. */
+  dataComponent?: string;
 }
 
 export const BorderBeam = ({
@@ -36,12 +39,14 @@ export const BorderBeam = ({
   reverse = false,
   initialOffset = 0,
   borderWidth = 1,
+  dataComponent,
 }: BorderBeamProps) => {
   const still = useReducedMotion();
   return (
     <div
       className="pointer-events-none absolute inset-0 rounded-[inherit] border-(length:--border-beam-width) border-transparent mask-[linear-gradient(transparent,transparent),linear-gradient(#000,#000)] mask-intersect [mask-clip:padding-box,border-box]"
       style={{ "--border-beam-width": `${borderWidth}px` } as React.CSSProperties}
+      data-component={dataComponent}
       aria-hidden
     >
       <motion.div

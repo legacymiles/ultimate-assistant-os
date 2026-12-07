@@ -86,5 +86,9 @@ export function minutesLine(doc: MinutesDoc, at: number = Date.now()): string {
     return "No free minutes left this month. They come back at the start of next month — and nothing was charged.";
   }
   if (left < 1) return "Under a minute of free talking left this month.";
+  // Nothing used yet reads badly as "about 30 of 30": say it plainly instead.
+  if (usedSeconds(doc, at) <= 0) {
+    return `All ${FREE_PLAN.minutesPerMonth} free minutes are still there this month.`;
+  }
   return `About ${left} of this month's ${FREE_PLAN.minutesPerMonth} free minutes left.`;
 }

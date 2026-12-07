@@ -99,6 +99,14 @@ describe("what the page says", () => {
     expect(minutesLine(addSeconds(EMPTY, 10 * 60, JAN), JAN)).toContain("20");
   });
 
+  // "About 30 of this month's 30 free minutes left" is what a counter says, not
+  // what a person says. An untouched month is worth its own sentence.
+  it("says an untouched month plainly rather than 'about 30 of 30'", () => {
+    const line = minutesLine(EMPTY, JAN);
+    expect(line).toContain("still there");
+    expect(line).not.toContain("About");
+  });
+
   it("says under a minute rather than zero when there is a little left", () => {
     expect(minutesLine(addSeconds(EMPTY, FULL - 30, JAN), JAN)).toContain("Under a minute");
   });

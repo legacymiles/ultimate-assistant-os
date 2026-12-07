@@ -197,6 +197,12 @@ agent is re-implemented here; this app is the switch.
   pod and both network volumes (30 GB EU-RO-1 and 60 GB US-IL-1, together about $6 a month whether
   or not anything ran) were deleted, leaving $8.40 of credit sitting in the account. Their own
   `LiveAvatar-Agent-Pro` pod was left alone. Nothing in this app can create a pod or a drive now.
+- **The page's two real registry components only show with the API agent picked.** Both are
+  marked `data-component` (`magicui/number-ticker` on the minutes figure, `magicui/border-beam` on
+  the live video), but the page opens on the Local agent (`DEFAULT_AGENT`), so a design check that
+  loads the page cold and looks for one will find none until the API card is clicked, and the beam
+  only while a session is open. The default was left alone on purpose: the Local agent is the one
+  that works on this PC today. Changing which agent opens the page is a decision, not a tidy-up.
 - **He hears through this PC or the browser**, not through Anam: speech recognition stays with
   LiveTalking on this PC when it runs, else the browser's own. Anam's own input audio is switched
   off on purpose.

@@ -339,7 +339,7 @@ export default function RealtimeAgent() {
           <div>
             <div className="rta-free-label">Free minutes left</div>
             <div className="rta-free-figure">
-              <NumberTicker value={anam.minutes.left} />
+              <NumberTicker value={anam.minutes.left} data-component="magicui/number-ticker" />
               <span className="rta-free-unit">of 30</span>
             </div>
           </div>
@@ -418,7 +418,14 @@ export default function RealtimeAgent() {
             {/* Only while a session is open, because that is exactly what it
                 means: he is live, and the month's minutes are running. */}
             {anam.state === "live" && (
-              <BorderBeam size={90} duration={7} borderWidth={2} colorFrom="#6366f1" colorTo="#22d3ee" />
+              <BorderBeam
+                size={90}
+                duration={7}
+                borderWidth={2}
+                colorFrom="#6366f1"
+                colorTo="#22d3ee"
+                dataComponent="magicui/border-beam"
+              />
             )}
             {anam.state !== "live" && (
               <div className="rta-empty" role="status">
