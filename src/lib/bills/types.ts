@@ -124,6 +124,15 @@ export interface Bill {
   payee?: string;
   /** What kind of payee, so the UI can offer the right way to connect it. */
   payeeKind?: PayeeKind | null;
+  /**
+   * Where you actually go to pay it, saved by the owner — never derived.
+   *
+   * A link guessed from a payee's name is a link that can send someone to the
+   * wrong site to pay their rent, so a bill with no address shows no link.
+   * Rendering is guarded again at the point of use (`payeeHost`), which drops
+   * anything that is not http(s).
+   */
+  payeeUrl?: string;
   /** The connected bank this bill is expected to be paid FROM. */
   providerConnectionId?: string | null;
   /**

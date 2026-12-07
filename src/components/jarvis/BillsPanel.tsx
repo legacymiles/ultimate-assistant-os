@@ -17,10 +17,11 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { SheetPortal } from "../new-jarvis/Widgets";
-import { money, paymentProof, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
+import { describeNearMatch, money, paymentProof, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
 import { nearMatches } from "@/lib/bills/dedupe";
 import { BillsConnect } from "./BillsConnect";
-import { CADENCE_LABEL, PAYEE_KINDS, SORTS, type Bill, type DueBill, type PayeeKind, type SortMode } from "@/lib/bills/types";
+import { CADENCE_LABEL, PAYEE_KINDS, type Bill, type DueBill, type PayeeKind } from "@/lib/bills/types";
+import { safeUrl } from "@/lib/bills/store";
 import type { BillsStore } from "@/lib/bills/useBills";
 import { monthEndSafe, parts } from "@/lib/finance/dates";
 import type { Day } from "@/lib/finance/types";
@@ -32,15 +33,11 @@ const field =
 const pill =
   "inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-ink-muted transition hover:bg-panel-2 hover:text-ink";
 const pillOn = "border-ink-faint bg-panel-2 text-ink";
+/** A rail button. Big and labelled: nothing on this tab hides behind an icon. */
+const act =
+  "inline-flex items-center gap-2.5 rounded-2xl border border-line bg-panel-2 px-5 py-3.5 text-sm font-medium text-ink transition hover:border-ink-faint hover:bg-panel";
 
-/** What the ledger shows: everything, what is left, or only what is late. */
-export type ShowFilter = "all" | "unpaid" | "late";
 
-const SHOWS: { id: ShowFilter; label: string }[] = [
-  { id: "all", label: "Everything" },
-  { id: "unpaid", label: "Still to pay" },
-  { id: "late", label: "Late only" },
-];
 
 /** Two letters for an avatar pill: "Northside Prints" → NP, "Girlfriend" → GI. */
 function initials(name: string): string {
@@ -87,7 +84,7 @@ function Tick({
   label,
   onClick,
 }: {
-  size: 36 | 44;
+  size: 36 | 44 | 56;
   paid: boolean;
   label: string;
   onClick: () => void;
@@ -106,9 +103,208 @@ function Tick({
       }`}
       style={{ width: size, height: size }}
     >
-      <Icon.Check width={size === 44 ? 22 : 18} height={size === 44 ? 22 : 18} />
+      <Icon.Check width={Math.round(size * 0.48)} height={Math.round(size * 0.48)} />
     </button>
   );
+}
+
+/**
+ * How much of the month is done, as a ring that fills on arrival.
+ *
+ * `@magicui/animated-circular-progress-bar`, drawn as SVG and restyled to this
+ * tab rather than installed, because the registry version carries its own
+ * palette and a dependency for one circle. The sweep is the component's point:
+ * a number that is simply there says less than one that arrives.
+ */
+function ProgressRing({ done, total }: { done: number; total: number }) {
+  const r = 65;
+  const circumference = 2 * Math.PI * r;
+  const share = total > 0 ? done / total : 0;
+  return (
+    <div
+      data-component="@magicui/animated-circular-progress-bar"
+      className="relative mx-auto grid h-[148px] w-[148px] place-items-center"
+      role="img"
+      aria-label={`${done} of ${total} bills paid this month`}
+    >
+      <svg viewBox="0 0 148 148" className="absolute inset-0 -rotate-90">
+        <circle cx="74" cy="74" r={r} fill="none" stroke="rgba(71,232,255,0.12)" strokeWidth="11" />
+        <circle
+          cx="74"
+          cy="74"
+          r={r}
+          fill="none"
+          stroke={share === 1 ? "#22c55e" : "#47e8ff"}
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - share)}
+          style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.22,1,0.36,1), stroke 400ms" }}
+        />
+      </svg>
+      <div className="text-center">
+        <b className="block text-[30px] font-semibold leading-none tabular-nums">
+          {done}/{total}
+        </b>
+        <span className="mt-1.5 block text-[10.5px] uppercase tracking-[0.1em] text-ink-faint">
+          Paid
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One bill, once, for this month.
+ *
+ * The tick writes straight through rather than opening a confirm card. The tap
+ * IS the confirmation the owner's rule asks for — a second dialog on top of it
+ * was friction, and it is what made unticking a mistake take three presses. A
+ * paid row says "tap to undo" in its own words, so the way back is on screen.
+ */
+function BillRow({
+  due: d,
+  onTick,
+  onPayee,
+  onDrop,
+  onDay,
+}: {
+  due: DueBill;
+  onTick: () => void;
+  onPayee: () => void;
+  onDrop: () => void;
+  onDay: () => void;
+}) {
+  const host = payeeHost(d.bill.payeeUrl);
+  return (
+    <li
+      className={`flex flex-wrap items-center gap-3 rounded-2xl border p-4 transition sm:flex-nowrap sm:gap-5 sm:px-6 sm:py-5 ${
+        d.paid
+          ? "border-green-500/45 bg-green-500/[0.1]"
+          : "border-line bg-panel hover:border-ink-faint"
+      }`}
+    >
+      <Tick
+        size={56}
+        paid={d.paid}
+        label={d.paid ? `${d.bill.name} is paid — tap to undo` : `Mark ${d.bill.name} paid`}
+        onClick={onTick}
+      />
+      <span className="w-[34px] shrink-0 text-center tabular-nums sm:w-[62px]">
+        <b className={`block text-[21px] font-semibold leading-none sm:text-[26px] ${d.paid ? "text-ink-muted" : ""}`}>
+          {Number(d.due.slice(8, 10))}
+        </b>
+        <span className="mt-1 block text-[10px] uppercase tracking-[0.09em] text-ink-faint">
+          {new Date(`${d.due}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })}
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        {/* Wraps rather than truncating: at 390px "Holiday Market booth"
+            rendered as "Holiday Market bo…", and the name is the one thing on
+            the row nobody can infer from the rest of it. */}
+        <b className={`block break-words text-[16.5px] font-semibold tracking-[-0.01em] sm:text-[19px] ${d.paid ? "text-ink-muted" : ""}`}>
+          {d.bill.name}
+        </b>
+        <span className="mt-1 block text-[12.5px] leading-[1.7] text-ink-faint">
+          {d.bill.payee || d.bill.profileName || "no profile"}
+          {/* Only ever the address saved on the bill. A link guessed from a
+              payee's name is a link that can send someone to the wrong site
+              to pay their rent. */}
+          {host && (
+            <a
+              href={d.bill.payeeUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              onClick={(e) => e.stopPropagation()}
+              title={`Open ${host} to pay ${d.bill.name}`}
+              className="ml-2 inline-flex items-center gap-1 rounded-full border border-[#47e8ff]/30 bg-[#47e8ff]/[0.07] px-2.5 py-0.5 align-[1px] text-[11px] text-[#47e8ff] transition hover:bg-[#47e8ff]/20"
+            >
+              ↗ Pay
+            </a>
+          )}
+          <span className="ml-2 inline-block rounded-full border border-line px-2 py-0.5 align-[1px] text-[10.5px] text-ink-muted">
+            {d.bill.cadence === "one_off" ? "one-off" : CADENCE_LABEL[d.bill.cadence].toLowerCase()}
+          </span>
+          {d.bill.autopay && (
+            <span className="ml-2 inline-block rounded-full border border-line px-2 py-0.5 align-[1px] text-[10.5px] text-ink-muted">
+              autopay
+            </span>
+          )}
+          {d.bill.dayGuessed && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="underline decoration-dotted hover:text-ink"
+                onClick={onDay}
+              >
+                day not set
+              </button>
+            </>
+          )}
+        </span>
+      </span>
+      <span className="flex w-full shrink-0 items-baseline justify-between gap-3 border-t border-line-soft pt-2 tabular-nums sm:w-auto sm:min-w-[132px] sm:flex-col sm:items-end sm:gap-0 sm:border-0 sm:pt-0">
+        <span className={`order-1 text-[11.5px] sm:order-2 sm:mt-1 ${d.paid ? "font-semibold text-green-400" : "text-ink-faint"}`}>
+          {d.paid
+            ? `${d.paidAt ? `paid ${new Date(d.paidAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · ` : ""}tap to undo`
+            : whenLabel(d)}
+        </span>
+        <b className={`order-2 text-[21px] font-semibold tracking-[-0.025em] sm:order-1 sm:text-[26px] ${d.paid ? "text-ink-muted" : ""}`}>
+          {money(d.amount, d.bill.currency)}
+        </b>
+      </span>
+      {/* The evidence behind an automatic tick. A tick the owner cannot check
+          is a tick taken on faith, which is the opposite of connecting a bank. */}
+      {d.paid && d.payment && (
+        <span className="w-full truncate text-[9.5px] text-ink-faint sm:w-auto sm:max-w-[150px]" title={paymentProof(d.payment)}>
+          {paymentProof(d.payment)}
+        </span>
+      )}
+      <span className="ml-auto flex shrink-0 gap-2 sm:ml-0">
+        <button
+          type="button"
+          onClick={onPayee}
+          aria-label={`Set who ${d.bill.name} is paid to`}
+          title={
+            d.bill.payee
+              ? `Paid to ${d.bill.payee}${d.bill.autoPaidAllowed ? " · may close itself when a matching charge appears" : ""}`
+              : "Say who this is paid to, so a bank charge can be matched to it"
+          }
+          className={`transition hover:text-ink ${d.bill.payee ? "text-ink-muted" : "text-ink-faint"}`}
+        >
+          <Icon.Wallet width={14} height={14} />
+        </button>
+        <button
+          type="button"
+          onClick={onDrop}
+          aria-label={d.bill.source === "profiles" ? `Take ${d.bill.name} off the bills list` : `Delete ${d.bill.name}`}
+          title={
+            d.bill.source === "profiles"
+              ? "Not a bill — take it off this list (the row stays in the profile)"
+              : "Delete this bill"
+          }
+          className="text-ink-faint transition hover:text-ink"
+        >
+          <Icon.Close width={14} height={14} />
+        </button>
+      </span>
+    </li>
+  );
+}
+
+/** The host of a bill's saved address, or "" when it has none or it is junk. */
+export function payeeHost(url?: string): string {
+  if (!url) return "";
+  try {
+    const u = new URL(url);
+    // http(s) only: a javascript: or data: address on a page the owner taps
+    // without thinking is the one link that must never be rendered.
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    return u.host.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
 }
 
 /** What a click on a tick, or on "not a bill", is waiting to be told. */
@@ -126,10 +322,10 @@ export function BillsPanel({
   all,
   owner,
   onOwner,
-  sort,
-  onSort,
-  show,
-  onShow,
+  onMonth,
+  prevLabel,
+  nextLabel,
+  onChat,
 }: {
   store: BillsStore;
   month: { from: Day; to: Day };
@@ -140,10 +336,12 @@ export function BillsPanel({
   all: DueBill[];
   owner: OwnerFilter;
   onOwner: (o: OwnerFilter) => void;
-  sort: SortMode;
-  onSort: (s: SortMode) => void;
-  show: ShowFilter;
-  onShow: (s: ShowFilter) => void;
+  /** Step the month this tab is showing. -1 back, +1 on. */
+  onMonth: (delta: number) => void;
+  prevLabel: string;
+  nextLabel: string;
+  /** Open the Bills chat sheet, where a bill can be added by talking. */
+  onChat?: () => void;
 }) {
   const [asking, setAsking] = useState<Asking | null>(null);
   const [dayDraft, setDayDraft] = useState("1");
@@ -169,7 +367,10 @@ export function BillsPanel({
     [store.profiles, counts, owner],
   );
   const unpaid = useMemo(() => list.filter((d) => !d.paid), [list]);
-  const next = useMemo(() => unpaid.find((d) => d.dueIn >= 0) ?? unpaid[0], [unpaid]);
+  // Ticked bills leave the top of the page and settle underneath, so what is
+  // still owed is always the first thing read. They are never hidden: a bill
+  // you ticked by mistake has to be findable to untick.
+  const paid = useMemo(() => list.filter((d) => d.paid), [list]);
   const fromProfiles = useMemo(
     () => new Set(list.filter((d) => d.bill.source === "profiles").map((d) => d.bill.id)).size,
     [list],
@@ -205,379 +406,151 @@ export function BillsPanel({
 
   return (
     <div>
-      {/* ---- who the bills belong to ------------------------------------ */}
-      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-2.5">
-        <button
-          type="button"
-          onClick={() => onOwner("all")}
-          className={`${pill} ${owner === "all" ? pillOn : ""}`}
-        >
-          All bills <em className="not-italic text-[10px] text-ink-faint">{all.length}</em>
-        </button>
-        {pills.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onOwner(p.id)}
-            className={`${pill} ${owner === p.id ? pillOn : ""}`}
-          >
-            <Avatar id={p.id} name={p.name} hue={p.hue} />
-            {p.name}{" "}
-            <em className="not-italic text-[10px] text-ink-faint">{counts.get(p.id) ?? 0}</em>
-          </button>
-        ))}
-        {(noProfileCount > 0 || owner === "none") && (
-          <button
-            type="button"
-            onClick={() => onOwner("none")}
-            className={`${pill} ${owner === "none" ? pillOn : ""}`}
-            title="Bills that are not filed in any profile"
-          >
-            <NoProfileMark />
-            No profile <em className="not-italic text-[10px] text-ink-faint">{noProfileCount}</em>
-          </button>
-        )}
-        <span className="ml-auto flex flex-wrap items-center gap-2">
-          <select
-            value={sort}
-            onChange={(e) => onSort(e.target.value as SortMode)}
-            aria-label="Order"
-            className="rounded-full border border-line bg-panel-2 px-3 py-1.5 text-xs text-ink"
-          >
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <select
-            value={show}
-            onChange={(e) => onShow(e.target.value as ShowFilter)}
-            aria-label="Show"
-            className="rounded-full border border-line bg-panel-2 px-3 py-1.5 text-xs text-ink"
-          >
-            {SHOWS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <button className={btn} onClick={() => setAdding((v) => !v)}>
-            <Icon.Plus width={13} height={13} /> Add a bill
-          </button>
-        </span>
+      {/* ---- the month, and how much of it is done -------------------- */}
+      <div
+        className="mb-3 grid gap-6 rounded-3xl border border-line bg-panel p-6 backdrop-blur-xl sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+        style={{
+          backgroundImage:
+            "radial-gradient(900px 340px at 8% 0%, rgba(71,232,255,0.11), transparent 62%)",
+        }}
+      >
+        <div>
+          <span className="text-[11px] uppercase tracking-[0.15em] text-[#47e8ff]">
+            Left to pay in {monthLabel}
+          </span>
+          <p className="my-2 text-[42px] font-semibold leading-none tracking-tight tabular-nums sm:text-[58px]">
+            {money(totals.left)}
+          </p>
+          <p className="text-sm text-ink-muted">
+            {unpaid.length} {unpaid.length === 1 ? "bill" : "bills"} still to tick
+            {totals.paid > 0 && ` · ${money(totals.paid)} already done`}
+          </p>
+        </div>
+        <ProgressRing done={list.length - unpaid.length} total={list.length} />
       </div>
 
-      {adding && (
-        <AddBill
-          store={store}
-          month={month}
-          onClose={() => setAdding(false)}
-        />
-      )}
-
-      {/* ---- the same bill twice, offered rather than deleted ------------ */}
-      {dupes.map((group) => {
-        const key = group.map((b) => b.id).join("+");
-        const keep = group[0];
-        const rest = group.slice(1);
-        return (
-          <div
-            key={key}
-            className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-ink-muted"
-          >
-            <p className="font-semibold text-ink">
-              &ldquo;{keep.name}&rdquo; looks like it is on your list twice.
-            </p>
-            <p className="mt-1">
-              {money(keep.amount, keep.currency)} on two different days —{" "}
-              {group
-                .map((b) =>
-                  b.cadence === "one_off"
-                    ? b.firstDue
-                    : b.dayOfMonth === 31
-                      ? "the last day"
-                      : b.dayOfMonth
-                        ? `the ${ordinal(b.dayOfMonth)}`
-                        : CADENCE_LABEL[b.cadence].toLowerCase(),
-                )
-                .join(" and ")}
-              . Keeping the first one would leave it due on{" "}
-              {keep.dayOfMonth === 31 ? "the last day" : keep.dayOfMonth ? `the ${ordinal(keep.dayOfMonth)}` : keep.firstDue}.
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {rest.map((b) => (
-                <button
-                  key={b.id}
-                  className={btn}
-                  onClick={() => store.remove(b)}
-                  title={
-                    b.source === "profiles"
-                      ? "Takes it off this list; the row stays in the profile"
-                      : "Removes this copy and its history"
-                  }
-                >
-                  <Icon.Close width={12} height={12} /> Remove the{" "}
-                  {b.dayOfMonth === 31 ? "last-day" : b.dayOfMonth ? ordinal(b.dayOfMonth) : "other"} one
-                </button>
-              ))}
-              <button className={btn} onClick={() => setDismissedDupes((v) => [...v, key])}>
-                They are both real
-              </button>
-            </div>
-          </div>
-        );
-      })}
+      {/* ---- the things you can do, none of them hidden ---------------- */}
+      <div className="mb-3 flex flex-wrap gap-2.5">
+        <button className={`${act} border-[#47e8ff]/50 bg-[#47e8ff]/[0.13] text-[#bff4ff]`} onClick={() => setAdding(true)}>
+          <Icon.Plus width={15} height={15} /> Add a bill
+        </button>
+        {onChat && (
+          <button className={act} onClick={onChat}>
+            <Icon.Chat width={15} height={15} /> Talk to Jarvis about bills
+          </button>
+        )}
+        <button className={act} onClick={() => onMonth(-1)}>
+          <Icon.ArrowLeft width={15} height={15} /> {prevLabel}
+        </button>
+        <button className={act} onClick={() => onMonth(1)}>
+          {nextLabel} <Icon.ArrowRight width={15} height={15} />
+        </button>
+      </div>
 
       {/* ---- the bank ---------------------------------------------------- */}
       <div className="mb-3">
         <BillsConnect onPaidChanged={store.refreshPayments} />
       </div>
 
-      {/* ---- what is still owed ----------------------------------------- */}
-      <div
-        className="mb-3 grid gap-5 rounded-2xl border border-line bg-panel p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
-        style={{
-          backgroundImage:
-            "radial-gradient(900px 300px at 0% 0%, rgba(99,102,241,0.14), transparent 60%)",
-        }}
-      >
-        <div>
-          <span className="text-[11px] uppercase tracking-[0.14em] text-ink-faint">
-            Still to pay in {monthLabel}
-          </span>
-          <p className="my-1 text-[44px] font-semibold leading-none tracking-tight tabular-nums sm:text-[56px]">
-            {money(totals.left)}
-          </p>
-          <p className="text-xs text-ink-muted">
-            {unpaid.length} {unpaid.length === 1 ? "bill" : "bills"} left of {list.length}
-            {totals.overdueCount > 0 && (
-              <>
-                {" · "}
-                <b className="font-semibold text-rose-500">
-                  {money(totals.overdue)} is already late
-                </b>
-              </>
-            )}
-            {totals.paid > 0 && ` · ${money(totals.paid)} confirmed paid`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Stat label="Due this month" value={money(totals.total)} />
-          <Stat label="From profiles" value={`${fromProfiles} ${fromProfiles === 1 ? "bill" : "bills"}`} />
-          <Stat
-            label="Next up"
-            value={next ? new Date(`${next.due}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "—"}
-          />
-        </div>
-      </div>
-
-      {/* ---- the unpaid ones, as confirm cards --------------------------- */}
-      {unpaid.length > 0 && (
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {unpaid.slice(0, 3).map((d) => (
-            <div
-              key={`${d.bill.id}-${d.due}`}
-              className={`flex items-center gap-3.5 rounded-2xl border bg-panel p-4 ${
-                d.overdue ? "border-rose-500/40 shadow-[inset_3px_0_0_#f43f5e]" : "border-line"
-              }`}
-            >
-              <Tick
-                size={44}
-                paid={false}
-                label={`Confirm ${d.bill.name} paid`}
-                onClick={() => setAsking({ kind: "paid", due: d })}
-              />
-              <span className="min-w-0">
-                <b className="block truncate text-sm font-semibold">{d.bill.name}</b>
-                <span className="mt-0.5 block truncate text-[10.5px] text-ink-faint">
-                  {d.bill.where || "No profile"}
-                </span>
-              </span>
-              <span className="ml-auto shrink-0 text-right">
-                <b className="block text-[22px] font-semibold tracking-tight tabular-nums">
-                  {money(d.amount, d.bill.currency)}
-                </b>
-                <span className={`mt-0.5 block text-[10px] ${d.overdue ? "text-rose-500" : "text-ink-faint"}`}>
-                  {whenLabel(d)}
-                </span>
-              </span>
-            </div>
+      {/* ---- whose bills. The one filter left: the month is the other. --- */}
+      {(pills.length > 0 || noProfileCount > 0) && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[10px] uppercase tracking-[0.14em] text-ink-faint">Whose</span>
+          <button onClick={() => onOwner("all")} className={`${pill} ${owner === "all" ? pillOn : ""}`}>
+            Everyone&rsquo;s <em className="not-italic text-[10px] text-ink-faint">{all.length}</em>
+          </button>
+          {pills.map((p) => (
+            <button key={p.id} onClick={() => onOwner(p.id)} className={`${pill} ${owner === p.id ? pillOn : ""}`}>
+              <Avatar id={p.id} name={p.name} hue={p.hue} /> {p.name}
+              <em className="not-italic text-[10px] text-ink-faint">{counts.get(p.id) ?? 0}</em>
+            </button>
           ))}
+          {noProfileCount > 0 && (
+            <button onClick={() => onOwner("none")} className={`${pill} ${owner === "none" ? pillOn : ""}`}>
+              <NoProfileMark /> No profile
+              <em className="not-italic text-[10px] text-ink-faint">{noProfileCount}</em>
+            </button>
+          )}
         </div>
       )}
 
-      {/* ---- the ledger -------------------------------------------------- */}
-      <section className="overflow-hidden rounded-2xl border border-line bg-panel">
-        <div className="hidden items-center gap-3 border-b border-line bg-panel-2 px-4 py-2 text-[10px] uppercase tracking-[0.09em] text-ink-faint sm:flex">
-          <span className="w-9">Paid</span>
-          <span className="w-12">Due</span>
-          <span className="min-w-0 flex-1">Bill</span>
-          <span className="w-36">Whose</span>
-          <span className="w-28 text-right">Amount</span>
-          <span className="w-5" />
-        </div>
+      {/* ---- still to pay ------------------------------------------------ */}
+      <h3 className="mb-2.5 ml-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-ink-faint">
+        Still to pay · {monthLabel}
+      </h3>
+      {unpaid.length === 0 ? (
+        <p className="mb-7 rounded-2xl border border-line bg-panel px-5 py-6 text-xs text-ink-muted">
+          {all.length === 0
+            ? `Nothing due in ${monthLabel} yet. Bills filed in a profile turn up here by themselves — or add one above.`
+            : `Everything in ${monthLabel} is ticked off.`}
+        </p>
+      ) : (
+        <ul className="mb-7 flex flex-col gap-2.5">
+          {unpaid.map((d) => (
+            <BillRow
+              key={`${d.bill.id}-${d.due}`}
+              due={d}
+              onTick={() => store.confirmPaid(d.bill.id, d.due, true)}
+              onPayee={() => setPayeeFor(d.bill)}
+              onDrop={() => setAsking({ kind: "drop", bill: d.bill })}
+              onDay={() => {
+                setDayDraft(String(d.bill.dayOfMonth ?? 1));
+                setAsking({ kind: "day", bill: d.bill });
+              }}
+            />
+          ))}
+        </ul>
+      )}
 
-        {list.length === 0 ? (
-          <p className="px-4 py-6 text-xs text-ink-muted">
-            {all.length === 0
-              ? "No bills in this month yet. Bills filed in a profile show up here by themselves — or add one above."
-              : "Nothing matches this filter."}
-          </p>
-        ) : (
-          <ul>
-            {list.map((d) => (
-              <li
+      {/* ---- paid, which is where a ticked bill goes ---------------------- */}
+      {paid.length > 0 && (
+        <>
+          <h3 className="mb-2.5 ml-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-ink-faint">
+            Paid in {monthLabel}
+          </h3>
+          <ul className="mb-4 flex flex-col gap-2.5">
+            {paid.map((d) => (
+              <BillRow
                 key={`${d.bill.id}-${d.due}`}
-                className={`flex items-center gap-2.5 border-b border-line-soft px-3 py-3 last:border-b-0 sm:gap-3 sm:px-4 ${
-                  d.overdue ? "bg-rose-500/[0.06] shadow-[inset_3px_0_0_#f43f5e]" : d.paid ? "bg-green-500/[0.035]" : ""
-                }`}
-              >
-                <Tick
-                  size={36}
-                  paid={d.paid}
-                  label={
-                    d.paid
-                      ? `${d.bill.name} is paid — mark it unpaid`
-                      : `Mark ${d.bill.name} paid`
-                  }
-                  onClick={() => setAsking({ kind: d.paid ? "unpaid" : "paid", due: d })}
-                />
-                {/* The date has its own column on a laptop; on a phone it
-                    moves into the line under the name, where the bill's own
-                    name matters more than a tidy grid. */}
-                <span className="hidden w-12 shrink-0 tabular-nums sm:block">
-                  <b className="block text-[17px] font-semibold leading-none">
-                    {Number(d.due.slice(8, 10))}
-                  </b>
-                  <span className="mt-0.5 block text-[10px] uppercase tracking-[0.06em] text-ink-faint">
-                    {new Date(`${d.due}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })}
-                  </span>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b className={`block truncate text-sm font-medium ${d.paid ? "text-ink-muted" : ""}`}>
-                    {d.bill.name}
-                  </b>
-                  <span className="mt-0.5 block truncate text-[10.5px] text-ink-faint">
-                    <span className="sm:hidden">
-                      {new Date(`${d.due}T12:00:00`).toLocaleDateString(undefined, {
-                        weekday: "short",
-                        day: "numeric",
-                      })}
-                      {" · "}
-                    </span>
-                    {CADENCE_LABEL[d.bill.cadence].toLowerCase()}
-                    {d.bill.dayOfMonth && d.bill.cadence !== "one_off"
-                      ? ` on the ${d.bill.dayOfMonth === 31 ? "last day" : ordinal(d.bill.dayOfMonth)}`
-                      : ""}
-                    {d.bill.autopay ? " · autopay" : ""}
-                    {d.bill.payee ? ` · ${d.bill.payee}` : ""}
-                    {d.bill.autoPaidAllowed ? " · closes itself when matched" : ""}
-                    {d.bill.source === "profiles" ? " · from Profiles" : ""}
-                    <span className="sm:hidden"> · {d.bill.ownerName ?? "No profile"}</span>
-                    {d.bill.dayGuessed && (
-                      <>
-                        {" · "}
-                        <button
-                          type="button"
-                          className="underline decoration-dotted hover:text-ink"
-                          onClick={() => {
-                            setDayDraft(String(d.bill.dayOfMonth ?? 1));
-                            setAsking({ kind: "day", bill: d.bill });
-                          }}
-                        >
-                          day not set
-                        </button>
-                      </>
-                    )}
-                  </span>
-                </span>
-                <span className="hidden w-36 shrink-0 items-center gap-2 text-xs text-ink-muted sm:flex">
-                  {d.bill.ownerId ? (
-                    <>
-                      <Avatar id={d.bill.ownerId} name={d.bill.ownerName ?? "Profile"} />
-                      <span className="truncate">{d.bill.profileName ?? d.bill.ownerName}</span>
-                    </>
-                  ) : (
-                    <>
-                      <NoProfileMark />
-                      <span>No profile</span>
-                    </>
-                  )}
-                </span>
-                <span className="w-20 shrink-0 text-right tabular-nums sm:w-28">
-                  <b
-                    className={`block text-base font-semibold tracking-tight sm:text-[22px] ${
-                      d.paid ? "text-ink-muted" : ""
-                    }`}
-                  >
-                    {money(d.amount, d.bill.currency)}
-                  </b>
-                  <span
-                    className={`mt-0.5 block text-[10px] ${
-                      d.paid ? "text-green-400" : d.overdue ? "text-rose-500" : "text-ink-faint"
-                    }`}
-                  >
-                    {d.paid && d.paidAt
-                      ? `paid ${new Date(d.paidAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`
-                      : whenLabel(d)}
-                  </span>
-                  {/* The evidence. An automatic tick the owner cannot check is
-                      a tick they have to take on faith, which is the opposite
-                      of what connecting a bank was for. */}
-                  {d.paid && d.payment && (
-                    <span
-                      className="mt-0.5 block truncate text-[9.5px] text-ink-faint"
-                      title={paymentProof(d.payment)}
-                    >
-                      {paymentProof(d.payment)}
-                    </span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPayeeFor(d.bill)}
-                  aria-label={`Set who ${d.bill.name} is paid to`}
-                  title={
-                    d.bill.payee
-                      ? `Paid to ${d.bill.payee}${d.bill.autoPaidAllowed ? " · may close itself when a matching charge appears" : ""}`
-                      : "Say who this is paid to, so a bank charge can be matched to it"
-                  }
-                  className={`w-5 shrink-0 transition hover:text-ink ${d.bill.payee ? "text-ink-muted" : "text-ink-faint"}`}
-                >
-                  <Icon.Wallet width={12} height={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAsking({ kind: "drop", bill: d.bill })}
-                  aria-label={
-                    d.bill.source === "profiles"
-                      ? `Take ${d.bill.name} off the bills list`
-                      : `Delete ${d.bill.name}`
-                  }
-                  title={
-                    d.bill.source === "profiles"
-                      ? "Not a bill — take it off this list (the row stays in the profile)"
-                      : "Delete this bill"
-                  }
-                  className="w-5 shrink-0 text-ink-faint transition hover:text-ink"
-                >
-                  <Icon.Close width={12} height={12} />
-                </button>
-              </li>
+                due={d}
+                onTick={() => store.confirmPaid(d.bill.id, d.due, false)}
+                onPayee={() => setPayeeFor(d.bill)}
+                onDrop={() => setAsking({ kind: "drop", bill: d.bill })}
+                onDay={() => {
+                  setDayDraft(String(d.bill.dayOfMonth ?? 1));
+                  setAsking({ kind: "day", bill: d.bill });
+                }}
+              />
             ))}
           </ul>
-        )}
+        </>
+      )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line bg-panel-2 px-4 py-3 text-xs text-ink-muted">
-          <span>
-            {list.length} {list.length === 1 ? "bill" : "bills"} in {monthLabel}
-            {fromProfiles > 0 && ` · ${fromProfiles} of them from your profiles`}
+      {/* ---- the only good news this screen has --------------------------- */}
+      {list.length > 0 && unpaid.length === 0 && (
+        <div
+          className="mb-4 rounded-3xl border border-green-500/45 px-8 py-8 text-center"
+          style={{
+            backgroundImage:
+              "radial-gradient(700px 240px at 20% 0%, rgba(34,197,94,0.2), transparent 65%)",
+            backgroundColor: "rgba(10,26,16,0.85)",
+          }}
+        >
+          <span aria-hidden className="mb-2 block text-[44px] leading-none">🎉</span>
+          <b className="block text-[26px] font-semibold tracking-tight text-[#8ef0b0] sm:text-[30px]">
+            {monthLabel} is all paid.
+          </b>
+          <span className="mt-2 block text-sm text-ink-muted">
+            {list.length} {list.length === 1 ? "bill" : "bills"}, {money(totals.total)}, nothing left owing.
           </span>
-          <span className="ml-auto">Still to pay</span>
-          <b className="text-lg font-semibold tabular-nums text-ink">{money(totals.left)}</b>
         </div>
-      </section>
+      )}
+
+      <p className="mb-2 px-1 text-xs text-ink-faint">
+        {list.length} {list.length === 1 ? "bill" : "bills"} in {monthLabel}
+        {fromProfiles > 0 && ` · ${fromProfiles} of them from your profiles`}. One line per bill, once
+        for the month. Tap the circle the day you pay it — nothing marks itself paid.
+      </p>
 
       {payeeFor && (
         <PayeeSheet bill={payeeFor} store={store} onClose={() => setPayeeFor(null)} />
@@ -596,20 +569,6 @@ export function BillsPanel({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-[104px] rounded-xl border border-line bg-panel-2 px-3.5 py-2.5">
-      <span className="block text-[10px] uppercase tracking-[0.08em] text-ink-faint">{label}</span>
-      <b className="mt-0.5 block text-[17px] font-semibold tabular-nums">{value}</b>
-    </div>
-  );
-}
-
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
-}
 
 /**
  * Nothing is marked paid on a stray click. The question says the bill, the
@@ -736,6 +695,7 @@ function PayeeSheet({
 }) {
   const [payee, setPayee] = useState(bill.payee ?? "");
   const [kind, setKind] = useState<PayeeKind | "">(bill.payeeKind ?? "");
+  const [url, setUrl] = useState(bill.payeeUrl ?? "");
   const [auto, setAuto] = useState(bill.autoPaidAllowed === true);
 
   const fromProfile = bill.source === "profiles";
@@ -745,6 +705,9 @@ function PayeeSheet({
     // rewrite the profile. The permission is ours to keep, so it still saves.
     store.update(bill.id, {
       ...(fromProfile ? {} : { payee: payee.trim(), payeeKind: kind || null }),
+      // The address belongs to the owner however the bill arrived: it is where
+      // THEY go to pay, not something the profile row knows about.
+      payeeUrl: safeUrl(url),
       autoPaidAllowed: auto,
     });
     onClose();
@@ -798,6 +761,22 @@ function PayeeSheet({
               </option>
             ))}
           </select>
+
+          <label className="mt-3 block text-[11px] text-ink-muted" htmlFor="payee-url">
+            Where do you go to pay it? <span className="text-ink-faint">(optional)</span>
+          </label>
+          <input
+            id="payee-url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="spectrum.net"
+            inputMode="url"
+            className={`${field} mt-1`}
+          />
+          <p className="mt-1 text-[10px] text-ink-faint">
+            Puts a ↗ Pay link on the bill. Left blank there is no link — a web address guessed
+            from a company name can send you somewhere that is not them.
+          </p>
 
           <div className="mt-4 rounded-lg border border-line bg-panel-2 p-3">
             <label className="flex items-start gap-2 text-xs text-ink">

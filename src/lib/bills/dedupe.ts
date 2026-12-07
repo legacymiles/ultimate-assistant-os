@@ -21,11 +21,15 @@
 //      bills with the SAME id. Answer: first one wins, and because the ids are
 //      equal the paid marks already agree.
 //
-// Collapsing is only ever done on an EXACT schedule match, so two genuinely
-// different bills that happen to share a name are never merged. The near
-// misses — same name and amount, different day — are reported by `nearMatches`
-// and offered to the owner instead, because a bill quietly deleted is a worse
-// bug than a bill shown twice.
+// Collapsing is only ever done on an EXACT match — same schedule AND same
+// amount — so two genuinely different bills that happen to share a name are
+// never merged, and two rows that disagree about the money are never merged
+// quietly. The near misses are reported by `nearMatches` and offered to the
+// owner instead, because a bill quietly deleted is a worse bug than a bill
+// shown twice. There are two shapes of near miss and both must be offered:
+// same name and amount on a different day, and same name on the same day for
+// a different amount. Keying only on the first is what left the owner with
+// "DTF payment" twice on the 1st, one of them negative, and no banner.
 // ---------------------------------------------------------------------------
 
 import { paidKey, type Bill, type BillsData, type Day } from "./types";
@@ -58,9 +62,41 @@ export function billFingerprint(b: Bill): string {
   ].join("|");
 }
 
-/** Same name and amount but a different schedule — a maybe, not a merge. */
-export function looseFingerprint(b: Bill): string {
-  return `${normName(b.name)}|${b.amount.toFixed(2)}|${b.currency.toUpperCase()}`;
+/**
+ * Same name and amount, different schedule — a maybe, not a merge.
+ *
+ * Rent at $1,400 on the 1st and rent at $1,400 on the 15th: one of those is
+ * almost certainly a mistake, and which one is not this file's call.
+ */
+export function looseByAmount(b: Bill): string {
+  return `amount|${normName(b.name)}|${b.amount.toFixed(2)}|${b.currency.toUpperCase()}`;
+}
+
+/**
+ * Same name and SAME schedule, different amount — the other near miss.
+ *
+ * This is the one that let a bill sit on the tab twice. The owner had "DTF
+ * payment" on the 1st twice, one of the two with a minus sign in front of it.
+ * billFingerprint would not collapse them, because merging two rows that
+ * disagree about the money is the one merge that must never happen quietly —
+ * and the old loose key keyed on the amount too, so the pair was not even
+ * OFFERED. Two rows on one day, no banner, nothing to press.
+ *
+ * The profile is part of the key: two properties each with a "Rent" on the
+ * 1st at different rents are two bills, not a mistake, and flagging those
+ * would be the false alarm that teaches someone to dismiss the banner.
+ */
+export function looseBySchedule(b: Bill): string {
+  return [
+    "schedule",
+    normName(b.name),
+    b.currency.toUpperCase(),
+    b.cadence,
+    b.dayOfMonth ?? "-",
+    b.weekday ?? "-",
+    b.monthOfYear ?? "-",
+    b.profileId ?? "-",
+  ].join("|");
 }
 
 /** Oldest first, so "the first one the owner added" is a real answer. */
@@ -125,12 +161,39 @@ export function dedupeBills(fromProfiles: Bill[], typed: Bill[]): DedupeResult {
  * first, so the head is the one to keep.
  */
 export function nearMatches(bills: Bill[]): Bill[][] {
-  const groups = new Map<string, Bill[]>();
+  // Two bills are a maybe if they agree on EITHER loose key, and the groups
+  // are the connected clumps of that — so three rows of one bill, where the
+  // first pair share an amount and the second pair share a day, come back as
+  // one thing to decide rather than two overlapping banners about the same
+  // rows.
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    let cur = id;
+    while (parent.get(cur) && parent.get(cur) !== cur) cur = parent.get(cur) as string;
+    return cur;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(rb, ra);
+  };
+
+  const first = new Map<string, string>();
   for (const b of bills) {
-    const k = looseFingerprint(b);
-    groups.set(k, [...(groups.get(k) ?? []), b]);
+    parent.set(b.id, parent.get(b.id) ?? b.id);
+    for (const k of [looseByAmount(b), looseBySchedule(b)]) {
+      const seen = first.get(k);
+      if (seen) union(seen, b.id);
+      else first.set(k, b.id);
+    }
   }
-  return [...groups.values()]
+
+  const clumps = new Map<string, Bill[]>();
+  for (const b of bills) {
+    const root = find(b.id);
+    clumps.set(root, [...(clumps.get(root) ?? []), b]);
+  }
+  return [...clumps.values()]
     .filter((g) => g.length > 1)
     .map((g) => g.slice().sort(byAge));
 }

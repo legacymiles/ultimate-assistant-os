@@ -62,6 +62,50 @@ export const KEY_SOURCES: Record<string, KeySource> = {
       { text: "Create a key named Jarvis and copy it.", url: "https://openrouter.ai/settings/keys", cta: "Create key" },
     ],
   },
+  // Plaid is three names rather than one, so each gets its own walk-through:
+  // the Bills tab asks for a bank, and "go and read the Plaid docs" is not an
+  // answer. Sandbox first on purpose — a test bank that looks real is the kind
+  // of thing someone trusts with a rent payment, so the steps say which one
+  // the keys are for, and the connect panel says it again on screen.
+  PLAID_CLIENT_ID: {
+    site: "Plaid",
+    url: "https://dashboard.plaid.com/developers/keys",
+    how: "Developers → Keys → copy the client_id. The same one for every environment.",
+    cost: "Free in Sandbox · Production is paid and needs their approval",
+    steps: [
+      { text: "Make a Plaid account — it is free and Sandbox works at once.", url: "https://dashboard.plaid.com/signup", cta: "Sign up" },
+      { text: "Developers → Keys. Copy the client_id at the top.", url: "https://dashboard.plaid.com/developers/keys", cta: "Open Keys" },
+    ],
+  },
+  PLAID_SECRET: {
+    site: "Plaid",
+    url: "https://dashboard.plaid.com/developers/keys",
+    how: "Developers → Keys → copy the Sandbox secret. A different secret per environment — take the one that matches PLAID_ENV.",
+    cost: "Free in Sandbox",
+    steps: [
+      { text: "Developers → Keys, on the same page as the client_id.", url: "https://dashboard.plaid.com/developers/keys", cta: "Open Keys" },
+      { text: "Copy the SANDBOX secret, not Production — it must match PLAID_ENV. In Sandbox you sign in to the test bank with user_good / pass_good.", url: "https://plaid.com/docs/sandbox/test-credentials/", cta: "Test logins" },
+    ],
+  },
+  PLAID_WEBHOOK_URL: {
+    site: "Your own site",
+    url: "https://dashboard.plaid.com/developers/webhooks",
+    how: "Your site's address + /api/finance/webhook/plaid — this is how a new charge reaches Jarvis without the page being open.",
+    cost: "Free",
+    prefix: "https://",
+    steps: [
+      { text: "Take your live site's address and add /api/finance/webhook/plaid to the end. Leave this blank and bills only update while the page is open.", url: "https://vercel.com/dashboard", cta: "Find my address" },
+    ],
+  },
+  FINANCE_ENC_KEY: {
+    site: "Made on your own machine",
+    url: "https://generate-random.org/encryption-key-generator?count=1&bytes=32&cipher=aes-256-cbc&string=&password=",
+    how: "Any 32+ random characters. Without it a bank token would have to be stored in the clear, so the bank connection refuses to start.",
+    cost: "Free",
+    steps: [
+      { text: "Generate 32 random bytes, or run: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\". Keep it — changing it later locks every bank already connected.", url: "https://generate-random.org/encryption-key-generator?count=1&bytes=32&cipher=aes-256-cbc&string=&password=", cta: "Make one" },
+    ],
+  },
   AI_GATEWAY_API_KEY: {
     site: "Vercel AI Gateway",
     url: "https://vercel.com/dashboard/ai-gateway",

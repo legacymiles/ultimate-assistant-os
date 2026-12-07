@@ -625,6 +625,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         bill: str("Which bill, in the owner's words."),
         payee: str("Who the money goes to, as a bank statement would show it."),
         payee_kind: str("electric, gas, water, internet, phone, tv, rent, mortgage, card, loan, insurance, subscription, tax, childcare, other."),
+        payee_url: str("The page the owner goes to in order to pay it, only when they give it. Never guess one from the company's name — a wrong address here is somewhere they would type a card number."),
         auto_paid: { type: "boolean", description: "True only when the owner has said this bill may be marked paid automatically from a matched bank charge." },
       },
       required: ["bill"],

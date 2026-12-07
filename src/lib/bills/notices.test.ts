@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billNotices, lateRung, LEAD_DAYS } from "./notices";
+import { billNotices, LATE_NOTICES, lateRung, LEAD_DAYS } from "./notices";
 import type { Bill, DueBill } from "./types";
 
 const TODAY = "2026-12-07";
@@ -118,14 +118,14 @@ describe("billNotices — coming up", () => {
 
 describe("billNotices — late", () => {
   it("speaks on a rung and stays quiet between them", () => {
-    expect(billNotices([due("2026-12-04")], TODAY)).toHaveLength(1); // 3 days late
-    expect(billNotices([due("2026-12-03")], TODAY)).toEqual([]); // 4 — quiet
-    expect(billNotices([due("2026-11-30")], TODAY)).toHaveLength(1); // 7 — weekly rung
+    expect(billNotices([due("2026-12-04")], TODAY, { late: true })).toHaveLength(1); // 3 days late
+    expect(billNotices([due("2026-12-03")], TODAY, { late: true })).toEqual([]); // 4 — quiet
+    expect(billNotices([due("2026-11-30")], TODAY, { late: true })).toHaveLength(1); // 7 — weekly rung
   });
 
   it("changes its id at each rung, so one dismissal does not buy silence for good", () => {
-    const d1 = billNotices([due("2026-12-06")], TODAY)[0];
-    const d7 = billNotices([due("2026-11-30")], TODAY)[0];
+    const d1 = billNotices([due("2026-12-06")], TODAY, { late: true })[0];
+    const d7 = billNotices([due("2026-11-30")], TODAY, { late: true })[0];
     expect(d1?.id).toContain("late-1");
     expect(d7?.id).toContain("late-7");
   });
@@ -140,6 +140,7 @@ describe("billNotices — late", () => {
         due("2026-11-30", { bill: weekly }),
       ],
       TODAY,
+      { late: true },
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.due).toBe("2026-11-16"); // the oldest is the row
@@ -149,18 +150,18 @@ describe("billNotices — late", () => {
 
   it("counts from the OLDEST unpaid one, which is the real age of the problem", () => {
     const b = bill({ id: "x" });
-    const [n] = billNotices([due("2026-12-06", { bill: b }), due("2026-11-16", { bill: b })], TODAY);
+    const [n] = billNotices([due("2026-12-06", { bill: b }), due("2026-11-16", { bill: b })], TODAY, { late: true });
     expect(n?.title).toContain("21 days late");
   });
 
   it("never calls a bill late on a day it invented", () => {
     // dayGuessed means Profiles had an amount and no date, so a day was made
     // up to put it on the calendar. Accusing someone on that is a false alarm.
-    expect(billNotices([due("2026-11-30", { bill: bill({ dayGuessed: true }) })], TODAY)).toEqual([]);
+    expect(billNotices([due("2026-11-30", { bill: bill({ dayGuessed: true }) })], TODAY, { late: true })).toEqual([]);
   });
 
   it("DOES chase an autopay bill, which is the whole point of watching one", () => {
-    const [n] = billNotices([due("2026-12-06", { bill: bill({ autopay: true }) })], TODAY);
+    const [n] = billNotices([due("2026-12-06", { bill: bill({ autopay: true }) })], TODAY, { late: true });
     expect(n?.kind).toBe("late");
     expect(n?.detail).toContain("check it went through");
   });
@@ -168,11 +169,11 @@ describe("billNotices — late", () => {
   it("says nothing once the bill is paid, with no row to clean up", () => {
     // The feed is derived, so a tick is all it takes — this is the test that
     // says so.
-    expect(billNotices([due("2026-12-06", { paid: true, paidAt: "x" })], TODAY)).toEqual([]);
+    expect(billNotices([due("2026-12-06", { paid: true, paidAt: "x" })], TODAY, { late: true })).toEqual([]);
   });
 
   it("says nothing about a paused bill", () => {
-    expect(billNotices([due("2026-12-06", { bill: bill({ paused: true }) })], TODAY)).toEqual([]);
+    expect(billNotices([due("2026-12-06", { bill: bill({ paused: true }) })], TODAY, { late: true })).toEqual([]);
   });
 });
 
@@ -180,7 +181,7 @@ describe("billNotices — ordering and shape", () => {
   it("puts what is already late above what is merely coming", () => {
     const late = bill({ id: "late", name: "Rent" });
     const soon = bill({ id: "soon", name: "Spectrum" });
-    const rows = billNotices([due(TODAY, { bill: soon }), due("2026-12-06", { bill: late })], TODAY);
+    const rows = billNotices([due(TODAY, { bill: soon }), due("2026-12-06", { bill: late })], TODAY, { late: true });
     expect(rows.map((r) => r.kind)).toEqual(["late", "soon"]);
   });
 
@@ -205,5 +206,19 @@ describe("billNotices — ordering and shape", () => {
       TODAY,
     );
     expect(n?.title).toContain("Rent (Northside Prints)");
+  });
+});
+
+describe("missed payments are off, on the owner's instruction", () => {
+  it("says nothing about a bill that went unpaid", () => {
+    // The ladder is built, tested above, and not switched on: chasing a missed
+    // payment needs a structure the owner has not asked for yet.
+    expect(LATE_NOTICES).toBe(false);
+    expect(billNotices([due("2026-12-06")], TODAY)).toEqual([]);
+    expect(billNotices([due("2026-11-30")], TODAY)).toEqual([]);
+  });
+
+  it("still says what is coming up, which is the half that was asked for", () => {
+    expect(billNotices([due("2026-12-08")], TODAY)).toHaveLength(1);
   });
 });

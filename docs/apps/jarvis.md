@@ -2,7 +2,10 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-07 — the uncensored pair that answered with nothing, the free rung under the brain ladder, the subscription pick that is
+Record reviewed: 2026-12-07 — Bills rebuilt as the month list (one line per bill, tick it green,
+undo on the row, the all-paid celebration, a Pay link only when typed, a passed day that states its
+date instead of counting up, and the missed-payment nudges switched off at the owner's word);
+before that, the uncensored pair that answered with nothing, the free rung under the brain ladder, the subscription pick that is
 never billed, and the agent health that admits an expired sign-in; before that, the Bills sections (the nudges, talking to bills, the duplicate and
 date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
@@ -369,7 +372,45 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
 
-- **Bills that say something before they are late, and keep saying it after (Dec 2026)** — bill
+- **Bills as the month list: one line per bill, tick it green (7 Dec 2026)** — the Bills tab was a
+  database view of occurrences — sort, show-filter, a "next up" tile, a confirm card on every tick.
+  The owner's instruction was the opposite: *"only list them for users once a month when it is due
+  and users can make it green when they have paid it."* So the page is now one list of this month,
+  and almost everything else came out.
+
+  *The month is the filter.* Sort and the Show chips are gone; ◀ November / January ▶ sit in the
+  feature rail with Add a bill and Talk to Jarvis about bills, so the four things this page does
+  are four labelled buttons and nothing is behind a menu. The two headings under them are **Still
+  to pay · December** and **Paid in December** — a ticked bill moves down rather than changing
+  colour in place, which is what makes "what is left" readable at a glance.
+
+  *The tick IS the confirmation.* `BillRow`'s circle writes straight through to `confirmPaid`; the
+  confirm card it used to open is gone. That card was the owner's rule — nothing marks itself paid
+  — answered twice, and it made correcting a mis-tap a three-press job. The way back is written on
+  the row instead: a paid row reads **paid Dec 7 · tap to undo**, and its `aria-label` is "Rent is
+  paid — tap to undo". The rule itself is untouched: a date going by still marks nothing, and
+  `hub/bill_mark_paid` is still in `alwaysAsk`.
+
+  *A progress ring, and the one piece of good news this screen has.* The hero shows what is LEFT,
+  not the total, with `ProgressRing` beside it (2/9 PAID, cyan that turns green at full). When the
+  last bill is ticked the list is replaced by **December is all paid. 9 bills, $2,104.28, nothing
+  left owing.** — the only thing on this page that is ever celebratory.
+
+  *A Pay link, only when the owner typed one.* `payeeUrl` is saved by hand in the payee sheet or
+  through `bill_set_payee`, never derived from a company name: a link guessed from "Spectrum" is a
+  page someone could type a card number into. `safeUrl` takes http(s) only and adds a scheme to a
+  bare host, so `javascript:` can never reach an `href`; `payeeHost` renders it as "northside.example ↗".
+
+  *A passed day states its date and stops.* `whenLabel` used to count up — "6 days late", "7 days
+  late". That is chasing a missed payment, which the owner asked for as its own system and asked
+  NOT to be built yet, so a past day now reads **was due Dec 1**, the same tomorrow as today, and
+  nothing on the row turns red.
+
+  *Phone first.* At 390px the row drops the amount to its own line and the name WRAPS rather than
+  truncating — "Holiday Market booth" had been rendering as "Holiday Market bo…", and the name is
+  the one thing on a row nobody can infer from the rest of it.
+
+- **Bills that say something before they are late (Dec 2026, late half switched off 7 Dec)** — bill
   nudges join the Dashboard's Updates feed as their own source, with their own Show / Pop up
   switches, so they also arrive as a system notification. `src/lib/bills/notices.ts` is the whole
   rule, and it is four decisions about not becoming noise:
@@ -381,8 +422,13 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
   *A ladder, not a drumbeat.* A bill is news on days 1, 2 and 3 late, then once a week, forever.
   Each rung is its own id, so each pops once and dismissing one buys quiet until the next rung
-  rather than for good. Daily-forever is how a feed teaches someone to swipe it away, and the Bills
-  tab's "Late only" filter is always the complete view.
+  rather than for good. Daily-forever is how a feed teaches someone to swipe it away.
+
+  *All of which is OFF since 7 Dec 2026.* `LATE_NOTICES = false` in `notices.ts`: the owner asked
+  for chasing a missed payment to be its own system and asked for it not to be built yet, so no
+  nudge is ever sent about a bill that went unpaid. The ladder above is kept whole, with its tests,
+  behind that one flag and `billNotices(list, today, { late: true })` — switching it back on is one
+  word, and re-deriving the rules from scratch would not be. Only the coming-up half runs.
 
   *A guessed day never accuses.* A bill read out of Profiles with no day written down gets one
   invented (`dayGuessed`) — right for drawing it on a calendar, quite wrong for telling someone
@@ -623,6 +669,20 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Nothing marks a bill paid because a date went by.** Only the owner's tick or a matched bank
+  charge on a bill that opted in. `hub/bill_mark_paid` stays in `alwaysAsk` at every trust level
+  including Auto, `finance_bill_payments` refuses a payment with no `txn_id`, and re-opening a bill
+  is the direction that runs without asking. The one-tap tick is the owner confirming, not a
+  loosening of this.
+- **Bills says nothing about a bill that went unpaid.** No nudge, no red row, no counter that grows
+  each morning — a passed day reads "was due Dec 1" and reads the same tomorrow
+  (`src/lib/bills/view.test.ts`, `notices.test.ts`). Chasing a missed payment is a separate system
+  the owner has not asked to be built; turning `LATE_NOTICES` back on is their call, not a tidy-up.
+- **A Pay link is only ever one the owner typed.** Never derived from a payee's name, and `safeUrl`
+  keeps anything but http(s) out of an `href` (`src/lib/bills/store.test.ts`). A guessed link is a
+  page someone could type a card number into.
+- **A bill's name is never truncated on a phone.** It wraps. Everything else on the row can be
+  inferred from the rest of the screen; the name cannot.
 - **A purpose never removes a power.** Every page's chat keeps the whole tool list, the whole
   ladder and the same gates; a lane only changes what it reaches for first and makes an off-lane
   ACT ask. Asking the video chat to push to GitHub must still push to GitHub. Covered by
@@ -751,7 +811,10 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 
 ## Requested, not built yet
 
-_Nothing waiting._
+- **Missed payments, as its own thing** — the owner's words, 7 Dec 2026: *"u would have to set up
+  another structure for missed payments do not do that now."* So nothing in Bills chases one. When
+  it is asked for: `LATE_NOTICES` in `src/lib/bills/notices.ts` turns the shipped, tested ladder
+  back on, and `whenLabel`'s last branch is where a row would say more than its date.
 
 <!-- code:start -->
 ## From the code

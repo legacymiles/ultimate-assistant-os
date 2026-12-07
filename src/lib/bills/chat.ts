@@ -31,6 +31,7 @@ import {
   load,
   removeBill as removeTypedBill,
   setOverride,
+  safeUrl,
   setPaid,
   updateBill as updateStoredBill,
 } from "./store";
@@ -525,6 +526,9 @@ export async function billSetPayeeFromChat(a: Args, today: Day = todayKey()): Pr
   const bill = findBill(bills, s(a, "bill"));
   const payee = s(a, "payee");
   const kind = parsePayeeKind(s(a, "payee_kind"));
+  // Where the owner goes to pay. safeUrl drops anything that is not http(s),
+  // so a model cannot put a javascript: address behind a link they will tap.
+  const url = safeUrl(s(a, "payee_url"));
   const auto = a.auto_paid;
 
   if (bill.source === "profiles" && (payee || kind)) {
@@ -534,6 +538,9 @@ export async function billSetPayeeFromChat(a: Args, today: Day = todayKey()): Pr
   const patch: Partial<Bill> = {};
   if (payee) patch.payee = payee;
   if (kind) patch.payeeKind = kind;
+  // The address is the owner's whichever source the bill came from — it is
+  // where THEY go to pay, which the profile row knows nothing about.
+  if (url) patch.payeeUrl = url;
   if (typeof auto === "boolean") patch.autoPaidAllowed = auto;
   if (!Object.keys(patch).length) return `Nothing to set on ${bill.name}.`;
 
@@ -542,6 +549,7 @@ export async function billSetPayeeFromChat(a: Args, today: Day = todayKey()): Pr
 
   const said: string[] = [];
   if (payee) said.push(`${bill.name} is paid to ${payee}`);
+  if (url) said.push(`there is a Pay link on it now`);
   if (typeof auto === "boolean") {
     said.push(
       auto

@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { ConfirmCard } from "./ConfirmCard";
-import { BillsPanel, type ShowFilter } from "./BillsPanel";
+import { BillsPanel } from "./BillsPanel";
 import { BillsChatSheet } from "./BillsChatSheet";
 import { EventDialog } from "../recall/calendar/EventDialog";
 import {
@@ -103,8 +103,6 @@ export function CalendarTab({
   /** The Bills chat sheet — the one harness, in its bills lane. */
   const [billsChat, setBillsChat] = useState(false);
   const [owner, setOwner] = useState<OwnerFilter>("all");
-  const [sort, setSort] = useState<SortMode>("due");
-  const [show, setShow] = useState<ShowFilter>("all");
   const [remote, setRemote] = useState<CalEvent[] | null>(null);
   const [apps, setApps] = useState<{ slug: string; name: string }[]>([]);
   const [note, setNote] = useState("");
@@ -237,12 +235,12 @@ export function CalendarTab({
     if (!q) return all;
     return all.filter((d) => d.bill.name.toLowerCase().includes(q));
   }, [bills.bills, bills.data.paid, bills.payments, month, todayIso, query]);
-  const monthList = useMemo(() => {
-    let list = filterByOwner(monthAll, owner);
-    if (show === "unpaid") list = list.filter((d) => !d.paid);
-    if (show === "late") list = list.filter((d) => d.overdue);
-    return sortDueBills(list, sort);
-  }, [monthAll, owner, show, sort]);
+  // Always by due day: the Bills tab is one month's list, read top to bottom,
+  // and the "Late only" and sort controls went with the late machinery.
+  const monthList = useMemo(
+    () => sortDueBills(filterByOwner(monthAll, owner), "due"),
+    [monthAll, owner],
+  );
   /** The whole six-week grid, so the cells either side of the month are right. */
   const billDays = useMemo(() => {
     let due = filterByOwner(
@@ -422,10 +420,17 @@ export function CalendarTab({
             all={monthAll}
             owner={owner}
             onOwner={setOwner}
-            sort={sort}
-            onSort={setSort}
-            show={show}
-            onShow={setShow}
+            onMonth={(delta) =>
+              setCursor((c) => {
+                const m = c.m + delta;
+                if (m < 0) return { y: c.y - 1, m: 11 };
+                if (m > 11) return { y: c.y + 1, m: 0 };
+                return { ...c, m };
+              })
+            }
+            prevLabel={new Date(cursor.y, cursor.m - 1, 1).toLocaleDateString(undefined, { month: "long" })}
+            nextLabel={new Date(cursor.y, cursor.m + 1, 1).toLocaleDateString(undefined, { month: "long" })}
+            onChat={() => setBillsChat(true)}
           />
           <section className="mt-3 overflow-hidden rounded-xl border border-line bg-panel">
             <MonthGrid

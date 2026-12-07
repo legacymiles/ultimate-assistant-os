@@ -54,25 +54,39 @@ describe("the catalog itself", () => {
 });
 
 describe("reading a key-based capability", () => {
+  // The bank needs three, not two: without FINANCE_ENC_KEY the Plaid client
+  // refuses to start, because the access token would be stored in the clear.
+  // These read as "every required key", which is the logic under test.
+  const BANK = ["PLAID_CLIENT_ID", "PLAID_SECRET", "FINANCE_ENC_KEY"];
+
   it("is off when nothing is set, and says exactly what is missing", () => {
     const r = read(byId("plaid"), env());
     expect(r.status).toBe("off");
-    expect(r.missing).toEqual(["PLAID_CLIENT_ID", "PLAID_SECRET"]);
+    expect(r.missing).toEqual(BANK);
   });
 
   it("is PARTIAL when some are set — the most actionable state there is", () => {
     const r = read(byId("plaid"), env(["PLAID_CLIENT_ID"]));
     expect(r.status).toBe("partial");
     expect(r.have).toEqual(["PLAID_CLIENT_ID"]);
-    expect(r.missing).toEqual(["PLAID_SECRET"]);
+    expect(r.missing).toEqual(["PLAID_SECRET", "FINANCE_ENC_KEY"]);
   });
 
   it("is live once every required key is set", () => {
-    expect(read(byId("plaid"), env(["PLAID_CLIENT_ID", "PLAID_SECRET"])).status).toBe("live");
+    expect(read(byId("plaid"), env(BANK)).status).toBe("live");
+  });
+
+  it("is NOT live on the two Plaid keys alone, whatever the dashboard says", () => {
+    // The state this guards against: Connections reporting "ready" about a
+    // connection that cannot open. The owner would press connect and get a
+    // refusal with no idea which key was wanted.
+    const r = read(byId("plaid"), env(["PLAID_CLIENT_ID", "PLAID_SECRET"]));
+    expect(r.status).toBe("partial");
+    expect(r.missing).toEqual(["FINANCE_ENC_KEY"]);
   });
 
   it("does not count an optional key as missing", () => {
-    const r = read(byId("plaid"), env(["PLAID_CLIENT_ID", "PLAID_SECRET"]));
+    const r = read(byId("plaid"), env(BANK));
     expect(r.status).toBe("live");
     expect(r.missingOptional).toContain("PLAID_ENV");
   });

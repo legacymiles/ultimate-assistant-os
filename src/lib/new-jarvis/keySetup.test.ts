@@ -113,4 +113,31 @@ describe("connections guides", () => {
     expect(rows.find((r) => r.capability.id === "song-finder")?.ask).toEqual(["AUDD_API_TOKEN"]);
     expect(connectionRows({ YOUTUBE_API_KEY: true }).find((r) => r.capability.id === "youtube")?.reading.status).toBe("live");
   });
+
+  it("the bank can be set up by clicking, which is what Bills asks for", async () => {
+    const { connectionRows, stepsFor } = await import("./keySetup");
+    const row = connectionRows({}).find((r) => r.capability.id === "plaid");
+    expect(row).toBeTruthy();
+    // The encryption key is a NEED: without it the connection refuses to open,
+    // so Connections must ask for it rather than call it a nicety.
+    expect(row!.ask).toContain("FINANCE_ENC_KEY");
+    expect(row!.ask).toContain("PLAID_CLIENT_ID");
+    expect(row!.ask).toContain("PLAID_SECRET");
+    // Every one of them has somewhere to click, ending on Vercel.
+    for (const key of row!.ask) {
+      const steps = stepsFor(key);
+      expect(steps.length).toBeGreaterThan(1);
+      expect(steps[steps.length - 1].url).toBe("https://vercel.com/dashboard");
+    }
+  });
+
+  it("names no key twice, so nothing is asked for two times over", async () => {
+    const { CAPABILITIES } = await import("@/lib/armory/catalog");
+    for (const c of CAPABILITIES) {
+      for (const list of [c.needs, c.optional]) {
+        if (!list) continue;
+        expect(new Set(list).size).toBe(list.length);
+      }
+    }
+  });
 });

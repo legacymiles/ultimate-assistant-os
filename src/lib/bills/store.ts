@@ -44,12 +44,40 @@ export function safeDay(d: Day): Day {
   return monthEndSafe(y, m, dd);
 }
 
+/**
+ * A payee address the UI may render, or undefined.
+ *
+ * http(s) only, and a bare "spectrum.com" is given a scheme rather than
+ * refused — nobody types the scheme. Anything else, javascript: above all, is
+ * dropped here so it can never reach an href.
+ */
+export function safeUrl(raw?: string): string | undefined {
+  const text = (raw ?? "").trim();
+  if (!text) return undefined;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+    return u.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 /** Fill in fields added after a bill was first written. */
 function normalize(b: Bill): Bill {
   const dom = b.dayOfMonth ?? null;
   return {
     ...b,
     currency: b.currency || "USD",
+    // A bill is money you owe, so it has no sign. A minus sign in front of one
+    // is either a typo in the add form or a transaction feed's outflow
+    // convention leaking in, and either way "-$120 due on the 1st" is a row
+    // nobody can read. Math.abs rather than a refusal: the amount is right,
+    // only its sign is wrong, and dropping the bill would lose the schedule
+    // with it. Enforced here so it holds for the add form, an edit, the chat
+    // tool and a blob that already carries one — normalize runs on every read.
+    amount: Math.abs(Number(b.amount) || 0),
     cadence: b.cadence ?? "monthly",
     // 31 legitimately means "the last day"; anything outside 1–31 is a typo.
     dayOfMonth: dom === null ? null : Math.min(31, Math.max(1, Math.round(dom))),
@@ -64,6 +92,7 @@ function normalize(b: Bill): Bill {
     ownerId: b.ownerId ?? null,
     ownerName: b.ownerName ?? null,
     payeeKind: b.payeeKind ?? null,
+    payeeUrl: safeUrl(b.payeeUrl),
     providerConnectionId: b.providerConnectionId ?? null,
     // Consent is opt-in and per bill: a connected bank may be READ without
     // being allowed to close bills on the owner's behalf.
@@ -83,14 +112,31 @@ function normalize(b: Bill): Bill {
 export function load(): BillsData {
   const got = loadLocal<BillsData | null>(BILLS_KEY, null);
   if (!got || got.version !== 1 || !Array.isArray(got.bills)) return emptyBills();
+  const bills = got.bills.map(normalize);
   const read: BillsData = {
     version: 1,
-    bills: got.bills.map(normalize),
+    bills,
     paid: got.paid && typeof got.paid === "object" ? got.paid : {},
     overrides: got.overrides && typeof got.overrides === "object" ? got.overrides : {},
   };
   const { data, changed } = repairBills(read);
-  return changed ? save(data) : data;
+  // normalize fixes things as well as filling them in — a negative amount, an
+  // impossible date, a day outside 1–31 — and those corrections have to be
+  // WRITTEN, or every device goes on holding the bad value and repairing it
+  // again on each read. Only the four fields it can correct are compared:
+  // treating a field it merely filled in as a change would make every load
+  // write, and every write is a sync push.
+  const corrected = bills.some((b, i) => {
+    const raw = got.bills[i];
+    return (
+      !raw ||
+      b.amount !== raw.amount ||
+      b.firstDue !== raw.firstDue ||
+      b.endDate !== (raw.endDate ?? null) ||
+      b.dayOfMonth !== (raw.dayOfMonth ?? null)
+    );
+  });
+  return changed || corrected ? save(data) : data;
 }
 
 /**
@@ -129,6 +175,7 @@ export interface BillInput {
   where?: string;
   payee?: string;
   payeeKind?: PayeeKind | null;
+  payeeUrl?: string;
   providerConnectionId?: string | null;
   autoPaidAllowed?: boolean;
 }
@@ -169,6 +216,7 @@ export function createBill(input: BillInput): BillsData {
     where: input.where,
     payee: input.payee?.trim() || undefined,
     payeeKind: input.payeeKind ?? null,
+    payeeUrl: safeUrl(input.payeeUrl),
     providerConnectionId: input.providerConnectionId ?? null,
     autoPaidAllowed: input.autoPaidAllowed === true,
     source: "typed",
