@@ -1,5 +1,32 @@
 [
  {
+  "id": "2fcea601:realtime-agent",
+  "date": "2026-12-07",
+  "slug": "realtime-agent",
+  "title": "A redesign to the house standard, and his face can be yours",
+  "detail": "Two things the owner asked for in one breath: \"this website looks scary and boring redesign it\", and let people upload the face the API agent wears.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2fcea601:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "A redesign to the house standard, and his face can be yours",
+  "detail": "Two things the owner asked for in one breath: \"this website looks scary and boring redesign it\", and let people upload the face the API agent wears.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0fd106b1:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Log the Anam key paste box",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ea770047:realtime-agent",
   "date": "2026-12-07",
   "slug": "realtime-agent",
