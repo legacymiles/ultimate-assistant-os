@@ -1,5 +1,14 @@
 [
  {
+  "id": "ea770047:realtime-agent",
+  "date": "2026-12-07",
+  "slug": "realtime-agent",
+  "title": "Paste the Anam key into the page, no redeploy",
+  "detail": "The key went into a hosting dashboard before: add an environment variable, redeploy, come back. Personas Studio already removed that for its platform keys, and this is the same removal — the key is kept server-side and read only by the route that calls Anam, so pasting it in the page works on the ne",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "fa0a7eda:magicui",
   "date": "2026-12-06",
   "slug": "magicui",
