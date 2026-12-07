@@ -158,7 +158,7 @@ mkdir -p "$WORK/models"
 fetch() { # url  path-under-models
   local dest="$WORK/models/$2"
   [ -s "$dest" ] && return 0
-  status installing "MuseTalk weights: $2"
+  status installing "weights: $2"
   rm -rf /tmp/rta-dl && mkdir -p /tmp/rta-dl "$(dirname "$dest")"
   aria2c --console-log-level=warn --summary-interval=0 --download-result=hide \
     -x16 -s16 -k4M --max-tries=10 --retry-wait=3 --connect-timeout=20 --timeout=60 --lowest-speed-limit=50K \
@@ -185,6 +185,32 @@ fetch https://www.adrianbulat.com/downloads/python-fan/s3fd-619a316812.pth s3fd.
 S3FD="$LT/avatars/musetalk/utils/face_detection/detection/sfd/s3fd.pth"
 [ -s "$S3FD" ] || { mkdir -p "$(dirname "$S3FD")" && cp "$WORK/models/s3fd.pth" "$S3FD"; } || fail "could not place s3fd"
 echo "==> weights ready"
+
+# ------------------------------------------------------------ Haru, his voice
+# Full duplex: Haru hears audio and answers in audio, so it stands in for the
+# recognizer, the language model and the text-to-speech all at once - which is
+# what the owner heard as lag, not a setting anywhere. 10.5 GB, pulled over many
+# connections like the rest, because one from Hugging Face measured 1.4 MB/s.
+#
+# NOTHING HERE MAY STOP THE POD. Alex works without Haru - that is the chain
+# that answered on Dec 6 - so a download that fails, a repo that moved or a
+# wheel that will not build costs him a better voice and nothing else. Every
+# step is checked by hand instead of through `hf`, which calls `fail`, and the
+# marker is written only once the whole thing worked. serve.py speaks through
+# Haru only when it finds that marker AND HARU_VOICE names a reference clip.
+HARU_REV=8d6e83bcd3701a76fc27a764965665da1df7da78
+HARU_SRC=69442f20726c72d72c43e8ed09328dfe2aec1772
+if [ "${HARU:-1}" = "1" ] && [ ! -f "$WORK/.haru-$HARU_SRC" ]; then
+  status installing "Haru, his voice (first start only)"
+  haru_ok=1
+  for f in config.json model.safetensors tokenizer.json tokenizer_config.json; do
+    fetch "https://huggingface.co/higurashi-ai/Haru-4B/resolve/$HARU_REV/$f" "haru-4b/$f"       || { echo "==> Haru: could not fetch $f - carrying on without him"; haru_ok=0; break; }
+  done
+  if [ "$haru_ok" = "1" ]; then
+    rm -rf "$WORK/haru-src"
+    git clone -q https://github.com/higurashi-ai/Haru "$WORK/haru-src"       && git -C "$WORK/haru-src" checkout -q "$HARU_SRC"       && "$PY" -m pip install -q -e "$WORK/haru-src/haru"       && "$PY" -c "import haru"       && touch "$WORK/.haru-$HARU_SRC"       || echo "==> Haru: could not install - carrying on without him"
+  fi
+fi
 
 # ------------------------------------------------------------ Alex
 mkdir -p "$WORK/avatars" data

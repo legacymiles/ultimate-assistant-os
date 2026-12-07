@@ -233,6 +233,31 @@ describe("the pod it makes", () => {
     // The quiet clock only counts once somebody has actually reached him.
     expect(POD_BOOT_SCRIPT).toContain("POD_FIRST_CONNECT_SECONDS");
     expect(POD_BOOT_SCRIPT).toContain("POD_IDLE if _talked else max(POD_IDLE, POD_FIRST_CONNECT)");
+    // Haru, pinned to revisions that were checked to resolve before they were written down.
+    expect(POD_BOOT_SCRIPT).toContain("higurashi-ai/Haru-4B");
+    expect(POD_BOOT_SCRIPT).toContain("HARU_REV=8d6e83bcd3701a76fc27a764965665da1df7da78");
+    expect(POD_BOOT_SCRIPT).toContain("HARU_SRC=69442f20726c72d72c43e8ed09328dfe2aec1772");
+  });
+
+  // Alex answered on Dec 6 with no Haru at all, so Haru is the part that may go
+  // wrong: a 10.5 GB download, a git clone and a pip install, any of which can
+  // fail on a given day. None of them may take the working agent down with them.
+  it("never lets Haru stop the pod", () => {
+    const haru = POD_BOOT_SCRIPT.slice(
+      POD_BOOT_SCRIPT.indexOf("Haru, his voice"),
+      POD_BOOT_SCRIPT.indexOf("------ Alex"),
+    );
+    expect(haru.length).toBeGreaterThan(200);
+    // `fail` stops the pod, and `hf` calls it. Haru calls neither - matched as
+    // calls, not as the word, because the comment above it talks about failing.
+    expect(haru).not.toMatch(/\|\| fail /);
+    expect(haru).not.toMatch(/^[ \t]*fail /m);
+    expect(haru).not.toMatch(/^[ \t]*hf /m);
+    // Both ways it can go wrong say so and carry on.
+    expect(haru).toContain("carrying on without him");
+    // The marker is written only after the import proved it works, so a half
+    // install is retried next start instead of being remembered as done.
+    expect(haru).toMatch(/import haru[\s\S]*?touch "\$WORK\/\.haru-\$HARU_SRC"/);
   });
 });
 

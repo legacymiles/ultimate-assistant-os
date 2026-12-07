@@ -126,6 +126,20 @@ The pod image this app starts is built in the LiveTalking checkout, at
   what "super laggy, the lips don't match" actually was (owner, Dec 6 2026). US-IL-1, US-KS-2,
   US-TX-3 and CA-MTL-1 come first now; Europe stays on the list only as somewhere to land when no
   American card is free.
+- **Haru is downloaded, and may never stop the pod.** The chain behind the voice today is
+  recognise, think, speak, then paint a mouth on top - five stages, and the mouth is drawn after
+  the voice already exists, which is why the lips trail the words. Haru-4B
+  (`higurashi-ai/Haru-4B`, Apache 2.0, ~12 GB on the card) is full duplex: audio in, audio and
+  text out in 133 ms frames, so it replaces three of those five stages at once. `boot.sh` fetches
+  its weights (10.5 GB) and installs the repo pinned to `HARU_REV` / `HARU_SRC` - both checked
+  against the real remotes before they were written down. **Every step is non-fatal**: it uses
+  `fetch` directly rather than `hf`, because `hf` calls `fail`, and `fail` stops the pod. Alex
+  answered on Dec 6 with no Haru at all, so a dead mirror or a wheel that will not build must cost
+  him a better voice and nothing else. The marker is written only after `import haru` succeeded,
+  so a half install is retried next start instead of remembered as done. A test slices the block
+  out of the packed script and fails if a `fail` call ever appears in it. Haru-122B was the model
+  the owner linked; it needs all 122B parameters resident (~61 GB at 4 bit) and does not fit the
+  rented card or the drive, so 4B is what runs.
 - **Must keep working: the drive decides where he runs, so a near drive beats a set-up one.**
   Putting North America at the top of `DATA_CENTERS` changed nothing on the owner's first try, and
   this is why: a network volume is pinned to its data centre for good, `ensureVolume` returned the
