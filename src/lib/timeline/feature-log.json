@@ -1,5 +1,23 @@
 [
  {
+  "id": "b67f8d2f:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Give Haru a voice to speak in, and never require it",
+  "detail": "Haru takes its voice from a reference recording, not a setting, so there is now a second clip beside his face: realtime-agent/alex-voice.wav, sent with `upload-face.mjs --voice`. It is 12.6 s of Phonon's Easton - the voice he already has - at 24 kHz mono, which is Haru's own rate, so nothing resampl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b67f8d2f:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Give Haru a voice to speak in, and never require it",
+  "detail": "Haru takes its voice from a reference recording, not a setting, so there is now a second clip beside his face: realtime-agent/alex-voice.wav, sent with `upload-face.mjs --voice`. It is 12.6 s of Phonon's Easton - the voice he already has - at 24 kHz mono, which is Haru's own rate, so nothing resampl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cfcb29d7:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
