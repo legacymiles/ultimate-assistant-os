@@ -1,5 +1,23 @@
 [
  {
+  "id": "c3755bdb:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Rent him in America, give him a longer loop, and make a sound when he is ready",
+  "detail": "Three things the owner hit on the first real try.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c3755bdb:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Rent him in America, give him a longer loop, and make a sound when he is ready",
+  "detail": "Three things the owner hit on the first real try.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dfa2817d:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
