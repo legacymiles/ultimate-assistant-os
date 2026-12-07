@@ -1,5 +1,86 @@
 [
  {
+  "id": "3a15af17:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "One line per bill for the month, tick it green",
+  "detail": "The owner's instruction: \"only list them for users once a month when it is due and users can make it green when they have paid it.\" The tab was the opposite - a database view of occurrences with a sort, a Show filter, a \"next up\" tile and a confirm card on every tick. Almost all of that came out.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3a15af17:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "One line per bill for the month, tick it green",
+  "detail": "The owner's instruction: \"only list them for users once a month when it is due and users can make it green when they have paid it.\" The tab was the opposite - a database view of occurrences with a sort, a Show filter, a \"next up\" tile and a confirm card on every tick. Almost all of that came out.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dab7735e:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Catch up the line for the uncensored-models fix",
+  "detail": "The record generator was never re-run after d1578f01, so check:records failed on a clean checkout of HEAD. Regenerated only; no app changed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:client-review",
+  "date": "2026-12-07",
+  "slug": "client-review",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:jarvis-brain",
+  "date": "2026-12-07",
+  "slug": "jarvis-brain",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:jarvis-chat",
+  "date": "2026-12-07",
+  "slug": "jarvis-chat",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dffb4969:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "A free rung under the ladder, so a turn never runs out",
+  "detail": "The chat answered \"Neither brain could answer\": an expired PC sign-in with no refresh token, and an OpenRouter balance of -$0.20 that took out every paid model. Eleven free models were answering fine the whole time, and all eleven call tools.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f297d2eb:design-intelligence",
+  "date": "2026-12-07",
+  "slug": "design-intelligence",
+  "title": "Fail the builds that hide their features",
+  "detail": "The house standard the owner locked on 2026-12-07 was prose a model was asked to follow, so the checker still passed work that broke it: small tap targets only warned, and unlabelled icon buttons, 12px labels, the Feature Rail and the one primary action were not measured at all. \"A lot of features a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "62530e87:jarvis",
   "date": "2026-12-07",
   "slug": "jarvis",
