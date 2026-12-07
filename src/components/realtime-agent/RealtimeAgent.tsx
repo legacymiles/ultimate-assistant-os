@@ -31,6 +31,7 @@ import {
   DEFAULT_AGENT,
   HEALTH_LABEL,
   POD_EST_RATE,
+  POD_FIRST_CONNECT_MS,
   POD_QUIET_MS,
   agentById,
   isTalkable,
@@ -286,7 +287,9 @@ export default function RealtimeAgent() {
       if (pod.billing) return pod.pending || boot?.step !== "ready" ? "starting" : "billing";
       return "offline";
     },
-    [localUp, pod],
+    // boot belongs here: without it this goes stale at the moment the pod turns
+    // ready, and the stage keeps offering Start while the card says it is billing.
+    [localUp, pod, boot?.step],
   );
 
   // Which LiveTalking this agent talks to — localhost, the pod, or neither.
@@ -349,11 +352,26 @@ export default function RealtimeAgent() {
     if (talk.state !== "off" && talk.state !== "listening") lastTalk.current = Date.now();
   }, [talk.state, talk.heard]);
   const stopRef = useRef<(why?: string) => Promise<void>>(async () => {});
+  // Reaching him is what starts the one-minute clock. Before that the longer
+  // first-connect window applies, so the handshake is never cut short.
+  const reached = useRef(false);
+  useEffect(() => {
+    if (agent.id === "pod-face" && face.state === "live" && !reached.current) {
+      reached.current = true;
+      lastTalk.current = Date.now();
+    }
+  }, [agent.id, face.state]);
   useEffect(() => {
     if (!pod.billing || boot?.step !== "ready") return;
     if (!lastTalk.current) lastTalk.current = Date.now();
     const t = setInterval(() => {
-      if (Date.now() - lastTalk.current >= POD_QUIET_MS) void stopRef.current("Stopped after a minute with nobody talking. Start it again any time.");
+      const limit = reached.current ? POD_QUIET_MS : POD_FIRST_CONNECT_MS;
+      if (Date.now() - lastTalk.current < limit) return;
+      void stopRef.current(
+        reached.current
+          ? "Stopped after a minute with nobody talking. Start it again any time."
+          : "Stopped: his video never connected in five minutes. Start it again to retry.",
+      );
     }, 5_000);
     return () => clearInterval(t);
   }, [pod.billing, boot?.step]);
@@ -447,7 +465,8 @@ export default function RealtimeAgent() {
   stopRef.current = stopPod;
   const since = startedAt.current ?? pod.startedAt ?? now;
   const spent = costSoFar(pod.ratePerHour, since, now);
-  const quietSecs = lastTalk.current ? Math.max(0, Math.ceil((POD_QUIET_MS - (now - lastTalk.current)) / 1000)) : 60;
+  const quietLimit = reached.current ? POD_QUIET_MS : POD_FIRST_CONNECT_MS;
+  const quietSecs = lastTalk.current ? Math.max(0, Math.ceil((quietLimit - (now - lastTalk.current)) / 1000)) : quietLimit / 1000;
 
   return (
     <div className="rta">

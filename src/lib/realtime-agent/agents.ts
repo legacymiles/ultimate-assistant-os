@@ -68,6 +68,12 @@ export const POD_EST_RATE = 0.89;
 
 /** A minute with nobody talking stops the rented face (the owner's rule). */
 export const POD_QUIET_MS = 60_000;
+/** Before his video has ever connected there is nobody to be quiet: the page is
+ *  still fetching his relay and opening WebRTC, and a one-minute clock started at
+ *  "ready" stops the pod mid-handshake (Dec 6 2026, three times). Until the face is
+ *  live he gets this window instead; after it, POD_QUIET_MS as before. Leaving the
+ *  page still stops him in 90 s, and the hub's minute check still backs that up. */
+export const POD_FIRST_CONNECT_MS = 5 * 60_000;
 
 /** The one that opens with the page: the live face, which costs nothing. */
 export const DEFAULT_AGENT: AgentId = "local-face";

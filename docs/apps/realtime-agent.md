@@ -109,6 +109,17 @@ The pod image this app starts is built in the LiveTalking checkout, at
   watchdog uses `POD_FIRST_CONNECT_SECONDS` (5 minutes); after it, `POD_IDLE_SECONDS` (1 minute) as
   before. Nothing else was loosened - leaving the page still stops him in 90 seconds, the hub's
   minute check still enforces it, and the boot watchdog still caps a hung setup at an hour.
+- **Must keep working: the page's quiet clock starts at first contact too.** There are two quiet
+  timers, and both had the same fault. The page's own (`POD_QUIET_MS`, 1 minute) also started at
+  `ready`, so it stopped the pod about a minute later while the stage was still opening WebRTC -
+  the owner watched "Running - billing" turn into "not running" without ever reaching him.
+  `RealtimeAgent.tsx` now keeps a `reached` ref set when `face.state` first goes `live`: until
+  then the countdown uses `POD_FIRST_CONNECT_MS` (5 minutes) and says so if it fires; after it,
+  the one-minute rule as before, counted from the moment he was reached.
+- **Must keep working: `health()` depends on `boot`.** It was memoised on `[localUp, pod]` while
+  reading `boot?.step`, so at the moment the pod turned ready it went stale - the card said
+  "Running - billing" while the stage underneath still offered "Start the RunPod agent". `boot?.step`
+  is in its dependency list now.
 - **The video relay** (Dec 4 2026: on the pod itself, no VPS needed) — RunPod pods take no UDP, so
   a WebRTC picture from a pod needs a TURN relay reached over TCP. The pod runs its own: `boot.sh`
   starts coturn on `3478/tcp`, which RunPod maps to a public IP:port; the hub reads that from the
