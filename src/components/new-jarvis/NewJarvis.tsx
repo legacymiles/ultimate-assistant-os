@@ -1483,15 +1483,15 @@ ${reflex.best.excerpt ?? ""}`.trim()
             steps back to wherever you came from and otherwise opens the one
             page every app belongs to: App plugins. */}
         <Link href="/apps/jarvis?tab=plugins" data-back className="nj-top__back">
-          <Icon.ArrowLeft width={13} height={13} />
-          <span className="hidden sm:inline">Apps</span>
+          <Icon.ArrowLeft width={16} height={16} />
+          <span>Apps</span>
         </Link>
         <span className="nj-wordmark">Jarvis</span>
         <span className="nj-status" data-busy={running || undefined}>
           <i aria-hidden />
           {running ? "Working" : "Standing by"}
         </span>
-        <span className="hidden truncate text-xs text-ink-muted md:inline">
+        <span className="hidden truncate text-[15px] text-ink-muted md:inline">
           {profile ? `${profile.name}'s assistant` : "your assistant"}
         </span>
         <div className="ml-auto">
@@ -1506,10 +1506,11 @@ ${reflex.best.excerpt ?? ""}`.trim()
             type="button"
             className="nj-rail__core"
             onClick={() => go("dashboard")}
-            title="Dashboard"
-            aria-label="Dashboard"
+            title="Jarvis — your Dashboard"
+            aria-label="Jarvis — your Dashboard"
           >
             <Reactor busy={running} size={36} />
+            <span className="nj-rail__label">Jarvis</span>
           </button>
           <span className="nj-rail__beam" style={beam} aria-hidden />
 
@@ -1865,7 +1866,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 {tab === "router" && <RouterTab />}
                 {tab === "architect" && <Blueprint chromeless />}
                 {tab === "timeline" && <AppShell chromeless />}
-                {tab === "plugins" && <PluginsTab />}
+                {tab === "plugins" && <PluginsTab onDashboard={() => go("dashboard")} />}
                 {/* SettingsTab's `go` is typed against the OLD shell's tab
                     union, which is a superset of this one for the ids it
                     actually sends. Narrowed through the same name check the

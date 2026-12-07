@@ -142,7 +142,7 @@ export function StatusDock({
                     : "speaking"}
             {/* The state is still the fact this carries; the name is which
                 voice would say it. */}
-            <span className="text-ink-faint"> · {voiceName}</span>
+            <span className="text-[15px] text-ink-faint"> · {voiceName}</span>
           </span>
         </span>
 
