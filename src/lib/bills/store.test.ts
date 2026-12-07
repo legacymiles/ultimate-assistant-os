@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BILLS_KEY, createBill, load, safeDay, setPaid, updateBill } from "./store";
+import { BILLS_CHANGED, BILLS_KEY, createBill, load, safeDay, setPaid, updateBill } from "./store";
 import { paidKey } from "./types";
 import type { BillsData } from "./types";
 
 // A minimal localStorage so the real load → mutate → save path runs in Node.
 // saveSynced's remote half needs Supabase, which is unconfigured here, so it
 // degrades to local-only — exactly the offline path the app must keep.
+//
+// The stub carries events as well as storage, because the store fires one on
+// every save (BILLS_CHANGED) and a `window` that cannot be listened to is not
+// a browser — it is a shape that lets a real bug pass.
 function installBrowser() {
   const map = new Map<string, string>();
+  const listeners = new Map<string, Set<(e: Event) => void>>();
   vi.stubGlobal("window", {
     localStorage: {
       getItem: (k: string) => map.get(k) ?? null,
@@ -18,6 +23,18 @@ function installBrowser() {
       get length() {
         return map.size;
       },
+    },
+    addEventListener: (type: string, fn: (e: Event) => void) => {
+      const set = listeners.get(type) ?? new Set();
+      set.add(fn);
+      listeners.set(type, set);
+    },
+    removeEventListener: (type: string, fn: (e: Event) => void) => {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatchEvent: (e: Event) => {
+      for (const fn of listeners.get(e.type) ?? []) fn(e);
+      return true;
     },
   });
   vi.stubGlobal("document", { cookie: "" });
@@ -154,5 +171,24 @@ describe("updateBill", () => {
     const id = createBill(RENT).bills[0].id;
     const data = updateBill(id, { firstDue: "2027-02-31" });
     expect(data.bills[0].firstDue).toBe("2027-02-28");
+  });
+});
+
+describe("BILLS_CHANGED — telling this tab, not just the others", () => {
+  it("fires on every save", () => {
+    // `storage` is delivered to every tab EXCEPT the one that wrote. The
+    // Updates feed reads bills alongside the Bills tab, in the same tab, and
+    // without this a bill ticked paid went on being nudged as late beside it.
+    const seen: string[] = [];
+    const onChanged = () => seen.push("x");
+    window.addEventListener(BILLS_CHANGED, onChanged);
+    try {
+      createBill({ name: "Spectrum", amount: 89.99, cadence: "monthly", dayOfMonth: 12, firstDue: "2026-12-12" });
+      expect(seen).toHaveLength(1);
+      setPaid("whatever", "2026-12-12", true);
+      expect(seen).toHaveLength(2);
+    } finally {
+      window.removeEventListener(BILLS_CHANGED, onChanged);
+    }
   });
 });

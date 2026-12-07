@@ -19,6 +19,7 @@ import { STORE_KEY as PROFILES_KEY } from "@/lib/profiles/useProfiles";
 import type { ProfilesData } from "@/lib/profiles/types";
 import { billsFromProfiles, profilesWithBills } from "./fromProfiles";
 import {
+  BILLS_CHANGED,
   BILLS_KEY,
   createBill,
   load,
@@ -70,7 +71,20 @@ export interface BillsStore {
   refreshPayments: () => void;
 }
 
-export function useBills(today: Day): BillsStore {
+export interface UseBillsOptions {
+  /**
+   * Whether this hook is the one that mirrors the bills up to the server.
+   *
+   * The Bills tab is; a second reader — the Updates feed, which only needs to
+   * know what is due — is not. Two mirrors would mean two POSTs of an
+   * identical list on every load, and worse, a race where the quieter one
+   * pushes a list it read a moment earlier. The passenger still READS the
+   * payments (a GET), so a bank-matched bill is not shown as unpaid.
+   */
+  mirror?: boolean;
+}
+
+export function useBills(today: Day, { mirror = true }: UseBillsOptions = {}): BillsStore {
   // The server and the first client frame must render the same markup, so the
   // saved copy is read in an effect rather than during the first render.
   const [data, setData] = useState<BillsData>(() => ({ version: 1, bills: [], paid: {}, overrides: {} }));
@@ -99,10 +113,15 @@ export function useBills(today: Day): BillsStore {
     window.addEventListener("focus", onFocus);
     // Profiles fires this after every save it makes.
     window.addEventListener("jarvis:record-changed", onFocus);
+    // And this one is fired by our own store, because `storage` is delivered
+    // to every tab EXCEPT the one that wrote — so two readers in one tab
+    // would never see each other's writes.
+    window.addEventListener(BILLS_CHANGED, onFocus);
     return () => {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("jarvis:record-changed", onFocus);
+      window.removeEventListener(BILLS_CHANGED, onFocus);
     };
   }, [refresh]);
 
@@ -157,13 +176,35 @@ export function useBills(today: Day): BillsStore {
     [],
   );
 
+  /** Read the payments without pushing anything, for a passenger reader. */
+  const readPayments = useCallback(async () => {
+    try {
+      const res = await fetch("/api/bills/state");
+      const json = (await res.json()) as { available: boolean; reason?: string; payments?: BillPayment[] };
+      if (!json.available) {
+        setServerReason(json.reason ?? "");
+        return;
+      }
+      setServerReason("");
+      setPayments(paymentIndex(json.payments ?? []));
+    } catch {
+      setServerReason("Couldn't reach the server, so bank-matched payments may be missing.");
+    }
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
+    if (!mirror) {
+      // A passenger reads once the bills have loaded, and again only when they
+      // change — the same cadence, without the write.
+      void readPayments();
+      return;
+    }
     const print = JSON.stringify(bills.map((b) => [b.id, b.name, b.amount, b.cadence, b.dayOfMonth, b.weekday, b.monthOfYear, b.firstDue, b.endDate, b.paused, b.payee ?? "", b.autoPaidAllowed === true]));
     if (print === pushed.current) return;
     pushed.current = print;
     void syncServer(bills);
-  }, [bills, ready, syncServer]);
+  }, [bills, ready, mirror, syncServer, readPayments]);
 
   /**
    * Tick or un-tick one occurrence.
@@ -227,6 +268,6 @@ export function useBills(today: Day): BillsStore {
     confirmPaid,
     correct: useCallback((id: string, patch: BillOverride) => setData(setOverride(id, patch)), []),
     refresh,
-    refreshPayments: useCallback(() => void syncServer(bills), [bills, syncServer]),
+    refreshPayments: useCallback(() => void (mirror ? syncServer(bills) : readPayments()), [bills, mirror, syncServer, readPayments]),
   };
 }

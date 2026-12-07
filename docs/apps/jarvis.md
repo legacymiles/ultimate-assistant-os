@@ -2,8 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-07 — the Bills section (talking to bills, the duplicate and date fixes,
-the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
+Record reviewed: 2026-12-07 — the Bills sections (the nudges, talking to bills, the duplicate and
+date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
@@ -325,6 +325,39 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   settling to plain words the moment one answers. That shine is plain CSS in
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
+
+- **Bills that say something before they are late, and keep saying it after (Dec 2026)** — bill
+  nudges join the Dashboard's Updates feed as their own source, with their own Show / Pop up
+  switches, so they also arrive as a system notification. `src/lib/bills/notices.ts` is the whole
+  rule, and it is four decisions about not becoming noise:
+
+  *One late row per bill, not per occurrence.* A weekly bill nobody ticked for two months has eight
+  unpaid occurrences. Eight rows is a wall, not a notification — so the oldest is the row and it
+  counts the rest: "3 unpaid · $180.00 in all". The age shown is the OLDEST one's, which is the real
+  age of the problem.
+
+  *A ladder, not a drumbeat.* A bill is news on days 1, 2 and 3 late, then once a week, forever.
+  Each rung is its own id, so each pops once and dismissing one buys quiet until the next rung
+  rather than for good. Daily-forever is how a feed teaches someone to swipe it away, and the Bills
+  tab's "Late only" filter is always the complete view.
+
+  *A guessed day never accuses.* A bill read out of Profiles with no day written down gets one
+  invented (`dayGuessed`) — right for drawing it on a calendar, quite wrong for telling someone
+  they are late. Those nudge on the way IN, where the row says the day is not set, and never on the
+  way out.
+
+  *Autopay is audited, not reminded.* Telling someone to pay a thing that pays itself is noise.
+  Telling them it did not pay itself is the only reason to watch it — so autopay bills get no
+  approaching nudge and a late one that says "on autopay — check it went through".
+
+  Coming-up nudges start 3 days out. Nothing is ever news because a date passed on its own: a bill
+  the owner ticked, or one a bank charge matched, stops saying anything at once — the feed is
+  derived rather than stored, so there is no notification row to go and clean up. That needed one
+  fix underneath: `storage` is delivered to every tab EXCEPT the one that wrote, so with the
+  Updates feed reading bills alongside the Bills tab, a bill ticked paid went on being nudged in
+  the panel beside it. The store now fires `BILLS_CHANGED` on every save, and `useBills` takes a
+  `mirror: false` passenger mode so the second reader reads the server's payments without pushing
+  the bill list a second time.
 
 - **Bills you can talk to, and a bank that can confirm them (Dec 2026)** — three things that
   belong together.
@@ -884,6 +917,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/bills/chat.test.ts`
 - `src/lib/bills/dedupe.test.ts`
 - `src/lib/bills/fromProfiles.test.ts`
+- `src/lib/bills/notices.test.ts`
 - `src/lib/bills/server/rows.test.ts`
 - `src/lib/bills/store.test.ts`
 - `src/lib/bills/view.test.ts`

@@ -32,6 +32,7 @@ import type { Item } from "@/lib/recall/types";
 import type { MemoryProposal, PendingAction } from "./types";
 import { customUpdates, type Watch } from "@/lib/new-jarvis/watchRules";
 import { birthdayNotices, type Birthday } from "@/lib/birthdays/engine";
+import { billNotices, type BillNotice } from "@/lib/bills/notices";
 
 /**
  * The shape /api/ai/spend answers with, named here rather than imported so this
@@ -57,14 +58,15 @@ export interface SpendFeed {
   account: { credits: number; used: number; remaining: number } | null;
 }
 
-export type UpdateSource = "lists" | "calendar" | "birthdays" | "photos" | "camera" | "memory" | "actions" | "spend" | "clients" | "custom";
+export type UpdateSource = "lists" | "calendar" | "birthdays" | "bills" | "photos" | "camera" | "memory" | "actions" | "spend" | "clients" | "custom";
 
-export const UPDATE_SOURCES: UpdateSource[] = ["clients", "camera", "custom", "birthdays", "lists", "calendar", "photos", "memory", "actions", "spend"];
+export const UPDATE_SOURCES: UpdateSource[] = ["clients", "camera", "custom", "bills", "birthdays", "lists", "calendar", "photos", "memory", "actions", "spend"];
 
 export const UPDATE_LABEL: Record<UpdateSource, string> = {
   lists: "Lists",
   calendar: "Calendar",
   birthdays: "Birthdays",
+  bills: "Bills",
   photos: "Photos",
   camera: "Camera Autopilot",
   memory: "Memory",
@@ -79,6 +81,7 @@ export const UPDATE_ABOUT: Record<UpdateSource, string> = {
   lists: "Someone adds or ticks off an item on the family board.",
   calendar: "An event on your calendar is about to start.",
   birthdays: "A family member or friend has a birthday — starting 2 days before, then tomorrow and the day itself.",
+  bills: "A bill is coming up (from 3 days out), or one went unpaid — days 1, 2 and 3, then once a week. Never because a date passed on its own: a bill you ticked, or a bank charge matched it, stops saying anything.",
   photos: "Photos arrive from your phone.",
   camera: "You take a new photo — it lands in Camera Autopilot with Jarvis's guess. Checked every 10 minutes.",
   custom: "Notifications you asked for in your own words — \"every weekday at 9 remind me to call leads\".",
@@ -93,6 +96,7 @@ export const UPDATE_COLOR: Record<UpdateSource, string> = {
   lists: "#5ee0c0", // mint
   calendar: "#ff5fa2", // pink
   birthdays: "#ffd36b", // gold
+  bills: "#ff8ba0", // rose — the hue the Bills tab already paints a late row
   photos: "#ff9f7f", // coral
   camera: "#ffb86b", // tangerine
   custom: "#c3f584", // lime
@@ -107,6 +111,7 @@ export const UPDATE_TAB: Record<UpdateSource, string> = {
   lists: "lists",
   calendar: "calendar",
   birthdays: "calendar",
+  bills: "calendar",
   photos: "photos",
   camera: "dashboard",
   custom: "settings",
@@ -198,6 +203,16 @@ export interface UpdateInputs {
   clients?: ClientReviewEvent[];
   /** Family & friends' birthdays (src/lib/birthdays). */
   birthdays?: Birthday[];
+  /**
+   * Bill nudges, already worked out (src/lib/bills/notices).
+   *
+   * Handed in made rather than built here: deciding what is due means
+   * expanding every bill's rhythm, merging the owner's ticks with the server's
+   * payment rows, and de-duplicating two sources of bills — all of which the
+   * Bills tab's own hook already does, and none of which should have a second
+   * implementation that can drift from it.
+   */
+  bills?: BillNotice[];
 }
 
 /** Ids kept per list before the oldest are forgotten. */
@@ -371,6 +386,27 @@ export function birthdayUpdates(list: Birthday[], now: number): JarvisUpdate[] {
   return birthdayNotices(list, new Date(now)).map((n) => ({
     id: n.id,
     source: "birthdays" as const,
+    title: n.title,
+    detail: n.detail,
+    at: n.at,
+    startsAt: n.startsAt,
+    when: n.when,
+  }));
+}
+
+/**
+ * Bills coming up, and bills that went unpaid.
+ *
+ * The rows arrive made; this only dresses them for the feed. `startsAt` is
+ * set on BOTH kinds, including the late ones, which looks odd for something
+ * in the past and is deliberate: it is what pins a row to the top of the feed
+ * instead of letting it age away down the list, and a bill nobody paid should
+ * not quietly sink.
+ */
+export function billUpdates(notices: BillNotice[]): JarvisUpdate[] {
+  return notices.map((n) => ({
+    id: n.id,
+    source: "bills" as const,
     title: n.title,
     detail: n.detail,
     at: n.at,
@@ -654,6 +690,7 @@ export function collectUpdates(
     ...(on("lists") ? listUpdates(inputs.board, settings.includeMine, now) : []),
     ...(on("calendar") ? calendarUpdates(inputs.events, settings.aheadHours, now) : []),
     ...(on("birthdays") ? birthdayUpdates(inputs.birthdays ?? [], now) : []),
+    ...(on("bills") ? billUpdates(inputs.bills ?? []) : []),
     ...(on("photos") ? photoUpdates(inputs.items, inputs.photoFolderIds, now) : []),
     ...(on("memory") ? memoryUpdates(inputs.proposals, now) : []),
     ...(on("actions") ? actionUpdates(inputs.actions, now) : []),

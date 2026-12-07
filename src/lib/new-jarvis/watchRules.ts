@@ -110,6 +110,7 @@ const SOURCE_WORD: Record<MatchSource, string> = {
   lists: "a list item",
   calendar: "a calendar event",
   birthdays: "a birthday",
+  bills: "a bill",
   photos: "a filed photo",
   camera: "a new photo",
   memory: "a memory",

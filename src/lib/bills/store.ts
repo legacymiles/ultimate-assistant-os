@@ -93,8 +93,20 @@ export function load(): BillsData {
   return changed ? save(data) : data;
 }
 
+/**
+ * The event that tells THIS tab the bills changed.
+ *
+ * `storage` only fires in the OTHER tabs, which is fine while one hook owns
+ * the blob and was not fine the moment a second reader appeared: the Updates
+ * feed watches bills too, and a bill ticked paid on the Bills tab went on
+ * being nudged as late in the panel beside it until something else happened
+ * to refresh. Anything reading bills listens for this.
+ */
+export const BILLS_CHANGED = "jarvis:bills-changed";
+
 function save(data: BillsData): BillsData {
   saveSynced(BILLS_KEY, data);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(BILLS_CHANGED));
   return data;
 }
 
