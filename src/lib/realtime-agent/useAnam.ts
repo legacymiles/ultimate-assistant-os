@@ -29,6 +29,16 @@ export const VIDEO_ID = "anam-face-video";
 
 export type AnamState = "idle" | "checking" | "unset" | "connecting" | "live" | "offline";
 
+/** What is left of the month's free minutes, as the server counts it. */
+export interface MinutesView {
+  left: number;
+  leftSeconds: number;
+  line: string;
+  out: boolean;
+}
+
+const MINUTES_URL = "/api/realtime-agent/anam/minutes";
+
 export interface AnamFace {
   state: AnamState;
   /** True while he is mid-sentence. */
@@ -48,6 +58,10 @@ export interface AnamFace {
   blocker: Blocker;
   /** Which face Anam is using, once it has said. */
   avatar: string;
+  /** The month's free minutes, or null before the first answer. */
+  minutes: MinutesView | null;
+  /** When this session opened, so the page can count it down. Null when none. */
+  openedAt: number | null;
 }
 
 /** The SDK's client, kept loose so this file does not import it at build time. */
@@ -67,8 +81,37 @@ export function useAnam(active: boolean): AnamFace {
   const [note, setNote] = useState("");
   const [blocker, setBlocker] = useState<Blocker>(null);
   const [avatar, setAvatar] = useState("");
+  const [minutes, setMinutes] = useState<MinutesView | null>(null);
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
   const client = useRef<Client | null>(null);
   const starting = useRef(false);
+  // Read by the stop path, which may run while the page is closing - a ref
+  // survives that, where state read through a closure may already be stale.
+  const since = useRef<number | null>(null);
+
+  /**
+   * Tell the hub how long the session that just ended ran for. `keepalive` is
+   * what makes it survive the page closing; a beacon is the fallback for
+   * browsers that will not keep a fetch alive. Being wrong here only makes the
+   * estimate worse, never the page, so nothing waits on it.
+   */
+  const report = useCallback((seconds: number) => {
+    if (seconds <= 0) return;
+    const body = JSON.stringify({ seconds });
+    try {
+      void fetch(MINUTES_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        keepalive: true,
+      })
+        .then((r) => r.json())
+        .then((m: MinutesView) => setMinutes(m))
+        .catch(() => undefined);
+    } catch {
+      navigator.sendBeacon?.(MINUTES_URL, new Blob([body], { type: "text/plain" }));
+    }
+  }, []);
 
   const stop = useCallback(() => {
     const c = client.current;
@@ -76,9 +119,15 @@ export function useAnam(active: boolean): AnamFace {
     starting.current = false;
     setSpeaking(false);
     setState((s) => (s === "live" || s === "connecting" ? "idle" : s));
+    // Count what it used before letting go of when it started. Rounded UP, so
+    // the estimate leans towards "you have less than you think".
+    const began = since.current;
+    since.current = null;
+    setOpenedAt(null);
+    if (began) report(Math.ceil((Date.now() - began) / 1000));
     // Fire and forget: the page may be closing, and Anam's own cap ends it regardless.
     if (c) void c.stopStreaming().catch(() => undefined);
-  }, []);
+  }, [report]);
 
   const retry = useCallback(() => {
     if (starting.current || client.current) return;
@@ -95,11 +144,14 @@ export function useAnam(active: boolean): AnamFace {
           avatar?: string;
           error?: string;
           blocker?: Blocker;
+          minutes?: MinutesView;
         };
+        if (body.minutes) setMinutes(body.minutes);
         if (!res.ok || !body.sessionToken) {
           setBlocker(body.blocker ?? null);
           setError(body.error ?? "Anam couldn't start a session.");
-          setState(body.blocker ? "unset" : "offline");
+          // Out of minutes is not "not set up": the key is fine, the month isn't.
+          setState(body.blocker && body.blocker !== "no-minutes" ? "unset" : "offline");
           setNote("");
           starting.current = false;
           return;
@@ -121,6 +173,10 @@ export function useAnam(active: boolean): AnamFace {
           setNote("");
         });
         await c.streamToVideoElement(VIDEO_ID);
+        // The clock starts when he is actually on screen, not when the token
+        // was asked for: Anam bills from session start, and that is this.
+        since.current = Date.now();
+        setOpenedAt(since.current);
         setState("live");
         setNote("");
       } catch {
@@ -167,8 +223,9 @@ export function useAnam(active: boolean): AnamFace {
     void (async () => {
       try {
         const res = await fetch("/api/realtime-agent/anam/session");
-        const body = (await res.json()) as { ready?: boolean; blocker?: Blocker };
+        const body = (await res.json()) as { ready?: boolean; blocker?: Blocker; minutes?: MinutesView };
         if (gone) return;
+        if (body.minutes) setMinutes(body.minutes);
         if (!body.ready) {
           setBlocker(body.blocker ?? "no-key");
           setState("unset");
@@ -200,5 +257,5 @@ export function useAnam(active: boolean): AnamFace {
     return () => window.removeEventListener("pagehide", leave);
   }, [active, stop]);
 
-  return { state, speaking, say, interrupt, retry, stop, error, note, blocker, avatar };
+  return { state, speaking, say, interrupt, retry, stop, error, note, blocker, avatar, minutes, openedAt };
 }

@@ -9,6 +9,8 @@ import {
   type Choice,
 } from "@/lib/realtime-agent/anam";
 import { TALK_SYSTEM } from "@/lib/realtime-agent/talk";
+import { canStart, leftMinutes, leftSeconds, minutesLine } from "@/lib/realtime-agent/minutes";
+import { readMinutes, viewerUid } from "@/lib/realtime-agent/server/minutesStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,14 +73,21 @@ async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null }
   };
 }
 
+/** The month's free minutes, as the page shows them. */
+async function minutes() {
+  const doc = await readMinutes(await viewerUid());
+  return { left: leftMinutes(doc), leftSeconds: leftSeconds(doc), line: minutesLine(doc), out: !canStart(doc) };
+}
+
 export async function GET() {
+  const m = await minutes();
   if (!process.env.ANAM_API_KEY) {
-    return NextResponse.json({ ready: false, blocker: "no-key" }, noStore);
+    return NextResponse.json({ ready: false, blocker: "no-key", minutes: m }, noStore);
   }
   const { avatar, voice } = await picked();
-  if (!avatar) return NextResponse.json({ ready: false, blocker: "no-avatar" }, noStore);
+  if (!avatar) return NextResponse.json({ ready: false, blocker: "no-avatar", minutes: m }, noStore);
   return NextResponse.json(
-    { ready: true, blocker: null, avatar: avatar.name, voice: voice?.name ?? "his default" },
+    { ready: true, blocker: null, avatar: avatar.name, voice: voice?.name ?? "his default", minutes: m },
     noStore,
   );
 }
@@ -87,10 +96,16 @@ export async function POST() {
   if (!process.env.ANAM_API_KEY) {
     return NextResponse.json({ error: "Anam isn't set up yet.", blocker: "no-key" }, { status: 503, ...noStore });
   }
+  // Out of free minutes: say so here rather than letting Anam refuse the
+  // session, which would arrive as a connection that simply never opened.
+  const m = await minutes();
+  if (m.out) {
+    return NextResponse.json({ error: m.line, blocker: "no-minutes", minutes: m }, { status: 429, ...noStore });
+  }
   const { avatar, voice } = await picked();
   if (!avatar) {
     return NextResponse.json(
-      { error: "That Anam account has no avatar to use yet.", blocker: "no-avatar" },
+      { error: "That Anam account has no avatar to use yet.", blocker: "no-avatar", minutes: m },
       { status: 503, ...noStore },
     );
   }
@@ -98,6 +113,9 @@ export async function POST() {
     method: "POST",
     body: JSON.stringify(
       tokenRequest({
+        // Never longer than what is left of the month, so the cap on Anam's
+        // side and the hub's own count cannot disagree by much.
+        maxSessionSeconds: m.leftSeconds,
         avatarId: avatar.id,
         // No voice in the gallery is not a reason to refuse: Anam uses the
         // avatar's own when none is named.
@@ -115,5 +133,5 @@ export async function POST() {
       { status: res.status === 401 ? 401 : 502, ...noStore },
     );
   }
-  return NextResponse.json({ sessionToken: token, avatar: avatar.name }, noStore);
+  return NextResponse.json({ sessionToken: token, avatar: avatar.name, minutes: m }, noStore);
 }

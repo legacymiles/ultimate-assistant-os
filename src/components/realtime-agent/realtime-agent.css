@@ -1,9 +1,9 @@
 /* Realtime Agent — one switchboard for the three agents.
  *
  * DESIGN.md, held to: near-black instrument panel, colour reserved for state,
- * monospace reserved for machine truth. The one thing that commands the page
- * is the billing meter, and only while it is actually costing money — that is
- * this app's single standout, and it is deliberately the thing about money.
+ * monospace reserved for machine truth. The standout is the free-minutes
+ * reading (.rta-free) and the beam around a live face: between them they say
+ * the two things worth knowing at a glance — he is on, and this is still free.
  */
 
 .rta {
@@ -417,5 +417,110 @@
   .rta-state[data-health="starting"] .rta-dot {
     transition: none;
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The month's free minutes.
+
+   Deliberately NOT the old money meter this replaced. That one filled up red
+   as a rented GPU spent real credit, and had to shout. This is a fact: a free
+   allowance, counting down, which stops rather than charging. So it reads as
+   an instrument reading - mono, tabular, calm - and only the "used up" state
+   changes colour at all. Never red: nothing went wrong and nothing was charged.
+   --------------------------------------------------------------------------- */
+
+.rta-free {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.rta-free-spacer {
+  flex: 1 1 auto;
+}
+
+.rta-free-label {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 4px;
+}
+
+.rta-free-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.rta-free-unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.rta-free-fact {
+  font-size: 12.5px;
+  line-height: 1.5;
+  max-width: 44ch;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rta-free[data-out="true"] {
+  border-color: color-mix(in srgb, var(--waiting) 45%, var(--line));
+}
+
+.rta-free[data-out="true"] .rta-free-figure {
+  color: var(--waiting);
+}
+
+@media (max-width: 640px) {
+  .rta-free {
+    gap: 14px 20px;
+    padding: 12px 14px;
+  }
+
+  .rta-free-figure {
+    font-size: 26px;
+  }
+
+  .rta-free-fact {
+    max-width: none;
+  }
+
+  /* Full-bleed face on a phone. A talking head is the whole point of this
+     agent, and on a 390px screen a letterboxed one inside a padded panel is a
+     postage stamp. So while he is live the stage breaks out of the page's 16px
+     padding and fills the width, and the video covers the box rather than
+     fitting inside it - cropping the edges of the frame, which is the part
+     with nothing in it.
+
+     Only while live, hence :has(): an empty black full-bleed box would just be
+     a hole in the page. */
+  .rta-stage:has(video[data-live="true"]) {
+    margin-inline: -16px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    max-height: none;
+    aspect-ratio: 3 / 4;
+  }
+
+  .rta-stage video[data-live="true"] {
+    max-height: none;
+    object-fit: cover;
   }
 }

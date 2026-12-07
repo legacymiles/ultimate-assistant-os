@@ -35,6 +35,8 @@ import { useFace } from "@/lib/realtime-agent/useFace";
 import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-agent/liveConfig";
 import { armChime, playChime } from "@/lib/realtime-agent/chime";
 import { blockerText, planLine } from "@/lib/realtime-agent/anam";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { NumberTicker } from "@/components/magicui/number-ticker";
 import { VIDEO_ID, useAnam } from "@/lib/realtime-agent/useAnam";
 import {
   AGENTS,
@@ -70,6 +72,7 @@ export default function RealtimeAgent() {
   const [stoppedWhy, setStoppedWhy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   // React Three Fiber measures its container once, when it mounts, and does
   // not recover if that measurement was taken before layout settled — the
   // canvas then draws nothing until some later reflow. Mounting it two frames
@@ -227,7 +230,9 @@ export default function RealtimeAgent() {
     const t = setInterval(() => {
       if (Date.now() - lastTalk.current < QUIET_MS) return;
       stopApi("Ended after a minute with nobody talking, so it doesn't eat the free minutes. Start him again any time.");
-    }, 5_000);
+      // Once a second, not every five: the page now shows this countdown, and a
+      // counter that sits on "0s" for four seconds is a counter telling lies.
+    }, 1_000);
     return () => clearInterval(t);
   }, [anam.state, stopApi]);
 
@@ -258,7 +263,19 @@ export default function RealtimeAgent() {
     if (box) box.scrollTop = box.scrollHeight;
   }, [lines.length]);
 
+  // The countdown ticks once a second, and only while there is something to
+  // count down: an idle page should not re-render every second forever.
+  useEffect(() => {
+    if (anam.state !== "live") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [anam.state]);
+
   const live = isApi ? anam.state === "live" : face.state === "live";
+  // Seconds until the quiet rule ends the session. Before anyone has spoken the
+  // clock runs from when he came on screen, which is what `openedAt` is for.
+  const quietFrom = lastTalk.current || anam.openedAt || now;
+  const quietSecs = Math.max(0, Math.ceil((QUIET_MS - (now - quietFrom)) / 1000));
   const ready = agent.surface === "three" || live;
   const connectHelper = async () => {
     const a = document.createElement("a");
@@ -314,6 +331,37 @@ export default function RealtimeAgent() {
         </p>
       )}
 
+      {/* The month's free minutes. Shown whenever the API agent is picked, not
+          only while a session is open: the useful moment is BEFORE you press
+          Talk. It is a quiet fact, not the alarm the old money meter was. */}
+      {isApi && anam.minutes && (
+        <section className="rta-free" data-standout data-out={anam.minutes.out} aria-live="polite">
+          <div>
+            <div className="rta-free-label">Free minutes left</div>
+            <div className="rta-free-figure">
+              <NumberTicker value={anam.minutes.left} />
+              <span className="rta-free-unit">of 30</span>
+            </div>
+          </div>
+          <div>
+            <div className="rta-free-label">This month</div>
+            <div className="rta-free-fact">{anam.minutes.line}</div>
+          </div>
+          {live && (
+            <div>
+              <div className="rta-free-label">Ends if quiet in</div>
+              <div className="rta-free-fact">{quietSecs}s</div>
+            </div>
+          )}
+          <span className="rta-free-spacer" />
+          {live && (
+            <button className="rta-btn" data-kind="stop" onClick={() => stopApi()}>
+              <Square size={13} aria-hidden /> End the session
+            </button>
+          )}
+        </section>
+      )}
+
       <nav className="rta-picker" aria-label="Choose an agent">
         {AGENTS.map((a) => {
           const h = health(a);
@@ -367,6 +415,11 @@ export default function RealtimeAgent() {
           // attaches to it by id, so it cannot be rendered only once he is live.
           <>
             <video id={VIDEO_ID} autoPlay playsInline data-live={anam.state === "live"} />
+            {/* Only while a session is open, because that is exactly what it
+                means: he is live, and the month's minutes are running. */}
+            {anam.state === "live" && (
+              <BorderBeam size={90} duration={7} borderWidth={2} colorFrom="#6366f1" colorTo="#22d3ee" />
+            )}
             {anam.state !== "live" && (
               <div className="rta-empty" role="status">
                 {anam.state === "connecting" ? (
@@ -445,11 +498,6 @@ export default function RealtimeAgent() {
         {talk.state === "speaking" && (
           <button className="rta-btn" type="button" onClick={talk.interrupt}>
             <Square size={13} aria-hidden /> Cut him off
-          </button>
-        )}
-        {isApi && live && (
-          <button className="rta-btn" data-kind="stop" onClick={() => stopApi()}>
-            <Square size={13} aria-hidden /> End the session
           </button>
         )}
       </div>

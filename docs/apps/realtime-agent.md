@@ -100,6 +100,28 @@ agent is re-implemented here; this app is the switch.
   300px at **every** breakpoint rather than a percentage, and a `ResizeObserver` remounts it on a
   real size change. Do not "simplify" any of those three back: each one on its own reproduces a
   blank stage. Verified at 1440px and 390px, and across a live resize between them.
+- **Minutes left this month (Dec 6 2026)** — the API agent shows what is left of Anam's 30 free
+  minutes before you press Talk, not after: a **Number Ticker** (Magic UI, `data-component`) counting
+  to the figure, the month's plain-English line beside it, and the figure going amber when they are
+  used up. The hub keeps its own count (`src/lib/realtime-agent/minutes.ts`, one server document per
+  account) and is deliberately **pessimistic**: it counts from the moment he appears, rounds a
+  session's seconds **up** and the minutes left **down**, so the page never promises a minute it
+  hasn't got. Anam is still the one that actually bills — which is nothing, on this plan.
+- **Running out is not a fault (Dec 6 2026)** — the last minute is spent and he simply stops: the
+  Talk press is refused here rather than at Anam (`blocker: "no-minutes"`, HTTP 429), and the page
+  says they come back next month and nothing was charged. A session is also never minted for longer
+  than the minutes left, so Anam's own cap and the hub's count cannot drift apart.
+- **The quiet countdown (Dec 6 2026)** — while he is live the strip shows **Ends if quiet in Ns**,
+  ticking down from a minute and reset by every word either of you says. The rule existed already;
+  what is new is that you can see it coming instead of being surprised by it. The timer that enforces
+  it now runs once a second too, so the number on screen is the number it acts on.
+- **The beam (Dec 6 2026)** — a **Border Beam** (Magic UI, `data-component`) travels the edge of the
+  video, and **only** while a session is actually open. It is the one moving thing on the page, and
+  it means exactly one thing: he is on, and the month's minutes are running.
+- **Full-bleed face on a phone (Dec 6 2026)** — a talking head is the whole point of this agent, and
+  on a 390px screen a letterboxed one inside a padded panel is a postage stamp. While he is live the
+  stage breaks out of the page padding, fills the width at 3:4 and crops the frame's empty edges
+  (`object-fit: cover`). Only while live — an empty black full-bleed box would be a hole in the page.
 - **Demo mode** — with no `ANAM_API_KEY` the API card reads "not set up", says in plain words what
   to do and why it is free, and offers a button straight to the Connections page. With a key but an
   empty gallery it says that instead. The other two agents are unaffected either way.
@@ -115,6 +137,15 @@ agent is re-implemented here; this app is the switch.
   gone. Anything that reintroduces a per-minute server job here should be questioned: the session
   cap on Anam's side is what replaced it.
 - Leaving the page, switching agent, or a minute with nobody talking ends the Anam session.
+- **The minutes count may never block a free session.** Every read and write in
+  `server/minutesStore.ts` swallows its own errors: a host with no service-role key cannot count,
+  and being unable to count is not a reason to refuse someone a conversation that costs nothing.
+  An unreadable document counts as unused.
+- **A session's seconds are reported even when the page is closed mid-call** — `keepalive` on the
+  fetch, `navigator.sendBeacon` behind it, and the POST route parses a beacon's plain-text body. A
+  beacon that never arrives costs the estimate one session, not the page.
+- The minutes figure and the quiet countdown are both `tabular-nums`: a number that reflows as it
+  counts is a number nobody can read.
 - `ANAM_API_KEY` is read only on the server. The browser gets the minted token and never the key,
   and a failed Anam call never echoes Anam's own message back (it can carry account detail, and it
   would not tell the owner what to do anyway).
@@ -162,9 +193,10 @@ agent is re-implemented here; this app is the switch.
   a 4090 in US-IL-1 answered out loud on Dec 6 — but a pod that takes 17 minutes to say its first
   word, and charges for a drive in between, is the wrong shape for an agent you talk to for a
   minute. The code is in the history if it is ever wanted.
-- **Two RunPod network volumes may still exist** (`realtime-agent-alex`, 30 GB, EU-RO-1 and
-  `realtime-agent-alex-us-il-1`, 60 GB). They are the owner's data and this app never deleted a
-  drive; they go on costing a few dollars a month until the owner removes them in RunPod.
+- **The RunPod side is gone, and that was the point.** With the owner's say-so on Dec 6 2026 the
+  pod and both network volumes (30 GB EU-RO-1 and 60 GB US-IL-1, together about $6 a month whether
+  or not anything ran) were deleted, leaving $8.40 of credit sitting in the account. Their own
+  `LiveAvatar-Agent-Pro` pod was left alone. Nothing in this app can create a pod or a drive now.
 - **He hears through this PC or the browser**, not through Anam: speech recognition stays with
   LiveTalking on this PC when it runs, else the browser's own. Anam's own input audio is switched
   off on purpose.
@@ -190,12 +222,13 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 | Methods | Route | Who can call it |
 |---|---|---|
+| GET POST | `/api/realtime-agent/anam/minutes` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/session` | owner's sign-in |
 | POST | `/api/realtime-agent/talk` | owner's sign-in |
 
 ### Data & database rules
 
-- _No database, storage or saved data of its own._
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/minutesStore.ts`
 
 ### Keys & outside services
 
@@ -209,5 +242,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/realtime-agent/anam.test.ts`
 - `src/lib/realtime-agent/chime.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`
+- `src/lib/realtime-agent/minutes.test.ts`
 - `src/lib/realtime-agent/talk.test.ts`
 <!-- code:end -->

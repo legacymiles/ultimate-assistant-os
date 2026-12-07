@@ -131,11 +131,13 @@ export function firstChoice(raw: unknown): Choice | null {
 }
 
 /** Why he cannot talk yet, in words the owner can act on (R4). */
-export type Blocker = "no-key" | "no-avatar" | null;
+export type Blocker = "no-key" | "no-avatar" | "no-minutes" | null;
 
 export function blockerText(b: Blocker): string {
   if (b === "no-key") return "Add an Anam API key and he can talk. It's free: 30 minutes a month, and it stops rather than charging you.";
   if (b === "no-avatar") return "The Anam key works, but the account has no avatar yet. Pick one in Anam Lab and he'll use it.";
+  // Running out is the plan working, not a fault: say so without alarm.
+  if (b === "no-minutes") return "This month's free minutes are used up. They come back at the start of next month, and nothing was charged.";
   return "";
 }
 
