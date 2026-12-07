@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BILLS_CHANGED, BILLS_KEY, createBill, load, safeDay, setPaid, updateBill } from "./store";
+import { BILLS_CHANGED, BILLS_KEY, createBill, load, safeDay, safeUrl, setPaid, updateBill } from "./store";
 import { paidKey } from "./types";
 import type { BillsData } from "./types";
 
@@ -190,5 +190,85 @@ describe("BILLS_CHANGED — telling this tab, not just the others", () => {
     } finally {
       window.removeEventListener(BILLS_CHANGED, onChanged);
     }
+  });
+});
+
+describe("a bill has no minus sign", () => {
+  it("strips one off a bill being added", () => {
+    const data = createBill({ ...RENT, name: "DTF payment", amount: -120 });
+    expect(data.bills[0].amount).toBe(120);
+  });
+
+  it("strips one off an edit", () => {
+    const id = createBill(RENT).bills[0].id;
+    expect(updateBill(id, { amount: -1400 }).bills[0].amount).toBe(1400);
+  });
+
+  it("repairs one ALREADY stored, and writes the repair back", () => {
+    // The owner's actual bug: "DTF payment" reading -$120 on the 1st. Repairing
+    // it only in memory would leave every other device showing the minus sign.
+    seed({
+      bills: [
+        { ...RENT, name: "DTF payment", amount: -120, id: "bill_a", currency: "USD", weekday: null, monthOfYear: null, endDate: null, autopay: false, paused: false, profileId: null, profileName: null, ownerId: null, ownerName: null, source: "typed", createdAt: "", updatedAt: "" },
+      ],
+    });
+    expect(load().bills[0].amount).toBe(120);
+    const written = JSON.parse(store.get(BILLS_KEY)!) as BillsData;
+    expect(written.bills[0].amount).toBe(120);
+  });
+
+  it("writes back a repaired date too, instead of fixing it on every read", () => {
+    seed({
+      bills: [
+        { ...RENT, firstDue: "2026-11-31", dayOfMonth: 31, id: "bill_a", currency: "USD", weekday: null, monthOfYear: null, endDate: null, autopay: false, paused: false, profileId: null, profileName: null, ownerId: null, ownerName: null, source: "typed", createdAt: "", updatedAt: "" },
+      ],
+    });
+    load();
+    const written = JSON.parse(store.get(BILLS_KEY)!) as BillsData;
+    expect(written.bills[0].firstDue).toBe("2026-11-30");
+  });
+
+  it("does not write on a load that had nothing to correct", () => {
+    createBill(RENT);
+    const before = store.get(BILLS_KEY);
+    load();
+    expect(store.get(BILLS_KEY)).toBe(before);
+  });
+});
+
+describe("safeUrl — the Pay link can only ever be a real web address", () => {
+  it("adds the scheme nobody types", () => {
+    expect(safeUrl("spectrum.net")).toBe("https://spectrum.net/");
+    expect(safeUrl("  aepohio.com/pay  ")).toBe("https://aepohio.com/pay");
+  });
+
+  it("keeps an address that already has one", () => {
+    expect(safeUrl("https://www.verizon.com/signin")).toBe("https://www.verizon.com/signin");
+    expect(safeUrl("http://localhost:3000/pay")).toBe("http://localhost:3000/pay");
+  });
+
+  it("drops anything that is not http or https", () => {
+    // This is the one that matters: the link sits on a row the owner taps
+    // without thinking, next to an amount of money.
+    expect(safeUrl("javascript:alert(1)")).toBeUndefined();
+    expect(safeUrl("data:text/html,<script>x</script>")).toBeUndefined();
+    expect(safeUrl("file:///C:/Windows")).toBeUndefined();
+  });
+
+  it("gives nothing back for nothing", () => {
+    expect(safeUrl("")).toBeUndefined();
+    expect(safeUrl(undefined)).toBeUndefined();
+    expect(safeUrl("   ")).toBeUndefined();
+  });
+
+  it("is applied when a bill is saved and when one is read back", () => {
+    const data = createBill({ ...RENT, payeeUrl: "northside.example/pay" });
+    expect(data.bills[0].payeeUrl).toBe("https://northside.example/pay");
+    seed({
+      bills: [
+        { ...RENT, id: "bill_a", payeeUrl: "javascript:alert(1)", currency: "USD", weekday: null, monthOfYear: null, endDate: null, autopay: false, paused: false, profileId: null, profileName: null, ownerId: null, ownerName: null, source: "typed", createdAt: "", updatedAt: "" },
+      ],
+    });
+    expect(load().bills[0].payeeUrl).toBeUndefined();
   });
 });

@@ -281,12 +281,16 @@ export const CAPABILITIES: Capability[] = [
   {
     id: "plaid",
     name: "Your bank",
-    what: "Real transactions, so the ledger is not typed in by hand.",
+    what: "Real charges, so a bill can close itself when the money actually moves.",
     category: "money",
     via: "key",
-    needs: ["PLAID_CLIENT_ID", "PLAID_SECRET"],
-    optional: ["PLAID_ENV", "PLAID_WEBHOOK_URL", "FINANCE_ENC_KEY", "PLAID_WEBHOOK_URL"],
-    without: "Finance runs on the bills you declare yourself.",
+    // FINANCE_ENC_KEY is a NEED, not a nicety: plaid/client.ts `configured()`
+    // refuses to start the connection without it, because the bank's access
+    // token would otherwise be stored in the clear. Listing it as optional is
+    // how this page came to say "ready" about a connection that cannot open.
+    needs: ["PLAID_CLIENT_ID", "PLAID_SECRET", "FINANCE_ENC_KEY"],
+    optional: ["PLAID_ENV", "PLAID_WEBHOOK_URL"],
+    without: "Bills run on what you tick yourself — which is the whole feature, just without the bank confirming it.",
   },
   {
     id: "alerts",

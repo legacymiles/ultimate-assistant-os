@@ -10,11 +10,12 @@
 // one place that expands it.
 // ---------------------------------------------------------------------------
 
-import { diffDays } from "@/lib/finance/dates";
+import { diffDays, parts } from "@/lib/finance/dates";
 import { occurrences } from "@/lib/finance/occurrences";
 import type { Bill as FinanceBill } from "@/lib/finance/types";
 import { dedupeBills } from "./dedupe";
 import {
+  CADENCE_LABEL,
   paidKey,
   type Bill,
   type BillOverride,
@@ -269,12 +270,104 @@ export function moneyShort(n: number, currency = "USD"): string {
   }
 }
 
-/** "due in 3 days", "due today", "9 days late" — never a bare date. */
+const MONTH_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/**
+ * "due in 3 days", "due today", "was due Dec 1".
+ *
+ * A day that has passed says the DATE, not a tally. It used to count up — "6
+ * days late", "7 days late" — which is a different feature wearing this one's
+ * clothes: chasing a missed payment, which the owner asked for separately and
+ * asked not to be built yet. A number that grows every morning nags; a date
+ * states the same fact once and stops. Nothing here turns red either. The row
+ * is still listed, still tickable, and the month list drops it at the turn of
+ * the month like every other line.
+ */
 export function whenLabel(d: DueBill): string {
   if (d.paid) return "paid";
   if (d.dueIn === 0) return "due today";
   if (d.dueIn === 1) return "due tomorrow";
   if (d.dueIn > 1) return `due in ${d.dueIn} days`;
-  if (d.dueIn === -1) return "1 day late";
-  return `${Math.abs(d.dueIn)} days late`;
+  const [, m, day] = parts(d.due);
+  return `was due ${MONTH_SHORT[m - 1] ?? "?"} ${day}`;
+}
+
+// ---------------------------------------------------------------------------
+// Describing a near-duplicate, in the words of whatever is actually different.
+//
+// `nearMatches` offers two shapes of maybe (see dedupe.ts): the same amount on
+// two different days, and the same day for two different amounts. The banner
+// used to assume the first — "$120 on two different days — the 1st and the
+// 15th" — so the second shape rendered as nonsense, and both of its buttons
+// read "Remove the 1st one". Two identical buttons is not a choice.
+// ---------------------------------------------------------------------------
+
+/** "the 9th" · "the last day" · "weekly" · a date, for a one-off. */
+export function dayPhrase(b: Bill): string {
+  if (b.cadence === "one_off") return b.firstDue;
+  if (b.dayOfMonth === 31) return "the last day";
+  if (b.dayOfMonth) {
+    const s = ["th", "st", "nd", "rd"];
+    const v = b.dayOfMonth % 100;
+    return `the ${b.dayOfMonth}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+  }
+  return CADENCE_LABEL[b.cadence].toLowerCase();
+}
+
+export interface NearMatchCopy {
+  /** The sentence under the heading. */
+  why: string;
+  /** What the remove button for this bill says, so no two buttons match. */
+  labels: Map<string, string>;
+}
+
+/**
+ * What to say about a clump, and how to label each row's remove button.
+ *
+ * The rule is simple: tell the owner the thing that differs. Where the days
+ * differ, name the days; where the amounts differ, name the amounts; where
+ * both differ, name both, because then neither alone identifies a row.
+ */
+export function describeNearMatch(group: Bill[]): NearMatchCopy {
+  const days = new Set(group.map(dayPhrase));
+  const amounts = new Set(group.map((b) => money(b.amount, b.currency)));
+  const sameDay = days.size === 1;
+  const sameAmount = amounts.size === 1;
+
+  const labels = new Map<string, string>();
+  for (const b of group) {
+    const amount = money(b.amount, b.currency);
+    const day = dayPhrase(b);
+    labels.set(
+      b.id,
+      sameAmount ? `Remove ${day} one` : sameDay ? `Remove the ${amount} one` : `Remove ${amount} on ${day}`,
+    );
+  }
+
+  const first = group[0];
+  const tail = first
+    ? ` Keeping the first one leaves ${money(first.amount, first.currency)} due on ${dayPhrase(first)}.`
+    : "";
+
+  if (sameAmount) {
+    return {
+      why: `${[...amounts][0]} on ${days.size} different days — ${[...days].join(" and ")}.${tail}`,
+      labels,
+    };
+  }
+  if (sameDay) {
+    return {
+      why: `Both on ${[...days][0]}, for ${[...amounts].join(" and ")} — so one of the two amounts is wrong.${tail}`,
+      labels,
+    };
+  }
+  return {
+    why: `${group
+      .map((b) => `${money(b.amount, b.currency)} on ${dayPhrase(b)}`)
+      .join(", and ")}.${tail}`,
+    labels,
+  };
 }

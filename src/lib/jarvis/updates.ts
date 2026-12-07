@@ -81,7 +81,7 @@ export const UPDATE_ABOUT: Record<UpdateSource, string> = {
   lists: "Someone adds or ticks off an item on the family board.",
   calendar: "An event on your calendar is about to start.",
   birthdays: "A family member or friend has a birthday — starting 2 days before, then tomorrow and the day itself.",
-  bills: "A bill is coming up (from 3 days out), or one went unpaid — days 1, 2 and 3, then once a week. Never because a date passed on its own: a bill you ticked, or a bank charge matched it, stops saying anything.",
+  bills: "A bill is coming up, from 3 days out. Nothing is said about a bill that went unpaid — chasing a missed payment is its own thing, and not built. A bill you ticked, or one a bank charge matched, stops saying anything.",
   photos: "Photos arrive from your phone.",
   camera: "You take a new photo — it lands in Camera Autopilot with Jarvis's guess. Checked every 10 minutes.",
   custom: "Notifications you asked for in your own words — \"every weekday at 9 remind me to call leads\".",

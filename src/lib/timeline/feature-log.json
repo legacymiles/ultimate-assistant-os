@@ -1,37 +1,28 @@
 [
  {
-  "id": "57a8982f:realtime-agent",
-  "date": "2026-12-07",
-  "slug": "realtime-agent",
-  "title": "A fourth agent, Google's own, with its meter on screen",
-  "detail": "Gemini Live Avatar on Vertex AI (model gemini-3.8-live) joins the three free agents. It is the only one that can cost money, so the page is honest about it: a confirm gate before you switch to it, quoting the rate; a running meter showing this session, an hour at this rate, today, and every session;",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "57a8982f:jarvis",
+  "id": "3a15af17:jarvis",
   "date": "2026-12-07",
   "slug": "jarvis",
-  "title": "A fourth agent, Google's own, with its meter on screen",
-  "detail": "Gemini Live Avatar on Vertex AI (model gemini-3.8-live) joins the three free agents. It is the only one that can cost money, so the page is honest about it: a confirm gate before you switch to it, quoting the rate; a running meter showing this session, an hour at this rate, today, and every session;",
+  "title": "One line per bill for the month, tick it green",
+  "detail": "The owner's instruction: \"only list them for users once a month when it is due and users can make it green when they have paid it.\" The tab was the opposite - a database view of occurrences with a sort, a Show filter, a \"next up\" tile and a confirm card on every tick. Almost all of that came out.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "57a8982f:projects-timeline",
+  "id": "3a15af17:projects-timeline",
   "date": "2026-12-07",
   "slug": "projects-timeline",
-  "title": "A fourth agent, Google's own, with its meter on screen",
-  "detail": "Gemini Live Avatar on Vertex AI (model gemini-3.8-live) joins the three free agents. It is the only one that can cost money, so the page is honest about it: a confirm gate before you switch to it, quoting the rate; a running meter showing this session, an hour at this rate, today, and every session;",
+  "title": "One line per bill for the month, tick it green",
+  "detail": "The owner's instruction: \"only list them for users once a month when it is due and users can make it green when they have paid it.\" The tab was the opposite - a database view of occurrences with a sort, a Show filter, a \"next up\" tile and a confirm card on every tick. Almost all of that came out.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "a6249b67:projects-timeline",
+  "id": "dab7735e:projects-timeline",
   "date": "2026-12-07",
   "slug": "projects-timeline",
-  "title": "Re-log after the merge",
-  "detail": "",
+  "title": "Catch up the line for the uncensored-models fix",
+  "detail": "The record generator was never re-run after d1578f01, so check:records failed on a clean checkout of HEAD. Regenerated only; no app changed.",
   "group": "supporting",
   "source": "git"
  },

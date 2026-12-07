@@ -173,7 +173,48 @@ describe("nearMatches", () => {
     expect(groups[0].map((x) => x.id)).toEqual(["b1", "b2"]);
   });
 
-  it("says nothing about two bills with different amounts", () => {
-    expect(nearMatches([bill({ id: "b1" }), bill({ id: "b2", amount: 12 })])).toEqual([]);
+  it("offers the same name on the same day for two different amounts", () => {
+    // The owner's bug: "DTF payment" on the 1st twice, one of the two with a
+    // minus sign. This used to return nothing, so the tab showed both rows and
+    // gave no way to say which was real.
+    const a = bill({ id: "b1", name: "DTF payment", amount: 120, dayOfMonth: 1 });
+    const b = bill({
+      id: "b2",
+      name: "DTF payment",
+      amount: 95,
+      dayOfMonth: 1,
+      createdAt: "2026-11-02T10:00:00.000Z",
+    });
+    const groups = nearMatches([b, a]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].map((x) => x.id)).toEqual(["b1", "b2"]);
+  });
+
+  it("leaves two profiles' rents alone, which is the false alarm to avoid", () => {
+    // Two properties, both due on the 1st, different rents. Flagging these
+    // would teach the owner to dismiss the banner that matters.
+    const a = bill({ id: "b1", name: "Rent", amount: 1400, dayOfMonth: 1, profileId: "p1" });
+    const b = bill({ id: "b2", name: "Rent", amount: 900, dayOfMonth: 1, profileId: "p2" });
+    expect(nearMatches([a, b])).toEqual([]);
+  });
+
+  it("says nothing about two bills that share only a name", () => {
+    expect(
+      nearMatches([
+        bill({ id: "b1", dayOfMonth: 1, amount: 50 }),
+        bill({ id: "b2", dayOfMonth: 20, amount: 12, cadence: "weekly", weekday: 3 }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("returns one clump, not two banners, when the misses overlap", () => {
+    // b1 and b2 share the amount on different days; b2 and b3 share the day
+    // for different amounts. All three are one decision.
+    const b1 = bill({ id: "b1", amount: 50, dayOfMonth: 1, createdAt: "2026-11-01T00:00:00.000Z" });
+    const b2 = bill({ id: "b2", amount: 50, dayOfMonth: 9, createdAt: "2026-11-02T00:00:00.000Z" });
+    const b3 = bill({ id: "b3", amount: 70, dayOfMonth: 9, createdAt: "2026-11-03T00:00:00.000Z" });
+    const groups = nearMatches([b3, b2, b1]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].map((x) => x.id)).toEqual(["b1", "b2", "b3"]);
   });
 });

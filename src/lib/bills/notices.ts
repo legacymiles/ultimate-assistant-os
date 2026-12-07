@@ -49,6 +49,21 @@ export const LEAD_DAYS = 3;
  */
 export const LATE_HORIZON_DAYS = 180;
 
+/**
+ * Whether a bill that went unpaid says anything at all.
+ *
+ * OFF, on the owner's instruction (7 Dec 2026): *"you would have to set up
+ * another structure for missed payments — do not do that now."* Chasing a
+ * missed payment properly means knowing whether it was paid elsewhere, whether
+ * a late fee landed, and what the owner wants done about it — a feature, not a
+ * notification, and not this one.
+ *
+ * The ladder below is built and tested and stays that way, because the day
+ * that feature is wanted this is the half that already works. Flip this to
+ * true and the rungs come back. Nothing else needs changing.
+ */
+export const LATE_NOTICES = false;
+
 export type BillNoticeKind = "soon" | "late";
 
 export interface BillNotice {
@@ -110,7 +125,11 @@ function nameOf(d: DueBill): string {
  * its own beyond counting, so a bill's rhythm is worked out in exactly one
  * place.
  */
-export function billNotices(list: DueBill[], today: Day): BillNotice[] {
+export function billNotices(
+  list: DueBill[],
+  today: Day,
+  { late = LATE_NOTICES }: { late?: boolean } = {},
+): BillNotice[] {
   const out: BillNotice[] = [];
 
   // ---- coming up -----------------------------------------------------------
@@ -143,7 +162,7 @@ export function billNotices(list: DueBill[], today: Day): BillNotice[] {
   // ---- late ----------------------------------------------------------------
   // Grouped by bill, oldest unpaid first: one row that counts the rest.
   const lateByBill = new Map<string, DueBill[]>();
-  for (const d of list) {
+  for (const d of late ? list : []) {
     if (d.paid || d.bill.paused || d.dueIn >= 0) continue;
     // A date nobody wrote down is not evidence of anything. See note 3 above.
     if (d.bill.dayGuessed) continue;

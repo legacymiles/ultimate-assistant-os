@@ -3,6 +3,7 @@ import {
   allBills,
   applyOverride,
   billsByDay,
+  describeNearMatch,
   dueBills,
   filterByOwner,
   filterUnpaid,
@@ -182,8 +183,72 @@ describe("words", () => {
     const list = dueBills([bill({ dayOfMonth: 22, firstDue: "2026-11-22" })], "2026-11-01", "2026-11-30", {}, TODAY);
     expect(whenLabel(list[0])).toBe("due today");
     const late = dueBills([bill()], "2026-11-01", "2026-11-30", {}, TODAY);
-    expect(whenLabel(late[0])).toBe("21 days late");
+    expect(whenLabel(late[0])).toBe("was due Nov 1");
     const soon = dueBills([bill({ dayOfMonth: 23, firstDue: "2026-11-23" })], "2026-11-01", "2026-11-30", {}, TODAY);
     expect(whenLabel(soon[0])).toBe("due tomorrow");
+  });
+
+  // Chasing a missed payment is its own feature, and the owner asked for it
+  // NOT to be built yet. A label that counts up every morning is that feature
+  // arriving by the back door, so a passed day states the date and stops.
+  it("says a passed day's date, and says the same thing tomorrow", () => {
+    const one = dueBills([bill()], "2026-11-01", "2026-11-30", {}, "2026-11-02");
+    const twenty = dueBills([bill()], "2026-11-01", "2026-11-30", {}, "2026-11-21");
+    expect(whenLabel(one[0])).toBe("was due Nov 1");
+    expect(whenLabel(twenty[0])).toBe(whenLabel(one[0]));
+    expect(whenLabel(twenty[0])).not.toMatch(/late|overdue|\bdays\b/);
+  });
+});
+
+describe("describeNearMatch — saying the thing that is different", () => {
+  const b = (over: Partial<Bill>): Bill => ({
+    id: "x",
+    name: "DTF payment",
+    amount: 120,
+    currency: "USD",
+    cadence: "monthly",
+    dayOfMonth: 1,
+    weekday: null,
+    monthOfYear: null,
+    firstDue: "2026-12-01",
+    endDate: null,
+    autopay: false,
+    paused: false,
+    profileId: null,
+    profileName: null,
+    ownerId: null,
+    ownerName: null,
+    source: "typed",
+    createdAt: "",
+    updatedAt: "",
+    ...over,
+  });
+
+  it("names the days when the amount is the same", () => {
+    const copy = describeNearMatch([b({ id: "a", dayOfMonth: 1 }), b({ id: "c", dayOfMonth: 15 })]);
+    expect(copy.why).toContain("the 1st and the 15th");
+    expect(copy.labels.get("c")).toBe("Remove the 15th one");
+  });
+
+  it("names the amounts when the day is the same", () => {
+    const copy = describeNearMatch([b({ id: "a", amount: 120 }), b({ id: "c", amount: 95 })]);
+    expect(copy.why).toContain("Both on the 1st");
+    expect(copy.why).toContain("$120.00 and $95.00");
+    expect(copy.labels.get("c")).toBe("Remove the $95.00 one");
+  });
+
+  it("gives every button its own words, which is what makes it a choice", () => {
+    const copy = describeNearMatch([
+      b({ id: "a", amount: 120, dayOfMonth: 1 }),
+      b({ id: "c", amount: 95, dayOfMonth: 15 }),
+    ]);
+    const said = [...copy.labels.values()];
+    expect(new Set(said).size).toBe(said.length);
+    expect(copy.labels.get("c")).toBe("Remove $95.00 on the 15th");
+  });
+
+  it("calls the 31st the last day, because that is what it means", () => {
+    const copy = describeNearMatch([b({ id: "a", dayOfMonth: 31 }), b({ id: "c", dayOfMonth: 5 })]);
+    expect(copy.labels.get("a")).toBe("Remove the last day one");
   });
 });
