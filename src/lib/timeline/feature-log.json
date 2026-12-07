@@ -1,5 +1,32 @@
 [
  {
+  "id": "82bab75e:jarvis-chat",
+  "date": "2026-12-07",
+  "slug": "jarvis-chat",
+  "title": "Wire the six tools up, and three fixes the browser found",
+  "detail": "The Bills sheet was the first pane to run inside the Jarvis shell, and it turned up three things that only show when you actually click:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82bab75e:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "Wire the six tools up, and three fixes the browser found",
+  "detail": "The Bills sheet was the first pane to run inside the Jarvis shell, and it turned up three things that only show when you actually click:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "82bab75e:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Wire the six tools up, and three fixes the browser found",
+  "detail": "The Bills sheet was the first pane to run inside the Jarvis shell, and it turned up three things that only show when you actually click:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c7c03508:jarvis",
   "date": "2026-12-07",
   "slug": "jarvis",
