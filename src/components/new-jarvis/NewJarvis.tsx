@@ -1093,7 +1093,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
           ...bs,
         ].slice(0, MAX_LIVE_BLOCKS));
         setInput("");
-        setTab("console");
+        if (!opts.purpose) setTab("console");
         return;
       }
 
@@ -1110,7 +1110,12 @@ ${reflex.best.excerpt ?? ""}`.trim()
         ...(chatModel ? { model: chatModel } : {}),
       });
       setBlocks((bs) => [block, ...bs].slice(0, MAX_LIVE_BLOCKS));
-      setTab("console");
+      // A turn typed into the main box belongs on the Chat tab. A turn BORROWED
+      // by a pane does not: the pane is already drawing the steps and the gates
+      // through liveChat, and switching tabs unmounts it mid-run — the Bills
+      // sheet vanished the moment a question was sent. The panes that live in
+      // their own apps never hit this, which is why it surfaced here first.
+      if (!opts.purpose) setTab("console");
 
       const controller = new AbortController();
       aborts.current.set(block.id, controller);

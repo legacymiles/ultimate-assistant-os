@@ -4,7 +4,7 @@
   "title": "Jarvis",
   "route": "/apps/jarvis",
   "category": "AI",
-  "reviewed": "2026-12-06",
+  "reviewed": "2026-12-07",
   "seeded": null,
   "whatItDoes": "Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into \"Done\" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.",
   "features": [
@@ -36,6 +36,7 @@
    "The harness is enforced, not requested (Dec 2026) — the owner's rule: *\"make sure that this harness is used for all future chat bots in my jarvis apps.\"* A line in a document does not do that, so `npm run check:chats` (`scripts/check-chats.mjs`) sits inside `npm run verify` and fails the build on the three signatures of a second harness: a file calling the PC agent's `brain/claude` route by hand, a chat mounted with a lane nobody registered, and a chat component that posts to an API without going through a door. Every failure prints the fix — which door to use, where the lane goes — because a check that only names the failure gets worked around. Both exception lists live in the script WITH A REASON each (`MAY_CALL_BRAIN`, `NOT_A_JARVIS_CHAT`), so the list is something that can shrink rather than something that quietly grows. `O8` in the Backend checklist carries the same rule into every build brief, and the `jarvis-chat-harness` skill carries it to the owner's phone and VPS, which a file in this repo cannot reach.",
    "The lanes the older chats joined (Dec 2026) — the Studio chat (`jarvis/ChatTab.tsx` → `/api/jarvis/chat`) now sends `purpose: \"video\"`, and that route folds `purposeNote` in at the HEAD of its context, before the 18,000-character block that would otherwise truncate it away. Website Studio's site workspace mounts the dock in the `website` lane, owner-only — its Chat tab is a list of edit REQUESTS rather than a chat with a brain, so the dock adds a door instead of a second chat, and GitHub, Vercel and the database are in-lane there rather than a question.",
    "What the pane shows of itself (Dec 2026) — the header is a `@magicui magic-card` whose spotlight follows the pointer in the lane's own accent, so which chat you are in is felt rather than read; and while the wake is still asking, the brain label is `@magicui animated-shiny-text`, settling to plain words the moment one answers. That shine is plain CSS in `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme lives in one `globals.css` that several sessions edit at once.",
+   "Bills you can talk to, and a bank that can confirm them (Dec 2026) — three things that belong together. *The same bill twice.* A bill could arrive down two roads — typed here, and read out of Profiles — and the two copies had different ids, so nothing upstream could see they were one bill. `src/lib/bills/dedupe.ts` names a bill by what it IS (name, amount, currency, rhythm, day) rather than by its id: an exact match collapses, Profiles wins over a typed copy, and within one source the oldest survives, carrying the paid ticks of the copy it replaced. `repairBills` runs on every read and writes the clean blob back, so the phone cleans itself the next time it opens Bills instead of the owner deleting the twin everywhere. A twin that is only *nearly* the same — same name and amount, different day — is not deleted; it is shown in an amber card with \"remove the 22nd one\" and \"they are both real\", because that one is a judgement, not a bug. The add form also refuses a second identical bill and guards its own submit button, which is how the first twin got made. *A date that did not exist.* The add form built `firstDue` by pasting the chosen day onto the month on screen, so picking the 31st in November wrote `2026-11-31`. `occurrences()` compares day strings, so `d >= \"2026-11-31\"` was false for every day in November and the bill VANISHED from the month it was added in, reappearing in December. `safeDay()` clamps on the way in and on every load, which repairs the ones already stored. *Talking to it.* The Bills button on the Calendar header opens a sheet over the calendar holding `<JarvisChatPane purpose=\"bills\" />` — the ONE harness in its own lane, not a second chat (`skills/jarvis-chat-harness`, enforced by `npm run check:chats`). Six tools behind it (`src/lib/bills/chat.ts`): list, add, update, remove, mark paid, set payee. It reads a rhythm out of ordinary words (\"every 2 weeks\", \"once a year\"), never builds an impossible date, never starts a repeating bill already overdue, and when two bills could match a phrase it names both and asks rather than writing a wrong amount onto the calendar. Two fixes the sheet turned up in the harness itself: a borrowed run no longer yanks the owner onto the Chat tab (which unmounted the pane mid-run — the other two panes live in their own apps and never hit it), and the pane's gate buttons now answer with the block's id rather than the step's, which is why Yes used to do nothing at all. *A bank that can confirm it.* Your bank sits on the Bills tab: Plaid Link loaded on the click rather than shipped to everyone, read-only, with the ask written out in plain words BEFORE the iframe opens — what is read, that it cannot move money, and that no bill closes itself until you say so. The sync (`/api/finance/sync`) matches charges to bills and `applyMatchedPayments` is the only writer of a bank-sourced payment, under three rules: evidence or nothing (a `transaction` payment without a `txn_id` is refused by a check constraint), consent per bill (`auto_paid_allowed`, off by default — a matched charge on a bill that never opted in is reported, not applied), and never overwrite what the owner said themselves. A payment carries its evidence, so a paid row says which charge closed it and the tick can be undone. `finance_bill_payments` is per-occurrence (`unique (bill_id, due)`) and one transaction can close at most one bill (`unique (txn_id)`). Nothing is ever marked paid because a date went by — `hub/bill_mark_paid` is in `alwaysAsk`, the short list of acts that stop the run at every trust level including Auto, and it cannot be handed a standing yes. Re-opening a bill is the safe direction and runs. Where there are no Plaid keys the panel says so and the rest of Bills works unchanged.",
    "Bills, on the calendar (Nov 2026) — the Calendar has a Bills tab beside Month, holding every bill Jarvis knows about. Most are not typed here at all: they are read live out of the Profiles app, so a payment filed under a profile — the girlfriend's car insurance, the DTF printer's payment under Northside Prints — is on this tab without a sync step, and editing the row in Profiles edits the bill. A row becomes a bill only when it has an amount AND a schedule, so receipts and past purchases stay out. Filter pills per profile (plus No profile), order by date, highest first or A–Z, and a Show filter for what is still owed or only what is late. A $ still to pay statement leads, the unpaid bills sit under it as confirm cards, and every bill is a ledger row. The big grey tick turns green only after a confirm card naming the bill, the amount and the day — and the mark is per occurrence, so November's rent says nothing about December's. Calendar days carry a small amount chip per state (green paid, rose late, grey still coming) in both views, and the day panel lists that day's bills. Bills of your own are typed with Add a bill; a profile bill whose due day was never written down says \"day not set\" and can be corrected here without touching Profiles, and one that was never a bill can be taken off the list while its row stays in the profile.",
    "One voice for the whole hub (Nov 2026) — the always-listening voice no longer lives only in Chat: it is mounted once in the root layout (`src/components/voice/VoiceProvider.tsx`), keeps listening across pages, and lives INSIDE the chat it is talking to (Jarvis itself keeps its reactor for the same voice). \"Jarvis, …\" goes to the chat or harness thread in use — Jarvis chat, Profiles, an open harness thread, a running build (Client Review / Website Studio), App Builder, Website Studio drafts, the Dashboard agent — and the answer is read back (a harness's answer when its turn finishes, or the gate it stopped at). With no chat on the page it types into the box you were in, and with no box it opens Jarvis and runs it here. Owner pages only, never inside a frame, only the visible tab listens. Only pages that have a Jarvis chat or harness thread have a microphone at all (Nov 2026) — the floating orb that used to put one in the bottom-left corner of every other owner page is gone (owner: \"there is a microphone in every app on my jarvis, you can remove this; this is only for apps with a jarvis chatbot harness\"), and with no chat on the page nothing listens even with Hands-free left on.",
    "Start / stop, not always listening — nothing listens until you tap a chat's voice face (or Jarvis's mic): it hears ONE request, answers, and switches the microphone off by itself; Stop cuts listening and speaking at once. Always listening for \"Jarvis\" is Hands-free, an opt-in switch remembered on this device (Jarvis's \"Wait for the name\" is the same switch), so it never picks up a conversation in the room and starts a task.",
@@ -127,6 +128,7 @@
     }
    ],
    "folders": [
+    "src/app/api/bills/",
     "src/app/api/finance/",
     "src/app/api/jarvis-profile/",
     "src/app/api/jarvis/",
@@ -154,6 +156,24 @@
     "src/lib/telephony/"
    ],
    "api": [
+    {
+     "path": "/api/bills/payments",
+     "methods": [
+      "POST",
+      "DELETE"
+     ],
+     "access": "owner",
+     "file": "src/app/api/bills/payments/route.ts"
+    },
+    {
+     "path": "/api/bills/state",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/bills/state/route.ts"
+    },
     {
      "path": "/api/finance/bills",
      "methods": [
@@ -759,6 +779,19 @@
      ]
     },
     {
+     "name": "finance_bill_payments",
+     "defined": [
+      "public.finance_bill_payments"
+     ],
+     "rls": true,
+     "policies": [
+      "public.finance_bill_payments · finance_bill_payments_owner — for all using (auth.uid() = user_id) with check (auth.uid() = user_id)"
+     ],
+     "files": [
+      "src/lib/bills/server/store.ts"
+     ]
+    },
+    {
      "name": "finance_bills",
      "defined": [
       "public.finance_bills"
@@ -769,6 +802,7 @@
      ],
      "files": [
       "src/app/api/finance/bills/route.ts",
+      "src/lib/bills/server/store.ts",
       "src/lib/finance/server/store.ts"
      ]
     },
@@ -1229,7 +1263,11 @@
    "tests": [
     "src/components/new-jarvis/blocks.render.test.ts",
     "src/lib/armory/catalog.test.ts",
+    "src/lib/bills/chat.test.ts",
+    "src/lib/bills/dedupe.test.ts",
     "src/lib/bills/fromProfiles.test.ts",
+    "src/lib/bills/server/rows.test.ts",
+    "src/lib/bills/store.test.ts",
     "src/lib/bills/view.test.ts",
     "src/lib/finance/crypto.test.ts",
     "src/lib/finance/dates.test.ts",

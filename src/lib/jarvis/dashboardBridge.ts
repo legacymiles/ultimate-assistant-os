@@ -32,7 +32,22 @@ import type { Priority } from "@/lib/recall/lists/types";
 // the agent may only propose, executed here in the browser because that is
 // where the store lives. Its digest is NOT in dashboardDigest() — the Life
 // Record belongs in the Chat tab's context, not in Studio's.
-export const DASHBOARD_TOOL_NAMES = ["dashboard_add_note", "dashboard_add_event", "lists_add_item", "record_set", "folders_ask"];
+export const DASHBOARD_TOOL_NAMES = [
+  "dashboard_add_note",
+  "dashboard_add_event",
+  "lists_add_item",
+  "record_set",
+  "folders_ask",
+  // The Bills lane. These run here rather than on the PC agent because the
+  // bills blob lives in this browser's localStorage: a tool that ran on the
+  // PC would write a file nothing reads. runBillTool dispatches them.
+  "bills_list",
+  "bill_add",
+  "bill_update",
+  "bill_remove",
+  "bill_mark_paid",
+  "bill_set_payee",
+];
 
 /** "Trading > Gold Strategies", "Trading › Gold", "Trading / Gold" → ["Trading", "Gold …"]. */
 export function splitFolderPath(raw: string): string[] {

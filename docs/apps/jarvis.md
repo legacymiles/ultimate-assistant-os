@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-06 — the one Jarvis bar, now on every tab, written by hand today; the album wall and
+Record reviewed: 2026-12-07 — the Bills section (talking to bills, the duplicate and date fixes,
+the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
 the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
 wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
 the avatar, Folders RAG and Backups written by hand before; the rest of the
@@ -325,6 +326,55 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
 
+- **Bills you can talk to, and a bank that can confirm them (Dec 2026)** — three things that
+  belong together.
+
+  *The same bill twice.* A bill could arrive down two roads — typed here, and read out of
+  Profiles — and the two copies had different ids, so nothing upstream could see they were one
+  bill. `src/lib/bills/dedupe.ts` names a bill by what it IS (name, amount, currency, rhythm, day)
+  rather than by its id: an exact match collapses, Profiles wins over a typed copy, and within one
+  source the oldest survives, carrying the paid ticks of the copy it replaced. `repairBills` runs
+  on every read and writes the clean blob back, so the phone cleans itself the next time it opens
+  Bills instead of the owner deleting the twin everywhere. A twin that is only *nearly* the same —
+  same name and amount, different day — is not deleted; it is shown in an amber card with "remove
+  the 22nd one" and "they are both real", because that one is a judgement, not a bug. The add form
+  also refuses a second identical bill and guards its own submit button, which is how the first
+  twin got made.
+
+  *A date that did not exist.* The add form built `firstDue` by pasting the chosen day onto the
+  month on screen, so picking the 31st in November wrote `2026-11-31`. `occurrences()` compares day
+  strings, so `d >= "2026-11-31"` was false for every day in November and the bill VANISHED from the
+  month it was added in, reappearing in December. `safeDay()` clamps on the way in and on every
+  load, which repairs the ones already stored.
+
+  *Talking to it.* The **Bills** button on the Calendar header opens a sheet over the calendar
+  holding `<JarvisChatPane purpose="bills" />` — the ONE harness in its own lane, not a second chat
+  (`skills/jarvis-chat-harness`, enforced by `npm run check:chats`). Six tools behind it
+  (`src/lib/bills/chat.ts`): list, add, update, remove, mark paid, set payee. It reads a rhythm out
+  of ordinary words ("every 2 weeks", "once a year"), never builds an impossible date, never starts
+  a repeating bill already overdue, and when two bills could match a phrase it names both and asks
+  rather than writing a wrong amount onto the calendar. Two fixes the sheet turned up in the
+  harness itself: a borrowed run no longer yanks the owner onto the Chat tab (which unmounted the
+  pane mid-run — the other two panes live in their own apps and never hit it), and the pane's gate
+  buttons now answer with the block's id rather than the step's, which is why Yes used to do
+  nothing at all.
+
+  *A bank that can confirm it.* **Your bank** sits on the Bills tab: Plaid Link loaded on the click
+  rather than shipped to everyone, read-only, with the ask written out in plain words BEFORE the
+  iframe opens — what is read, that it cannot move money, and that no bill closes itself until you
+  say so. The sync (`/api/finance/sync`) matches charges to bills and `applyMatchedPayments` is the
+  only writer of a bank-sourced payment, under three rules: evidence or nothing (a `transaction`
+  payment without a `txn_id` is refused by a check constraint), consent per bill
+  (`auto_paid_allowed`, off by default — a matched charge on a bill that never opted in is
+  reported, not applied), and never overwrite what the owner said themselves. A payment carries its
+  evidence, so a paid row says which charge closed it and the tick can be undone.
+  `finance_bill_payments` is per-occurrence (`unique (bill_id, due)`) and one transaction can close
+  at most one bill (`unique (txn_id)`). **Nothing is ever marked paid because a date went by** —
+  `hub/bill_mark_paid` is in `alwaysAsk`, the short list of acts that stop the run at every trust
+  level including Auto, and it cannot be handed a standing yes. Re-opening a bill is the safe
+  direction and runs. Where there are no Plaid keys the panel says so and the rest of Bills works
+  unchanged.
+
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the
   **Profiles** app, so a payment filed under a profile — the girlfriend's car insurance, the DTF
@@ -637,6 +687,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Page `/apps/jarvis` — owner's sign-in
 - Page `/apps/new-dashboard` — owner's sign-in
 - Page `/apps/new-jarvis` — owner's sign-in
+- `src/app/api/bills/`
 - `src/app/api/finance/`
 - `src/app/api/jarvis-profile/`
 - `src/app/api/jarvis/`
@@ -672,6 +723,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 | Methods | Route | Who can call it |
 |---|---|---|
+| POST DELETE | `/api/bills/payments` | owner's sign-in |
+| GET POST | `/api/bills/state` | owner's sign-in |
 | GET POST DELETE | `/api/finance/bills` | owner's sign-in |
 | GET POST | `/api/finance/link` | owner's sign-in |
 | GET POST | `/api/finance/state` | owner's sign-in |
@@ -746,7 +799,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.finance_accounts · finance_accounts_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `finance_alerts` (public.finance_alerts) · RLS on — used in `src/lib/finance/server/store.ts`
   - policy public.finance_alerts · finance_alerts_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
-- Table `finance_bills` (public.finance_bills) · RLS on — used in `src/app/api/finance/bills/route.ts`, `src/lib/finance/server/store.ts`
+- Table `finance_bill_payments` (public.finance_bill_payments) · RLS on — used in `src/lib/bills/server/store.ts`
+  - policy public.finance_bill_payments · finance_bill_payments_owner — for all using (auth.uid() = user_id) with check (auth.uid() = user_id)
+- Table `finance_bills` (public.finance_bills) · RLS on — used in `src/app/api/finance/bills/route.ts`, `src/lib/bills/server/store.ts`, `src/lib/finance/server/store.ts`
   - policy public.finance_bills · finance_bills_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `finance_connections` (public.finance_connections) · RLS on — used in `src/lib/finance/server/store.ts`
   - policy public.finance_connections · finance_connections_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
@@ -826,7 +881,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/components/new-jarvis/blocks.render.test.ts`
 - `src/lib/armory/catalog.test.ts`
+- `src/lib/bills/chat.test.ts`
+- `src/lib/bills/dedupe.test.ts`
 - `src/lib/bills/fromProfiles.test.ts`
+- `src/lib/bills/server/rows.test.ts`
+- `src/lib/bills/store.test.ts`
 - `src/lib/bills/view.test.ts`
 - `src/lib/finance/crypto.test.ts`
 - `src/lib/finance/dates.test.ts`

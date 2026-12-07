@@ -1,5 +1,59 @@
 [
  {
+  "id": "c7c03508:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "Connect a bank, say who you pay, and let one bill close itself",
+  "detail": "Two consents, kept apart, because conflating them is how a finance app ends up closing bills nobody told it to close. CONNECT is asked before Plaid's iframe opens, in plain words — you sign in on your bank's own screen, it can read balances and transactions and nothing else, it cannot move money, an",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4bbf0762:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A Bills button that opens the one harness, in a bills lane",
+  "detail": "Not a new chat — a fifth lane on the existing one. <JarvisChatPane purpose=\"bills\" /> in a sheet over the calendar, so it already has the brain ladder, the gates, the step ledger and the In Queue fallback. A second chat loop here would mean a second set of gates and a second brain fallback that dead",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4bbf0762:jarvis-chat",
+  "date": "2026-12-07",
+  "slug": "jarvis-chat",
+  "title": "A Bills button that opens the one harness, in a bills lane",
+  "detail": "Not a new chat — a fifth lane on the existing one. <JarvisChatPane purpose=\"bills\" /> in a sheet over the calendar, so it already has the brain ladder, the gates, the step ledger and the In Queue fallback. A second chat loop here would mean a second set of gates and a second brain fallback that dead",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c8696ead:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "A payment is a row with evidence, not a date that passed",
+  "detail": "The tab kept \"paid\" as a map in a browser blob. Fine for a tick the owner makes; useless for the thing they asked for next — a bank charge proving a bill was paid. A server cannot safely write into a last-write-wins blob, and a blob cannot hold a foreign key to the transaction that is the evidence.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d4ba49f1:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "One bill, once — and a bill on the 31st stops vanishing",
+  "detail": "Two bugs put the owner's bill on the calendar twice, and a third hid one.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0fd106b1:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Log the Anam key paste box",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ea770047:realtime-agent",
   "date": "2026-12-07",
   "slug": "realtime-agent",
