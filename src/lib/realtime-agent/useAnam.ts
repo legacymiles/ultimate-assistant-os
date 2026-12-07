@@ -49,6 +49,8 @@ export interface AnamFace {
   interrupt: () => Promise<void>;
   /** Open a session (or open one again after it closed). */
   retry: () => void;
+  /** Ask again whether he is set up — after a key is pasted into the page. */
+  recheck: () => void;
   /** End the session now. Safe to call when there isn't one. */
   stop: () => void;
   error: string | null;
@@ -214,33 +216,34 @@ export function useAnam(active: boolean): AnamFace {
     setSpeaking(false);
   }, []);
 
-  // Is he set up at all? Asked once when this agent is picked, so the page can
-  // say "add a key" instead of offering a button that cannot work.
+  /**
+   * Is he set up at all? Asked when this agent is picked, so the page can say
+   * "paste a key" instead of offering a button that cannot work - and again the
+   * moment a key IS pasted, which is what turns the box straight into a face
+   * without a reload.
+   */
+  const check = useCallback(async () => {
+    setState((s) => (s === "idle" ? "checking" : s));
+    try {
+      const res = await fetch("/api/realtime-agent/anam/session");
+      const body = (await res.json()) as { ready?: boolean; blocker?: Blocker; minutes?: MinutesView };
+      if (body.minutes) setMinutes(body.minutes);
+      if (!body.ready) {
+        setBlocker(body.blocker ?? "no-key");
+        setState("unset");
+      } else {
+        setBlocker(null);
+        setState((s) => (s === "checking" || s === "unset" ? "idle" : s));
+      }
+    } catch {
+      setState((s) => (s === "checking" ? "idle" : s));
+    }
+  }, []);
+
   useEffect(() => {
     if (!active) return;
-    let gone = false;
-    setState((s) => (s === "idle" ? "checking" : s));
-    void (async () => {
-      try {
-        const res = await fetch("/api/realtime-agent/anam/session");
-        const body = (await res.json()) as { ready?: boolean; blocker?: Blocker; minutes?: MinutesView };
-        if (gone) return;
-        if (body.minutes) setMinutes(body.minutes);
-        if (!body.ready) {
-          setBlocker(body.blocker ?? "no-key");
-          setState("unset");
-        } else {
-          setBlocker(null);
-          setState((s) => (s === "checking" ? "idle" : s));
-        }
-      } catch {
-        if (!gone) setState((s) => (s === "checking" ? "idle" : s));
-      }
-    })();
-    return () => {
-      gone = true;
-    };
-  }, [active]);
+    void check();
+  }, [active, check]);
 
   // Switching away from this agent, or leaving the page, ends the session.
   useEffect(() => {
@@ -257,5 +260,5 @@ export function useAnam(active: boolean): AnamFace {
     return () => window.removeEventListener("pagehide", leave);
   }, [active, stop]);
 
-  return { state, speaking, say, interrupt, retry, stop, error, note, blocker, avatar, minutes, openedAt };
+  return { state, speaking, say, interrupt, retry, recheck: () => void check(), stop, error, note, blocker, avatar, minutes, openedAt };
 }

@@ -2,7 +2,7 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-12-06
+Record reviewed: 2026-12-07
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -122,13 +122,31 @@ agent is re-implemented here; this app is the switch.
   on a 390px screen a letterboxed one inside a padded panel is a postage stamp. While he is live the
   stage breaks out of the page padding, fills the width at 3:4 and crops the frame's empty edges
   (`object-fit: cover`). Only while live — an empty black full-bleed box would be a hole in the page.
-- **Demo mode** — with no `ANAM_API_KEY` the API card reads "not set up", says in plain words what
-  to do and why it is free, and offers a button straight to the Connections page. With a key but an
-  empty gallery it says that instead. The other two agents are unaffected either way.
+- **One paste and he talks (Dec 7 2026)** — the key goes into a box on the page itself, not into a
+  hosting dashboard. Paste it, press Save and start, and the next press opens a session: no
+  environment variable, no redeploy, no second place to remember. It is kept server-side
+  (`server_docs`, service role only) and read only by the route that calls Anam; the page is told
+  nothing but its last four characters, so which key is in use is visible and the key itself is
+  not. `ANAM_API_KEY` still wins when the host sets one, and then the box is replaced by one line
+  saying there is nothing to paste. "Use a different one" forgets the saved key. The paste is
+  forgiving on purpose: a whole `ANAM_API_KEY="…"` line, smart quotes or a trailing newline all
+  read as the key, and the three common wrong pastes — the URL of the keys page, something with a
+  space in it, something far too short — each say which mistake it was.
+- **Demo mode** — with no key at all the API card reads "not set up", says in plain words what to do
+  and why it is free, and shows the paste box. With a key but an empty gallery it says that instead,
+  and offers the Connections page, because that is an Anam Lab problem and not a missing key. The
+  other two agents are unaffected either way.
 
 ## Must keep working
 
 - Opening the app with no keys set shows three cards and never a blank panel or a crash.
+- **The Anam key goes one way.** `/api/realtime-agent/anam/key` answers with `set`, `source` and the
+  last four characters, and never the key. A GET that returns the key is the bug: this page is the
+  one place it could leak from.
+- **`ANAM_API_KEY` in the environment keeps winning** over a pasted one (`anamKey()` reads env
+  first). A host that already sets it must behave exactly as it did before the box existed.
+- **A host that cannot save a key says so.** With no service-role key there is nowhere to keep it,
+  and the save answers with what to do instead — never a silent success that loses the paste.
 - **Nothing in `AGENTS` is marked `billed`** (`agents.test.ts` asserts the list is empty). The flag
   is kept rather than deleted because it is what the confirm gate would read the day something
   does cost; marking one again must be a decision, not a slip.
@@ -183,11 +201,11 @@ agent is re-implemented here; this app is the switch.
 
 ## Known limits, honestly
 
-- **The Anam side is not yet verified against a real key.** Everything here was built from Anam's
+- **The Anam side is not yet verified against a real session.** Everything here was built from Anam's
   own docs and the SDK's type definitions (`@anam-ai/js-sdk@4.30.1`, read in `node_modules`, not
   guessed): `createClient`, `streamToVideoElement`, `talk`, `interruptPersona`, `stopStreaming`
   and the event names all exist as used. What has **not** happened is a session actually opening,
-  because the owner has no `ANAM_API_KEY` yet. Until one is added, treat the free-plan figures,
+  because no key had been added when it was built. Until one has, treat the free-plan figures,
   the gallery shapes and the first real conversation as unconfirmed.
 - **What the rented pod cost to learn: about $1.59**, over Dec 4–6 2026. It did work in the end —
   a 4090 in US-IL-1 answered out loud on Dec 6 — but a pod that takes 17 minutes to say its first
@@ -228,17 +246,18 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 | Methods | Route | Who can call it |
 |---|---|---|
+| GET POST DELETE | `/api/realtime-agent/anam/key` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/minutes` | owner's sign-in |
 | GET POST | `/api/realtime-agent/anam/session` | owner's sign-in |
 | POST | `/api/realtime-agent/talk` | owner's sign-in |
 
 ### Data & database rules
 
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/minutesStore.ts`
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/keyStore.ts`, `src/lib/realtime-agent/server/minutesStore.ts`
 
 ### Keys & outside services
 
-- `ANAM_API_KEY` — `src/app/api/realtime-agent/anam/session/route.ts`
+- `ANAM_API_KEY` — `src/lib/realtime-agent/server/keyStore.ts`
 - `ANAM_AVATAR_ID` — `src/app/api/realtime-agent/anam/session/route.ts`
 - `ANAM_VOICE_ID` — `src/app/api/realtime-agent/anam/session/route.ts`
 
@@ -247,6 +266,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/realtime-agent/agents.test.ts`
 - `src/lib/realtime-agent/anam.test.ts`
 - `src/lib/realtime-agent/chime.test.ts`
+- `src/lib/realtime-agent/key.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`
 - `src/lib/realtime-agent/minutes.test.ts`
 - `src/lib/realtime-agent/talk.test.ts`

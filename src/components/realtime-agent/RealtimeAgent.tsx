@@ -35,6 +35,7 @@ import { useFace } from "@/lib/realtime-agent/useFace";
 import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-agent/liveConfig";
 import { armChime, playChime } from "@/lib/realtime-agent/chime";
 import { blockerText, planLine } from "@/lib/realtime-agent/anam";
+import { AnamKeyBox } from "./AnamKeyBox";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import { VIDEO_ID, useAnam } from "@/lib/realtime-agent/useAnam";
@@ -438,11 +439,22 @@ export default function RealtimeAgent() {
                   <>
                     <strong>The API agent is not set up yet</strong>
                     {blockerText(anam.blocker)}
-                    <span className="rta-empty-fix">
-                      <a className="rta-btn" data-kind="primary" href="/apps/jarvis#connections/realtime-agent">
-                        Set up the key
-                      </a>
-                    </span>
+                    {/* The box rather than a link away: a key pasted here works
+                        on the next press, with no environment variable and no
+                        redeploy. `recheck` is what turns the box into a face. */}
+                    {anam.blocker === "no-key" ? (
+                      <AnamKeyBox
+                        onSaved={() => {
+                          anam.recheck();
+                        }}
+                      />
+                    ) : (
+                      <span className="rta-empty-fix">
+                        <a className="rta-btn" data-kind="primary" href="/apps/jarvis#connections/realtime-agent">
+                          Set up the key
+                        </a>
+                      </span>
+                    )}
                   </>
                 ) : (
                   <>

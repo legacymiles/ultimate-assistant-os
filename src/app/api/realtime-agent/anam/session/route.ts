@@ -11,6 +11,7 @@ import {
 import { TALK_SYSTEM } from "@/lib/realtime-agent/talk";
 import { canStart, leftMinutes, leftSeconds, minutesLine } from "@/lib/realtime-agent/minutes";
 import { readMinutes, viewerUid } from "@/lib/realtime-agent/server/minutesStore";
+import { anamKey } from "@/lib/realtime-agent/server/keyStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,8 +19,10 @@ export const dynamic = "force-dynamic";
 // GET  /api/realtime-agent/anam/session  — is he set up, and with which face
 // POST /api/realtime-agent/anam/session  — mint a session token for the browser
 //
-// ANAM_API_KEY never leaves this file. The browser gets a short-lived token
-// signed by it, which is what Anam's own guidance asks for.
+// The key never leaves this file. The browser gets a short-lived token signed
+// by it, which is what Anam's own guidance asks for. It comes from the
+// environment when the host sets one, otherwise from the key the owner pasted
+// into the page (server/keyStore.ts) - either way, only ever read here.
 //
 // Access: none of its own, on purpose. `routeAccess` in lib/hubAccess.ts
 // defaults every unlisted path to "owner" and the middleware runs on /api, so a
@@ -29,7 +32,7 @@ const noStore = { headers: { "Cache-Control": "no-store" } };
 
 /** Anam asked, with the key and a short timeout, never throwing. */
 async function anam(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
-  const key = process.env.ANAM_API_KEY;
+  const key = await anamKey();
   if (!key) return { ok: false, status: 401, body: null };
   try {
     const res = await fetch(url, {
@@ -81,7 +84,7 @@ async function minutes() {
 
 export async function GET() {
   const m = await minutes();
-  if (!process.env.ANAM_API_KEY) {
+  if (!(await anamKey())) {
     return NextResponse.json({ ready: false, blocker: "no-key", minutes: m }, noStore);
   }
   const { avatar, voice } = await picked();
@@ -93,7 +96,7 @@ export async function GET() {
 }
 
 export async function POST() {
-  if (!process.env.ANAM_API_KEY) {
+  if (!(await anamKey())) {
     return NextResponse.json({ error: "Anam isn't set up yet.", blocker: "no-key" }, { status: 503, ...noStore });
   }
   // Out of free minutes: say so here rather than letting Anam refuse the
