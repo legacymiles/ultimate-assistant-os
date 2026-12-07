@@ -36,6 +36,17 @@ export interface AgentDef {
   billed: boolean;
   /** What it needs before it can answer, in plain English (R4). */
   needs: string;
+  /**
+   * What it costs, in four or five words, on the card itself.
+   *
+   * Every agent has one, including the free ones. "One glance at what each
+   * agent costs" was the ask, and a cost line that only appears on the agents
+   * that charge teaches the reader nothing: silence on the other cards reads
+   * as "unknown", not as "free". So each card answers the question.
+   */
+  cost: string;
+  /** The shape of that cost, for the chip's colour. Never a colour alone. */
+  costKind: "free" | "free-capped" | "billed";
 }
 
 export const AGENTS: readonly AgentDef[] = [
@@ -46,6 +57,8 @@ export const AGENTS: readonly AgentDef[] = [
     surface: "three",
     billed: false,
     needs: "Nothing — it runs in this tab.",
+    cost: "Free, always",
+    costKind: "free",
   },
   {
     id: "local-face",
@@ -54,6 +67,8 @@ export const AGENTS: readonly AgentDef[] = [
     surface: "livetalking",
     billed: false,
     needs: "Jarvis's PC helper on this PC, which starts him for you.",
+    cost: "Free — your own GPU",
+    costKind: "free",
   },
   {
     id: "api-face",
@@ -62,6 +77,8 @@ export const AGENTS: readonly AgentDef[] = [
     surface: "anam",
     billed: false,
     needs: "An Anam API key. It's free, and it stops rather than charging you.",
+    cost: "Free — 30 min a month",
+    costKind: "free-capped",
   },
   {
     id: "gemini-live",
@@ -73,6 +90,8 @@ export const AGENTS: readonly AgentDef[] = [
     // the minute with no free ceiling, so this one is gated and metered.
     billed: true,
     needs: "A Google Cloud project with Vertex AI, and Live Avatar access on it.",
+    cost: "About $1.38 an hour",
+    costKind: "billed",
   },
 ] as const;
 

@@ -85,3 +85,25 @@ describe("the agent the page opens on", () => {
     expect(agentById(DEFAULT_AGENT)?.billed).toBe(false);
   });
 });
+
+describe("what each agent costs, at a glance", () => {
+  it("every agent says what it costs — silence would read as unknown", () => {
+    for (const a of AGENTS) {
+      expect(a.cost.trim().length).toBeGreaterThan(3);
+      expect(a.cost.length).toBeLessThan(30);
+    }
+  });
+
+  it("only the billed agent's cost is marked billed", () => {
+    for (const a of AGENTS) {
+      expect(a.costKind === "billed").toBe(a.billed);
+    }
+  });
+
+  it("a free agent never has a figure in its cost line", () => {
+    for (const a of AGENTS.filter((x) => !x.billed)) {
+      expect(a.cost).not.toMatch(/\$/);
+      expect(a.cost.toLowerCase()).toContain("free");
+    }
+  });
+});

@@ -212,6 +212,32 @@ existing agents were left exactly as they were.
 - **Google's own session caps are shown before they bite** — 15 minutes audio-only, **2 minutes
   with video**, ~10 minutes a connection (`LIMITS` in `gemini.ts`), counted down in the meter.
 
+### Five from the Features panel (Dec 7 2026)
+
+- **Drop a photo anywhere on the page and he wears it** — not a drop target you have to find: the
+  whole page takes it, and the dashed panel only appears while a file is actually over it. The
+  file is **kept, never swallowed**: drop one on the 3D or Local agent, which cannot wear a
+  photograph, and the page says so and offers to carry it to the API agent — free, not the billed
+  one, because nudging someone towards spending is exactly what the gate exists to stop. Drop one
+  on an agent that is not set up yet and it says "it's kept until then" rather than claiming it
+  was sent. Pure rules + 12 tests in `src/lib/realtime-agent/drop.ts`.
+- **Shine Border on the agent you picked** (`@magicui/shine-border`) — which card is selected is
+  said by its own moving edge, not by a tint you have to compare against its neighbours. Still
+  under `prefers-reduced-motion`: the edge stays lit, it just stops travelling.
+- **Animated Circular Progress on the cost meter**
+  (`@magicui/animated-circular-progress-bar`) — the ring measures whichever of the two actually
+  matters: **your own spending limit** if you set one, otherwise **the session Google is about to
+  end**. The middle of the ring prints the money or the seconds, not a bare percentage, because
+  "41" in the middle of a cost meter means nothing.
+- **The transcript follows the talking** — the line being said out loud is lit while it is said
+  (`data-live`), and the box scrolls to it **only when you are already at the bottom**. Scroll up
+  to re-read something and it leaves you there instead of yanking you back mid-sentence.
+- **One glance at what each agent costs** — every card carries a cost chip in the same place:
+  "Free, always" · "Free — your own GPU" · "Free — 30 min a month" · "About $1.38 an hour", each
+  with an icon as well as a colour. Every agent has one, including the free three: a cost line
+  that appears only on the agents that charge teaches nothing, because the silence on the others
+  reads as "unknown", not as "free". `agents.test.ts` holds that rule.
+
 ## Must keep working
 
 - Opening the app with no keys set shows three cards and never a blank panel or a crash.
@@ -230,6 +256,10 @@ existing agents were left exactly as they were.
 - **`agents.test.ts` names the one billed agent.** The list used to assert nothing was billed, so
   that re-marking one would have to be a decision. It now asserts the billed list is exactly
   `["gemini-live"]` — a second one is still a decision, not a slip.
+- **Every agent card has a cost chip.** Three say free, one says the rate. A card with no cost
+  line is the bug — the silence is read as "unknown", which is the thing this was built to fix.
+- **A dropped photo is never silently discarded.** Wrong file type, wrong agent, agent not set up:
+  each says which, and a photo that cannot be used yet is kept until it can be.
 - **Gemini's usage is its own file.** `.realtime-agent-gemini-usage.<uid>.json`, per account, and
   never mixed with the other three agents' state.
 - **The Anam key goes one way.** `/api/realtime-agent/anam/key` answers with `set`, `source` and the
@@ -288,6 +318,9 @@ existing agents were left exactly as they were.
 
 - Asked for on 2026-11-29: "i should be able to talk and it responds back", for this, the Chat face
   and the TikTok Live agent. Done 2026-11-30.
+- Asked for on 2026-12-07 through the Features panel, and built the same day: drop a photo
+  anywhere · Shine Border on the picked agent · Animated Circular Progress on the cost meter ·
+  a transcript that follows the talking · one glance at what each agent costs.
 - Asked for on 2026-12-07: "make the api agent so users can upload a image of the avatar that they
   want to use on startup" — done the same day. And "also make a another agent using gemini live" —
   built the same day, **unverified**: see Known limits.
@@ -323,12 +356,11 @@ existing agents were left exactly as they were.
   pod and both network volumes (30 GB EU-RO-1 and 60 GB US-IL-1, together about $6 a month whether
   or not anything ran) were deleted, leaving $8.40 of credit sitting in the account. Their own
   `LiveAvatar-Agent-Pro` pod was left alone. Nothing in this app can create a pod or a drive now.
-- **The page's two real registry components only show with the API agent picked.** Both are
-  marked `data-component` (`magicui/number-ticker` on the minutes figure, `magicui/border-beam` on
-  the live video), but the page opens on the Local agent (`DEFAULT_AGENT`), so a design check that
-  loads the page cold and looks for one will find none until the API card is clicked, and the beam
-  only while a session is open. The default was left alone on purpose: the Local agent is the one
-  that works on this PC today. Changing which agent opens the page is a decision, not a tidy-up.
+- **The registry components are no longer all behind a click.** As of Dec 7 2026 the page carries
+  five on a cold load — four `magicui/magic-card` and one `magicui/shine-border` on the picked one
+  — and up to seven once the Gemini agent is open (`magicui/number-ticker` and
+  `magicui/animated-circular-progress-bar` on the meter). `magicui/border-beam` still only appears
+  while a session is live, which is the point of it.
 - **He hears through this PC or the browser**, not through Anam: speech recognition stays with
   LiveTalking on this PC when it runs, else the browser's own. Anam's own input audio is switched
   off on purpose.
@@ -382,6 +414,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/realtime-agent/anam.test.ts`
 - `src/lib/realtime-agent/avatar.test.ts`
 - `src/lib/realtime-agent/chime.test.ts`
+- `src/lib/realtime-agent/drop.test.ts`
 - `src/lib/realtime-agent/gemini.test.ts`
 - `src/lib/realtime-agent/key.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`

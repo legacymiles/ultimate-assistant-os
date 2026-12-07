@@ -1458,7 +1458,12 @@
    "A spending limit, enforced here — \"Stop at $\" ends the session when the estimate reaches it, warning at 80 %. It is remembered in `localStorage`, so it outlives the tab.",
    "Estimates are labelled estimates, in a sentence on the page. The rates are Google's published per-minute prices ($0.005 audio in, $0.018 audio out, $0.002 video in) multiplied by seconds counted in the browser. Nothing here reads a billed figure back from Google, and the note says the Cloud bill is the real one.",
    "The confirm gate is back, for this agent only — `needsConfirm` is `billed === true`, and `gemini-live` is the only agent it is true for. Switching to it asks first, quoting the rate; the other three switch on a click. While the gate is up it is the only thing on screen, so the page still has exactly one `data-primary`.",
-   "Google's own session caps are shown before they bite — 15 minutes audio-only, 2 minutes with video, ~10 minutes a connection (`LIMITS` in `gemini.ts`), counted down in the meter."
+   "Google's own session caps are shown before they bite — 15 minutes audio-only, 2 minutes with video, ~10 minutes a connection (`LIMITS` in `gemini.ts`), counted down in the meter.",
+   "Drop a photo anywhere on the page and he wears it — not a drop target you have to find: the whole page takes it, and the dashed panel only appears while a file is actually over it. The file is kept, never swallowed: drop one on the 3D or Local agent, which cannot wear a photograph, and the page says so and offers to carry it to the API agent — free, not the billed one, because nudging someone towards spending is exactly what the gate exists to stop. Drop one on an agent that is not set up yet and it says \"it's kept until then\" rather than claiming it was sent. Pure rules + 12 tests in `src/lib/realtime-agent/drop.ts`.",
+   "Shine Border on the agent you picked (`@magicui/shine-border`) — which card is selected is said by its own moving edge, not by a tint you have to compare against its neighbours. Still under `prefers-reduced-motion`: the edge stays lit, it just stops travelling.",
+   "Animated Circular Progress on the cost meter (`@magicui/animated-circular-progress-bar`) — the ring measures whichever of the two actually matters: your own spending limit if you set one, otherwise the session Google is about to end. The middle of the ring prints the money or the seconds, not a bare percentage, because \"41\" in the middle of a cost meter means nothing.",
+   "The transcript follows the talking — the line being said out loud is lit while it is said (`data-live`), and the box scrolls to it only when you are already at the bottom. Scroll up to re-read something and it leaves you there instead of yanking you back mid-sentence.",
+   "One glance at what each agent costs — every card carries a cost chip in the same place: \"Free, always\" · \"Free — your own GPU\" · \"Free — 30 min a month\" · \"About $1.38 an hour\", each with an icon as well as a colour. Every agent has one, including the free three: a cost line that appears only on the agents that charge teaches nothing, because the silence on the others reads as \"unknown\", not as \"free\". `agents.test.ts` holds that rule."
   ],
   "mustKeep": [
    "Opening the app with no keys set shows three cards and never a blank panel or a crash.",
@@ -1468,6 +1473,8 @@
    "A refused custom avatar is never replaced by a stock one. If Google blocks the photo (close 1008) or the project has no Live Avatar access (1007), the page says which, and offers no face. Substituting Google's built-in avatar silently is the bug, and it is the owner's own rule.",
    "The Google service-account JSON goes one way. `/api/realtime-agent/gemini/key` answers with the account email, project and region. A GET that returns the key, or an error that passes Google's own message through (it names the project, the key and the caller), is the bug.",
    "`agents.test.ts` names the one billed agent. The list used to assert nothing was billed, so that re-marking one would have to be a decision. It now asserts the billed list is exactly `[\"gemini-live\"]` — a second one is still a decision, not a slip.",
+   "Every agent card has a cost chip. Three say free, one says the rate. A card with no cost line is the bug — the silence is read as \"unknown\", which is the thing this was built to fix.",
+   "A dropped photo is never silently discarded. Wrong file type, wrong agent, agent not set up: each says which, and a photo that cannot be used yet is kept until it can be.",
    "Gemini's usage is its own file. `.realtime-agent-gemini-usage.<uid>.json`, per account, and never mixed with the other three agents' state.",
    "The Anam key goes one way. `/api/realtime-agent/anam/key` answers with `set`, `source` and the last four characters, and never the key. A GET that returns the key is the bug: this page is the one place it could leak from.",
    "`ANAM_API_KEY` in the environment keeps winning over a pasted one (`anamKey()` reads env first). A host that already sets it must behave exactly as it did before the box existed.",
@@ -1489,6 +1496,7 @@
   ],
   "requested": [
    "Asked for on 2026-11-29: \"i should be able to talk and it responds back\", for this, the Chat face and the TikTok Live agent. Done 2026-11-30.",
+   "Asked for on 2026-12-07 through the Features panel, and built the same day: drop a photo anywhere · Shine Border on the picked agent · Animated Circular Progress on the cost meter · a transcript that follows the talking · one glance at what each agent costs.",
    "Asked for on 2026-12-07: \"make the api agent so users can upload a image of the avatar that they want to use on startup\" — done the same day. And \"also make a another agent using gemini live\" — built the same day, unverified: see Known limits.",
    "Asked for on 2026-11-25 as \"all my agents in 1 place … it has to confirm to start the runpod agent because it charges me\"."
   ],
@@ -1638,6 +1646,7 @@
     "src/lib/realtime-agent/anam.test.ts",
     "src/lib/realtime-agent/avatar.test.ts",
     "src/lib/realtime-agent/chime.test.ts",
+    "src/lib/realtime-agent/drop.test.ts",
     "src/lib/realtime-agent/gemini.test.ts",
     "src/lib/realtime-agent/key.test.ts",
     "src/lib/realtime-agent/liveConfig.test.ts",

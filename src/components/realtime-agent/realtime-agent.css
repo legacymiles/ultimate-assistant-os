@@ -276,6 +276,73 @@
 .rta-free[data-out="true"] .rta-free-figure,
 .rta-free[data-out="true"] .rta-free-fact { color: var(--rta-wait); }
 
+/* --- what each one costs, on every card --------------------------------- */
+
+.rta-card-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 7px 14px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.24);
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--rta-ink-2);
+}
+
+/* An icon as well as a word, never colour alone. */
+.rta-card-price[data-kind="free"] { color: var(--rta-live); border-color: rgba(107, 227, 160, 0.26); }
+.rta-card-price[data-kind="free-capped"] { color: var(--rta-live); border-color: rgba(107, 227, 160, 0.2); }
+.rta-card-price[data-kind="billed"] { color: var(--rta-wait); border-color: rgba(240, 198, 107, 0.32); }
+
+/* The shine runs on the card's own edge, inside its radius. */
+.rta-card-shine { z-index: 1; border-radius: inherit; }
+
+/* --- a photo dropped anywhere ------------------------------------------- */
+
+.rta-drop {
+  position: fixed;
+  inset: 24px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  border: 2px dashed var(--rta-accent-edge);
+  border-radius: 28px;
+  background: rgba(6, 8, 12, 0.78);
+  backdrop-filter: blur(16px) saturate(140%);
+  pointer-events: none;
+}
+
+.rta-drop strong { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 300; color: var(--rta-ink); }
+.rta-drop span { max-width: 44ch; font-size: 17px; line-height: 1.6; color: var(--rta-ink-2); }
+.rta-drop svg { color: var(--rta-accent); }
+
+.rta-drop-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--rta-accent-edge);
+  border-radius: 18px;
+  background: var(--rta-glass);
+  box-shadow: inset 0 1px 0 var(--rta-edge-top);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--rta-ink);
+}
+
+.rta-drop-note > span { flex: 1 1 22ch; }
+.rta-drop-note[data-bad="true"] { border-color: rgba(240, 198, 107, 0.4); color: var(--rta-wait); }
+.rta-drop-note[data-bad="true"] svg { color: var(--rta-wait); }
+
 /* --- the one agent that costs money ------------------------------------- */
 
 /* The gate. It is deliberately the only thing worth looking at while it is up:
@@ -321,6 +388,7 @@
 }
 
 .rta-meter .rta-free-figure { font-size: 34px; }
+.rta-meter-ring { width: 96px; height: 96px; font-size: 19px; color: var(--rta-ink); }
 .rta-meter-dollar { font-size: 22px; color: var(--rta-ink-2); }
 
 .rta-meter-limit { display: flex; flex-direction: column; gap: 4px; }
@@ -550,6 +618,16 @@
 
 .rta-line[data-role="you"] b { color: var(--rta-accent); }
 .rta-line[data-live="true"] { opacity: 0.6; }
+
+/* The line being said out loud, right now. This is what "the transcript
+   follows the talking" means on screen - not only that the box scrolls. */
+.rta-line:not([data-role="you"])[data-live="true"] {
+  opacity: 1;
+  color: var(--rta-ink);
+  text-shadow: 0 0 24px rgba(110, 168, 255, 0.28);
+}
+
+.rta-line:not([data-role="you"])[data-live="true"] b { color: var(--rta-accent-2); }
 
 .rta-say { display: flex; gap: 12px; margin-bottom: 20px; }
 

@@ -1,5 +1,14 @@
 [
  {
+  "id": "5adc8cda:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Re-log after the merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "57a8982f:realtime-agent",
   "date": "2026-12-07",
   "slug": "realtime-agent",

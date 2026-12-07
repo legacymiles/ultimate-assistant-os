@@ -30,6 +30,7 @@ import {
   VideoOff,
 } from "lucide-react";
 
+import { AnimatedCircularProgressBar } from "@/components/magicui/animated-circular-progress-bar";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import {
   capLine,
@@ -73,8 +74,34 @@ export function GeminiMeter({
   const hour = perHour(live.usage, live.elapsed);
   const state = limitState(now, limit);
 
+  // What the ring measures, in order of what you actually want to watch:
+  // your own limit if you set one, else the session Google will end for you,
+  // else nothing worth drawing a ring around.
+  const ring = limit
+    ? { value: now, max: limit, label: money(now), title: `${money(now)} of your ${money(limit)} limit` }
+    : live.state === "live"
+      ? {
+          value: Math.max(0, live.elapsed),
+          max: Math.max(1, live.elapsed + live.leftSec),
+          label: `${Math.ceil(live.leftSec)}s`,
+          title: `${Math.ceil(live.leftSec)} seconds before Google ends this session`,
+        }
+      : null;
+
   return (
     <section className="rta-meter" data-limit={state} aria-live="polite">
+      {ring && (
+        <AnimatedCircularProgressBar
+          className="rta-meter-ring"
+          value={ring.value}
+          max={ring.max}
+          label={ring.label}
+          title={ring.title}
+          gaugePrimaryColor={state === "over" || state === "near" ? "#f0c66b" : "#6ea8ff"}
+          gaugeSecondaryColor="rgba(255,255,255,0.09)"
+          dataComponent="@magicui/animated-circular-progress-bar"
+        />
+      )}
       <div className="rta-free-cell">
         <div className="rta-free-label">This session, estimated</div>
         <div className="rta-free-figure">
@@ -162,7 +189,16 @@ export function GeminiControls({ live }: { live: GeminiFace }) {
  * so its size can be checked against Google's minimum before anything is sent
  * — a 400px photo refused here beats a session that closes with code 1008.
  */
-export function GeminiStart({ live }: { live: GeminiFace }) {
+export function GeminiStart({
+  live,
+  dropped,
+  onTook,
+}: {
+  live: GeminiFace;
+  /** A photo dropped on the page, handed down rather than re-picked here. */
+  dropped?: File | null;
+  onTook?: () => void;
+}) {
   const [face, setFace] = useState<{ data: string; mime: string; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -193,6 +229,24 @@ export function GeminiStart({ live }: { live: GeminiFace }) {
       r.readAsDataURL(file);
     });
     setFace({ data, mime: file.type, url: URL.createObjectURL(file) });
+  }, []);
+
+  // Dropping a photo on the page is the same as choosing one here.
+  const took = useRef<File | null>(null);
+  useEffect(() => {
+    if (!dropped || took.current === dropped) return;
+    took.current = dropped;
+    void pick(dropped);
+    onTook?.();
+  }, [dropped, pick, onTook]);
+
+  // The preview is a handle on memory; letting it go is this component's job.
+  const url = useRef<string | null>(null);
+  useEffect(() => {
+    url.current = face?.url ?? null;
+  }, [face]);
+  useEffect(() => () => {
+    if (url.current) URL.revokeObjectURL(url.current);
   }, []);
 
   return (

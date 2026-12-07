@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Boxes,
+  Check,
   CircleAlert,
   Cloud,
   Gauge,
@@ -52,12 +53,14 @@ import { useFace } from "@/lib/realtime-agent/useFace";
 import { describeLive, readLiveConfig, type LiveConfig } from "@/lib/realtime-agent/liveConfig";
 import { armChime, playChime } from "@/lib/realtime-agent/chime";
 import { blockerText, planLine } from "@/lib/realtime-agent/anam";
+import { checkDrop, dropLanded, dropOffer, wearer } from "@/lib/realtime-agent/drop";
 import { AnamKeyBox } from "./AnamKeyBox";
 import { AnamFacePicker } from "./AnamFacePicker";
 import { GeminiControls, GeminiMeter, GeminiSetup, GeminiStart, type SessionRecord } from "./GeminiPanel";
-import { RATES, capLine, costOf, geminiBlockerText, money, planLineGemini } from "@/lib/realtime-agent/gemini";
+import { RATES, capLine, costOf, geminiBlockerText, money } from "@/lib/realtime-agent/gemini";
 import { GEMINI_VIDEO_ID, useGeminiLive } from "@/lib/realtime-agent/useGeminiLive";
 import { MagicCard } from "@/components/magicui/magic-card";
+import { ShineBorder } from "@/components/magicui/shine-border";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import { VIDEO_ID, useAnam } from "@/lib/realtime-agent/useAnam";
@@ -99,7 +102,7 @@ const ICONS: Record<AgentId, typeof Boxes> = {
 const RAIL = [
   { icon: Users, label: "Pick an agent", line: "Four faces on one page. Switch whenever you like." },
   { icon: Mic, label: "Talk out loud", line: "Press Talk and just speak. He answers in his own voice." },
-  { icon: ImagePlus, label: "Give him a face", line: "Upload a photo on the API agent and he wears it." },
+  { icon: ImagePlus, label: "Give him a face", line: "Drop a photo anywhere on this page and he wears it." },
   { icon: Keyboard, label: "Or type to him", line: "The box at the bottom is the same conversation." },
   { icon: MonitorUp, label: "Show him your screen", line: "On Gemini Live he can watch your camera or your desktop." },
   { icon: Gauge, label: "Costs, in the open", line: "Three agents are free. Gemini’s meter runs on screen as it spends." },
@@ -312,10 +315,18 @@ export default function RealtimeAgent() {
   };
 
   const linesEnd = useRef<HTMLDivElement>(null);
+  // The transcript follows the talking — but only while you are already at the
+  // bottom of it. Scrolling up to re-read something and being yanked back down
+  // mid-sentence is how a log stops being readable, so a reader who has moved
+  // away is left where they are until they come back.
   useEffect(() => {
     const box = linesEnd.current?.parentElement;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [lines.length]);
+    if (!box) return;
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    if (!near) return;
+    if (reduced) box.scrollTop = box.scrollHeight;
+    else linesEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [lines.length, gem.lines.length, talk.heard, gem.speaking, reduced]);
 
   // The countdown ticks once a second, and only while there is something to
   // count down: an idle page should not re-render every second forever.
@@ -423,13 +434,85 @@ export default function RealtimeAgent() {
       .catch(() => navigator.sendBeacon?.("/api/realtime-agent/gemini/usage", new Blob([body], { type: "text/plain" })));
   }, [gem.state, gem.elapsed, gem.usage, gem.custom]);
 
+  // ---- a photo dropped anywhere on the page ------------------------------
+  // The file is kept, not consumed: if it lands on an agent that cannot wear a
+  // photograph the page says so and offers to carry it to one that can, rather
+  // than swallowing it or making you find the file again.
+  const [dropped, setDropped] = useState<File | null>(null);
+  const [dropNote, setDropNote] = useState<string | null>(null);
+  const [overPage, setOverPage] = useState(false);
+  const dragDepth = useRef(0);
+
+  // Can this agent take it right now, or is it still showing a paste box?
+  const canWearNow =
+    agent.surface === "anam"
+      ? anam.blocker !== "no-key"
+      : agent.surface === "gemini"
+        ? gem.blocker !== "no-project" && gem.blocker !== "no-credentials" && gem.state !== "unset"
+        : false;
+
+  const takeFile = useCallback(
+    (file: File | null) => {
+      const wrong = checkDrop(file ? { type: file.type, name: file.name } : null);
+      if (wrong || !file) {
+        setDropped(null);
+        setDropNote(wrong);
+        return;
+      }
+      setDropped(file);
+      setDropNote(dropLanded(agent.surface, file.name, canWearNow));
+    },
+    [agent.surface, canWearNow],
+  );
+
+  const onDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      dragDepth.current = 0;
+      setOverPage(false);
+      takeFile(e.dataTransfer?.files?.[0] ?? null);
+    },
+    [takeFile],
+  );
+
+  const offer = dropped ? dropOffer(agent.surface) : null;
+
   const recheck = () => {
     setError(null);
     void readLocal();
   };
 
   return (
-    <div className="rta">
+    <div
+      className="rta"
+      data-over={String(overPage)}
+      onDragEnter={(e) => {
+        if (!e.dataTransfer?.types?.includes("Files")) return;
+        dragDepth.current += 1;
+        setOverPage(true);
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes("Files")) e.preventDefault();
+      }}
+      onDragLeave={() => {
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setOverPage(false);
+      }}
+      onDrop={onDrop}
+    >
+      {/* Shown only while a file is actually over the page, because a standing
+          "drop here" box on a page about talking would be noise. */}
+      {overPage && (
+        <div className="rta-drop" role="status">
+          <ImagePlus size={28} aria-hidden />
+          <strong>Drop the photo and he&rsquo;ll wear it</strong>
+          <span>
+            {wearer(agent.surface)
+              ? "It goes straight to the agent you have open."
+              : "This agent can’t wear one — I’ll offer to move it to the one that can."}
+          </span>
+        </div>
+      )}
       {/* Glass needs something behind it. One slow light and a grain, nothing
           decorative on top of them. */}
       <div className="rta-sky" aria-hidden />
@@ -540,6 +623,17 @@ export default function RealtimeAgent() {
               data-on={String(on)}
               data-component="@magicui/magic-card"
             >
+              {/* Which one you picked, said by the card's own edge rather than
+                  by a tint you have to compare against its neighbours. */}
+              {on && (
+                <ShineBorder
+                  borderWidth={2}
+                  duration={9}
+                  shineColor={["#6ea8ff", "#7af2e0", "#6ea8ff"]}
+                  className="rta-card-shine"
+                  dataComponent="@magicui/shine-border"
+                />
+              )}
               <button className="rta-card-hit" aria-pressed={on} onClick={() => pick(a.id)}>
                 <span className="rta-card-top">
                   <span className="rta-card-name">
@@ -559,12 +653,14 @@ export default function RealtimeAgent() {
                     {localCfg.sample && " — LiveTalking's demo avatar, not yours"}
                   </span>
                 )}
-                {a.id === "api-face" && <span className="rta-card-cost">{planLine()}</span>}
-                {a.id === "gemini-live" && (
-                  <span className="rta-card-cost" data-billed>
-                    {planLineGemini()}
-                  </span>
-                )}
+                {/* What it costs, on every card, in the same place. A cost
+                    line only on the agents that charge teaches nothing: the
+                    silence on the others reads as "unknown", not as "free". */}
+                <span className="rta-card-price" data-kind={a.costKind}>
+                  {a.costKind === "billed" ? <Gauge size={15} aria-hidden /> : <Check size={15} aria-hidden />}
+                  {a.cost}
+                </span>
+
               </button>
             </MagicCard>
           );
@@ -574,6 +670,34 @@ export default function RealtimeAgent() {
       {error && (
         <p className="rta-error" role="alert">
           <CircleAlert size={17} aria-hidden /> {error}
+        </p>
+      )}
+
+      {dropNote && (
+        <p className="rta-drop-note" role="status" data-bad={String(!dropped)}>
+          {dropped ? <ImagePlus size={17} aria-hidden /> : <CircleAlert size={17} aria-hidden />}
+          <span>{dropNote}</span>
+          {offer && (
+            <button
+              className="rta-btn"
+              onClick={() => {
+                const to = offer.to;
+                setDropNote(dropLanded(agentById(to)!.surface, dropped?.name ?? "the photo", anam.blocker !== "no-key"));
+                pick(to);
+              }}
+            >
+              {offer.label}
+            </button>
+          )}
+          <button
+            className="rta-btn rta-drop-drop"
+            onClick={() => {
+              setDropped(null);
+              setDropNote(null);
+            }}
+          >
+            Forget it
+          </button>
         </p>
       )}
 
@@ -620,13 +744,13 @@ export default function RealtimeAgent() {
                   <>
                     <strong>Google turned this session down</strong>
                     <span className="rta-empty-line">{geminiBlockerText(gem.blocker)}</span>
-                    <GeminiStart live={gem} />
+                    <GeminiStart live={gem} dropped={dropped} onTook={() => setDropped(null)} />
                   </>
                 ) : (
                   <>
                     <strong>Not running</strong>
                     <span className="rta-empty-line">{gem.error || capLine(false)}</span>
-                    <GeminiStart live={gem} />
+                    <GeminiStart live={gem} dropped={dropped} onTook={() => setDropped(null)} />
                   </>
                 )}
               </div>
@@ -679,7 +803,11 @@ export default function RealtimeAgent() {
                     <span className="rta-empty-line">{anam.error || stoppedWhy || planLine()}</span>
                     {/* Which face he wears is part of starting him, so it is
                         asked here rather than hidden behind a settings cog. */}
-                    <AnamFacePicker onChosen={() => anam.recheck()} />
+                    <AnamFacePicker
+                      onChosen={() => anam.recheck()}
+                      dropped={dropped}
+                      onTook={() => setDropped(null)}
+                    />
                     <span className="rta-empty-fix">
                       <button className="rta-btn" data-kind="primary" data-primary onClick={startApi}>
                         <Radio size={17} aria-hidden /> Start the API agent
@@ -767,7 +895,12 @@ export default function RealtimeAgent() {
       {isGem && gem.lines.length > 0 && (
         <div className="rta-lines" aria-live="polite" aria-label="Conversation">
           {gem.lines.map((l, i) => (
-            <p key={i} className="rta-line" data-role={l.role}>
+            <p
+              key={i}
+              className="rta-line"
+              data-role={l.role}
+              data-live={String(l.role !== "you" && i === gem.lines.length - 1 && gem.speaking)}
+            >
               <b>{l.role === "you" ? "You" : "Gemini"}</b> {l.text}
             </p>
           ))}
@@ -778,7 +911,15 @@ export default function RealtimeAgent() {
       {!isGem && (lines.length > 0 || talk.heard) && (
         <div className="rta-lines" aria-live="polite" aria-label="Conversation">
           {lines.map((l, i) => (
-            <p key={i} className="rta-line" data-role={l.role}>
+            <p
+              key={i}
+              className="rta-line"
+              data-role={l.role}
+              // The one he is saying out loud right now, lit while he says it.
+              data-live={String(
+                l.role !== "you" && i === lines.length - 1 && talk.state === "speaking",
+              )}
+            >
               <b>{l.role === "you" ? "You" : "Alex"}</b> {l.text}
             </p>
           ))}

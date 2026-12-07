@@ -37,7 +37,17 @@ interface Chosen {
   image: string | null;
 }
 
-export function AnamFacePicker({ onChosen }: { onChosen: () => void }) {
+export function AnamFacePicker({
+  onChosen,
+  dropped,
+  onTook,
+}: {
+  onChosen: () => void;
+  /** A photo dropped on the page, handed down rather than re-picked here. */
+  dropped?: File | null;
+  /** Said once the dropped photo has been taken, so the page can let it go. */
+  onTook?: () => void;
+}) {
   const [faces, setFaces] = useState<Avatar[] | null>(null);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -167,6 +177,17 @@ export function AnamFacePicker({ onChosen }: { onChosen: () => void }) {
     },
     [onChosen],
   );
+
+  // A photo dropped on the page is the same upload as one chosen here. It is
+  // taken once - `onTook` lets the page drop its reference - and never while
+  // another upload is already running, or the second would race the first.
+  const took = useRef<File | null>(null);
+  useEffect(() => {
+    if (!dropped || busy !== null || took.current === dropped) return;
+    took.current = dropped;
+    void upload(dropped);
+    onTook?.();
+  }, [dropped, busy, upload, onTook]);
 
   const working = busy !== null;
   const shown = preview || chosen?.image || null;
