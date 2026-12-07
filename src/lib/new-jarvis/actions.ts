@@ -325,6 +325,64 @@ export function classify(op: BridgeOp): Verdict {
       // Calendar tab — and the step shows in the chat.
       return free(`Put "${truncate(String(args.title ?? ""), 40)}" on your calendar on ${String(args.date ?? "")}${args.time ? ` at ${String(args.time)}` : ""}.`);
 
+    // Bills. Reading is free. Adding and editing a bill are gated, because a
+    // bill on the wrong day or at the wrong amount is a wrong answer the owner
+    // will act on — it drives their calendar and their reminders.
+    //
+    // Marking one PAID is gated hardest of the three, and it is worth saying
+    // why: everything else here is a note about money, and that one is a claim
+    // ABOUT money that stops a reminder firing. A bill wrongly closed is a
+    // bill nobody chases.
+    case "hub/bills_list":
+      return free(`Look at your bills${args.name ? ` matching "${truncate(String(args.name), 30)}"` : ""}.`);
+
+    case "hub/bill_add":
+      return gate(
+        "act",
+        `Add the bill "${truncate(String(args.name ?? ""), 40)}"${args.amount === undefined ? "" : ` at ${String(args.amount)}`}, ${String(args.cadence ?? "monthly").replace("_", " ")}.`,
+        // The due day is the field that is most often guessed wrong from a
+        // sentence, so the card shows it rather than burying it in the name.
+        describeBillWhen(args) || "No due day given — it will land on the 1st until you change it.",
+      );
+
+    case "hub/bill_update":
+      return gate(
+        "act",
+        args.paused === true
+          ? `Pause the bill "${truncate(String(args.bill ?? ""), 40)}".`
+          : args.paused === false
+            ? `Un-pause the bill "${truncate(String(args.bill ?? ""), 40)}".`
+            : `Change the bill "${truncate(String(args.bill ?? ""), 40)}": ${describeBillChange(args) || "nothing"}.`,
+        describeBillWhen(args),
+      );
+
+    case "hub/bill_remove":
+      return gate(
+        "act",
+        `Remove the bill "${truncate(String(args.bill ?? ""), 40)}" from your list.`,
+        "Its payment history goes with it. Pausing keeps the history if it might come back.",
+      );
+
+    case "hub/bill_mark_paid":
+      return gate(
+        "act",
+        args.paid === false
+          ? `Un-mark "${truncate(String(args.bill ?? ""), 40)}" as paid${args.due ? ` for ${String(args.due)}` : ""}.`
+          : `Mark "${truncate(String(args.bill ?? ""), 40)}" as paid${args.due ? ` for the ${String(args.due)} bill` : " for its nearest unpaid date"}.`,
+        "Only the owner or a matched bank charge may close a bill — never the date alone.",
+      );
+
+    case "hub/bill_set_payee":
+      return gate(
+        "act",
+        args.auto_paid === true
+          ? `Allow "${truncate(String(args.bill ?? ""), 40)}" to be marked paid automatically when a matching charge appears.`
+          : `Set who "${truncate(String(args.bill ?? ""), 40)}" is paid to: ${truncate(String(args.payee ?? "—"), 40)}.`,
+        args.auto_paid === true
+          ? "Per bill, and only from a charge that matches its payee and amount. You can switch it off again on the Bills tab."
+          : "This is what a bank charge gets matched against.",
+      );
+
     case "hub/birthday_add":
       // Same reasoning: reversible from Calendar › Birthdays, and the owner
       // asked for the chat to just add it everywhere.
@@ -518,4 +576,38 @@ export function classify(op: BridgeOp): Verdict {
 /** Convenience for the run log, where every step needs its one line. */
 export function summarise(op: BridgeOp): string {
   return classify(op).summary;
+}
+
+/** "on the 12th", "every friday", "on 2027-03-01" — the field most often wrong. */
+function describeBillWhen(args: Record<string, unknown>): string {
+  const bits: string[] = [];
+  const day = Number(args.day_of_month);
+  if (Number.isFinite(day) && day >= 1 && day <= 31) {
+    bits.push(day === 31 ? "on the last day of the month" : `on the ${ordinal(day)}`);
+  }
+  if (typeof args.weekday === "string" && args.weekday.trim()) bits.push(`every ${args.weekday.trim()}`);
+  if (typeof args.month === "string" && args.month.trim()) bits.push(`in ${args.month.trim()}`);
+  if (typeof args.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.date)) bits.push(`starting ${args.date}`);
+  if (args.autopay === true) bits.push("comes out by itself");
+  return bits.join(", ");
+}
+
+/** The fields an edit actually changes, in the owner's words. */
+function describeBillChange(args: Record<string, unknown>): string {
+  const bits: string[] = [];
+  if (typeof args.amount === "number") bits.push(`amount to ${args.amount}`);
+  if (typeof args.cadence === "string" && args.cadence) bits.push(`repeat to ${args.cadence.replace("_", " ")}`);
+  const day = Number(args.day_of_month);
+  if (Number.isFinite(day) && day >= 1 && day <= 31) bits.push(`due day to the ${day === 31 ? "last day" : ordinal(day)}`);
+  if (typeof args.weekday === "string" && args.weekday.trim()) bits.push(`due day to ${args.weekday.trim()}`);
+  if (typeof args.date === "string" && args.date) bits.push(`next due date to ${args.date}`);
+  if (typeof args.payee === "string" && args.payee.trim()) bits.push(`payee to ${args.payee.trim()}`);
+  if (typeof args.notes === "string" && args.notes.trim()) bits.push("the notes");
+  return bits.join(", ");
+}
+
+function ordinal(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 }

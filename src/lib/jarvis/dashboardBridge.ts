@@ -294,7 +294,38 @@ export async function runDashboardTool(name: string, args: Record<string, unknow
     return runRecordSet(args);
   }
 
+  if (name.startsWith("bill")) {
+    return runBillTool(name, args);
+  }
+
   throw new Error(`Unknown dashboard action ${name}.`);
+}
+
+/**
+ * The Bills chat's six tools.
+ *
+ * Imported lazily for the same reason record_set is: the bills module pulls in
+ * the Profiles tree and the finance date engine, and a chat that never asks
+ * about money should not pay for them.
+ */
+async function runBillTool(name: string, args: Record<string, unknown>): Promise<string> {
+  const chat = await import("@/lib/bills/chat");
+  switch (name) {
+    case "bills_list":
+      return chat.billsListFromChat(args);
+    case "bill_add":
+      return chat.billAddFromChat(args);
+    case "bill_update":
+      return chat.billUpdateFromChat(args);
+    case "bill_remove":
+      return chat.billRemoveFromChat(args);
+    case "bill_mark_paid":
+      return chat.billMarkPaidFromChat(args);
+    case "bill_set_payee":
+      return chat.billSetPayeeFromChat(args);
+    default:
+      throw new Error(`Unknown bill action ${name}.`);
+  }
 }
 
 /**

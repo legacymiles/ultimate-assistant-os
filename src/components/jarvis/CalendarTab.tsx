@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { ConfirmCard } from "./ConfirmCard";
 import { BillsPanel, type ShowFilter } from "./BillsPanel";
+import { BillsChatSheet } from "./BillsChatSheet";
 import { EventDialog } from "../recall/calendar/EventDialog";
 import {
   createEvent,
@@ -99,6 +100,8 @@ export function CalendarTab({
   const [selected, setSelected] = useState(localDate(today));
   /** Month grid, or the bills ledger. Both read the same month. */
   const [view, setView] = useState<"month" | "bills">("month");
+  /** The Bills chat sheet — the one harness, in its bills lane. */
+  const [billsChat, setBillsChat] = useState(false);
   const [owner, setOwner] = useState<OwnerFilter>("all");
   const [sort, setSort] = useState<SortMode>("due");
   const [show, setShow] = useState<ShowFilter>("all");
@@ -395,6 +398,13 @@ export function CalendarTab({
               <Icon.Users width={13} height={13} /> Birthdays{birthdays.length ? ` (${birthdays.length})` : ""}
             </button>
           )}
+          <button
+            className={btn}
+            onClick={() => setBillsChat(true)}
+            title="Talk to Jarvis about your bills — add one, say how often you pay it, mark one paid, ask what's due"
+          >
+            <Icon.Chat width={13} height={13} /> Bills
+          </button>
           <button className={btn} onClick={() => void load()} disabled={loading}>
             <Icon.Refresh width={13} height={13} /> Refresh
           </button>
@@ -616,6 +626,15 @@ export function CalendarTab({
           )}
         </section>
       </div>
+
+      {billsChat && (
+        <BillsChatSheet
+          onClose={() => setBillsChat(false)}
+          // A bill added by talking is written through the same store this tab
+          // reads, but from inside the harness — so the tab has to re-read.
+          onChanged={() => bills.refresh()}
+        />
+      )}
     </div>
   );
 }
