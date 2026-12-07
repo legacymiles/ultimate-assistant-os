@@ -38,15 +38,26 @@ export function plaidConfig(env = process.env): PlaidConfig | null {
   return { clientId, secret, env: chosen, baseUrl: ENVS[chosen] };
 }
 
-export function configured(env = process.env): { ok: boolean; reason: string } {
-  if (!env.PLAID_CLIENT_ID) return { ok: false, reason: "PLAID_CLIENT_ID is not set." };
-  if (!env.PLAID_SECRET) return { ok: false, reason: "PLAID_SECRET is not set." };
+export function configured(
+  env = process.env,
+): { ok: boolean; reason: string; env: string } {
+  // Which Plaid environment, reported whatever the answer, because the UI has
+  // to be able to say "this is the test bank" out loud. A sandbox connection
+  // that looks like a real one is the kind of thing someone trusts with a
+  // rent payment.
+  const which = env.PLAID_ENV || "sandbox";
+  if (!env.PLAID_CLIENT_ID) return { ok: false, reason: "PLAID_CLIENT_ID is not set.", env: which };
+  if (!env.PLAID_SECRET) return { ok: false, reason: "PLAID_SECRET is not set.", env: which };
   if (!env.FINANCE_ENC_KEY) {
     // Refusing here is the point: without it the access token would have to be
     // stored in the clear.
-    return { ok: false, reason: "FINANCE_ENC_KEY is not set, so a bank token cannot be stored." };
+    return {
+      ok: false,
+      reason: "FINANCE_ENC_KEY is not set, so a bank token cannot be stored.",
+      env: which,
+    };
   }
-  return { ok: true, reason: "" };
+  return { ok: true, reason: "", env: which };
 }
 
 /** An error carrying the parts of a Plaid failure worth showing someone. */

@@ -59,6 +59,15 @@ export interface BillsStore {
   confirmPaid: (id: string, due: Day, paid: boolean) => void;
   correct: (id: string, patch: BillOverride) => void;
   refresh: () => void;
+  /**
+   * Re-read the payments.
+   *
+   * Separate from `refresh`, which only re-reads this browser. After a bank
+   * sync the bills have not changed at all — the PAYMENTS have — so the push
+   * effect would see an identical list and skip, and the new ticks would not
+   * appear until something else happened to change a bill.
+   */
+  refreshPayments: () => void;
 }
 
 export function useBills(today: Day): BillsStore {
@@ -218,5 +227,6 @@ export function useBills(today: Day): BillsStore {
     confirmPaid,
     correct: useCallback((id: string, patch: BillOverride) => setData(setOverride(id, patch)), []),
     refresh,
+    refreshPayments: useCallback(() => void syncServer(bills), [bills, syncServer]),
   };
 }
