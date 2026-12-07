@@ -19,6 +19,7 @@ import {
   isNear,
   pickGpu,
   podEndpoint,
+  podEnv,
   podRelay,
   podRequest,
   startPod,
@@ -258,6 +259,28 @@ describe("the pod it makes", () => {
     // The marker is written only after the import proved it works, so a half
     // install is retried next start instead of being remembered as done.
     expect(haru).toMatch(/import haru[\s\S]*?touch "\$WORK\/\.haru-\$HARU_SRC"/);
+  });
+});
+
+describe("the voice Haru speaks in", () => {
+  // Optional on purpose: his face is required to build him at all, but a voice
+  // that will not upload must leave him talking the way he always has.
+  it("is only in the pod's settings when there is one", () => {
+    const base = { bootUrl: "b", sourceUrl: "s", turn: null };
+    expect(podEnv(base)).not.toHaveProperty("HARU_VOICE_URL");
+    expect(podEnv({ ...base, voiceUrl: null })).not.toHaveProperty("HARU_VOICE_URL");
+    expect(podEnv({ ...base, voiceUrl: "https://x/alex-voice.wav" }).HARU_VOICE_URL).toBe(
+      "https://x/alex-voice.wav",
+    );
+  });
+
+  it("is never asked for unless Haru actually installed", () => {
+    const boot = POD_BOOT_SCRIPT;
+    // Both conditions on one line: the hub sent a voice AND the marker is there.
+    expect(boot).toMatch(/\[ -n "\$\{HARU_VOICE_URL:-\}" \] && \[ -f "\$WORK\/\.haru-\$HARU_SRC" \]/);
+    // A download that fails clears the half file and says so, rather than stopping.
+    expect(boot).toContain("could not download his voice");
+    expect(boot).not.toMatch(/\|\| fail "could not download his voice/);
   });
 });
 

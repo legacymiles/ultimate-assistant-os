@@ -322,6 +322,8 @@ export interface WakeOptions {
   turn: TurnCredentials | null;
   /** The secret of the pod's own relay for this start, when there is no other. */
   turnSecret?: string;
+  /** A link to the clip Haru speaks in. Absent means the old chain, unchanged. */
+  voiceUrl?: string | null;
 }
 
 /** What a pod is told about this start. Pure. */
@@ -330,6 +332,7 @@ export function podEnv(o: WakeOptions): Record<string, string> {
     BOOT_URL: o.bootUrl,
     SRC_URL: o.sourceUrl,
     POD_IDLE_SECONDS: String(POD_IDLE_SECONDS),
+    ...(o.voiceUrl ? { HARU_VOICE_URL: o.voiceUrl } : {}),
     ...(o.turn
       ? { TURN_URLS: o.turn.urls.join(","), TURN_USER: o.turn.username, TURN_PASS: o.turn.credential }
       : o.turnSecret

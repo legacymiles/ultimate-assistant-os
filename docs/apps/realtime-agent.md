@@ -126,6 +126,21 @@ The pod image this app starts is built in the LiveTalking checkout, at
   what "super laggy, the lips don't match" actually was (owner, Dec 6 2026). US-IL-1, US-KS-2,
   US-TX-3 and CA-MTL-1 come first now; Europe stays on the list only as somewhere to land when no
   American card is free.
+- **His voice is a clip, and it is optional.** Haru takes the voice it speaks in from a reference
+  recording rather than a setting, so there is a second clip beside his face:
+  `realtime-agent/alex-voice.wav` in `queue-videos`, sent by
+  `node tools/runpod-agent/upload-face.mjs --voice <clip.wav>`. It is 12.6 s of Phonon's Easton -
+  already the voice he has - rendered at 24 kHz mono, which is Haru's own rate, so nothing has to
+  resample it; Haru wants one speaker, 3 seconds to 3 minutes, clean. The whole chain is optional
+  at every link: `voiceClipUrl()` returns null rather than throwing, the route starts him anyway
+  (his face is the only required clip), `podEnv` carries `HARU_VOICE_URL` only when there is one,
+  and `boot.sh` downloads it only when the Haru marker is also present - a failed download clears
+  the half file, says so and carries on. **Still to come: the pod has no endpoint that speaks
+  through Haru yet.** The shape it has to take is now known rather than guessed: the pod's ASR
+  websocket only sends recognised text back to the browser, and the language model runs on the
+  page, so Haru belongs in a new endpoint that takes the user's audio and writes its reply into
+  the session's `input_stream` - additive, leaving the recognise/think/speak chain that answered on
+  Dec 6 untouched.
 - **Haru is downloaded, and may never stop the pod.** The chain behind the voice today is
   recognise, think, speak, then paint a mouth on top - five stages, and the mouth is drawn after
   the voice already exists, which is why the lips trail the words. Haru-4B

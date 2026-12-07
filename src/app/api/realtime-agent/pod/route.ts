@@ -15,7 +15,7 @@ import {
   stopPod,
 } from "@/lib/realtime-agent/pod";
 import { readSession, relay, writeSession } from "@/lib/realtime-agent/podState";
-import { faceClipUrl } from "@/lib/realtime-agent/faceClip";
+import { faceClipUrl, voiceClipUrl } from "@/lib/realtime-agent/faceClip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -107,11 +107,13 @@ export async function POST(request: Request) {
       if (!sourceUrl) {
         return NextResponse.json({ error: "Alex's clip isn't uploaded yet. Run tools/runpod-agent/upload-face.mjs on this PC." }, { status: 503 });
       }
+      // His voice, if it has been uploaded. Never a reason not to start.
+      const voiceUrl = await voiceClipUrl().catch(() => null);
       const bootKey = newBootKey();
       // Remembered before RunPod is asked, so the minute check watches it even if this call dies half way.
       await writeSession({ active: true, lastSeen: now, startedAt: now, bootKey, turnSecret, ready: false });
       const origin = new URL(request.url).origin;
-      await startPod({ bootUrl: `${origin}/api/realtime-agent/pod/boot?k=${encodeURIComponent(bootKey)}`, sourceUrl, turn, turnSecret });
+      await startPod({ bootUrl: `${origin}/api/realtime-agent/pod/boot?k=${encodeURIComponent(bootKey)}`, sourceUrl, turn, turnSecret, voiceUrl });
       return NextResponse.json({ ok: true, ...(await describe()) }, noStore);
     }
   } catch (e) {

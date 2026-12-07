@@ -20,7 +20,8 @@
 # Progress is readable at :8011/status while it works, so the page can say
 # where it is instead of spinning.
 #
-# Env from the hub: SRC_URL (Alex's clip), TURN_URLS/TURN_USER/TURN_PASS,
+# Env from the hub: SRC_URL (Alex's clip), HARU_VOICE_URL (the voice Haru
+# speaks in, optional), TURN_URLS/TURN_USER/TURN_PASS,
 # POD_IDLE_SECONDS. RunPod adds RUNPOD_POD_ID. Idempotent.
 # ---------------------------------------------------------------------------
 set -uo pipefail
@@ -228,6 +229,19 @@ fi
 [ -f "$WORK/serve.py" ] || fail "serve.py is missing"
 status starting "loading the model onto the card"
 # The face takes :8010; the status page stays on :8011 until he answers.
+# His voice for Haru, when the hub sent one and Haru actually installed. Both
+# have to be true, and neither is required: serve.py falls back to the chain it
+# has always used, so a clip that will not download costs a better voice only.
+if [ -n "${HARU_VOICE_URL:-}" ] && [ -f "$WORK/.haru-$HARU_SRC" ]; then
+  if [ -s "$WORK/haru-voice.wav" ] || curl -fsSL --max-time 120 -o "$WORK/haru-voice.wav" "$HARU_VOICE_URL"; then
+    export HARU_VOICE="$WORK/haru-voice.wav"
+    echo "==> Haru will speak in the uploaded voice"
+  else
+    rm -f "$WORK/haru-voice.wav"
+    echo "==> Haru: could not download his voice - using the usual one"
+  fi
+fi
+
 export LIVE_FACE_HOST=0.0.0.0 LIVE_FACE_PHONON="" LIVE_FACE_IDLE_MIN=0
 export POD_IDLE_SECONDS="${POD_IDLE_SECONDS:-60}"
 "$PY" "$WORK/serve.py" --transport webrtc --model musetalk --avatar_id "$AVATAR_ID" \
