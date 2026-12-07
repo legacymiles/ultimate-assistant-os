@@ -1,5 +1,32 @@
 [
  {
+  "id": "cbbd1745:magicui",
+  "date": "2026-12-07",
+  "slug": "magicui",
+  "title": "Drop a photo anywhere, and five things easier to see",
+  "detail": "Drop a photo anywhere on the page and he wears it - the whole page is the target, and the dashed panel only shows while a file is actually over it. The file is kept, never swallowed: drop one on the 3D or Local agent, which cannot wear a photograph, and it says so and offers to carry it to the API a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cbbd1745:realtime-agent",
+  "date": "2026-12-07",
+  "slug": "realtime-agent",
+  "title": "Drop a photo anywhere, and five things easier to see",
+  "detail": "Drop a photo anywhere on the page and he wears it - the whole page is the target, and the dashed panel only shows while a file is actually over it. The file is kept, never swallowed: drop one on the 3D or Local agent, which cannot wear a photograph, and it says so and offers to carry it to the API a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cbbd1745:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Drop a photo anywhere, and five things easier to see",
+  "detail": "Drop a photo anywhere on the page and he wears it - the whole page is the target, and the dashed panel only shows while a file is actually over it. The file is kept, never swallowed: drop one on the 3D or Local agent, which cannot wear a photograph, and it says so and offers to carry it to the API a",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "5adc8cda:projects-timeline",
   "date": "2026-12-07",
   "slug": "projects-timeline",
