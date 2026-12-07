@@ -77,6 +77,28 @@ export interface PageSnapshot {
   /** Computed backgrounds of the visible buttons (rgb strings). */
   buttonBgs?: string[];
   h1Count?: number;
+
+  // ----- the Obvious Features Law (house standard, locked 2026-12-07) -----
+  /** Visible controls carrying no word a visitor can read. */
+  unlabelled?: number;
+  /** Five of them, as "button.icon[aria-label=\"Share\"] (label hidden from sight: \"Share\")". */
+  unlabelledWorst?: string[];
+  /** How many pieces of visible text compute below the 15px floor. */
+  tinyText?: number;
+  /** The smallest of them, as "13px .label — NORTHWIND CAPITAL". */
+  tinyTextWorst?: string[];
+  /** Tappable things whose rendered box is under 44×44 at this width. */
+  tinyTargets?: number;
+  /** The worst of them, as "32×32 button.chip — Filters". */
+  tinyTargetsWorst?: string[];
+  /** Neighbouring controls with a visible gap under 8px between them. */
+  tightGaps?: number;
+  /** The worst of them, as "4px between button.a and button.b". */
+  tightGapsWorst?: string[];
+  /** Visible `data-rail` elements: the page's Feature Rail. */
+  rails?: number;
+  /** Visible `data-primary` elements: the one primary action. Exactly one. */
+  primaries?: number;
 }
 
 // ----- shared word lists ------------------------------------------------------------
@@ -123,6 +145,29 @@ const DEFAULT_FONTS = new Set(["inter", "arial", "helvetica", "helvetica neue", 
 
 /** Emoji used as icons: an emoji directly inside a heading or a small icon slot. */
 const EMOJI_IN_HEADING = /<h[1-4][^>]*>\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+
+// ----- the house standard's numbers (locked by the owner, 2026-12-07) ---------------
+//
+// From `house-standard` §2a (the scale floor) and §3 (the Obvious Features Law).
+// They are floors, not advice: a build or a redesign that misses one fails.
+// Each carries the slack a browser's own layout maths needs, and nothing more —
+// see the rules in scanPage for what each tolerance is for.
+
+/** Smallest text anywhere. Not captions, not table cells, not labels. */
+export const SMALLEST_TEXT = 15;
+/** Any tappable thing, both axes. */
+export const TARGET_MIN = 44;
+/** The gap from a tappable thing to its neighbour. */
+export const GAP_MIN = 8;
+/**
+ * Half a pixel, allowed on each of the three above.
+ *
+ * `clamp()`, `rem` on a non-16px root, percentage gaps and a fractional device
+ * pixel ratio all land a hair under the number that was authored: 15px arrives
+ * as 14.994px, an 8px gap as 7.98px. Half a pixel absorbs that and nothing
+ * else — 14px type (0.875rem) and a 4px gap still fail, which is the point.
+ */
+export const SLACK = 0.5;
 
 const isCode = (p: string) => /\.(tsx|jsx|ts|js|html|vue|svelte|astro|mdx)$/i.test(p);
 const isStyle = (p: string) => /\.(css|scss)$/i.test(p);
@@ -293,8 +338,16 @@ const firstFamily = (f: string) => f.split(",")[0].trim().replace(/^['"]|['"]$/g
  * `important` marks a page that must carry a standout (the home page, a
  * landing page, a redesign's hero) — the One-Standout Rule. Other pages are
  * only checked for slop and breakage.
+ *
+ * `strict` is a build or a redesign: the house standard's physical floors
+ * (15px type, 44px targets, 8px gaps, a word on every control) are FAILS.
+ * Without it — a client's edits, `--mode review` — the same measurements come
+ * back as warnings, because a 13px footer the site already had is not
+ * something one edit may be blocked by. `features` additionally demands the
+ * Feature Rail and exactly one primary action, which only a build or a
+ * redesign owes.
  */
-export function scanPage(s: PageSnapshot, opts: { important?: boolean; components?: boolean } = {}): Finding[] {
+export function scanPage(s: PageSnapshot, opts: { important?: boolean; components?: boolean; strict?: boolean; features?: boolean } = {}): Finding[] {
   const out: Finding[] = [];
   const where = `${s.url} @ ${s.width}px`;
   const text = s.text ?? "";
@@ -395,15 +448,6 @@ export function scanPage(s: PageSnapshot, opts: { important?: boolean; component
       fix: "Put a solid band behind the text, or pick gradient stops that all contrast with it. Check the screenshot: whether it really is unreadable depends on where each word lands.",
     });
   }
-  if ((s.smallTargets ?? 0) >= 5 && s.width <= 480) {
-    out.push({
-      rule: "small-tap-targets",
-      severity: "warn",
-      where,
-      message: `${s.smallTargets} links or buttons are under 24px tall on a phone.`,
-      fix: "Give every tap target at least 44px of height including padding.",
-    });
-  }
   if ((s.h1Count ?? 1) === 0) {
     out.push({
       rule: "no-h1",
@@ -469,6 +513,90 @@ export function scanPage(s: PageSnapshot, opts: { important?: boolean; component
       message: `${s.animated} elements never stop moving.`,
       fix: "Motion should mean something — keep it for the standout and for state changes. Everything moving is noise.",
     });
+  }
+
+  // ----- the Obvious Features Law (house-standard §3) -------------------------------
+  // The owner's words: "I hate that a lot of features are small and hidden and I have
+  // to find them." Everything below is that sentence turned into a measurement, so a
+  // build whose features are hard to find can no longer pass by describing itself well.
+  const law: Severity = opts.strict ? "fail" : "warn";
+  const phone = s.width <= 480;
+  const some = (xs: string[] | undefined, n = 4) => {
+    const a = (xs ?? []).filter(Boolean);
+    return a.slice(0, n).join("; ") + (a.length > n ? `; and ${a.length - n} more` : "");
+  };
+
+  const unlabelled = s.unlabelled ?? 0;
+  if (unlabelled > 0) {
+    out.push({
+      rule: "unlabelled-control",
+      severity: law,
+      where,
+      message: `${unlabelled} control${unlabelled === 1 ? " on this page shows" : "s on this page show"} no word a visitor can read: ${some(s.unlabelledWorst)}.`,
+      fix: "Put a visible word beside the icon on every control. Only a close (×), a back control and the ⌘K palette trigger may be icon-only, and each of those still carries an aria-label. An icon on its own is a feature nobody finds.",
+    });
+  }
+  if ((s.tinyText ?? 0) > 0) {
+    out.push({
+      rule: "text-under-15px",
+      severity: law,
+      where,
+      message: `${s.tinyText} piece${s.tinyText === 1 ? " of text is" : "s of text are"} under ${SMALLEST_TEXT}px — smallest: ${some(s.tinyTextWorst)}.`,
+      fix: `Nothing reads below ${SMALLEST_TEXT}px: not captions, not table cells, not labels. Raise them to 15px or more (body 17–19px) — a dense table keeps its density with 15px type and 44px rows.`,
+    });
+  }
+  if (opts.strict) {
+    if (phone && (s.tinyTargets ?? 0) > 0) {
+      out.push({
+        rule: "small-tap-targets",
+        severity: "fail",
+        where,
+        message: `${s.tinyTargets} tappable thing${s.tinyTargets === 1 ? " is" : "s are"} under ${TARGET_MIN}×${TARGET_MIN}px on a phone — worst: ${some(s.tinyTargetsWorst)}.`,
+        fix: `Give every link, button and control at least ${TARGET_MIN}px in both directions, as padding on the control itself (a hit area faked with a pseudo-element is not measured and not trusted).`,
+      });
+    }
+  } else if ((s.smallTargets ?? 0) >= 5 && phone) {
+    // Unchanged for a review: the WCAG 2.2 bar, as a warning, so a client's edit is
+    // never blocked by targets the site already had.
+    out.push({
+      rule: "small-tap-targets",
+      severity: "warn",
+      where,
+      message: `${s.smallTargets} links or buttons are under 24px tall on a phone.`,
+      fix: `Give every tap target at least ${TARGET_MIN}px of height including padding.`,
+    });
+  }
+  if (phone && (s.tightGaps ?? 0) > 0) {
+    out.push({
+      rule: "tight-target-gaps",
+      severity: law,
+      where,
+      message: `${s.tightGaps} pair${s.tightGaps === 1 ? "" : "s"} of controls sit closer than ${GAP_MIN}px apart on a phone — worst: ${some(s.tightGapsWorst)}.`,
+      fix: `Leave at least ${GAP_MIN}px between neighbouring controls so a thumb cannot hit the wrong one.`,
+    });
+  }
+  if (opts.features) {
+    if (!(s.rails ?? 0)) {
+      out.push({
+        rule: "no-feature-rail",
+        severity: "fail",
+        where,
+        message: "This page never says what it can do: there is no visible Feature Rail on it.",
+        fix: "Open the page with a visible row (desktop) or stack (phone) of what it can do — each item an icon PLUS a word label PLUS one short line saying what it does — and mark its root data-rail=\"<page>\". It is not the nav; it is the page introducing itself. Only legal, privacy, terms and error pages are exempt.",
+      });
+    }
+    const primaries = s.primaries ?? 0;
+    if (primaries !== 1) {
+      out.push({
+        rule: "one-primary-action",
+        severity: "fail",
+        where,
+        message: primaries === 0
+          ? "No primary action is marked on this page, so nothing tells a visitor what to do first."
+          : `${primaries} elements are marked data-primary — with two primary actions, neither is.`,
+        fix: "Give the screen exactly one primary action: filled in the accent, at least 56px tall, marked data-primary. Everything else on the screen is quieter than it.",
+      });
+    }
   }
 
   // Real components: a new build or a redesign shows at least one on every important page.

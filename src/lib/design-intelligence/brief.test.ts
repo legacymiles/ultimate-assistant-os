@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { designIntelligenceBlock, designIntelligenceLine, HUB_PACKAGES } from "./brief";
+import { designIntelligenceBlock, designIntelligenceLine, BANNED, FEATURES_LAW, HOUSE_LOOK, HOUSE_MATERIAL, HOUSE_SCALE, HUB_PACKAGES } from "./brief";
 import { REGISTRIES, SOURCES, registriesJson } from "./sources";
 
 describe("designIntelligenceBlock", () => {
@@ -22,11 +22,63 @@ describe("designIntelligenceBlock", () => {
     expect(b).toContain("21st.dev/r/");
   });
 
-  it("never authors a design: no palette, typeface or hex colour", () => {
+  // Unchanged in spirit, narrowed in letter: since the owner locked the house standard
+  // (2026-12-07) the block DOES name the dark field and the glass tokens, because those
+  // are the house material and no longer a choice. Everything that was the design
+  // skill's — the accent hue, the type pairing, the layout, the motion — still is.
+  it("authors no design beyond the house tokens: no typeface, no accent, no palette", () => {
     for (const mode of ["build", "review", "redesign"] as const) {
       const b = designIntelligenceBlock({ mode });
-      expect(b).not.toMatch(/#[0-9a-f]{6}\b/i);
+      // The only hex in the block is the house field. No palette is written out.
+      expect(b.match(/#[0-9a-f]{6}\b/gi) ?? []).toEqual(mode === "review" ? [] : ["#06080c"]);
       expect(b).not.toMatch(/\buse (the )?(font|typeface) /i);
+      expect(b).not.toMatch(/--accent:\s*#/);
+    }
+    const build = designIntelligenceBlock({ mode: "build", skill: "taste-skill" });
+    expect(build).toContain("the accent hue, the type pairing and the motion personality are still the design skill's to choose");
+    expect(build).toContain("not taste-skill's to lower");
+  });
+
+  it("gives a bake-off lane the floor and the law, and lets its own skill pick the material", () => {
+    const lane = designIntelligenceBlock({ mode: "build", skill: "brutalist-skill", soleSkill: true });
+    expect(lane).toContain(HOUSE_SCALE);
+    expect(lane).toContain(FEATURES_LAW);
+    // No glass, no hex, no motion personality: those are the lane's skill to choose,
+    // and a house material in every lane would make every lane look the same.
+    expect(lane).not.toContain(HOUSE_MATERIAL);
+    expect(lane).not.toMatch(/#[0-9a-f]{6}\b/i);
+  });
+
+  it("carries the house standard's own numbers, as pass/fail and not as advice", () => {
+    const b = designIntelligenceBlock({ mode: "build" });
+    expect(b).toContain(HOUSE_LOOK);
+    expect(b).toContain(FEATURES_LAW);
+    // The scale floor, each number the design check measures.
+    expect(b).toContain("Smallest text anywhere: 15px");
+    expect(b).toContain("≥44×44px with ≥8px to its neighbour");
+    expect(b).toContain("≥56px tall desktop / 52px phone");
+    // The two markers that make the law checkable from outside the build.
+    expect(b).toContain('data-rail="<page>"');
+    expect(b).toContain("marked data-primary");
+    expect(b).toContain("exactly 1");
+    // And the dense-table exemption the owner's taste depends on, so nobody "fixes" it.
+    expect(b).toContain("Dense never means small");
+    // A redesign is held to the same floor.
+    expect(designIntelligenceBlock({ mode: "redesign" })).toContain(FEATURES_LAW);
+  });
+
+  // The conflict worth stating once: design-intelligence bans glass as a substitute for
+  // a direction, and the house standard makes glass the material. Both are true.
+  it("keeps the ban on glass-instead-of-a-direction while glass is the house material", () => {
+    const banned = BANNED.find((b) => /glass/.test(b)) ?? "";
+    expect(banned).toContain("IN PLACE OF a direction");
+    expect(banned).toContain("the house material is glass");
+    for (const mode of ["build", "redesign"] as const) {
+      const b = designIntelligenceBlock({ mode });
+      expect(b).toContain("Glass is the house MATERIAL (not the direction)");
+      expect(b).toContain("A glass panel over a flat fill is the grey-plastic look and is a FAIL");
+      // The direction is still owed in writing, glass or no glass.
+      expect(b).toContain("Say it in 4–6 lines");
     }
   });
 

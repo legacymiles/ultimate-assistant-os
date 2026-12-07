@@ -20,6 +20,15 @@
 // costs otherwise. Legal and error pages are exempt and the report names them. A
 // review of small edits to an existing site is held to neither.
 //
+// Since 2026-12-07 it also enforces the house standard the owner locked that day
+// (`house-standard` skill, §2a and §3 — the Obvious Features Law): on a build or a
+// redesign it FAILS a control with no readable word on it, text under 15px, a
+// tappable thing under 44x44 or closer than 8px to its neighbour, a page with no
+// `data-rail`, and a page whose `data-primary` count is not exactly 1. The counts go
+// into report.json under `featureLegibility` and into a second summary line. A review
+// counts the same numbers and gates on none of them, so one client edit is never
+// blocked by shortfalls the site already had.
+//
 // Exit code: 0 pass · 1 fail · 2 could not run. The bridge sets
 // JARVIS_DESIGN_CHECK to this file's path on every harness thread, so a build
 // in any folder runs it as `node "$JARVIS_DESIGN_CHECK" http://localhost:3000`.
@@ -320,6 +329,200 @@ function measure() {
     cardGrids++;
   }
 
+  // ----- the Obvious Features Law, measured (house-standard §3) ---------------------
+  //
+  // 15px text · 44×44 targets · 8px gaps · a word on every control · a Feature Rail ·
+  // one primary action. Half a pixel of slack on each number, which is what clamp(),
+  // rem on a non-16px root, percentage gaps and a fractional device pixel ratio cost;
+  // slop.ts holds the constants and says why. 14px type and a 4px gap still fail.
+  const FLOOR_TEXT = 15 - 0.5;
+  const FLOOR_TARGET = 44 - 0.5;
+  const FLOOR_GAP = 8 - 0.5;
+
+  /** Enough of an element to find it again in the source. */
+  const selOf = (el) => {
+    let out = el.tagName.toLowerCase();
+    if (el.id) out += `#${el.id}`;
+    const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(Boolean) : [];
+    for (const c of cls.slice(0, 2)) out += `.${c}`;
+    const role = el.getAttribute("role");
+    if (role) out += `[role=${role}]`;
+    const label = (el.getAttribute("aria-label") || "").trim();
+    if (label) out += `[aria-label="${label.slice(0, 40)}"]`;
+    return out;
+  };
+
+  /**
+   * The words on a control a visitor can actually read.
+   *
+   * Screen-reader-only text (clipped to 1px), text inside an aria-hidden span and
+   * text at font-size 0 are all invisible, so none of them is a label — which is
+   * exactly how an icon button passes an accessibility linter and still hides its
+   * feature from the person looking at the screen.
+   */
+  const shownText = (el) => {
+    if (el.tagName === "INPUT") return String(el.value ?? "").trim();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let out = "";
+    while (out.length < 80 && walk.nextNode()) {
+      const t = walk.currentNode.textContent.replace(/\s+/g, " ").trim();
+      if (!t) continue;
+      const p = walk.currentNode.parentElement;
+      if (!p || !vis(p) || parseFloat(getComputedStyle(p).fontSize) < 1) continue;
+      out += (out ? " " : "") + t;
+    }
+    return out.trim();
+  };
+  /** A label is a word or a number. "×", "→" and an emoji are not labels. */
+  const isWord = (t) => /[\p{L}\p{N}]/u.test(t);
+  /** What assistive tech would call it: the tooltip half of the three exemptions. */
+  const ariaName = (el) => {
+    const direct = (el.getAttribute("aria-label") || "").trim();
+    if (direct) return direct;
+    const by = (el.getAttribute("aria-labelledby") || "").trim();
+    if (!by) return "";
+    return by
+      .split(/\s+/)
+      .map((id) => ((document.getElementById(id) || {}).textContent || "").trim())
+      .filter(Boolean)
+      .join(" ");
+  };
+  const nameOf = (el) => {
+    const aria = ariaName(el);
+    if (aria) return aria;
+    const title = (el.getAttribute("title") || "").trim();
+    if (title) return title;
+    const img = el.querySelector("img[alt]");
+    const alt = img ? (img.getAttribute("alt") || "").trim() : "";
+    if (alt) return alt;
+    const svgTitle = el.querySelector("svg title");
+    const svgText = svgTitle ? (svgTitle.textContent || "").trim() : "";
+    if (svgText) return svgText;
+    return String(el.getAttribute("value") || "").trim();
+  };
+
+  const CLOSE_NAME = /\b(close|dismiss|cancel)\b/i;
+  const BACK_NAME = /\b(back|previous|go back)\b/i;
+  const PALETTE_NAME = /(⌘|cmd|ctrl)\s*\+?\s*k\b|command (palette|menu|bar)/i;
+  /** A picture big enough to be its own label: a logo mark, a gallery tile, a video card. */
+  const pictureTile = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 64 || r.height < 64) return false;
+    return [...el.querySelectorAll("img, picture, video, canvas")].some((m) => {
+      const b = m.getBoundingClientRect();
+      return b.width * b.height >= r.width * r.height * 0.6;
+    });
+  };
+  /**
+   * The only controls allowed to carry no word: close, back and the ⌘K palette —
+   * each only with an aria-label, as the law says — plus the two cases where there
+   * is nothing to label, a link home behind a brand mark and a picture tile.
+   */
+  const exemptControl = (el) => {
+    const aria = ariaName(el);
+    if (aria && (CLOSE_NAME.test(aria) || BACK_NAME.test(aria) || PALETTE_NAME.test(aria))) return true;
+    if (aria && el.hasAttribute("data-palette")) return true;
+    if (!nameOf(el)) return false;
+    if (el.tagName === "A") {
+      try {
+        const u = new URL(el.getAttribute("href"), location.href);
+        if (u.origin === location.origin && (u.pathname === "/" || u.pathname === "") && !u.search) return true;
+      } catch {
+        /* a href we cannot parse is not a brand mark */
+      }
+    }
+    return pictureTile(el);
+  };
+
+  /** A link inside running text cannot be 44px tall, and is not a feature anybody hunts for. */
+  const inProse = (el) => {
+    if (el.tagName !== "A") return false;
+    if (el.closest("p")) return true;
+    if (getComputedStyle(el).display !== "inline") return false;
+    const p = el.parentElement;
+    return Boolean(p) && [...p.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+  };
+
+  const tappable = [...document.querySelectorAll("button, [role=button], a[href], input[type=button], input[type=submit], input[type=reset], summary")]
+    .filter((el) => vis(el) && !inProse(el));
+
+  // Counted in full, sampled for the message: a capped count read as a total would be
+  // a number the report could not stand behind.
+  let unlabelled = 0;
+  const unlabelledWorst = [];
+  for (const el of tappable) {
+    const shown = shownText(el);
+    if (isWord(shown) || exemptControl(el)) continue;
+    unlabelled++;
+    if (unlabelledWorst.length >= 5) continue;
+    const name = nameOf(el);
+    unlabelledWorst.push(`${selOf(el)} (${name ? `label hidden from sight: "${name.slice(0, 30)}"` : "no accessible name at all"})`);
+  }
+
+  const tiny = [];
+  for (const el of textEls) {
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (!(size >= 1) || size >= FLOOR_TEXT) continue;
+    const words = [...el.childNodes]
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent.trim())
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .slice(0, 40);
+    tiny.push({ size, line: `${Math.round(size * 10) / 10}px ${selOf(el)} — ${words}` });
+  }
+  tiny.sort((a, b) => a.size - b.size);
+
+  const small = [];
+  for (const el of tappable) {
+    const r = el.getBoundingClientRect();
+    if (r.width >= FLOOR_TARGET && r.height >= FLOOR_TARGET) continue;
+    const words = (shownText(el) || nameOf(el)).slice(0, 24);
+    small.push({ area: r.width * r.height, line: `${Math.round(r.width)}×${Math.round(r.height)} ${selOf(el)}${words ? ` — ${words}` : ""}` });
+  }
+  small.sort((a, b) => a.area - b.area);
+
+  // Gaps, pair by pair. Two controls count as neighbours when they overlap by at least
+  // half on the other axis — side by side in a row, or stacked in a column. Controls
+  // that SHARE an edge are one surface, not a tight gap: dense table rows and segmented
+  // controls do that deliberately (the owner's "dense beats sparse in a data table"),
+  // and anything too small is already named by the 44px rule. Only a visible gap that
+  // is too small to aim between is a mis-tap, so only 0.5px–8px is counted.
+  // Bounded by the first 300 controls on the page, so a list of thousands cannot stall
+  // the check. Every pair among those is examined and counted; five are kept to show.
+  const boxes = tappable.slice(0, 300).map((el) => ({ el, r: el.getBoundingClientRect() }));
+  const gaps = [];
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const yOver = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      const xOver = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      let gap = null;
+      let axis = "";
+      if (yOver > 0 && yOver >= Math.min(a.r.height, b.r.height) * 0.5) {
+        gap = a.r.left < b.r.left ? b.r.left - a.r.right : a.r.left - b.r.right;
+        axis = "across";
+      } else if (xOver > 0 && xOver >= Math.min(a.r.width, b.r.width) * 0.5) {
+        gap = a.r.top < b.r.top ? b.r.top - a.r.bottom : a.r.top - b.r.bottom;
+        axis = "down";
+      }
+      if (gap === null || gap <= 0.5 || gap >= FLOOR_GAP) continue;
+      // With the words on each side: a row of buttons sharing their classes is
+      // otherwise reported as "button.flex and button.flex", three times over.
+      const named = (el) => {
+        const words = (shownText(el) || nameOf(el)).slice(0, 18);
+        return `${selOf(el)}${words ? ` ("${words}")` : ""}`;
+      };
+      gaps.push({ gap, line: `${Math.round(gap * 10) / 10}px ${axis} between ${named(a.el)} and ${named(b.el)}` });
+    }
+  }
+  gaps.sort((a, b) => a.gap - b.gap);
+
+  const railEls = [...document.querySelectorAll("[data-rail]")].filter(vis);
+  const primaryEls = [...document.querySelectorAll("[data-primary]")].filter(vis);
+
   const imgs = [...document.images];
   const targets = [...document.querySelectorAll("a[href], button, [role=button]")].filter((el) => vis(el) && !el.closest("p"));
   const buttons = [...document.querySelectorAll("button, [role=button], a")]
@@ -360,8 +563,20 @@ function measure() {
     lowContrast,
     unreadable,
     gradientRisk,
-    // WCAG 2.2 AA target size: 24px.
+    // WCAG 2.2 AA target size: 24px. Kept as it was: it is what a review still warns on.
     smallTargets: targets.filter((el) => el.getBoundingClientRect().height < 24).length,
+    // The house standard's own floors.
+    unlabelled,
+    unlabelledWorst,
+    tinyText: tiny.length,
+    tinyTextWorst: tiny.slice(0, 5).map((t) => t.line),
+    tinyTargets: small.length,
+    tinyTargetsWorst: small.slice(0, 5).map((t) => t.line),
+    tightGaps: gaps.length,
+    tightGapsWorst: gaps.slice(0, 5).map((g) => g.line),
+    rails: railEls.length,
+    railNames: railEls.map((el) => (el.getAttribute("data-rail") || "").trim()),
+    primaries: primaryEls.length,
     bodyBg,
     buttonBgs: buttons,
     h1Count: document.querySelectorAll("h1").length,
@@ -441,6 +656,82 @@ export async function checkComponents(refs, { fetcher = fetch, urlOf, where }) {
     }
   }
   return found;
+}
+
+// ----- the Feature Legibility pass --------------------------------------------------
+
+/**
+ * The counts house-standard §5 asks a build to write down instead of the word "done".
+ *
+ * One row per page, from the pages the run opened:
+ *  - unlabelled icons and text under 15px: the worst of the widths opened, because a
+ *    label that disappears on a phone is still a label nobody can read;
+ *  - targets and gaps: the phone pass only (≤480px), where a thumb has to hit them;
+ *  - rails and primaries: the widest width, where the rail is designed to land, and
+ *    only on pages held to the rule — boilerplate (legal, privacy, terms, 404) is
+ *    exempt and listed by name.
+ *
+ * `blocking` is true for a build or a redesign, where these are fails. A review of a
+ * client's edits only counts them, so an edit is never blocked by a 13px footer the
+ * site already had.
+ */
+export function featureLegibility(pages, { mode = "build", exempt = [] } = {}) {
+  const blocking = mode === "build" || mode === "redesign";
+  const skip = new Set(exempt);
+  const rows = new Map();
+  for (const p of pages ?? []) {
+    const row = rows.get(p.path) ?? { path: p.path, unlabelled: 0, textUnder15: 0, smallTargets: 0, tightGaps: 0, rails: 0, primaries: 0, widest: -1 };
+    row.unlabelled = Math.max(row.unlabelled, p.unlabelled ?? 0);
+    row.textUnder15 = Math.max(row.textUnder15, p.tinyText ?? 0);
+    if (p.width <= 480) {
+      row.smallTargets = Math.max(row.smallTargets, p.tinyTargets ?? 0);
+      row.tightGaps = Math.max(row.tightGaps, p.tightGaps ?? 0);
+    }
+    if (p.width > row.widest) {
+      row.widest = p.width;
+      row.rails = p.rails ?? 0;
+      row.primaries = p.primaries ?? 0;
+    }
+    rows.set(p.path, row);
+  }
+  const all = [...rows.values()];
+  const held = all.filter((r) => !skip.has(r.path));
+  const sum = (k) => all.reduce((n, r) => n + r[k], 0);
+  const out = {
+    mode,
+    blocking,
+    unlabelledIcons: sum("unlabelled"),
+    textUnder15: sum("textUnder15"),
+    smallTargets: sum("smallTargets"),
+    tightGaps: sum("tightGaps"),
+    rails: { ok: blocking ? held.filter((r) => r.rails > 0).length : 0, held: blocking ? held.length : 0 },
+    primaries: { ok: blocking ? held.filter((r) => r.primaries === 1).length : 0, held: blocking ? held.length : 0 },
+    exempt: [...skip].sort(),
+    pages: all.map(({ widest, ...r }) => r),
+  };
+  out.pass =
+    out.unlabelledIcons === 0 &&
+    out.textUnder15 === 0 &&
+    out.smallTargets === 0 &&
+    out.tightGaps === 0 &&
+    out.rails.ok === out.rails.held &&
+    out.primaries.ok === out.primaries.held;
+  return out;
+}
+
+/** The one line house-standard §5 wants in the report, beside the design check's own. */
+export function legibilityLine(f) {
+  const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+  const counts = [
+    n(f.unlabelledIcons, "unlabelled icon", "unlabelled icons"),
+    `${f.textUnder15} text<15px`,
+    n(f.smallTargets, "small target", "small targets"),
+    n(f.tightGaps, "tight gap", "tight gaps"),
+  ];
+  if (!f.blocking) {
+    return `Feature legibility (review: counted, not gated): ${counts.join(" · ")}`;
+  }
+  return `Feature legibility: ${f.pass ? "PASS" : "FAIL"} · ${counts.join(" · ")} · rails ${f.rails.ok}/${f.rails.held} · primaries ${f.primaries.ok}/${f.primaries.held}`;
 }
 
 // ----- the run ----------------------------------------------------------------------
@@ -563,7 +854,10 @@ export async function designCheck(opts, deps = {}) {
             findings.push({ rule: "page-status", severity: "fail", where: `${url} @ ${width}px`, message: `The page answered ${status}.`, fix: "Make the route exist and render." });
           }
           // The standout is judged once per page, at desktop width, where it is designed to land.
-          findings.push(...scanPage(snapshot, { important: isImportant, components: everyPage }));
+          // strict: the house standard's floors are fails on a build or a redesign.
+          // features: the Feature Rail and the one primary action, judged once per
+          // page at the widest width, where the rail is designed to land.
+          findings.push(...scanPage(snapshot, { important: isImportant, components: everyPage, strict: everyPage, features: isImportant && everyPage }));
           for (const ref of snap.components) if (isComponentRef(ref)) componentRefs.add(ref);
           if (isImportant && snap.standouts.length) {
             const rm = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
@@ -580,7 +874,19 @@ export async function designCheck(opts, deps = {}) {
               findings.push({ rule: "standout-reduced-motion", severity: "warn", where: `${url} @ ${width}px`, message: "With reduced motion on, the standout disappears.", fix: "Under prefers-reduced-motion show a still, legible version of the standout rather than nothing." });
             }
           }
-          pages.push({ path, width, status, screenshot: shot, standouts: snap.standouts, components: snap.components, cardGrids: snap.cardGrids, lowContrast: snap.lowContrast, fonts: snap.fonts.map((f) => f.split(",")[0].trim()) });
+          pages.push({
+            path, width, status, screenshot: shot,
+            standouts: snap.standouts, components: snap.components, cardGrids: snap.cardGrids,
+            lowContrast: snap.lowContrast, fonts: snap.fonts.map((f) => f.split(",")[0].trim()),
+            // The Feature Legibility counts for this page at this width.
+            unlabelled: snap.unlabelled,
+            tinyText: snap.tinyText,
+            tinyTargets: snap.tinyTargets,
+            tightGaps: snap.tightGaps,
+            rails: snap.rails,
+            railNames: snap.railNames,
+            primaries: snap.primaries,
+          });
           if (width === widths[0] && opts.follow !== false) {
             for (const href of snap.links) {
               const p = samePath(base.href, href);
@@ -607,20 +913,40 @@ export async function designCheck(opts, deps = {}) {
   }
 
   // The same finding at two widths is one problem, not two.
+  //
+  // The legibility rules name their worst offenders, and a phone shows fewer controls
+  // than a desktop does, so their messages differ between widths and the message-based
+  // key below would let the same problem through twice. They are keyed on the rule and
+  // the page alone, and the width with the WORSE count is the one kept — 61 pieces of
+  // tiny type is the number to fix, not the 35 of them a phone had room for.
+  const PER_PAGE = new Set(["unlabelled-control", "text-under-15px", "small-tap-targets", "tight-target-gaps"]);
+  const count = (f) => Number(/^\d+/.exec(f.message)?.[0] ?? 0);
   const unique = [];
-  const keys = new Set();
+  const keys = new Map();
   for (const f of findings) {
-    const k = `${f.rule}|${f.where.replace(/ @ \d+px$/, "")}|${f.message.replace(/\d+/g, "#")}`;
-    if (keys.has(k)) continue;
-    keys.add(k);
-    unique.push(f);
+    const page = f.where.replace(/ @ \d+px$/, "");
+    const k = PER_PAGE.has(f.rule) ? `${f.rule}|${page}` : `${f.rule}|${page}|${f.message.replace(/\d+/g, "#")}`;
+    const at = keys.get(k);
+    if (at === undefined) {
+      keys.set(k, unique.length);
+      unique.push(f);
+    } else if (PER_PAGE.has(f.rule) && count(f) > count(unique[at])) {
+      unique[at] = f;
+    }
   }
   const v = verdict(unique);
   const skipped = [...exempt].sort();
-  const text = report(v) + (skipped.length ? `\nNot held to the standout rule (boilerplate): ${skipped.join(", ")}` : "");
-  writeFileSync(join(out, `${prefix}report.json`), JSON.stringify({ url: base.href, at: new Date().toISOString(), mode: opts.mode ?? "build", ...v, exempt: skipped, pages }, null, 2));
+  const legibility = featureLegibility(pages, { mode: opts.mode ?? "build", exempt: skipped });
+  const text = [
+    report(v),
+    legibilityLine(legibility),
+    skipped.length ? `Not held to the standout, component or Feature Rail rules (boilerplate): ${skipped.join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  writeFileSync(join(out, `${prefix}report.json`), JSON.stringify({ url: base.href, at: new Date().toISOString(), mode: opts.mode ?? "build", ...v, featureLegibility: legibility, exempt: skipped, pages }, null, 2));
   writeFileSync(join(out, `${prefix}report.txt`), `${text}\n\nScreenshots: ${out}\n`);
-  return { verdict: v, pages, out, text };
+  return { verdict: v, legibility, pages, out, text };
 }
 
 // ----- CLI --------------------------------------------------------------------------
@@ -632,8 +958,11 @@ const HELP = `design check — judge a running site the way the owner would.
                         [--widths 390,1440] [--max-pages 6] [--json]
                         [--mode build|redesign|review]
 
-  --mode       build (default) and redesign hold EVERY page to the bar (a standout
-               and a real data-component); review (small edits) holds none
+  --mode       build (default) and redesign hold EVERY page to the bar (a standout,
+               a real data-component, a data-rail, one data-primary, and the house
+               standard's floors: 15px text, 44x44 targets, 8px gaps, a word on
+               every control); review (small edits) holds none of it, and counts
+               the legibility numbers without gating on them
   --important  seeds the crawl, and in review mode picks the pages held to the bar
   --src        folder whose source is scanned for placeholder copy and tells (default: here)
 Exit 0 pass · 1 fail · 2 could not run.`;
@@ -652,7 +981,7 @@ async function main() {
   }
   try {
     const r = await designCheck(o);
-    if (o.json) console.log(JSON.stringify({ ...r.verdict, out: r.out, pages: r.pages }, null, 2));
+    if (o.json) console.log(JSON.stringify({ ...r.verdict, featureLegibility: r.legibility, out: r.out, pages: r.pages }, null, 2));
     else console.log(`${r.text}\n\nScreenshots and report: ${r.out}`);
     process.exit(r.verdict.pass ? 0 : 1);
   } catch (e) {
