@@ -1,5 +1,23 @@
 [
  {
+  "id": "62530e87:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "Tell me before it is due, and keep telling me after",
+  "detail": "Bill nudges join the Dashboard's Updates feed as their own source, so they also arrive as a system notification and get their own Show / Pop up switches. Four decisions, each one a way this could have become noise:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "62530e87:projects-timeline",
+  "date": "2026-12-07",
+  "slug": "projects-timeline",
+  "title": "Tell me before it is due, and keep telling me after",
+  "detail": "Bill nudges join the Dashboard's Updates feed as their own source, so they also arrive as a system notification and get their own Show / Pop up switches. Four decisions, each one a way this could have become noise:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "82bab75e:jarvis-chat",
   "date": "2026-12-07",
   "slug": "jarvis-chat",
