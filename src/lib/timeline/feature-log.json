@@ -1,5 +1,68 @@
 [
  {
+  "id": "dfa2817d:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Let the page reach him before the quiet clock starts, and stop health() going stale at ready",
+  "detail": "Two timers had the same fault. The page's own one-minute quiet clock also started at \"ready\", so it stopped the pod about a minute later while the stage was still opening WebRTC - \"Running - billing\" turned into \"not running\" without anyone ever reaching him. A `reached` ref, set when face.state fir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dfa2817d:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Let the page reach him before the quiet clock starts, and stop health() going stale at ready",
+  "detail": "Two timers had the same fault. The page's own one-minute quiet clock also started at \"ready\", so it stopped the pod about a minute later while the stage was still opening WebRTC - \"Running - billing\" turned into \"not running\" without anyone ever reaching him. A `reached` ref, set when face.state fir",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4781a6b5:jarvis",
+  "date": "2026-12-06",
+  "slug": "jarvis",
+  "title": "The same one bar on Lists and the Calendar, bills included",
+  "detail": "\"Yes, all tabs.\" The Dashboard boards got the one bar last commit; Lists and the Calendar are Jarvis's own panels, so they get it here, mounted in NewJarvis above each board and narrowing it through a query prop.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4781a6b5:dashboard",
+  "date": "2026-12-06",
+  "slug": "dashboard",
+  "title": "The same one bar on Lists and the Calendar, bills included",
+  "detail": "\"Yes, all tabs.\" The Dashboard boards got the one bar last commit; Lists and the Calendar are Jarvis's own panels, so they get it here, mounted in NewJarvis above each board and narrowing it through a query prop.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4781a6b5:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "The same one bar on Lists and the Calendar, bills included",
+  "detail": "\"Yes, all tabs.\" The Dashboard boards got the one bar last commit; Lists and the Calendar are Jarvis's own panels, so they get it here, mounted in NewJarvis above each board and narrowing it through a query prop.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "624889af:realtime-agent",
+  "date": "2026-12-06",
+  "slug": "realtime-agent",
+  "title": "Don't stop the pod before the page has had a chance to reach him",
+  "detail": "Two pods reached ready and stopped themselves about 60 s later, while the page was still fetching the relay and opening WebRTC - so the owner saw \"not running\" and a charge, which is the worst of both. serve.py now keeps a _talked flag: until a real request lands the watchdog uses POD_FIRST_CONNECT_",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "624889af:projects-timeline",
+  "date": "2026-12-06",
+  "slug": "projects-timeline",
+  "title": "Don't stop the pod before the page has had a chance to reach him",
+  "detail": "Two pods reached ready and stopped themselves about 60 s later, while the page was still fetching the relay and opening WebRTC - so the owner saw \"not running\" and a charge, which is the worst of both. serve.py now keeps a _talked flag: until a real request lands the watchdog uses POD_FIRST_CONNECT_",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a42485f8:realtime-agent",
   "date": "2026-12-06",
   "slug": "realtime-agent",
