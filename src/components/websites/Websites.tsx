@@ -33,7 +33,7 @@ import { SiteCard } from "./SiteCard";
 import { WebsitesChat } from "./WebsitesChat";
 import { useWebsites } from "@/lib/websites/useWebsites";
 import type { InboxSourceItem } from "@/lib/websites/collect";
-import { categoryTree, domainCounts, placeCounts, tagCounts } from "@/lib/websites/merge";
+import { categoryTree, placeCounts, tagCounts } from "@/lib/websites/merge";
 import { searchWebsites, type SortKey, type WebsiteFilter } from "@/lib/websites/rank";
 import type { Website } from "@/lib/websites/types";
 import { domainOf } from "@/lib/websites/urlKey";
@@ -97,7 +97,6 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
     [sites, lib.data.customCategories],
   );
   const tags = useMemo(() => tagCounts(sites), [sites]);
-  const domains = useMemo(() => domainCounts(sites), [sites]);
   const places = useMemo(() => placeCounts(sites), [sites]);
 
   const favorites = useMemo(() => sites.filter((s) => s.favorite).length, [sites]);
@@ -169,7 +168,6 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
     categories,
     places,
     tags,
-    domains,
     notes: lib.notes,
     ready: lib.ready,
     chips: chips.length,
@@ -207,7 +205,7 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
           <NarrowPanel {...narrowProps} />
         </aside>
 
-        <section className="min-w-0 px-5 pb-28 pt-10 sm:px-8">
+        <section className="min-w-0 px-5 pb-28 pt-6 sm:px-8">
           <div className="flex flex-wrap items-center gap-4">
             {/* Title and count take the phone's first row together, so the two
                 narrowing controls can share the second one instead of stacking.
@@ -270,7 +268,7 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
           </div>
 
           {view !== "ask" && (
-            <label className="relative mt-7 block">
+            <label className="relative mt-5 block">
               <span className="sr-only">Search your websites</span>
               <Icon.Search
                 width={20}
@@ -288,7 +286,7 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
                     ? "Search your websites"
                     : "Search by name, product, tag, domain or anything the site covers"
                 }
-                className="h-[4.25rem] w-full rounded-3xl border border-line bg-white/[0.045] pl-16 pr-6 text-[18px] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.1)] outline-none backdrop-blur-xl placeholder:text-ink-faint focus:border-brand"
+                className="h-[3.9rem] w-full rounded-3xl border border-line bg-white/[0.045] pl-16 pr-6 text-[18px] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.1)] outline-none backdrop-blur-xl placeholder:text-ink-faint focus:border-brand"
               />
             </label>
           )}
@@ -318,7 +316,7 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
           )}
 
 
-          <div className="mt-8">
+          <div className="mt-5">
             {view === "ask" ? (
               <WebsitesChat sites={sites} onOpen={lib.visit} onShowInLibrary={showInLibrary} />
             ) : view === "categories" ? (
@@ -410,7 +408,6 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
                     onFavorite={lib.favorite}
                     onSave={lib.override}
                     onReindex={lib.reindex}
-                    onTag={addTag}
                     onCategory={(category) => go("all", { category, subcategory: null })}
                     categories={lib.data.customCategories}
                   />
@@ -499,7 +496,7 @@ function Hero({
   return (
     <header
       data-standout="A swept spotlight that lights the library's name on arrival, over the one question bar that searches it"
-      className="relative overflow-hidden border-b border-line px-5 pb-12 pt-12 sm:px-8 sm:pb-14 sm:pt-16"
+      className="relative overflow-hidden border-b border-line px-5 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-9"
     >
       <Spotlight className="-top-40 left-0 md:-top-20 md:left-60" fill="#8a89ff" />
       <div
@@ -507,14 +504,13 @@ function Hero({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_10%_120%,rgba(99,102,241,.14),transparent_70%)]"
       />
 
-      <div className="relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-end lg:gap-14">
+      <div className="relative grid gap-7 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-end lg:gap-10">
         <div className="order-1 min-w-0">
           <h1 className="text-[clamp(3.25rem,7vw,5.75rem)] font-extralight leading-[0.95] tracking-[-0.045em] text-ink">
             Websites
           </h1>
           <p className="mt-5 max-w-[60ch] text-[19px] leading-relaxed text-ink-muted">
-            Every web address you saved anywhere in Jarvis — your folders, your lists, your profile and your memory —
-            gathered here by itself. You never add one twice.
+            Every address you saved anywhere in Jarvis, gathered by itself.
           </p>
         </div>
 
@@ -530,7 +526,7 @@ function Hero({
             <span
               className={
                 "h-2.5 w-2.5 shrink-0 rounded-full " +
-                (running ? "animate-pulse bg-brand shadow-[0_0_12px_var(--color-brand)]" : "bg-brand/70")
+                (running ? "motion-safe:animate-pulse bg-brand shadow-[0_0_12px_var(--color-brand)]" : "bg-brand/70")
               }
             />
             <span className="text-[15px] uppercase tracking-wider text-ink-faint">Reading desk</span>
@@ -545,19 +541,6 @@ function Hero({
             <p className="mt-2 text-[15px] text-ink-faint">
               No AI key is set, so these are guesses from the address.
             </p>
-          )}
-
-          {waiting.length > 0 && (
-            <ul className="mt-4 space-y-1.5">
-              {waiting.slice(0, 4).map((d) => (
-                <li key={d} className="truncate font-mono text-[15px] text-ink-faint">
-                  {d}
-                </li>
-              ))}
-              {waiting.length > 4 && (
-                <li className="text-[15px] text-ink-faint">and {waiting.length - 4} more</li>
-              )}
-            </ul>
           )}
 
           <div className="mt-5 flex flex-wrap gap-2.5">
@@ -577,15 +560,6 @@ function Hero({
               <Icon.Refresh width={14} height={14} />
               Check for new
             </button>
-            {dead > 0 && (
-              <button
-                onClick={onShowDead}
-                className="flex h-11 items-center gap-2 rounded-full border border-red-400/40 bg-red-400/10 px-5 text-[15px] text-red-300 transition hover:bg-red-400/20"
-              >
-                <Icon.Unlock width={14} height={14} />
-                {dead} dead link{dead === 1 ? "" : "s"}
-              </button>
-            )}
           </div>
         </aside>
 
@@ -647,7 +621,6 @@ function NarrowPanel({
   categories,
   places,
   tags,
-  domains,
   notes,
   ready,
   chips,
@@ -663,7 +636,6 @@ function NarrowPanel({
   categories: { name: string; count: number; subs: { name: string; count: number }[] }[];
   places: { name: string; count: number }[];
   tags: { name: string; count: number }[];
-  domains: { name: string; count: number }[];
   /** Sources that could not be read this visit, in the owner's words. */
   notes: string[];
   ready: boolean;
@@ -675,6 +647,8 @@ function NarrowPanel({
   /** The phone sheet already carries this title, so it is hidden there. */
   showHeading?: boolean;
 }) {
+  const groupingTags = tags.filter((t) => t.count > 1);
+
   const views: { id: ViewId; label: string; line: string; icon: keyof typeof Icon; count?: number }[] = [
     { id: "all", label: "All websites", line: "Everything you saved, newest first.", icon: "Globe", count: counts.all },
     {
@@ -840,10 +814,13 @@ function NarrowPanel({
         </Group>
       )}
 
-      {tags.length > 0 && (
+      {/* Only tags that actually group. With 23 sites most tags marked exactly
+          one of them, so the rail ended in two dozen chips reading "1" — each a
+          slower way to click a row already on screen. */}
+      {groupingTags.length > 0 && (
         <Group title="Tags">
           <div className="flex flex-wrap gap-2">
-            {tags.slice(0, 36).map((t) => (
+            {groupingTags.slice(0, 36).map((t) => (
               <button
                 key={t.name}
                 onClick={() => onTag(t.name)}
@@ -851,28 +828,6 @@ function NarrowPanel({
               >
                 {t.name}
                 <span className="font-mono text-[15px] text-ink-faint">{t.count}</span>
-              </button>
-            ))}
-          </div>
-        </Group>
-      )}
-
-      {domains.length > 0 && (
-        <Group title="Domains">
-          <div className="flex flex-wrap gap-2">
-            {domains.slice(0, 24).map((d) => (
-              <button
-                key={d.name}
-                onClick={() => onFilter({ domain: filter.domain === d.name ? null : d.name })}
-                className={
-                  "flex h-11 items-center gap-2 rounded-full border px-3.5 font-mono text-[15px] transition " +
-                  (filter.domain === d.name
-                    ? "border-brand/55 bg-brand/[0.13] text-ink"
-                    : "border-line bg-white/[0.035] text-ink-muted hover:text-ink")
-                }
-              >
-                {d.name}
-                <span className="text-ink-faint">{d.count}</span>
               </button>
             ))}
           </div>

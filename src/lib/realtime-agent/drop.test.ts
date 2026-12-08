@@ -7,6 +7,9 @@ describe("who wears a dropped photo", () => {
   it("names the two agents that can, and no others", () => {
     expect(wearer("anam")).toBe("api-face");
     expect(wearer("gemini")).toBe("gemini-live");
+    // The combo agent wears an Anam face, and the SAME stored one the API
+    // agent wears — so a photo dropped on either is worn by both.
+    expect(wearer("combo")).toBe("own-face");
     expect(wearer("three")).toBeNull();
     expect(wearer("livetalking")).toBeNull();
   });
@@ -70,6 +73,7 @@ describe("what the page says next", () => {
   it("offers a way out only when the current agent cannot wear it", () => {
     expect(dropOffer("anam")).toBeNull();
     expect(dropOffer("gemini")).toBeNull();
+    expect(dropOffer("combo")).toBeNull();
     expect(dropOffer("three")?.to).toBe("api-face");
     expect(dropOffer("livetalking")?.to).toBe("api-face");
   });

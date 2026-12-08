@@ -3,7 +3,7 @@
 //
 // The ask was "drop a photo anywhere to set the face". The interesting part is
 // not the drop - it is the half of the page where dropping makes no sense. Two
-// of the four agents cannot wear a photograph at all: the 3D one is a modelled
+// of the five agents cannot wear a photograph at all: the 3D one is a modelled
 // head and the local one is whatever LiveTalking is serving on the PC. A drop
 // zone that silently swallows a file on those two would be worse than none.
 //
@@ -18,6 +18,10 @@ import type { AgentId, Surface } from "./agents";
 export function wearer(surface: Surface): AgentId | null {
   if (surface === "anam") return "api-face";
   if (surface === "gemini") return "gemini-live";
+  // The combo agent wears an Anam face, built from a photo exactly as the API
+  // agent's is — and from the SAME stored face, so a photo dropped on either
+  // one is worn by both.
+  if (surface === "combo") return "own-face";
   return null;
 }
 
@@ -66,6 +70,14 @@ export function dropLanded(surface: Surface, name: string, setUp = true): string
     return setUp
       ? `Got ${short}. He'll wear it when the session opens.`
       : `Got ${short}. He'll wear it once Google is connected — it's kept until then.`;
+  }
+  if (who === "own-face") {
+    // Worth saying out loud, because this is the agent where a dropped photo
+    // does the most: Google will not put the owner's face on an avatar without
+    // the allowlist, and Anam will.
+    return setUp
+      ? `Got ${short}. Sending it to Anam to build the face he'll wear.`
+      : `Got ${short}. He'll wear it as soon as both halves are set up — it's kept until then.`;
   }
   return `Got ${short}, but this agent can't wear a photo.`;
 }

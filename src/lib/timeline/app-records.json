@@ -758,12 +758,6 @@
       "src/lib/jarvis/record/server/files.ts",
       "src/lib/jarvis/server/memory.ts"
      ]
-    },
-    {
-     "what": "Password gate (src/lib/appGate.ts)",
-     "files": [
-      "src/app/apps/jarvis/page.tsx"
-     ]
     }
    ],
    "tables": [
@@ -1457,9 +1451,9 @@
   "title": "Realtime Agent",
   "route": "/apps/realtime-agent",
   "category": "AI",
-  "reviewed": "2026-12-07",
+  "reviewed": "2026-12-08",
   "seeded": null,
-  "whatItDoes": "One switchboard for the owner's four talking agents, so they are picked from a single screen\ninstead of four different places. **Three of them cannot cost money. The fourth can, and says so\non its face.** The three-free part is from Dec 6 2026: until then\nthe third was a RunPod GPU rented by the hour, and the whole screen was arranged around that one\npaid agent — a confirm gate quoting a rate, a running meter, a red Stop. The owner had it removed\n(\"remove the runpod agent on my wesite… i dont want my credits running out because i dont use\nthem\") and replaced by Anam, an API.\n\n| Agent | What it is | Cost |\n|---|---|---|\n| 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant=\"hero\"`) | free, always there |\n| Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |\n| API agent | Alex over Anam's API (`@anam-ai/js-sdk`), up in seconds. Can wear a photo you upload | free plan, **no overage** |\n| Gemini Live Avatar | Google's own Live Avatar on Vertex AI, model `gemini-3.8-live`. **Thinks for itself**, hears the microphone directly, and can watch the camera or the screen | **billed by Google per minute**, meter on screen |\n\nThe point of the swap is the shape of the bill, not the speed. A pod charged for every minute it\nwas switched on — and for its 30–60 GB drive even while it was off — so forgetting about it cost\nmoney. Anam's free plan is 30 minutes a month, 3 minutes a conversation, and has no overage at\nall: run the minutes out and it refuses to start rather than reaching for a card.\n\n**Anam does not think.** The first three agents are given their words by the same hub brain\n(`askAgent` → `/api/realtime-agent/talk`); Anam is handed the finished sentence and supplies a\nface and a voice. That is what `llmId: \"CUSTOMER_CLIENT_V1\"` means in `anam.ts`. **Gemini is the\nexception**: it is a speech-to-speech model with its own ears and its own brain, so the hub's Talk\nbutton and type box do not apply to it and are replaced by its own row.\n\nThe local face is still reached over WebRTC through the existing `LiveTalking` client in\n`src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses. Nothing about an\nagent is re-implemented here; this app is the switch.",
+  "whatItDoes": "One switchboard for the owner's five talking agents, so they are picked from a single screen\ninstead of five different places. **Three of them cannot cost money. Two can, and say so on their\nfaces.** The three-free part is from Dec 6 2026: until then\nthe third was a RunPod GPU rented by the hour, and the whole screen was arranged around that one\npaid agent — a confirm gate quoting a rate, a running meter, a red Stop. The owner had it removed\n(\"remove the runpod agent on my wesite… i dont want my credits running out because i dont use\nthem\") and replaced by Anam, an API.\n\n| Agent | What it is | Cost |\n|---|---|---|\n| 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant=\"hero\"`) | free, always there |\n| Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |\n| API agent | Alex over Anam's API (`@anam-ai/js-sdk`), up in seconds. Can wear a photo you upload | free plan, **no overage** |\n| Gemini Live Avatar | Google's own Live Avatar on Vertex AI, model `gemini-3.8-live`. **Thinks for itself**, hears the microphone directly, and can watch the camera or the screen | **billed by Google per minute**, meter on screen |\n| Your own face | The same Gemini brain and eyes, but asked for **audio only** — and the audio drives an Anam avatar built from the owner's photo. **No allowlist needed** | Google's half **billed per minute**; the face is free |\n\nThe point of the swap is the shape of the bill, not the speed. A pod charged for every minute it\nwas switched on — and for its 30–60 GB drive even while it was off — so forgetting about it cost\nmoney. Anam's free plan is 30 minutes a month, 3 minutes a conversation, and has no overage at\nall: run the minutes out and it refuses to start rather than reaching for a card.\n\n**Anam does not think.** The first three agents are given their words by the same hub brain\n(`askAgent` → `/api/realtime-agent/talk`); Anam is handed the finished sentence and supplies a\nface and a voice. That is what `llmId: \"CUSTOMER_CLIENT_V1\"` means in `anam.ts`. **Gemini is the\nexception**: it is a speech-to-speech model with its own ears and its own brain, so the hub's Talk\nbutton and type box do not apply to it and are replaced by its own row.\n\nThe local face is still reached over WebRTC through the existing `LiveTalking` client in\n`src/lib/ai-live-studio/livetalking.ts` — the one AI Live Studio already uses. Nothing about an\nagent is re-implemented here; this app is the switch.",
   "features": [
    "The picker — all three agents always visible, each with its real state as a dot and a word (`ready` · `not running` · `starting` · `running — billing` · `not set up`), never a colour alone. Each card also says what it needs before it can answer, so none is ever silently broken. The billed card shows its hourly rate on its face, before it is ever selected.",
    "Talking to it (Nov 30 2026) — press Talk to him and just speak: he listens, thinks, answers out loud with his lips, and listens again, until it is pressed off or two minutes pass with nobody speaking (`src/lib/live-face/useTalk.ts`). The mic is shut while he thinks and talks, so he can't hear himself. The conversation is written under him, typing is the same turn, and Cut him off stops him mid-sentence. All three agents talk: the 3D one through the hub's or browser's voice.",
@@ -1490,8 +1484,8 @@
    "The browser never holds a private key. A browser cannot set a WebSocket `Authorization` header, so `/api/realtime-agent/gemini/session` signs an RS256 JWT with `node:crypto`, swaps it at `oauth2.googleapis.com` for a one-hour access token (cached server-side), and hands the page only that token and the setup frame. No Google SDK is installed for this.",
    "Paste the service-account JSON into the page — same one-way door as the Anam key: `/api/realtime-agent/gemini/key` stores it in `server_docs` and answers with the service account's email, project and region only, never the key. `GOOGLE_SERVICE_ACCOUNT_JSON` in the environment still wins.",
    "Speech to speech, with interruption — PCM16 at 16 kHz goes up from an AudioWorklet; Google's reply comes back as fragmented MP4 with the audio muxed in, fed to the `<video>` through MediaSource. Talking over him interrupts him, because Google's own VAD does that, not a button.",
-   "Upload a photo and he wears it — PNG or JPEG, portrait, at least 704 × 1280, under 5 MB, checked in the browser against its real pixel dimensions before anything is sent, because a photo refused here beats a socket that closes with code 1008. Sent as `avatar_config.customized_avatar.image_data`.",
-   "When Google refuses the face, the page says so. Custom avatars are allowlisted (\"only available to select customers\"). Close code 1008 means the image was blocked, 1007 means the project has no Live Avatar access at all; `blockerFromClose` turns each into a sentence on the page. It never quietly swaps in a stock face — the owner's brief said so, and that is the one behaviour here worth protecting.",
+   "Upload a photo and he wears it — PNG or JPEG, portrait, at least 704 × 1280, under 5 MB, checked in the browser against its real pixel dimensions before anything is sent, because a photo refused here beats a socket that closes on its size. Sent as `avatar_config.customized_avatar.image_data`.",
+   "When Google refuses the face, the page says so. Custom avatars are allowlisted (\"only available to select customers\"), and confirmed so on the owner's own project. Google says which it is in the close REASON — \"Current project is not allowlisted for customized avatar feature.\" — not in the code, which is 1007 either way; `blockerFromClose(code, reason)` reads the reason first and turns it into a sentence on the page. It never quietly swaps in a stock face — the owner's brief said so, and that is the one behaviour here worth protecting.",
    "The camera and the screen, toggled mid-session — one JPEG a second at 768 × 768, started and stopped from two labelled buttons on the video without restarting the session.",
    "Transcripts — both sides' text, fragments joined (`mergeLine`), under the video in the same place the other agents' conversation appears.",
    "The meter, on screen, while it spends — this session's estimate, what an hour at this rate would be, today's total, every session's total, and the seconds until Google's own cap ends it. Per-session history is kept in `.realtime-agent-gemini-usage.<uid>.json`, per account, apart from the other three agents, which have no usage file because they have no usage to record.",
@@ -1503,14 +1497,18 @@
    "Shine Border on the agent you picked (`@magicui/shine-border`) — which card is selected is said by its own moving edge, not by a tint you have to compare against its neighbours. Still under `prefers-reduced-motion`: the edge stays lit, it just stops travelling.",
    "Animated Circular Progress on the cost meter (`@magicui/animated-circular-progress-bar`) — the ring measures whichever of the two actually matters: your own spending limit if you set one, otherwise the session Google is about to end. The middle of the ring prints the money or the seconds, not a bare percentage, because \"41\" in the middle of a cost meter means nothing.",
    "The transcript follows the talking — the line being said out loud is lit while it is said (`data-live`), and the box scrolls to it only when you are already at the bottom. Scroll up to re-read something and it leaves you there instead of yanking you back mid-sentence.",
-   "One glance at what each agent costs — every card carries a cost chip in the same place: \"Free, always\" · \"Free — your own GPU\" · \"Free — 30 min a month\" · \"About $1.38 an hour\", each with an icon as well as a colour. Every agent has one, including the free three: a cost line that appears only on the agents that charge teaches nothing, because the silence on the others reads as \"unknown\", not as \"free\". `agents.test.ts` holds that rule."
+   "One glance at what each agent costs — every card carries a cost chip in the same place: \"Free, always\" · \"Free — your own GPU\" · \"Free — 30 min a month\" · \"About $1.38 an hour\", each with an icon as well as a colour. Every agent has one, including the free three: a cost line that appears only on the agents that charge teaches nothing, because the silence on the others reads as \"unknown\", not as \"free\". `agents.test.ts` holds that rule.",
+   "Your own face, with Google's eyes (Dec 8 2026) — the fifth agent, and the answer to the one thing the Gemini agent cannot do. Google will not put the owner's own face on a Live Avatar without the custom-avatar allowlist, so this agent does not ask Google for a face at all: ``` microphone ──> Gemini Live ──> PCM audio ──> Anam ──> the owner's face camera/screen ──┘ lip-synced to that audio ``` `response_modalities: [\"AUDIO\"]` and no `avatar_config` key whatsoever — that absence is the feature, and `combo.test.ts` asserts it. The allowlist only ever gated Google *rendering* a face; nothing gates the audio, and nothing gates Anam. Measured against Google on 2026-12-08, on the very project that refuses the custom photo: `setupComplete`, 13 audio chunks, `audio/pcm;rate=24000`, transcript \"Hello, how are you today?\". The join is luckier than it deserved: Google emits 24 kHz mono signed-16 PCM, which is Anam's own native rate, so nothing is resampled. Anam takes it through `createAgentAudioInputStream` under `enableAudioPassthrough: true` — their words, \"Anam renders an avatar that lip-syncs to audio you provide, without using Anam's own AI or microphone input\". The rate is read from the mime Google actually sends rather than assumed (`rateFromMime`), because the whole failure mode is silent: a wrong rate errors nowhere and lip-syncs a chipmunk. Files: `combo.ts` (pure, 27 tests), `useCombo.ts` (the only place the two halves meet), `/api/realtime-agent/combo/session` (mints both tokens in one call and names which half is missing when one is). It wears the same stored face as the API agent, so a photo dropped on either one is worn by both, and its Vertex spend lands in the same ledger and the same meter."
   ],
   "mustKeep": [
    "Opening the app with no keys set shows three cards and never a blank panel or a crash.",
    "The uploaded photo is never stored here. It goes to Anam and nowhere else. A route that writes it to disk, to Storage or to a database is the bug.",
    "Nothing on the page is under 15px, and nothing tappable is under 44px. Those two counts are what the owner feels as \"scary\"; they were zero on Dec 7 2026 and must stay zero.",
    "Exactly one `data-primary` per screen. Two filled accent buttons means neither is the action. The Gemini gate is why the stage is hidden while it is up: both would otherwise offer a Start.",
-   "A refused custom avatar is never replaced by a stock one. If Google blocks the photo (close 1008) or the project has no Live Avatar access (1007), the page says which, and offers no face. Substituting Google's built-in avatar silently is the bug, and it is the owner's own rule.",
+   "A refused custom avatar is never replaced by a stock one. If Google blocks the photo (close or the project has no Live Avatar access at all, the page says which — from the close reason, because the code is 1007 for both — and offers no face. Substituting Google's built-in avatar silently is the bug, and it is the owner's own rule.",
+   "The fifth agent never sends `avatar_config`. That absence is the only reason it opens on a project with no custom-avatar allowlist. Adding one back — even \"just to try the built-in face\" — turns the one agent that can wear the owner's face into a fourth copy of the one that cannot. `combo.test.ts` fails if `customized_avatar` appears anywhere in its setup frame.",
+   "The Anam stream's sample rate is read, never assumed. It comes from the mime on Google's own audio chunk. Hard-coding it is how the face ends up lip-syncing a chipmunk, and nothing in the stack reports an error when it happens.",
+   "Anam gets no brain on that agent. No `llmId`, no `systemPrompt` in its token request: Google holds the system prompt and Anam is handed finished audio. A prompt there is a second personality, and an `llmId` is a second brain answering over the first.",
    "The Google service-account JSON goes one way. `/api/realtime-agent/gemini/key` answers with the account email, project and region. A GET that returns the key, or an error that passes Google's own message through (it names the project, the key and the caller), is the bug.",
    "`agents.test.ts` names the one billed agent. The list used to assert nothing was billed, so that re-marking one would have to be a decision. It now asserts the billed list is exactly `[\"gemini-live\"]` — a second one is still a decision, not a slip.",
    "Every agent card has a cost chip. Three say free, one says the rate. A card with no cost line is the bug — the silence is read as \"unknown\", which is the thing this was built to fix.",
@@ -1538,6 +1536,7 @@
    "Asked for on 2026-11-29: \"i should be able to talk and it responds back\", for this, the Chat face and the TikTok Live agent. Done 2026-11-30.",
    "Asked for on 2026-12-07 through the Features panel, and built the same day: drop a photo anywhere · Shine Border on the picked agent · Animated Circular Progress on the cost meter · a transcript that follows the talking · one glance at what each agent costs.",
    "Asked for on 2026-12-07: \"make the api agent so users can upload a image of the avatar that they want to use on startup\" — done the same day. And \"also make a another agent using gemini live\" — built the same day, unverified: see Known limits.",
+   "Asked for on 2026-12-08: \"yes u can try to build that combo as a 5th agent so u dont break or mess up any of the others u have built\" — built the same day as `own-face`. The other four were left alone apart from one shared extraction (`pcm.ts`, below).",
    "Asked for on 2026-11-25 as \"all my agents in 1 place … it has to confirm to start the runpod agent because it charges me\"."
   ],
   "code": {
@@ -1591,6 +1590,15 @@
      ],
      "access": "owner",
      "file": "src/app/api/realtime-agent/anam/session/route.ts"
+    },
+    {
+     "path": "/api/realtime-agent/combo/session",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/realtime-agent/combo/session/route.ts"
     },
     {
      "path": "/api/realtime-agent/gemini/key",
@@ -1651,13 +1659,15 @@
     {
      "what": "ANAM_AVATAR_ID",
      "files": [
-      "src/app/api/realtime-agent/anam/session/route.ts"
+      "src/app/api/realtime-agent/anam/session/route.ts",
+      "src/app/api/realtime-agent/combo/session/route.ts"
      ]
     },
     {
      "what": "ANAM_VOICE_ID",
      "files": [
-      "src/app/api/realtime-agent/anam/session/route.ts"
+      "src/app/api/realtime-agent/anam/session/route.ts",
+      "src/app/api/realtime-agent/combo/session/route.ts"
      ]
     },
     {
@@ -1686,11 +1696,13 @@
     "src/lib/realtime-agent/anam.test.ts",
     "src/lib/realtime-agent/avatar.test.ts",
     "src/lib/realtime-agent/chime.test.ts",
+    "src/lib/realtime-agent/combo.test.ts",
     "src/lib/realtime-agent/drop.test.ts",
     "src/lib/realtime-agent/gemini.test.ts",
     "src/lib/realtime-agent/key.test.ts",
     "src/lib/realtime-agent/liveConfig.test.ts",
     "src/lib/realtime-agent/minutes.test.ts",
+    "src/lib/realtime-agent/pcm.test.ts",
     "src/lib/realtime-agent/talk.test.ts"
    ]
   }

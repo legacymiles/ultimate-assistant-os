@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { njDisplay, njMono } from "@/lib/fonts";
 import { NewJarvis } from "@/components/new-jarvis/NewJarvis";
+import { callerIsHubOwner } from "@/lib/hubOwner";
 import { sessionToken, status, tokenMatches } from "@/lib/recall/gateStore";
 import { callerIsMember } from "@/lib/recall/lists/session";
 
@@ -21,17 +22,18 @@ export const metadata: Metadata = {
 };
 
 /**
- * Behind the app password.
+ * Behind the hub's door, which is Google.
  *
- * This page had none, and that is the kind of gap you can never find by using
- * the app: it looked protected because its neighbour was. It mounts the
- * owner's folders, saved logins, photos, calendar, life record and family
- * lists — and it is not in `APP_GATES` either, so setting the app password did
- * not lock it. The hub-wide owner check was the only thing in front of it.
+ * This page mounts the owner's folders, saved logins, photos, calendar, life
+ * record and family lists. Middleware has already resolved the Supabase
+ * session and sent anyone who is not the owner away, so whoever arrives here
+ * is proved — and is no longer asked for the app password on top of it, which
+ * only ever stood in front of the owner.
  *
- * The password lives in a writable store so it can be changed in-app, which
- * needs the Node runtime — hence a page check rather than edge middleware,
- * which is why it is a page check.
+ * The password survives for the one case Google cannot cover: a deployment
+ * with no Supabase sign-in at all. It lives in a writable store so it can be
+ * changed in-app, which needs the Node runtime — hence a page check rather
+ * than edge middleware.
  */
 export const dynamic = "force-dynamic";
 
@@ -40,11 +42,13 @@ export default async function Page() {
   // reached the full console, with a shell on the owner's PC behind it.
   if (await callerIsMember()) redirect("/apps/dashboard/lists");
 
-  const gate = await status();
-  if (gate.gated) {
-    const cookie = (await cookies()).get("recall_auth")?.value ?? "";
-    if (!tokenMatches(cookie, await sessionToken())) {
-      redirect("/recall-unlock?next=%2Fapps%2Fjarvis");
+  if (!(await callerIsHubOwner())) {
+    const gate = await status();
+    if (gate.gated) {
+      const cookie = (await cookies()).get("recall_auth")?.value ?? "";
+      if (!tokenMatches(cookie, await sessionToken())) {
+        redirect("/recall-unlock?next=%2Fapps%2Fjarvis");
+      }
     }
   }
 

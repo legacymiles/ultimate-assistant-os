@@ -70,6 +70,32 @@ export const AI_RANKINGS_PUBLIC = ["/apps/ai-rankings", "/api/ai-rankings/board"
 export const SEARCH_MEMBER_PUBLIC = ["/apps/search-access"];
 
 /**
+ * The family board, and the only way onto it.
+ *
+ * A member is by definition NOT the owner: they hold an invite and a member
+ * password, never a Google account on HUB_OWNER_EMAILS. So the owner gate
+ * bounced every one of them to /login and then to Friends Night Out, and the
+ * invite link could never be used by the person it was sent to. The board was
+ * reachable only by the one person who did not need an invite.
+ *
+ * Every route here resolves the caller itself (src/lib/recall/lists/session.ts)
+ * and refuses a stranger, so opening the door does not open the board: an
+ * anonymous call gets 401, a member gets a member's view, and admin comes from
+ * the owner's Google session — never from being merely unauthenticated.
+ *
+ * /apps/dashboard (the parent) is NOT here and stays owner-only; it redirects
+ * into Jarvis, which holds everything a member must not see.
+ */
+export const FAMILY_LISTS_PUBLIC = [
+  // The board itself.
+  "/apps/dashboard/lists",
+  // Accepting an invite, and signing in again afterwards.
+  "/recall-join",
+  // The board's API: items, lists, members, join, session.
+  "/api/recall/lists",
+];
+
+/**
  * DTF Studio's customer side is a public shop: anyone may open the studio and
  * design, and signing in (any account) saves designs and places orders. Every
  * route under these prefixes resolves the session itself and returns only the
@@ -98,6 +124,7 @@ const PUBLIC_PREFIXES = [
   ...CLIENT_REVIEW_PUBLIC,
   LEGAL_PAGES,
   ...AI_RANKINGS_PUBLIC,
+  ...FAMILY_LISTS_PUBLIC,
   ...DTF_PUBLIC,
   ...INSPIRE_PUBLIC,
 ];

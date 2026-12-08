@@ -31,13 +31,16 @@ import {
   AUDIO_IN,
   NO_USAGE,
   VIDEO_IN,
+  audioFrame,
   blockerFromClose,
   costOf,
   limitState,
   sessionCapSec,
+  videoFrame,
   type GeminiBlocker,
   type Usage,
 } from "./gemini";
+import { fromBase64, toBase64, toPcm16 } from "./pcm";
 
 export const GEMINI_VIDEO_ID = "gemini-face-video";
 
@@ -76,35 +79,6 @@ export interface GeminiFace {
 }
 
 const SESSION_URL = "/api/realtime-agent/gemini/session";
-
-/** 16-bit little-endian PCM from the browser's float samples, downsampled. */
-function toPcm16(input: Float32Array, from: number, to: number): ArrayBuffer {
-  const ratio = from / to;
-  const out = new Int16Array(Math.floor(input.length / ratio));
-  for (let i = 0; i < out.length; i++) {
-    const s = input[Math.floor(i * ratio)] ?? 0;
-    // Clamp before scaling: a sample over 1 wraps to a loud click otherwise.
-    const c = Math.max(-1, Math.min(1, s));
-    out[i] = c < 0 ? c * 0x8000 : c * 0x7fff;
-  }
-  return out.buffer;
-}
-
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  let s = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(s);
-}
-
-function fromBase64(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
 
 /** The audio worklet, inline so it needs no file in /public. */
 const WORKLET = `
@@ -239,7 +213,9 @@ export function useGeminiLive(active: boolean, limit: number | null): GeminiFace
           ctx.drawImage(el, 0, 0, canvas.width, canvas.height);
           const data = canvas.toDataURL("image/jpeg", 0.7).split(",")[1];
           if (!data) return;
-          socket.send(JSON.stringify({ realtime_input: { media_chunks: [{ mime_type: VIDEO_IN.mime, data }] } }));
+          // `realtime_input.video`, NOT media_chunks: Vertex reads media_chunks
+          // as audio and closes the socket on a JPEG. See videoFrame.
+          socket.send(JSON.stringify(videoFrame(data)));
           bump("videoInSec", 1 / VIDEO_IN.fps);
         }, 1000 / VIDEO_IN.fps);
         media.current = { stream, timer };
@@ -396,7 +372,9 @@ export function useGeminiLive(active: boolean, limit: number | null): GeminiFace
         });
 
         socket.addEventListener("close", (ev) => {
-          const why = blockerFromClose(ev.code);
+          // The reason is the half that actually says which allowlist was hit;
+          // the code is the same 1007 for both. See blockerFromClose.
+          const why = blockerFromClose(ev.code, ev.reason);
           if (why) setBlocker(why);
           stopRef.current(
             why
@@ -427,11 +405,7 @@ export function useGeminiLive(active: boolean, limit: number | null): GeminiFace
           node.port.onmessage = (e: MessageEvent<Float32Array>) => {
             if (socket.readyState !== WebSocket.OPEN) return;
             const pcm = toPcm16(e.data, ctx.sampleRate, AUDIO_IN.rate);
-            socket.send(
-              JSON.stringify({
-                realtime_input: { media_chunks: [{ mime_type: AUDIO_IN.mime, data: toBase64(pcm) }] },
-              }),
-            );
+            socket.send(JSON.stringify(audioFrame(toBase64(pcm))));
             bump("audioInSec", e.data.length / ctx.sampleRate);
           };
           src.connect(node);

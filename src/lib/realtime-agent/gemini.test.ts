@@ -5,6 +5,7 @@ import {
   LIMITS,
   LIVE_MODEL,
   RATES,
+  VIDEO_IN,
   blockerFromClose,
   capLine,
   checkFace,
@@ -15,10 +16,12 @@ import {
   modelPath,
   money,
   perHour,
+  audioFrame,
   sessionCapSec,
   setupMessage,
   shortMime,
   socketUrl,
+  videoFrame,
 } from "./gemini";
 
 const BASE = { project: "my-proj", region: "us-central1", systemPrompt: "Be brief." };
@@ -187,11 +190,27 @@ describe("how long a session can last", () => {
 
 describe("why it can't start", () => {
   // An allowlist problem does not arrive as a message — it arrives as the
-  // socket shutting. These two codes are the only way to tell.
-  it("reads Google's close codes as the real reason", () => {
+  // socket shutting, and the REASON is the half that says which allowlist.
+  it("believes Google's own words over the close code", () => {
+    // Measured against Google on 2026-12-08, with billing live on the project:
+    // a refused custom photo closes 1007, not 1008, saying exactly this.
+    expect(
+      blockerFromClose(1007, "Current project is not allowlisted for customized avatar feature.; [Session ID: x]"),
+    ).toBe("no-custom-avatar");
+  });
+
+  it("does not report the whole project blocked when only the photo was", () => {
+    // The bug this replaced: reading 1007 alone sent the owner to ask Google
+    // for Live access they already had.
+    expect(blockerFromClose(1007, "not allowlisted for customized avatar feature")).not.toBe("no-allowlist");
+  });
+
+  it("still guesses from the code when the close carried no reason", () => {
     expect(blockerFromClose(1008)).toBe("no-custom-avatar");
     expect(blockerFromClose(1007)).toBe("no-allowlist");
+    expect(blockerFromClose(1007, "")).toBe("no-allowlist");
     expect(blockerFromClose(1000)).toBeNull();
+    expect(blockerFromClose(1000, "going away")).toBeNull();
   });
 
   it("never pretends a stock face is what was asked for", () => {
@@ -209,5 +228,52 @@ describe("the audio contract", () => {
   it("is Google's exact mime string, rate included", () => {
     expect(AUDIO_IN.mime).toBe("audio/pcm;rate=16000");
     expect(AUDIO_IN.rate).toBe(16_000);
+  });
+});
+
+// Measured against Google on 2026-12-08. This block exists because the camera
+// and screen path was BROKEN and nothing caught it: frames went up as
+// `realtime_input.media_chunks`, Vertex reads media_chunks as audio, and a
+// JPEG in there closed the socket with 1007. Turning the camera on ended the
+// session — and the close was then reported as an allowlist problem.
+describe("what goes up the socket", () => {
+  it("sends a frame as realtime_input.video, never as media_chunks", () => {
+    const f = videoFrame("AAAA") as { realtime_input: Record<string, unknown> };
+    expect(f.realtime_input).not.toHaveProperty("media_chunks");
+    expect(f.realtime_input.video).toEqual({ mime_type: VIDEO_IN.mime, data: "AAAA" });
+  });
+
+  // A list is refused outright: "Proto field is not repeating, cannot start
+  // list." So the single object is not a style choice.
+  it("sends one frame object, not a list of them", () => {
+    const f = videoFrame("AAAA") as { realtime_input: { video: unknown } };
+    expect(Array.isArray(f.realtime_input.video)).toBe(false);
+  });
+
+  it("sends a JPEG, which is the only frame type Google takes here", () => {
+    expect(VIDEO_IN.mime).toBe("image/jpeg");
+  });
+
+  it("sends microphone audio with Google's exact mime, rate included", () => {
+    const a = audioFrame("BBBB") as { realtime_input: { audio: unknown } };
+    expect(a.realtime_input.audio).toEqual({ mime_type: "audio/pcm;rate=16000", data: "BBBB" });
+  });
+});
+
+describe("a 1007 that is our bug, not Google's permission", () => {
+  // The whole point: 1007 is BOTH "not allowlisted" and "you sent rubbish".
+  // Reading the second as the first is how the owner gets sent to ask Google
+  // for access they already have.
+  it("does not blame the allowlist for a malformed frame", () => {
+    expect(
+      blockerFromClose(1007, "Unsupported realtime_input.audio mime_type 'image/jpeg'; use audio/pcm;rate=<hz>."),
+    ).toBeNull();
+    expect(blockerFromClose(1007, 'Invalid JSON payload received. Unknown name "video"')).toBeNull();
+  });
+
+  it("still catches a real allowlist close", () => {
+    expect(blockerFromClose(1007, "Current project is not allowlisted for customized avatar feature.")).toBe(
+      "no-custom-avatar",
+    );
   });
 });
