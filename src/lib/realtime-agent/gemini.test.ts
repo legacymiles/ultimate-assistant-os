@@ -187,11 +187,27 @@ describe("how long a session can last", () => {
 
 describe("why it can't start", () => {
   // An allowlist problem does not arrive as a message — it arrives as the
-  // socket shutting. These two codes are the only way to tell.
-  it("reads Google's close codes as the real reason", () => {
+  // socket shutting, and the REASON is the half that says which allowlist.
+  it("believes Google's own words over the close code", () => {
+    // Measured against Google on 2026-12-08, with billing live on the project:
+    // a refused custom photo closes 1007, not 1008, saying exactly this.
+    expect(
+      blockerFromClose(1007, "Current project is not allowlisted for customized avatar feature.; [Session ID: x]"),
+    ).toBe("no-custom-avatar");
+  });
+
+  it("does not report the whole project blocked when only the photo was", () => {
+    // The bug this replaced: reading 1007 alone sent the owner to ask Google
+    // for Live access they already had.
+    expect(blockerFromClose(1007, "not allowlisted for customized avatar feature")).not.toBe("no-allowlist");
+  });
+
+  it("still guesses from the code when the close carried no reason", () => {
     expect(blockerFromClose(1008)).toBe("no-custom-avatar");
     expect(blockerFromClose(1007)).toBe("no-allowlist");
+    expect(blockerFromClose(1007, "")).toBe("no-allowlist");
     expect(blockerFromClose(1000)).toBeNull();
+    expect(blockerFromClose(1000, "going away")).toBeNull();
   });
 
   it("never pretends a stock face is what was asked for", () => {

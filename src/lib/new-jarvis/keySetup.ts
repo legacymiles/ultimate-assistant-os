@@ -241,7 +241,7 @@ export const KEY_SOURCES: Record<string, KeySource> = {
       { text: "Turn the Vertex AI API on for that project.", url: "https://console.cloud.google.com/apis/library/aiplatform.googleapis.com", cta: "Enable Vertex AI" },
       { text: "Make a service account and give it the Vertex AI User role.", url: "https://console.cloud.google.com/iam-admin/serviceaccounts", cta: "Open service accounts" },
       { text: "On that account: Keys → Add key → Create new key → JSON. Keep the file that downloads.", url: "https://console.cloud.google.com/iam-admin/serviceaccounts", cta: "Open service accounts" },
-      { text: "Try it now. A built-in face may already work on your project; using YOUR OWN PHOTO is the part Google allowlists, and it refuses with close 1008 until they approve it. The app tells you which one you hit.", url: "https://cloud.google.com/vertex-ai/generative-ai/docs/live-api", cta: "Read the docs" },
+      { text: "Try it now. A built-in face works on any project with billing on — confirmed. Using YOUR OWN PHOTO is the part Google allowlists separately, and it refuses with “not allowlisted for customized avatar feature” until they approve it. The app tells you which one you hit.", url: "https://cloud.google.com/vertex-ai/generative-ai/docs/live-api", cta: "Read the docs" },
     ],
   },
   AUDD_API_TOKEN: {

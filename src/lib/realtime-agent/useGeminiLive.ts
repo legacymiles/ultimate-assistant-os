@@ -396,7 +396,9 @@ export function useGeminiLive(active: boolean, limit: number | null): GeminiFace
         });
 
         socket.addEventListener("close", (ev) => {
-          const why = blockerFromClose(ev.code);
+          // The reason is the half that actually says which allowlist was hit;
+          // the code is the same 1007 for both. See blockerFromClose.
+          const why = blockerFromClose(ev.code, ev.reason);
           if (why) setBlocker(why);
           stopRef.current(
             why

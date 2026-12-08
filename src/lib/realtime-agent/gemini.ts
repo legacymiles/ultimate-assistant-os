@@ -256,10 +256,25 @@ export function geminiBlockerText(b: GeminiBlocker): string {
 }
 
 /**
- * Google's close codes, which are how an allowlist problem actually arrives —
- * not as a message, but as the socket shutting.
+ * Google's close, which is how an allowlist problem actually arrives — not as
+ * a message in the stream, but as the socket shutting.
+ *
+ * The REASON is read first, and the code only as a fallback. Measured against
+ * Google on 2026-12-08: a refused custom photo closes with **1007**, not 1008,
+ * carrying `"Current project is not allowlisted for customized avatar
+ * feature."` This file previously mapped 1008 to the photo and 1007 to Live
+ * itself, which would have told the owner their whole project lacked Live
+ * access at the exact moment Live was working and only the photo was refused —
+ * sending them to ask for the wrong thing.
+ *
+ * So the code alone cannot tell the two apart, and anything that reads only
+ * the code will eventually be wrong again. The code mapping below is kept for
+ * a close that arrives with no reason at all, where a guess beats silence.
  */
-export function blockerFromClose(code: number): GeminiBlocker {
+export function blockerFromClose(code: number, reason = ""): GeminiBlocker {
+  const r = reason.toLowerCase();
+  if (r.includes("customized avatar") || r.includes("custom avatar")) return "no-custom-avatar";
+  if (r.includes("allowlist") || r.includes("not allowed")) return "no-allowlist";
   if (code === 1008) return "no-custom-avatar";
   if (code === 1007) return "no-allowlist";
   return null;

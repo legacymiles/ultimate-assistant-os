@@ -2,7 +2,9 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-12-07
+Record reviewed: 2026-12-08 — the first real Gemini Live session opened (built-in face), billing
+confirmed as the blocker, the custom-avatar allowlist confirmed in Google's own words, and the
+1007/1008 close mapping corrected from measurement
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -184,12 +186,13 @@ existing agents were left exactly as they were.
   MediaSource. Talking over him interrupts him, because Google's own VAD does that, not a button.
 - **Upload a photo and he wears it** — PNG or JPEG, portrait, at least 704 × 1280, under 5 MB,
   checked in the browser against its real pixel dimensions before anything is sent, because a
-  photo refused here beats a socket that closes with code 1008. Sent as
+  photo refused here beats a socket that closes on its size. Sent as
   `avatar_config.customized_avatar.image_data`.
 - **When Google refuses the face, the page says so.** Custom avatars are allowlisted ("only
-  available to select customers"). Close code 1008 means the image was blocked, 1007 means the
-  project has no Live Avatar access at all; `blockerFromClose` turns each into a sentence on the
-  page. **It never quietly swaps in a stock face** — the owner's brief said so, and that is the
+  available to select customers"), and confirmed so on the owner's own project. Google says which
+  it is in the close REASON — "Current project is not allowlisted for customized avatar feature."
+  — not in the code, which is 1007 either way; `blockerFromClose(code, reason)` reads the reason
+  first and turns it into a sentence on the page. **It never quietly swaps in a stock face** — the owner's brief said so, and that is the
   one behaviour here worth protecting.
 - **The camera and the screen, toggled mid-session** — one JPEG a second at 768 × 768, started and
   stopped from two labelled buttons on the video without restarting the session.
@@ -248,7 +251,8 @@ existing agents were left exactly as they were.
 - **Exactly one `data-primary` per screen.** Two filled accent buttons means neither is the action.
   The Gemini gate is why the stage is hidden while it is up: both would otherwise offer a Start.
 - **A refused custom avatar is never replaced by a stock one.** If Google blocks the photo (close
-  1008) or the project has no Live Avatar access (1007), the page says which, and offers no face.
+  or the project has no Live Avatar access at all, the page says which — from the close reason,
+  because the code is 1007 for both — and offers no face.
   Substituting Google's built-in avatar silently is the bug, and it is the owner's own rule.
 - **The Google service-account JSON goes one way.** `/api/realtime-agent/gemini/key` answers with
   the account email, project and region. A GET that returns the key, or an error that passes
@@ -331,26 +335,32 @@ existing agents were left exactly as they were.
 
 - **The whole Gemini agent is unverified against Google.** It was built from Google's Live API and
   Live Avatar documentation, and every piece of it typechecks and is unit-tested
-  (`gemini.test.ts`, 30 tests over the socket URL, the setup frame, the photo rules, the cost
-  maths and the close-code mapping) — but **no session has ever opened**, because Live Avatar needs
-  a Google Cloud project with Vertex AI *and* allowlist access to Live Avatar, and the owner has
-  neither yet. Until one does: treat the socket, the setup frame, the custom-avatar frame, the MP4
-  playback, the transcripts and every figure in the meter as written-and-plausible, not working.
-  Google answers an un-allowlisted project by closing the socket (1007), which this page detects
-  and says — that path is the one most likely to be what the owner sees first.
-- **Vertex AI needs a billing account on the project, and the console does not say so.** Enabling
-  the API fails without one, with an error that does not name the cause. This is step 2 of the
-  walk-through (`keySetup.ts`) for that reason. It also means the project really can be charged:
-  this is the only agent on the page that costs money.
-- **The allowlist is narrower than first written, as far as can be told from outside.** Checked
-  Dec 8 2026: Google's own announcement and the secondary coverage say the base `gemini-3.8-live`
-  model with a BUILT-IN face went generally available in late September 2026, while **custom
-  avatars — the owner's own photo — remain behind enterprise allowlisting**, and developers are
-  still being closed with 1008 on Google's forums. No public request form was findable; it goes
-  through Cloud sales or support. So a stock face may work on a fresh project today while the
-  photo upload refuses. The page already distinguishes the two (1007 = no Live access at all,
-  1008 = the photo was blocked), which is what makes that difference legible instead of a
-  mystery. None of this has been confirmed on the owner's own project.
+  (`gemini.test.ts`, over the socket URL, the setup frame, the photo rules, the cost maths and the
+  close mapping). **A session has now opened.** Measured against Google on Dec 8 2026, on project
+  `n8n-telegram-agent-467301` with billing attached: the socket opens, the setup frame is accepted
+  and Google replies `{"setupComplete":{"sessionId":"…"}}` with the built-in face "Ben". So the
+  URL, the setup frame's shape, `avatar_config` sitting beside `generation_config`, the model path
+  and `response_modalities:["VIDEO"]` are all confirmed correct. What is still unproven is
+  everything AFTER setup: the audio in, the fragmented-MP4 playback, the transcripts and the
+  meter's seconds. Treat those as written-and-plausible, not working.
+- **Billing is what Live Avatar was waiting for, and the error never says so.** Before a billing
+  account was attached, every generative publisher model answered 404 "not found or your project
+  does not have access to it", while plain Vertex (`datasets`, `endpoints`) answered 200 and the
+  service account's token minted fine. That split — ordinary Vertex working, generative models
+  404ing — is the signature, and nothing in the message names billing. This is step 2 of the
+  walk-through in `keySetup.ts`. It also means the project really can be charged: this is the only
+  agent on the page that costs money.
+- **The custom-avatar allowlist is real, and it is separate.** Confirmed in Google's own words the
+  same day, with billing live and a correctly sized 704x1280 PNG: the socket closes with
+  `"Current project is not allowlisted for customized avatar feature."` So the built-in faces work
+  on an ordinary paid project today and the owner's own photo does not. There is no public request
+  form; it goes through Cloud sales or support.
+- **That refusal arrives as close code 1007, NOT 1008.** This was written the other way round from
+  Google's docs, and it was wrong in the way that matters: reading 1007 alone said "this project
+  isn't allowed to use Live Avatars yet" at the exact moment Live Avatars were working and only
+  the photo was refused — sending the owner to ask Google for access they already had. The code
+  cannot tell the two apart. `blockerFromClose(code, reason)` now reads the REASON first and falls
+  back to the code only for a close that carried none.
 - **The meter's figures are estimates, always.** Seconds are counted in the browser and multiplied
   by published rates. A dropped frame, a reconnect or a Google-side rounding difference will make
   the Cloud bill differ. The page says this; nothing here should ever be presented as billed.
