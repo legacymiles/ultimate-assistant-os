@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-07 — Bills rebuilt as the month list (one line per bill, tick it green,
+Record reviewed: 2026-12-08 — the website library's chat moved onto the one harness (its own
+`library` lane, the borrowed agent, retrieval left on the server); before that, Bills rebuilt as the month list (one line per bill, tick it green,
 undo on the row, the all-paid celebration, a Pay link only when typed, a passed day that states its
 date instead of counting up, and the missed-payment nudges switched off at the owner's word); App
 plugins rebuilt as the front door (the picked mockup, the house standard's floors, the Jarvis
@@ -347,7 +348,7 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   be powerful enough to create websites and push to GitHub. It won't on video studio, because
   that's not its purpose — but it HAS the capabilities."* So a **purpose**
   (`src/lib/jarvis-chat/purposes.ts`, pure) is a lane, never a smaller agent: `main`, `video`,
-  `website` and `notes` each carry a title, a placeholder, the jobs they reach for first, and the
+  `website`, `library`, `bills` and `notes` each carry a title, a placeholder, the jobs they reach for first, and the
   tools that count as in-lane. The tool list, the brain ladder and the gates are IDENTICAL on every
   page. What a purpose changes is the opening instruction — which the route folds into the system
   prompt, and `prepare: true` carries to the PC's Claude too — and that an off-lane **act** stops
@@ -356,6 +357,25 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   first half starts refusing: *"off-lane here, not forbidden"*, and *never tell them something is
   not what this chat is for*. A pane borrows the ONE agent through `askJarvis` (`AskRequest.purpose`)
   and `liveChat` rather than growing a second loop.
+
+- **The website library asks through the harness (Dec 8 2026)** — the Websites tab's "Ask Jarvis"
+  used to post to `/api/websites`, which called the AI provider itself. That was a second harness,
+  and it failed the way every second harness here has: one rung, no step-down, so a provider having
+  a bad minute ended the turn with the owner's own Claude plan sitting idle. It also meant a chat
+  called *Ask Jarvis* could only ever read the library — ask it whether a saved shop still ships to
+  Ohio and it had nothing to look with. Now the pane **borrows the one agent** through `askJarvis`
+  + `liveChat` on its own new `library` lane (find a saved site, why it matches, what I've saved
+  for X, **check it's still live**, open it), so it has the web and the browser tools and shows the
+  agent's step ledger and gates in place; where no agent is mounted it asks through the one door
+  (`askJarvisText`), which gets it the ladder and the step-down note. The words are pure and shared
+  (`src/lib/websites/ask.ts` + tests): the system prompt is the lane's own `purposeNote`, the
+  shortlist is still built on device by the search box's own ranking rule, and a borrowed answer's
+  site cards are matched off its prose by domain then by whole-word title — deterministic, no second
+  model, and a key the model invented is dropped rather than drawn as a card that opens nothing.
+  `/api/websites` stage `"ask"` is now retrieval only: it runs the pgvector pass and returns KEYS,
+  because the embeddings live there and retrieval is not a brain. `library` and `website` are one
+  letter apart and do different jobs, so a test asserts the difference: the library finds and looks,
+  the website lane builds and ships.
 
 - **Jarvis wakes up when you open the site (Dec 2026)** — `src/lib/jarvis-chat/wake.ts` plus
   `JarvisWake` in the root layout ask, once a tab and 300 ms after paint, whether there is a brain
@@ -700,6 +720,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The library's chat never grows its own brain again.** `WebsitesChat` reaches a model only
+  through `askJarvis`/`liveChat` or `askJarvisText`, and `/api/websites` stage `"ask"` returns keys
+  and nothing else. `npm run check:chats` fails the build otherwise. Putting a model call back in
+  that route is what made a provider's bad minute into a dead turn, with the owner's own Claude
+  plan idle and a chat called "Ask Jarvis" unable to open a page.
+- **A site card never opens nothing.** A key the model invented is dropped (`parseAnswer`), and a
+  borrowed answer's cards are matched off its own prose by domain, then by whole-word title, so
+  "Etsy" does not match inside "Etsybest" (`src/lib/websites/ask.test.ts`).
 - **Nothing marks a bill paid because a date went by.** Only the owner's tick or a matched bank
   charge on a bill that opted in. `hub/bill_mark_paid` stays in `alwaysAsk` at every trust level
   including Auto, `finance_bill_payments` refuses a payment with no `txn_id`, and re-opening a bill

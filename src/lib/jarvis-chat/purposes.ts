@@ -21,7 +21,7 @@
 
 import type { Mode } from "@/lib/new-jarvis/types";
 
-export type PurposeId = "main" | "video" | "website" | "notes" | "bills";
+export type PurposeId = "main" | "video" | "website" | "library" | "notes" | "bills";
 
 export interface Purpose {
   id: PurposeId;
@@ -128,6 +128,29 @@ export const PURPOSES: Purpose[] = [
       "work_decide",
       "work_finish",
       "work_list",
+    ],
+  },
+  {
+    // The library is a FINDING lane, not a building one — close enough to
+    // "website" to be confused with it, and deliberately separate. The owner
+    // arrives here having forgotten a site's name and remembering only what it
+    // sold them. So the first job is recall, and the second is checking: is
+    // that shop still trading, do they still ship here. The second needs the
+    // web, which is why this lane holds the search tools and not the compiler.
+    id: "library",
+    title: "Website library",
+    tagline: "You remember what it sold. I'll find the name.",
+    placeholder: "Find the website where I…",
+    mode: "do",
+    specialty:
+      "the owner's own saved websites — finding one from a description rather than a name, saying why it matches, grouping what they have saved for a job, and going out to the live web to check a saved site is still trading, still stocks something or still ships somewhere",
+    lane: ["find a saved site", "why it matches", "what I've saved for X", "check it's still live", "open it"],
+    tools: [
+      ...COMMON,
+      "browser_open",
+      "browser_read",
+      "browser_navigate",
+      "record_capture",
     ],
   },
   {
