@@ -1,5 +1,59 @@
 [
  {
+  "id": "726d8493:websites",
+  "date": "2026-12-08",
+  "slug": "websites",
+  "title": "Fix the typecheck break in the profile test",
+  "detail": "main was failing `tsc --noEmit`, which clean-clone CI does not run, so nothing caught it. The fixture for \"never reads a password, even on an account it does read\" was missing the required createdAt/updatedAt, and set kind: \"bank\", which is not one of ProfileAccountKind's values (account | brokerage",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "53d8457c:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "The billing step the Google walk-through was missing",
+  "detail": "Setting up Gemini Live dead-ends without a billing account on the project: Vertex AI refuses to enable, and the console does not say that is why. The walk-through now has it as step 2, before \"enable Vertex AI\", and says plainly that this agent really is billed by the minute - the only one on the pa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c7fd1387:websites",
+  "date": "2026-12-07",
+  "slug": "websites",
+  "title": "One library of every address you saved, and it says where",
+  "detail": "Jarvis > Websites is a view, not a folder. It re-derives on every open from the places a URL actually lives — folders, lists, both profile stores, memory and the inbox — so nothing is copied and nothing goes stale. Only the AI's reading of a page and the owner's own edits are stored, keyed by canoni",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c7fd1387:aceternity",
+  "date": "2026-12-07",
+  "slug": "aceternity",
+  "title": "One library of every address you saved, and it says where",
+  "detail": "Jarvis > Websites is a view, not a folder. It re-derives on every open from the places a URL actually lives — folders, lists, both profile stores, memory and the inbox — so nothing is copied and nothing goes stale. Only the AI's reading of a page and the owner's own edits are stored, keyed by canoni",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c7fd1387:magicui",
+  "date": "2026-12-07",
+  "slug": "magicui",
+  "title": "One library of every address you saved, and it says where",
+  "detail": "Jarvis > Websites is a view, not a folder. It re-derives on every open from the places a URL actually lives — folders, lists, both profile stores, memory and the inbox — so nothing is copied and nothing goes stale. Only the AI's reading of a page and the owner's own edits are stored, keyed by canoni",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c7fd1387:jarvis",
+  "date": "2026-12-07",
+  "slug": "jarvis",
+  "title": "One library of every address you saved, and it says where",
+  "detail": "Jarvis > Websites is a view, not a folder. It re-derives on every open from the places a URL actually lives — folders, lists, both profile stores, memory and the inbox — so nothing is copied and nothing goes stale. Only the AI's reading of a page and the owner's own edits are stored, keyed by canoni",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cbbd1745:magicui",
   "date": "2026-12-07",
   "slug": "magicui",
@@ -5918,6 +5972,24 @@
   "slug": "jarvis",
   "title": "Build on the PC, then push to main from the dashboard",
   "detail": "Approve & build used to file an In Queue request and stop, so an approved batch sat on 'building' with nothing behind it. It now starts a real harness thread on the owner's PC (a worktree of the repo, the edit brief said into it) and records threadId on the batch; In Queue stays the fallback when th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "23d31374:jarvis",
+  "date": "2026-11-07",
+  "slug": "jarvis",
+  "title": "Run the site on Cloudflare instead of Vercel",
+  "detail": "The site moved off Vercel, so this adds what Cloudflare needs to build and run it, and fixes the places where the app told the owner to go to Vercel.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "23d31374:jarvis-audio-studio",
+  "date": "2026-11-07",
+  "slug": "jarvis-audio-studio",
+  "title": "Run the site on Cloudflare instead of Vercel",
+  "detail": "The site moved off Vercel, so this adds what Cloudflare needs to build and run it, and fixes the places where the app told the owner to go to Vercel.",
   "group": "supporting",
   "source": "git"
  },
