@@ -34,6 +34,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../icons";
 import { connectBank } from "@/lib/bills/plaidLink";
+import { SimpleFinPanel } from "./SimpleFinConnect";
 
 const btn =
   "inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink disabled:opacity-50";
@@ -61,8 +62,6 @@ interface LinkState {
   providers?: ProviderStatus[];
   connections: Connection[];
 }
-
-const BRIDGE_URL = "https://beta-bridge.simplefin.org/";
 
 interface SyncReport {
   transactions: number;
@@ -301,69 +300,17 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
         discovered after linking a bank is one nobody agreed to.
       */}
       {sfAsking && (
-        <div className="mt-2 rounded-xl border border-line bg-panel-2 p-3.5">
-          <p className="text-sm font-semibold text-ink">Connect your bank through SimpleFIN</p>
-          <ul className="mt-2 space-y-1 text-[11px] text-ink-muted">
-            <li>· You sign in on your bank&apos;s own screen, at SimpleFIN. Jarvis never sees your password.</li>
-            <li>· It can read your balances and your transactions. That is all — it cannot move money, pay anything, or change your account.</li>
-            <li>· It is used for one job: matching a charge to a bill so the bill can show as paid.</li>
-            <li>· No bill closes itself until you say so, bill by bill.</li>
-            <li>· You can disconnect it here at any time.</li>
-            <li className="text-amber-300/90">
-              · SimpleFIN charges <b>$15 a year</b> for this, paid to them, not to Jarvis. Your banks
-              — PNC, Navy Federal and U.S. Bank — are all on their supported list.
-            </li>
-          </ul>
-
-          <ol className="mt-2.5 space-y-1 text-[11px] text-ink-muted">
-            <li>
-              <b className="text-ink">1.</b> Open{" "}
-              <a
-                className="text-ink underline decoration-dotted hover:text-sky-300"
-                href={BRIDGE_URL}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                the SimpleFIN Bridge
-              </a>{" "}
-              and make an account.
-            </li>
-            <li><b className="text-ink">2.</b> Add your banks there and sign in to each one.</li>
-            <li><b className="text-ink">3.</b> Generate a <b>setup token</b>.</li>
-            <li><b className="text-ink">4.</b> Paste it below. It only works once.</li>
-          </ol>
-
-          <label className="mt-2.5 block text-[11px] font-medium text-ink-muted" htmlFor="sf-token">
-            Setup token
-          </label>
-          <textarea
-            id="sf-token"
-            className="mt-1 h-20 w-full resize-y rounded-lg border border-line bg-panel px-2.5 py-2 font-mono text-[11px] text-ink outline-none placeholder:text-ink-faint focus:border-ink-faint"
-            placeholder="Paste the whole token — it is a long line of letters and numbers"
-            value={sfToken}
-            onChange={(e) => setSfToken(e.target.value)}
-            spellCheck={false}
-            autoComplete="off"
+        <div className="mt-2">
+          <SimpleFinPanel
+            token={sfToken}
+            setToken={setSfToken}
+            busy={busy === "simplefin"}
+            onConnect={() => void connectSimpleFin()}
+            onCancel={() => {
+              setSfAsking(false);
+              setSfToken("");
+            }}
           />
-
-          <div className="mt-2.5 flex gap-2">
-            <button
-              className={`${btn} border-ink-faint text-ink`}
-              onClick={() => void connectSimpleFin()}
-              disabled={busy !== "" || sfToken.trim() === ""}
-            >
-              {busy === "simplefin" ? "Connecting…" : "Connect it"}
-            </button>
-            <button
-              className={btn}
-              onClick={() => {
-                setSfAsking(false);
-                setSfToken("");
-              }}
-            >
-              Not now
-            </button>
-          </div>
         </div>
       )}
 

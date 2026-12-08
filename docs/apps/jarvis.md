@@ -436,6 +436,23 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   (`src/lib/finance/providers/registry.ts`) now decides which provider drives a connection; the sync
   loop used to test `provider !== "plaid"` and walk silently past anything else.
 
+- **Two places to paste a bank token, one set of words (8 Dec 2026)** — the setup token had exactly
+  one home, Bills › Your bank, which is the wrong place to look when SimpleFIN has just handed you a
+  credential: the owner's answer to "where do I put a key" is **Profile › Connections**, and it was
+  the one screen that could not take this one. Connections now carries a **Bank** section
+  (`SimpleFinConnect`) with the same consent panel, the same price and the same four steps. It sits
+  outside the key list on purpose — every other row there is an env key that lands in `.env.local`,
+  whereas this token is spent at SimpleFIN and only the encrypted result is kept, so the footer
+  promising "pasted keys go to your .env.local" would have been a lie about this row. The panel's
+  markup lives once, in `src/components/jarvis/SimpleFinConnect.tsx`, and Bills mounts the same
+  component: two copies of a consent list is two prices and two descriptions of what gets read, and
+  the one that drifts is the one somebody acts on. Shipping it also needed **`FINANCE_ENC_KEY` as a
+  Cloudflare secret** — it existed only in the PC's `.env.local`, so on the live site `configured()`
+  was false and the panel would have refused a token after the owner had already paid for the
+  subscription. The deployment's key is the **same value** as the PC's, deliberately: both read one
+  Supabase, and two different keys would mean a connection written on one side can never be
+  decrypted on the other.
+
 - **Bills as the month list: one line per bill, tick it green (7 Dec 2026)** — the Bills tab was a
   database view of occurrences — sort, show-filter, a "next up" tile, a confirm card on every tick.
   The owner's instruction was the opposite: *"only list them for users once a month when it is due
@@ -746,6 +763,11 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   non-Plaid connection look linked and silently never sync.
 - **The price is stated before the bank is linked, not after.** The SimpleFIN ask names the
   $15/year charge in the consent list.
+- **The SimpleFIN consent panel exists once.** Bills and Profile › Connections both mount
+  `SimpleFinPanel`; neither may fork its own copy of the bullets, the price or the four steps.
+- **`FINANCE_ENC_KEY` stays set wherever the hub runs.** Without it `configured()` is false, the
+  bank panel disables itself, and a pasted token is refused — and its value must match across
+  deployments that share one Supabase, or stored connections stop decrypting.
 - **No bill is marked paid because a date went by**, whichever provider supplied the charge.
 - **The library's chat never grows its own brain again.** `WebsitesChat` reaches a model only
   through `askJarvis`/`liveChat` or `askJarvisText`, and `/api/websites` stage `"ask"` returns keys
