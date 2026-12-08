@@ -754,10 +754,12 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
         ) : null
       }
       stage={(device: StageDevice) =>
-        tab === "client" && owner && !stacked ? (
-          // The folder takes the canvas rather than the 300px panel: a column
-          // browser and a rail of what the tab can do do not fit beside the
-          // chat, and this is a screen the owner reads, not one they talk to.
+        tab === "client" && owner ? (
+          // The desk takes the canvas rather than the 300px panel, at every
+          // width: drawers, a rail and the agent do not fit beside the chat,
+          // and stacked it must be the FIRST thing — under a phone's preview
+          // iframe it was a white page to scroll past before the client's own
+          // folder appeared.
           // It is NOT waiting on `project`: a bookmarked `?tab=client` link
           // would stare at an empty stage for the second that fetch takes, and
           // the folder's own routes take the share token in place of the id.
@@ -918,25 +920,15 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
             )}
           </div>
         ) : tab === "client" && owner ? (
-          stacked ? (
-            <ClientFolderPanel
-              id={project?.id ?? token}
-              siteName={project?.name ?? "This client"}
-              clientName={project?.clientName}
-              onOpenChat={() => setTab("chat")}
-            />
-          ) : (
           <div className="ws-hintbox">
             <p className="ws-hint">
-              {project?.clientName ? `Everything about ${project.clientName}` : "Everything about this client"} — their details, and the eight steps between
-              their site existing and it being live. It is on the right because it needs the room.
+              {project?.clientName ? `${project.clientName}'s desk` : "This client's desk"} is open on the right: a drawer for everything you know about them,
+              the eight steps between their site existing and it being live, and Jarvis beside both.
             </p>
             <p className="ws-hint">
-              Ask the chat for any of it too: &ldquo;what is left before {project?.clientName || "this site"} is live?&rdquo;, &ldquo;save their account id&rdquo;,
-              &ldquo;attach the domain&rdquo;.
+              Open a drawer to go into it — the breadcrumb at the top walks back out. Typing in a row saves it as you leave the row.
             </p>
           </div>
-          )
         ) : tab === "ship" && owner && project ? (
           <ShipPanel project={project} liveUrl={liveUrl} onChanged={() => void load()} onDeleted={() => {
             onChanged?.();

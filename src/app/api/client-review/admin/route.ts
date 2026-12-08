@@ -41,6 +41,7 @@ import {
 } from "@/lib/client-folder/folder";
 import {
   attachDomain,
+  buildLog,
   clearBlockingDns,
   connectCloudflare,
   editFolder,
@@ -706,6 +707,14 @@ export async function POST(req: Request) {
         const p = await projectByIdOrToken(id);
         if (!p) throw new ReviewError("That website no longer exists.", 404);
         const out = await clearBlockingDns(p);
+        return NextResponse.json(out);
+      }
+
+      /** The last build's log, read into plain words rather than handed over raw. */
+      case "folderBuildLog": {
+        const p = await projectByIdOrToken(id);
+        if (!p) throw new ReviewError("That website no longer exists.", 404);
+        const out = await buildLog(p);
         return NextResponse.json(out);
       }
 

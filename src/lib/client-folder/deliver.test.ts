@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockingRecords, buildsClicks, clicksAsText, deliveryLine, deliveryProgress, deliverySteps } from "./deliver";
+import { blockingRecords, buildsClicks, clicksAsText, deliveryLine, deliveryProgress, deliverySteps, readBuildLog } from "./deliver";
 
 const step = (facts: Parameters<typeof deliverySteps>[0], id: string) => deliverySteps(facts).find((s) => s.id === id)!;
 
@@ -121,5 +121,38 @@ describe("the hand-over", () => {
     const clicks = buildsClicks({});
     expect(clicks.length).toBeGreaterThan(3);
     expect(clicks[0].where).toContain("dash.cloudflare.com");
+  });
+});
+
+describe("the build log, read for the owner", () => {
+  it("names the source-map limit, which is the one no dry run catches", () => {
+    const read = readBuildLog({
+      status: "failed",
+      lines: ["▲ Bundling...", "Error: Your Worker's source maps exceed the 60 MiB limit", "Build failed"],
+    });
+    expect(read.why).toContain("60 MiB");
+    expect(read.fix).toContain("source maps off");
+    // The matched line comes first, so the owner reads the reason before the noise.
+    expect(read.lines[0]).toContain("source maps exceed");
+  });
+
+  it("does not invent a cause it cannot see, and shows the end of the log instead", () => {
+    const read = readBuildLog({ status: "failed", lines: ["step one", "step two", "it stopped"] });
+    expect(read.why).toBe("");
+    expect(read.headline).toContain("does not name a cause");
+    expect(read.lines).toContain("it stopped");
+  });
+
+  it("says plainly when a failed build kept no log at all", () => {
+    const read = readBuildLog({ status: "failed", lines: [] });
+    expect(read.headline).toContain("kept no log");
+    expect(read.lines).toEqual([]);
+  });
+
+  it("stays quiet about fixes when the build succeeded", () => {
+    const read = readBuildLog({ status: "success", lines: ["Uploaded", "Deployed"] });
+    expect(read.why).toBe("");
+    expect(read.fix).toBe("");
+    expect(read.headline).toContain("finished");
   });
 });

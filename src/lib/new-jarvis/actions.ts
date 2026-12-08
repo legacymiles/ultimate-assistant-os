@@ -566,8 +566,14 @@ export function classify(op: BridgeOp): Verdict {
 
     case "hub/client_deliver": {
       const action = String(args.action ?? "");
-      if (action === "status" || action === "clicks") {
-        return free(action === "status" ? "Check how far that client's site is from being live." : "Read the click path for connecting the repo to Cloudflare.");
+      if (action === "status" || action === "clicks" || action === "log") {
+        return free(
+          action === "status"
+            ? "Check how far that client's site is from being live."
+            : action === "log"
+              ? "Read that client's last build log from Cloudflare."
+              : "Read the click path for connecting the repo to Cloudflare.",
+        );
       }
       if (action === "repo") {
         return gate("act", "Create a GitHub repository for that client's website.", "A new repository on your GitHub account. Nothing is published to the web by it.");
