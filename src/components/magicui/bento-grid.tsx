@@ -48,6 +48,9 @@ interface BentoCardProps extends Omit<ComponentPropsWithoutRef<"div">, "onClick"
   onOpen?: () => void;
   /** The words on the call to action. Nothing is rendered without it. */
   cta?: string;
+  /** The call to action's colour. Amber is this grid's first caller; a page on
+   *  another accent passes its own, so one tile is not the odd hue out. */
+  ctaClassName?: string;
   /** A card that cannot be opened yet: dimmed, and its call to action gone. */
   disabled?: boolean;
   children?: ReactNode;
@@ -74,12 +77,13 @@ const BentoCard = ({
   href,
   onOpen,
   cta,
+  ctaClassName,
   disabled,
   children,
   ...props
 }: BentoCardProps) => {
   const action = cta && !disabled ? (
-    <span className="pointer-events-none flex items-center gap-1.5 text-[11px] font-medium text-amber-200">
+    <span className={twMerge("pointer-events-none flex items-center gap-1.5 text-[11px] font-medium text-amber-200", ctaClassName)}>
       {cta}
       <Arrow />
     </span>

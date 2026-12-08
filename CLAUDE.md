@@ -63,6 +63,7 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
 | Money Agent Studio — agents that make videos that make money: Clippers (long video → moments → captioned shorts), Faceless channels (ideas → script → voiced explainer), Campaign clippers (paid per 1K views) | `/apps/money-agent-studio` (App plugins card, owner-only). UI `src/components/money-agents/` (interactive-web-studio: odometer + pipeline conveyor, dense tables; tabs Approve · Pipeline · Agents · Campaigns · Earnings), pure logic + tests `src/lib/money-agents/logic.ts` (moment finder, money maths, PC briefs, Personas hand-off), synced key `money-agents:v1`, hook `useMoneyAgents.ts`. API `/api/money-agents/{moments,faceless,campaigns,handoff}`: moments = pasted transcript or the video's own YouTube captions (`server/transcript.ts`) read by AI, else the offline finder, else the AI watches the link (`video_url`). **The PC makes every file**: Make files one In Queue request per item in folder `app:money-agent-studio` (`clipBrief`/`videoBrief`: link-to-video, ffmpeg, embedded-captions, faceless-explainer) and Claude Code finishes it with `queue_video_link` + `queue_complete video: true`; the item moves to Approve by itself. **Nothing posts without the owner's Approve** (his rule): Approve copies the video into Personas Studio's media (`handoff`) and adds a Ready/Scheduled draft to the chosen persona — Personas Studio's own posting queue does the posting. Views come from Personas posts by `draftId` (or typed by hand); estimates = views × agent rate per 1K, never stored; payouts are logged. Financial Bible › Money Plays (`src/components/bible/rooms/PlaysRoom.tsx`) reads the same board — two apps, earnings flow in |
 | Cross-device state | `src/lib/sync/appState.ts` (`loadLocal` / `saveSynced` / `useRemotePull`, Supabase `app_state` table) |
 | Password gates | `src/lib/appGate.ts` + `src/middleware.ts` |
+| Every website saved anywhere in Jarvis | **Jarvis › Websites** (`src/lib/websites`, `src/components/websites`, `/api/websites`). A rail tab, not an `/apps/` route. The library is DERIVED on every open from folders, lists, memory and the inbox — never a second copy. Only the AI's cached metadata and the owner's edits are stored (`websites:v1`), keyed by canonical URL; each indexed site is mirrored into `jarvis_memories` as source `website` so RAG search needs no new table |
 | Database schema | `supabase/migrations/` (combined: `supabase/all-schemas.sql`) |
 | GPU / desktop helpers that are not the website | `tools/` (film3d-render, music-creator, realtime-lucy, studio3d-builder, unreal-bridge, unreal-builder, video-studio-runner) |
 | Repo-local skill | `skills/unreal-game-builder/` — the owner's other skills are in `C:\Users\honey\.claude\skills\` |
@@ -146,10 +147,12 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
 
 - Be direct and concise. Lead with what needs action.
 - They like dense, database-style UIs over card grids.
-- **Every new app here gets a design skill, unasked.** Invoke it before writing any UI:
-  `interactive-web-studio` is the one default for everything now — app/tool UIs and hub apps as well
-  as landing/hero/public pages. Say which one is driving the look. `impeccable` and `taste-skill` are
-  opt-in swaps. Never auto-pick a skill that costs money or renders footage
+- **Every new app here gets `house-standard` + a design skill, unasked** (owner, 2026-12-07).
+  `house-standard` is the locked bar — large, minimal, glass, futuristic, and the Obvious Features
+  Law (nothing small, nothing hidden, a visible Feature Rail per page, two clicks maximum). On top
+  of it `interactive-web-studio` leads everything — app/tool UIs and hub apps as well as
+  landing/hero/public pages. Say the stack in your first reply. A named skill replaces the lead
+  only, never the scale floor or the Features Law. `impeccable` always closes. Never auto-pick a skill that costs money or renders footage
   (`h3-scroll-world`, `scroll-world`, `scroll-craft`, `imagegen-frontend-*`, `image-to-code-skill`) —
   those are opt-in only. Full rule: the global CLAUDE.md.
 - When a decision is made, offer to log it in `aios/decisions/log.md`.

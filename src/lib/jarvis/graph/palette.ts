@@ -10,9 +10,9 @@
 // Every value is chosen to stay distinguishable at 2px on black, which rules
 // out putting two sources on neighbouring hues. The hues currently in use are
 // cyan 190, green 140, violet 240, amber 42, lilac 260, coral 15, mint 165,
-// pink 335, warm orange 30 and chartreuse 75 — the next source needs a
-// genuinely unused one, not a shade. What is left is the blues either side of
-// 210, and only if cyan moves.
+// pink 335, warm orange 30, chartreuse 75 and magenta 300 — the next source
+// needs a genuinely unused one, not a shade. What is left is the blues either
+// side of 210, and only if cyan moves.
 // ---------------------------------------------------------------------------
 
 import type { MemorySource } from "@/lib/jarvis/types";
@@ -28,6 +28,11 @@ export const SOURCE_COLOR: Record<MemorySource, string> = {
   file: "#ff9f7f", // coral
   email: "#5ee0c0", // mint
   event: "#ff5fa2", // pink
+  // Magenta, hue ~300. Lime was the first choice and had to go: `occasion`
+  // had already taken chartreuse 75, and the two were the same colour at 2px.
+  // 300 sits 40 off lilac 260 and 35 off pink 335 — the same spacing pink and
+  // coral already live with.
+  website: "#e369f0",
   profile: "#e9ecf3", // near-white
   identity: "#ffb86b", // warm orange — people, from Profiles
   occasion: "#c8e65a", // chartreuse — what the photo library holds

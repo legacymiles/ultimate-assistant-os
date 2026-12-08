@@ -65,6 +65,7 @@ import { CalendarTab } from "../jarvis/CalendarTab";
 import { JarvisBar } from "../recall/JarvisBar";
 import { StudioRoot } from "../jarvis/StudioRoot";
 import { InboxTab } from "../jarvis/InboxTab";
+import { Websites } from "../websites/Websites";
 import { SkillsLibrary } from "../skills/SkillsLibrary";
 import { SyncStatusPanel } from "../jarvis/SyncStatusPanel";
 import { ToolsTab } from "../jarvis/ToolsTab";
@@ -128,7 +129,7 @@ import { useDashboardCalendar } from "@/lib/jarvis/useDashboardCalendar";
 
 type TabId =
   | "dashboard" | "console" | "studio" | "harness" | "queue" | "site-errors"
-  | "folders" | "profiles" | "memory" | "photos" | "lists" | "calendar" | "inbox"
+  | "folders" | "profiles" | "memory" | "photos" | "lists" | "calendar" | "inbox" | "websites"
   | "skills" | "tools" | "passwords" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
 
 type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
@@ -193,6 +194,9 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
       { id: "lists", label: "Lists", icon: "ListChecks" },
       { id: "calendar", label: "Calendar", icon: "Calendar" },
       { id: "inbox", label: "Inbox", icon: "Inbox" },
+      // Not a place anything is saved: a view of every address already saved in
+      // the tabs above, in the profile and in memory. See src/lib/websites.
+      { id: "websites", label: "Websites", icon: "Globe" },
     ],
   },
   {
@@ -452,6 +456,23 @@ export function NewJarvis() {
     () => profiles.profiles.find((p) => p.id === profiles.activeId) ?? profiles.profiles[0] ?? null,
     [profiles],
   );
+  // Inbox messages are the one address source only this shell holds, so the
+  // Websites library is handed them rather than reading the Jarvis store
+  // itself. Memoised: a fresh array would re-derive the whole library on every
+  // render of this shell.
+  const websiteInbox = useMemo(
+    () =>
+      (store?.messages ?? []).map((m) => ({
+        id: m.id,
+        app: m.app,
+        subject: m.subject,
+        link: m.link,
+        body: m.body,
+        at: m.at,
+      })),
+    [store?.messages],
+  );
+
   const dash = useDashboardCalendar();
 
   // --- first-run onboarding --------------------------------------------------
@@ -1834,6 +1855,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                   </>
                 )}
                 {tab === "inbox" && <InboxTab store={store} commit={commit} profile={profile} />}
+                {tab === "websites" && <Websites inbox={websiteInbox} />}
                 {tab === "studio" && (
                   <StudioRoot store={store} commit={commit} profile={profile} onDashboardChanged={dash.refresh} />
                 )}
