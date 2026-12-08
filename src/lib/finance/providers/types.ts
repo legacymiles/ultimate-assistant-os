@@ -64,7 +64,7 @@ export interface Connection {
 }
 
 export interface BankProvider {
-  id: "plaid" | "gocardless" | "manual";
+  id: "plaid" | "simplefin" | "gocardless" | "manual";
   label: string;
   capabilities: ProviderCapabilities;
   /** Why this provider cannot be used right now, in words for the owner. */
