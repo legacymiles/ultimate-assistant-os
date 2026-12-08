@@ -1,5 +1,23 @@
 [
  {
+  "id": "58c7c16d:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Jarvis no longer has a password gate",
+  "detail": "`npm run apps:records`, nothing by hand. \"Sign in once: Google is the door\" took the appGate out of src/app/apps/jarvis/page.tsx without regenerating the record, so check:records has been failing on main since that push. This is the regeneration, seven lines of it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bc654493:websites",
+  "date": "2026-12-08",
+  "slug": "websites",
+  "title": "The same library, less to read",
+  "detail": "A removal-only pass on Jarvis > Websites. Nothing it could do before has gone; there is just less in the way of the list.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "722d9ab0:projects-timeline",
   "date": "2026-12-08",
   "slug": "projects-timeline",
