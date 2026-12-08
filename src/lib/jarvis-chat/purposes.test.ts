@@ -11,7 +11,24 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
-    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "main", "notes", "video", "website"]);
+    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "library", "main", "notes", "video", "website"]);
+  });
+
+  it("keeps the library lane and the website lane apart", () => {
+    // One letter apart and easy to confuse, so the difference is asserted:
+    // the library FINDS a saved site and goes to look at it; the website lane
+    // BUILDS and ships one.
+    const lib = purposeById("library");
+    const site = purposeById("website");
+    expect(lib.id).toBe("library");
+    for (const tool of ["browser_open", "browser_read", "web_search"]) {
+      expect(isOffLane(lib, tool)).toBe(false);
+    }
+    // Compiling is not what the library is for — off-lane, and still never refused.
+    expect(isOffLane(lib, "shell_run")).toBe(true);
+    expect(isOffLane(lib, "app_builder")).toBe(true);
+    expect(isOffLane(site, "browser_open")).toBe(false);
+    expect(purposeNote(lib, "Osh")).toContain("off-lane here, not forbidden");
   });
 
   it("falls back to the main chat for an unknown id instead of throwing", () => {

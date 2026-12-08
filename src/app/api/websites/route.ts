@@ -43,18 +43,6 @@ export const maxDuration = 300;
 /** How many pages one request will index. The client loops for the rest. */
 const BATCH = 6;
 
-interface AskCandidate {
-  key: string;
-  title: string;
-  url: string;
-  category: string;
-  tags: string[];
-  summary: string;
-  purpose: string;
-  products: string[];
-  places: string[];
-}
-
 export async function POST(req: Request) {
   // Family members get the Lists board and nothing else; the library spans the
   // owner's whole Jarvis, so it is refused here and not merely hidden.
@@ -66,7 +54,6 @@ export async function POST(req: Request) {
     stage?: string;
     targets?: EnrichTarget[];
     question?: string;
-    candidates?: AskCandidate[];
     index?: { key: string; text: string; title: string; url: string }[];
   };
   try {
@@ -81,7 +68,7 @@ export async function POST(req: Request) {
     case "enrich":
       return NextResponse.json(await enrichBatch(body.targets ?? []));
     case "ask":
-      return NextResponse.json(await ask(body.question ?? "", body.candidates ?? []));
+      return NextResponse.json(await ask(body.question ?? ""));
     default:
       return NextResponse.json({ error: "unknown stage" }, { status: 400 });
   }
@@ -385,82 +372,24 @@ async function semanticKeys(question: string, k: number): Promise<string[]> {
   }
 }
 
-const ASK_SYSTEM = [
-  "You answer questions about the owner's own saved websites, from the list given to you.",
-  "They are searching from memory and will describe a site rather than name it.",
-  "Pick the sites that actually answer the question, best first, and for each one say in",
-  "one short sentence WHY it matches — quoting what the site offers, not restating the question.",
-  "Only use sites from the list. Never invent a site, a product or a price.",
-  "If none of them fit, say so plainly and suggest what to search for instead.",
-  'Answer with one JSON object: {"answer": string, "matches": [{"key": string, "why": string}]}.',
-  "answer is two or three sentences of plain English, no markdown headings.",
-].join(" ");
-
-async function ask(
-  question: string,
-  candidates: AskCandidate[],
-): Promise<{
-  reply: { answer: string; matches: { key: string; why: string }[]; engine: "ai" | "heuristic" } | null;
-  semanticKeys: string[];
-  semantic: boolean;
-}> {
+/**
+ * The pgvector pass over the mirrored rows — retrieval, and nothing else.
+ *
+ * The answer itself is NOT written here any more. This route used to call the
+ * AI provider directly, which made the library's chat a second harness: one
+ * rung, no step-down, so a provider having a bad minute ended the turn with
+ * the owner's own Claude plan idle, and a chat called "Ask Jarvis" could never
+ * go and look at a live page. The words moved to src/lib/websites/ask.ts and
+ * the thinking moved to the one door (src/lib/jarvis-brain) or the one agent.
+ * `npm run check:chats` is what keeps it that way.
+ *
+ * Retrieval stays here because the embeddings are here. It returns keys.
+ */
+async function ask(question: string): Promise<{ semanticKeys: string[]; semantic: boolean }> {
   const q = question.trim();
-  const keys = q ? await semanticKeys(q, 12) : [];
-  if (!q) return { reply: null, semanticKeys: [], semantic: false };
-
-  const apiKey = aiEndpoint()?.key;
-  // No key: the client still has the keyword shortlist and says, out loud, that
-  // this is a search and not an answer.
-  if (!apiKey || !candidates.length) {
-    return { reply: null, semanticKeys: keys, semantic: keys.length > 0 };
-  }
-
-  const list = candidates
-    .slice(0, 20)
-    .map((c, i) =>
-      [
-        `${i + 1}. key: ${c.key}`,
-        `   name: ${c.title}`,
-        `   url: ${c.url}`,
-        c.category && `   category: ${c.category}`,
-        c.tags.length && `   tags: ${c.tags.join(", ")}`,
-        c.products.length && `   sells: ${c.products.join(", ")}`,
-        c.purpose && `   for: ${c.purpose}`,
-        c.summary && `   about: ${c.summary.slice(0, 400)}`,
-        c.places.length && `   saved in: ${c.places.join("; ")}`,
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    )
-    .join("\n\n");
-
-  try {
-    const raw = await callModel(ASK_SYSTEM, `Question: ${q}\n\nSaved websites:\n\n${list}`);
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    if (start < 0 || end <= start) throw new Error("no JSON in answer");
-    const obj = JSON.parse(raw.slice(start, end + 1)) as {
-      answer?: string;
-      matches?: { key?: string; why?: string }[];
-    };
-    const known = new Set(candidates.map((c) => c.key));
-    return {
-      reply: {
-        answer: String(obj.answer ?? "").trim(),
-        // A key the model invented is dropped rather than rendered as a dead card.
-        matches: (obj.matches ?? [])
-          .map((m) => ({ key: String(m.key ?? ""), why: String(m.why ?? "").trim() }))
-          .filter((m) => known.has(m.key))
-          .slice(0, 12),
-        engine: "ai",
-      },
-      semanticKeys: keys,
-      semantic: keys.length > 0,
-    };
-  } catch (err) {
-    console.error("Website ask failed:", err);
-    return { reply: null, semanticKeys: keys, semantic: keys.length > 0 };
-  }
+  if (!q) return { semanticKeys: [], semantic: false };
+  const keys = await semanticKeys(q, 12);
+  return { semanticKeys: keys, semantic: keys.length > 0 };
 }
 
 // ----- the model -----------------------------------------------------------
