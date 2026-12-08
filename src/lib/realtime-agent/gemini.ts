@@ -137,6 +137,35 @@ export function setupMessage(o: {
   };
 }
 
+// --- what goes UP the socket ------------------------------------------------
+// Measured against Google on 2026-12-08, and the measurement corrected a real
+// bug: camera and screen frames were being sent as
+// `realtime_input.media_chunks`, and Vertex reads media_chunks as AUDIO. A
+// JPEG in there closes the socket:
+//
+//   1007 "Unsupported realtime_input.audio mime_type 'image/jpeg';
+//         use audio/pcm;rate=<hz>."
+//
+// So turning the camera on ended the session. Frames go in
+// `realtime_input.video`, a single object and not a list (a list is refused:
+// "Proto field is not repeating, cannot start list"). With that shape it
+// genuinely sees — asked about a streamed photo it answered "I see a close-up
+// portrait of a young man with a facial scar above his right eye."
+//
+// Audio was fine either way: media_chunks and `realtime_input.audio` were both
+// accepted and both answered. These use the canonical field Google's own error
+// message names.
+
+/** One camera or screen frame, as a JPEG. */
+export function videoFrame(dataB64: string): Record<string, unknown> {
+  return { realtime_input: { video: { mime_type: VIDEO_IN.mime, data: dataB64 } } };
+}
+
+/** A slice of microphone audio, 16-bit PCM at 16 kHz. */
+export function audioFrame(dataB64: string): Record<string, unknown> {
+  return { realtime_input: { audio: { mime_type: AUDIO_IN.mime, data: dataB64 } } };
+}
+
 /** Google's sample sends "png", not "image/png". Sending the long form is a silent 1007. */
 export function shortMime(mime: string): string {
   const m = (mime || "").toLowerCase();
@@ -275,6 +304,14 @@ export function blockerFromClose(code: number, reason = ""): GeminiBlocker {
   const r = reason.toLowerCase();
   if (r.includes("customized avatar") || r.includes("custom avatar")) return "no-custom-avatar";
   if (r.includes("allowlist") || r.includes("not allowed")) return "no-allowlist";
+  // A 1007 is not always Google's permission — it is also what a MALFORMED
+  // frame closes with, which is our bug and not theirs. Measured 2026-12-08: a
+  // JPEG sent in `media_chunks` closes 1007 "Unsupported
+  // realtime_input.audio mime_type 'image/jpeg'". Falling through to the code
+  // below would report that as "this project isn't allowed to use Live
+  // Avatars" — sending the owner to ask Google for access they already have,
+  // which is the exact mistake this function was written to stop making.
+  if (r.includes("mime_type") || r.includes("unsupported") || r.includes("invalid json")) return null;
   if (code === 1008) return "no-custom-avatar";
   if (code === 1007) return "no-allowlist";
   return null;

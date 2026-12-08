@@ -61,7 +61,7 @@ export function GeminiMeter({
   limit,
   onLimit,
 }: {
-  live: GeminiFace;
+  live: Metered;
   past: SessionRecord[];
   limit: number | null;
   onLimit: (n: number | null) => void;
@@ -156,8 +156,32 @@ export function GeminiMeter({
   );
 }
 
-/** Camera, screen and ending it. Each one labelled; none of them an icon alone. */
-export function GeminiControls({ live }: { live: GeminiFace }) {
+/**
+ * Just the parts these controls and the meter actually touch.
+ *
+ * Narrowed on Dec 8 2026 so the fifth agent can use the same furniture: its
+ * hook (useCombo) has its own type, and the alternative was a second set of
+ * camera and screen buttons that would drift from these within a month.
+ */
+export interface Metered {
+  state: string;
+  usage: GeminiFace["usage"];
+  elapsed: number;
+  leftSec: number;
+}
+
+export interface FeedControls {
+  feed: "none" | "camera" | "screen";
+  setFeed: (f: "none" | "camera" | "screen") => void;
+  stop: (why?: string) => void;
+}
+
+/** Camera, screen and ending it. Each one labelled; none of them an icon alone.
+ *
+ *  `capText` is for the combo agent, whose cap is Anam's three minutes rather
+ *  than Google's ten — saying Google's there would promise time that agent has
+ *  not got. */
+export function GeminiControls({ live, capText }: { live: FeedControls; capText?: string }) {
   return (
     <div className="rta-gem-acts">
       <button
@@ -179,7 +203,7 @@ export function GeminiControls({ live }: { live: GeminiFace }) {
       <button className="rta-btn" data-kind="stop" onClick={() => live.stop()}>
         <Square size={17} aria-hidden /> End the session
       </button>
-      <span className="rta-gem-cap">{capLine(live.feed !== "none")}</span>
+      <span className="rta-gem-cap">{capText ?? capLine(live.feed !== "none")}</span>
     </div>
   );
 }

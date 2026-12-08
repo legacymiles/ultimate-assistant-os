@@ -31,6 +31,7 @@ import {
   Gauge,
   ImagePlus,
   Keyboard,
+  Loader2,
   Mic,
   MonitorUp,
   MicOff,
@@ -40,6 +41,7 @@ import {
   Send,
   Sparkles,
   Square,
+  UserRound,
   Users,
 } from "lucide-react";
 import AvatarScene, { type AvatarVoice } from "@/components/new-jarvis/avatar/AvatarScene";
@@ -59,6 +61,8 @@ import { AnamFacePicker } from "./AnamFacePicker";
 import { GeminiControls, GeminiMeter, GeminiSetup, GeminiStart, type SessionRecord } from "./GeminiPanel";
 import { RATES, capLine, costOf, geminiBlockerText, money } from "@/lib/realtime-agent/gemini";
 import { GEMINI_VIDEO_ID, useGeminiLive } from "@/lib/realtime-agent/useGeminiLive";
+import { COMBO_VIDEO_ID, useCombo } from "@/lib/realtime-agent/useCombo";
+import { comboBlockerText, comboCapLine, comboPlanLine } from "@/lib/realtime-agent/combo";
 import { MagicCard } from "@/components/magicui/magic-card";
 import { ShineBorder } from "@/components/magicui/shine-border";
 import { BorderBeam } from "@/components/magicui/border-beam";
@@ -90,6 +94,7 @@ const ICONS: Record<AgentId, typeof Boxes> = {
   "local-face": MonitorPlay,
   "api-face": Cloud,
   "gemini-live": Sparkles,
+  "own-face": UserRound,
 };
 
 /**
@@ -100,12 +105,12 @@ const ICONS: Record<AgentId, typeof Boxes> = {
  * nothing folded away behind a menu.
  */
 const RAIL = [
-  { icon: Users, label: "Pick an agent", line: "Four faces on one page. Switch whenever you like." },
+  { icon: Users, label: "Pick an agent", line: "Five faces on one page. Switch whenever you like." },
   { icon: Mic, label: "Talk out loud", line: "Press Talk and just speak. He answers in his own voice." },
   { icon: ImagePlus, label: "Give him a face", line: "Drop a photo anywhere on this page and he wears it." },
   { icon: Keyboard, label: "Or type to him", line: "The box at the bottom is the same conversation." },
-  { icon: MonitorUp, label: "Show him your screen", line: "On Gemini Live he can watch your camera or your desktop." },
-  { icon: Gauge, label: "Costs, in the open", line: "Three agents are free. Gemini’s meter runs on screen as it spends." },
+  { icon: MonitorUp, label: "Show him your screen", line: "The two thinking agents can watch your camera or your desktop." },
+  { icon: Gauge, label: "Costs, in the open", line: "Three agents are free. The billed two meter themselves on screen." },
 ] as const;
 
 export default function RealtimeAgent() {
@@ -184,10 +189,14 @@ export default function RealtimeAgent() {
   const isApi = agent.surface === "anam";
   const anam = useAnam(isApi);
   const isGem = agent.surface === "gemini";
+  const isCombo = agent.surface === "combo";
   const [pending, setPending] = useState<AgentId | null>(null);
   const [spendLimit, setSpendLimit] = useState<number | null>(null);
   const [runs, setRuns] = useState<SessionRecord[]>([]);
   const gem = useGeminiLive(isGem, spendLimit);
+  // The fifth agent: Google thinks and sees, Anam wears the owner's face.
+  // Same spending limit as Gemini, because it is the same Vertex bill.
+  const combo = useCombo(isCombo, spendLimit);
 
   // Only the local face is LiveTalking now. Null disconnects, which is what
   // makes switching agents hang up cleanly.
@@ -216,12 +225,20 @@ export default function RealtimeAgent() {
         if (gem.state === "connecting" || gem.state === "checking") return "starting";
         return "offline";
       }
+      if (a.id === "own-face") {
+        if (combo.state === "unset") return "unset";
+        // Billing, because Google's half of it is: the thinking and the seeing
+        // are Vertex AI by the minute even though the face is free.
+        if (combo.state === "live") return "billing";
+        if (combo.state === "connecting" || combo.state === "checking") return "starting";
+        return "offline";
+      }
       if (anam.state === "unset") return "unset";
       if (anam.state === "live") return "ready";
       if (anam.state === "connecting" || anam.state === "checking") return "starting";
       return "offline";
     },
-    [localUp, anam.state, gem.state],
+    [localUp, anam.state, gem.state, combo.state],
   );
 
   // ---- the conversation ---------------------------------------------------
@@ -326,7 +343,7 @@ export default function RealtimeAgent() {
     if (!near) return;
     if (reduced) box.scrollTop = box.scrollHeight;
     else linesEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [lines.length, gem.lines.length, talk.heard, gem.speaking, reduced]);
+  }, [lines.length, gem.lines.length, combo.lines.length, talk.heard, gem.speaking, combo.speaking, reduced]);
 
   // The countdown ticks once a second, and only while there is something to
   // count down: an idle page should not re-render every second forever.
@@ -336,24 +353,38 @@ export default function RealtimeAgent() {
     return () => clearInterval(t);
   }, [anam.state]);
 
-  const live = isGem ? gem.state === "live" : isApi ? anam.state === "live" : face.state === "live";
+  const live = isCombo
+    ? combo.state === "live"
+    : isGem
+      ? gem.state === "live"
+      : isApi
+        ? anam.state === "live"
+        : face.state === "live";
   // Seconds until the quiet rule ends the session. Before anyone has spoken the
   // clock runs from when he came on screen, which is what `openedAt` is for.
   const quietFrom = lastTalk.current || anam.openedAt || now;
   const quietSecs = Math.max(0, Math.ceil((QUIET_MS - (now - quietFrom)) / 1000));
-  // Gemini hears the microphone itself, so the hub's Talk button does not
-  // apply to it — its own session IS the conversation.
-  const ready = agent.surface === "three" || (!isGem && live);
+  // The two agents that hear the microphone themselves: their own session IS
+  // the conversation, so the hub's Talk button and type box do not apply. The
+  // talk row and the transcript are the same for both, so they share one
+  // narrow view of them rather than each getting a copy.
+  const selfHeard: {
+    state: string;
+    speaking: boolean;
+    lines: { role: "you" | "agent"; text: string }[];
+    stop: (why?: string) => void;
+  } | null = isCombo ? combo : isGem ? gem : null;
+  const ready = agent.surface === "three" || (!selfHeard && live);
   // Does the stage itself already carry the screen's one primary action?
   // (Its "connecting" panels deliberately carry no button at all.)
-  const stageAsks = isGem
-    ? gem.state !== "live"
+  const stageAsks = selfHeard
+    ? selfHeard.state !== "live"
     : isApi
       ? anam.state !== "live" && anam.state !== "connecting"
       : agent.surface !== "three" &&
         !face.stream &&
         !["connecting", "checking", "waking"].includes(face.state);
-  const micIsPrimary = !isGem && !stageAsks;
+  const micIsPrimary = !selfHeard && !stageAsks;
 
   const connectHelper = async () => {
     const a = document.createElement("a");
@@ -407,12 +438,12 @@ export default function RealtimeAgent() {
   }, [spendLimit]);
 
   useEffect(() => {
-    if (!isGem) return;
+    if (!isGem && !isCombo) return;
     void fetch("/api/realtime-agent/gemini/usage")
       .then((r) => r.json())
       .then((b: { runs?: SessionRecord[] }) => setRuns(b.runs ?? []))
       .catch(() => undefined);
-  }, [isGem]);
+  }, [isGem, isCombo]);
 
   // A finished session is filed as soon as it ends, so "what did that cost"
   // survives the tab closing.
@@ -434,6 +465,28 @@ export default function RealtimeAgent() {
       .catch(() => navigator.sendBeacon?.("/api/realtime-agent/gemini/usage", new Blob([body], { type: "text/plain" })));
   }, [gem.state, gem.elapsed, gem.usage, gem.custom]);
 
+  // The combo agent spends on the same Vertex project, so its sessions go in
+  // the same ledger — otherwise "what did today cost" would be short by
+  // however long the owner spent wearing their own face. `custom` is true by
+  // definition here: wearing their own face is the whole point of it.
+  const comboWasLive = useRef(false);
+  useEffect(() => {
+    if (combo.state === "live") {
+      comboWasLive.current = true;
+      return;
+    }
+    if (!comboWasLive.current) return;
+    comboWasLive.current = false;
+    const seconds = Math.round(combo.elapsed);
+    const cost = costOf(combo.usage);
+    if (seconds <= 0) return;
+    const body = JSON.stringify({ seconds, cost, custom: true });
+    void fetch("/api/realtime-agent/gemini/usage", { method: "POST", body, keepalive: true })
+      .then((r) => r.json())
+      .then((b: { runs?: SessionRecord[] }) => setRuns(b.runs ?? []))
+      .catch(() => navigator.sendBeacon?.("/api/realtime-agent/gemini/usage", new Blob([body], { type: "text/plain" })));
+  }, [combo.state, combo.elapsed, combo.usage]);
+
   // ---- a photo dropped anywhere on the page ------------------------------
   // The file is kept, not consumed: if it lands on an agent that cannot wear a
   // photograph the page says so and offers to carry it to one that can, rather
@@ -449,7 +502,11 @@ export default function RealtimeAgent() {
       ? anam.blocker !== "no-key"
       : agent.surface === "gemini"
         ? gem.blocker !== "no-project" && gem.blocker !== "no-credentials" && gem.state !== "unset"
-        : false;
+        : agent.surface === "combo"
+          // Its face is built through Anam, so an Anam key is what it needs to
+          // take a photo — Google's half has nothing to do with wearing one.
+          ? combo.blocker !== "no-anam"
+          : false;
 
   const takeFile = useCallback(
     (file: File | null) => {
@@ -520,8 +577,9 @@ export default function RealtimeAgent() {
       <header className="rta-head">
         <h1>Realtime Agent</h1>
         <p>
-          Four faces, one page. Pick one and speak — they answer out loud. Three of them are free; Gemini Live is
-          Google&rsquo;s own and it charges by the minute, so its meter runs on screen.
+          Five faces, one page. Pick one and speak — they answer out loud. Three of them are free. The two that
+          think for themselves run on Google and charge by the minute, so their meter runs on screen — and the last
+          one wears <em>your</em> face while Google does the seeing.
         </p>
       </header>
 
@@ -575,13 +633,16 @@ export default function RealtimeAgent() {
       )}
 
       {pending && (
-        <section className="rta-gate" role="alertdialog" aria-label="Gemini Live costs money">
-          <h2 className="rta-gate-title">{agentById(pending)?.name} is the one that costs money</h2>
+        <section className="rta-gate" role="alertdialog" aria-label="This agent costs money">
+          <h2 className="rta-gate-title">{agentById(pending)?.name} costs money to run</h2>
           <p className="rta-gate-line">
             Google charges about {money(RATES.audioInPerMin + RATES.audioOutPerMin)} a minute while you are talking
             with him — roughly {money((RATES.audioInPerMin + RATES.audioOutPerMin) * 60)} an hour — and a little more
-            when he is watching your camera or your screen. Nothing starts until you press Start on the next screen,
-            and the meter is on the page the whole time.
+            when he is watching your camera or your screen.{" "}
+            {pending === "own-face"
+              ? "That is Google's half, the thinking and the seeing. Your face comes from Anam and is free. "
+              : ""}
+            Nothing starts until you press Start on the next screen, and the meter is on the page the whole time.
           </p>
           <div className="rta-gate-acts">
             <button
@@ -594,7 +655,7 @@ export default function RealtimeAgent() {
                 setSelected(id);
               }}
             >
-              <Sparkles size={17} aria-hidden /> Open Gemini Live
+              <Sparkles size={17} aria-hidden /> Open {agentById(pending)?.name}
             </button>
             <button className="rta-btn" onClick={() => setPending(null)}>
               Stay on the free ones
@@ -603,7 +664,9 @@ export default function RealtimeAgent() {
         </section>
       )}
 
-      {isGem && <GeminiMeter live={gem} past={runs} limit={spendLimit} onLimit={setSpendLimit} />}
+      {(isGem || isCombo) && (
+        <GeminiMeter live={isCombo ? combo : gem} past={runs} limit={spendLimit} onLimit={setSpendLimit} />
+      )}
 
       <nav className="rta-picker" aria-label="Choose an agent">
         {AGENTS.map((a) => {
@@ -756,6 +819,98 @@ export default function RealtimeAgent() {
               </div>
             )}
           </>
+        ) : isCombo ? (
+          // Anam's SDK attaches to this element by id, so like the other two
+          // video agents it has to exist before the session opens, not after.
+          <>
+            <video id={COMBO_VIDEO_ID} autoPlay playsInline data-live={combo.state === "live"} />
+            {combo.state === "live" && (
+              <BorderBeam
+                size={120}
+                duration={7}
+                borderWidth={2}
+                colorFrom="#6ea8ff"
+                colorTo="#7af2e0"
+                dataComponent="@magicui/border-beam"
+              />
+            )}
+            {combo.state === "live" && (
+              // The same camera and screen buttons as Gemini's — it is the
+              // same Google session underneath. Only the cap differs: Anam's
+              // free plan ends a conversation sooner than Google would.
+              <GeminiControls live={combo} capText={comboCapLine(combo.minutes?.leftSeconds)} />
+            )}
+            {combo.state !== "live" && (
+              <div className="rta-empty" role="status">
+                {combo.state === "connecting" ? (
+                  <>
+                    <strong>Opening both halves</strong>
+                    <span className="rta-empty-line">
+                      {combo.note || "Your face first, then Google’s line."}
+                    </span>
+                  </>
+                ) : combo.blocker === "no-google" || combo.blocker === "no-project" ? (
+                  // Google's half is missing: the same paste box the Gemini
+                  // agent uses, because it is the same credential.
+                  <>
+                    <strong>Google&rsquo;s half isn&rsquo;t set up yet</strong>
+                    <span className="rta-empty-line">{comboBlockerText(combo.blocker)}</span>
+                    <GeminiSetup blocker={combo.blocker} onSaved={() => combo.recheck()} />
+                  </>
+                ) : combo.blocker === "no-anam" ? (
+                  <>
+                    <strong>The face half isn&rsquo;t set up yet</strong>
+                    <span className="rta-empty-line">{comboBlockerText(combo.blocker)}</span>
+                    <AnamKeyBox onSaved={() => combo.recheck()} />
+                  </>
+                ) : combo.blocker === "no-avatar" || combo.blocker === "no-voice" ? (
+                  // The one that matters most: this is where the owner's own
+                  // photo becomes the face Google's voice comes out of. The
+                  // same picker as the API agent, writing the same stored
+                  // face, so a photo set on either agent is worn by both.
+                  <>
+                    <strong>
+                      {combo.blocker === "no-avatar" ? "Give him your face" : "Anam needs a voice on file"}
+                    </strong>
+                    <span className="rta-empty-line">{comboBlockerText(combo.blocker)}</span>
+                    <AnamFacePicker
+                      onChosen={() => combo.recheck()}
+                      dropped={dropped}
+                      onTook={() => setDropped(null)}
+                    />
+                  </>
+                ) : combo.blocker === "no-minutes" ? (
+                  <>
+                    <strong>This month&rsquo;s free face minutes are gone</strong>
+                    <span className="rta-empty-line">{comboBlockerText(combo.blocker)}</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{combo.avatar ? `Ready — he’ll wear ${combo.avatar}` : "Ready"}</strong>
+                    <span className="rta-empty-line">{combo.error || comboPlanLine()}</span>
+                    <button
+                      className="rta-btn"
+                      data-kind="primary"
+                      data-primary
+                      disabled={combo.state === "checking"}
+                      onClick={() => combo.start()}
+                    >
+                      {combo.state === "checking" ? (
+                        <Loader2 size={17} className="rta-spin" aria-hidden />
+                      ) : (
+                        <UserRound size={17} aria-hidden />
+                      )}
+                      {combo.state === "checking" ? "Checking both halves" : "Start him"}
+                    </button>
+                    <span className="rta-empty-line">
+                      Your face, lip-synced to Google&rsquo;s voice. He hears you and can watch your camera or your
+                      screen once he&rsquo;s running.
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
+          </>
         ) : isApi ? (
           // The element has to exist BEFORE the session starts: Anam's SDK
           // attaches to it by id, so it cannot be rendered only once he is live.
@@ -849,17 +1004,17 @@ export default function RealtimeAgent() {
       {/* Gemini hears and answers on its own socket, so the hub's Talk button
           and type box would be a second, silent way in that does nothing. It
           gets its own row instead: what it can see, and how to end it. */}
-      {isGem ? (
+      {selfHeard ? (
         <div className="rta-talk" data-surface="gemini">
-          <span className="rta-talk-state" data-state={gem.speaking ? "speaking" : "off"} role="status">
-            {gem.state === "live"
-              ? gem.speaking
+          <span className="rta-talk-state" data-state={selfHeard.speaking ? "speaking" : "off"} role="status">
+            {selfHeard.state === "live"
+              ? selfHeard.speaking
                 ? "He is answering. Just talk over him if you want to cut in."
                 : "He is listening. Say anything — there is no button to hold."
               : "Press Start above and he hears you straight away. No Talk button on this one."}
           </span>
-          {gem.state === "live" && (
-            <button className="rta-btn" data-kind="stop" data-primary onClick={() => gem.stop("You ended it.")}>
+          {selfHeard.state === "live" && (
+            <button className="rta-btn" data-kind="stop" data-primary onClick={() => selfHeard.stop("You ended it.")}>
               <Square size={17} aria-hidden /> End the session
             </button>
           )}
@@ -892,23 +1047,23 @@ export default function RealtimeAgent() {
       </div>
       )}
 
-      {isGem && gem.lines.length > 0 && (
+      {selfHeard && selfHeard.lines.length > 0 && (
         <div className="rta-lines" aria-live="polite" aria-label="Conversation">
-          {gem.lines.map((l, i) => (
+          {selfHeard.lines.map((l, i) => (
             <p
               key={i}
               className="rta-line"
               data-role={l.role}
-              data-live={String(l.role !== "you" && i === gem.lines.length - 1 && gem.speaking)}
+              data-live={String(l.role !== "you" && i === selfHeard.lines.length - 1 && selfHeard.speaking)}
             >
-              <b>{l.role === "you" ? "You" : "Gemini"}</b> {l.text}
+              <b>{l.role === "you" ? "You" : isCombo ? "Your face" : "Gemini"}</b> {l.text}
             </p>
           ))}
           <div ref={linesEnd} />
         </div>
       )}
 
-      {!isGem && (lines.length > 0 || talk.heard) && (
+      {!selfHeard && (lines.length > 0 || talk.heard) && (
         <div className="rta-lines" aria-live="polite" aria-label="Conversation">
           {lines.map((l, i) => (
             <p
@@ -932,7 +1087,7 @@ export default function RealtimeAgent() {
         </div>
       )}
 
-      {!isGem && (
+      {!selfHeard && (
       <form
         className="rta-say"
         onSubmit={(e) => {
@@ -963,9 +1118,10 @@ export default function RealtimeAgent() {
         </p>
       )}
 
-      {(isGem ? gem.error : isApi ? anam.error : face.error) && (
+      {(isCombo ? combo.error : isGem ? gem.error : isApi ? anam.error : face.error) && (
         <p className="rta-error" role="alert">
-          <CircleAlert size={17} aria-hidden /> {isGem ? gem.error : isApi ? anam.error : face.error}
+          <CircleAlert size={17} aria-hidden />{" "}
+          {isCombo ? combo.error : isGem ? gem.error : isApi ? anam.error : face.error}
         </p>
       )}
 
@@ -976,14 +1132,15 @@ export default function RealtimeAgent() {
         {live && (
           <span
             className="rta-state"
-            data-health={(isGem ? gem.speaking : isApi ? anam.speaking : face.speaking) ? "billing" : "ready"}
+            data-health={(selfHeard ? selfHeard.speaking : isApi ? anam.speaking : face.speaking) ? "billing" : "ready"}
           >
             <span className="rta-dot" aria-hidden />
             <Radio size={16} aria-hidden />{" "}
-            {(isGem ? gem.speaking : isApi ? anam.speaking : face.speaking) ? "Speaking" : "Streaming"}
+            {(selfHeard ? selfHeard.speaking : isApi ? anam.speaking : face.speaking) ? "Speaking" : "Streaming"}
           </span>
         )}
         {isApi && live && anam.avatar && <span className="rta-card-live">Anam face: {anam.avatar}</span>}
+        {isCombo && combo.avatar && <span className="rta-card-live">Your face: {combo.avatar}</span>}
         {isGem && live && (
           <span className="rta-card-live">
             {gem.custom ? "Wearing your photo" : "Google\u2019s built-in face"} · {gem.region}

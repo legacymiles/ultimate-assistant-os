@@ -2,17 +2,18 @@ import { describe, expect, it } from "vitest";
 import { AGENTS, HEALTH_LABEL, agentById, isTalkable, needsConfirm, type AgentHealth } from "./agents";
 
 describe("AGENTS", () => {
-  it("holds the four agents the app switches between", () => {
-    expect(AGENTS.map((a) => a.id)).toEqual(["3d", "local-face", "api-face", "gemini-live"]);
+  it("holds the five agents the app switches between", () => {
+    expect(AGENTS.map((a) => a.id)).toEqual(["3d", "local-face", "api-face", "gemini-live", "own-face"]);
   });
 
   // This test used to assert that NOTHING was billed, so that marking one
-  // again would be a decision rather than a slip. Dec 7 2026 is that decision:
-  // Gemini Live is Vertex AI, billed by the minute with no free tier. The test
-  // keeps its job by naming the one that costs money, so a second one appearing
-  // is still a deliberate act and not an accident.
-  it("has exactly one agent that can cost the owner money, and names it", () => {
-    expect(AGENTS.filter((a) => a.billed).map((a) => a.id)).toEqual(["gemini-live"]);
+  // again would be a decision rather than a slip. Dec 7 2026 was the first
+  // such decision (Gemini Live), and Dec 8 the second: `own-face` runs the
+  // same Vertex AI brain, so it carries the same per-minute charge even though
+  // the face half of it is free. The test keeps its job by naming every agent
+  // that costs money, so a third one appearing is still deliberate.
+  it("names every agent that can cost the owner money", () => {
+    expect(AGENTS.filter((a) => a.billed).map((a) => a.id)).toEqual(["gemini-live", "own-face"]);
   });
 
   // The three that were free on Dec 6 2026 are still free.
@@ -44,8 +45,9 @@ describe("agentById", () => {
 describe("needsConfirm", () => {
   // The gate exists for exactly one reason: nobody should start something that
   // charges them without being asked first.
-  it("gates the billed agent and nothing else", () => {
+  it("gates every billed agent and nothing else", () => {
     expect(needsConfirm("gemini-live")).toBe(true);
+    expect(needsConfirm("own-face")).toBe(true);
     for (const a of AGENTS.filter((x) => !x.billed)) expect(needsConfirm(a.id)).toBe(false);
   });
 

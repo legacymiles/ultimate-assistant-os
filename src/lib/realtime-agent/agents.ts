@@ -1,11 +1,12 @@
 // ---------------------------------------------------------------------------
-// The four agents this app switches between.
+// The five agents this app switches between.
 //
 // Nothing here is new machinery. Each one is an existing surface in the hub:
 //   3d          — the Three.js avatar (src/components/new-jarvis/avatar)
 //   local-face  — LiveTalking on the owner's PC, port 8010, free
 //   api-face    — Anam's API: a face over a web call, on their free plan
 //   gemini-live — Google Gemini Live with a Live Avatar (Vertex AI, billed)
+//   own-face    — Google's brain and eyes, wearing the owner's Anam face
 //
 // `api-face` replaced the rented RunPod GPU on Dec 6 2026, at the owner's word:
 // "i dont want my credits running out because i dont use them". A pod charged
@@ -21,10 +22,12 @@
 // the day it earned its keep.
 // ---------------------------------------------------------------------------
 
-export type AgentId = "3d" | "local-face" | "api-face" | "gemini-live";
+import { COMBO_COST } from "./combo";
+
+export type AgentId = "3d" | "local-face" | "api-face" | "gemini-live" | "own-face";
 
 /** How the agent's face is drawn. */
-export type Surface = "three" | "livetalking" | "anam" | "gemini";
+export type Surface = "three" | "livetalking" | "anam" | "gemini" | "combo";
 
 export interface AgentDef {
   id: AgentId;
@@ -91,6 +94,26 @@ export const AGENTS: readonly AgentDef[] = [
     billed: true,
     needs: "A Google Cloud project with Vertex AI, and Live Avatar access on it.",
     cost: "About $1.38 an hour",
+    costKind: "billed",
+  },
+  {
+    // The fifth, added Dec 8 2026, and the one the owner actually asked for:
+    // their OWN face on an agent that can see. Google's custom-avatar
+    // allowlist blocks the Gemini agent from wearing it — measured that day,
+    // 1007 "Current project is not allowlisted for customized avatar
+    // feature" — so this agent does not ask Google for a face at all. It asks
+    // for audio, which nothing gates, and gives the audio to Anam, which built
+    // the face from a photo on its free plan.
+    //
+    // Billed, because Google's half is: the thinking and the seeing are Vertex
+    // AI by the minute. The face half is free. Both are said on the card.
+    id: "own-face",
+    name: "Your own face",
+    tag: "Your face, Google's eyes. He hears you, sees your camera or your screen, and answers as you — no allowlist needed.",
+    surface: "combo",
+    billed: true,
+    needs: "Both halves: a Google Cloud project with Vertex AI, and an Anam key with your face on it.",
+    cost: COMBO_COST,
     costKind: "billed",
   },
 ] as const;
