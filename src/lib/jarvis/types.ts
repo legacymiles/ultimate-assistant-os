@@ -33,6 +33,11 @@ export type MemorySource =
   | "file" // an uploaded document
   | "email" // pulled from a connected inbox
   | "event" // pulled from a connected calendar
+  // A website saved somewhere in Jarvis, mirrored here so the library is
+  // searchable BY MEANING without a second vector store. The row is derived
+  // (src/lib/websites) and keyed by canonical URL, so re-indexing replaces it
+  // rather than piling up duplicates.
+  | "website"
   | "profile"; // derived from the Four-Cs intake
 
 export const MEMORY_SOURCES: MemorySource[] = [
@@ -44,6 +49,7 @@ export const MEMORY_SOURCES: MemorySource[] = [
   "file",
   "email",
   "event",
+  "website",
   "profile",
 ];
 
@@ -57,6 +63,7 @@ export const SOURCE_LABEL: Record<MemorySource, string> = {
   file: "Files",
   email: "Email",
   event: "Calendar",
+  website: "Websites",
   profile: "Profile",
 };
 

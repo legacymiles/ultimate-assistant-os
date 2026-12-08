@@ -18,6 +18,7 @@ import { AgentChatTab } from "./AgentChatTab";
 import { StudioTab } from "./StudioTab";
 import type { Attachment } from "@/lib/jarvis/chatImages";
 import { InboxTab } from "./InboxTab";
+import { Websites } from "../websites/Websites";
 import { DashboardTab } from "./DashboardTab";
 import { MemoryTab } from "./MemoryTab";
 import { RecordTab } from "./RecordTab";
@@ -47,7 +48,7 @@ import type { ChatTurn, Conversation, JarvisStore } from "@/lib/jarvis/types";
 
 export type TabId =
   | "dashboard" | "chat" | "inbox" | "calendar" | "studio"
-  | "folders" | "photos" | "lists" | "record"
+  | "folders" | "photos" | "lists" | "record" | "websites"
   | "memory" | "routines" | "skills" | "tools" | "router" | "architect" | "timeline"
   | "profile" | "plugins" | "settings";
 
@@ -81,6 +82,9 @@ const GROUPS: { title: string; items: (RailTab | { toolbox: RailTab[] })[] }[] =
       { id: "folders", label: "Folders", icon: "Folder" },
       { id: "photos", label: "Photos", icon: "Image" },
       { id: "lists", label: "Lists", icon: "ListChecks" },
+      // Not a place anything is saved: a view of every URL already saved in the
+      // four tabs above and in Memory. See src/lib/websites.
+      { id: "websites", label: "Websites", icon: "Globe" },
     ],
   },
   {
@@ -124,11 +128,18 @@ export function Jarvis() {
   const [profiles, setProfiles] = useState<DashboardStore>(emptyStore);
 
   // The tab lives in the hash so a reload, a bookmark and the back button all
-  // land where the owner was.
+  // land where the owner was. `?tab=` is an equal alias, used when the hash is
+  // empty: tools that link here drop the fragment (the design checker is one),
+  // and a deep link that silently lands on the wrong tab is worse than none.
   useEffect(() => {
     const read = () => {
       const h = window.location.hash.replace("#", "");
-      if (isTab(h)) setTab(h);
+      if (isTab(h)) {
+        setTab(h);
+        return;
+      }
+      const q = new URLSearchParams(window.location.search).get("tab") ?? "";
+      if (isTab(q)) setTab(q);
     };
     read();
     window.addEventListener("hashchange", read);
@@ -162,6 +173,23 @@ export function Jarvis() {
   const voiceNodes = useMemo(
     () => nodesFrom(memory.memories, store?.mutedSources ?? []),
     [memory.memories, store?.mutedSources],
+  );
+
+  // Inbox messages are the one URL source only this component holds, so the
+  // Websites library is handed them rather than reading the Jarvis store
+  // itself. Memoised: a fresh array would re-derive the whole library on every
+  // render of this shell.
+  const websiteInbox = useMemo(
+    () =>
+      (store?.messages ?? []).map((m) => ({
+        id: m.id,
+        app: m.app,
+        subject: m.subject,
+        link: m.link,
+        body: m.body,
+        at: m.at,
+      })),
+    [store?.messages],
   );
 
   const dash = useDashboardCalendar();
@@ -335,6 +363,7 @@ export function Jarvis() {
             <Recall section={tab} onSection={go} />
           )}
           {tab === "record" && <RecordTab />}
+          {tab === "websites" && <Websites inbox={websiteInbox} />}
           {tab === "lists" && (
             <div className="p-3 sm:p-4">
               <ListsBoard />

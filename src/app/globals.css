@@ -25,6 +25,16 @@
   --color-support: #3b82f6;
   --color-support-2: #2563eb;
 
+  /* The shadcn/Magic UI token bridge. Components installed from a registry
+     (@magicui, @aceternity, @react-bits) are written against --color-background,
+     --color-border and --color-foreground. Pointing those at this repo's own
+     panel/line/ink values means a registry component drops in and looks like it
+     belongs, instead of arriving with its own white card. */
+  --color-background: #181b25;
+  --color-foreground: #e9ecf3;
+  --color-border: #262a38;
+  --color-muted-foreground: #9aa3b5;
+
   /* CapCut-editor cyan accent (used by Seedance Studio) */
   --color-accent: #00cae0;
   --color-accent-2: #00a5b8;
@@ -36,6 +46,32 @@
      only when it is monospaced. Recall's records lean on this heavily. */
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono",
     Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Aceternity's Spotlight ships expecting an `animate-spotlight` utility from
+     a Tailwind v3 config. This repo is on v4, where the utility is generated
+     from a theme variable instead — so the component installs unmodified and
+     the one thing it needs lives here. Used by Jarvis > Websites. */
+  --animate-spotlight: spotlight 2.2s cubic-bezier(0.22, 0.9, 0.2, 1) 0.2s 1
+    forwards;
+}
+
+@keyframes spotlight {
+  0% {
+    opacity: 0;
+    transform: translate(-74%, -64%) scale(0.52);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -40%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spotlight {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -40%) scale(1);
+  }
 }
 
 * {

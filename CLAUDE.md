@@ -26,6 +26,7 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
 | Every AI call | `src/lib/ai/provider.ts` (OpenRouter preferred, Vercel gateway fallback; model `anthropic/claude-opus-5`) |
 | Cross-device state | `src/lib/sync/appState.ts` (`loadLocal` / `saveSynced` / `useRemotePull`, Supabase `app_state` table) |
 | Password gates | `src/lib/appGate.ts` + `src/middleware.ts` |
+| Every website saved anywhere in Jarvis | **Jarvis › Websites** (`src/lib/websites`, `src/components/websites`, `/api/websites`). A rail tab, not an `/apps/` route. The library is DERIVED on every open from folders, lists, memory and the inbox — never a second copy. Only the AI's cached metadata and the owner's edits are stored (`websites:v1`), keyed by canonical URL; each indexed site is mirrored into `jarvis_memories` as source `website` so RAG search needs no new table |
 | Database schema | `supabase/migrations/` (combined: `supabase/all-schemas.sql`) |
 | GPU / desktop helpers that are not the website | `tools/` (music-creator, realtime-lucy, studio3d-builder, unreal-bridge, unreal-builder, video-studio-runner) |
 | Repo-local skill | `skills/unreal-game-builder/` — the owner's other skills are in `C:\Users\honey\.claude\skills\` |
@@ -73,10 +74,12 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
 
 - Be direct and concise. Lead with what needs action.
 - They like dense, database-style UIs over card grids.
-- **Every new app here gets a design skill, unasked.** Invoke it before writing any UI:
-  `interactive-web-studio` is the one default for everything now — app/tool UIs and hub apps as well
-  as landing/hero/public pages. Say which one is driving the look. `impeccable` and `taste-skill` are
-  opt-in swaps. Never auto-pick a skill that costs money or renders footage
+- **Every new app here gets `house-standard` + a design skill, unasked** (owner, 2026-12-07).
+  `house-standard` is the locked bar — large, minimal, glass, futuristic, and the Obvious Features
+  Law (nothing small, nothing hidden, a visible Feature Rail per page, two clicks maximum). On top
+  of it `interactive-web-studio` leads everything — app/tool UIs and hub apps as well as
+  landing/hero/public pages. Say the stack in your first reply. A named skill replaces the lead
+  only, never the scale floor or the Features Law. `impeccable` always closes. Never auto-pick a skill that costs money or renders footage
   (`h3-scroll-world`, `scroll-world`, `scroll-craft`, `imagegen-frontend-*`, `image-to-code-skill`) —
   those are opt-in only. Full rule: the global CLAUDE.md.
 - When a decision is made, offer to log it in `aios/decisions/log.md`.
