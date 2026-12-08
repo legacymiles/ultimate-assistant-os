@@ -1,5 +1,32 @@
 [
  {
+  "id": "13924e72:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Paste a SimpleFIN bank token in Connections, next to every other key",
+  "detail": "The setup token had one home, Bills > Your bank. That is the wrong place to look when SimpleFIN has just handed you a credential: the answer to \"where do I put a key\" is Profile > Connections, and it was the one screen that could not take this one.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfd9a809:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Connect a real bank with SimpleFIN, so bills can confirm themselves paid",
+  "detail": "Bills could match charges to bills since November, but only against Plaid's test bank: the Plaid Production request has sat unanswered since 11 Oct 2025. Teller, the obvious free alternative, withdrew its API in July 2026 while its site still advertises the old free tier.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfd9a809:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Connect a real bank with SimpleFIN, so bills can confirm themselves paid",
+  "detail": "Bills could match charges to bills since November, but only against Plaid's test bank: the Plaid Production request has sat unanswered since 11 Oct 2025. Teller, the obvious free alternative, withdrew its API in July 2026 while its site still advertises the old free tier.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "58c7c16d:projects-timeline",
   "date": "2026-12-08",
   "slug": "projects-timeline",
