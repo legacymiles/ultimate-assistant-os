@@ -39,7 +39,18 @@
   // (Jarvis › More › Work › Site errors), which keeps working here.
   "observability": {
     "enabled": true
-  }
+  },
+
+  // Keep the logs, drop the source maps. Wrangler uploads source maps for any
+  // Worker with `observability` on unless this says otherwise, and this build's
+  // come to about 73 MiB against a 60 MiB ceiling, so the FIRST deploy was
+  // rejected with "total sourcemap size is too large" (code 10021) even though
+  // the Worker itself was 54 MiB of the 64 MiB allowed. Source maps only make
+  // dashboard stack traces readable; nothing runs or is served from them.
+  //
+  // A `wrangler deploy --dry-run` does NOT catch this: a dry run never uploads,
+  // so it measures the Worker and never sees the source-map limit behind it.
+  "upload_source_maps": false
 
   // NOT set, on purpose:
   //

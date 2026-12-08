@@ -15,7 +15,7 @@ Built and run in the real `workerd` runtime on this machine on 2026-11-07, not j
 | Checked | Result |
 |---|---|
 | `opennextjs-cloudflare build` | Worker written to `.open-next/worker.js` |
-| Bundle size against the 64 MiB limit | **34.8 MiB** uncompressed, 6.1 MiB gzipped |
+| Bundle size against the 64 MiB limit | **34.8 MiB** uncompressed, 6.1 MiB gzipped (Cloudflare's own build measured 54.0 MiB on 2026-12-08) |
 | Bindings resolve | `ASSETS` and `WORKER_SELF_REFERENCE` both bind |
 | Pages render | `/`, `/apps/projects-timeline`, `/apps/cook-connect`, `/legal/privacy` — all `200` |
 | A server route accepts a write | `POST /api/site-errors/report` → `202` |
@@ -52,8 +52,13 @@ variables once they are set.
 
 1. **Workers Paid, $5/month.** Not optional — see *What this costs* below.
 2. In the Cloudflare dashboard: **Workers & Pages → Create → Connect to Git →
-   `legacymiles/ultimate-assistant-os`**, build command `npx opennextjs-cloudflare build`,
-   deploy command `npx opennextjs-cloudflare deploy`.
+   `legacymiles/ultimate-assistant-os`**, build command `npm run cf:build`,
+   deploy command `npx wrangler deploy`, root directory `/`.
+
+   Use `npm run cf:build`, not `npx opennextjs-cloudflare build`: the npm script runs
+   `scripts/build-retry.mjs` first and then packages with `--skipNextBuild`, so the Google Fonts
+   flake below is retried. Calling the adapter directly skips that retry, which on this build is
+   roughly a coin toss.
 3. **Add the environment variables.** Workers do not read `.env.local`. Every name in
    `.env.example` that the site actually needs has to be added in
    *Settings → Variables and Secrets*. Anything secret (`SUPABASE_SERVICE_ROLE_KEY`,
@@ -167,6 +172,13 @@ every `next/font/google` import, so it has been left as its own piece of work.
   known bug.
 - **"[unenv] … is not implemented yet"** — a Node API that Cloudflare stubs. Find the caller and
   give it a path that does not need it.
+- **"total sourcemap size is too large ... must not exceed 60 MiB" (code 10021)** — this is a
+  SEPARATE limit from the Worker's own, and it rejected the first two deploys on 2026-12-08 while
+  the Worker itself was only 54 of its 64 MiB. Wrangler uploads source maps for any Worker with
+  `observability` turned on unless told otherwise, and this build's come to about 73 MiB.
+  `wrangler.jsonc` now sets `"upload_source_maps": false`. Source maps only make dashboard stack
+  traces readable — nothing runs or is served from them. Note that `wrangler deploy --dry-run`
+  cannot catch this, because a dry run never uploads.
 - **The Worker is too big** — the limit is **64 MiB uncompressed** (the 3 MiB figure in OpenNext's
   own troubleshooting page is out of date; Cloudflare's limits page is the one to trust).
   `npx wrangler deploy --dry-run` prints the real number without deploying. **Measured on
