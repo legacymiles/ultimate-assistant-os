@@ -1,5 +1,86 @@
 [
  {
+  "id": "cfd9a809:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Connect a real bank with SimpleFIN, so bills can confirm themselves paid",
+  "detail": "Bills could match charges to bills since November, but only against Plaid's test bank: the Plaid Production request has sat unanswered since 11 Oct 2025. Teller, the obvious free alternative, withdrew its API in July 2026 while its site still advertises the old free tier.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cfd9a809:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Connect a real bank with SimpleFIN, so bills can confirm themselves paid",
+  "detail": "Bills could match charges to bills since November, but only against Plaid's test bank: the Plaid Production request has sat unanswered since 11 Oct 2025. Teller, the obvious free alternative, withdrew its API in July 2026 while its site still advertises the old free tier.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:client-review",
+  "date": "2026-12-08",
+  "slug": "client-review",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:website-studio",
+  "date": "2026-12-08",
+  "slug": "website-studio",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:client-folder",
+  "date": "2026-12-08",
+  "slug": "client-folder",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:jarvis-chat",
+  "date": "2026-12-08",
+  "slug": "jarvis-chat",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:profile",
+  "date": "2026-12-08",
+  "slug": "profile",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6618ef09:websites",
   "date": "2026-12-08",
   "slug": "websites",
