@@ -48,6 +48,23 @@ variables once they are set.
 **Use `npm run cf:preview` before every deploy.** `npm run dev` is Node, and the deployed site is
 `workerd`. They are not the same, and preview is where the difference shows up.
 
+## Live since 2026-12-08
+
+`bighomieai.com` and `www.bighomieai.com` both answer **200** from this Worker with a valid
+certificate — `Server: cloudflare`, `x-powered-by: Next.js`, no Vercel headers — and `/`
+redirects to `/login?next=/`. Cloudflare's own build measured the Worker at **54.0 MiB** of
+the 64 MiB allowed. Pushing to `main` builds and deploys by itself.
+
+Two things had to be fixed before the first deploy succeeded; both are in `f3736a07` and both
+are written up below, under *If a deploy fails*: source maps have a **separate 60 MiB limit**
+that `--dry-run` cannot see, and `cf:build` was bypassing the Google Fonts retry.
+
+Attaching the domain: Cloudflare **refuses a Custom Domain while "externally managed" DNS
+records exist**, so the Vercel `A 76.76.21.21` and `www CNAME cname.vercel-dns.com` had to be
+deleted first. Leave the three Zoho `MX` and five `TXT` records alone — they are the domain's
+email, not its hosting. The Custom Domain dialog asks for the **subdomain only** (`www`); the
+zone is chosen in the step before it.
+
 ## First-time setup (needs the owner's Cloudflare account)
 
 1. **Workers Paid, $5/month.** Not optional — see *What this costs* below.
