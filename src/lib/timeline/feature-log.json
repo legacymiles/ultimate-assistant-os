@@ -1,5 +1,32 @@
 [
  {
+  "id": "b94dad01:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Gemini Live really opens, and the close code was mapped backwards",
+  "detail": "The owner attached a billing account, so the agent could be tested against Google for the first time instead of reasoned about. Three things changed from measurement, on project n8n-telegram-agent-467301:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b94dad01:realtime-agent",
+  "date": "2026-12-08",
+  "slug": "realtime-agent",
+  "title": "Gemini Live really opens, and the close code was mapped backwards",
+  "detail": "The owner attached a billing account, so the agent could be tested against Google for the first time instead of reasoned about. Three things changed from measurement, on project n8n-telegram-agent-467301:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b94dad01:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Gemini Live really opens, and the close code was mapped backwards",
+  "detail": "The owner attached a billing account, so the agent could be tested against Google for the first time instead of reasoned about. Three things changed from measurement, on project n8n-telegram-agent-467301:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6618ef09:websites",
   "date": "2026-12-08",
   "slug": "websites",
