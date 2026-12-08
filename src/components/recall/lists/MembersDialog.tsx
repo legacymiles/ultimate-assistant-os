@@ -45,7 +45,11 @@ export function MembersDialog({ board, onBoard, onToast, onClose }: Props) {
     if (!isAdmin) return;
     fetch("/api/recall-unlock")
       .then((r) => r.json())
-      .then((d: { gated?: boolean }) => setGated(Boolean(d.gated)))
+      .then((d: { gated?: boolean; hubOwner?: boolean }) => {
+        // Google sign-in is a door too: with the owner signed in, "no password
+        // means anyone is the admin" is simply not true any more.
+        setGated(Boolean(d.gated) || Boolean(d.hubOwner));
+      })
       .catch(() => setGated(null));
   }, [isAdmin]);
 

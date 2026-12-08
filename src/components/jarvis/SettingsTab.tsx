@@ -23,6 +23,8 @@ import {
   requestNotifications,
 } from "@/lib/recall/calendar/reminders";
 import { getData } from "@/lib/recall/store";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { forgetCurrentUser } from "@/lib/sync/identity";
 import { UPDATE_ABOUT, UPDATE_COLOR, UPDATE_LABEL, UPDATE_SOURCES } from "@/lib/jarvis/updates";
 import type { UpdateSource } from "@/lib/jarvis/updates";
 import type { UpdatesApi } from "@/lib/jarvis/useUpdates";
@@ -102,6 +104,7 @@ const Dot = ({ ok }: { ok: boolean }) => (
 
 export function SettingsTab({ go, updates }: { go: (t: TabId) => void; updates: UpdatesApi }) {
   const [gated, setGated] = useState<boolean | null>(null);
+  const [hubOwner, setHubOwner] = useState(false);
   const [security, setSecurity] = useState(false);
   const [perm, setPerm] = useState<string>("default");
   const [apps, setApps] = useState<{ available: boolean; reason: string; connectUrl: string; apps: { slug: string; name: string; connected: boolean }[] } | null>(null);
@@ -111,7 +114,10 @@ export function SettingsTab({ go, updates }: { go: (t: TabId) => void; updates: 
     setPerm(notificationPermission());
     fetch("/api/recall-unlock")
       .then((r) => r.json())
-      .then((d: { gated?: boolean }) => setGated(Boolean(d.gated)))
+      .then((d: { gated?: boolean; hubOwner?: boolean }) => {
+        setGated(Boolean(d.gated));
+        setHubOwner(Boolean(d.hubOwner));
+      })
       .catch(() => setGated(null));
     fetch("/api/jarvis/connectors")
       .then((r) => r.json())
@@ -288,6 +294,12 @@ export function SettingsTab({ go, updates }: { go: (t: TabId) => void; updates: 
           status={
             gated === null ? (
               "Checking…"
+            ) : hubOwner ? (
+              <>
+                <Dot ok />
+                You are signed in with Google, and that is the only door — Jarvis never asks you
+                for a second password.
+              </>
             ) : (
               <>
                 <Dot ok={gated} />
@@ -301,16 +313,33 @@ export function SettingsTab({ go, updates }: { go: (t: TabId) => void; updates: 
           <button className={btn} onClick={() => setSecurity(true)}>
             <Icon.Shield width={13} height={13} /> Manage
           </button>
-          {gated && (
+          {hubOwner ? (
             <button
               className={btn}
               onClick={async () => {
-                await fetch("/api/recall-unlock", { method: "DELETE" });
-                window.location.href = "/recall-unlock";
+                // The real session is the Google one, so this is what signing
+                // out has to end. Order matters: drop this account's local
+                // copy while the uid cookie can still say which keys are ours.
+                forgetCurrentUser();
+                await fetch("/api/recall-unlock", { method: "DELETE" }).catch(() => undefined);
+                await getSupabaseBrowserClient()?.auth.signOut();
+                window.location.href = "/login";
               }}
             >
               <Icon.ArrowRight width={13} height={13} /> Sign out
             </button>
+          ) : (
+            gated && (
+              <button
+                className={btn}
+                onClick={async () => {
+                  await fetch("/api/recall-unlock", { method: "DELETE" });
+                  window.location.href = "/recall-unlock";
+                }}
+              >
+                <Icon.ArrowRight width={13} height={13} /> Sign out
+              </button>
+            )
           )}
         </Row>
         <Row

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { JetBrains_Mono, Oxanium } from "next/font/google";
 import { NewJarvis } from "@/components/new-jarvis/NewJarvis";
+import { callerIsHubOwner } from "@/lib/hubOwner";
 import { sessionToken, status, tokenMatches } from "@/lib/recall/gateStore";
 import { callerIsMember } from "@/lib/recall/lists/session";
 
@@ -42,9 +43,11 @@ export const metadata: Metadata = {
  * lists — and it is not in `APP_GATES` either, so setting the app password did
  * not lock it. The hub-wide owner check was the only thing in front of it.
  *
- * The password lives in a writable store so it can be changed in-app, which
- * needs the Node runtime — hence a page check rather than edge middleware,
- * exactly as /apps/jarvis does it.
+ * The door is Google sign-in, resolved in middleware before this page runs; a
+ * signed-in owner is not asked for anything else. The app password survives
+ * only for a deployment with no Supabase sign-in, and it lives in a writable
+ * store so it can be changed in-app, which needs the Node runtime — hence a
+ * page check rather than edge middleware, exactly as /apps/jarvis does it.
  */
 export const dynamic = "force-dynamic";
 
@@ -53,11 +56,13 @@ export default async function Page() {
   // reached the full console, with a shell on the owner's PC behind it.
   if (await callerIsMember()) redirect("/apps/dashboard/lists");
 
-  const gate = await status();
-  if (gate.gated) {
-    const cookie = (await cookies()).get("recall_auth")?.value ?? "";
-    if (!tokenMatches(cookie, await sessionToken())) {
-      redirect("/recall-unlock?next=%2Fapps%2Fnew-jarvis");
+  if (!(await callerIsHubOwner())) {
+    const gate = await status();
+    if (gate.gated) {
+      const cookie = (await cookies()).get("recall_auth")?.value ?? "";
+      if (!tokenMatches(cookie, await sessionToken())) {
+        redirect("/recall-unlock?next=%2Fapps%2Fnew-jarvis");
+      }
     }
   }
 
