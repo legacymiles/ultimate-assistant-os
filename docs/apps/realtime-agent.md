@@ -338,6 +338,19 @@ existing agents were left exactly as they were.
   playback, the transcripts and every figure in the meter as written-and-plausible, not working.
   Google answers an un-allowlisted project by closing the socket (1007), which this page detects
   and says — that path is the one most likely to be what the owner sees first.
+- **Vertex AI needs a billing account on the project, and the console does not say so.** Enabling
+  the API fails without one, with an error that does not name the cause. This is step 2 of the
+  walk-through (`keySetup.ts`) for that reason. It also means the project really can be charged:
+  this is the only agent on the page that costs money.
+- **The allowlist is narrower than first written, as far as can be told from outside.** Checked
+  Dec 8 2026: Google's own announcement and the secondary coverage say the base `gemini-3.8-live`
+  model with a BUILT-IN face went generally available in late September 2026, while **custom
+  avatars — the owner's own photo — remain behind enterprise allowlisting**, and developers are
+  still being closed with 1008 on Google's forums. No public request form was findable; it goes
+  through Cloud sales or support. So a stock face may work on a fresh project today while the
+  photo upload refuses. The page already distinguishes the two (1007 = no Live access at all,
+  1008 = the photo was blocked), which is what makes that difference legible instead of a
+  mystery. None of this has been confirmed on the owner's own project.
 - **The meter's figures are estimates, always.** Seconds are counted in the browser and multiplied
   by published rates. A dropped frame, a reconnect or a Google-side rounding difference will make
   the Cloud bill differ. The page says this; nothing here should ever be presented as billed.
