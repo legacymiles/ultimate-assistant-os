@@ -22,6 +22,8 @@ interface GateStatus {
   source: "store" | "env" | "none";
   persistent: boolean;
   updatedAt?: string;
+  /** The caller is signed in to the hub with Google, so no password is asked of them. */
+  hubOwner?: boolean;
 }
 
 function Field({
@@ -124,11 +126,18 @@ function AppPassword({ onToast }: { onToast: (m: string) => void }) {
         <h3 className="text-[13px] font-semibold text-ink">App password</h3>
       </div>
       <p className="text-[11px] leading-relaxed text-ink-muted">
-        Required before Dashboard will open. This is a door on the page — it is not encryption, and
-        anyone holding this device unlocked can still read the stored data in devtools.
+        A door on the page — not encryption. Anyone holding this device unlocked can still read the
+        stored data in devtools.
       </p>
 
-      {gate && !gate.gated && (
+      {gate?.hubOwner && (
+        <Note tone="ok">
+          You get in with <strong>Google</strong>, and Jarvis does not ask you for this password —
+          signing in is the whole door. It is only used where there is no Google sign-in at all,
+          such as running this app on your own machine with no Supabase keys.
+        </Note>
+      )}
+      {gate && !gate.gated && !gate.hubOwner && (
         <Note tone="warn">
           Dashboard is currently <strong>open</strong> — anyone who reaches this URL can use it. Set a
           password below.
