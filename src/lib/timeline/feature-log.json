@@ -1,5 +1,41 @@
 [
  {
+  "id": "722d9ab0:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Refresh the app record after the password gate came off the page",
+  "detail": "Generated half only — main removed appGate from the Jarvis page when Google became the one door, so the record's sign-in block no longer matched the code and check:records failed on the merge.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "34b0addf:dashboard",
+  "date": "2026-12-08",
+  "slug": "dashboard",
+  "title": "The people you invite can finally reach the board",
+  "detail": "A member is by definition not the owner — they hold an invite and a member password, never a Google account on HUB_OWNER_EMAILS. So the owner gate sent every one of them to /login and then to Friends Night Out. The invite link could not be used by the person it was sent to, and the only one who coul",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb0ad850:dashboard",
+  "date": "2026-12-08",
+  "slug": "dashboard",
+  "title": "Google is the door, no second password",
+  "detail": "The hub's front door is already Google — middleware resolves the Supabase session and turns anyone who is not on HUB_OWNER_EMAILS away from every private route. Jarvis then put a SECOND door in front of that, its own app password at /recall-unlock, so the owner signed in twice to reach their own fol",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb0ad850:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Google is the door, no second password",
+  "detail": "The hub's front door is already Google — middleware resolves the Supabase session and turns anyone who is not on HUB_OWNER_EMAILS away from every private route. Jarvis then put a SECOND door in front of that, its own app password at /recall-unlock, so the owner signed in twice to reach their own fol",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "963b23d6:realtime-agent",
   "date": "2026-12-08",
   "slug": "realtime-agent",
