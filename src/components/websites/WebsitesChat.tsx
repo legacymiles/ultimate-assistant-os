@@ -421,7 +421,7 @@ export function WebsitesChat({
 
         {working && (
           <p className="flex items-center gap-2 text-[12.5px] text-ink-muted">
-            <Icon.Sparkles width={13} height={13} className="animate-pulse text-brand" />
+            <Icon.Sparkles width={13} height={13} className="text-brand motion-safe:animate-pulse" />
             Reading through your library…
           </p>
         )}

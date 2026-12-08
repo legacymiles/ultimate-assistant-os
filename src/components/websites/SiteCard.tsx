@@ -102,7 +102,6 @@ export function SiteCard({
   onFavorite,
   onSave,
   onReindex,
-  onTag,
   onCategory,
   categories,
 }: {
@@ -115,7 +114,6 @@ export function SiteCard({
   onFavorite: (key: string, value: boolean) => void;
   onSave: (key: string, patch: WebsiteOverride) => void;
   onReindex: (keys: string[]) => void;
-  onTag: (tag: string) => void;
   onCategory: (category: string) => void;
   categories: string[];
 }) {
@@ -127,8 +125,9 @@ export function SiteCard({
   const [tags, setTags] = useState(site.allTags.join(", "));
 
   const places = [...new Map(site.sources.map((s) => [`${s.kind}:${s.label}`, s])).values()];
-  const saved = places.filter((s) => isSavedKind(s.kind));
-  const mentions = places.filter((s) => !isSavedKind(s.kind));
+  const byLabel = (list: typeof places) => [...new Map(list.map((s) => [s.label, s])).values()];
+  const saved = byLabel(places.filter((s) => isSavedKind(s.kind)));
+  const mentions = byLabel(places.filter((s) => !isSavedKind(s.kind)));
 
   if (editing) {
     return (
@@ -294,13 +293,8 @@ export function SiteCard({
                 why a row has none ("Waiting to be read…"), and printing both made
                 every unread row say the same thing twice. */}
             {site.description && (
-              <p className="mt-4 max-w-[72ch] text-[16px] leading-relaxed text-ink-muted">{site.description}</p>
-            )}
-
-            {site.products.length > 0 && (
-              <p className="mt-3 text-[15px] leading-relaxed text-ink-faint">
-                <span className="text-ink-muted">Offers: </span>
-                {site.products.slice(0, 6).join(" · ")}
+              <p className="mt-3 line-clamp-2 max-w-[72ch] text-[16px] leading-relaxed text-ink-muted">
+                {site.description}
               </p>
             )}
 
@@ -316,20 +310,6 @@ export function SiteCard({
                   {site.category}
                   {site.subcategory ? ` › ${site.subcategory}` : ""}
                 </button>
-              )}
-              {site.allTags.slice(0, 3).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => onTag(t)}
-                  className="flex h-11 items-center rounded-full border border-line bg-white/[0.035] px-4 text-[15px] text-ink-muted transition hover:border-ink-faint hover:text-ink"
-                >
-                  {t}
-                </button>
-              ))}
-              {/* Three, not seven. A row whose sentence already says the page
-                  404'd does not need eight same-weight pills repeating it. */}
-              {site.allTags.length > 3 && (
-                <span className="text-[15px] text-ink-faint">+{site.allTags.length - 3} more</span>
               )}
             </div>
 
