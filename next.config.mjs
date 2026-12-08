@@ -5,6 +5,13 @@ const nextConfig = {
   // node_modules it traces into .next/standalone, so the image needs no
   // node_modules of its own. Vercel ignores it, so this is safe on both.
   output: "standalone",
+  // Pin the trace root to this folder. Without it Next walks up looking for
+  // lockfiles and picks the highest one it finds — a stray
+  // C:\Users\honey\package-lock.json made it choose the home directory, so
+  // standalone/server.js came out buried under .next/standalone/AppData/... and
+  // `node server.js` had nothing to run. The layout must not depend on where
+  // the build happens.
+  outputFileTracingRoot: import.meta.dirname,
   // A second dev server or a build sharing .next with a running one corrupts it
   // (EINVAL readlink, then blanket 500s). NEXT_DIST_DIR gives each its own.
   distDir: process.env.NEXT_DIST_DIR || ".next",
