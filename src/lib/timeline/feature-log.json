@@ -1,5 +1,113 @@
 [
  {
+  "id": "963b23d6:realtime-agent",
+  "date": "2026-12-08",
+  "slug": "realtime-agent",
+  "title": "Your own face with Google's eyes, as a fifth agent",
+  "detail": "Google's custom-avatar allowlist blocks the owner's own face on Gemini Live. This sidesteps it: Gemini Live runs audio-only with no avatar_config key at all, and its 24 kHz PCM is passed straight into an Anam avatar with enableAudioPassthrough. Google does the hearing, the seeing and the thinking; A",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "963b23d6:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Your own face with Google's eyes, as a fifth agent",
+  "detail": "Google's custom-avatar allowlist blocks the owner's own face on Gemini Live. This sidesteps it: Gemini Live runs audio-only with no avatar_config key at all, and its 24 kHz PCM is passed straight into an Anam avatar with enableAudioPassthrough. Google does the hearing, the seeing and the thinking; A",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f604e2ae:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Gemini Live really opens, and the close code was mapped backwards",
+  "detail": "The owner attached a billing account, so the agent could be tested against Google for the first time instead of reasoned about. Three things changed from measurement, on project n8n-telegram-agent-467301:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f604e2ae:realtime-agent",
+  "date": "2026-12-08",
+  "slug": "realtime-agent",
+  "title": "Gemini Live really opens, and the close code was mapped backwards",
+  "detail": "The owner attached a billing account, so the agent could be tested against Google for the first time instead of reasoned about. Three things changed from measurement, on project n8n-telegram-agent-467301:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f604e2ae:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Gemini Live really opens, and the close code was mapped backwards",
+  "detail": "The owner attached a billing account, so the agent could be tested against Google for the first time instead of reasoned about. Three things changed from measurement, on project n8n-telegram-agent-467301:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:client-review",
+  "date": "2026-12-08",
+  "slug": "client-review",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:website-studio",
+  "date": "2026-12-08",
+  "slug": "website-studio",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:client-folder",
+  "date": "2026-12-08",
+  "slug": "client-folder",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:jarvis-chat",
+  "date": "2026-12-08",
+  "slug": "jarvis-chat",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:profile",
+  "date": "2026-12-08",
+  "slug": "profile",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7f6ea168:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "A folder per client, and the eight steps to live",
+  "detail": "Open a client's site and there is now a Client tab: one folder holding everything about them — their business, who to talk to, the domain, the hosting, the repository, brand, money, and the access they handed over. It is the Profile tab's own model, not a second one: the same nodes, fields, schema p",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b94dad01:jarvis",
   "date": "2026-12-08",
   "slug": "jarvis",
