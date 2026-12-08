@@ -922,7 +922,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Sign-in & who can use it
 
 - Needs a signed-in user (requireUser / auth.getUser) — `src/lib/finance/server/context.ts`, `src/lib/jarvis/record/server/files.ts`, `src/lib/jarvis/server/memory.ts`
-- Password gate (src/lib/appGate.ts) — `src/app/apps/jarvis/page.tsx`
 
 ### Server routes
 
