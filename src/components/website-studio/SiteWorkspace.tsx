@@ -50,6 +50,7 @@ import { DesignSlash } from "./DesignSlash";
 import { EditChecklist } from "./EditChecklist";
 import { JarvisChatDock } from "../jarvis-chat/JarvisChatDock";
 import { EditIdeas } from "./EditIdeas";
+import { ClientFolderPanel } from "./ClientFolder";
 import { ShipPanel } from "./ShipPanel";
 import { WorkShell, type StageDevice, type WorkTab } from "./WorkShell";
 import "../client-review/client-review.css";
@@ -62,9 +63,31 @@ interface Props {
   onChanged?: () => void;
 }
 
-type Tab = "chat" | "look" | "changes" | "versions" | "ship";
+type Tab = "chat" | "look" | "changes" | "versions" | "client" | "ship";
 /** The Commercial switches: off = the edit alone. */
 type EditDepth = "off" | "commercial" | "commercial-2x";
+
+/**
+ * Is the shell stacked rather than side by side?
+ *
+ * The folder wants the canvas, which on a wide screen is the right-hand half.
+ * On a phone there IS no right-hand half — the panel covers the whole screen
+ * and the canvas is behind it — so "it is on the right" would be a dead end on
+ * the device the owner checks a client from. Below the shell's own breakpoint
+ * the folder is simply drawn in the panel instead.
+ */
+function useStacked(): boolean {
+  const [stacked, setStacked] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 860px)");
+    const read = () => setStacked(mq.matches);
+    read();
+    mq.addEventListener("change", read);
+    return () => mq.removeEventListener("change", read);
+  }, []);
+  return stacked;
+}
 
 /** Where the PC serves a quick edit for the owner to look at before it is committed. */
 const PREVIEW_PORT = 3290;
@@ -74,7 +97,16 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
   const [view, setView] = useState<PortalView | null>(null);
   const [project, setProject] = useState<ClientProject | null>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("chat");
+  // `?tab=client` opens straight onto a client's folder, so it can be
+  // bookmarked and linked to — and so the design check can see it.
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === "undefined") return "chat";
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    return wanted === "client" || wanted === "versions" || wanted === "changes" || wanted === "ship" || wanted === "look"
+      ? (wanted as Tab)
+      : "chat";
+  });
+  const stacked = useStacked();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
@@ -683,6 +715,10 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
     ...(canPaint ? [{ id: "look", label: "Look" }] : []),
     ...(owner ? [{ id: "changes", label: "Changes", count: changed }] : []),
     { id: "versions", label: "Versions", count: view?.versions.length ?? 0 },
+    // The client's own folder, and the place their site is delivered FROM.
+    // Owner only: it holds their contacts and the access they handed over, and
+    // `portalView` never copies it into what their link can read.
+    ...(owner && project ? [{ id: "client", label: "Client" }] : []),
     ...(owner && project ? [{ id: "ship", label: "Ship" }] : []),
   ];
 
@@ -718,7 +754,20 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
         ) : null
       }
       stage={(device: StageDevice) =>
-        tab === "look" && view && canPaint ? (
+        tab === "client" && owner && !stacked ? (
+          // The folder takes the canvas rather than the 300px panel: a column
+          // browser and a rail of what the tab can do do not fit beside the
+          // chat, and this is a screen the owner reads, not one they talk to.
+          // It is NOT waiting on `project`: a bookmarked `?tab=client` link
+          // would stare at an empty stage for the second that fetch takes, and
+          // the folder's own routes take the share token in place of the id.
+          <ClientFolderPanel
+            id={project?.id ?? token}
+            siteName={project?.name ?? "This client"}
+            clientName={project?.clientName}
+            onOpenChat={() => setTab("chat")}
+          />
+        ) : tab === "look" && view && canPaint ? (
           <div className="ws-canvas-pad">
             <LookPass
               view={view}
@@ -868,6 +917,26 @@ export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
               <p className="ws-hint">{threadId ? "Nothing changed yet in this build." : "No build is running, so there is nothing being changed."}</p>
             )}
           </div>
+        ) : tab === "client" && owner ? (
+          stacked ? (
+            <ClientFolderPanel
+              id={project?.id ?? token}
+              siteName={project?.name ?? "This client"}
+              clientName={project?.clientName}
+              onOpenChat={() => setTab("chat")}
+            />
+          ) : (
+          <div className="ws-hintbox">
+            <p className="ws-hint">
+              {project?.clientName ? `Everything about ${project.clientName}` : "Everything about this client"} — their details, and the eight steps between
+              their site existing and it being live. It is on the right because it needs the room.
+            </p>
+            <p className="ws-hint">
+              Ask the chat for any of it too: &ldquo;what is left before {project?.clientName || "this site"} is live?&rdquo;, &ldquo;save their account id&rdquo;,
+              &ldquo;attach the domain&rdquo;.
+            </p>
+          </div>
+          )
         ) : tab === "ship" && owner && project ? (
           <ShipPanel project={project} liveUrl={liveUrl} onChanged={() => void load()} onDeleted={() => {
             onChanged?.();

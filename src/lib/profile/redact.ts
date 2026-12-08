@@ -22,7 +22,14 @@ export function isSecret(label: string, kind: string): boolean {
   if (kind === "secret") return true;
   // Belt and braces: a field the owner typed into a plain text row but named
   // like a credential is treated as one anyway.
-  return /(password|passcode|pin\b|cvv|secret|private key|api key|door code|alarm code|ssn|social security|full number|routing)/i.test(label);
+  //
+  // "login" and "token" were missing from this list until a client folder
+  // showed it up: "Registrar login" and "API token" are exactly the rows a
+  // client hands over, and a value named either, typed into a plain row,
+  // would have reached a model. Widening this can only ever hold MORE back,
+  // which is the safe direction for the one function standing between the
+  // tree and a chat transcript.
+  return /(password|passcode|passphrase|pin\b|cvv|secret|private key|api ?key|api ?token|\btoken\b|\blogin\b|credential|seed phrase|recovery code|door code|alarm code|ssn|social security|full number|routing)/i.test(label);
 }
 
 export interface RedactOptions {

@@ -93,13 +93,16 @@ export const PURPOSES: Purpose[] = [
     placeholder: "Describe the site, page or change…",
     mode: "do",
     specialty:
-      "websites and apps — building them, redesigning them, editing a live page, showing mockups first, then committing, pushing and deploying",
-    lane: ["new sites", "page edits", "mockups", "GitHub and Vercel", "the database"],
+      "websites and apps — building them, redesigning them, editing a live page, showing mockups first, then committing, pushing and deploying; and delivering a client's site end to end: their folder, their repository, their Cloudflare account, their domain",
+    lane: ["new sites", "page edits", "mockups", "GitHub and Cloudflare", "client folders"],
     tools: [
       ...COMMON,
       "app_builder",
       "github",
       "vercel",
+      "cloudflare",
+      "client_folder",
+      "client_deliver",
       "supabase",
       "cli",
       "mcp",
@@ -114,6 +117,11 @@ export const PURPOSES: Purpose[] = [
       "browser_scroll",
       "browser_navigate",
       "browser_tabs",
+      // Reading a dashboard is half of delivering a client's site: the one step
+      // Cloudflare has no API for is a screen, so the lane holds the tools that
+      // can see and fill one.
+      "page_fields",
+      "system_screenshot",
       "work_start",
       "work_check",
       "work_say",

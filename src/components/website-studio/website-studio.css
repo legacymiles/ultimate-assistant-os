@@ -2849,3 +2849,338 @@
 .ws-skills-note-warn {
   color: var(--ws-warn);
 }
+
+/* ===========================================================================
+   The client folder — "Client" on a live website.
+   Studio dark, continued: the same field, hairlines and one accent. Dense
+   rows, because the owner reads lists — and dense never means small: 15px is
+   the floor here, rows are 44px, and every control carries a word.
+   =========================================================================== */
+
+.cf-root {
+  display: grid;
+  gap: 20px;
+  padding: 22px 22px 56px;
+  color: var(--ws-ink);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-y: auto;
+  max-height: 100%;
+}
+
+/* --- the feature rail: this tab saying what it can do --------------------- */
+.cf-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 10px;
+}
+.cf-rail-item {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  grid-template-areas: "glyph label" ". line";
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 64px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid var(--ws-line);
+  border-top-color: #ffffff1f;
+  border-radius: var(--ws-r);
+  background: #ffffff09;
+  color: var(--ws-ink-2);
+  cursor: pointer;
+  transition: background var(--ws-fast), color var(--ws-fast), border-color var(--ws-fast);
+}
+.cf-rail-item:hover { background: #ffffff12; color: var(--ws-ink); }
+.cf-rail-item.is-on { border-color: var(--ws-accent); background: var(--ws-accent-soft); color: var(--ws-ink); }
+.cf-rail-glyph { grid-area: glyph; opacity: 0.85; }
+.cf-rail-label { grid-area: label; font-size: 15px; font-weight: 500; color: var(--ws-ink); letter-spacing: -0.01em; }
+.cf-rail-line { grid-area: line; font-size: 15px; color: var(--ws-ink-3); line-height: 1.35; }
+
+/* --- the two halves ------------------------------------------------------ */
+.cf-switch { display: flex; gap: 8px; }
+.cf-switch button {
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ws-ink-2);
+  cursor: pointer;
+}
+.cf-switch button.is-on { background: var(--ws-panel-2); color: var(--ws-ink); border-color: #ffffff26; }
+
+.cf-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ws-line);
+  border-left: 2px solid var(--ws-accent);
+  border-radius: var(--ws-r);
+  background: var(--ws-panel);
+  font-size: 15px;
+  color: var(--ws-ink);
+}
+.cf-note-x {
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--ws-ink-3);
+  cursor: pointer;
+}
+
+/* --- delivery ------------------------------------------------------------ */
+.cf-delivery { display: grid; gap: 14px; }
+
+.cf-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--ws-line);
+  border-top-color: #ffffff1f;
+  border-radius: var(--ws-r-lg);
+  background: linear-gradient(180deg, #ffffff0d, #ffffff04);
+}
+.cf-score { display: flex; align-items: baseline; gap: 8px; }
+.cf-score-n { font-size: 44px; font-weight: 300; letter-spacing: -0.03em; color: var(--ws-ink); }
+.cf-score-of { font-size: 15px; color: var(--ws-ink-3); }
+.cf-head-words h1 { margin: 0; font-size: 22px; font-weight: 450; letter-spacing: -0.02em; }
+.cf-head-words p { margin: 2px 0 0; font-size: 15px; color: var(--ws-ink-2); }
+
+.cf-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: cf; }
+.cf-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: start;
+  gap: 14px;
+  min-height: 44px;
+  padding: 14px 18px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-r);
+  background: var(--ws-panel);
+  overflow: hidden;
+}
+.cf-step.is-next { border-color: #ffffff2e; background: var(--ws-panel-2); }
+.cf-step.is-waiting { opacity: 0.62; }
+.cf-pip { width: 10px; height: 10px; margin-top: 6px; border-radius: 999px; background: var(--ws-ink-3); }
+.cf-pip.is-done { background: var(--ws-live); }
+.cf-pip.is-ready { background: var(--ws-accent); }
+.cf-pip.is-blocked { background: var(--ws-bad); }
+.cf-pip.is-waiting { background: #ffffff26; }
+
+.cf-step-words { display: grid; gap: 3px; }
+.cf-step-label { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cf-step-what { font-size: 15px; color: var(--ws-ink-3); }
+.cf-step-detail { font-size: 15px; color: var(--ws-ink-2); font-family: var(--font-mono, ui-monospace), monospace; word-break: break-word; }
+.cf-step-why { font-size: 15px; color: var(--ws-warn); }
+.cf-step.is-blocked .cf-step-why { color: var(--ws-bad); }
+.cf-tag {
+  font-size: 15px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: var(--ws-ink-2);
+  font-weight: 400;
+}
+.cf-done { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ws-live); }
+
+.cf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-r);
+  background: #ffffff0f;
+  color: var(--ws-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--ws-fast), border-color var(--ws-fast);
+}
+.cf-btn:hover:not(:disabled) { background: #ffffff1c; }
+.cf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cf-btn.is-primary {
+  min-height: 52px;
+  min-width: 180px;
+  background: var(--ws-accent);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 500;
+}
+.cf-btn.is-primary:hover:not(:disabled) { filter: brightness(1.1); }
+
+.cf-token, .cf-clicks, .cf-add {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--ws-line);
+  border-top-color: #ffffff1f;
+  border-radius: var(--ws-r-lg);
+  background: var(--ws-panel-2);
+}
+.cf-token label, .cf-headline label { display: grid; gap: 4px; font-size: 15px; font-weight: 500; }
+.cf-token label span, .cf-headline label span { font-weight: 400; font-size: 15px; color: var(--ws-ink-3); }
+.cf-token-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.cf-token-row input { flex: 1 1 260px; }
+
+.cf-root input, .cf-root textarea {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-r);
+  background: #00000040;
+  color: var(--ws-ink);
+  width: 100%;
+}
+.cf-root input:focus-visible, .cf-root textarea:focus-visible {
+  outline: 0;
+  border-color: var(--ws-accent);
+  box-shadow: 0 0 0 3px var(--ws-accent-soft);
+}
+.cf-root textarea { min-height: 64px; resize: vertical; }
+
+.cf-clicks h4, .cf-add h4 { margin: 0; font-size: 18px; font-weight: 450; letter-spacing: -0.02em; }
+.cf-clicks p, .cf-add p { margin: 0; font-size: 15px; color: var(--ws-ink-2); max-width: 70ch; }
+.cf-clicks ol { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.cf-clicks li { display: grid; gap: 3px; font-size: 15px; }
+.cf-click-where { color: var(--ws-ink-3); font-family: var(--font-mono, ui-monospace), monospace; word-break: break-all; }
+.cf-click-do { color: var(--ws-ink); }
+.cf-click-careful { color: var(--ws-warn); }
+
+/* --- their details ------------------------------------------------------- */
+.cf-details { display: grid; gap: 16px; }
+.cf-headline { display: grid; gap: 8px; }
+
+.cf-browser { display: grid; gap: 12px; }
+.cf-cols {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(216px, 248px);
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  align-items: start;
+}
+.cf-col {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 10px;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-r);
+  background: var(--ws-panel);
+}
+.cf-col-head { font-size: 15px; color: var(--ws-ink-3); padding: 4px 8px 8px; }
+.cf-row {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ws-ink);
+  font-size: 15px;
+  cursor: pointer;
+}
+.cf-row:hover { background: #ffffff0f; }
+.cf-row.is-on { background: var(--ws-accent-soft); }
+.cf-row-glyph { opacity: 0.7; }
+.cf-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-row-count { font-size: 15px; color: var(--ws-ink-3); }
+.cf-row-add { color: var(--ws-ink-2); }
+
+.cf-record {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 18px;
+  border: 1px solid var(--ws-line);
+  border-top-color: #ffffff1f;
+  border-radius: var(--ws-r-lg);
+  background: var(--ws-panel-2);
+}
+.cf-record header h4 { margin: 0; font-size: 20px; font-weight: 450; letter-spacing: -0.02em; }
+.cf-record header p { margin: 2px 0 0; font-size: 15px; color: var(--ws-ink-3); }
+.cf-record dl { margin: 0; display: grid; gap: 10px; }
+.cf-field { display: grid; gap: 4px; }
+.cf-field dt { font-size: 15px; color: var(--ws-ink-2); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.cf-field dd { margin: 0; display: flex; gap: 8px; align-items: center; }
+.cf-field-tag { font-size: 15px; color: var(--ws-ink-3); }
+.cf-field.is-secret input { font-family: var(--font-mono, ui-monospace), monospace; letter-spacing: 0.08em; }
+.cf-reveal {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-r);
+  background: transparent;
+  color: var(--ws-ink-2);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.cf-notes { display: grid; gap: 4px; font-size: 15px; color: var(--ws-ink-2); }
+.cf-record-empty { display: grid; gap: 12px; justify-items: start; }
+.cf-record-empty h4 { margin: 0; font-size: 20px; font-weight: 450; }
+.cf-record-empty p { margin: 0; font-size: 15px; color: var(--ws-ink-2); max-width: 56ch; }
+
+.cf-add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.cf-add-item {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  min-height: 72px;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-r);
+  background: #ffffff09;
+  color: var(--ws-ink);
+  cursor: pointer;
+}
+.cf-add-item:hover { background: #ffffff14; }
+.cf-add-label { font-size: 15px; font-weight: 500; }
+.cf-add-fields { font-size: 15px; color: var(--ws-ink-3); }
+
+@media (max-width: 820px) {
+  .cf-root { padding: 16px 14px 56px; }
+  .cf-head { grid-template-columns: 1fr; gap: 12px; }
+  .cf-step { grid-template-columns: 10px 1fr; }
+  .cf-step .cf-btn, .cf-step .cf-done { grid-column: 2; justify-self: start; }
+  .cf-cols { grid-auto-flow: row; grid-auto-columns: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-rail-item, .cf-btn { transition: none; }
+  /* The travelling light parks in one corner with motion off, which reads as a
+     smudge rather than a marker. Hide it and mark the step the owner is on with
+     a still accent edge instead — the standout stays legible either way. */
+  .cf-step.is-next [data-component="@magicui/border-beam"] { display: none; }
+  .cf-step.is-next { border-color: #6f6bff8c; box-shadow: inset 2px 0 0 0 var(--ws-accent, #6f6bff); }
+}
+
+.cf-doomed { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.cf-doomed li { font-size: 15px; color: var(--ws-bad); font-family: var(--font-mono, ui-monospace), monospace; word-break: break-word; }
+.cf-token h4 { margin: 0; font-size: 18px; font-weight: 450; letter-spacing: -0.02em; }
+.cf-token p { margin: 0; font-size: 15px; color: var(--ws-ink-2); max-width: 70ch; }
+
+.ws-hintbox { display: grid; gap: 12px; padding: 16px; }

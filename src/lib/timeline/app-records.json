@@ -993,6 +993,18 @@
      ]
     },
     {
+     "what": "CF_ACCOUNT_ID",
+     "files": [
+      "src/app/api/new-jarvis/devops/route.ts"
+     ]
+    },
+    {
+     "what": "CF_API_TOKEN",
+     "files": [
+      "src/app/api/new-jarvis/devops/route.ts"
+     ]
+    },
+    {
      "what": "CLAUDE_SKILLS_HOME",
      "files": [
       "src/app/api/new-jarvis/queue/route.ts",
@@ -1003,6 +1015,18 @@
      "what": "CLIENT_REVIEW_UNCENSORED_MODELS",
      "files": [
       "src/app/api/new-jarvis/agent/route.ts"
+     ]
+    },
+    {
+     "what": "CLOUDFLARE_ACCOUNT_ID",
+     "files": [
+      "src/app/api/new-jarvis/devops/route.ts"
+     ]
+    },
+    {
+     "what": "CLOUDFLARE_API_TOKEN",
+     "files": [
+      "src/app/api/new-jarvis/devops/route.ts"
      ]
     },
     {
@@ -5168,9 +5192,9 @@
   "title": "Website Studio",
   "route": "/apps/website-studio",
   "category": "Websites",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-08",
   "seeded": null,
-  "whatItDoes": "One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel.",
+  "whatItDoes": "One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel. Every client website also has a **folder** — their business, contacts, domain, hosting, repo, brand, money and the access they handed over, built on the Profile tab's own model — and that folder is where the site is delivered from: the repository, their Cloudflare account, the DNS rows that block a domain, the domain itself, and whether it actually answers.",
   "features": [
    "Build from a prompt — describe the site; reference pictures and screen recordings can be attached (up to 6, dropped on the slab or picked). It becomes an App Builder project in the same synced store, so `?p=<id>` opens it here or in App Builder.",
    "Redesign a website — paste an address and a note about what should change. The live site is read (`/api/redesign/scrape`) and everything it does today becomes must-keep features.",
@@ -5184,7 +5208,14 @@
    "A checklist of what Claude is doing — in the chat while an edit builds, above the one live line (\"Writing the code · …\", \"Deep diving for 40s …\"): Claude's own task list (the PC helper relays TodoWrite / TaskCreate as `plan` events, `tools/jarvis-bridge/harness-plan.mjs`), otherwise the lane's own steps ticked off from the tools it ran, ending with \"Live on the site\".",
    "Is the PC there — the helper is probed on open and every 20s, and the answer is on screen BEFORE Send is pressed, with the one button that can fix it. A build that cannot start says so in the owner's language instead of looking like nothing happened.",
    "On a live site: Chat (the client's requests and notices, and — owner, 15 Nov 2026 — the build itself: checklist, live line, review card; there is no separate Build tab), Changes (`harness/diff` — the files being changed, with the diff), Versions (pictures, Undo, Mark ready), Ship.",
-   "On a draft: one chat, no tabs (owner, 22 Nov 2026 — mockup \"One chat\"). Every step arrives in the conversation as a card when it is needed: Felix's questions, the feature table with its add-ons (Commercial, 2x, Send to board), the look, the pages (click one to walk it on the canvas), the build. The step waiting on the owner wears the accent ring and scrolls into view; finished steps fold to one line that reopens on a click. The one thing to press is pinned full width above the composer (`ActionBar` in `DraftWorkspace.tsx`): Design the features → \"pick a look on the right\" → Approve N pages & start the build (the old small button at the foot of the canvas is gone — `FlowStudio`'s `onApprove` is optional) → \"Building on your PC\" → Open the live site. `WorkShell` draws no tab row when a panel has one tab or none."
+   "On a draft: one chat, no tabs (owner, 22 Nov 2026 — mockup \"One chat\"). Every step arrives in the conversation as a card when it is needed: Felix's questions, the feature table with its add-ons (Commercial, 2x, Send to board), the look, the pages (click one to walk it on the canvas), the build. The step waiting on the owner wears the accent ring and scrolls into view; finished steps fold to one line that reopens on a click. The one thing to press is pinned full width above the composer (`ActionBar` in `DraftWorkspace.tsx`): Design the features → \"pick a look on the right\" → Approve N pages & start the build (the old small button at the foot of the canvas is gone — `FlowStudio`'s `onApprove` is optional) → \"Building on your PC\" → Open the live site. `WorkShell` draws no tab row when a panel has one tab or none.",
+   "Where it is kept — nowhere new. The folder is a field on the Client Review project (`ClientProject.folder`), written through that store's own lock, so there is one document per website and no second place for a client's details to drift in. It is owner-only for free: `portalView` is a whitelist and never copies it into what the client's link can read.",
+   "\"About this client\" — a short briefing derived from the folder on every write, never hand-authored, built with no model at all so it is always right and always there. One hand-typed line (`headline`) survives every rebuild. It is what the chat reads before it answers anything about that client.",
+   "Secrets are held. A registrar login, a client's Cloudflare token or a door code is a `secret` row: masked on screen (one deliberate reveal, labelled) and dropped by `redactForAi` before any folder text reaches a model. Building this found the gap it closes — Profile's `isSecret` list had no \"login\" and no \"token\", so a value named \"API token\" typed into a plain text row would have reached a chat. Widened at the one choke point, which protects Profile too.",
+   "Seven of the eight are a token and an HTTPS call, made by the website, so they work with the laptop shut. One is not, and it says so: connecting the repo to Cloudflare Workers Builds is an OAuth grant a person has to accept, so the step is marked \"needs a browser\" and hands over the exact clicks — including the two traps that already cost a day (the Custom Domain dialog wants the subdomain alone, and Cloudflare refuses a Custom Domain while an \"externally managed\" A or CNAME exists, naming neither the record nor the host). The chat can drive that screen with the PC's browser; with the PC off the owner gets the clicks and nothing pretends otherwise.",
+   "\"The code is pushed\" counts files, not commits. Creating a repository writes a README, so judging the step by \"is there a commit\" went green with no site in it. A checklist that lies is worse than no checklist.",
+   "DNS doctor. The zone is read and the rows that will make Cloudflare refuse the domain are named — A, AAAA and CNAME at the apex or on the hostname being attached, and only those. MX and TXT are never offered for deletion: they are the client's email and proof of ownership, and the `cloudflare` tool's own answer says so to the model every time it reads DNS.",
+   "Push to GitHub reuses the repository path pressing Send already takes (`handover` + `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second door onto one mechanism, not a second mechanism. Connect Cloudflare verifies the token with Cloudflare and reads the account back BEFORE saving, so a connect either ends with a real account id on the record or it fails with Cloudflare's own sentence."
   ],
   "mustKeep": [
    "Every existing Client Review website opens with its own id and link secret unchanged. Nothing was copied or migrated.",
@@ -5199,6 +5230,13 @@
    "Edit ideas never hold an edit up and never add anything on their own: only Add changes the request, and only the accepted ones are in its wording.",
    "Undo never pretends: a newer version at the same address with no pull request on record blocks the undo with the reason; it never just flips the link. Reverts go newest first. `Undo to vN` is off while a build runs.",
    "Delete asks: a draft by confirm, a live website by typing its name. Deleting a website removes its requests, versions and link — never its code or the live site.",
+   "A client's own link never sees their folder. `portalView` is a whitelist; adding anything to `ClientProject` must not change that.",
+   "A `secret` row is never shown to a model and never comes back out of the chat's `client_folder` tool. `redactForAi` is the only path from a folder to a model, and `isSecret` may only ever be widened.",
+   "A delivery step is never green because a field was typed: every one is read live, and \"the code is pushed\" counts files so a README-only repository is not a shipped site.",
+   "Nothing offers to delete an MX or TXT record. Not the screen, not the tool's answer, not the clicks.",
+   "`dns_delete` asks at every trust level, Auto included.",
+   "A client's Cloudflare token is read server-side from their folder and is never sent to the browser or named in a chat.",
+   "There is one repository-creation path. The Client tab and Send press the same one, under the same lock.",
    "A hub app in the frame never asks to sign in, and Google's sign-in never loads inside a frame: it always opens as a popup (or a tab when pop-ups are blocked) and the frame follows on its own.",
    "With Commercial off, an edit's brief has no `<depth>` block and the quick lane is unchanged. Commercial 2x can never be on without Commercial.",
    "A pasted prompt is never cut short below `MAX_PROMPT_CHARS`.",

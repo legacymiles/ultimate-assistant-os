@@ -27,8 +27,29 @@ import {
 } from "@/lib/client-review/logic";
 import { appEntry, appProject, HUB_REPO } from "@/lib/client-review/apps";
 import { handover, repoNameFor, repoOf } from "@/lib/client-review/handover";
-import { createRepo, existingRepoNames, githubReady, readmeFor, readTree, revertPullRequests } from "@/lib/client-review/github";
+import { createRepo, existingRepoNames, githubReady, NO_TOKEN as NO_GH_TOKEN, readmeFor, readTree, revertPullRequests } from "@/lib/client-review/github";
 import { undoPlan } from "@/lib/website-studio/undo";
+import {
+  addField,
+  addNode,
+  removeField,
+  removeNode as removeFolderNode,
+  renameNode,
+  setField,
+  setNotes,
+  write as writeFolder,
+} from "@/lib/client-folder/folder";
+import {
+  attachDomain,
+  clearBlockingDns,
+  connectCloudflare,
+  editFolder,
+  folderOf,
+  gatherFacts,
+  projectByIdOrToken,
+  saveFolder,
+} from "@/lib/client-folder/server";
+import { buildsClicks, deliveryLine, deliverySteps } from "@/lib/client-folder/deliver";
 import { isSubscriptionValue } from "@/lib/client-review/models";
 import { vapidPublicKey } from "@/lib/client-review/push";
 import { tell } from "@/lib/client-review/ship";
@@ -532,6 +553,167 @@ export async function POST(req: Request) {
           result: null,
         }));
         return NextResponse.json({ project });
+      }
+
+      // --- the client folder -------------------------------------------
+      //
+      // One website, one folder. Every write goes through `editFolder`, which
+      // takes the project store's own lock and rebuilds the briefing in the
+      // same write — so the folder and the "About this client" the chat reads
+      // can never be a version apart.
+
+      case "folder": {
+        const p = await projectByIdOrToken(id);
+        if (!p) throw new ReviewError("That website no longer exists.", 404);
+        return NextResponse.json({ folder: folderOf(p), repo: p.repo ?? "" });
+      }
+
+      case "folderStatus": {
+        const p = await projectByIdOrToken(id);
+        if (!p) throw new ReviewError("That website no longer exists.", 404);
+        const facts = await gatherFacts(p);
+        const steps = deliverySteps(facts);
+        return NextResponse.json({
+          facts,
+          steps,
+          line: deliveryLine(steps),
+          clicks: buildsClicks({ accountId: facts.accountId, repo: facts.repo, worker: facts.worker }),
+        });
+      }
+
+      case "folderSeed": {
+        const p = await projectByIdOrToken(id);
+        if (!p) throw new ReviewError("That website no longer exists.", 404);
+        const project = await saveFolder(p.id, folderOf(p));
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderAddNode": {
+        const project = await editFolder(
+          id,
+          (folder) => addNode(folder, String(body.name ?? "Untitled"), (body.parentId as string) || null, String(body.pack ?? "")).folder,
+        );
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderRenameNode": {
+        const project = await editFolder(id, (folder) => renameNode(folder, String(body.nodeId ?? ""), String(body.name ?? "")));
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderRemoveNode": {
+        const project = await editFolder(id, (folder) => removeFolderNode(folder, String(body.nodeId ?? "")));
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderSetField": {
+        const project = await editFolder(id, (folder) =>
+          setField(folder, String(body.nodeId ?? ""), String(body.fieldId ?? ""), String(body.value ?? ""), "you"),
+        );
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderAddField": {
+        const project = await editFolder(id, (folder) =>
+          addField(folder, String(body.nodeId ?? ""), String(body.label ?? "Note"), (body.kind as never) ?? "text", String(body.value ?? "")),
+        );
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderRemoveField": {
+        const project = await editFolder(id, (folder) => removeField(folder, String(body.nodeId ?? ""), String(body.fieldId ?? "")));
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderNotes": {
+        const project = await editFolder(id, (folder) => setNotes(folder, String(body.nodeId ?? ""), String(body.notes ?? "")));
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      case "folderHeadline": {
+        const project = await editFolder(id, (folder) => ({ ...folder, headline: String(body.headline ?? "").slice(0, 400) }));
+        return NextResponse.json({ project, folder: project.folder });
+      }
+
+      /** The chat's write: by the names a person would say, not by ids. */
+      case "folderWrite": {
+        let said = "";
+        const project = await editFolder(id, (folder) => {
+          const out = writeFolder(folder, {
+            folder: String(body.where ?? "Notes"),
+            field: String(body.field ?? "Note"),
+            value: String(body.value ?? ""),
+            source: body.source === "you" ? "you" : "ai",
+          });
+          said = out.said;
+          return out.folder;
+        });
+        return NextResponse.json({ project, folder: project.folder, said });
+      }
+
+      /**
+       * Give the site its own GitHub repository, from the folder.
+       *
+       * The same `handover` + `createRepo` path that pressing Send already
+       * takes, inside the same per-project lock, so a double tap cannot make
+       * two repositories and a site that already has one is simply reported
+       * back. It is a second door onto one mechanism, not a second mechanism:
+       * the owner wanted the repo before the client is told anything.
+       */
+      case "folderRepo": {
+        if (!githubReady()) throw new ReviewError(NO_GH_TOKEN);
+        type RepoResult = { repo: string; fresh: boolean; url?: string; note?: string };
+        const { project, result } = await updateProject<RepoResult>(id, async (p) => {
+          const state = handover(p, HUB_REPO);
+          if (state.repo) return { project: p, result: { repo: state.repo, fresh: false } };
+          if (state.kind === "hub-app") {
+            return { project: p, result: { repo: HUB_REPO, fresh: false, note: "This is one of your own hub apps — it builds in the hub's repository." } };
+          }
+          const live = [...p.versions].reverse().find((v) => v.siteUrl)?.siteUrl ?? "";
+          const taken = await existingRepoNames().catch(() => [] as string[]);
+          const made = await createRepo({
+            name: repoNameFor(p.name, taken),
+            description: `${p.name}${p.clientName ? ` — ${p.clientName}'s website` : ""}, built with Jarvis.`,
+            readme: readmeFor({ name: p.name, clientName: p.clientName, liveUrl: live }),
+          });
+          return { project: { ...p, repo: made.full_name }, result: { repo: made.full_name, url: made.html_url, fresh: true } };
+        });
+        await updateIndex((i) => upsertIndex(i, project));
+        // Keep the folder's own "Code › Repository" row in step, so the record
+        // and the project never disagree about where the code is.
+        const withRow = await editFolder(project.id, (folder) =>
+          writeFolder(folder, { folder: "Code", field: "Repository", value: repoOf(project.repo), source: "you" }).folder,
+        );
+        return NextResponse.json({ project: withRow, folder: withRow.folder, ...(result as Record<string, unknown>) });
+      }
+
+      case "folderAttachDomain": {
+        const p = await projectByIdOrToken(id);
+        if (!p) throw new ReviewError("That website no longer exists.", 404);
+        const out = await attachDomain(p);
+        return NextResponse.json(out);
+      }
+
+      /**
+       * Delete the DNS rows blocking the domain.
+       *
+       * The screen has already named every row it is about to delete, and the
+       * server re-reads and re-judges them rather than trusting the ids it was
+       * sent — so nothing outside "A/AAAA/CNAME in the way of this hostname"
+       * can be reached from here, however the request was made.
+       */
+      case "folderClearDns": {
+        const p = await projectByIdOrToken(id);
+        if (!p) throw new ReviewError("That website no longer exists.", 404);
+        const out = await clearBlockingDns(p);
+        return NextResponse.json(out);
+      }
+
+      case "connectCloudflare": {
+        const token = String(body.token ?? "").trim();
+        if (!token) throw new ReviewError("Paste the Cloudflare API token.");
+        const out = await connectCloudflare(id, token, String(body.account ?? ""));
+        return NextResponse.json({ project: out.project, folder: out.project.folder, accountId: out.accountId, accountName: out.accountName });
       }
 
       case "dismissEvents": {

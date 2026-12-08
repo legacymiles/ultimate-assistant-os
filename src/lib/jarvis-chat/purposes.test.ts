@@ -78,3 +78,25 @@ describe("purposes", () => {
     }
   });
 });
+
+describe("the website lane can deliver a client's site", () => {
+  const website = purposeById("website");
+
+  it("holds the client folder, the delivery and Cloudflare in lane", () => {
+    for (const tool of ["client_folder", "client_deliver", "cloudflare", "github"]) {
+      expect(isOffLane(website, tool)).toBe(false);
+    }
+  });
+
+  it("holds the tools that can READ a dashboard, because one delivery step is a screen", () => {
+    for (const tool of ["browser_open", "browser_read", "browser_click", "page_fields", "system_screenshot"]) {
+      expect(isOffLane(website, tool)).toBe(false);
+    }
+  });
+
+  it("still never refuses an off-lane job — the note says both halves", () => {
+    const note = purposeNote(website, "Osh");
+    expect(note).toContain("off-lane here, not forbidden");
+    expect(note).toContain("Never tell Osh something is not what this chat is for");
+  });
+});

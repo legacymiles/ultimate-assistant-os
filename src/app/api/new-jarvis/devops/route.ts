@@ -37,13 +37,37 @@ function first(...values: (string | undefined)[]): string {
 function tokenFor(kind: DevopsKind): string {
   if (kind === "github") return first(process.env.JARVIS_GITHUB_TOKEN, process.env.GITHUB_TOKEN);
   if (kind === "vercel") return first(process.env.VERCEL_TOKEN, process.env.VERCEL_API_TOKEN);
+  if (kind === "cloudflare") return first(process.env.CLOUDFLARE_API_TOKEN, process.env.CF_API_TOKEN);
   return first(process.env.SUPABASE_ACCESS_TOKEN, process.env.SUPABASE_PAT);
+}
+
+/**
+ * A client's OWN Cloudflare account, instead of the owner's.
+ *
+ * A website delivered to a client is usually hosted on the client's account,
+ * not the owner's, so the token that can touch it is the one that client
+ * handed over. It is kept as a `secret` field on that website's folder, which
+ * lives in the server document store the browser cannot read — so it is looked
+ * up HERE, server-side, from the project id, and the model only ever names the
+ * website. It never sees, and never needs, the token itself.
+ */
+async function clientToken(args: Record<string, unknown>): Promise<string> {
+  const site = first(typeof args.site === "string" ? args.site : undefined, typeof args.client === "string" ? args.client : undefined);
+  if (!site) return "";
+  const { projectByIdOrToken } = await import("@/lib/client-folder/server");
+  const project = await projectByIdOrToken(site);
+  if (!project?.folder) return "";
+  const { valueOf } = await import("@/lib/client-folder/folder");
+  return valueOf(project.folder, "Hosting", "API token");
 }
 
 function settingsFor(): DevopsSettings {
   return {
     defaultRepo: first(process.env.JARVIS_BOARD_REPO, process.env.JARVIS_GITHUB_REPO) || "legacymiles/ultimate-assistant-os",
     vercelTeam: first(process.env.VERCEL_TEAM_ID, process.env.VERCEL_TEAM_SLUG) || undefined,
+    // Which Cloudflare account, when the token can see more than one. Without
+    // it the tool asks rather than guessing, which is the right failure.
+    cloudflareAccount: first(process.env.CLOUDFLARE_ACCOUNT_ID, process.env.CF_ACCOUNT_ID) || undefined,
   };
 }
 
@@ -228,13 +252,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const kind = body.kind === "github" || body.kind === "vercel" || body.kind === "supabase" ? (body.kind as DevopsKind) : null;
+  const kind =
+    body.kind === "github" || body.kind === "vercel" || body.kind === "supabase" || body.kind === "cloudflare"
+      ? (body.kind as DevopsKind)
+      : null;
   const action = typeof body.action === "string" ? body.action.trim() : "";
   const args = body.args && typeof body.args === "object" ? (body.args as Record<string, unknown>) : {};
-  if (!kind) return NextResponse.json({ error: "Which service — github, vercel or supabase?" }, { status: 400 });
+  if (!kind) return NextResponse.json({ error: "Which service — github, vercel, supabase or cloudflare?" }, { status: 400 });
   if (!action) return NextResponse.json({ error: "Which action?" }, { status: 400 });
 
-  const token = tokenFor(kind);
+  // A per-website Cloudflare token wins over the environment's, so the owner's
+  // own account is never used by accident on a client's site.
+  let token = tokenFor(kind);
+  if (kind === "cloudflare") {
+    const theirs = await clientToken(args).catch(() => "");
+    if (theirs) token = theirs;
+  }
   if (!token) return NextResponse.json({ error: missingKeyMessage(kind) });
 
   const settings = settingsFor();

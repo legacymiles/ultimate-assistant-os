@@ -127,3 +127,64 @@ describe("runDevopsTool", () => {
     expect(out.error).toContain("404");
   });
 });
+
+describe("cloudflare", () => {
+  const settings = { defaultRepo: "me/site" };
+
+  it("refuses in words when the account is missing, rather than letting Cloudflare 404", () => {
+    expect(() => buildRequest("cloudflare", "workers", {}, settings)).toThrow(/Which Cloudflare account/);
+    expect(() => buildRequest("cloudflare", "dns", {}, settings)).toThrow(/Which zone/);
+  });
+
+  it("uses the account from settings when the model names none", () => {
+    const built = buildRequest("cloudflare", "workers", {}, { ...settings, cloudflareAccount: "acc1" });
+    expect(built.url).toBe("https://api.cloudflare.com/client/v4/accounts/acc1/workers/scripts");
+  });
+
+  it("attaches a custom domain with the WHOLE hostname and the zone that holds it", () => {
+    const built = buildRequest(
+      "cloudflare",
+      "domain_add",
+      { account: "acc1", zone: "z1", worker: "glow", hostname: "WWW.GlowSpa.com" },
+      settings,
+    );
+    expect(built.method).toBe("PUT");
+    expect(built.body).toEqual({ environment: "production", hostname: "www.glowspa.com", service: "glow", zone_id: "z1" });
+  });
+
+  it("will not delete a DNS record without being told which one", () => {
+    expect(() => buildRequest("cloudflare", "dns_delete", { zone: "z1" }, settings)).toThrow(/Call dns first/);
+  });
+
+  it("names an action it does not have, with the list, instead of guessing", () => {
+    expect(() => buildRequest("cloudflare", "purge_everything", {}, settings)).toThrow(/is not one Jarvis has/);
+  });
+
+  it("unwraps Cloudflare's envelope and keeps email records out of the website group", () => {
+    const shaped = shapeResponse("cloudflare", "dns", {
+      success: true,
+      result: [
+        { id: "a1", type: "A", name: "glowspa.com", content: "76.76.21.21" },
+        { id: "m1", type: "MX", name: "glowspa.com", content: "aspmx.l.google.com" },
+      ],
+    });
+    expect((shaped.website as unknown[]).length).toBe(1);
+    expect((shaped.emailAndVerification as unknown[]).length).toBe(1);
+    expect(String(shaped.note)).toContain("Never delete");
+  });
+
+  it("pulls the failing lines out of a build log, because the answer is one of them", () => {
+    const shaped = shapeResponse("cloudflare", "build_logs", {
+      success: true,
+      result: { lines: [{ line: "Cloning repository" }, { line: "Error: total sourcemap size is too large" }, { line: "Build failed" }] },
+    });
+    expect(shaped.count).toBe(3);
+    expect(String((shaped.likelyCause as string[]).join(" "))).toContain("sourcemap");
+  });
+
+  it("says which key is missing and where to make it", () => {
+    const said = missingKeyMessage("cloudflare");
+    expect(said).toContain("CLOUDFLARE_API_TOKEN");
+    expect(said).toContain("api-tokens");
+  });
+});

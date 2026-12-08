@@ -19,15 +19,23 @@
 // and shapes it with `shapeResponse`; the tests assert both without a network.
 // ---------------------------------------------------------------------------
 
-export type DevopsKind = "github" | "vercel" | "supabase";
+export type DevopsKind = "github" | "vercel" | "supabase" | "cloudflare";
 
-export const DEVOPS_KINDS: DevopsKind[] = ["github", "vercel", "supabase"];
+export const DEVOPS_KINDS: DevopsKind[] = ["github", "vercel", "supabase", "cloudflare"];
 
 export interface DevopsSettings {
   /** owner/name used when the model says only "my site". */
   defaultRepo: string;
   /** Vercel team id or slug, when the account is a team. */
   vercelTeam?: string;
+  /**
+   * The Cloudflare account to act in when the model names none.
+   *
+   * A token can see several accounts (the owner's own, and any client who
+   * added them), and almost every Workers endpoint is scoped under one — so a
+   * missing account is the single most common way a correct call 404s.
+   */
+  cloudflareAccount?: string;
 }
 
 export interface BuiltRequest {
@@ -54,6 +62,11 @@ export function keyHelp(kind: DevopsKind): { names: string[]; why: string } {
       return {
         names: ["VERCEL_TOKEN", "VERCEL_API_TOKEN"],
         why: "Create a token at vercel.com/account/tokens, then set VERCEL_TOKEN in the hosting environment.",
+      };
+    case "cloudflare":
+      return {
+        names: ["CLOUDFLARE_API_TOKEN", "CF_API_TOKEN"],
+        why: "Create a token at dash.cloudflare.com/profile/api-tokens with Workers Scripts:Edit, Workers Routes:Edit and Zone:DNS:Edit, then set CLOUDFLARE_API_TOKEN in the hosting environment. A client's own account is connected per-website in Website Studio instead.",
       };
     case "supabase":
       return {
@@ -101,6 +114,7 @@ function withQuery(base: string, params: Record<string, string | number | undefi
 const GH = "https://api.github.com";
 const VC = "https://api.vercel.com";
 const SB = "https://api.supabase.com/v1";
+const CF = "https://api.cloudflare.com/client/v4";
 
 /** Build the HTTP call for one action. Throws a sentence the model can act on. */
 export function buildRequest(
@@ -311,6 +325,97 @@ export function buildRequest(
     }
   }
 
+  if (kind === "cloudflare") {
+    // Almost every Workers endpoint lives under an account, and a token can
+    // see more than one, so this is the error worth giving in words rather
+    // than letting Cloudflare answer 404 with no explanation.
+    const account = str(args.account ?? settings.cloudflareAccount).trim();
+    const needAccount = () => {
+      if (!account) throw new Error("Which Cloudflare account? Call accounts first, then pass account: <id>.");
+      return encodeURIComponent(account);
+    };
+    const zone = str(args.zone ?? args.zoneId).trim();
+    const needZone = () => {
+      if (!zone) throw new Error("Which zone? Call zones first, then pass zone: <id>.");
+      return encodeURIComponent(zone);
+    };
+    const worker = str(args.worker ?? args.script ?? args.project).trim();
+    const needWorker = () => {
+      if (!worker) throw new Error("Which Worker? Call workers first, then pass worker: <name>.");
+      return encodeURIComponent(worker);
+    };
+
+    switch (action) {
+      case "verify":
+        return { url: `${CF}/user/tokens/verify`, method: "GET" };
+      case "accounts":
+        return { url: withQuery(`${CF}/accounts`, { per_page: 50 }), method: "GET" };
+      case "zones":
+        return { url: withQuery(`${CF}/zones`, { per_page: 50, name: str(args.name) || undefined }), method: "GET" };
+      case "zone":
+        return { url: `${CF}/zones/${needZone()}`, method: "GET" };
+      case "dns":
+        return { url: withQuery(`${CF}/zones/${needZone()}/dns_records`, { per_page: 100 }), method: "GET" };
+      case "dns_add": {
+        const type = str(args.type).trim().toUpperCase();
+        const name = str(args.name).trim();
+        const content = str(args.content).trim();
+        if (!type || !name || !content) throw new Error("A DNS record needs type, name and content.");
+        return {
+          url: `${CF}/zones/${needZone()}/dns_records`,
+          method: "POST",
+          body: { type, name, content, proxied: args.proxied !== false, ttl: 1 },
+        };
+      }
+      case "dns_delete": {
+        const record = str(args.record ?? args.recordId).trim();
+        if (!record) throw new Error("Which record? Call dns first and pass record: <id>.");
+        return { url: `${CF}/zones/${needZone()}/dns_records/${encodeURIComponent(record)}`, method: "DELETE" };
+      }
+      case "workers":
+        return { url: `${CF}/accounts/${needAccount()}/workers/scripts`, method: "GET" };
+      case "worker":
+        return { url: `${CF}/accounts/${needAccount()}/workers/scripts/${needWorker()}`, method: "GET" };
+      case "deployments":
+        return { url: `${CF}/accounts/${needAccount()}/workers/scripts/${needWorker()}/deployments`, method: "GET" };
+      case "domains":
+        return { url: withQuery(`${CF}/accounts/${needAccount()}/workers/domains`, { per_page: 100 }), method: "GET" };
+      case "domain_add": {
+        // Cloudflare takes the WHOLE hostname here, unlike the dashboard
+        // dialog, which asks for the subdomain alone with the zone chosen a
+        // step earlier. That difference has eaten an afternoon; the API form
+        // is the unambiguous one, which is a reason to prefer this path.
+        const hostname = str(args.hostname ?? args.domain).trim().toLowerCase();
+        if (!hostname) throw new Error("Which hostname? Pass hostname: www.example.com.");
+        if (!zone) throw new Error("Which zone holds that hostname? Call zones first and pass zone: <id>.");
+        return {
+          url: `${CF}/accounts/${needAccount()}/workers/domains`,
+          method: "PUT",
+          body: { environment: "production", hostname, service: needWorker(), zone_id: zone },
+        };
+      }
+      case "domain_delete": {
+        const domainId = str(args.domainId ?? args.id).trim();
+        if (!domainId) throw new Error("Which attached domain? Call domains first and pass domainId: <id>.");
+        return { url: `${CF}/accounts/${needAccount()}/workers/domains/${encodeURIComponent(domainId)}`, method: "DELETE" };
+      }
+      case "builds":
+        return {
+          url: withQuery(`${CF}/accounts/${needAccount()}/builds/builds`, { per_page: numArg(args.limit, 10), script_name: worker || undefined }),
+          method: "GET",
+        };
+      case "build_logs": {
+        const build = str(args.build ?? args.buildId).trim();
+        if (!build) throw new Error("Which build? Call builds first and pass build: <uuid>.");
+        return { url: `${CF}/accounts/${needAccount()}/builds/builds/${encodeURIComponent(build)}/logs`, method: "GET" };
+      }
+      default:
+        throw new Error(
+          `Cloudflare action "${action}" is not one Jarvis has. Use: verify, accounts, zones, zone, dns, dns_add, dns_delete, workers, worker, deployments, domains, domain_add, domain_delete, builds, build_logs.`,
+        );
+    }
+  }
+
   // Supabase
   const ref = str(args.project ?? args.ref ?? args.id).trim();
   const needRef = () => {
@@ -517,6 +622,98 @@ export function shapeResponse(kind: DevopsKind, action: string, data: unknown): 
       return { domains: list((data as { domains?: unknown })?.domains).map((d) => ({ name: d.name, verified: d.verified })) };
     }
     return compact(data);
+  }
+
+  if (kind === "cloudflare") {
+    // Every Cloudflare answer is wrapped in { success, errors, result }. The
+    // route already turned a non-2xx into one sentence, so what reaches here
+    // is the envelope around the thing that was actually asked for.
+    const env = (data ?? {}) as { result?: unknown; success?: boolean };
+    const result = env.result ?? data;
+    const rows = list(result);
+
+    if (action === "verify") {
+      const r = (result ?? {}) as Record<string, unknown>;
+      return { status: r.status, id: r.id, note: r.status === "active" ? "The token works." : "Cloudflare did not call that token active." };
+    }
+    if (action === "accounts") {
+      return { accounts: rows.map((a) => ({ id: a.id, name: a.name })) };
+    }
+    if (action === "zones") {
+      return { zones: rows.map((z) => ({ id: z.id, name: z.name, status: z.status, plan: (z.plan as { name?: string } | undefined)?.name })) };
+    }
+    if (action === "zone") {
+      const z = (result ?? {}) as Record<string, unknown>;
+      return { id: z.id, name: z.name, status: z.status, nameServers: z.name_servers };
+    }
+    if (action === "dns") {
+      // Grouped, because the ONE thing a person needs from a zone is "which
+      // of these points the website somewhere, and which of these is email".
+      const all = rows.map((r) => ({ id: r.id, type: r.type, name: r.name, content: r.content, proxied: r.proxied }));
+      const web = all.filter((r) => ["A", "AAAA", "CNAME"].includes(String(r.type)));
+      const mail = all.filter((r) => ["MX", "TXT", "SRV", "CAA"].includes(String(r.type)));
+      return {
+        records: all,
+        website: web,
+        emailAndVerification: mail,
+        note: "Records under emailAndVerification are the domain's mail and proof of ownership. Never delete one to make a domain attach.",
+      };
+    }
+    if (action === "dns_add") {
+      const r = (result ?? {}) as Record<string, unknown>;
+      return { id: r.id, type: r.type, name: r.name, content: r.content };
+    }
+    if (action === "dns_delete" || action === "domain_delete") return { deleted: true };
+    if (action === "workers") {
+      return { workers: rows.map((w) => ({ name: w.id, modified: w.modified_on })) };
+    }
+    if (action === "worker") {
+      const w = (result ?? {}) as Record<string, unknown>;
+      return { name: w.id, modified: w.modified_on, placement: w.placement_mode };
+    }
+    if (action === "deployments") {
+      const items = list((result as { deployments?: unknown })?.deployments ?? result);
+      return {
+        count: items.length,
+        deployments: items.slice(0, 10).map((d) => ({ id: d.id, at: d.created_on, by: (d.author_email ?? d.source) as unknown, strategy: d.strategy })),
+      };
+    }
+    if (action === "domains" ) {
+      return {
+        domains: rows.map((d) => ({ id: d.id, hostname: d.hostname, service: d.service, zone: d.zone_name, environment: d.environment })),
+      };
+    }
+    if (action === "domain_add") {
+      const d = (result ?? {}) as Record<string, unknown>;
+      return {
+        id: d.id,
+        hostname: d.hostname,
+        service: d.service,
+        note: "Attached. A certificate on a fresh hostname can take a few minutes before it answers 200.",
+      };
+    }
+    if (action === "builds") {
+      const items = list((result as { builds?: unknown })?.builds ?? result);
+      return {
+        builds: items.slice(0, 10).map((b) => ({
+          id: b.build_uuid ?? b.id,
+          status: b.status,
+          at: b.created_on,
+          trigger: (b.trigger as { commit_hash?: string } | undefined)?.commit_hash,
+        })),
+      };
+    }
+    if (action === "build_logs") {
+      const lines = list((result as { lines?: unknown })?.lines ?? result).map((l) => str(l.line ?? l.message ?? l.text)).filter(Boolean);
+      const bad = lines.filter((l) => /error|failed|cannot|too large|exceeded/i.test(l));
+      return {
+        lines: lines.slice(-150),
+        count: lines.length,
+        // The log is long and the answer is almost always one of these lines.
+        likelyCause: bad.slice(-5),
+      };
+    }
+    return compact(result);
   }
 
   // Supabase

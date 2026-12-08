@@ -12,6 +12,8 @@
 // client can only ever reach their own project, and only through their link.
 // ---------------------------------------------------------------------------
 
+import type { ClientFolder } from "@/lib/client-folder/folder";
+
 import type { LookChoice } from "@/lib/mockup/types";
 
 /** Which model lane writes the build brief. */
@@ -166,6 +168,19 @@ export interface ClientProject {
    */
   repo?: string;
   vercelProject?: string;
+  /**
+   * Everything about the client who owns this website, in one folder.
+   *
+   * Modelled on Profile (src/lib/profile) and sharing its `Node` / `Field`
+   * shapes, including its `secret` kind and its ONE redactor — so a registrar
+   * login or a Cloudflare token kept here is masked on screen and stripped
+   * before any folder text reaches a model.
+   *
+   * It lives on the project rather than in a store of its own so there is one
+   * document per website, and it is owner-only for free: `portalView` is a
+   * whitelist and never copies it into what the client's link can read.
+   */
+  folder?: ClientFolder;
   /**
    * One of the owner's own hub apps (catalog slug), opened from the Client
    * view's site picker so the owner can edit it on the page like a client.

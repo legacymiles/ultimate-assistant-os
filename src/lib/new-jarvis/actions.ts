@@ -519,6 +519,68 @@ export function classify(op: BridgeOp): Verdict {
       return gate("act", "Redeploy on Vercel.", "This replaces the live deployment with a new build.");
     }
 
+    case "hub/cloudflare": {
+      const action = String(args.action ?? "");
+      const whose = args.site ? "the client's Cloudflare" : "Cloudflare";
+      const reads = new Set(["verify", "accounts", "zones", "zone", "dns", "workers", "worker", "deployments", "domains", "builds", "build_logs"]);
+      if (reads.has(action)) return free(`Read ${action} from ${whose}.`);
+      if (action === "dns_delete") {
+        // The one action in this tool that can take a client's email offline.
+        return gate(
+          "grave",
+          `Delete a DNS record in ${whose}.`,
+          "DNS is live the moment it changes. Deleting the wrong row takes the site, or the client's email, off the internet.",
+        );
+      }
+      if (action === "domain_delete") {
+        return gate("grave", `Take ${truncate(String(args.hostname ?? "a domain"), 40)} off the Worker.`, "The address stops answering straight away.");
+      }
+      if (action === "dns_add") {
+        return gate(
+          "act",
+          `Add a ${String(args.type ?? "DNS")} record for ${truncate(String(args.name ?? ""), 40)} in ${whose}.`,
+          "DNS changes are live within seconds.",
+        );
+      }
+      if (action === "domain_add") {
+        return gate(
+          "act",
+          `Point ${truncate(String(args.hostname ?? "the domain"), 40)} at ${truncate(String(args.worker ?? "the Worker"), 30)}.`,
+          "The address starts serving this deployment once its certificate is issued.",
+        );
+      }
+      return gate("act", `${action} in ${whose}.`, "This changes something on Cloudflare.");
+    }
+
+    case "hub/client_folder": {
+      const action = String(args.action ?? "");
+      if (action === "list" || action === "read") return free(`Read ${action === "list" ? "your client websites" : "that client's folder"}.`);
+      if (action === "add") return gate("act", `Add a "${truncate(String(args.where ?? "folder"), 40)}" folder to that client.`, "A new folder on the client's record.");
+      if (action === "note") return gate("act", `Add a note to that client's ${truncate(String(args.where ?? "folder"), 30)}.`, "Written on the client's record.");
+      return gate(
+        "act",
+        `Save ${truncate(String(args.where ?? ""), 24)} › ${truncate(String(args.field ?? "a value"), 30)} on that client.`,
+        "Written on the client's own record, which only you can see.",
+      );
+    }
+
+    case "hub/client_deliver": {
+      const action = String(args.action ?? "");
+      if (action === "status" || action === "clicks") {
+        return free(action === "status" ? "Check how far that client's site is from being live." : "Read the click path for connecting the repo to Cloudflare.");
+      }
+      if (action === "repo") {
+        return gate("act", "Create a GitHub repository for that client's website.", "A new repository on your GitHub account. Nothing is published to the web by it.");
+      }
+      // A token the owner pasted is a credential leaving the chat for storage.
+      // Worth being shown once, at every level, even though nothing is spent.
+      return gate(
+        "grave",
+        "Save that Cloudflare token on this client's record.",
+        "It is verified with Cloudflare, then held as a secret on the client's folder. It is never shown back to the chat.",
+      );
+    }
+
     case "hub/supabase": {
       const action = String(args.action ?? "");
       if (action === "sql") {

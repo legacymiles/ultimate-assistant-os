@@ -948,6 +948,76 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "cloudflare",
+    kind: "hub",
+    route: "hub/cloudflare",
+    description:
+      "Read and change Cloudflare — the owner's account, or a client's own when you pass site. Actions: verify, accounts, zones, zone, dns, dns_add, dns_delete, workers, worker, deployments, domains, domain_add, domain_delete, builds, build_logs. Most endpoints are scoped to an account: call accounts first and pass account. Pass site=<website id or link> to act on THAT client's Cloudflare account instead of the owner's. domain_add takes the whole hostname (www.example.com) and the zone that holds it. Cloudflare REFUSES a custom domain while an old host's A or CNAME record still exists at that name — read dns first, delete only those, and NEVER delete an MX or TXT record, which are the client's email and proof of ownership. build_logs is how you find out why a deploy failed. It works with the PC off.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: [
+            "verify", "accounts", "zones", "zone", "dns", "dns_add", "dns_delete", "workers", "worker",
+            "deployments", "domains", "domain_add", "domain_delete", "builds", "build_logs",
+          ],
+        },
+        site: str("A website's id or private link — use that client's own Cloudflare account and token."),
+        account: str("Cloudflare account id, from action=accounts."),
+        zone: str("Zone id, from action=zones."),
+        worker: str("The Worker's name, from action=workers."),
+        hostname: str("For domain_add: the whole hostname, e.g. www.example.com."),
+        record: str("DNS record id, for dns_delete."),
+        domainId: str("Attached-domain id, for domain_delete."),
+        build: str("Build uuid, for build_logs."),
+        type: str("For dns_add: A, AAAA, CNAME, TXT…"),
+        name: str("For dns_add: the record's name, or for zones: filter by domain."),
+        content: str("For dns_add: what the record points at."),
+        proxied: { type: "boolean", description: "For dns_add. Default true." },
+        limit: { type: "number" },
+      },
+      required: ["action"],
+    },
+  },
+  {
+    name: "client_folder",
+    kind: "hub",
+    route: "hub/client_folder",
+    description:
+      "The folder of everything about one client website, in Website Studio: their business, contacts, domain, hosting, repo, brand, money and the access they gave. Actions: list (every website and whether it has a folder), read (one folder as text, plus the derived \"About this client\"), write (set a value by name — pass where=\"Hosting\", field=\"Account id\", value), add (a new folder inside it), note (free text on one folder). Read it BEFORE answering anything about a client: it is where their details actually are. Values in a secret row (tokens, logins, door codes) come back as [held in vault] and you cannot read them — say so rather than asking the owner to paste one into the chat.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["list", "read", "write", "add", "note"] },
+        site: str("The website's id or private link, from action=list."),
+        where: str("For write/add/note: the folder's name, e.g. Hosting, Domain, Money."),
+        field: str("For write: the row's name, e.g. \"Account id\", \"Renews\", \"Invoice to\"."),
+        value: str("For write: what to put there."),
+        pack: str("For add: client, contact, domain, hosting, repo, brand, billing, access, agreement or note."),
+        notes: str("For note: the text."),
+      },
+      required: ["action"],
+    },
+  },
+  {
+    name: "client_deliver",
+    kind: "hub",
+    route: "hub/client_deliver",
+    description:
+      "Getting a client's website live, as eight steps that each report their real state: a repository, the code pushed, Cloudflare connected, Cloudflare watching the repo, it deployed, DNS clear, the domain attached, it answers. Actions: status (read all eight live — do this first, it is the honest answer to \"is it live?\"), repo (give the site its own GitHub repository), connect (save and verify a Cloudflare API token for this client — only when the owner pasted one in the chat), clicks (the exact click path for the ONE step no API can do). Seven steps you can run yourself with the PC off. The exception is connecting the repo to Cloudflare Workers Builds: that is an OAuth grant a person has to accept, so there is no API for it — either drive it with the browser tools when the PC is on, or hand the owner the clicks from action=clicks. Never claim a site is live until status says it answered 200.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["status", "repo", "connect", "clicks"] },
+        site: str("The website's id or private link."),
+        token: str("For connect: the Cloudflare API token the owner pasted."),
+        account: str("For connect: which account to use, when the token can see several."),
+      },
+      required: ["action", "site"],
+    },
+  },
+  {
     name: "supabase",
     kind: "hub",
     route: "hub/supabase",

@@ -1009,8 +1009,12 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `AI_MODEL` — `src/app/api/studio/character/route.ts`
 - `AI_VISION_MODEL` — `src/app/api/studio/character/route.ts`
+- `CF_ACCOUNT_ID` — `src/app/api/new-jarvis/devops/route.ts`
+- `CF_API_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
 - `CLAUDE_SKILLS_HOME` — `src/app/api/new-jarvis/queue/route.ts`, `src/lib/jarvis/server/masterFolder.ts`
 - `CLIENT_REVIEW_UNCENSORED_MODELS` — `src/app/api/new-jarvis/agent/route.ts`
+- `CLOUDFLARE_ACCOUNT_ID` — `src/app/api/new-jarvis/devops/route.ts`
+- `CLOUDFLARE_API_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
 - `COMPOSIO_API_KEY` — `src/lib/jarvis/server/connectors/composio.ts`
 - `COMPOSIO_USER_ID` — `src/lib/jarvis/server/connectors/composio.ts`
 - `FINANCE_ENC_KEY` — `src/lib/finance/crypto.ts`

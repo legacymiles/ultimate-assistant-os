@@ -949,9 +949,17 @@ export function NewJarvis() {
 
       // The services an app ships through. Run by the website, so the job never
       // stops at "that needs your PC".
-      if (tool === "github" || tool === "vercel" || tool === "supabase") {
+      if (tool === "github" || tool === "vercel" || tool === "supabase" || tool === "cloudflare") {
         const { runDevopsTool } = await import("@/lib/new-jarvis/devops");
         return runDevopsTool(tool, args);
+      }
+
+      // A client's website: their folder, and getting it live. Run by the
+      // website too, so "push Bella's site and get it live" does not stop at
+      // "that needs your PC" — only the one Cloudflare screen with no API does.
+      if (tool === "client_folder" || tool === "client_deliver") {
+        const { runClientFolderTool, runClientDeliverTool } = await import("@/lib/client-folder/tools");
+        return tool === "client_folder" ? runClientFolderTool(args) : runClientDeliverTool(args);
       }
 
       if (tool === "mcp") {

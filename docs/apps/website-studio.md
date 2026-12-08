@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-12-04
+Record reviewed: 2026-12-08
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -11,7 +11,7 @@ Record reviewed: 2026-12-04
 
 ## What it does
 
-One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel.
+One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel. Every client website also has a **folder** — their business, contacts, domain, hosting, repo, brand, money and the access they handed over, built on the Profile tab's own model — and that folder is where the site is delivered from: the repository, their Cloudflare account, the DNS rows that block a domain, the domain itself, and whether it actually answers.
 
 ## Features
 
@@ -222,6 +222,76 @@ refuses with a bare "403. That's an error."; the popup closes itself at `/auth/p
 frame lands on the page it was on (`signInFromFrame` in `src/lib/auth/google.ts`). The hub login
 now returns every visitor to the page the wall stood in front of (`/login?next=`).
 
+**The client folder — their details, and where the delivery happens (owner, 8 Dec 2026).** A
+**Client** tab on every live website, owner only. It is Profile's mechanic pointed at a client
+rather than at the owner, and it shares Profile's own code: the same flat `Node` / `Field` shapes
+(`src/lib/profile/types`), the same schema packs, the same column browser, and the same ONE
+redactor. Packs: the client, a person there, domain, hosting, code, brand, money, access they gave
+me, what was agreed, or just a folder — each arriving with the rows that kind of thing always has,
+so the owner answers fields instead of designing a structure. A new folder is **seeded from what
+the project already knows** (client name, live address, repo), so the first open is never an empty
+screen. `src/lib/client-folder/`, `src/components/website-studio/ClientFolder.tsx`.
+
+- **Where it is kept — nowhere new.** The folder is a field on the Client Review project
+  (`ClientProject.folder`), written through that store's own lock, so there is one document per
+  website and no second place for a client's details to drift in. It is owner-only for free:
+  `portalView` is a whitelist and never copies it into what the client's link can read.
+- **"About this client"** — a short briefing derived from the folder on every write, never
+  hand-authored, built with no model at all so it is always right and always there. One
+  hand-typed line (`headline`) survives every rebuild. It is what the chat reads before it answers
+  anything about that client.
+- **Secrets are held.** A registrar login, a client's Cloudflare token or a door code is a
+  `secret` row: masked on screen (one deliberate reveal, labelled) and dropped by `redactForAi`
+  before any folder text reaches a model. Building this found the gap it closes —
+  Profile's `isSecret` list had no "login" and no "token", so a value named "API token" typed into
+  a plain text row would have reached a chat. Widened at the one choke point, which protects
+  Profile too.
+
+**Getting a client's site live, as eight steps that each report their real state.** On the Client
+tab: a repository · the code pushed · Cloudflare connected · Cloudflare watching the repo · it
+deployed · DNS clear · the domain attached · it answers. Each one is read LIVE against GitHub and
+Cloudflare on open and on **Check again** — nothing is marked done because a field was filled in.
+`src/lib/client-folder/deliver.ts` (pure, so the same answer is drawn on screen and spoken by the
+chat) and `gatherFacts` in `server.ts`.
+
+- **Seven of the eight are a token and an HTTPS call**, made by the website, so they work with the
+  laptop shut. **One is not, and it says so:** connecting the repo to Cloudflare Workers Builds is
+  an OAuth grant a person has to accept, so the step is marked "needs a browser" and hands over the
+  exact clicks — including the two traps that already cost a day (the Custom Domain dialog wants
+  the **subdomain alone**, and Cloudflare **refuses a Custom Domain while an "externally managed" A
+  or CNAME exists**, naming neither the record nor the host). The chat can drive that screen with
+  the PC's browser; with the PC off the owner gets the clicks and nothing pretends otherwise.
+- **"The code is pushed" counts files, not commits.** Creating a repository writes a README, so
+  judging the step by "is there a commit" went green with no site in it. A checklist that lies is
+  worse than no checklist.
+- **DNS doctor.** The zone is read and the rows that will make Cloudflare refuse the domain are
+  named — A, AAAA and CNAME at the apex or on the hostname being attached, and only those. **MX and
+  TXT are never offered for deletion**: they are the client's email and proof of ownership, and the
+  `cloudflare` tool's own answer says so to the model every time it reads DNS.
+- **Push to GitHub** reuses the repository path pressing **Send** already takes (`handover` +
+  `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second
+  door onto one mechanism, not a second mechanism. **Connect Cloudflare** verifies the token with
+  Cloudflare and reads the account back BEFORE saving, so a connect either ends with a real account
+  id on the record or it fails with Cloudflare's own sentence.
+
+**Cloudflare is a first-class service for the whole hub.** Added to the one devops home
+(`src/lib/new-jarvis/devops.ts`, `/api/new-jarvis/devops`) beside GitHub, Vercel and Supabase —
+verify, accounts, zones, dns, dns_add, dns_delete, workers, deployments, domains, domain_add,
+builds, build_logs. `CLOUDFLARE_API_TOKEN` in the environment, **or a client's own token read
+server-side from their folder when a call passes `site`** — so the owner's account is never used by
+accident on a client's site, and the token never reaches the browser. Gated in `actions.ts`: reads
+free, adding a record or a domain is an act, `dns_delete` is **grave** at every trust level,
+because a wrong row takes the client's email off the internet.
+
+**The one harness can run all of it.** Three tools on the one Jarvis chat
+(`src/lib/new-jarvis/agentTools.ts`, dispatched in `NewJarvis.tsx`, run by
+`src/lib/client-folder/tools.ts`): `cloudflare`, `client_folder` (list · read · write · add · note
+— writes by the names a person would say, not by ids, so "put their account id in hosting" works
+without the model having memorised eight ids) and `client_deliver` (status · repo · connect ·
+clicks). All three are in the **website** lane in `purposes.ts`, which also gained `page_fields`
+and `system_screenshot` — reading a dashboard is half of delivering a client's site. There is still
+ONE harness and ONE loop; `npm run check:chats` is unchanged by this edit.
+
 ## Must keep working
 
 - Every existing Client Review website opens with its own id and link secret unchanged. Nothing was
@@ -255,6 +325,20 @@ now returns every visitor to the page the wall stood in front of (`/login?next=`
   off while a build runs.
 - Delete asks: a draft by confirm, a live website by typing its name. Deleting a website removes its
   requests, versions and link — never its code or the live site.
+- A client's own link never sees their folder. `portalView` is a whitelist; adding anything to
+  `ClientProject` must not change that.
+- A `secret` row is never shown to a model and never comes back out of the chat's `client_folder`
+  tool. `redactForAi` is the only path from a folder to a model, and `isSecret` may only ever be
+  widened.
+- A delivery step is never green because a field was typed: every one is read live, and "the code
+  is pushed" counts files so a README-only repository is not a shipped site.
+- Nothing offers to delete an MX or TXT record. Not the screen, not the tool's answer, not the
+  clicks.
+- `dns_delete` asks at every trust level, Auto included.
+- A client's Cloudflare token is read server-side from their folder and is never sent to the
+  browser or named in a chat.
+- There is one repository-creation path. The Client tab and Send press the same one, under the same
+  lock.
 - A hub app in the frame never asks to sign in, and Google's sign-in never loads inside a frame:
   it always opens as a popup (or a tab when pop-ups are blocked) and the frame follows on its own.
 - With Commercial off, an edit's brief has no `<depth>` block and the quick lane is unchanged.
