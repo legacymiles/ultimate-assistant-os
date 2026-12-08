@@ -17,6 +17,7 @@
 import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
 import { callerIsHubOwner } from "@/lib/hubOwner";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { sessionToken, status, tokenMatches } from "../gateStore";
 import { tokensMatch } from "../passwords";
 import { adminCaller, memberCaller, signingSecret, type Caller } from "./store";
@@ -54,11 +55,18 @@ async function isAdminCookie(value: string): Promise<boolean> {
   if (await callerIsHubOwner()) return true;
 
   const gate = await status();
-  // An ungated Recall is open to whoever reaches it — that is already true of
-  // the folder side today, so Lists does not pretend otherwise. The members UI
-  // warns that roles only bite once an app password is set.
-  if (!gate.gated) return true;
-  return Boolean(value) && tokenMatches(value, await sessionToken());
+  if (gate.gated) return Boolean(value) && tokenMatches(value, await sessionToken());
+
+  // Ungated used to mean "whoever reaches this is the admin", which was safe
+  // only while middleware let nobody but the owner reach it at all. The board
+  // is now a public route, so that sentence would hand admin to a stranger who
+  // simply has no cookies.
+  //
+  // It still holds where it was always true and still needs to be: an install
+  // with no Supabase, so no sign-in of any kind — someone running this on their
+  // own machine. Where Google IS the door, the admin is the account that came
+  // through it, and nobody else.
+  return !isSupabaseConfigured();
 }
 
 /**
