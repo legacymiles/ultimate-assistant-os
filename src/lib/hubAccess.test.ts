@@ -39,9 +39,29 @@ describe("routeAccess", () => {
     expect(routeAccess("/apps/ai-rankings-private", TOKEN)).toBe("owner");
   });
 
+  it("opens the family board and the only way onto it, but not Dashboard itself", () => {
+    expect(routeAccess("/apps/dashboard/lists", TOKEN)).toBe("public");
+    expect(routeAccess("/recall-join", TOKEN)).toBe("public");
+    expect(routeAccess("/api/recall/lists", TOKEN)).toBe("public");
+    expect(routeAccess("/api/recall/lists/items", TOKEN)).toBe("public");
+    expect(routeAccess("/api/recall/lists/join", TOKEN)).toBe("public");
+    expect(routeAccess("/api/recall/lists/session", TOKEN)).toBe("public");
+    // A member reaches the board and nothing else: Dashboard redirects into
+    // Jarvis, and the rest of Recall is the owner's own data.
+    expect(routeAccess("/apps/dashboard", TOKEN)).toBe("owner");
+    expect(routeAccess("/apps/jarvis", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/recall", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/recall/photos", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/recall/extract", TOKEN)).toBe("owner");
+    expect(routeAccess("/recall-unlock", TOKEN)).toBe("owner");
+  });
+
   it("does not match look-alike prefixes", () => {
     expect(routeAccess("/apps/friends-night-outage", TOKEN)).toBe("owner");
     expect(routeAccess("/api/fnox/secret", TOKEN)).toBe("owner");
+    expect(routeAccess("/apps/dashboard/listsomething", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/recall/listsecret", TOKEN)).toBe("owner");
+    expect(routeAccess("/recall-joiner", TOKEN)).toBe("owner");
   });
 
   it("keeps token paths exact-match only", () => {

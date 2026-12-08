@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { callerIsHubOwner } from "@/lib/hubOwner";
 import {
   clearPassword,
   sessionToken,
@@ -23,9 +24,15 @@ function withSession(res: NextResponse, token: string) {
   return res;
 }
 
-/** GET → is Recall gated, where does the password live, will a change persist. */
+/**
+ * GET → is Recall gated, where does the password live, will a change persist,
+ * and is the caller already through the hub's Google door.
+ *
+ * `hubOwner` is what lets the Settings and Security screens stop claiming the
+ * app is "locked behind a password" at someone who is never asked for one.
+ */
 export async function GET() {
-  return NextResponse.json(await status());
+  return NextResponse.json({ ...(await status()), hubOwner: await callerIsHubOwner() });
 }
 
 /** POST { password } → verify and start a session. */

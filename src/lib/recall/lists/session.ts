@@ -6,7 +6,9 @@
 // /apps/recall or calls /api/recall/* directly is rejected by the route, not
 // merely shown a different component.
 //
-//   recall_auth   — the admin. Already exists; derived from the app password.
+//   recall_auth   — the admin. Derived from the app password, and no longer
+//                   the usual way in: the owner is admin because they are
+//                   signed in to the hub with Google (see lib/hubOwner).
 //   recall_member — a family member. Signed with a secret kept in the lists file.
 //
 // Node runtime only.
@@ -14,6 +16,8 @@
 
 import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
+import { callerIsHubOwner } from "@/lib/hubOwner";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { sessionToken, status, tokenMatches } from "../gateStore";
 import { tokensMatch } from "../passwords";
 import { adminCaller, memberCaller, signingSecret, type Caller } from "./store";
@@ -44,12 +48,25 @@ async function readMemberToken(token: string): Promise<string | null> {
 }
 
 async function isAdminCookie(value: string): Promise<boolean> {
+  // Google sign-in is the hub's door and the owner is through it. This has to
+  // be here, not only on the page: the owner no longer types the app password,
+  // so they hold no recall_auth cookie, and without this every /api/recall/*
+  // call — folders, photos, lists, websites — would answer "Sign in first."
+  if (await callerIsHubOwner()) return true;
+
   const gate = await status();
-  // An ungated Recall is open to whoever reaches it — that is already true of
-  // the folder side today, so Lists does not pretend otherwise. The members UI
-  // warns that roles only bite once an app password is set.
-  if (!gate.gated) return true;
-  return Boolean(value) && tokenMatches(value, await sessionToken());
+  if (gate.gated) return Boolean(value) && tokenMatches(value, await sessionToken());
+
+  // Ungated used to mean "whoever reaches this is the admin", which was safe
+  // only while middleware let nobody but the owner reach it at all. The board
+  // is now a public route, so that sentence would hand admin to a stranger who
+  // simply has no cookies.
+  //
+  // It still holds where it was always true and still needs to be: an install
+  // with no Supabase, so no sign-in of any kind — someone running this on their
+  // own machine. Where Google IS the door, the admin is the account that came
+  // through it, and nobody else.
+  return !isSupabaseConfigured();
 }
 
 /**

@@ -39,6 +39,8 @@ import { getQueue } from "@/lib/recall/photos/store";
 import { referencedFileIds } from "@/lib/recall/referencedFiles";
 import { KEY as RECALL_KEY, SYNC_REPAIR_FLAG, mergeRecallData } from "@/lib/recall/store";
 import { useRemotePull } from "@/lib/sync/useSync";
+import { forgetCurrentUser } from "@/lib/sync/identity";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 // ---------------------------------------------------------------------------
 // Dashboard — shell.
@@ -102,6 +104,7 @@ export function Recall({ section, onSection }: RecallProps = {}) {
   const [movingFolder, setMovingFolder] = useState<Folder | null>(null);
   /** True when Dashboard requires a password, so signing out is meaningful. */
   const [gated, setGated] = useState(false);
+  const [hubOwner, setHubOwner] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   /**
    * The home page has two halves. Folders hold what you keep; Lists holds what
@@ -205,12 +208,23 @@ export function Recall({ section, onSection }: RecallProps = {}) {
   useEffect(() => {
     fetch("/api/recall-unlock")
       .then((r) => r.json())
-      .then((d: { gated?: boolean }) => setGated(Boolean(d.gated)))
+      .then((d: { gated?: boolean; hubOwner?: boolean }) => {
+        setGated(Boolean(d.gated));
+        setHubOwner(Boolean(d.hubOwner));
+      })
       .catch(() => setGated(false));
   }, []);
 
+  // Signed in with Google, the real session is the hub's — clearing the old
+  // app-password cookie on its own would sign nobody out of anything.
   async function signOut() {
-    await fetch("/api/recall-unlock", { method: "DELETE" });
+    await fetch("/api/recall-unlock", { method: "DELETE" }).catch(() => undefined);
+    if (hubOwner) {
+      forgetCurrentUser();
+      await getSupabaseBrowserClient()?.auth.signOut();
+      window.location.href = "/login";
+      return;
+    }
     window.location.href = "/recall-unlock";
   }
 
@@ -498,7 +512,7 @@ export function Recall({ section, onSection }: RecallProps = {}) {
             <Icon.Shield width={15} height={15} />
           </button>
 
-          {gated && (
+          {(gated || hubOwner) && (
             <button
               onClick={() => void signOut()}
               title="Sign out of Dashboard"

@@ -196,12 +196,19 @@ function publicUrl(request: NextRequest, pathname: string, search = ""): URL {
   return new URL(`${proto}://${host}${pathname}${search}`);
 }
 
-export async function middleware(request: NextRequest) {
-  const path = request.nextUrl.pathname;
-
-  // ----- Per-app private-workspace gates ----------------------------------
-  // Only enforced for apps that have a password configured. Without one the
-  // app stays open, so local dev works with no setup.
+/**
+ * Per-app password gates — the old second door.
+ *
+ * These only ever stood in front of the owner: anyone else is already turned
+ * away by the owner check below, long before a password would be asked for. So
+ * once Google sign-in became the hub's front door, a gate added nothing but a
+ * second credential to type, and it is no longer enforced for a signed-in
+ * owner. It still runs where Google cannot: a deployment with no Supabase
+ * configured, where the password is the only door there is.
+ *
+ * Returns a redirect to the unlock screen, or null to let the request through.
+ */
+async function gateRedirect(request: NextRequest, path: string): Promise<NextResponse | null> {
   for (const gate of APP_GATES) {
     if (!gate.password || !path.startsWith(gate.prefix)) continue;
     const cookie = request.cookies.get(gate.cookie)?.value ?? "";
@@ -213,6 +220,11 @@ export async function middleware(request: NextRequest) {
     }
     break;
   }
+  return null;
+}
+
+export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
 
   // ----- Token-authenticated ingest ---------------------------------------
   // Two callers have no Supabase session and never will, because they are not
@@ -228,7 +240,9 @@ export async function middleware(request: NextRequest) {
   if (access === "token") return NextResponse.next();
 
   // ----- Supabase session refresh + login gate ----------------------------
-  if (!supabaseConfigured) return NextResponse.next();
+  // No Supabase means no sign-in at all, so the per-app password is the only
+  // door this deployment has. It is the one place a gate still bites.
+  if (!supabaseConfigured) return (await gateRedirect(request, path)) ?? NextResponse.next();
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
