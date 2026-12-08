@@ -3,6 +3,8 @@ import { financeContext } from "@/lib/finance/server/context";
 import { listConnections, saveConnection } from "@/lib/finance/server/store";
 import { configured } from "@/lib/finance/providers/plaid/client";
 import { createLinkToken, exchangePublicToken } from "@/lib/finance/providers/plaid";
+import { claimSetupToken, configured as simplefinConfigured } from "@/lib/finance/providers/simplefin/client";
+import { providerStatuses } from "@/lib/finance/providers/registry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export async function GET() {
       available: false,
       reason: ctx.reason,
       plaid: { ...plaid },
+      providers: providerStatuses(),
       connections: [],
     });
   }
@@ -31,6 +34,7 @@ export async function GET() {
       available: true,
       reason: "",
       plaid: { ...plaid },
+      providers: providerStatuses(),
       connections: await listConnections(ctx),
     });
   } catch (e) {
@@ -38,6 +42,7 @@ export async function GET() {
       available: false,
       reason: e instanceof Error ? e.message : "Could not read connections.",
       plaid: { ...plaid },
+      providers: providerStatuses(),
       connections: [],
     });
   }
@@ -54,14 +59,25 @@ export async function POST(req: Request) {
   if (!ctx.available) {
     return NextResponse.json({ ok: false, reason: ctx.reason }, { status: 401 });
   }
-  const plaid = configured();
-  if (!plaid.ok) return NextResponse.json({ ok: false, reason: plaid.reason }, { status: 400 });
-
-  let body: { action?: string; publicToken?: string; institutionName?: string };
+  let body: {
+    action?: string;
+    publicToken?: string;
+    institutionName?: string;
+    setupToken?: string;
+  };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ ok: false, reason: "Body must be JSON." }, { status: 400 });
+  }
+
+  // Each action is gated by ITS OWN provider. Gating everything on Plaid is
+  // what would stop SimpleFIN being connectable at all on this machine, where
+  // Plaid has no Production keys and may never get them.
+  const needsPlaid = body.action === "token" || body.action === "exchange";
+  if (needsPlaid) {
+    const plaid = configured();
+    if (!plaid.ok) return NextResponse.json({ ok: false, reason: plaid.reason }, { status: 400 });
   }
 
   try {
@@ -85,10 +101,36 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, connectionId });
     }
 
+    /**
+     * SimpleFIN: paste the one-time setup token, get a stored connection.
+     *
+     * The claim is single-use, so the moment it succeeds the result MUST be
+     * saved — a failure after this point costs the owner a trip back to the
+     * Bridge for a fresh token. Hence nothing else happens between the two.
+     *
+     * The access URL carries live bank credentials, so it is never echoed back:
+     * the response says which connection was made and nothing more.
+     */
+    if (body.action === "simplefin") {
+      const sf = simplefinConfigured();
+      if (!sf.ok) return NextResponse.json({ ok: false, reason: sf.reason }, { status: 400 });
+      if (!body.setupToken?.trim()) {
+        return NextResponse.json({ ok: false, reason: "Paste your setup token." }, { status: 400 });
+      }
+      const accessUrl = await claimSetupToken(body.setupToken);
+      const connectionId = await saveConnection(ctx, {
+        provider: "simplefin",
+        accessToken: accessUrl,
+        itemId: "",
+        institutionName: body.institutionName?.trim() || "SimpleFIN",
+      });
+      return NextResponse.json({ ok: true, connectionId });
+    }
+
     return NextResponse.json({ ok: false, reason: "Unknown action." }, { status: 400 });
   } catch (e) {
     return NextResponse.json(
-      { ok: false, reason: e instanceof Error ? e.message : "Plaid refused the request." },
+      { ok: false, reason: e instanceof Error ? e.message : "The bank provider refused the request." },
       { status: 502 },
     );
   }
