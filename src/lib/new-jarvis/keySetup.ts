@@ -237,10 +237,11 @@ export const KEY_SOURCES: Record<string, KeySource> = {
     cost: "Billed per minute while a Live session is open - about $0.023 a minute of conversation",
     steps: [
       { text: "Make or pick a Google Cloud project, and note its project id.", url: "https://console.cloud.google.com/projectselector2/home/dashboard", cta: "Open projects" },
+      { text: "Attach a billing account to that project. Vertex AI refuses to turn on without one, and this agent really is billed by the minute.", url: "https://console.cloud.google.com/billing/linkedaccount", cta: "Open billing" },
       { text: "Turn the Vertex AI API on for that project.", url: "https://console.cloud.google.com/apis/library/aiplatform.googleapis.com", cta: "Enable Vertex AI" },
       { text: "Make a service account and give it the Vertex AI User role.", url: "https://console.cloud.google.com/iam-admin/serviceaccounts", cta: "Open service accounts" },
       { text: "On that account: Keys → Add key → Create new key → JSON. Keep the file that downloads.", url: "https://console.cloud.google.com/iam-admin/serviceaccounts", cta: "Open service accounts" },
-      { text: "Live Avatar - the talking face - is allowlisted by Google. Ask for access, or the session is refused with no face.", url: "https://cloud.google.com/vertex-ai/generative-ai/docs/live-api", cta: "Read the docs" },
+      { text: "Try it now. A built-in face may already work on your project; using YOUR OWN PHOTO is the part Google allowlists, and it refuses with close 1008 until they approve it. The app tells you which one you hit.", url: "https://cloud.google.com/vertex-ai/generative-ai/docs/live-api", cta: "Read the docs" },
     ],
   },
   AUDD_API_TOKEN: {
