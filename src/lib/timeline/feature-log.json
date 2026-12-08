@@ -1,5 +1,32 @@
 [
  {
+  "id": "6618ef09:websites",
+  "date": "2026-12-08",
+  "slug": "websites",
+  "title": "The website library's chat now asks through the one harness",
+  "detail": "The Websites tab's \"Ask Jarvis\" posted straight to /api/websites, which called the AI provider itself. That was a second harness, and it failed the way every second harness here has: one rung, no step-down, so a provider having a bad minute ended the turn with the owner's own Claude plan sitting idl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6618ef09:jarvis-chat",
+  "date": "2026-12-08",
+  "slug": "jarvis-chat",
+  "title": "The website library's chat now asks through the one harness",
+  "detail": "The Websites tab's \"Ask Jarvis\" posted straight to /api/websites, which called the AI provider itself. That was a second harness, and it failed the way every second harness here has: one rung, no step-down, so a provider having a bad minute ended the turn with the owner's own Claude plan sitting idl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6618ef09:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "The website library's chat now asks through the one harness",
+  "detail": "The Websites tab's \"Ask Jarvis\" posted straight to /api/websites, which called the AI provider itself. That was a second harness, and it failed the way every second harness here has: one rung, no step-down, so a provider having a bad minute ended the turn with the owner's own Claude plan sitting idl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "726d8493:websites",
   "date": "2026-12-08",
   "slug": "websites",
