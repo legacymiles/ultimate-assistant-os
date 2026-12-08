@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Self-hosting (Coolify, or the laptop): bundles the server and only the
+  // node_modules it traces into .next/standalone, so the image needs no
+  // node_modules of its own. Vercel ignores it, so this is safe on both.
+  output: "standalone",
   // A second dev server or a build sharing .next with a running one corrupts it
   // (EINVAL readlink, then blanket 500s). NEXT_DIST_DIR gives each its own.
   distDir: process.env.NEXT_DIST_DIR || ".next",

@@ -1,0 +1,36 @@
+# What the image does not need. Mirrors .vercelignore — see the note there about
+# leading slashes: an unanchored `tools` also matched
+# src/components/music-creator/tools and broke the build on five imports.
+#
+# Do NOT add aios/, CLAUDE.md, extension/, public/ or src/lib/studio/skills/ —
+# the site reads those off disk at request time (next.config.mjs
+# outputFileTracingIncludes, lib/jarvis/server/masterFolder.ts).
+/.next
+/.next-*
+/node_modules
+/tools
+/claude-home
+/.data
+/logs
+/.playwright-mcp
+/.claude
+/runpod
+/docs
+/BighomieAI-Email-Setup
+/item-storm-arena
+/jarvis-uncensored
+/dsh-browser-test
+/shots-live
+*.zip
+tsconfig.tsbuildinfo
+tsconfig.check.tsbuildinfo
+
+# Secrets come from the host's environment, never baked into a layer.
+.env
+.env.*
+!.env.example
+
+/.git
+/.github
+/.vercel
+**/*.log
