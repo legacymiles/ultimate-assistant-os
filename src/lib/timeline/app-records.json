@@ -749,12 +749,6 @@
       "src/lib/jarvis/record/server/files.ts",
       "src/lib/jarvis/server/memory.ts"
      ]
-    },
-    {
-     "what": "Password gate (src/lib/appGate.ts)",
-     "files": [
-      "src/app/apps/jarvis/page.tsx"
-     ]
     }
    ],
    "tables": [
