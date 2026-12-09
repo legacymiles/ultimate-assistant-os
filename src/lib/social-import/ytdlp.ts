@@ -65,6 +65,35 @@ async function works(file: string): Promise<boolean> {
   }
 }
 
+let spawning: Promise<boolean> | null = null;
+
+/**
+ * Whether this server can start a child process at all.
+ *
+ * The deployed site runs as a Cloudflare Worker, where
+ * `child_process.execFile` is simply not implemented. Without this check the
+ * code downloaded yt-dlp's 40 MB release on every single import, ran into that
+ * wall, and the failure read like something the site had got wrong — or worse,
+ * like Facebook asking for a login. Asked once per process, cached.
+ */
+export async function canRunPrograms(): Promise<boolean> {
+  if (!spawning) {
+    spawning = (async () => {
+      try {
+        await run(process.execPath || "node", ["-e", "0"], 15_000);
+        return true;
+      } catch (err) {
+        const m = (err as Error)?.message ?? "";
+        // A real Node box may have no `node` on PATH or a slow disk; only the
+        // runtime saying "there is no such thing here" is a definite no.
+        return !/not implemented|not supported|ENOSYS|EPERM/i.test(m);
+      }
+    })();
+    spawning.catch(() => (spawning = null));
+  }
+  return spawning;
+}
+
 async function downloadRelease(asset: string): Promise<string> {
   const dir = process.env.YTDLP_CACHE_DIR || path.join(os.tmpdir(), "yt-dlp", RELEASE);
   const target = path.join(dir, asset);
@@ -105,6 +134,9 @@ let resolving: Promise<string> | null = null;
 export function ytDlpBinary(): Promise<string> {
   if (!resolving) {
     resolving = (async () => {
+      if (!(await canRunPrograms())) {
+        throw new YtDlpError("this server can't run programs, so yt-dlp isn't available here — only the keyless routes are.");
+      }
       const explicit = process.env.YTDLP_PATH;
       if (explicit) {
         if (await works(explicit)) return explicit;

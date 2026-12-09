@@ -41,12 +41,48 @@ All returned a login wall with no caption and no `og:*` tags:
 
 The official oEmbed needs a Meta app token. The practical fallbacks are the user pasting the
 caption, or uploading the saved video. `yt-dlp` can sometimes do it with browser cookies,
-but only locally, not on Vercel.
+but only locally: see the Cloudflare note in SKILL.md.
 
-## Facebook — treat like Instagram
+## Facebook — NOT blocked. Measured 2026-12-09
 
-It usually needs a login. Try `og:description` and `og:video`, and fall back to paste or
-upload.
+Facebook is the one that *looks* walled and is not. Six share links that every route had
+been failing all download, with their captions, once you ask the right pages. Measured on
+the laptop AND inside the real `workerd` runtime the deployed site uses:
+
+| page | user-agent | video? | caption? |
+|---|---|---|---|
+| `plugins/video.php?href=<post>` | desktop | **yes** (`hd_src`, `sd_src`) | no |
+| `plugins/video.php?href=<post>` | `facebookexternalhit` | **yes** | no |
+| `plugins/video.php?href=<post>` | mobile | no (redirects to m.) | no |
+| `www.facebook.com/reel/<id>/` | `facebookexternalhit` | **yes** (`browser_native_hd_url`) | **yes** |
+| `www.facebook.com/watch/?v=<id>` | `facebookexternalhit` | **yes** | **yes** |
+| `www.facebook.com/reel/<id>` | desktop | **HTTP 400** | — |
+| `m.facebook.com/reel/<id>` | mobile | no | **yes**, in 12 KB |
+| `mbasic.facebook.com/…` | any | login wall | login wall |
+| `plugins/video/oembed.json` | any | HTTP 400 | — |
+
+Two traps, and they are what broke every link:
+
+1. **The desktop user-agent now gets HTTP 400** from `facebook.com/reel/<id>`. Code that
+   asks desktop first and reads a 400 as "no video here" gives up on a public reel.
+2. **A share link's redirect chain does not go straight to the post.** It is
+   `share/r/<code>` → `story.php?story_fbid=<id>` → `/<page>/videos/<slug>` → `/reel/<id>`,
+   and which hop a visitor is left on depends on where they are asking from. So read every
+   hop, and take the **deepest** one that states an id: `story_fbid` is sometimes the video
+   and sometimes the post around it — `share/r/1A46dND9Wt` carries
+   `story_fbid=122217480206784159` for reel `28585602464437525`. Trusting the first hop
+   downloads nothing.
+
+Also: the embed player carries the video but **no `og:*` tags at all**, so a caption needs
+a second, cheap request to `m.facebook.com/reel/<id>`. Without it a recipe arrives with an
+empty title, which looks like a model failure and is not one.
+
+Strip `mibextid`, `rdid`, `share_url`, `fs` and `sfnsn` before fetching; with them the
+desktop page 400s even more readily.
+
+Say "sign in to Facebook" **only** when a page actually answered with the login wall
+(`og:title` matching /log ?in(?: ?to)? facebook/). Anything else — no video in the page, the
+server unable to run yt-dlp — is a different problem and a different next step.
 
 ## Video understanding — OpenRouter
 

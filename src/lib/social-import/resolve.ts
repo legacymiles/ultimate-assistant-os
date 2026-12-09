@@ -13,14 +13,23 @@
 //   YouTube    oEmbed + the watch page's shortDescription. The video needs no
 //              download at all: Gemini accepts a YouTube URL directly.
 //   Instagram  Every anonymous route (page, /embed/captioned, crawler UAs)
-//   Facebook   returns a login wall. We still try Open Graph tags, but the
+//              returns a login wall. We still try Open Graph tags, but the
 //              honest fallback is "paste the caption or upload the video".
+//   Facebook   refuses a plain desktop request outright (HTTP 400, measured
+//              2026-12-09). Handled by resolveFacebook below, which asks the
+//              same way facebook.ts does and still gets the caption.
 //   Web page   Open Graph + schema.org JSON-LD + page text.
 //
 // Nothing here throws for an unavailable source. Each attempt appends a plain
 // sentence to `trail`, so the UI can say exactly what was and wasn't used.
 // ---------------------------------------------------------------------------
 
+import {
+  canonicalFacebookUrl,
+  findFacebookCaption,
+  isFacebookShareLink,
+  resolveFacebookShare,
+} from "./facebook";
 import { extractJsonLd, htmlToText, metaTags, titleTag } from "./jsonld";
 import { PLATFORM_LABEL, isSocialHost, parseLink, youTubeId, type Platform } from "./platform";
 import { assertPublic, fetchJson, fetchText } from "./safeFetch";
@@ -80,10 +89,54 @@ export async function resolveSocialPost(input: string, { followLinks = 2 } = {})
       ? await resolveTikTok(link.url)
       : link.platform === "youtube"
         ? await resolveYouTube(link.url)
-        : await resolvePage(link.url, link.platform);
+        : link.platform === "facebook"
+          ? await resolveFacebook(link.url)
+          : await resolvePage(link.url, link.platform);
 
   await followCaptionLinks(post, followLinks);
   return post;
+}
+
+/**
+ * Facebook, which no longer answers a plain desktop request for a post at all
+ * — measured 2026-12-09: HTTP 400. Its words have to be asked for the same way
+ * the video is (facebook.ts): follow the share link to the real post, then
+ * read the small mobile page, which still carries og:title and og:description.
+ *
+ * This is where a recipe's caption comes from, and the caption is where the
+ * "full recipe: https://…" link lives that followCaptionLinks goes after.
+ */
+async function resolveFacebook(url: URL): Promise<SocialPost> {
+  const post = emptyPost(url.href, "facebook");
+  const cookies = await facebookCookies();
+  const target = isFacebookShareLink(url) ? ((await resolveFacebookShare(url, cookies)) ?? url) : canonicalFacebookUrl(url);
+  if (target.href !== url.href) {
+    post.url = target.href;
+    post.trail.push("Opened the share link to find the post.");
+  }
+
+  const words = await findFacebookCaption(target, cookies);
+  if (!words) {
+    // Say what happened, not what it proves: downloadVideo runs after this and
+    // usually gets the video — and its caption — anyway.
+    post.trail.push("Facebook's pages gave no caption to a signed-out visitor.");
+    return post;
+  }
+  post.title = words.title;
+  post.caption = words.caption;
+  post.thumbnailUrl = words.thumbnailUrl;
+  post.trail.push("Read the caption.");
+  return post;
+}
+
+/** The Facebook session the owner connected in the app, if there is one. */
+async function facebookCookies(): Promise<string | null> {
+  try {
+    const { cookiesFor } = await import("./ytdlp");
+    return await cookiesFor("facebook");
+  } catch {
+    return null;
+  }
 }
 
 async function resolveTikTok(url: URL): Promise<SocialPost> {
