@@ -2,7 +2,7 @@
 
 Route: `/apps/viral-studio-content` · Category: Video · Live
 
-Record reviewed: 2026-11-22
+Record reviewed: 2026-12-09
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -45,6 +45,11 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **Autopilot works with no key at all.** The keyless YouTube trend path is the floor, not a stub.
 - **A dead search service costs the day nothing.** The pick falls to the keyless path instead of
   failing.
+- **A pasted link that cannot become a file says why, truthfully.** On the deployed Worker yt-dlp
+  cannot run at all, so Pinterest pins come from the pin's own video data and YouTube from its own
+  player endpoint. YouTube serves some videos and answers a bot check for most; when it refuses,
+  the trail carries YouTube's own words. Instagram has no keyless route, and its message says so
+  instead of offering a sign-in that would not help.
 
 ## Requested, not built yet
 
