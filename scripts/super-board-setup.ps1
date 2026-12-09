@@ -123,7 +123,7 @@ if (-not $errToken) {
   Say "✓ Already saved on this PC"
 }
 
-# ---- 6. Vercel --------------------------------------------------------------
+# ---- 6. Cloudflare ----------------------------------------------------------
 Step "Connecting the website (Send to board + error feed)"
 Write-Host "  Jarvis needs a GitHub token to file cards. Best: a fine-grained token with"
 Write-Host "  Issues read/write on $Repo and Projects read/write. Paste it, or press Enter"

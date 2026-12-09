@@ -4,7 +4,7 @@
 // The vault, from the page's point of view.
 //
 // This hook is the bridge between two machines that cannot see each other: the
-// vault is a folder on the owner's PC, and the index is a table on Vercel. The
+// vault is a folder on the owner's PC, and the index is a table on the server. The
 // browser is the only thing with a route to both, so the sweep necessarily runs
 // here rather than on either side.
 //

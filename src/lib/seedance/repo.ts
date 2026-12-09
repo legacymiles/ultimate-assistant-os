@@ -6,7 +6,7 @@
 // placement — never the heavy binaries: the song, uploaded references and
 // rendered clips are session-only object URLs, so the localStorage quota is
 // never at risk. A Postgres-backed repo can implement the same shape later;
-// production stores media in Vercel Blob.
+// production would store media in object storage (R2); nothing does yet.
 // ---------------------------------------------------------------------------
 
 import { cleanSelection } from "@/lib/studio/cinema";

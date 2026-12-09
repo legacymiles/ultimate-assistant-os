@@ -183,8 +183,8 @@ export async function rateLimit(
  * `x-forwarded-for` is appended to by each proxy, so its LEFTMOST entry is
  * whatever the client sent — trusting it means anyone can rotate into a fresh
  * rate-limit bucket by sending a random value. The rightmost entry is the one
- * our own edge appended, so that is the one to use. Vercel's
- * `x-vercel-forwarded-for` is set by the platform and is better still.
+ * our own edge appended, so that is the one to use. The platform's own header
+ * (`cf-connecting-ip` here, `x-vercel-forwarded-for` on Vercel) is better still.
  */
 export function callerIp(req: Request): string {
   const h = req.headers;

@@ -8,7 +8,7 @@
 //
 // One request per panel, because /api/studio/image returns one image and a
 // generated PNG is a megabyte or two of base64 — several in one response would
-// pass Vercel's limit. They go out together and land as they land.
+// pass the host's limit. They go out together and land as they land.
 //
 // What is kept is a THUMBNAIL. The board is saved into the synced conversation,
 // so full-size frames here would push megabytes per film between the owner's

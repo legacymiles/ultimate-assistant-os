@@ -9,7 +9,7 @@
 //
 // The honest caveat, because it changes how this gets deployed: a laptop
 // instance is only preferred for code RUNNING on the laptop. The hub deployed
-// on Vercel cannot reach 127.0.0.1 on a laptop in another country, and
+// on Cloudflare cannot reach 127.0.0.1 on a laptop in another country, and
 // pretending otherwise would mean every production search waiting out a
 // connect timeout before falling through. That is not a special case in the
 // code — it falls out of a localhost endpoint simply failing fast from
@@ -18,7 +18,7 @@
 // read in every environment so a tunnelled laptop can be put first on purpose.
 //
 // Everything here is read from the environment at call time, never at module
-// load, so a key added in Vercel takes effect on the next request in dev and
+// load, so a key added on Cloudflare takes effect on the next request in dev and
 // on the next deploy in production without a code change.
 // ---------------------------------------------------------------------------
 

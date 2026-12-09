@@ -2,7 +2,7 @@
 // The tools New Jarvis's agent can reach, and where each one actually runs.
 //
 // The unusual part: none of these run on the server. They run in the OWNER'S
-// BROWSER, because the bridge listens on 127.0.0.1 and Vercel cannot see this
+// BROWSER, because the bridge listens on 127.0.0.1 and Cloudflare cannot see this
 // desk — only the tab can. So the loop here is client-driven: the route decides
 // the next call, the page makes it, and the result comes back up as the next
 // message. That inversion is why New Jarvis needs its own loop instead of

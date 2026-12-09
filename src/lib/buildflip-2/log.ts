@@ -2,7 +2,7 @@
  * Crash + event logging (R2). Every browser error, unhandled rejection and
  * server failure lands here so it can be fixed before anyone reports it.
  *
- * Logs go to the structured server console (picked up by Vercel) and, when a
+ * Logs go to the structured server console (picked up by Cloudflare) and, when a
  * database is connected, into a ring of recent errors the owner's admin page
  * reads. Logging must never itself throw.
  */

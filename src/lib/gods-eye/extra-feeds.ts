@@ -78,7 +78,7 @@ async function launches(): Promise<PoiFeed> {
 
 // ----- NASA FIRMS active fires ----------------------------------------------------
 // The worldwide VIIRS day is ~100k detections; the hottest few thousand keep the
-// response well under Vercel's 4.5 MB cap and are the fires worth seeing anyway.
+// response well under the host's 4.5 MB cap and are the fires worth seeing anyway.
 
 const FIRE_LIMIT = 6000;
 

@@ -9,7 +9,7 @@
 // password — a JSON file next to the project, written from Node-runtime route
 // handlers. Persistence is therefore host-dependent and reported honestly:
 //   · long-lived Node host (local dev, a VPS) → the file persists.
-//   · Vercel serverless → ephemeral and per-instance, so `persistent` is false
+//   · a serverless host (Cloudflare Workers) → no durable filesystem, so `persistent` is false
 //     and the UI says so rather than losing the family's shopping list.
 //
 // This file is the Supabase seam. Everything above it — types, route shapes,

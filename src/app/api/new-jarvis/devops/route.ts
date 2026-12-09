@@ -11,7 +11,7 @@ import {
 // ---------------------------------------------------------------------------
 // The website's half of the GitHub / Vercel / Supabase tools.
 //
-// These run here, on Vercel, rather than through the PC bridge, because that is
+// These run here, on Cloudflare, rather than through the PC bridge, because that is
 // the whole point: the owner asked to "edit and send updates to github" from
 // their phone, with the laptop shut. The bridge is for things only this desk can
 // do; these are things a token and an HTTPS call can do from anywhere.

@@ -16,7 +16,7 @@
 // pick anyway: the provider re-routes a request carrying audio or pictures to
 // a model that can perceive them, so the owner never has to know which can.
 //
-// Everything rides in ONE request, and Vercel carries about 4.5 MB per
+// Everything rides in ONE request, and the host carries about 4.5 MB per
 // request, so the whole attachment set has a budget. Over it, the sound is
 // dropped first (its measured note stays) and then later pictures, and the
 // thumbnail row says so.

@@ -103,7 +103,7 @@ export interface BoardPayload {
   /** Pending, unexpired invites. Admin only; empty for members. */
   invites: Invite[];
   /**
-   * False when the host filesystem will not keep the file (Vercel serverless).
+   * False when the host filesystem will not keep the file (any serverless host).
    * Surfaced in the UI rather than silently losing the family's shopping list.
    */
   persistent: boolean;

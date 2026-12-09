@@ -2,7 +2,7 @@
 // Talking to the local agent from the page.
 //
 // The bridge listens on 127.0.0.1:42020. That is reachable from a tab served
-// by Vercel — the browser does not care that the page came from the internet
+// by Cloudflare — the browser does not care that the page came from the internet
 // and the server is on this desk — which is the whole trick that lets a
 // deployed site drive this machine.
 //
@@ -125,7 +125,7 @@ export function forgetToken(): void {
 /**
  * Take the token out of `#pair=…` if pair.cmd put one there.
  *
- * A fragment never reaches a server — not Vercel, not a proxy, not an access
+ * A fragment never reaches a server — not Cloudflare, not a proxy, not an access
  * log — so this is the one way the key to the machine can travel from a script
  * on the PC into a page served from the internet without being written down
  * anywhere in between. It is stripped from the address bar immediately so it

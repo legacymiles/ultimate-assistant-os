@@ -13,7 +13,7 @@ const ASPECTS = new Set(["16:9", "9:16", "1:1", "3:4", "4:3"]);
 // Body: { kind, prompt, aspect, refs: [{ role, label, dataUrl }], caption }
 // Returns: { image } | { image, placeholder: true } | { refusal } | { error }
 //
-// ONE image per request: a generated PNG is 1–2 MB of base64 and Vercel caps
+// ONE image per request: a generated PNG is 1–2 MB of base64 and the host caps
 // a response at 4.5 MB, so the client draws the sheet as parallel requests.
 export async function POST(req: Request) {
   let body: Record<string, unknown>;

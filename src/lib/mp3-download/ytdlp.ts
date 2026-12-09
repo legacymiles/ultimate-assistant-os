@@ -3,7 +3,7 @@
 //
 // yt-dlp is a binary on the owner's machine, not a dependency of this repo:
 // nothing here installs it, imports it, or ships it. That has one deliberate
-// consequence — this source is dark on Vercel and alive on the PC, which is
+// consequence — this source is dark on the deployed site and alive on the PC, which is
 // the right shape for a tool that reaches out to a site on the owner's behalf.
 // When the binary is missing the app says exactly that and the other sources
 // keep working, per the hub rule that a missing dependency degrades visibly.

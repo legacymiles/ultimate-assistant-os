@@ -12,7 +12,7 @@ export const maxDuration = 120;
 // Returns: { image, model } | { refusal } | { error }
 //
 // ONE image per request (a generated PNG is 1–2 MB of base64; several would
-// pass Vercel's 4.5 MB response limit). The browser runs a set in parallel.
+// pass the host's 4.5 MB response budget). The browser runs a set in parallel.
 
 const ASPECTS = ["1:1", "4:5", "3:4", "2:3", "9:16", "16:9", "3:2", "4:3", "21:9"];
 const DATA_URL = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;

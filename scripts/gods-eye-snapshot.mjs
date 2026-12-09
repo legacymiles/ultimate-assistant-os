@@ -2,7 +2,7 @@
 //   public/gods-eye/datacenters.json  (OpenStreetMap telecom=data_center, via Overpass)
 //   public/gods-eye/dams.json         (Wikidata dams with coordinates)
 //
-// Both sources take 30–90 s to answer a worldwide query — far past a Vercel
+// Both sources take 30–90 s to answer a worldwide query — far past a serverless
 // function's budget — and the facilities barely change, so they ship as files.
 //
 //   node scripts/gods-eye-snapshot.mjs

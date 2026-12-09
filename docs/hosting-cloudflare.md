@@ -75,6 +75,23 @@ A deploy from Cloudflare's own builder (a push to `main`) was never affected —
 container with nothing else touching `.next`. And `cf:deploy` uploads `.open-next`, which
 `next build` never writes, so the packaging step was the only one that needed the lock.
 
+**The 4.5 MB figure scattered through the code is Vercel's, kept on purpose.** Routes that chunk
+their replies — Dashboard's photo inbox, Image Studio, Smart Shot, Studio, Gods Eye, chat media —
+were written against Vercel's 4.5 MB request/response cap, and the comments now say "the host's
+4.5 MB budget" rather than naming Vercel. Workers does not share that cap; its real ceiling is the
+128 MB an isolate gets. The chunking stays because it is built into those routes and is sensible
+regardless, not because Cloudflare forces it. Treat 4.5 MB as a budget this code keeps, not a limit
+the platform imposes — and if you ever raise it, the isolate's memory is what you are spending.
+
+Two things that were true on Vercel and are NOT true here:
+
+- **No binaries, ever.** `src/lib/social-import/ytdlp.ts` used to download a ~40 MB yt-dlp build
+  into `/tmp` and run it, which Vercel allowed. Workers runs no subprocesses and has no writable
+  filesystem, so on the deployed site that path is dark and only the PC bridge can download.
+- **`maxDuration` is inert.** Routes export `maxDuration = 300`; that is a Vercel knob. On Workers
+  the CPU limit in `wrangler.jsonc` governs (30 s default on Paid, raisable to 300 s via
+  `limits.cpu_ms`).
+
 ## Live since 2026-12-08
 
 `bighomieai.com` and `www.bighomieai.com` both answer **200** from this Worker with a valid

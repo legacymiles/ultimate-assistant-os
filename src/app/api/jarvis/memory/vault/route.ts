@@ -7,7 +7,7 @@ import { normalizePath } from "@/lib/jarvis/vault/parse";
 // The vault's half of the memory index.
 //
 // A PUSH route, not a pull one. `/api/jarvis/memory/sync` reads the filesystem
-// of the machine running Next, which on Vercel does not have the vault on it;
+// of the machine running Next, which on Cloudflare does not have the vault on it;
 // the vault arrives the other way, through the browser, from the bridge on the
 // owner's PC. So:
 //

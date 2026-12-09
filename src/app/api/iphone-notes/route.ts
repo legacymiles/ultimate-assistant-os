@@ -51,7 +51,7 @@ function signIn() {
 
 /**
  * The address a phone can actually reach, which is the one that goes into the
- * Shortcut. Behind Vercel's proxy `req.url` is the internal address, so the
+ * Shortcut. Behind Cloudflare's proxy `req.url` is the internal address, so the
  * forwarded headers come first — a link to an internal host would be copied
  * onto someone's phone and simply never work. Same shape as
  * social-personas/server/http.ts `publicOrigin`.

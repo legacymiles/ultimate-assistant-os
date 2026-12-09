@@ -5,7 +5,7 @@
 //   node scripts/sync-skills.mjs --skills-only   SKILL.md only, the old behaviour
 //
 // Why this exists: the Skills tab in Jarvis reads ~/.claude/skills, which is a
-// folder on the owner's PC. Deployed to Vercel there is no such folder, so the
+// folder on the owner's PC. Deployed to Cloudflare there is no such folder, so the
 // tab came back empty everywhere except localhost. Committing the skills fixes
 // that — without dragging 678 MB of rendered examples, vendored node_modules
 // and generated video into git.

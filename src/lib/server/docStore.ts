@@ -7,7 +7,7 @@
 // shared, multi-party, and full of things one participant must not see.
 //
 // Both wrote it to a file next to the project, which is right locally and
-// broken on Vercel — a read-only, per-instance filesystem means the write
+// broken on Cloudflare — there is no writable filesystem, so the write
 // either fails or disappears at the next deploy. This module keeps the file
 // behaviour for local development and adds a Postgres-backed one for
 // deployment, chosen by whether a service-role key is configured.

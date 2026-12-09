@@ -3,7 +3,7 @@ import "server-only";
 // ---------------------------------------------------------------------------
 // The PC bridge: how the deployed site gets a YouTube file it cannot fetch.
 //
-// yt-dlp is a program on the owner's machine. Vercel has no such binary and
+// yt-dlp is a program on the owner's machine. Cloudflare has no such binary and
 // never will, so on the live site that source is simply dark — which is honest
 // but unhelpful when the owner is on their phone and wants the song.
 //
@@ -30,7 +30,7 @@ const BUCKET = "mp3-download";
 /**
  * The most this route will take in one request body.
  *
- * A deployed Vercel function caps at 4.5 MB. This said 8, which accepted a
+ * A deployed function caps at 4.5 MB. This said 8, which accepted a
  * request the platform then rejected with a 413 before the handler ever ran —
  * so the limit was a lie in the only place it mattered. Storage is the real
  * path; this is the fallback for a hub that has none.

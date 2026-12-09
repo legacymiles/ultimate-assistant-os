@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Talking to the EA Lab runner.
 //
-// The hub is on Vercel and cannot reach the machine with MetaTrader on it;
+// The hub is on Cloudflare and cannot reach the machine with MetaTrader on it;
 // the owner's browser can. So every call here goes from the page straight to
 // the runner on 127.0.0.1:42030, the same shape as the Studio bridge.
 //

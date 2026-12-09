@@ -25,7 +25,7 @@ import { READY_MADE, SHORTCUT_LINK } from "@/lib/dashboard/iphoneShortcut";
 
 const SHORTCUT_NAME = "Send to Jarvis";
 /**
- * A screen recording of the build, set as the Vercel env var
+ * A screen recording of the build, set as the Cloudflare env var
  * NEXT_PUBLIC_IPHONE_SETUP_VIDEO (an mp4 URL — e.g. one uploaded to
  * /public/videos). Shown at the top of step 3.
  *
