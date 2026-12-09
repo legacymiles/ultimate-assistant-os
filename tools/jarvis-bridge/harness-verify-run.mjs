@@ -617,8 +617,17 @@ const shot = (page, file) =>
   within(PAGE_OP * 2, page.screenshot({ path: file, type: "jpeg", quality: 60, timeout: PAGE_OP * 2 })).catch(() => {});
 const shut = (page) => within(PAGE_OP, page.close()).catch(() => {});
 
-/** Load one page and collect everything that went wrong on it. */
-async function visit(cx, origin, at) {
+/**
+ * Load one page and collect everything that went wrong on it.
+ *
+ * `calledOff` says whether the crawl has already been stopped — by its time
+ * limit or by the caller. When it has, the browser is being shut from under
+ * this page, and the navigation error that follows is OURS. Recorded as a
+ * finding it reads "A page did not load" against a page that was loading
+ * perfectly well, which is a false accusation and, because the report then
+ * carries a failure, it also hides the real news that the run ran out of time.
+ */
+async function visit(cx, origin, at, calledOff = () => false) {
   const page = await within(PAGE_OP * 2, cx.newPage(), "The hidden browser did not open a new page.");
   const errors = [];
   const notes = [];
@@ -666,8 +675,10 @@ async function visit(cx, origin, at) {
     await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => {});
   } catch (e) {
     // A browser that died is not a page that did not load. That is thrown on,
-    // and crawl() reports it as what it is.
-    if (!cx.browser()?.isConnected()) throw e;
+    // and crawl() reports it as what it is. Same for a crawl already called
+    // off: `isConnected()` may not have turned false yet, so the two are
+    // checked together rather than racing.
+    if (!cx.browser()?.isConnected() || calledOff()) throw e;
     // A link with no file extension can still be a file: /export, sent as an
     // attachment. The browser refuses to open it as a page, and it is not one.
     if (/download is starting/i.test(firstLine(e))) seen.download = true;
@@ -685,16 +696,32 @@ async function visit(cx, origin, at) {
     return seen;
   }
 
+  // Asked twice, with more room the second time, before the page is called
+  // stuck. One missed answer is not evidence of a loop: a PC running two of
+  // these at once can miss a 5-second reply from a page that is perfectly
+  // fine, and the cost of getting that wrong is double. It told the agent "a
+  // script is probably stuck in a loop" — sending it hunting a loop that does
+  // not exist — and, quietly, it left `hrefs` empty, so every page reachable
+  // only from this one was never opened and never checked. A page that really
+  // is stuck misses both asks and is still reported.
+  const readLinks = (ms) => within(ms, page.$$eval("a[href]", (as) => as.map((a) => a.href)));
   try {
-    seen.hrefs = await within(PAGE_OP, page.$$eval("a[href]", (as) => as.map((a) => a.href)));
+    seen.hrefs = await readLinks(PAGE_OP);
   } catch (e) {
     if (!cx.browser()?.isConnected()) throw e;
-    // Too slow to answer one small question is a page a person cannot use
-    // either. Said once: a page that never finished loading has already been
-    // reported as that.
     if (e?.late) {
-      seen.hung = true;
-      if (loaded) add("hung", `The page loaded and then did not answer for ${PAGE_OP / 1_000} seconds. A script on it is probably stuck in a loop.`);
+      try {
+        seen.hrefs = await readLinks(PAGE_OP * 3);
+      } catch (again) {
+        if (!cx.browser()?.isConnected()) throw again;
+        // Too slow to answer one small question, twice, is a page a person
+        // cannot use either. Said once: a page that never finished loading has
+        // already been reported as that.
+        if (again?.late) {
+          seen.hung = true;
+          if (loaded) add("hung", `The page loaded and then did not answer for ${(PAGE_OP * 4) / 1_000} seconds. A script on it is probably stuck in a loop.`);
+        }
+      }
     }
   }
   return seen;
@@ -772,7 +799,7 @@ export async function crawl({ origin, paths = [], dir = "", signal, limit = LIMI
     let phone = true;
     while (queue.length && pages.length < MAX_PAGES && !cut) {
       const { at, depth } = queue.shift();
-      const r = await visit(cx, origin, at);
+      const r = await visit(cx, origin, at, () => Boolean(cut));
       // The phone pass opens the home page again. There is nothing to measure
       // on one that is a file, somebody else's site, or not answering.
       if (at === "/" && (r.download || r.offsite || r.hung)) phone = false;
@@ -802,7 +829,7 @@ export async function crawl({ origin, paths = [], dir = "", signal, limit = LIMI
     // recorded here; its errors were already seen at desktop width.
     if (!cut && phone) {
       const small = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, acceptDownloads: false });
-      const r = await visit(small, origin, "/");
+      const r = await visit(small, origin, "/", () => Boolean(cut));
       // Measured only when the home page itself came back. An error page, the
       // app's or the browser's own, is not the layout the build made.
       if (r.status > 0 && r.status < 400 && !r.download && !r.offsite && !r.hung) {
@@ -1095,8 +1122,20 @@ export async function runGate({
           } else if (seen.cut === "time") {
             tail = `It ran out of time for opening pages after ${pages.length} of them, so the rest were not looked at.`;
             advice.push(tail);
+            // Not a pass. Same reasoning as the crashed browser just above and
+            // the design check below: the pages it never opened have not been
+            // checked, so "no failures" only means nobody finished looking.
+            // This used to be advice alone while the step still recorded ok,
+            // so a build whose one broken page sat behind a slow machine came
+            // back green. `broken` is the honest word for it — this PC ran out
+            // of time, which is not the build's fault and not a verdict on it.
+            // Where the crawl DID find something, the guard that writes
+            // `broken` onto the report drops this back to advice, so a real
+            // failure still goes to the agent instead of reading as "the PC
+            // was busy".
+            if (!broken) broken = tail;
           }
-          record({ id: "crawl", label: "Open every page", ok: seen.failures.length === 0 && !seen.crashed, advisory: false, skipped: false, ms: Date.now() - t1, ran: `${pages.length} page(s)`, tail });
+          record({ id: "crawl", label: "Open every page", ok: seen.failures.length === 0 && !seen.crashed && seen.cut !== "time", advisory: false, skipped: false, ms: Date.now() - t1, ran: `${pages.length} page(s)`, tail });
         }
 
         // How it looks, judged by the same rules the builder was given. Run
