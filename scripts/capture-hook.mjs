@@ -152,6 +152,10 @@ export function ownTurns(jsonl) {
     }
     const msg = row?.message ?? row;
     if (msg?.role !== "user") continue;
+    // A transcript also replays prompts back as api-request-blob rows. Those
+    // carry role "user" but are not a turn the owner took; counting them fills
+    // the window with duplicates of one message.
+    if (row?.type && row.type !== "user") continue;
 
     const content = msg.content;
     let text = "";
@@ -168,6 +172,11 @@ export function ownTurns(jsonl) {
     // talking, and each one is a confident source of wrong "facts".
     if (/^<(command-|local-command|system-reminder|bash-|task-notification)/.test(text)) continue;
     if (text.startsWith("[Request interrupted")) continue;
+    if (/^Base directory for this skill:/.test(text)) continue;
+    if (/^The .{1,40} plugin sent a message:/.test(text)) continue;
+    if (/^This session is being continued from a previous conversation/.test(text)) continue;
+    if (/^<(analysis|summary)>/.test(text)) continue;
+    if (/^Caveat: The messages below were generated/.test(text)) continue;
     out.push(text.slice(0, MAX_CHARS));
   }
   return out.slice(-MAX_TURNS);

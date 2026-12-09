@@ -64,6 +64,54 @@ describe("the hook reads only the owner's typed words", () => {
   });
 });
 
+describe("only the owner's own typed words count as a turn", () => {
+  const line = (obj: unknown) => JSON.stringify(obj) + String.fromCharCode(10);
+
+  it("drops a skill body injected into a user turn", () => {
+    const jsonl = line({
+      type: "user",
+      message: {
+        role: "user",
+        content:
+          "Base directory for this skill: C:/Users/x/.claude/skills/app-pipeline — the owner pays $20/mo for this",
+      },
+    });
+    expect(ownTurns(jsonl)).toEqual([]);
+  });
+
+  it("drops a plugin's message", () => {
+    const jsonl = line({
+      type: "user",
+      message: { role: "user", content: "The site-features plugin sent a message: Build X with 10 features" },
+    });
+    expect(ownTurns(jsonl)).toEqual([]);
+  });
+
+  it("drops a compaction summary, which is mostly the assistant's own prose", () => {
+    const jsonl = line({
+      type: "user",
+      message: {
+        role: "user",
+        content:
+          "This session is being continued from a previous conversation that ran out of context. The user paid $15 for SimpleFIN.",
+      },
+    });
+    expect(ownTurns(jsonl)).toEqual([]);
+  });
+
+  it("drops a prompt replayed as an api-request-blob, so one message is not counted twice", () => {
+    const jsonl =
+      line({ type: "user", message: { role: "user", content: "i pay $15/yr for simplefin" } }) +
+      line({ type: "api-request-blob", message: { role: "user", content: [{ type: "text", text: "i pay $15/yr for simplefin" }] } });
+    expect(ownTurns(jsonl)).toEqual(["i pay $15/yr for simplefin"]);
+  });
+
+  it("still keeps a plain message that happens to mention a skill", () => {
+    const jsonl = line({ type: "user", message: { role: "user", content: "run the app-pipeline skill on this" } });
+    expect(ownTurns(jsonl)).toEqual(["run the app-pipeline skill on this"]);
+  });
+});
+
 describe("the hook stays off the network for a coding session", () => {
   it("sends nothing for pure build talk", () => {
     expect(
