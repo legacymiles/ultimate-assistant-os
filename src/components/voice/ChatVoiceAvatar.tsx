@@ -29,6 +29,7 @@ import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 import { PRESETS } from "@/lib/new-jarvis/avatar/looks";
 import { avatarStore, useAvatar } from "@/lib/new-jarvis/avatar/store";
 import { useHubVoice } from "./VoiceProvider";
+import { useComposerFeed } from "@/lib/new-jarvis/world/hooks";
 import "../new-jarvis/avatar/avatar.css";
 
 export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: "sm" | "md" }) {
@@ -39,6 +40,10 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
   // voice target, so the registry alone would miss them).
   const announceChat = hub?.announceChat;
   useEffect(() => announceChat?.(), [announceChat]);
+  // What the owner sends from this chat box feeds the agent's world — every
+  // chat that hosts the avatar, with no wiring of its own.
+  const root = useRef<HTMLSpanElement>(null);
+  useComposerFeed(root, !!hub?.allowed);
   if (!hub || !hub.allowed) return null;
   const voice = hub.voice;
   const live = voice.state === "hearing" || voice.state === "thinking" || voice.state === "speaking";
@@ -50,7 +55,7 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
       : `Talk to ${hub.target?.label ?? "Jarvis"}`;
 
   return (
-    <span className={`jav-chat jav-chat--${size}`} data-state={voice.state} data-live={live || undefined} data-hub-voice="">
+    <span ref={root} className={`jav-chat jav-chat--${size}`} data-state={voice.state} data-live={live || undefined} data-hub-voice="">
       <button
         type="button"
         className="jav-chat__face"
@@ -180,7 +185,10 @@ function AvatarPopover({
       {(voice.heard || voice.error) && <p className={`jav-pop__heard ${voice.error ? "is-err" : ""}`}>{voice.error || voice.heard}</p>}
       {face && <FaceSwitch className="jav-face--pop" lips={false} />}
       <div className="jav-pop__opts">
-        {!real && <Switch on={av.prefs.cycle} onChange={(on) => avatarStore.apply([{ type: "cycle", on }])} label="Transform every few seconds" />}
+        {!real && (
+          <Switch on={av.prefs.world} onChange={(on) => avatarStore.apply([{ type: "world", on }])} label="Live in a world made from the conversation" />
+        )}
+        {!real && !av.prefs.world && <Switch on={av.prefs.cycle} onChange={(on) => avatarStore.apply([{ type: "cycle", on }])} label="Transform every few seconds" />}
         {real && <LipSyncRow />}
         <Switch on={hub.handsFree} onChange={hub.setHandsFree} label="Always listen for “Jarvis”" />
         <Switch on={hub.speakReplies} onChange={hub.setSpeakReplies} label="Speak answers aloud" />

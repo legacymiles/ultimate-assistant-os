@@ -26,7 +26,8 @@ import { HudField, Reactor } from "./HudField";
 import { WorldField } from "./WorldField";
 
 import { StatusDock } from "./StatusDock";
-import { FaceSwitch, JarvisAvatar, VoiceButton } from "./avatar/JarvisAvatar";
+import { FaceSwitch, JarvisAvatar, VoiceButton, WorldSwitch } from "./avatar/JarvisAvatar";
+import { useWorldBlocks } from "@/lib/new-jarvis/world/hooks";
 import { JarvisCompanion } from "./avatar/JarvisCompanion";
 import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
 import { QueueBoard } from "./QueueBoard";
@@ -255,6 +256,8 @@ export function NewJarvis() {
   /** The content area — the galaxy centres itself on it. */
   const mainRef = useRef<HTMLElement>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
+  // The agent's world reads every turn: its words, its live step, how it ended.
+  useWorldBlocks(blocks);
   const [input, setInput] = useState("");
   // Goal check (Felix + prompt enhancer): the text it opened on, or null when closed.
   const [goalFor, setGoalFor] = useState<string | null>(null);
@@ -1739,8 +1742,11 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 heroAvatar={
                   <div className="jav-hero">
                     <JarvisAvatar voice={voice} busy={running} variant="hero" />
-                    {/* Which agent: the Three.js avatar or the real-looking face (picked mockup, 2026-11-24). */}
-                    <FaceSwitch />
+                    {/* Which agent: the Three.js avatar or the real-looking face (picked mockup, 2026-11-24) — and whether he lives in his world. */}
+                    <div className="jav-hero__switches">
+                      <FaceSwitch />
+                      <WorldSwitch />
+                    </div>
                   </div>
                 }
                 heroVoice={

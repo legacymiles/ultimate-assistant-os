@@ -15,6 +15,15 @@
 //     for word timing and interruptions;
 //   the pointer — the eyes and head follow it.
 //
+// THE WORLD (2026-12-08). On the hero and panel sizes the same character now
+// lives inside a cinematic world built from the conversation (world/ — the
+// visual director picks the scene, world/engine.ts performs it). The engine
+// runs in THIS canvas and moves this Rig as its actor: it walks, climbs,
+// inspects, assembles and turns to you, while the Rig keeps the face, the
+// voice-driven mouth and the expressions. In a world it holds one look (the
+// owner's, or the cyan hologram) so it stays recognisable — no cycling.
+// The pill in a chat box stays the plain floating head.
+//
 // RTX 3050 budget: one ~10k-vertex mesh (fewer in the pill), no
 // post-processing (the eyes glow by colour and an additive sprite), DPR ≤ 1.5,
 // and the loop stops when the canvas is off screen or the tab is hidden. A
@@ -22,15 +31,30 @@
 // ---------------------------------------------------------------------------
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { PRESETS, faceBetween, formIndex, hexToRgb, materialIndex, surfacePoint, type AvatarLook, type Vec3 } from "@/lib/new-jarvis/avatar/looks";
-import { avatarStore } from "@/lib/new-jarvis/avatar/store";
+import { avatarStore, useAvatar } from "@/lib/new-jarvis/avatar/store";
+import { worldStore } from "@/lib/new-jarvis/world/store";
 import { emotionAt, expressionOf } from "@/lib/new-jarvis/avatar/state";
 import { REST, approach, visemeFromSpectrum, visemeFromText, type Viseme } from "@/lib/new-jarvis/avatar/visemes";
 import type { SpeechClock, VoiceState } from "@/lib/new-jarvis/useWakeVoice";
 import { BODY_FRAGMENT, BODY_VERTEX, MOTES_FRAGMENT, MOTES_VERTEX, MOUTH_FRAGMENT, MOUTH_VERTEX } from "./shaders";
+import type { ActorLink } from "./world/engine";
+
+/** The world is its own chunk: a chat-box pill never downloads it. */
+const WorldStage = lazy(() => import("./world/Stage").then((m) => ({ default: m.WorldStage })));
+
+/** What the stage reads from the Rig every frame. */
+interface StageInputs {
+  voice: string;
+  busy: boolean;
+  audio: number;
+  pointer: { x: number; y: number };
+  primary: THREE.Color;
+  secondary: THREE.Color;
+}
 
 export type AvatarVariant = "hero" | "panel" | "pill";
 
@@ -162,7 +186,15 @@ function liftDir(d: Vec3, up: number): Vec3 {
 
 // --- the rig ------------------------------------------------------------------
 
-function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
+interface RigProps extends AvatarSceneProps {
+  /** On stage in a world: the engine moves `actor` and steers the head through `link`. */
+  world: boolean;
+  actor: MutableRefObject<THREE.Group | null>;
+  link: ActorLink;
+  inputs: MutableRefObject<StageInputs>;
+}
+
+function Rig({ voice, busy, variant, reduced, world, actor, link, inputs }: RigProps) {
   const pill = variant === "pill";
   const head = useRef<THREE.Group>(null);
   const mouth = useRef<THREE.Mesh>(null);
@@ -285,7 +317,10 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
 
     // 1. What should be showing: the owner's look, or the next form in the cycle.
     let want: AvatarLook;
-    if (av.prefs.cycle && !reduced) {
+    if (world) {
+      // In its world it is one recognisable character: the owner's look, or the hologram.
+      want = av.prefs.custom ? av.prefs.look : PRESETS[0].look;
+    } else if (av.prefs.cycle && !reduced) {
       // Held still while it listens or talks, so the mouth reads; then it
       // catches up with the shared clock.
       if (s.target === null || (!speaking && !hearing)) s.preset = cycleIndex(av.prefs.seconds);
@@ -344,6 +379,7 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
     if (sp && sp.startedAt && sp.startedAt !== s.speechAt) {
       s.speechAt = sp.startedAt;
       avatarStore.react(sp.text);
+      worldStore.note("assistant", sp.text);
     }
 
     // 4. The mouth: measured from Jarvis's own voice when it can be, from the
@@ -381,8 +417,10 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
       const fl = s.cur.float;
       const breath = Math.sin(t * 1.4);
       let y = reduced ? 0 : Math.sin(t * 0.9) * 0.05 * fl + (fl > 1.2 ? Math.sin(t * 0.45) * 0.08 : 0);
-      let rx = -pointer.y * 0.18 + (hearing ? 0.12 : 0) - s.jolt * 0.25;
-      let ry = pointer.x * 0.32 + (thinking ? Math.sin(t * 0.6) * 0.22 : 0);
+      // On stage the engine says where to look; the pointer only nudges.
+      const pw = world && link.active ? 0.25 : 1;
+      let rx = -pointer.y * 0.18 * pw + (hearing ? 0.12 : 0) - s.jolt * 0.25 - (world && link.active ? link.lookPitch * 0.75 : 0);
+      let ry = pointer.x * 0.32 * pw + (thinking ? Math.sin(t * 0.6) * 0.22 : 0) + (world && link.active ? link.lookYaw * 0.85 : 0);
       let rz = thinking ? Math.sin(t * 0.4) * 0.06 : 0;
       if (speaking) rx += s.mouth.open * 0.06;
       if (s.gesture) {
@@ -435,8 +473,9 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
 
       // Face parts follow the surface as it melts.
       const face = faceBetween(s.formA, s.formB, mix);
-      const gx = THREE.MathUtils.clamp(pointer.x * 0.6 + (thinking ? Math.sin(t * 0.7) * 0.5 : 0), -1, 1);
-      const gy = THREE.MathUtils.clamp(pointer.y * 0.6 + (thinking ? 0.5 : 0), -1, 1);
+      const stage = world && link.active;
+      const gx = THREE.MathUtils.clamp((stage ? link.lookYaw * 0.9 : pointer.x * 0.6) + (thinking ? Math.sin(t * 0.7) * 0.5 : 0), -1, 1);
+      const gy = THREE.MathUtils.clamp((stage ? link.lookPitch * 1.2 : pointer.y * 0.6) + (thinking ? 0.5 : 0), -1, 1);
       s.gaze.set(approach(s.gaze.x, gx, 8, dt), approach(s.gaze.y, gy, 8, dt));
       for (let i = 0; i < 2; i += 1) {
         const side = i === 0 ? -1 : 1;
@@ -498,7 +537,18 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
     mu.uPulse.value = pulse + (hearing ? -0.25 : 0);
     mu.uSpin.value = approach(mu.uSpin.value, thinking ? 4 : speaking ? 1.8 : 1, 3, dt);
     mu.uColor.value.copy(s.cur.primary).lerp(s.cur.secondary, 0.3);
+    // What the stage needs from the character, without a re-render.
+    const io = inputs.current;
+    io.voice = vs;
+    io.busy = !!busy;
+    io.audio = speaking ? s.mouth.open : 0;
+    io.pointer.x = pointer.x;
+    io.pointer.y = pointer.y;
+    io.primary.copy(s.cur.primary);
+    io.secondary.copy(s.cur.secondary);
+
     if (halo.current && haloMat.current) {
+      halo.current.visible = !world;
       const h = 1 + (hearing ? -0.06 : 0) + pulse * 0.25 + (speaking ? s.mouth.open * 0.05 : 0);
       halo.current.scale.setScalar(approach(halo.current.scale.x, h, 6, dt));
       halo.current.rotation.z += dt * (thinking ? 1.2 : 0.15);
@@ -508,7 +558,7 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
   });
 
   return (
-    <>
+    <group ref={actor}>
       <mesh ref={halo} position={[0, 0, -0.9]}>
         <ringGeometry args={[1.42, 1.47, 96, 1, 0, Math.PI * 1.7]} />
         <meshBasicMaterial ref={haloMat} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
@@ -556,7 +606,7 @@ function Rig({ voice, busy, variant, reduced }: AvatarSceneProps) {
           </mesh>
         </group>
       </group>
-    </>
+    </group>
   );
 }
 
@@ -639,6 +689,12 @@ class ModelBoundary extends Component<{ children: ReactNode; fallback: ReactNode
 export default function AvatarScene(props: AvatarSceneProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  // Its world, on the sizes that can hold one (never the 44 px chat pill).
+  const wantsWorld = useAvatar().prefs.world;
+  const world = props.variant !== "pill" && wantsWorld;
+  const actor = useRef<THREE.Group | null>(null);
+  const link = useMemo<ActorLink>(() => ({ active: false, lookYaw: 0, lookPitch: 0, squash: 1, pokes: 0 }), []);
+  const inputs = useRef<StageInputs>({ voice: "off", busy: false, audio: 0, pointer, primary: new THREE.Color("#47e8ff"), secondary: new THREE.Color("#7c5cff") });
 
   // Stop drawing when nobody can see it: off screen, or the tab in the background.
   useEffect(() => {
@@ -672,18 +728,25 @@ export default function AvatarScene(props: AvatarSceneProps) {
       <Canvas
         frameloop={visible ? "always" : "never"}
         dpr={props.variant === "pill" ? [1, 1.25] : [1, 1.5]}
+        shadows={world}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         camera={{ fov: 30, position: [0, 0, CAMERA_Z[props.variant]] }}
         onPointerDown={() => {
           // A poke: it flinches, and (while it transforms on its own) jumps to the next form.
           pokes += 1;
+          link.pokes += 1;
           avatarStore.apply([
             { type: "gesture", gesture: "bounce" },
             { type: "emotion", emotion: "surprised", seconds: 1.2 },
           ]);
         }}
       >
-        <Rig {...props} />
+        <Rig {...props} world={world} actor={actor} link={link} inputs={inputs} />
+        {world && (
+          <Suspense fallback={null}>
+            <WorldStage actor={actor} link={link} inputs={inputs} quality={props.variant === "hero" ? "high" : "mid"} reduced={props.reduced} />
+          </Suspense>
+        )}
       </Canvas>
     </div>
   );
