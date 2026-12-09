@@ -9,6 +9,7 @@ import {
   comboBlockerText,
   comboCapLine,
   comboCapSec,
+  comboFaceLine,
   comboPlanLine,
   comboSetup,
   comboTokenRequest,
@@ -201,5 +202,37 @@ describe("what it costs", () => {
     expect(line).toContain("Anam");
     expect(line).toContain("free");
     expect(line).toContain("$1.38");
+  });
+});
+
+describe("whose face answers", () => {
+  // The agent is literally called "your own face". A stock avatar reading
+  // "Ready" with no qualifier is how an owner finds out too late that the
+  // thing they just showed somebody was not them.
+  it("says plainly when the face is NOT the owner's, and what to do", () => {
+    const line = comboFaceLine("Mia", false);
+    expect(line).toContain("Mia");
+    expect(line).toContain("stock");
+    expect(line).toContain("not yours");
+    expect(line.toLowerCase()).toContain("upload a photo");
+  });
+
+  it("confirms the owner's own face without nagging them to upload again", () => {
+    const line = comboFaceLine("Osh", true);
+    expect(line).toContain("Osh");
+    expect(line).toContain("your own photo");
+    expect(line).not.toContain("stock");
+  });
+
+  it("asks for a photo when there is no face at all", () => {
+    const line = comboFaceLine("", false);
+    expect(line.toLowerCase()).toContain("no face on file");
+    expect(line.toLowerCase()).toContain("photo");
+  });
+
+  it("never claims a stock face is the owner's, whatever it is called", () => {
+    for (const name of ["Osh", "Your Face", "Mia"]) {
+      expect(comboFaceLine(name, false)).toContain("not yours");
+    }
   });
 });

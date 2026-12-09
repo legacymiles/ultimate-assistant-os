@@ -1005,11 +1005,11 @@ export const AGENT_TOOLS: AgentTool[] = [
     kind: "hub",
     route: "hub/client_deliver",
     description:
-      "Getting a client's website live, as eight steps that each report their real state: a repository, the code pushed, Cloudflare connected, Cloudflare watching the repo, it deployed, DNS clear, the domain attached, it answers. Actions: status (read all eight live — do this first, it is the honest answer to \"is it live?\"), repo (give the site its own GitHub repository), connect (save and verify a Cloudflare API token for this client — only when the owner pasted one in the chat), clicks (the exact click path for the ONE step no API can do). Seven steps you can run yourself with the PC off. The exception is connecting the repo to Cloudflare Workers Builds: that is an OAuth grant a person has to accept, so there is no API for it — either drive it with the browser tools when the PC is on, or hand the owner the clicks from action=clicks. Never claim a site is live until status says it answered 200.",
+      "Getting a client's website live, as eight steps that each report their real state: a repository, the code pushed, Cloudflare connected, Cloudflare watching the repo, it deployed, DNS clear, the domain attached, it answers. Actions: status (read all eight live — do this first, it is the honest answer to \"is it live?\"), repo (give the site its own GitHub repository), connect (save and verify a Cloudflare API token for this client — only when the owner pasted one in the chat), log (the last Cloudflare build log, read into plain words — use it whenever a build failed, instead of guessing), clicks (the exact click path for the ONE step no API can do). Seven steps you can run yourself with the PC off. The exception is connecting the repo to Cloudflare Workers Builds: that is an OAuth grant a person has to accept, so there is no API for it — either drive it with the browser tools when the PC is on, or hand the owner the clicks from action=clicks. Never claim a site is live until status says it answered 200.",
     parameters: {
       type: "object",
       properties: {
-        action: { type: "string", enum: ["status", "repo", "connect", "clicks"] },
+        action: { type: "string", enum: ["status", "repo", "connect", "log", "clicks"] },
         site: str("The website's id or private link."),
         token: str("For connect: the Cloudflare API token the owner pasted."),
         account: str("For connect: which account to use, when the token can see several."),

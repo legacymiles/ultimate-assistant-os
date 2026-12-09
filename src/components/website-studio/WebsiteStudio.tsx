@@ -106,7 +106,12 @@ export function WebsiteStudio({ clientToken }: Props) {
 
   const onOpen = useCallback(
     (c: SiteCard) => {
-      if ("site" in c.open) studio.go({ kind: "site", token: c.open.site });
+      // A client website opens on its folder: the owner thinks of a client as
+      // a folder of their things, and that is also where their site is pushed
+      // and taken live from. The chat, the look and the versions are one click
+      // away on the tab bar above it. A hub app has no client, so it opens the
+      // way it always did.
+      if ("site" in c.open) studio.go({ kind: "site", token: c.open.site, tab: c.kind === "site" ? "client" : undefined });
       else if ("app" in c.open) studio.go({ kind: "app", slug: c.open.app });
       else studio.go({ kind: "draft", id: c.open.draft });
     },
@@ -181,7 +186,14 @@ export function WebsiteStudio({ clientToken }: Props) {
     }
     return (
       <div className="ws-root">
-        <SiteWorkspace key={token} token={token} owner={studio.me.owner} onBack={home} onChanged={studio.reload} />
+        <SiteWorkspace
+          key={token}
+          token={token}
+          owner={studio.me.owner}
+          onBack={home}
+          onChanged={studio.reload}
+          startTab={target.tab}
+        />
       </div>
     );
   }

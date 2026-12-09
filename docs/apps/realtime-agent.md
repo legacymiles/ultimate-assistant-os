@@ -4,8 +4,9 @@ Route: `/apps/realtime-agent` · Category: AI · Live
 
 Record reviewed: 2026-12-08 — the first real Gemini Live session opened (built-in face), billing
 confirmed as the blocker, the custom-avatar allowlist confirmed in Google's own words, the
-1007/1008 close mapping corrected from measurement, and a FIFTH agent added that routes around
-that allowlist entirely: Google's brain and eyes wearing the owner's Anam face
+1007/1008 close mapping corrected from measurement, a FIFTH agent added that routes around
+that allowlist entirely (Google's brain and eyes wearing the owner's Anam face), and that agent's
+ready screen given the photo box — it was wearing a stock face and saying only "Ready"
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -270,8 +271,21 @@ existing agents were left exactly as they were.
   missing when one is). It wears the **same stored face** as the API agent, so a photo dropped on
   either one is worn by both, and its Vertex spend lands in the same ledger and the same meter.
 
+- **The photo box on the fifth agent's ready screen (Dec 8 2026)** — the agent is called *your
+  own face*, and on the day it shipped there was no way to give it one from its own screen. The
+  picker only appeared when Anam listed **no** face at all; with a stock face on file the screen
+  said "Ready — he'll wear Mia" and stopped there, so the one thing the agent is for was two
+  agents away. Now the same `AnamFacePicker` the API agent uses sits on the ready screen, above
+  Start, and the heading says which it is: **"Ready — but that's a stock face"** against
+  **"Ready — he'll wear your face"**, with `comboFaceLine()` naming the face and what to do
+  about it (pure, 4 tests). It writes the same stored face, so a photo added here is worn by the
+  API agent too, and `recheck()` flips the heading the moment Anam finishes building it.
+
 ## Must keep working
 
+- **The fifth agent's ready screen always offers the photo box**, whatever face is on file. A
+  stock face must never read as the owner's: the heading says "that's a stock face" until a photo
+  of theirs has been through Anam.
 - Opening the app with no keys set shows three cards and never a blank panel or a crash.
 - **The uploaded photo is never stored here.** It goes to Anam and nowhere else. A route that
   writes it to disk, to Storage or to a database is the bug.

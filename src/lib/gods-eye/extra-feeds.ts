@@ -9,7 +9,7 @@ import type { Poi, PoiFeed } from "./types";
 // Datacenters and dams are static snapshots in public/gods-eye/ instead.
 // ---------------------------------------------------------------------------
 
-const UA = "ultimate-assistant-os/gods-eye-view (+https://ultimate-assistant-os.vercel.app)";
+const UA = "ultimate-assistant-os/gods-eye-view (+https://bighomieai.com)";
 const env = (name: string) => process.env[name]?.trim() || "";
 
 async function getJson<T>(url: string, timeoutMs = 30_000): Promise<T> {

@@ -2,18 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-08 — the website library's chat moved onto the one harness (its own
-`library` lane, the borrowed agent, retrieval left on the server); before that, Bills rebuilt as the month list (one line per bill, tick it green,
-undo on the row, the all-paid celebration, a Pay link only when typed, a passed day that states its
-date instead of counting up, and the missed-payment nudges switched off at the owner's word); App
-plugins rebuilt as the front door (the picked mockup, the house standard's floors, the Jarvis
-chrome retrofitted with it); before that, the uncensored pair that
-answered with nothing, the free rung under the brain ladder, the subscription pick that is
-never billed, and the agent health that admits an expired sign-in; before that, the Bills sections (the nudges, talking to bills, the duplicate and
-date fixes, the bank that can confirm one) written by hand today; the one Jarvis bar, now on every tab, written by hand yesterday; the album wall and
-the occasion vocabulary written by hand two days before; the brain ladder (one brain, no dead ends), the per-page purposes, the
-wake and the shared chat pane written by hand this time; the Bills tab, the voice half,
-the avatar, Folders RAG and Backups written by hand before; the rest of the
+Record reviewed: 2026-12-08 — SimpleFIN Bridge wired up as the bank provider that reaches
+the owner's real accounts, after Teller shut down and Plaid stayed unapproved.
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -452,6 +442,46 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
 
+- **A bank Jarvis can actually read: SimpleFIN (8 Dec 2026)** — Bills could match charges to bills
+  since November, but only against Plaid's *test* bank: the Plaid Production request has sat
+  unanswered since 11 Oct 2025, so the Keys page still shows a Sandbox secret only. **SimpleFIN
+  Bridge** is now wired up beside it (`src/lib/finance/providers/simplefin/`), needs no application,
+  and covers the owner's three banks — PNC, Navy Federal and U.S. Bank, each confirmed on
+  SimpleFIN's own supported list rather than a third-party roundup. Read-only by construction:
+  there is no payment endpoint to misuse. Linking is a one-time **setup token** pasted into the
+  panel, claimed server-side (`action: "simplefin"` on `/api/finance/link`) and stored encrypted
+  like any other access token — the claim is single-use, so it is saved the moment it succeeds. The
+  ask names the $15/year SimpleFIN charges **before** anyone connects, because a subscription found
+  afterwards is one nobody agreed to, and the Plaid button now says out loud that it is a test bank.
+  Three things about this provider were measured rather than read off its docs, and each is a bug
+  if assumed: SimpleFIN sends money OUT as a **negative** amount where this app (and Plaid) use
+  positive, so every amount is inverted in the mapper; the live error key is **`errlist`**, not the
+  documented `errors`, so reading the documented name swallows "one of your banks failed to
+  refresh"; and a 90-day request — the documented limit — answers *"exceeds recommended range of 45
+  days, in the future this may be capped"*, so history is fetched in **45-day pages** instead. The
+  access token is a URL with credentials in it, and `fetch()` refuses those outright, so they are
+  lifted into an `Authorization` header (`splitAccessUrl`) — curl accepts such a URL, which is
+  exactly why a shell probe passed and the app would have failed every time. A **provider registry**
+  (`src/lib/finance/providers/registry.ts`) now decides which provider drives a connection; the sync
+  loop used to test `provider !== "plaid"` and walk silently past anything else.
+
+- **Two places to paste a bank token, one set of words (8 Dec 2026)** — the setup token had exactly
+  one home, Bills › Your bank, which is the wrong place to look when SimpleFIN has just handed you a
+  credential: the owner's answer to "where do I put a key" is **Profile › Connections**, and it was
+  the one screen that could not take this one. Connections now carries a **Bank** section
+  (`SimpleFinConnect`) with the same consent panel, the same price and the same four steps. It sits
+  outside the key list on purpose — every other row there is an env key that lands in `.env.local`,
+  whereas this token is spent at SimpleFIN and only the encrypted result is kept, so the footer
+  promising "pasted keys go to your .env.local" would have been a lie about this row. The panel's
+  markup lives once, in `src/components/jarvis/SimpleFinConnect.tsx`, and Bills mounts the same
+  component: two copies of a consent list is two prices and two descriptions of what gets read, and
+  the one that drifts is the one somebody acts on. Shipping it also needed **`FINANCE_ENC_KEY` as a
+  Cloudflare secret** — it existed only in the PC's `.env.local`, so on the live site `configured()`
+  was false and the panel would have refused a token after the owner had already paid for the
+  subscription. The deployment's key is the **same value** as the PC's, deliberately: both read one
+  Supabase, and two different keys would mean a connection written on one side can never be
+  decrypted on the other.
+
 - **Bills as the month list: one line per bill, tick it green (7 Dec 2026)** — the Bills tab was a
   database view of occurrences — sort, show-filter, a "next up" tile, a confirm card on every tick.
   The owner's instruction was the opposite: *"only list them for users once a month when it is due
@@ -574,8 +604,9 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   at most one bill (`unique (txn_id)`). **Nothing is ever marked paid because a date went by** —
   `hub/bill_mark_paid` is in `alwaysAsk`, the short list of acts that stop the run at every trust
   level including Auto, and it cannot be handed a standing yes. Re-opening a bill is the safe
-  direction and runs. Where there are no Plaid keys the panel says so and the rest of Bills works
-  unchanged.
+  direction and runs. Where a provider is not set up the panel says which one and why, and the rest
+  of Bills works unchanged. Since 8 Dec 2026 the panel offers **SimpleFIN first** and Plaid second,
+  because only SimpleFIN reaches the owner's real banks.
 
 - **Bills, on the calendar (Nov 2026)** — the Calendar has a **Bills** tab beside Month, holding
   every bill Jarvis knows about. Most are not typed here at all: they are read live out of the
@@ -749,6 +780,24 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A SimpleFIN amount is inverted exactly once.** SimpleFIN sends spending as a negative number;
+  `Txn.amount` here means "positive = money out". `mapTxn` negates, and
+  `src/lib/finance/providers/simplefin/map.test.ts` pins both directions. Pass the sign through and
+  no bill ever matches its payment, while deposits start looking like bill payments.
+- **The access URL never reaches a log, a browser or an error message.** It carries live bank
+  credentials. `redactAccessUrl` is for anything that must show it, the connect response returns
+  only a connection id, and `fetchAccountSet` never puts the URL in a thrown message.
+- **A connection syncs whatever provider it names.** `providerFor` resolves it and an unknown
+  provider is *reported*; nothing may go back to testing `provider !== "plaid"`, which made a
+  non-Plaid connection look linked and silently never sync.
+- **The price is stated before the bank is linked, not after.** The SimpleFIN ask names the
+  $15/year charge in the consent list.
+- **The SimpleFIN consent panel exists once.** Bills and Profile › Connections both mount
+  `SimpleFinPanel`; neither may fork its own copy of the bullets, the price or the four steps.
+- **`FINANCE_ENC_KEY` stays set wherever the hub runs.** Without it `configured()` is false, the
+  bank panel disables itself, and a pasted token is refused — and its value must match across
+  deployments that share one Supabase, or stored connections stop decrypting.
+- **No bill is marked paid because a date went by**, whichever provider supplied the charge.
 - **The library's chat never grows its own brain again.** `WebsitesChat` reaches a model only
   through `askJarvis`/`liveChat` or `askJarvisText`, and `/api/websites` stage `"ask"` returns keys
   and nothing else. `npm run check:chats` fails the build otherwise. Putting a model call back in
@@ -1137,6 +1186,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/finance/providers/plaid/live-sandbox.test.ts`
 - `src/lib/finance/providers/plaid/map.test.ts`
 - `src/lib/finance/providers/plaid/webhook.test.ts`
+- `src/lib/finance/providers/registry.test.ts`
+- `src/lib/finance/providers/simplefin/index.test.ts`
+- `src/lib/finance/providers/simplefin/live-demo.test.ts`
+- `src/lib/finance/providers/simplefin/map.test.ts`
 - `src/lib/finance/providers/sync.test.ts`
 - `src/lib/finance/reconcile.test.ts`
 - `src/lib/finance/server/rows.test.ts`

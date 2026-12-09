@@ -152,6 +152,19 @@ export async function runClientDeliverTool(args: Record<string, unknown>): Promi
     };
   }
 
+  if (action === "log") {
+    const data = await post({ action: "folderBuildLog", id: site });
+    const read = (data.read ?? {}) as { headline?: string; why?: string; fix?: string; lines?: string[] };
+    return {
+      what: read.headline,
+      ...(read.why ? { why: read.why } : {}),
+      ...(read.fix ? { fix: read.fix } : {}),
+      log: read.lines ?? [],
+      where: data.where,
+      note: "Say what happened and what to do in the owner's words, then the lines. The log is the truth: never guess a cause the lines do not show.",
+    };
+  }
+
   if (action === "clicks") {
     const data = await post({ action: "folderStatus", id: site });
     const { clicksAsText } = await import("./deliver");
@@ -162,5 +175,5 @@ export async function runClientDeliverTool(args: Record<string, unknown>): Promi
     };
   }
 
-  throw new Error(`client_deliver has no action "${action}". Use status, repo, connect or clicks.`);
+  throw new Error(`client_deliver has no action "${action}". Use status, repo, connect, log or clicks.`);
 }

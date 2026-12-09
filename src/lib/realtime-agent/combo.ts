@@ -242,6 +242,21 @@ export function comboPlanLine(): string {
   return `Google charges about $${perHour.toFixed(2)} an hour for the thinking. Anam's face is free — ${FREE_PLAN.minutesPerMonth} minutes a month, and it stops rather than charging you.`;
 }
 
+/**
+ * Whose face is about to answer, said plainly.
+ *
+ * This agent is called "your own face", so the one thing its ready screen must
+ * never do is let a stock avatar pass for the owner's. `own` is false until a
+ * photo of theirs has been through Anam, and this sentence exists for exactly
+ * that case: it names the stock face AND says what to do about it, because
+ * "Ready" over somebody else's face is how an owner finds out too late.
+ */
+export function comboFaceLine(avatar: string, own: boolean): string {
+  if (!avatar) return "No face on file yet. Add a photo of yourself and he wears it.";
+  if (own) return `${avatar} is the face you built from your own photo. Upload a different one any time.`;
+  return `${avatar} is one of Anam's stock faces, not yours. Upload a photo of yourself and he wears that instead.`;
+}
+
 /** The line on the agent card: short, and it names the free half. */
 export const COMBO_COST = "~$1.38/hr + free face";
 

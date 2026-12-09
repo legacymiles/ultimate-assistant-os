@@ -17,7 +17,16 @@ import type { ClientProject, ReviewIndex } from "./types";
 /** Where the hub's code lives and deploys. */
 export const HUB_REPO = "legacymiles/ultimate-assistant-os";
 export const HUB_VERCEL_PROJECT = "ultimate-assistant-os";
-export const HUB_ORIGIN = "https://ultimate-assistant-os.vercel.app";
+/**
+ * Where the hub actually answers.
+ *
+ * It was `ultimate-assistant-os.vercel.app` until the site moved to Cloudflare
+ * on 2026-11-07. That host is not merely stale now: Vercel disabled the old
+ * deployment, so it answers **402 Payment required / DEPLOYMENT_DISABLED** to
+ * everything. Every link built from this constant — a client's handover link,
+ * the "open it over here" banner — was pointing a real person at that.
+ */
+export const HUB_ORIGIN = "https://bighomieai.com";
 
 export interface EditableApp {
   slug: string;

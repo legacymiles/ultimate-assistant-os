@@ -16,11 +16,25 @@
 // same plumbing reached directly. The thing it buys over either of those: a
 // server-side cron can read it, which is what lets a bill mark itself paid and
 // land on a calendar. A read-only chat cannot do that.
+//
+// TWO PROVIDERS, and the reason is practical rather than architectural: the
+// Plaid Production request has sat unanswered since October 2025, so Plaid here
+// can only reach its sandbox — a test bank. SimpleFIN Bridge needs no
+// application, covers the owner's actual banks (PNC, Navy Federal, U.S. Bank),
+// and is read-only by construction. It is therefore offered FIRST, and the
+// Plaid button says out loud that it is a test bank rather than looking like
+// the real one.
+//
+// SimpleFIN is linked by pasting a one-time setup token rather than by an
+// iframe, so the consent ask differs and gets its own wording. It costs $15 a
+// year, paid to SimpleFIN, and that is stated before anyone connects: a cost
+// discovered afterwards is a cost nobody agreed to.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../icons";
 import { connectBank } from "@/lib/bills/plaidLink";
+import { SimpleFinPanel } from "./SimpleFinConnect";
 
 const btn =
   "inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink disabled:opacity-50";
@@ -34,10 +48,18 @@ interface Connection {
   lastSyncedAt: string | null;
 }
 
+interface ProviderStatus {
+  id: string;
+  label: string;
+  ok: boolean;
+  reason: string;
+}
+
 interface LinkState {
   available: boolean;
   reason: string;
   plaid: { ok: boolean; reason?: string; env?: string };
+  providers?: ProviderStatus[];
   connections: Connection[];
 }
 
@@ -62,6 +84,8 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
   const [busy, setBusy] = useState("");
   const [said, setSaid] = useState("");
   const [asking, setAsking] = useState(false);
+  const [sfAsking, setSfAsking] = useState(false);
+  const [sfToken, setSfToken] = useState("");
   const [report, setReport] = useState<SyncReport | null>(null);
 
   const load = useCallback(async () => {
@@ -73,6 +97,7 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
         available: false,
         reason: "Couldn't reach the server.",
         plaid: { ok: false },
+        providers: [],
         connections: [],
       });
     }
@@ -92,6 +117,43 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
       if (r.ok) await load();
     } catch (e) {
       setSaid(e instanceof Error ? e.message : "The bank connection failed.");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  /**
+   * Hand the pasted setup token to the server.
+   *
+   * The token is single-use, so a failed claim means the owner needs a fresh
+   * one — which the message says, rather than leaving them re-pasting a spent
+   * token. The box is only cleared on success.
+   */
+  const connectSimpleFin = async () => {
+    const token = sfToken.trim();
+    if (!token) {
+      setSaid("Paste the setup token from SimpleFIN first.");
+      return;
+    }
+    setBusy("simplefin");
+    setSaid("");
+    try {
+      const res = await fetch("/api/finance/link", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "simplefin", setupToken: token }),
+      });
+      const j = (await res.json()) as { ok?: boolean; reason?: string };
+      if (!j.ok) {
+        setSaid(j.reason ?? "SimpleFIN would not accept that token.");
+        return;
+      }
+      setSfToken("");
+      setSfAsking(false);
+      setSaid("Connected. Press “Check for payments” to read it for the first time.");
+      await load();
+    } catch {
+      setSaid("Couldn't reach the server.");
     } finally {
       setBusy("");
     }
@@ -125,6 +187,7 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
   }
 
   const live = state.connections.filter((c) => c.status !== "revoked");
+  const simplefin = state.providers?.find((p) => p.id === "simplefin");
 
   return (
     <div className="rounded-xl border border-line bg-panel p-3">
@@ -136,17 +199,31 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
             : "Not connected. Bills still work; nothing can confirm itself paid."}
         </span>
         <span className="ml-auto flex gap-2">
+          {/* SimpleFIN first: it is the one that reaches the owner's real banks. */}
+          <button
+            className={`${btn} ${simplefin?.ok ? "border-ink-faint text-ink" : ""}`}
+            onClick={() => setSfAsking(true)}
+            disabled={!simplefin?.ok || busy !== "" || !state.available}
+            title={
+              simplefin?.ok
+                ? "Connect your real banks through SimpleFIN, read-only"
+                : simplefin?.reason || "SimpleFIN is not configured on this deployment."
+            }
+          >
+            <Icon.Link width={13} height={13} />{" "}
+            {live.length ? "Connect another bank" : "Connect your bank"}
+          </button>
           <button
             className={btn}
             onClick={() => setAsking(true)}
             disabled={!state.plaid.ok || busy !== "" || !state.available}
             title={
               state.plaid.ok
-                ? "Connect a bank through Plaid, read-only"
+                ? "Connect Plaid's test bank, read-only"
                 : state.plaid.reason || "Plaid is not configured on this deployment."
             }
           >
-            <Icon.Link width={13} height={13} /> {live.length ? "Connect another" : "Connect a bank"}
+            Plaid test bank
           </button>
           {live.length > 0 && (
             <button className={btn} onClick={() => void sync()} disabled={busy !== ""}>
@@ -158,16 +235,15 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
 
       {/* Why it cannot connect, said plainly rather than as a dead button. */}
       {!state.available && <p className="mb-2 text-[11px] text-amber-300/90">{state.reason}</p>}
-      {state.available && !state.plaid.ok && (
-        <p className="mb-2 text-[11px] text-ink-muted">
-          {state.plaid.reason || "Plaid is not set up on this deployment yet."}
-        </p>
+      {state.available && simplefin && !simplefin.ok && (
+        <p className="mb-2 text-[11px] text-amber-300/90">{simplefin.reason}</p>
       )}
       {state.available && state.plaid.ok && state.plaid.env === "sandbox" && (
         <p className="mb-2 text-[11px] text-ink-faint">
-          Running against Plaid&apos;s <b className="text-ink-muted">sandbox</b>, so this connects to
-          their test bank with test data. Everything else is real — switching to live banks is one
-          environment variable once Plaid approves production access.
+          The Plaid button connects their <b className="text-ink-muted">test bank</b>, with made-up
+          data — useful for checking the plumbing, not for your money. Plaid has not approved
+          production access for this app, so use{" "}
+          <b className="text-ink-muted">Connect your bank</b> for real accounts.
         </p>
       )}
 
@@ -215,6 +291,26 @@ export function BillsConnect({ onPaidChanged }: { onPaidChanged: () => void }) {
           {report.autoPaid.reason && (
             <p className="mt-1 text-amber-300/90">Bills were not updated: {report.autoPaid.reason}</p>
           )}
+        </div>
+      )}
+
+      {/*
+        The SimpleFIN ask. Shown BEFORE anyone opens the Bridge, for the same
+        reason as Plaid's: and with the PRICE in it, because a subscription
+        discovered after linking a bank is one nobody agreed to.
+      */}
+      {sfAsking && (
+        <div className="mt-2">
+          <SimpleFinPanel
+            token={sfToken}
+            setToken={setSfToken}
+            busy={busy === "simplefin"}
+            onConnect={() => void connectSimpleFin()}
+            onCancel={() => {
+              setSfAsking(false);
+              setSfToken("");
+            }}
+          />
         </div>
       )}
 

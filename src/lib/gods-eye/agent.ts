@@ -346,7 +346,7 @@ export async function runAgent(history: ChatTurn[], ctx: AgentContext, model: Ag
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://ultimate-assistant-os.vercel.app",
+        "HTTP-Referer": "https://bighomieai.com",
         "X-Title": "God's Eye View",
       },
       body: JSON.stringify({

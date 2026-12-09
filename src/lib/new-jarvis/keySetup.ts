@@ -197,7 +197,7 @@ export const KEY_SOURCES: Record<string, KeySource> = {
     cost: "Free to start (a few vehicles); paid plans for more",
     steps: [
       { text: "Sign up for a free Smartcar developer account.", url: "https://dashboard.smartcar.com/signup", cta: "Sign up" },
-      { text: "Open your application → Configuration → add the redirect URI https://ultimate-assistant-os.vercel.app/api/find-my-life/car/callback and save.", url: "https://dashboard.smartcar.com/", cta: "Open dashboard" },
+      { text: "Open your application → Configuration → add the redirect URI https://bighomieai.com/api/find-my-life/car/callback and save.", url: "https://dashboard.smartcar.com/", cta: "Open dashboard" },
       { text: "Go to API Credentials and copy the Client ID.", url: "https://dashboard.smartcar.com/", cta: "API Credentials" },
     ],
   },

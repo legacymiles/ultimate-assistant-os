@@ -26,6 +26,8 @@ import {
   uid,
 } from "@/lib/profile/model";
 import { isSecret, redactForAi } from "@/lib/profile/redact";
+import { currentVersion } from "@/lib/client-review/logic";
+import type { ClientProject } from "@/lib/client-review/types";
 import type { Field, FieldKind, IconName, Node, Source } from "@/lib/profile/types";
 import { CLIENT_ROOTS, clientPack } from "./packs";
 
@@ -365,5 +367,49 @@ export function rebuildBrief(folder: ClientFolder, siteName = ""): ClientFolder 
 }
 
 // --- browsing -------------------------------------------------------------
+
+/**
+ * The folder a website already has, or one seeded from what the project
+ * knows. Pure, so the library can read a client's record without a round
+ * trip — the desk and the card then say the same thing about the same client.
+ */
+export function folderOf(p: ClientProject): ClientFolder {
+  if (p.folder) return p.folder;
+  return seedFolder({
+    clientName: p.clientName,
+    siteName: p.name,
+    liveUrl: currentVersion(p)?.siteUrl ?? "",
+    repo: p.repo,
+  });
+}
+
+/** What a folder is carrying, as three yes/nos plus how many rows are filled. */
+export interface RecordMarks {
+  /** A repository is written down. NOT a claim that it holds the site. */
+  repo: boolean;
+  /** A Cloudflare account and a Worker are written down. */
+  hosting: boolean;
+  /** A domain is written down. */
+  domain: boolean;
+  filled: number;
+}
+
+/**
+ * Read the three rows that decide whether a site can be delivered at all.
+ *
+ * This says what is ON RECORD, never what is true: the ladder in ./deliver.ts
+ * is the only thing that may say a step is done, and it asks GitHub and
+ * Cloudflare before it does. A card that went green because a box was typed
+ * into would be lying in the one place the owner trusts it.
+ */
+export function recordMarks(folder: ClientFolder): RecordMarks {
+  const has = (f: string, k: string) => Boolean(valueOf(folder, f, k).trim());
+  return {
+    repo: has("Code", "Repository"),
+    hosting: has("Hosting", "Account id") && has("Hosting", "Project / Worker name"),
+    domain: has("Domain", "Domain"),
+    filled: filledCount(folder),
+  };
+}
 
 export { childrenOf, countFilled, nodeById, pathOf, roots };

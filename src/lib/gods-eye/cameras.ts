@@ -15,7 +15,7 @@ import type { Camera } from "./types";
 // ~20 000 cameras page by page.
 // ---------------------------------------------------------------------------
 
-const UA = "ultimate-assistant-os/gods-eye-view (+https://ultimate-assistant-os.vercel.app)";
+const UA = "ultimate-assistant-os/gods-eye-view (+https://bighomieai.com)";
 const LIST_TTL_MS = 6 * 60 * 60_000; // camera locations change rarely; the stills themselves are live
 // Bump the folder when the Camera shape changes, so no instance serves an old-shape list.
 const DISK_DIR = join(tmpdir(), "gods-eye-view", "cameras-v3");

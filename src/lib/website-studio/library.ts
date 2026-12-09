@@ -18,6 +18,7 @@ import type { EditableApp } from "@/lib/client-review/apps";
 import { projectState, STATE_LABEL, type ProjectState } from "@/lib/client-review/list";
 import { currentVersion } from "@/lib/client-review/logic";
 import type { ClientProject } from "@/lib/client-review/types";
+import { folderOf, recordMarks, type RecordMarks } from "@/lib/client-folder/folder";
 
 export type CardKind = "site" | "app" | "draft";
 export type CardState = ProjectState | "draft" | "not-opened";
@@ -45,6 +46,13 @@ export interface SiteCard {
   pending: number;
   /** "v3" — the version on screen. */
   version: string;
+  /**
+   * What this client's folder is carrying, for the Client sites view.
+   *
+   * On record, NOT verified: see recordMarks(). Undefined on anything that is
+   * not a client website.
+   */
+  marks?: RecordMarks;
   open: CardOpen;
 }
 
@@ -91,6 +99,7 @@ function siteCard(p: ClientProject): SiteCard {
     thumb: thumbOf(p),
     pending: p.batches.filter((b) => b.status === "pending").length,
     version: cur?.number ?? p.versions[p.versions.length - 1]?.number ?? "",
+    marks: p.appSlug ? undefined : recordMarks(folderOf(p)),
     open: { site: p.token },
   };
 }

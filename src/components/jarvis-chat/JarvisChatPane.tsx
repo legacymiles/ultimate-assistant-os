@@ -50,12 +50,23 @@ export interface JarvisChatPaneProps {
   queueFolder?: string;
   /** The host's accent, so the beam and the chips belong to this studio. */
   accent?: string;
+  /**
+   * Words another part of the page put in the box, for the owner to read and
+   * send — never sent for them.
+   *
+   * This is how a screen hands a job to the chat without becoming a second
+   * chat: the client folder's "have Jarvis do these clicks" writes the request
+   * here, and the one harness still sends it, still gates it, and still falls
+   * back to In Queue with the PC off. `at` is what makes the same text twice
+   * land twice.
+   */
+  ask?: { text: string; at: number };
   className?: string;
 }
 
 const BEAM_TO = "#8b7bff";
 
-export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent = "#47e8ff", className = "" }: JarvisChatPaneProps) {
+export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent = "#47e8ff", ask, className = "" }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
   const wake = useWake();
   const [chat, setChat] = useState<LiveChat | null>(null);
@@ -67,6 +78,11 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
   const [sentN, setSentN] = useState(0);
 
   useEffect(() => subscribe(setChat), []);
+
+  // Filled, not sent: the owner reads what the page asked for before it runs.
+  useEffect(() => {
+    if (ask?.text) setText(ask.text);
+  }, [ask]);
 
   const blocks = useMemo(
     () => mine(chat?.blocks ?? [], sentRef.current),

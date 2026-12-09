@@ -196,7 +196,12 @@ describe.skipIf(!browser)("the whole gate, on a real little app", () => {
     const dir = out();
     const report = await runGate({ design: false, cwd: fx("clean"), project: true, dir });
     expect(report.failures).toEqual([]);
-    expect(report.passed).toBe(true);
+    // `passed` is false with no failures only when something set `broken`, and
+    // there are four things that can: the browser would not start, it crashed
+    // part-way, the crawl ran out of time, or the design check did. Which one
+    // is the entire diagnosis, and `expected false to be true` names none of
+    // them — it cost a session's worth of guessing once. So it says which.
+    expect(report.passed, `brokenWhy: ${report.brokenWhy ?? "nothing"} | advice: ${JSON.stringify(report.advice)}`).toBe(true);
     expect(report.pages.map((p) => p.url).sort()).toEqual(["/", "/about"]);
     expect(JSON.parse(readFileSync(path.join(dir, "report.json"), "utf8")).passed).toBe(true);
     expect(existsSync(path.join(dir, "home-1280.jpg"))).toBe(true);
@@ -214,7 +219,43 @@ describe.skipIf(!browser)("the whole gate, on a real little app", () => {
   it("fails a page that throws, and names the page", async () => {
     const report = await gate("page-throws");
     const hit = report.failures.find((f) => f.page === "/settings");
-    expect(hit?.evidence).toContain("settings is not defined");
+    // The message matters as much as the assertion. /settings is reached only
+    // by following a link off the home page, so if link-reading ever misses,
+    // `hit` is undefined and the bare assertion reads "the given combination
+    // of arguments (undefined and string) is invalid" — which says nothing
+    // about the run and sent one session hunting the wrong thing. Spelt out,
+    // a miss names the pages that were opened and the failures that were
+    // found, which is the whole diagnosis.
+    expect(hit?.evidence, [
+      "no failure was recorded for /settings.",
+      `pages opened: ${JSON.stringify(report.pages.map((pg) => pg.url))}`,
+      `failures found: ${JSON.stringify(report.failures.map((f) => `${f.page}: ${f.title}`))}`,
+      `broken: ${report.brokenWhy ?? "no"}`,
+    ].join(" ")).toContain("settings is not defined");
+    expect(report.passed).toBe(false);
+  }, 120_000);
+
+  it("is broken, not passed, when the time runs out with pages left to open", async () => {
+    // The home page is fine and the page behind it never answers, so the time
+    // runs out with the queue not empty and nothing found wrong. That used to
+    // record the crawl as ok and hand back a pass: a build whose one broken
+    // page sat behind a slow machine came back green.
+    const report = await gate("crawl-slow", { limits: { crawl: 20_000 } });
+    expect(report.pages.map((pg) => pg.url)).toEqual(["/"]);
+    expect(report.failures).toEqual([]);
+    expect(report.passed).toBe(false);
+    expect(report.brokenWhy).toMatch(/ran out of time/);
+    expect(report.steps.find((st) => st.id === "crawl").ok).toBe(false);
+  }, 120_000);
+
+  it("still calls a page stuck when it misses BOTH asks, and says how long it waited", async () => {
+    const report = await gate("page-stuck");
+    const hit = report.failures.find((f) => f.page === "/");
+    expect(hit?.evidence, `failures: ${JSON.stringify(report.failures.map((f) => f.title))}`).toMatch(/stuck in a loop/);
+    // 20, not 5: the page is only accused after the second, longer ask, and
+    // the number is the whole time waited. A busy PC that misses one 5-second
+    // reply must not be told a script is looping.
+    expect(hit.evidence).toContain("20 seconds");
     expect(report.passed).toBe(false);
   }, 120_000);
 
