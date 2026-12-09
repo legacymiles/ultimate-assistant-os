@@ -629,7 +629,24 @@ const shut = (page) => within(PAGE_OP, page.close()).catch(() => {});
  * carries a failure, it also hides the real news that the run ran out of time.
  */
 async function visit(cx, origin, at, calledOff = () => false) {
-  const page = await within(PAGE_OP * 2, cx.newPage(), "The hidden browser did not open a new page.");
+  // Opening a tab, asked twice. This is the line that actually made the gate
+  // flake, and it is measured, not guessed: on a busy PC `cx.newPage()` misses
+  // 10 seconds, the error leaves visit(), and crawl() files it as "The hidden
+  // browser stopped while opening pages" — a crash, reported about a browser
+  // that is perfectly alive and merely slow. Everything behind that page then
+  // goes unopened and unchecked. Ten seconds to open an empty tab is plenty
+  // when nothing else is running and nowhere near it when two of these run at
+  // once, so it gets a second, longer ask before the browser is called dead.
+  const openPage = (ms) => within(ms, cx.newPage(), "The hidden browser did not open a new page.");
+  let page;
+  try {
+    page = await openPage(PAGE_OP * 2);
+  } catch (e) {
+    // A browser that really has gone, or a crawl already called off, is thrown
+    // on exactly as before — there is nothing to retry against.
+    if (!e?.late || !cx.browser()?.isConnected() || calledOff()) throw e;
+    page = await openPage(PAGE_OP * 6);
+  }
   const errors = [];
   const notes = [];
   const add = (kind, evidence, where = at, status = 0) => {
