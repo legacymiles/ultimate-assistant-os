@@ -11,8 +11,8 @@
     4. Writes the board number into .claude/super-board/configs/ultimate-assistant-os.json
        and pushes that one change.
     5. Makes the error-feed token and saves it on this PC (JARVIS_ERRORS_TOKEN).
-    6. Puts JARVIS_GITHUB_TOKEN, JARVIS_BOARD_PROJECT and JARVIS_ERRORS_TOKEN into Vercel
-       if the Vercel CLI is signed in — otherwise prints them for you to paste.
+    6. Puts JARVIS_GITHUB_TOKEN, JARVIS_BOARD_PROJECT and JARVIS_ERRORS_TOKEN into Cloudflare
+       as Worker secrets if wrangler is signed in — otherwise prints them for you to paste.
 
   Every merge still waits for you: the config has human_approves_merge = true.
 #>
@@ -133,23 +133,22 @@ if (-not $ghToken) { $ghToken = (gh auth token).Trim() }
 
 $vars = [ordered]@{ JARVIS_GITHUB_TOKEN = $ghToken; JARVIS_BOARD_PROJECT = "$number"; JARVIS_ERRORS_TOKEN = $errToken }
 $pushed = $false
-if (Has "vercel") {
+if (Has "npx") {
   Push-Location $Root
   try {
-    vercel whoami 2>$null | Out-Null
+    npx wrangler whoami 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) {
       foreach ($k in $vars.Keys) {
-        vercel env rm $k production --yes 2>$null | Out-Null
-        $vars[$k] | vercel env add $k production | Out-Null
+        $vars[$k] | npx wrangler secret put $k | Out-Null
       }
       $pushed = $true
-      Say "✓ Added to Vercel (production). They apply on the next deploy — the next push does it."
+      Say "✓ Added to Cloudflare as Worker secrets. Each one ships a new Worker version, so they are live in seconds — no redeploy needed."
     }
   } catch {}
   Pop-Location
 }
 if (-not $pushed) {
-  Say "Add these in Vercel → your project → Settings → Environment Variables (Production), then redeploy:"
+  Say "Add these on Cloudflare → Workers & Pages → ultimate-assistant-os → Settings → Variables and Secrets (as Secrets), then redeploy:"
   foreach ($k in $vars.Keys) {
     $v = if ($k -eq "JARVIS_GITHUB_TOKEN") { "<the GitHub token>" } else { $vars[$k] }
     Write-Host "    $k = $v" -ForegroundColor Yellow

@@ -121,7 +121,7 @@ const HEADLINE: Record<TroubleKind, string> = {
 
 const FIX: Record<TroubleKind, string> = {
   "no-credit": "Top up at openrouter.ai/credits.",
-  "no-key": "Add the key named above to .env.local (and on Vercel) and restart. The next model in the chain answers until then.",
+  "no-key": "Add the key named above to .env.local (and on Cloudflare) and restart. The next model in the chain answers until then.",
   "credit-or-key": "Check the OpenRouter credit first, then OPENROUTER_API_KEY in .env.local.",
   "rate-limit": "Wait a moment and try again.",
   "missing-model": "Run npm run check:router to see what moved, then fix src/lib/ai/router.ts.",

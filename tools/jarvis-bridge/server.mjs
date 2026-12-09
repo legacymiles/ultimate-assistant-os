@@ -65,6 +65,7 @@ import { DEFAULT_REPO } from "./worktree.mjs";
 import * as github from "./github.mjs";
 import * as mcp from "./mcp.mjs";
 import * as cli from "./cli.mjs";
+import { loadPlaywright } from "./playwright.mjs";
 
 /**
  * Forget the Claude Code session this agent may have been started from.
@@ -298,7 +299,7 @@ async function capabilities() {
   let browser = false;
   let why = "";
   try {
-    const pw = await import("playwright");
+    const pw = await loadPlaywright();
     const exe = pw.chromium.executablePath();
     if (exe && existsSync(exe)) browser = true;
     else why = "Chromium is not downloaded — run `npx playwright install chromium`.";

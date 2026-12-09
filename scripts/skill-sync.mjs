@@ -844,7 +844,7 @@ async function doInstall() {
     await api("/api/jarvis/skills");
   } catch (e) {
     log(`Saved, but Jarvis refused the token: ${e instanceof Error ? e.message : e}`);
-    log("Check JARVIS_MCP_TOKEN in Vercel matches the one you used here, then re-run.");
+    log("Check JARVIS_MCP_TOKEN on Cloudflare (Workers & Pages → ultimate-assistant-os → Settings → Variables and Secrets) matches the one you used here, then re-run.");
     return;
   }
   await doPush();

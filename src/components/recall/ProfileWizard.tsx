@@ -300,7 +300,7 @@ export function ProfileWizard({ open, initialKind, initialRole, data, onClose, o
               placeholder={
                 kind === "person"
                   ? "My son Mason. Born 3/14/2012. He has a Trump account I opened in 2024 — I don't have the login yet."
-                  : "Bighomie AI — domain bighomieai.com bought on Cloudflare. Renews 11/2/2027. Hosting on Vercel."
+                  : "Bighomie AI — domain bighomieai.com bought on Cloudflare. Renews 11/2/2027. Hosting on Cloudflare Workers."
               }
               className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/25"
             />

@@ -378,7 +378,7 @@ export function ChatView({
 const SUGGESTIONS = [
   "What's on my calendar this week?",
   "What did I decide about the hub's AI provider?",
-  "Open my Vercel dashboard and tell me if the last deploy failed",
+  "Open my Cloudflare dashboard and tell me if the last deploy failed",
 ];
 
 // ---------------------------------------------------------------------------

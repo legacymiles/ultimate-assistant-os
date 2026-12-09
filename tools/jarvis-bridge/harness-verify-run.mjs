@@ -25,6 +25,7 @@ import path from "node:path";
 
 import { designCheck, openBrowser } from "./design-check.mjs";
 import { killTree } from "./harness-preview.mjs";
+import { loadPlaywright } from "./playwright.mjs";
 import {
   LIMITS, MAX_DEPTH, MAX_PAGES, crawlLinks, designFailures, fingerprint, finishLinks, isPublicAddress, judgeResponse, planChecks, scrubEnv,
 } from "./harness-verify.mjs";
@@ -580,7 +581,7 @@ let chromium = null;
  * and never the bridge's environment: it runs pages nobody has read.
  */
 async function launch() {
-  if (!chromium) ({ chromium } = await import("playwright"));
+  if (!chromium) ({ chromium } = await loadPlaywright());
   return openBrowser(chromium, { env: scrubEnv(process.env) });
 }
 

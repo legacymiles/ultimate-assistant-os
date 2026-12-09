@@ -48,6 +48,33 @@ variables once they are set.
 **Use `npm run cf:preview` before every deploy.** `npm run dev` is Node, and the deployed site is
 `workerd`. They are not the same, and preview is where the difference shows up.
 
+**`cf:build` holds the build lock for BOTH steps** — `next build` and the OpenNext packaging — via
+`scripts/build-lock.mjs node scripts/cf-build.mjs`. Until 2026-12-09 it held the lock for
+`next build` only and released it before packaging. Several Claude sessions share this checkout and
+each one's Stop hook runs `npm run verify`, which ends in `next build` into the same `.next`, so a
+deploy could package a `.next` that another session was busy rewriting.
+
+What that ships is a Worker whose bundled copy of Next's `next-server.js` never received OpenNext's
+patch — the one that makes `getMiddlewareManifest()` return null instead of `require()`ing a file
+workerd cannot load. `getMiddleware()` runs before anything else on every request, so **every
+rendered page answers 500** with
+
+```
+Dynamic require of "/.next/server/middleware-manifest.json" is not supported
+```
+
+in `npx wrangler tail ultimate-assistant-os`. It took the site down on 2026-12-08 (five deploys in a
+row) and again overnight on 2026-12-09. **The build is green every time** — nothing fails, the
+bundle is simply built from a `.next` that moved underneath it, so only the live site ever shows it.
+
+If the site 500s right after a deploy from this PC: `npx wrangler deployments list --name
+ultimate-assistant-os`, then `npx wrangler rollback <last good version id>` to get it back, and
+diagnose afterwards. Never package a `.next` another process may be writing.
+
+A deploy from Cloudflare's own builder (a push to `main`) was never affected — it builds in a clean
+container with nothing else touching `.next`. And `cf:deploy` uploads `.open-next`, which
+`next build` never writes, so the packaging step was the only one that needed the lock.
+
 ## Live since 2026-12-08
 
 `bighomieai.com` and `www.bighomieai.com` both answer **200** from this Worker with a valid

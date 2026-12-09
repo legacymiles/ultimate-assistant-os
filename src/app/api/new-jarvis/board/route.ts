@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "The board isn't connected yet. Run scripts\\super-board-setup.ps1 on your PC once — it makes the board and prints the two values to add in Vercel (JARVIS_GITHUB_TOKEN and JARVIS_BOARD_PROJECT).",
+          "The board isn't connected yet. Run scripts\\super-board-setup.ps1 on your PC once — it makes the board and adds the two values to Cloudflare for you (JARVIS_GITHUB_TOKEN and JARVIS_BOARD_PROJECT), or prints them to paste.",
       },
       { status: 503 },
     );
@@ -129,7 +129,7 @@ export async function POST(req: Request) {
         notice = "The issue was filed, but it couldn't be put on the board — check the token has Projects read/write.";
       }
     } else if (!project) {
-      notice = "Filed as an issue. Add JARVIS_BOARD_PROJECT in Vercel to drop new cards straight onto the board.";
+      notice = "Filed as an issue. Add JARVIS_BOARD_PROJECT on Cloudflare to drop new cards straight onto the board.";
     }
     return NextResponse.json({ number: issue.number, url: issue.html_url, onBoard, notice });
   } catch (err) {

@@ -21,6 +21,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fieldIsSecret, hideCompletely, mask, redactText } from "./redact.mjs";
+import { loadPlaywright as ownPlaywright } from "./playwright.mjs";
 
 const HEADLESS = process.env.JARVIS_BRIDGE_HEADLESS === "1";
 
@@ -34,7 +35,7 @@ let nextTab = 1;
 async function loadPlaywright() {
   if (chromium) return chromium;
   try {
-    ({ chromium } = await import("playwright"));
+    ({ chromium } = await ownPlaywright());
   } catch {
     throw new Error(
       "Playwright is not installed. Run `npm install` then `npx playwright install chromium` in tools/jarvis-bridge.",

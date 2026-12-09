@@ -1,32 +1,5 @@
 [
  {
-  "id": "55180cf2:jarvis",
-  "date": "2026-12-09",
-  "slug": "jarvis",
-  "title": "Jarvis notices what you tell it, and asks once before writing it down",
-  "detail": "Say \"I paid for a subscription on beta-bridge.simplefin.org\" in the middle of a conversation about something else, and three weeks later the renewal is a surprise. Nothing watched a conversation: the record only grew when you went and filed something in it by hand.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "55180cf2:capture",
-  "date": "2026-12-09",
-  "slug": "capture",
-  "title": "Jarvis notices what you tell it, and asks once before writing it down",
-  "detail": "Say \"I paid for a subscription on beta-bridge.simplefin.org\" in the middle of a conversation about something else, and three weeks later the renewal is a surprise. Nothing watched a conversation: the record only grew when you went and filed something in it by hand.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "55180cf2:dashboard",
-  "date": "2026-12-09",
-  "slug": "dashboard",
-  "title": "Jarvis notices what you tell it, and asks once before writing it down",
-  "detail": "Say \"I paid for a subscription on beta-bridge.simplefin.org\" in the middle of a conversation about something else, and three weeks later the renewal is a surprise. Nothing watched a conversation: the record only grew when you went and filed something in it by hand.",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "1c7ae09b:website-studio",
   "date": "2026-12-08",
   "slug": "website-studio",
