@@ -90,7 +90,15 @@ export function dayOfMonthOf(item: Item): number | null {
   const s = text(item);
   if (/last day|end of (?:the )?month/i.test(s)) return 31;
   const m =
-    /\b(?:due|on|every|the)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/i.exec(s) ??
+    // The ordinal suffix is OPTIONAL after a preposition. It used to be
+    // required, so "rent, due on the 13" parsed as no day at all and the bill
+    // was anchored to the 1st — which is how a payment due on the 13th can end
+    // up sitting on the 1st of the month. People write the day both ways, and
+    // the row is already known to be a bill before we get here.
+    //
+    // The lookahead keeps dates out: in "due 12/13/2026" the 12 is a month,
+    // not a day of the month, and `item.date` is what reads that properly.
+    /\b(?:due|on|every|the)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?![\d/\-.])/i.exec(s) ??
     /\b(\d{1,2})(?:st|nd|rd|th)\b/i.exec(s);
   if (!m) return null;
   const n = Number(m[1]);

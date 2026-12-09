@@ -122,9 +122,18 @@ export interface ScheduleInput {
  * impossible is invisible for that whole month — the bug this feature already
  * paid for once.
  *
- * It also never lands in the past for a repeat. A bill added today and dated
- * three weeks ago would arrive already overdue, which reads as a missed
- * payment nobody missed.
+ * A repeat STARTS IN THE MONTH IT WAS ASKED FOR, and repeats from there. The
+ * owner's rule, said twice: "when a bill is added it is updated for the month
+ * we are in not the next month ... it can do all month after but it starts the
+ * month the users asks."
+ *
+ * This used to roll forward: a bill whose day had already gone was dated next
+ * month instead, so adding "rent, the 5th" on the 8th made a bill that was
+ * nowhere to be seen in the month you added it. That was done to avoid a bill
+ * arriving already overdue — but a bill missing from the month you just put it
+ * in is the worse of the two, and the owner is the one who decides which. The
+ * month it lands in is now the month you are in, past day or not; being shown
+ * as already due that month is correct, because it was.
  */
 export function firstDueFrom(input: ScheduleInput, today: Day = todayKey()): Day {
   if (input.date && isDay(input.date)) {
@@ -142,18 +151,18 @@ export function firstDueFrom(input: ScheduleInput, today: Day = todayKey()): Day
   }
 
   if (input.cadence === "annual") {
-    const month = input.monthOfYear ?? m;
     const day = input.dayOfMonth ?? 1;
-    const thisYear = monthEndSafe(y, month, day);
-    return thisYear >= today ? thisYear : monthEndSafe(y + 1, month, day);
+    // A named month is a real instruction, so "every June 3rd" said in December
+    // means next June, not a June that has gone. With NO month named the only
+    // thing the owner told us is "yearly, starting now" — so it starts in this
+    // month, this year, by the same rule as the monthly family below.
+    if (input.monthOfYear === null) return monthEndSafe(y, m, day);
+    const thisYear = monthEndSafe(y, input.monthOfYear, day);
+    return thisYear >= today ? thisYear : monthEndSafe(y + 1, input.monthOfYear, day);
   }
 
-  const day = input.dayOfMonth ?? 1;
-  const thisMonth = monthEndSafe(y, m, day);
-  if (thisMonth >= today) return thisMonth;
-  // Already gone this month: the next one it falls on.
-  const nextZero = y * 12 + m; // m is 1-based, so this is next month's index
-  return monthEndSafe(Math.floor(nextZero / 12), (nextZero % 12) + 1, day);
+  // The month you are in, whether or not the day has gone. No roll-forward.
+  return monthEndSafe(y, m, input.dayOfMonth ?? 1);
 }
 
 // ----- finding the bill the owner meant -------------------------------------
@@ -384,6 +393,14 @@ export async function billAddFromChat(a: Args, today: Day = todayKey()): Promise
     amount,
     cadence,
     dayOfMonth: repeatsByDay || cadence === "one_off" ? null : (dayOfMonth ?? parts(firstDue)[2]),
+    // "Add a $629 DTF printer payment" names no day, so firstDueFrom anchors
+    // it to the 1st to keep it. Saying so is what keeps it off the calendar:
+    // without this flag the chat road put unexplained bills on the 1st of the
+    // month, in red once that date passed, while the identical bill arriving
+    // from a profile was correctly held back. The owner asked for this to stop
+    // for bills "from profiles chats etc" — so both roads now say it.
+    dayGuessed:
+      !repeatsByDay && cadence !== "one_off" && dayOfMonth === null ? true : undefined,
     weekday: repeatsByDay ? weekday : null,
     monthOfYear: cadence === "annual" ? (monthOfYear ?? parts(firstDue)[1]) : null,
     firstDue,

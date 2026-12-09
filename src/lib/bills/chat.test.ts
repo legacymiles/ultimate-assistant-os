@@ -12,6 +12,7 @@ import {
   parseWeekday,
 } from "./chat";
 import { paidKey, type Bill } from "./types";
+import { addMonths } from "@/lib/finance/dates";
 
 const TODAY = "2026-12-07"; // a Monday
 
@@ -111,12 +112,40 @@ describe("firstDueFrom", () => {
     expect(firstDueFrom({ ...base, cadence: "monthly", dayOfMonth: 12 }, TODAY)).toBe("2026-12-12");
   });
 
-  it("takes next month when the day has gone, rather than starting overdue", () => {
-    expect(firstDueFrom({ ...base, cadence: "monthly", dayOfMonth: 1 }, TODAY)).toBe("2027-01-01");
+  // These two asserted the opposite until 2026-12-09. Rolling a gone day into
+  // next month was done so a new bill never arrived already overdue — but it
+  // meant a bill you had just added was nowhere in the month you added it, and
+  // the owner said twice which way they want it: "when a bill is added it is
+  // updated for the month we are in not the next month ... it can do all month
+  // after but it starts the month the users asks." Shown as already due that
+  // month is correct, because it was.
+  it("starts in the month it was asked for, even when the day has gone", () => {
+    expect(firstDueFrom({ ...base, cadence: "monthly", dayOfMonth: 1 }, TODAY)).toBe("2026-12-01");
   });
 
-  it("rolls a December bill into next year correctly", () => {
-    expect(firstDueFrom({ ...base, cadence: "monthly", dayOfMonth: 3 }, "2026-12-20")).toBe("2027-01-03");
+  it("does not push a December bill into next year", () => {
+    expect(firstDueFrom({ ...base, cadence: "monthly", dayOfMonth: 3 }, "2026-12-20")).toBe("2026-12-03");
+  });
+
+  // Monthly after the first one is untouched: it repeats from where it started.
+  it("still repeats every month after the month it started in", () => {
+    const first = firstDueFrom({ ...base, cadence: "monthly", dayOfMonth: 13 }, TODAY);
+    expect(first).toBe("2026-12-13");
+    expect(addMonths(first, 1)).toBe("2027-01-13");
+  });
+
+  // A named month is a real instruction, so it is still allowed to mean next
+  // year; only an unnamed one follows the "this month" rule.
+  it("keeps a named annual month, rolling to next year when it has gone", () => {
+    expect(
+      firstDueFrom({ ...base, cadence: "annual", monthOfYear: 6, dayOfMonth: 3 }, TODAY),
+    ).toBe("2027-06-03");
+  });
+
+  it("starts an annual bill with no month named in this month", () => {
+    expect(
+      firstDueFrom({ ...base, cadence: "annual", monthOfYear: null, dayOfMonth: 1 }, TODAY),
+    ).toBe("2026-12-01");
   });
 
   it("lands a weekly bill on the next time that weekday comes round", () => {

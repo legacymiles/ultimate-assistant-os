@@ -622,7 +622,8 @@ function ConfirmBill({
     ) : (
       <>
         <b className="text-ink">{asking.bill.name}</b> came from Profiles without a due day, so it
-        is shown on the 1st. Which day of the month is it really due?
+        is listed here but kept off the calendar — a day nobody wrote down is not a date. Which
+        day of the month is it really due?
       </>
     );
 

@@ -444,6 +444,38 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
 
+- **A bill shows on the day it is due, and nowhere else (9 Dec 2026)** — the owner asked three
+  times for a $629 "DTF printer payment" to come off the 1st of the month, where it sat in red,
+  twice over, for a bill due on the 13th. Three separate faults made it, and the third is why the
+  first two kept coming back:
+  1. **An invented date was drawn as a real one.** A bill filed in a profile with no due day is
+     anchored to the 1st so the list does not lose it. That anchor is a placeholder, not a date,
+     and the month grid drew it anyway — then coloured it overdue once it had passed.
+     `billsByDay` (`src/lib/bills/view.ts`) now gives no square to a bill carrying `dayGuessed`.
+     It is the one place bills become calendar days, so every calendar surface inherits the rule.
+     `notices.ts` already held it — *"a date nobody wrote down is not evidence of anything"* — it
+     had just never been applied to the grid.
+  2. **The chat road never said the day was a guess.** "Add a $629 DTF printer payment" names no
+     day, so it got day 1 like a profile bill but WITHOUT the flag, which is how an identical
+     bill was held back from one road and drawn from the other. `BillInput` carries `dayGuessed`
+     now and `chat.ts` sets it, so both roads say the same thing.
+  3. **The day was there and the parser could not read it.** `dayOfMonthOf` required the ordinal
+     suffix, so "due on the 13" yielded no day at all. The suffix is optional after a preposition
+     now, with a lookahead that keeps "due 12/13/2026" from reading as day 12. A wrong day is
+     worse than no day: no day is held off the calendar, a wrong one is drawn confidently.
+  Dedupe was the previous answer and it was aimed at the wrong thing — it kept trying to merge
+  two copies when the error was inventing the date at all. Both copies now have no day to be
+  drawn on, so neither needs merging to disappear.
+
+- **A new bill starts in the month you added it (9 Dec 2026)** — `firstDueFrom` rolled a bill
+  whose day had already passed into NEXT month, so adding one on the 8th for the 5th put it
+  somewhere you could not see it in the month you were looking at. The owner's rule: *"when a
+  bill is added it is updated for the month we are in not the next month ... it can do all month
+  after but it starts the month the users asks."* No roll-forward: it lands in the current month,
+  past day or not, and repeats from there. Being shown as already due this month is correct,
+  because it was. A *named* annual month (`every June 3rd`) still means next June — that is a real
+  instruction rather than a default. Two tests asserted the old behaviour and now assert this one.
+
 - **A bank Jarvis can actually read: SimpleFIN (8 Dec 2026)** — Bills could match charges to bills
   since November, but only against Plaid's *test* bank: the Plaid Production request has sat
   unanswered since 11 Oct 2025, so the Keys page still shows a Sandbox secret only. **SimpleFIN
@@ -808,6 +840,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 
 ## Must keep working
+
+- **A bill is only ever drawn on the day it is actually due.** `billsByDay` refuses a square to
+  any bill carrying `dayGuessed`, and every road that creates a bill without a stated day has to
+  set that flag (profiles and chat both do). Drawing a placeholder as a date is what put a $629
+  payment on the 1st of the month, in red, twice, for a bill due on the 13th — the owner asked
+  three times. If a new source of bills is added, it sets `dayGuessed` or it reopens this.
+- **A new bill starts in the month it was asked for.** `firstDueFrom` must not roll a passed day
+  into next month; a bill you cannot see in the month you added it reads as a bill that did not
+  save.
 
 - **The avatar's world never claims work that did not happen.** "Done" and the celebration come
   only from a block whose status really turned done (`activityFromBlock`, pinned in

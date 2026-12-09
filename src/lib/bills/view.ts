@@ -192,9 +192,28 @@ export function filterUnpaid(list: DueBill[], unpaidOnly: boolean): DueBill[] {
   return unpaidOnly ? list.filter((d) => !d.paid) : list;
 }
 
+/**
+ * The calendar's days.
+ *
+ * A bill appears on ONE day: the day it is actually due. Nothing else earns a
+ * square. When the due day was never written down, `billsFromProfiles` anchors
+ * the bill to the 1st so it is not lost — that anchor is a placeholder for the
+ * list, NOT a date, and it must never reach the grid. It did, which is how the
+ * owner got a "DTF printer payment" sitting on the 1st, in red because the
+ * invented date had passed, and twice over when the same row reached the tab
+ * down two roads. They asked three times for it to go; dedupe.ts kept trying
+ * to merge the two copies when the real error was inventing the date at all.
+ *
+ * notices.ts already refuses to call a guessed date late — "a date nobody
+ * wrote down is not evidence of anything". This is that same rule at the one
+ * place bills become calendar days, so every calendar surface inherits it
+ * instead of each one remembering to filter. The bill stays in the Bills list,
+ * where the day can be set, and the moment a real day is set it appears on it.
+ */
 export function billsByDay(list: DueBill[]): Map<Day, DueBill[]> {
   const map = new Map<Day, DueBill[]>();
   for (const d of list) {
+    if (d.bill.dayGuessed) continue;
     const at = map.get(d.due) ?? [];
     at.push(d);
     map.set(d.due, at);

@@ -1,9 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { billsFromProfiles, profilesWithBills } from "./fromProfiles";
+import { billsFromProfiles, dayOfMonthOf, profilesWithBills } from "./fromProfiles";
 import { seedProfiles } from "@/lib/profiles/seed";
 import type { Item, ProfileNode, ProfilesData, Section } from "@/lib/profiles/types";
 
 const TODAY = "2026-11-22";
+
+describe("dayOfMonthOf", () => {
+  // The owner's "DTF printer payment" was due on the 13th and drawn on the
+  // 1st. The ordinal suffix used to be compulsory, so a row that said "due on
+  // the 13" yielded no day, and a bill with no day is anchored to the 1st.
+  it("reads a day written without the st/nd/rd/th", () => {
+    expect(dayOfMonthOf(item("DTF printer payment", "$629 due on the 13"))).toBe(13);
+    expect(dayOfMonthOf(item("Rent", "due 5"))).toBe(5);
+    expect(dayOfMonthOf(item("Rent", "$629 on the 13"))).toBe(13);
+  });
+
+  it("still reads the ordinal forms", () => {
+    expect(dayOfMonthOf(item("Rent", "due the 13th"))).toBe(13);
+    expect(dayOfMonthOf(item("Rent", "every 1st"))).toBe(1);
+    expect(dayOfMonthOf(item("Rent", "last day of the month"))).toBe(31);
+  });
+
+  // An amount is not a day, and a slashed date's first number is a month. Both
+  // would be read as a day by a looser pattern, and a wrong day is worse than
+  // no day: no day is held off the calendar, a wrong one is drawn confidently.
+  it("does not mistake an amount or a date for a day", () => {
+    expect(dayOfMonthOf(item("DTF printer payment", "629"))).toBeNull();
+    expect(dayOfMonthOf(item("Rent", "due 12/13/2026"))).toBeNull();
+    expect(dayOfMonthOf(item("Rent", "no schedule here"))).toBeNull();
+  });
+});
 
 function item(k: string, v: string, extra: Partial<Item> = {}): Item {
   return { id: `i-${k.toLowerCase().replace(/\W+/g, "-")}`, k, v, ...extra };
