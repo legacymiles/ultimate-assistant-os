@@ -4,10 +4,11 @@
   "title": "Jarvis",
   "route": "/apps/jarvis",
   "category": "AI",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-09",
   "seeded": null,
   "whatItDoes": "Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into \"Done\" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.",
   "features": [
+   "It notices facts in a conversation and asks once (Dec 8 2026) — anything durable the owner says in Jarvis's chat, or in a Claude Code session, is proposed to their record in ONE popup (`src/components/capture/`, logic and tests in `src/lib/capture/`). about their life passes, build talk and acknowledgements do not. This is why the feature can be left on during a coding session without costing anything or proposing \"wants a popup\" as a preference. 24 cases are pinned in `gate.test.ts`. normalisation from `lib/jarvis/record/diff.ts`, so `$15/yr` and `15 USD per year` are one price and a repeated mention is collapsed behind \"already knew N things\". New and adds are pre-ticked; a conflict never is, and shows what it would replace. An ambiguous date (03/04 vs 04/03) is deliberately called a conflict rather than a match. person or business on the Profiles board (a subscription lands as an *account*, which is the only shape that can carry a renewal date), or a folder note. Every row has a destination picker. `closedDate` were added to Recall for this: a cancelled subscription is greyed, not deleted, so what it cost is still on file. sent, and `detect.ts` drops any proposal whose label *or* value looks like one — there is no secret field for one to land in. `capture.test.ts` plants one and fails if it survives. `Stop` hook) posts the owner's own typed turns — not the assistant's, not tool output — to `/api/jarvis/capture/inbox` with the memory connector's existing token. The hub queues them; only the owner's browser writes. `hookParity.test.ts` fails if the hook's scrubber ever drifts from the app's. exists so it can aim a fact at the right folder; the values never leave the device to be compared.",
    "Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, \"Command deck\") — Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in `src/lib/video-hub/`), each with its own hash (`#studio/workflows` is Home). (what), Style dropdown (look, the camera deck's own style rail) and a `/` picker for multi-select video skills (camera and action workflows, `#` moves, `/` effects in `src/lib/studio/effects.ts`). Clash warnings and \"goes well with it\" come from the same registry rules. Everything the composer did before is still there; the camera deck is behind its own button. Home adds the idea reel and the week ribbon; the workflow cards stay underneath with their registry status. an idea timer (2 h to weekly), batch size, pause-when-full, recurring characters and posting style. Ideas are written by `/api/video-hub/generate` and, with every browser closed, by `/api/video-hub/tick` (GitHub Actions, beside the posting tick). Approve plans it, save keeps it, reject teaches the next batch, create opens it in the deck. Planned, In Production, Ready, Scheduled, Published; month, week and board; drag or tap; suggested times; the same video can't be scheduled twice to one channel. queue's bucket so it can be scheduled without a second copy). in every idea run. time. Verified = checks pass, a real clip was rendered on this PC, AND a vision model saw the skill in its frames (`judgeClip`; or the owner chose a video as its proof). Only the owner approves, and only approved entries are in the dropdowns, the `/` picker and Jarvis's recommendations. `src/lib/video-hub/tools.ts`); main Jarvis has the same tools. Nothing it does approves, renders or posts.",
    "App plugins is a front door, not a list (Dec 7 2026, picked from three coded mockups: 3, \"Front door\") — this page is what `/` lands on, and it opened on a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an `aria-label`. That is 22 controls a visitor cannot read on the page the whole site opens with, which is precisely the owner's \"features are small and hidden and I have to find them\". `src/components/jarvis/ PluginsTab.tsx` + `plugins-tab.css` now open with a hero (eyebrow \"Your front door\", a 64px weight-300 `App plugins` h1, the count in plain words) carrying the screen's one primary action, Open your Dashboard — filled amber `#f0873c`, 56px, `data-primary`, wired to `go(\"dashboard\")` through the new `onDashboard` prop. Beside it the Feature Rail (`data-rail=\"app-plugins\"`) says what the page can do in four large tiles: open an app, pin one, search them all, read what each does. Every card ends in labelled 44px Open and Pin / Pinned pills — `toggleFavorite`, `aria-pressed` and the aria-label are all unchanged, what the pin gained is a word and 8px of thumb. A search box sits in the grid head, because the rail promises one and a rail that names a feature the page does not have is the same lie in a nicer font; it filters on an app's name, tag and description and its empty state teaches and clears itself. The page's standout and its real component are the same thing: `@aceternity/spotlight`, ported from its registry JSON into `src/components/aceternity/spotlight.tsx` (the `animate-spotlight` utility it expects lives in `globals.css` and stops under `prefers-reduced-motion`, where the cone stays lit). The 22 card thumbnails hold their pose and only orbit on the card under the pointer.",
    "The Jarvis chrome came up to the floor with it (Dec 7 2026) — the shared shell is measured as part of whatever page it frames, so the page could not pass while the chrome failed: the rail's labels were 9.5px and its buttons 3px apart, \"Standing by\" was 9.5px, the back link was 31×23, Setup was 86×27, the dock's readouts were 11px and the voice orb was a 26px button whose only name was an aria-label. Now: `--nj-rail` 68 → 88px with 15px labels and 8px between buttons; the orb carries the visible word Jarvis; the back link, Setup and every dock item are 44px with 15px type; and `ChatVoiceAvatar`'s two controls are 44px pills reading Talk / Stop and Voice (the orb is now a mark inside the button, `jav-chat__orb`, so the hit area grew without the orb growing). At phone width the live-state pill is hidden — the dock at the bottom says the same word and the Setup button must not be pushed off the edge.",
@@ -312,6 +313,23 @@
      ],
      "access": "owner",
      "file": "src/app/api/jarvis/call/webhook/route.ts"
+    },
+    {
+     "path": "/api/jarvis/capture/detect",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/jarvis/capture/detect/route.ts"
+    },
+    {
+     "path": "/api/jarvis/capture/inbox",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/jarvis/capture/inbox/route.ts"
     },
     {
      "path": "/api/jarvis/chat",
@@ -1118,6 +1136,7 @@
     {
      "what": "JARVIS_MCP_USER_ID",
      "files": [
+      "src/app/api/jarvis/capture/inbox/route.ts",
       "src/app/api/jarvis/sync-status/route.ts",
       "src/lib/jarvis/server/mcpAuth.ts"
      ]
@@ -1289,6 +1308,8 @@
    ],
    "ai": [
     "src/app/api/jarvis-profile/learn/route.ts",
+    "src/app/api/jarvis/capture/detect/route.ts",
+    "src/app/api/jarvis/capture/inbox/route.ts",
     "src/app/api/jarvis/record/extract/route.ts",
     "src/app/api/jarvis/record/map/route.ts",
     "src/app/api/new-dashboard/focus/route.ts",

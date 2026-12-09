@@ -2,8 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-08 — SimpleFIN Bridge wired up as the bank provider that reaches
-the owner's real accounts, after Teller shut down and Plaid stayed unapproved.
+Record reviewed: 2026-12-09 — capture added: Jarvis now reads a conversation for durable facts
+and asks once, in one popup, before anything is written to the Profile tree, the Profiles board
+or a folder. A Claude Code session can queue facts the same way, but can never write.
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -1020,6 +1021,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/jarvis/calendar` | owner's sign-in |
 | GET POST | `/api/jarvis/call` | owner's sign-in |
 | GET POST | `/api/jarvis/call/webhook` | owner's sign-in |
+| POST | `/api/jarvis/capture/detect` | owner's sign-in |
+| GET POST | `/api/jarvis/capture/inbox` | per-account key (no session) |
 | POST | `/api/jarvis/chat` | owner's sign-in |
 | GET | `/api/jarvis/connectors` | owner's sign-in |
 | GET | `/api/jarvis/inbox` | owner's sign-in |
@@ -1133,7 +1136,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `JARVIS_GITHUB_REPO` — `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_GITHUB_TOKEN` — `src/app/api/new-jarvis/board/route.ts`, `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_MCP_TOKEN` — `src/lib/jarvis/server/mcpAuth.ts`
-- `JARVIS_MCP_USER_ID` — `src/app/api/jarvis/sync-status/route.ts`, `src/lib/jarvis/server/mcpAuth.ts`
+- `JARVIS_MCP_USER_ID` — `src/app/api/jarvis/capture/inbox/route.ts`, `src/app/api/jarvis/sync-status/route.ts` +1 more
 - `JARVIS_TYPING_MODEL` — `src/lib/new-jarvis/fastTyping.ts`
 - `JARVIS_UNCENSORED_MODELS` — `src/app/api/new-jarvis/agent/route.ts`, `src/lib/new-jarvis/fastTyping.ts`
 - `NEXT_PUBLIC_IPHONE_SETUP_VIDEO` — `src/components/new-jarvis/IphoneGuide.tsx`
@@ -1161,7 +1164,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VERCEL_TEAM_ID` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TEAM_SLUG` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/record/extract/route.ts`, `src/app/api/jarvis/record/map/route.ts` +13 more
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +15 more
 
 ### Tests
 
