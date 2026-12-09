@@ -1462,16 +1462,39 @@ ${reflex.best.excerpt ?? ""}`.trim()
   // than computed, because the borrowed slot and the core change the stack.
   const railRef = useRef<HTMLElement>(null);
   const [beam, setBeam] = useState<React.CSSProperties>({ opacity: 0 });
+  /*
+    Under 768px the rail lies along the bottom instead of down the left edge —
+    87 of a phone's 390px, permanently, was 22% of the screen spent on eleven
+    words — so the light has to travel the other axis. Measured from the same
+    element either way; only which offset it reads changes.
+  */
+  const [railRow, setRailRow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setRailRow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   useLayoutEffect(() => {
     const on = railRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!on) return setBeam({ opacity: 0 });
-    setBeam({ opacity: 1, transform: `translateY(${on.offsetTop + 6}px)`, height: on.offsetHeight - 12 });
-  }, [tab, visiting?.id]);
+    setBeam(
+      railRow
+        ? { opacity: 1, transform: `translateX(${on.offsetLeft + 6}px)`, width: on.offsetWidth - 12 }
+        : { opacity: 1, transform: `translateY(${on.offsetTop + 6}px)`, height: on.offsetHeight - 12 },
+    );
+  }, [tab, visiting?.id, railRow]);
   // The capability tally moved into the dock, which is the only thing that
   // reads it now.
 
   return (
     <div className="nj nj-hud" data-skin="hud">
+      {/* The first tab stop: past the rail, the top bar and the dock, straight
+          to the section that is open. */}
+      <a href="#nj-main" className="nj-skip">
+        Skip to this section
+      </a>
       {iphoneGuide && <IphoneGuide camera={camera} onClose={() => setIphoneGuide(false)} />}
       {birthdaysOpen && <BirthdaysSheet onClose={() => setBirthdaysOpen(false)} />}
       {setupStep && (
@@ -1528,7 +1551,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="nj-body flex min-h-0 flex-1">
         <nav ref={railRef} aria-label="Sections" className="nj-rail">
           <button
             ref={coreRef}
@@ -1632,7 +1655,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
         )}
 
         <main
+          id="nj-main"
           ref={mainRef}
+          tabIndex={-1}
           className="relative flex min-w-0 flex-1 flex-col"
           onDragOver={(e) => {
             if (!e.dataTransfer.types.includes("Files")) return;

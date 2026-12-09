@@ -110,6 +110,61 @@
    number that changes once a week is not beside one that changes per frame. */
 .nj-dock__queue { margin-left: auto; }
 
+/* The facts list only exists in the phone's sheet. */
+.nj-dock__facts { display: none; }
+
+/*
+   The dock on a phone: Talk, and one control that says what it opens.
+
+   The full line measures 771px. At 390px that put "voice off" through the
+   right-hand edge as "voic" and left the queue count — the one number worth a
+   glance — somewhere past the end of the screen, with `overflow-x: auto` on a
+   line nothing could actually scroll because the orb's lane sat over it. So
+   under 768px the readouts move into the sheet, where they are said in full
+   sentences, and the line keeps the two things a thumb is for.
+*/
+@media (max-width: 767px) {
+  /* Room for Talk's avatar, which is 49px tall: in a 30px line it sat over the
+     rail's edge above it. */
+  .nj {
+    --nj-dock-h: 44px;
+  }
+
+  .nj-dock__wide { display: none !important; }
+
+  /* The orb floats above the rail on a phone, not over the dock, so the line
+     stops holding 5.5rem of empty lane open for it. */
+  .nj-dock__line {
+    padding-right: 0.5rem;
+  }
+
+  .nj-dock__facts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .nj-dock__fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 28px;
+  }
+
+  /* The rail lies along the bottom too, so the orb floats clear of both. */
+  .nj-orb-dock {
+    bottom: calc(var(--nj-dock-h) + var(--nj-rail-row) + 0.6rem);
+  }
+}
+
+/* Above it, the one-control version is the thing that is not there. */
+@media (min-width: 768px) {
+  .nj-dock__all { display: none !important; }
+}
+
 /* --- the orb ------------------------------------------------------------- */
 
 .nj-orb-dock {
