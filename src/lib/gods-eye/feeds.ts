@@ -27,7 +27,7 @@ import type {
 // On an upstream failure the last good copy is served, flagged `stale`.
 // ---------------------------------------------------------------------------
 
-const UA = "ultimate-assistant-os/gods-eye-view (+https://ultimate-assistant-os.vercel.app)";
+const UA = "ultimate-assistant-os/gods-eye-view (+https://bighomieai.com)";
 const FT = 0.3048;
 const KT = 0.514444;
 

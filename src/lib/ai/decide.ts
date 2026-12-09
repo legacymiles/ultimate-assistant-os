@@ -41,7 +41,7 @@ export async function decide(
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://ultimate-assistant-os.vercel.app",
+        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://bighomieai.com",
         "X-Title": "Ultimate Assistant OS",
       },
       body: JSON.stringify(body),

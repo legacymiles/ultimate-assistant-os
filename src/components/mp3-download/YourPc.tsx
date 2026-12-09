@@ -183,7 +183,7 @@ export function YourPc({
             to <code className="font-mono text-[11px] text-ink">.env</code> and paste the token into{" "}
             <code className="font-mono text-[11px] text-ink">HUB_TOKEN</code>.
           </p>
-          <Command text="HUB_URL=https://ultimate-assistant-os.vercel.app" onCopy={copy} />
+          <Command text="HUB_URL=https://bighomieai.com" onCopy={copy} />
         </Step>
 
         <Step n={4} title="Start it and leave it running">

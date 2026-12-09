@@ -157,7 +157,7 @@ function SiteErrorsBody({ errors }: { errors: UseSiteErrors }) {
   const open = errors.data?.open ?? [];
   const [note, setNote] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
-  const origin = typeof window === "undefined" ? "https://ultimate-assistant-os.vercel.app" : window.location.origin;
+  const origin = typeof window === "undefined" ? "https://bighomieai.com" : window.location.origin;
 
   return (
     <>

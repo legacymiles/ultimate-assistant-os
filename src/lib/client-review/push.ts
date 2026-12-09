@@ -22,7 +22,7 @@ import { readDoc, writeDoc } from "@/lib/server/docStore";
 import type { ClientProject } from "./types";
 
 const KEY_DOC = ".client-review-vapid.json";
-const SUBJECT = process.env.CLIENT_REVIEW_VAPID_SUBJECT || "mailto:notifications@ultimate-assistant-os.vercel.app";
+const SUBJECT = process.env.CLIENT_REVIEW_VAPID_SUBJECT || "mailto:notifications@bighomieai.com";
 
 interface Keys {
   publicKey: string;
