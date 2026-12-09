@@ -7,7 +7,7 @@ import {
   persistFindings,
   supabaseSyncStore,
 } from "@/lib/finance/server/store";
-import { plaidProvider } from "@/lib/finance/providers/plaid";
+import { providerFor } from "@/lib/finance/providers/registry";
 import { syncConnection } from "@/lib/finance/providers/sync";
 import { PlaidError } from "@/lib/finance/providers/plaid/client";
 import { reconcile } from "@/lib/finance/reconcile";
@@ -40,14 +40,26 @@ export async function POST() {
   const synced: { id: string; institution: string; added: number; error?: string }[] = [];
 
   for (const c of connections) {
-    if (c.provider !== "plaid" || c.status === "revoked") continue;
+    if (c.status === "revoked") continue;
+    // Looked up rather than assumed. Naming one provider here is what used to
+    // make a connection from any other silently skip every sync.
+    const provider = providerFor(c.provider);
+    if (!provider) {
+      synced.push({
+        id: c.id,
+        institution: c.institutionName,
+        added: 0,
+        error: `No provider is wired up for "${c.provider}".`,
+      });
+      continue;
+    }
     try {
       const conn = await openConnection(ctx, c.id);
       if (!conn) {
         synced.push({ id: c.id, institution: c.institutionName, added: 0, error: "No stored token." });
         continue;
       }
-      const r = await syncConnection(plaidProvider, conn, store);
+      const r = await syncConnection(provider, conn, store);
       await store.setStatus(c.id, "active", "");
       synced.push({ id: c.id, institution: c.institutionName, added: r.added });
     } catch (e) {

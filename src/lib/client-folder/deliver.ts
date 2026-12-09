@@ -381,3 +381,118 @@ export function blockingRecords(
     }))
     .filter((r) => r.id);
 }
+
+// ---------------------------------------------------------------------------
+// The build log, in plain words
+// ---------------------------------------------------------------------------
+
+/** A build log read for the owner rather than handed to them raw. */
+export interface BuildRead {
+  /** What happened, in one line. */
+  headline: string;
+  /** Why it happened, when the log gives it away. "" when it does not. */
+  why: string;
+  /** What to do about it. "" when the log does not say. */
+  fix: string;
+  /** The lines worth looking at: what was matched, then the end of the log. */
+  lines: string[];
+}
+
+/**
+ * Known failure signatures, written from builds that actually failed here.
+ *
+ * The owner should never have to read a 400-line log to learn that a source
+ * map blew a limit nobody mentions. Each entry is one real thing Cloudflare
+ * does, said the way a person would say it. Order matters: the first match
+ * wins, so the specific ones come before "the build command failed".
+ */
+const SIGNS: { test: RegExp; why: string; fix: string }[] = [
+  {
+    test: /source\s*map|sourcemap/i,
+    why: "The source maps pushed the upload past its own limit. Workers allow 64 MiB of script but only 60 MiB of source maps, and the two are counted separately.",
+    fix: "Turn source maps off for the production build, then push again. A dry run does not catch this — it only measures the script.",
+  },
+  {
+    test: /exceed(s|ed)?\s+(the\s+)?(size|limit)|too large|larger than the \d+ ?MiB|startup (cpu )?time limit/i,
+    why: "The bundle is over the size Workers accepts.",
+    fix: "Drop what the site does not need at runtime — big dependencies, bundled images, dev-only code — and push again.",
+  },
+  {
+    test: /cannot find module|module not found|failed to resolve import/i,
+    why: "The build asked for a package that is not in the repository's lockfile.",
+    fix: "Install it and commit both package.json and the lockfile, then push again.",
+  },
+  {
+    test: /type error|TS\d{4}:/i,
+    why: "TypeScript refused the code, so the build stopped before it bundled anything.",
+    fix: "The first type error in the log is the one to fix — the rest are usually its echo.",
+  },
+  {
+    test: /missing (required )?(env|environment)|is not set|undefined environment variable/i,
+    why: "A secret the build needs is not set on this Worker.",
+    fix: "Add it in Cloudflare → the Worker → Settings → Variables, as a secret, then run the build again. Nothing in this folder is sent there automatically.",
+  },
+  {
+    test: /out of memory|heap out of memory|killed/i,
+    why: "The build ran out of memory and was killed.",
+    fix: "Usually one step doing too much at once — a full type check and a bundle together. Split the build command.",
+  },
+  {
+    test: /repository not found|permission denied|authentication failed|could not read from remote/i,
+    why: "Cloudflare could not read the repository.",
+    fix: "The GitHub grant has lapsed or no longer covers this repo. Reconnect it on the \"Cloudflare builds from it\" step.",
+  },
+  {
+    test: /no wrangler\.(toml|json|jsonc)|wrangler configuration/i,
+    why: "There is no wrangler config in the repository, so Cloudflare does not know what to deploy.",
+    fix: "Commit a wrangler.jsonc at the root naming the Worker and its entry point.",
+  },
+  {
+    test: /command not found|ENOENT|exit code (1|2|127)|build command failed|npm err!/i,
+    why: "The build command itself failed.",
+    fix: "The lines above the failure say which command and on which file.",
+  },
+];
+
+/**
+ * Read a Cloudflare build log the way a person would.
+ *
+ * Pure on purpose: the same answer is drawn on the client's desk and spoken by
+ * the chat, and it is testable without a network. It never invents a cause —
+ * with nothing recognised it says so and shows the end of the log, which is
+ * where the real reason almost always is.
+ */
+export function readBuildLog(input: { status?: string; lines?: string[] }): BuildRead {
+  const lines = (input.lines ?? []).map((l) => l.replace(/\s+$/, "")).filter(Boolean);
+  const status = (input.status ?? "").toLowerCase();
+  const failed = /fail|error|cancel|time.?out/.test(status);
+
+  if (!lines.length) {
+    return {
+      headline: failed ? "The last build failed, and Cloudflare kept no log for it." : `The last build is "${input.status || "unknown"}".`,
+      why: "",
+      fix: failed ? "Run it again from Cloudflare — a build with no log usually means it never started." : "",
+      lines: [],
+    };
+  }
+
+  if (!failed) {
+    return {
+      headline: `The last build finished${status ? ` — "${input.status}"` : ""}.`,
+      why: "",
+      fix: "",
+      lines: lines.slice(-8),
+    };
+  }
+
+  const hit = SIGNS.find((s) => lines.some((l) => s.test.test(l)));
+  const matched = hit ? lines.filter((l) => hit.test.test(l)).slice(0, 3) : [];
+  const tail = lines.slice(-8).filter((l) => !matched.includes(l));
+
+  return {
+    headline: hit ? "The build failed, and the log says why." : "The build failed, and the log does not name a cause this reader knows.",
+    why: hit?.why ?? "",
+    fix: hit?.fix ?? "The end of the log is below — the last line before the failure is nearly always the real one.",
+    lines: [...matched, ...tail],
+  };
+}

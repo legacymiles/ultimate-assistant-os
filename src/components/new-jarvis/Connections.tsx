@@ -16,6 +16,7 @@ import { KeyRowView, type OnboardingBridge } from "./Onboarding";
 import { CATEGORY_LABEL, type Category } from "@/lib/armory/catalog";
 import { agentTaskForKeys, connectionRows } from "@/lib/new-jarvis/keySetup";
 import type { SetupStatus } from "@/lib/new-jarvis/useSetup";
+import { SimpleFinConnect } from "../jarvis/SimpleFinConnect";
 
 /** Ask the Dashboard to show Profile › Connections, optionally opening one row. */
 export const OPEN_CONNECTIONS = "jarvis:open-connections";
@@ -102,6 +103,27 @@ export function Connections({
           </ul>
         </section>
       ))}
+
+      {/*
+        The bank sits outside the key list on purpose. Every other row here is
+        an env key: paste it, it lands in .env.local, the site restarts. A
+        SimpleFIN setup token is not that — it is claimed at SimpleFIN and the
+        result is stored per account, encrypted. Putting it in the same list
+        would make the footer below ("pasted keys go to your .env.local") a lie
+        about this one row, and a credential is the worst thing to be vague
+        about. So it gets its own heading, and says what it really does.
+      */}
+      <section aria-label="Your bank">
+        <h3 className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint">Bank</h3>
+        <ul className="divide-y divide-line-soft rounded-lg border border-line bg-[color-mix(in_oklab,var(--color-panel)_70%,transparent)]">
+          <SimpleFinConnect />
+        </ul>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-ink-faint">
+          This one is not a key file entry — the token is used once, at SimpleFIN, and what comes
+          back is stored encrypted against your account. It is read-only, and no bill marks itself
+          paid until you allow it on that bill.
+        </p>
+      </section>
 
       <p className="text-[11px] leading-relaxed text-ink-faint">
         Pasted keys go straight to your PC&apos;s .env.local (never to the AI) and are copied for Vercel. A new key shows as working after the site restarts or redeploys.

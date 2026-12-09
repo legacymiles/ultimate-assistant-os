@@ -17,7 +17,7 @@ import "server-only";
 import { readIndex, readProject, updateProject } from "@/lib/client-review/store";
 import type { ClientProject } from "@/lib/client-review/types";
 import { currentVersion } from "@/lib/client-review/logic";
-import { blockingRecords, type DeliveryFacts } from "./deliver";
+import { blockingRecords, readBuildLog, type BuildRead, type DeliveryFacts } from "./deliver";
 import { emptyFolder, rebuildBrief, seedFolder, valueOf, write, type ClientFolder } from "./folder";
 
 const TIMEOUT_MS = 15_000;
@@ -55,9 +55,15 @@ export async function saveFolder(id: string, next: ClientFolder): Promise<Client
 
 /** Change the folder with a pure function, under the store's own lock. */
 export async function editFolder(
-  id: string,
+  key: string,
   change: (folder: ClientFolder, project: ClientProject) => ClientFolder,
 ): Promise<ClientProject> {
+  // Reads take the id OR the share token, so writes must too: the Client tab
+  // is reached by token (`?site=<token>`) and the chat passes on whatever the
+  // owner is looking at. Resolving here is what stops "save Dana's phone"
+  // answering "that project no longer exists".
+  const found = await projectByIdOrToken(key);
+  const id = found?.id ?? key;
   const { project } = await updateProject(id, (p) => {
     const folder = change(p.folder ?? folderOf(p), p);
     return {
@@ -373,6 +379,88 @@ export async function clearBlockingDns(p: ClientProject): Promise<{ deleted: str
     deleted.push(`${r.type} ${r.name} → ${r.content}`);
   }
   return { deleted, kept: all.length - deleted.length };
+}
+
+/**
+ * The last build's log, read into plain words.
+ *
+ * This is the step the file's own header promised the website could do with
+ * the laptop shut, and for a while it could not: `wrangler login`'s grant does
+ * not cover Workers Builds, so the log is unreadable from the command line.
+ * An API token WITH Workers Builds:Read can read it, which is why the owner is
+ * told that permission by name when Cloudflare says no.
+ *
+ * Cloudflare has moved this response's shape more than once, so every shape it
+ * has served is accepted here and anything unrecognised is skipped rather than
+ * thrown — a reader that crashes on an unexpected line is worse than one that
+ * shows eight lines of log.
+ */
+export async function buildLog(p: ClientProject): Promise<{ read: BuildRead; where: string }> {
+  const folder = folderOf(p);
+  const token = cloudflareTokenFor(folder);
+  const account = valueOf(folder, "Hosting", "Account id");
+  const worker = valueOf(folder, "Hosting", "Project / Worker name");
+  if (!token) throw new Error("There is no Cloudflare token for this website yet — connect the account first.");
+  if (!account) throw new Error("Connect Cloudflare first — there is no account on this client's folder.");
+  if (!worker) throw new Error('Put the Worker name in the folder (Hosting › "Project / Worker name") so the right build can be found.');
+
+  const where = `https://dash.cloudflare.com/${account}/workers/services/view/${encodeURIComponent(worker)}/production/builds`;
+
+  const list = await cf<{ builds?: { status?: string; build_outcome?: string; build_uuid?: string; uuid?: string; id?: string }[] }>(
+    token,
+    `/accounts/${account}/builds/builds?per_page=1&script_name=${encodeURIComponent(worker)}`,
+  );
+  if (!list.ok) {
+    throw new Error(
+      /403|forbid|permission|authenticat/i.test(list.said)
+        ? `Cloudflare refused the build log: ${list.said} The token needs Workers Builds:Read — remake it at dash.cloudflare.com → My Profile → API Tokens and paste it again.`
+        : list.said,
+    );
+  }
+  const last = (list.result?.builds ?? [])[0];
+  if (!last) return { read: readBuildLog({ status: "", lines: [] }), where };
+
+  const uuid = String(last.build_uuid ?? last.uuid ?? last.id ?? "");
+  const status = String(last.status ?? last.build_outcome ?? "unknown");
+  if (!uuid) return { read: readBuildLog({ status, lines: [] }), where };
+
+  const logs = await cf<unknown>(token, `/accounts/${account}/builds/builds/${uuid}/logs?per_page=300`);
+  return { read: readBuildLog({ status, lines: logLines(logs.result) }), where };
+}
+
+/** Every shape Cloudflare has served a build log in, flattened to lines. */
+function logLines(result: unknown): string[] {
+  const out: string[] = [];
+  const push = (v: unknown) => {
+    if (typeof v === "string") out.push(v);
+    else if (typeof v === "number") out.push(String(v));
+  };
+  const walk = (v: unknown, depth: number) => {
+    if (depth > 4 || v == null) return;
+    if (Array.isArray(v)) {
+      // [[timestamp, "line"], …] — the second element is the line.
+      if (v.length === 2 && (typeof v[0] === "number" || typeof v[0] === "string") && typeof v[1] === "string") {
+        push(v[1]);
+        return;
+      }
+      for (const x of v) walk(x, depth + 1);
+      return;
+    }
+    if (typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      for (const key of ["line", "message", "content", "text"]) {
+        if (typeof o[key] === "string") {
+          push(o[key]);
+          return;
+        }
+      }
+      for (const key of ["lines", "logs", "entries", "result"]) if (o[key] !== undefined) walk(o[key], depth + 1);
+      return;
+    }
+    push(v);
+  };
+  walk(result, 0);
+  return out;
 }
 
 export { emptyFolder };

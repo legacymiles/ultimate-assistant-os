@@ -222,11 +222,32 @@ refuses with a bare "403. That's an error."; the popup closes itself at `/auth/p
 frame lands on the page it was on (`signInFromFrame` in `src/lib/auth/google.ts`). The hub login
 now returns every visitor to the page the wall stood in front of (`/login?next=`).
 
-**The client folder — their details, and where the delivery happens (owner, 8 Dec 2026).** A
+**The client's desk — their details, and where the delivery happens (owner, 8 Dec 2026).** A
 **Client** tab on every live website, owner only. It is Profile's mechanic pointed at a client
 rather than at the owner, and it shares Profile's own code: the same flat `Node` / `Field` shapes
-(`src/lib/profile/types`), the same schema packs, the same column browser, and the same ONE
-redactor. Packs: the client, a person there, domain, hosting, code, brand, money, access they gave
+(`src/lib/profile/types`), the same schema packs and the same ONE redactor.
+
+Drawn the way the **Profiles app** (`/apps/profiles`) draws a person, after the owner said the
+first version "looks the same as before — it needs to be like a folder system of all the
+information, like the profiles app, with an agent that helps with all the info" (8 Dec 2026):
+
+- **A level you walk, not a page.** Breadcrumb, the client's name set oversized against their own
+  light, their folders as drawers in a Magic UI **Bento Grid** of unequal tiles. Opening a drawer
+  descends into it: its own rows become the wide tile and its children line up beside them, and the
+  breadcrumb walks back out. Rows are typed into in place and save as you leave the row.
+- **Its own light.** The tab carries the CLIENT's hue (amber, `--cf-hue`) where Chat, Changes,
+  Versions and Ship are the studio's indigo — the owner asked for the client tab to read
+  differently before a single label is read. Each drawer wears its own small live graphic.
+- **The agent is open beside it**, not behind a tab: the ONE harness (`JarvisChatPane`, lane
+  `website`) with three starters that write the question into its box for the owner to send —
+  never sent for them. That is what `ask` on the shared pane is for, and it is how a screen hands
+  work to the chat without becoming a second chat.
+- **One loud thing: "Push to GitHub & go live"**, the 1-click deploy the owner asked for, carrying
+  the ring of how many of the eight steps are done. It walks the ladder itself and stops at the
+  first thing only a person can do, saying which and why — it never reports a success it did not
+  get. The other six features are a labelled rail above the drawers, and each panel they open
+  (the eight steps, the token, the DNS rows, the clicks, the build log, the drawer menu) closes on
+  Escape. Packs: the client, a person there, domain, hosting, code, brand, money, access they gave
 me, what was agreed, or just a folder — each arriving with the rows that kind of thing always has,
 so the owner answers fields instead of designing a structure. A new folder is **seeded from what
 the project already knows** (client name, live address, repo), so the first open is never an empty
@@ -268,6 +289,14 @@ chat) and `gatherFacts` in `server.ts`.
   named — A, AAAA and CNAME at the apex or on the hostname being attached, and only those. **MX and
   TXT are never offered for deletion**: they are the client's email and proof of ownership, and the
   `cloudflare` tool's own answer says so to the model every time it reads DNS.
+- **The build log, in plain words.** "Read the build log" on the desk and `client_deliver
+  action=log` in the chat both run one server call: the last Workers build, then its log lines,
+  then `readBuildLog` (pure, tested) turning them into what happened · why · what to do, with the
+  lines that matched first and the end of the log under them. It knows the failures that have cost
+  real time here — above all **source maps**, which have their own 60 MiB limit separate from the
+  Worker's 64 MiB and which a dry run cannot see. It never invents a cause: with nothing
+  recognised it says so and shows the end of the log. The token needs **Workers Builds:Read**, and
+  a 403 says that permission by name rather than "Cloudflare refused".
 - **Push to GitHub** reuses the repository path pressing **Send** already takes (`handover` +
   `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second
   door onto one mechanism, not a second mechanism. **Connect Cloudflare** verifies the token with
@@ -287,7 +316,7 @@ because a wrong row takes the client's email off the internet.
 (`src/lib/new-jarvis/agentTools.ts`, dispatched in `NewJarvis.tsx`, run by
 `src/lib/client-folder/tools.ts`): `cloudflare`, `client_folder` (list · read · write · add · note
 — writes by the names a person would say, not by ids, so "put their account id in hosting" works
-without the model having memorised eight ids) and `client_deliver` (status · repo · connect ·
+without the model having memorised eight ids) and `client_deliver` (status · repo · connect · log ·
 clicks). All three are in the **website** lane in `purposes.ts`, which also gained `page_fields`
 and `system_screenshot` — reading a dashboard is half of delivering a client's site. There is still
 ONE harness and ONE loop; `npm run check:chats` is unchanged by this edit.
