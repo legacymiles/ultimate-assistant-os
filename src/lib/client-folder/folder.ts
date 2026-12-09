@@ -94,7 +94,13 @@ export function seedFolder(known: {
   set("Domain", "Domain", hostOnly(known.liveUrl ?? ""));
   set("Hosting", "Live address", known.liveUrl ?? "");
   set("Code", "Repository", known.repo ?? "");
-  return { ...emptyFolder(), nodes, updatedAt: today() };
+  // Filled in rather than spread over: spreading emptyFolder() let the
+  // bundler inline its literal and write nodes and updatedAt twice in one
+  // object, which reads as a mistake even though the last value wins.
+  const folder = emptyFolder();
+  folder.nodes = nodes;
+  folder.updatedAt = today();
+  return folder;
 }
 
 function hostOnly(url: string): string {
