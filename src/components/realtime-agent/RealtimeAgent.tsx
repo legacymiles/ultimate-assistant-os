@@ -62,7 +62,7 @@ import { GeminiControls, GeminiMeter, GeminiSetup, GeminiStart, type SessionReco
 import { RATES, capLine, costOf, geminiBlockerText, money } from "@/lib/realtime-agent/gemini";
 import { GEMINI_VIDEO_ID, useGeminiLive } from "@/lib/realtime-agent/useGeminiLive";
 import { COMBO_VIDEO_ID, useCombo } from "@/lib/realtime-agent/useCombo";
-import { comboBlockerText, comboCapLine, comboPlanLine } from "@/lib/realtime-agent/combo";
+import { comboBlockerText, comboCapLine, comboFaceLine, comboPlanLine } from "@/lib/realtime-agent/combo";
 import { MagicCard } from "@/components/magicui/magic-card";
 import { ShineBorder } from "@/components/magicui/shine-border";
 import { BorderBeam } from "@/components/magicui/border-beam";
@@ -886,8 +886,24 @@ export default function RealtimeAgent() {
                   </>
                 ) : (
                   <>
-                    <strong>{combo.avatar ? `Ready — he’ll wear ${combo.avatar}` : "Ready"}</strong>
-                    <span className="rta-empty-line">{combo.error || comboPlanLine()}</span>
+                    <strong>
+                      {combo.avatar
+                        ? combo.own
+                          ? `Ready — he’ll wear your face`
+                          : `Ready — but that’s a stock face`
+                        : "Ready"}
+                    </strong>
+                    <span className="rta-empty-line">{combo.error || comboFaceLine(combo.avatar, combo.own)}</span>
+                    {/* The whole point of this agent is whose face answers, so
+                        the photo box sits on the ready screen rather than
+                        behind a cog — the same picker, and the same stored
+                        face, the API agent uses, so a photo added on either is
+                        worn by both. */}
+                    <AnamFacePicker
+                      onChosen={() => combo.recheck()}
+                      dropped={dropped}
+                      onTook={() => setDropped(null)}
+                    />
                     <button
                       className="rta-btn"
                       data-kind="primary"
@@ -904,7 +920,7 @@ export default function RealtimeAgent() {
                     </button>
                     <span className="rta-empty-line">
                       Your face, lip-synced to Google&rsquo;s voice. He hears you and can watch your camera or your
-                      screen once he&rsquo;s running.
+                      screen once he&rsquo;s running. {comboPlanLine()}
                     </span>
                   </>
                 )}

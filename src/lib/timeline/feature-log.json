@@ -1,5 +1,77 @@
 [
  {
+  "id": "a33525bc:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Nothing small, nothing hidden, on a phone too",
+  "detail": "The shell itself was failing the house standard on every tab, so every app inside it inherited the failure. Measured on /apps/jarvis at 390px and 1440px with the setup modal showing: text under 15px 25 -> 0, tap targets under 44px 15 -> 0, gaps under 8px 6 -> 0, the content column at 390px 302px -> ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7db5b7f:jarvis-audio-studio",
+  "date": "2026-12-08",
+  "slug": "jarvis-audio-studio",
+  "title": "Give the fifth agent its own photo box, and get the dead Vercel host out of the links",
+  "detail": "The agent is called \"your own face\" and, on the day it shipped, had no way to give it one from its own screen. The picker only appeared when Anam listed NO face at all; with a stock face on file the screen read \"Ready — he'll wear Mia\" and stopped there, so the one thing the agent exists for was two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7db5b7f:jarvis",
+  "date": "2026-12-08",
+  "slug": "jarvis",
+  "title": "Give the fifth agent its own photo box, and get the dead Vercel host out of the links",
+  "detail": "The agent is called \"your own face\" and, on the day it shipped, had no way to give it one from its own screen. The picker only appeared when Anam listed NO face at all; with a stock face on file the screen read \"Ready — he'll wear Mia\" and stopped there, so the one thing the agent exists for was two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7db5b7f:realtime-agent",
+  "date": "2026-12-08",
+  "slug": "realtime-agent",
+  "title": "Give the fifth agent its own photo box, and get the dead Vercel host out of the links",
+  "detail": "The agent is called \"your own face\" and, on the day it shipped, had no way to give it one from its own screen. The picker only appeared when Anam listed NO face at all; with a stock face on file the screen read \"Ready — he'll wear Mia\" and stopped there, so the one thing the agent exists for was two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7db5b7f:client-review",
+  "date": "2026-12-08",
+  "slug": "client-review",
+  "title": "Give the fifth agent its own photo box, and get the dead Vercel host out of the links",
+  "detail": "The agent is called \"your own face\" and, on the day it shipped, had no way to give it one from its own screen. The picker only appeared when Anam listed NO face at all; with a stock face on file the screen read \"Ready — he'll wear Mia\" and stopped there, so the one thing the agent exists for was two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7db5b7f:gods-eye-view",
+  "date": "2026-12-08",
+  "slug": "gods-eye-view",
+  "title": "Give the fifth agent its own photo box, and get the dead Vercel host out of the links",
+  "detail": "The agent is called \"your own face\" and, on the day it shipped, had no way to give it one from its own screen. The picker only appeared when Anam listed NO face at all; with a stock face on file the screen read \"Ready — he'll wear Mia\" and stopped there, so the one thing the agent exists for was two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7db5b7f:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Give the fifth agent its own photo box, and get the dead Vercel host out of the links",
+  "detail": "The agent is called \"your own face\" and, on the day it shipped, had no way to give it one from its own screen. The picker only appeared when Anam listed NO face at all; with a stock face on file the screen read \"Ready — he'll wear Mia\" and stopped there, so the one thing the agent exists for was two",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3ee8c906:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Regenerate app-records.json for the bank token box",
+  "detail": "check:records is part of verify and reads this generated file; the three entries added to docs/apps/jarvis.md had not been mirrored into it. Nothing else in it moved.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6cdc3619:projects-timeline",
   "date": "2026-12-08",
   "slug": "projects-timeline",

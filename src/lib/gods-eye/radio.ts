@@ -17,7 +17,7 @@ import { rangeBearing } from "./geo";
 // block plain-http audio on it.
 // ---------------------------------------------------------------------------
 
-const UA = "ultimate-assistant-os/gods-eye-view (+https://ultimate-assistant-os.vercel.app)";
+const UA = "ultimate-assistant-os/gods-eye-view (+https://bighomieai.com)";
 const RB_HOSTS = ["de1.api.radio-browser.info", "de2.api.radio-browser.info", "fi1.api.radio-browser.info"];
 
 export type RadioKind = "weather" | "scanner" | "local";

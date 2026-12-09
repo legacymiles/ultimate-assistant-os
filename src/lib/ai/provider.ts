@@ -234,7 +234,7 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
     headers.set("Authorization", `Bearer ${ep.key}`);
     if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     if (ep.provider === "openrouter" && !headers.has("HTTP-Referer")) {
-      headers.set("HTTP-Referer", process.env.OPENROUTER_SITE_URL || "https://ultimate-assistant-os.vercel.app");
+      headers.set("HTTP-Referer", process.env.OPENROUTER_SITE_URL || "https://bighomieai.com");
       headers.set("X-Title", "Ultimate Assistant OS");
     }
     try {
