@@ -28,6 +28,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **It notices facts in a conversation and asks once (Dec 8 2026)** — anything durable the owner says
+  in Jarvis's chat, or in a Claude Code session, is proposed to their record in ONE popup
+  (`src/components/capture/`, logic and tests in `src/lib/capture/`).
+  - **The gate runs first, free.** `gate.ts` scores a turn before any model is called: an assertion
+    about their life passes, build talk and acknowledgements do not. This is why the feature can be
+    left on during a coding session without costing anything or proposing "wants a popup" as a
+    preference. 24 cases are pinned in `gate.test.ts`.
+  - **Four verdicts, borrowed not reinvented** — `new`, `adds`, `conflict`, `same`, with the
+    normalisation from `lib/jarvis/record/diff.ts`, so `$15/yr` and `15 USD per year` are one price
+    and a repeated mention is collapsed behind "already knew N things". New and adds are pre-ticked;
+    a conflict never is, and shows what it would replace. An ambiguous date (03/04 vs 04/03) is
+    deliberately called a conflict rather than a match.
+  - **Three destinations, named in the owner's words** — a Profile-tree folder (shaped by a pack), a
+    person or business on the Profiles board (a subscription lands as an *account*, which is the only
+    shape that can carry a renewal date), or a folder note. Every row has a destination picker.
+  - **Cancellations end a fact instead of adding a second one.** `close_profile_account` and
+    `closedDate` were added to Recall for this: a cancelled subscription is greyed, not deleted, so
+    what it cost is still on file.
+  - **Credentials cannot be captured, by construction.** `scrub.ts` strips them before anything is
+    sent, and `detect.ts` drops any proposal whose label *or* value looks like one — there is no
+    secret field for one to land in. `capture.test.ts` plants one and fails if it survives.
+  - **Claude Code sessions ask through a queue, never a write.** `scripts/capture-hook.mjs` (a
+    `Stop` hook) posts the owner's own typed turns — not the assistant's, not tool output — to
+    `/api/jarvis/capture/inbox` with the memory connector's existing token. The hub queues them;
+    only the owner's browser writes. `hookParity.test.ts` fails if the hook's scrubber ever drifts
+    from the app's.
+  - **Judging happens in the browser, on purpose.** The detect route is told only the NAMES of what
+    exists so it can aim a fact at the right folder; the values never leave the device to be compared.
+
 - **Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, "Command deck")** —
   Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in
   `src/lib/video-hub/`), each with its own hash (`#studio/workflows` is Home).

@@ -126,6 +126,7 @@ import { getRecord } from "@/lib/jarvis/record/store";
 import { isSensitive, labelForKey } from "@/lib/jarvis/record/types";
 import type { JarvisStore } from "@/lib/jarvis/types";
 import { useDashboardCalendar } from "@/lib/jarvis/useDashboardCalendar";
+import { CaptureHost } from "../capture/CaptureHost";
 
 type TabId =
   | "dashboard" | "console" | "studio" | "harness" | "queue" | "site-errors"
@@ -1472,6 +1473,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
   return (
     <div className="nj nj-hud" data-skin="hud">
+      {/* Facts noticed in a conversation — here rather than inside the chat tab,
+          so a batch a Claude Code session queued is seen wherever the owner is. */}
+      <CaptureHost />
       {iphoneGuide && <IphoneGuide camera={camera} onClose={() => setIphoneGuide(false)} />}
       {birthdaysOpen && <BirthdaysSheet onClose={() => setBirthdaysOpen(false)} />}
       {setupStep && (

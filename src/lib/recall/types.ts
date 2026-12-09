@@ -266,6 +266,12 @@ export interface ProfileAccount {
   kind: ProfileAccountKind;
   openedDate?: string;
   renewalDate?: string;
+  /**
+   * Set when the account stopped being live. A cancelled subscription is not
+   * deleted — the owner still needs to know they HAD it, what it cost and
+   * when it ended — so it is closed in place and the UI greys it instead.
+   */
+  closedDate?: string;
   login?: string;
   /** Stored in the browser, like a Dashboard login. Never indexed or synced to AI. */
   password?: string;
@@ -423,7 +429,34 @@ export type AgentAction =
       value?: string;
       currency?: string;
       url?: string;
+      notes?: string;
     }
+  /**
+   * Correct an account already on file. Without this the capture layer could
+   * only ever ADD, so a changed price or a corrected renewal date would have
+   * to arrive as a second account beside the first.
+   */
+  | {
+      type: "update_profile_account";
+      profileId: string;
+      accountId: string;
+      patch: {
+        label?: string;
+        provider?: string;
+        openedDate?: string;
+        renewalDate?: string;
+        url?: string;
+        value?: string;
+        currency?: string;
+        notes?: string;
+      };
+    }
+  /**
+   * Close an account without deleting it. "I cancelled that" is the case a
+   * record system has to get right: adding a second truth beside the first
+   * leaves the owner with two, and deleting it loses what they used to pay.
+   */
+  | { type: "close_profile_account"; profileId: string; accountId: string; closedDate: string }
   | { type: "delete_profile"; profileId: string };
 
 /** Actions that remove or overwrite something get a louder confirmation. */

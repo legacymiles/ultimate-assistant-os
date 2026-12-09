@@ -26,6 +26,7 @@ import { SkillsPanel, slashAt, useSkillRows, withoutSlash, type SlashState } fro
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { ConfirmCard } from "./ConfirmCard";
+import { useCaptureDetect } from "../capture/CaptureHost";
 import { SOURCE_COLOR } from "./MemoryCore";
 import { uid } from "@/lib/jarvis/store";
 import { listSkills } from "@/lib/skills/store";
@@ -274,6 +275,25 @@ export function ChatTab({
     [store.conversations],
   );
   const turns = conversation?.turns ?? [];
+
+  /**
+   * The owner's OWN words, for the capture layer. Never the assistant's:
+   * reading replies back in is how a profile fills up with things the model
+   * said rather than things the owner did.
+   */
+  const ownWords = useMemo(
+    () => turns.filter((t) => t.role === "you").map((t) => t.text).filter(Boolean),
+    [turns],
+  );
+
+  // Notices durable facts in what the owner said. The sheet that asks about
+  // them lives in the Jarvis shell, so a batch queued by a Claude Code session
+  // is not trapped behind this one tab.
+  useCaptureDetect({
+    turns: ownWords,
+    conversationRef: conversation?.id ?? "chat",
+    label: "this conversation",
+  });
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });

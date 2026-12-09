@@ -123,6 +123,10 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/new-jarvis/requests/video",
   // The clip the owner attached for that session to work from (Custom Video Swap).
   "/api/new-jarvis/requests/input",
+  // Durable facts a Claude Code session noticed in the owner's own words, queued
+  // for the confirm popup — same token and pinned account as the memory MCP. It
+  // can only ADD to a queue; nothing outside the browser writes to the record.
+  "/api/jarvis/capture/inbox",
   // The centralized search service. Its callers are agents, the Jarvis
   // harness, crons and other repos — none of them browsers, none of them ever
   // holding a session here. Each presents a service key the route hashes and

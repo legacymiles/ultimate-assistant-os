@@ -660,6 +660,7 @@ export interface ProfileAccountInput {
   kind?: ProfileAccountKind | string;
   openedDate?: string;
   renewalDate?: string;
+  closedDate?: string;
   login?: string;
   password?: string;
   url?: string;
@@ -908,6 +909,7 @@ export function updateProfileAccount(
   if (patch.kind !== undefined) account.kind = accountKindFrom(patch.kind);
   if (patch.openedDate !== undefined) account.openedDate = patch.openedDate.trim() || undefined;
   if (patch.renewalDate !== undefined) account.renewalDate = patch.renewalDate.trim() || undefined;
+  if (patch.closedDate !== undefined) account.closedDate = patch.closedDate.trim() || undefined;
   if (patch.login !== undefined) account.login = patch.login.trim() || undefined;
   if (patch.password !== undefined) account.password = patch.password || undefined;
   if (patch.url !== undefined) account.url = patch.url.trim() || undefined;
@@ -1184,11 +1186,34 @@ export function executeAction(action: AgentAction): ActionResult {
         value: action.value,
         currency: action.currency,
         url: action.url,
+        notes: action.notes,
       });
       if (!result) return { data: load(), note: "Profile not found" };
       return {
         data: result.data,
         note: `Added ${result.account.label} to ${before?.displayName ?? "the profile"}`,
+      };
+    }
+
+    case "update_profile_account": {
+      const before = load().profiles.find((p) => p.id === action.profileId);
+      const account = before?.accounts.find((a) => a.id === action.accountId);
+      const data = updateProfileAccount(action.profileId, action.accountId, action.patch);
+      return {
+        data,
+        note: account ? `Updated ${account.label}` : "Account not found",
+      };
+    }
+
+    case "close_profile_account": {
+      const before = load().profiles.find((p) => p.id === action.profileId);
+      const account = before?.accounts.find((a) => a.id === action.accountId);
+      const data = updateProfileAccount(action.profileId, action.accountId, { closedDate: action.closedDate });
+      return {
+        data,
+        note: account
+          ? `Closed ${account.label} — ended ${action.closedDate}`
+          : "Account not found",
       };
     }
 
