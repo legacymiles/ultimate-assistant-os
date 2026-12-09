@@ -1,6 +1,6 @@
 // Realtime Lucy's start button.
 //
-// The model runs on the owner's PC; this page is usually served from Vercel,
+// The model runs on the owner's PC; this page is usually served from Cloudflare,
 // which cannot reach it. The browser can: the studio bridge
 // (tools/studio-bridge) already runs on that PC for Jarvis Studio, so it is
 // what starts and stops the GPU server — the page only asks. An https page

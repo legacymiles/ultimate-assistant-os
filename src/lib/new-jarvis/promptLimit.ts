@@ -9,7 +9,7 @@
 //
 // 100,000 characters is about 25,000 tokens — a long spec or a whole master
 // prompt fits, and it is still far inside every model's context and every
-// request-size limit on the way (Vercel's 4.5 MB body, the PC helper's 20 MB).
+// request-size limit on the way (the host's 4.5 MB body, the PC helper's 20 MB).
 // Pure and dependency-free, so the browser and the server read the same value.
 // ---------------------------------------------------------------------------
 

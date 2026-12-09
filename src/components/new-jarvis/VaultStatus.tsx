@@ -5,7 +5,7 @@
 //
 // This strip exists because the honest answer changes constantly and the owner
 // cannot be expected to guess. The vault is a folder on one laptop; the index
-// is a table on Vercel; the phone has the second and not the first. Every
+// is a table on the server; the phone has the second and not the first. Every
 // combination of those is a legitimate state and each needs saying out loud:
 //
 //   swept        the disk was read just now — this is the vault

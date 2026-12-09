@@ -4,7 +4,7 @@ import { shortcutDateLocal } from "./shortcutDate";
 // Bringing the iPhone inbox into the browser, a few photos at a time.
 //
 // The server hands photos over as base64, which is a third bigger than the
-// photo, and Vercel refuses any response over ~4.5 MB. Claiming the whole
+// photo, and the host refuses any response over ~4.5 MB. Claiming the whole
 // inbox in one call worked for one or two photos and failed for a backlog —
 // so the dashboard's automatic pull fell over exactly when there was the most
 // to bring in. This claims in batches that stay under the limit, reads each

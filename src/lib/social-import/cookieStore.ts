@@ -4,7 +4,7 @@
 //
 // Facebook and Instagram show many videos only to logged-in accounts. yt-dlp
 // can fetch those when it is handed that account's cookies. That used to mean
-// exporting a cookies.txt and pasting it into Vercel as YTDLP_COOKIES_<SITE>
+// exporting a cookies.txt and pasting it into Cloudflare as YTDLP_COOKIES_<SITE>
 // and redeploying — a dead end for anyone but a developer. Now the owner
 // connects the site once (the Jarvis Record extension sends the cookies with
 // one click, or a cookies.txt is pasted into Cook Connect) and every import

@@ -5,7 +5,7 @@ import { parseJsonLoose } from "@/lib/social-import/understand";
 import { searchNews } from "@/lib/search/client";
 
 export const runtime = "nodejs";
-// 300 matches other routes so Vercel groups it into an existing function (Hobby plan: max 12).
+// 300 matches the other long routes. A Vercel-era knob: on Cloudflare the Worker's CPU limit governs.
 export const maxDuration = 300;
 
 // GET ?fresh=1 → { plays, news, by, at, warning? }

@@ -10,8 +10,8 @@
 //      release binary             into the temp dir, SHA-256 checked against the
 //                                 release's own SHA2-256SUMS before it is ever run
 //
-// (3) is what makes this work on Vercel, where nothing can be pre-installed:
-// the Linux build is one ~40 MB file that runs from /tmp. Set
+// (3) is what made this work on Vercel: a ~40 MB Linux build dropped in /tmp.
+// Cloudflare Workers runs no binaries, so this is PC-only now. Set
 // YTDLP_AUTO_DOWNLOAD=0 to forbid it.
 //
 // Sites that hide videos from logged-out visitors (Instagram almost always,
@@ -124,7 +124,7 @@ export function ytDlpBinary(): Promise<string> {
 
 /**
  * Netscape-format cookies for a site, from YTDLP_COOKIES_<SITE> (the file's
- * text, or the same text base64-encoded — easier to paste into Vercel) or
+ * text, or the same text base64-encoded — easier to paste into Cloudflare) or
  * YTDLP_COOKIES_<SITE>_FILE (a path). Export them from a logged-in browser
  * with an extension such as "Get cookies.txt LOCALLY".
  */

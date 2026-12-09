@@ -5,7 +5,7 @@ import type { Song } from "@/lib/music-classified/types";
 
 export const runtime = "nodejs";
 // A blueprint reads every song in the playlist and writes a long guide; 55s
-// timed out on just two songs. Vercel functions allow 300s by default.
+// timed out on just two songs. 300s was Vercel's ceiling; on Cloudflare the Worker's CPU limit governs.
 export const maxDuration = 300;
 
 // POST /api/music-classified/blueprint  { scopeLabel, songs } → { text }

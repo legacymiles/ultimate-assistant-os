@@ -5,7 +5,7 @@ import "server-only";
 //
 // This is the part Google's own sample does with Application Default
 // Credentials and a Go server. There is no Go server here, and ADC means a
-// file on a machine — which is exactly what a hub deployed to Vercel does not
+// file on a machine — which is exactly what a hub deployed to Cloudflare does not
 // have. So the key is pasted into the page like the Anam one, kept
 // server-side, and signed here into a one-hour access token.
 //

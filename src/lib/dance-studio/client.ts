@@ -2,7 +2,7 @@
 // Browser side of Dance Studio: API calls, uploads, and media preprocessing.
 //
 // Preprocessing happens here, not on the server, for two reasons: the server
-// has no ffmpeg (and Vercel functions shouldn't carry one), and cutting a
+// has no ffmpeg (and a serverless function shouldn't carry one), and cutting a
 // 40-second TikTok down to the model's 15 s is a choice only the user can make
 // — which 15 s has the dance in it.
 //

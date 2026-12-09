@@ -12,7 +12,7 @@ import { aiEndpoint } from "@/lib/ai/provider";
 // it is the instrumental path, and it says so rather than returning nothing.
 //
 // One chunk per request, because a 40-second 16 kHz mono WAV is ~1.7 MB of
-// base64 and Vercel's body cap is 4.5 MB. The client cuts the song, sends the
+// base64 and the host's body cap is 4.5 MB. The client cuts the song, sends the
 // chunks, and offsets what comes back; this route only ever knows about one
 // stretch of audio and the second it starts at.
 //

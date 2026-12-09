@@ -18,7 +18,7 @@ import { isPolicyFailure, looksLikeRefusal, mayReroute, uncensoredChain } from "
 //
 // Unlike every other agent route in this repo, this one does NOT run the tools
 // it asks for. It cannot: they run on the owner's PC through a bridge on
-// 127.0.0.1, and Vercel has no route to that desk. Only the tab does.
+// 127.0.0.1, and Cloudflare has no route to that desk. Only the tab does.
 //
 // So the loop is inverted. This route answers one question — "given everything
 // that has happened, what is the next move?" — and the page carries it out,
@@ -86,7 +86,7 @@ interface Body {
 
 /**
  * A user turn's media, kept only in shapes the provider accepts and within a
- * size Vercel will carry (4.5 MB a request). Anything else is dropped rather
+ * size the host will carry (4.5 MB a request). Anything else is dropped rather
  * than passed on to fail upstream.
  */
 const MEDIA_BUDGET = 3_600_000;

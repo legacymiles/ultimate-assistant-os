@@ -61,7 +61,7 @@ export function mcpReady(): boolean {
  * that makes the third surface possible without implementing an OAuth
  * provider.
  *
- * It is a real tradeoff: a URL ends up in browser history, in Vercel's
+ * It is a real tradeoff: a URL ends up in browser history, in Cloudflare's
  * request logs, and in whatever stores the connector config, none of which is
  * true of a header. Prefer the header everywhere it is available, and treat
  * the `?k=` URL as being as sensitive as the token itself.

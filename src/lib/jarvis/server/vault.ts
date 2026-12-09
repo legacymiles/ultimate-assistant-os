@@ -5,7 +5,7 @@ import "server-only";
 //
 // Sibling to masterFolder.ts, and deliberately NOT built on it: that module
 // reads the filesystem of the machine the Next server runs on, with node:fs.
-// On Vercel there is no vault there. The topology is the other way round —
+// On Cloudflare there is no vault there. The topology is the other way round —
 // browser asks the bridge on 127.0.0.1, bridge reads the disk, browser posts
 // what it got up here. So this file never touches a filesystem; it takes a
 // manifest and bodies that have already crossed from the owner's PC.

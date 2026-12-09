@@ -14,7 +14,7 @@ export const maxDuration = 120;
 // Returns: { image, model } | { refusal } | { image, offline: true } | { error }
 //
 // ONE image per request. A generated PNG is 1–2 MB of base64, so four in one
-// response would pass Vercel's 4.5 MB response limit; the client runs the
+// response would pass the host's 4.5 MB response budget; the client runs the
 // variations as parallel requests instead.
 export async function POST(req: Request) {
   let body: unknown;

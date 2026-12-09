@@ -9,7 +9,7 @@ import { callerIsMember } from "@/lib/recall/lists/session";
 // the owner drags it to Ready, and every merge waits for the owner
 // (human_approves_merge: true in .claude/super-board/configs).
 //
-// Env (Vercel):
+// Env (Cloudflare):
 //   JARVIS_GITHUB_TOKEN    fine-grained token: Issues read/write on the repo,
 //                          Projects read/write on the account
 //   JARVIS_BOARD_REPO      owner/repo, default legacymiles/ultimate-assistant-os

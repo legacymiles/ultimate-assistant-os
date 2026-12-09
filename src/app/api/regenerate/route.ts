@@ -25,7 +25,9 @@ export async function POST(req: Request) {
   // Prefer an explicit AI Gateway key; otherwise fall back to the Vercel OIDC
   // token, which Vercel injects automatically on its deployments. The AI
   // Gateway accepts it as a bearer token, so the AI engine works with zero
-  // extra configuration on Vercel. If neither is present (or the call fails),
+  // extra configuration on Vercel. That OIDC path is dead here — Cloudflare
+  // injects no such token — so on the live site it is AI_GATEWAY_API_KEY or
+  // nothing. If neither is present (or the call fails),
   // we return the — now lossless — heuristic result.
   const apiKey = aiKey();
   if (!apiKey) {

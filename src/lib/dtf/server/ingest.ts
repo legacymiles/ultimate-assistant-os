@@ -2,7 +2,7 @@
 // Getting files in and out without hitting the 4.5 MB function body limit.
 //
 // A 300 DPI full-front print file is routinely 5–20 MB, and so is a good
-// customer upload. On Vercel a function can neither receive nor return a body
+// customer upload. On the deployed host a function can neither take nor return a body
 // that large. So with cloud storage on, bytes travel browser ⇄ Storage
 // directly through short-lived signed URLs, and the function only signs,
 // then inspects what arrived. Locally (no cloud storage) the bytes simply go

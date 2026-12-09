@@ -87,7 +87,7 @@ async function scanPlugins(root: string): Promise<ScannedSkill[]> {
  * The skills committed into this repo: `skills/<name>/SKILL.md`.
  *
  * This is the only source that survives a deploy. `~/.claude` exists on the
- * owner's PC and nowhere else, so on Vercel the two scans above find nothing
+ * owner's PC and nowhere else, so on Cloudflare the two scans above find nothing
  * and the Skills tab used to come back empty — which is the opposite of what
  * a library is for. `scripts/sync-skills.mjs` mirrors the SKILL.md of every
  * personal skill in here, so what the owner sees in the Toolbox is the same

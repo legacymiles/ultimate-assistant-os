@@ -15,7 +15,7 @@ import { claim } from "@/lib/dashboard/inbox";
 // buffer either way: once a device holds the pixels, the server lets go.
 //
 // Callers ask for a few photos at a time: a response over ~4.5 MB is refused
-// by Vercel, and base64 makes every photo a third bigger.
+// by the host, and base64 makes every photo a third bigger.
 
 export const runtime = "nodejs";
 export const maxDuration = 120;

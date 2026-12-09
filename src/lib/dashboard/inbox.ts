@@ -523,7 +523,7 @@ export interface ClaimedPhoto {
   /**
    * A short-lived link straight to the photo in Storage. Used when sharing:
    * the browser downloads the bytes itself, so no photo is ever too big to
-   * hand over (a base64 answer over ~4.5 MB is refused by Vercel, and one
+   * hand over (a base64 answer over ~4.5 MB is refused by the host, and one
    * photo that big used to block every photo after it).
    */
   url?: string;

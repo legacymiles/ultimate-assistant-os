@@ -269,7 +269,7 @@ async function quakes(): Promise<QuakesFeed> {
 /**
  * Without `net`: the list of networks (tiny). With `net`: that one network's cameras.
  *
- * All ~24,000 cameras in one response is ~5 MB, past Vercel's 4.5 MB function
+ * All ~24,000 cameras in one response is ~5 MB, past the host's 4.5 MB function
  * response limit — so the browser fetches the index, then each network on its
  * own, drawing them as they arrive.
  */

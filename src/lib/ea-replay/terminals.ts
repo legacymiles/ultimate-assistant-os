@@ -8,7 +8,7 @@
 // desktop terminal for fundamentals and portfolio work.
 //
 // They run on the PC (tools/ea-terminals installs and starts them), not on
-// Vercel. Ports are fixed so this page knows where to look, and chosen to stay
+// the deployed site. Ports are fixed so this page knows where to look, and chosen to stay
 // clear of the hub's own dev server on 3000.
 // ---------------------------------------------------------------------------
 

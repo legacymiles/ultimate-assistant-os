@@ -14,7 +14,7 @@ import { deriveKey } from "./passwords";
 //
 // Persistence depends on where this runs, and the UI is told which:
 //   · long-lived Node host (local dev, a VPS) → the file persists. Good.
-//   · Vercel serverless → the filesystem is ephemeral and per-instance, so a
+//   · a serverless host (Cloudflare Workers) → no durable filesystem, so a
 //     change would not survive there. With SUPABASE_SERVICE_ROLE_KEY set the
 //     hash goes to public.server_docs instead and does persist; without it,
 //     `status()` reports persistent:false and the Security dialog says so

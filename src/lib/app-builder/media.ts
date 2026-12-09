@@ -7,7 +7,7 @@
 // spread evenly across it, in order, plus the narration (the first 60 s of its
 // sound) — so the agent sees the flow step by step and hears what the person
 // says while doing it. Nothing is uploaded raw; only these frames and the
-// sound go up, inside Vercel's ~4.5 MB request limit (sound is dropped first
+// sound go up, inside the host's ~4.5 MB request budget (sound is dropped first
 // when it won't fit, then frames are thinned evenly).
 // ---------------------------------------------------------------------------
 
