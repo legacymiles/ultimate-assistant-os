@@ -45,12 +45,15 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **Autopilot works with no key at all.** The keyless YouTube trend path is the floor, not a stub.
 - **A dead search service costs the day nothing.** The pick falls to the keyless path instead of
   failing.
+- **A pasted Facebook reel link becomes a clip.** Verified 2026-12-09 against the owner's six
+  share links, in Node and in the real `workerd` runtime. The measured list of Facebook pages that
+  still carry a video is in the header of `src/lib/social-import/facebook.ts`; re-measure before
+  reordering it.
 - **A pasted link that cannot become a file says why, truthfully.** On the deployed Worker yt-dlp
   cannot run at all, so Pinterest pins come from the pin's own video data and YouTube from its own
   player endpoint. YouTube serves some videos and answers a bot check for most; when it refuses,
   the trail carries YouTube's own words. Instagram has no keyless route, and its message says so
   instead of offering a sign-in that would not help.
-
 ## Requested, not built yet
 
 _Nothing waiting._

@@ -44,6 +44,13 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - The Connect half (spades with renig rules, chess, matchmaking with bots, table chat and video) is untouched by the platform upgrade and must keep working exactly as before.
 - Merging a shopping list never drops an ingredient. Amounts that cannot be added together (cloves and tablespoons of garlic) stay side by side on one line.
 - No price, product or store stock is ever shown unless a provider actually returned it.
+- The six Facebook share links the owner pasted on 2026-12-09 all download AND arrive with their
+  caption: `share/r/1Bg6XG9d7v`, `1WPK3mAixK`, `1A46dND9Wt`, `share/v/1BFBwgwF8m`, `19sJ99gopn`,
+  `1DfGBX35MK`. Facebook changes these pages often, so the routes that still work are written out
+  in the header of `src/lib/social-import/facebook.ts` with the date they were measured — on the
+  laptop and inside the real `workerd` runtime. Re-measure there before changing the order.
+- "Sign in to Facebook" is only ever said when Facebook actually answered with its login wall.
+  yt-dlp cannot run on the deployed Worker at all, and that must never be reported as a login wall.
 - The Cookbook side opens on Discover. The floating dock keeps Discover, Cookbooks, Feed, Explore, Journal, Boards and You reachable (Connect: Play, Feed, Explore, Boards, You), and the top bar keeps the Cookbook/Connect switch, Settings, Sign out and the link back to Jarvis.
 - Only one dock icon grows at a time, and the dock never covers your hand at the card table.
 - Every screen's address opens that screen; Back from a linked screen leads home; a share link (`?share=`) still works alongside it.

@@ -47,7 +47,7 @@
 // content you have the right to use.
 // ---------------------------------------------------------------------------
 
-import { canonicalFacebookUrl, findFacebookVideo, isFacebookShareLink, resolveFacebookShare } from "./facebook";
+import { FacebookLoginWallError, canonicalFacebookUrl, findFacebookVideo, isFacebookShareLink, resolveFacebookShare } from "./facebook";
 import { metaTags } from "./jsonld";
 import { PLATFORM_LABEL, type Platform } from "./platform";
 import { findPinterestVideo } from "./pinterest";
@@ -281,6 +281,12 @@ async function viaPinterest(url: URL, maxBytes: number): Promise<Found | null> {
   };
 }
 
+/** True when a strategy failed because the site wants a logged-in session. */
+function isLoginWall(err: unknown): boolean {
+  if (err instanceof FacebookLoginWallError) return true;
+  return err instanceof YtDlpError && err.needsLogin;
+}
+
 async function viaYtDlp(url: URL, platform: Platform, maxBytes: number): Promise<Found> {
   const v = await ytDlpDownload(url.href, platform, { maxBytes });
   return {
@@ -311,7 +317,11 @@ export async function downloadVideo(input: URL, platform: Platform, { maxBytes }
       const real = await resolveFacebookShare(url, cookies);
       if (real) {
         url = real;
-        trail.push("Opened the share link to find the reel.");
+        trail.push(`Opened the share link to find the post: ${real.href}`);
+      } else {
+        // Nothing downstream can do much with a share link, so say so here
+        // rather than leaving a page-by-page list of empty answers.
+        trail.push("Facebook wouldn't say which post that share link points at.");
       }
     } else {
       url = canonicalFacebookUrl(url);
@@ -349,7 +359,7 @@ export async function downloadVideo(input: URL, platform: Platform, { maxBytes }
       trail.push(`Downloaded with ${label}.`);
       return { ...found, contentType, via: strategy, trail };
     } catch (err) {
-      if (err instanceof YtDlpError && err.needsLogin) needsLogin = true;
+      if (isLoginWall(err)) needsLogin = true;
       trail.push(`${label}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
