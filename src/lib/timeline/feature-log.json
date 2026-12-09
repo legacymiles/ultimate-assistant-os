@@ -1,5 +1,194 @@
 [
  {
+  "id": "9c78e2dd:capture",
+  "date": "2026-12-09",
+  "slug": "capture",
+  "title": "Only the owner's own typed words are a turn",
+  "detail": "Found by running the hook against a real transcript instead of a fixture: of six \"owner turns\" it pulled out of this session, three were not the owner at all — an app-pipeline skill body, a plugin's message, and the summary written when the conversation was compacted.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:image-studio",
+  "date": "2026-12-09",
+  "slug": "image-studio",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:iphone-notes",
+  "date": "2026-12-09",
+  "slug": "iphone-notes",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:money-agents",
+  "date": "2026-12-09",
+  "slug": "money-agents",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:jarvis-audio-studio",
+  "date": "2026-12-09",
+  "slug": "jarvis-audio-studio",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:seedance-studio",
+  "date": "2026-12-09",
+  "slug": "seedance-studio",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:skills-library",
+  "date": "2026-12-09",
+  "slug": "skills-library",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:smart-shot-videos",
+  "date": "2026-12-09",
+  "slug": "smart-shot-videos",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:app-builder",
+  "date": "2026-12-09",
+  "slug": "app-builder",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:buildflip-2",
+  "date": "2026-12-09",
+  "slug": "buildflip-2",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:viral-studio-content",
+  "date": "2026-12-09",
+  "slug": "viral-studio-content",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:dtf-studio",
+  "date": "2026-12-09",
+  "slug": "dtf-studio",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:ea-lab",
+  "date": "2026-12-09",
+  "slug": "ea-lab",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:ea-world",
+  "date": "2026-12-09",
+  "slug": "ea-world",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:gods-eye-view",
+  "date": "2026-12-09",
+  "slug": "gods-eye-view",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:realtime-agent",
+  "date": "2026-12-09",
+  "slug": "realtime-agent",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:realtime-lucy",
+  "date": "2026-12-09",
+  "slug": "realtime-lucy",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9107e5c:search-infrastructure",
+  "date": "2026-12-09",
+  "slug": "search-infrastructure",
+  "title": "The runtime is Cloudflare, and say what changed with it",
+  "detail": "Fifty-odd comments still described the deployed hub as Vercel. They mislead a reader rather than the owner, but they are the first thing anyone (me included) reads before touching a route, and two of them were describing behaviour this host does not have at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cbd6d1d9:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
