@@ -6,6 +6,7 @@ import {
   filledCount,
   folderText,
   guessKind,
+  recordMarks,
   removeNode,
   seedFolder,
   setField,
@@ -121,5 +122,26 @@ describe("the packs", () => {
     const credentials = CLIENT_PACKS.flatMap((p) => p.fields).filter((f) => /login|password|token/i.test(f.label));
     expect(credentials.length).toBeGreaterThan(0);
     for (const f of credentials) expect(f.kind).toBe("secret");
+  });
+});
+
+describe("what a client card reads off the folder", () => {
+  it("says what is written down, and nothing more", () => {
+    const seeded = seedFolder({ clientName: "Glow Spa", liveUrl: "https://glowspa.com", repo: "legacymiles/glow-spa" });
+    const marks = recordMarks(seeded);
+    // The repo and the domain came with the website; nobody has connected a
+    // Cloudflare account yet, so hosting is NOT on record.
+    expect(marks.repo).toBe(true);
+    expect(marks.domain).toBe(true);
+    expect(marks.hosting).toBe(false);
+    expect(marks.filled).toBeGreaterThan(0);
+  });
+
+  it("needs both halves of hosting before it says hosting is on record", () => {
+    let f = seedFolder({ clientName: "Glow Spa" });
+    f = write(f, { folder: "Hosting", field: "Account id", value: "abc123" }).folder;
+    expect(recordMarks(f).hosting).toBe(false);
+    f = write(f, { folder: "Hosting", field: "Project / Worker name", value: "glow-spa" }).folder;
+    expect(recordMarks(f).hosting).toBe(true);
   });
 });

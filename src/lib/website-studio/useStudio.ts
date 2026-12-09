@@ -30,24 +30,35 @@ export interface Me {
   email: string | null;
 }
 
-/** What the workspace is open on. `null` is the home. */
-export type StudioTarget = { kind: "site"; token: string } | { kind: "app"; slug: string } | { kind: "draft"; id: string };
+/**
+ * What the workspace is open on. `null` is the home.
+ *
+ * `tab` is which tab of the workspace it opens on — a client website opens on
+ * its folder, because that is the place the owner thinks of a client as. It
+ * rides in the address, so the tab survives a reload and a bookmark.
+ */
+export type StudioTarget =
+  | { kind: "site"; token: string; tab?: string }
+  | { kind: "app"; slug: string; tab?: string }
+  | { kind: "draft"; id: string };
 
 export function readTarget(search = typeof window === "undefined" ? "" : window.location.search): StudioTarget | null {
   const q = new URLSearchParams(search);
   const site = q.get("site");
   const app = q.get("app");
   const p = q.get("p");
-  if (site) return { kind: "site", token: site };
-  if (app) return { kind: "app", slug: app };
+  const tab = q.get("tab") || undefined;
+  if (site) return { kind: "site", token: site, tab };
+  if (app) return { kind: "app", slug: app, tab };
   if (p) return { kind: "draft", id: p };
   return null;
 }
 
 export function targetHref(t: StudioTarget | null, base = "/apps/website-studio"): string {
   if (!t) return base;
-  if (t.kind === "site") return `${base}?site=${encodeURIComponent(t.token)}`;
-  if (t.kind === "app") return `${base}?app=${encodeURIComponent(t.slug)}`;
+  const tab = t.kind !== "draft" && t.tab ? `&tab=${encodeURIComponent(t.tab)}` : "";
+  if (t.kind === "site") return `${base}?site=${encodeURIComponent(t.token)}${tab}`;
+  if (t.kind === "app") return `${base}?app=${encodeURIComponent(t.slug)}${tab}`;
   return `${base}?p=${encodeURIComponent(t.id)}`;
 }
 
