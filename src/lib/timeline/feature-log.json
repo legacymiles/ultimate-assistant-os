@@ -1,5 +1,68 @@
 [
  {
+  "id": "cbd6d1d9:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "The capture feature, and its Projects Timeline entry",
+  "detail": "Regenerated after the merge. The timeline picked the commit up on its own, so the build shows under both jarvis and capture.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b89eaae9:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "Keys go in Cloudflare now, so stop sending people to Vercel",
+  "detail": "The hub moved to Cloudflare Workers on 2026-12-08, but a dozen places still told the owner to put keys in Vercel — and that Vercel team is paused, so following those instructions sets a value somewhere that does nothing and leaves the feature looking broken for a reason the screen never explains.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b89eaae9:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "Keys go in Cloudflare now, so stop sending people to Vercel",
+  "detail": "The hub moved to Cloudflare Workers on 2026-12-08, but a dozen places still told the owner to put keys in Vercel — and that Vercel team is paused, so following those instructions sets a value somewhere that does nothing and leaves the feature looking broken for a reason the screen never explains.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b89eaae9:client-review",
+  "date": "2026-12-09",
+  "slug": "client-review",
+  "title": "Keys go in Cloudflare now, so stop sending people to Vercel",
+  "detail": "The hub moved to Cloudflare Workers on 2026-12-08, but a dozen places still told the owner to put keys in Vercel — and that Vercel team is paused, so following those instructions sets a value somewhere that does nothing and leaves the feature looking broken for a reason the screen never explains.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "55180cf2:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "Jarvis notices what you tell it, and asks once before writing it down",
+  "detail": "Say \"I paid for a subscription on beta-bridge.simplefin.org\" in the middle of a conversation about something else, and three weeks later the renewal is a surprise. Nothing watched a conversation: the record only grew when you went and filed something in it by hand.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "55180cf2:capture",
+  "date": "2026-12-09",
+  "slug": "capture",
+  "title": "Jarvis notices what you tell it, and asks once before writing it down",
+  "detail": "Say \"I paid for a subscription on beta-bridge.simplefin.org\" in the middle of a conversation about something else, and three weeks later the renewal is a surprise. Nothing watched a conversation: the record only grew when you went and filed something in it by hand.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "55180cf2:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "Jarvis notices what you tell it, and asks once before writing it down",
+  "detail": "Say \"I paid for a subscription on beta-bridge.simplefin.org\" in the middle of a conversation about something else, and three weeks later the renewal is a surprise. Nothing watched a conversation: the record only grew when you went and filed something in it by hand.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1c7ae09b:website-studio",
   "date": "2026-12-08",
   "slug": "website-studio",
