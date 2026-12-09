@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { afterRun, planChecks, repairPrompt, scrubEnv } from "./harness-verify.mjs";
 import { asFailure, canBrowse, checkLive, freePort, readFacts, runGate, runStep, startApp } from "./harness-verify-run.mjs";
+import { loadPlaywright } from "./playwright.mjs";
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "verify");
 const DESIGN = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "design");
@@ -169,7 +170,7 @@ describe("a PC that cannot open a browser", () => {
  * when the PC runs out of memory part-way through a crawl.
  */
 const diesOnPage = (n) => async () => {
-  const { chromium } = await import("playwright");
+  const { chromium } = await loadPlaywright();
   const { openBrowser } = await import("./design-check.mjs");
   const b = await openBrowser(chromium);
   const newContext = b.newContext.bind(b);

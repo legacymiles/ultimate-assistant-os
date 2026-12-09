@@ -42,6 +42,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { loadPlaywright } from "./playwright.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const RULES_URL = pathToFileURL(resolve(HERE, "../../src/lib/design-intelligence/slop.ts")).href;
@@ -805,7 +806,7 @@ export async function designCheck(opts, deps = {}) {
   let chromium = deps.chromium;
   if (!chromium && !deps.launch) {
     try {
-      ({ chromium } = await import("playwright"));
+      ({ chromium } = await loadPlaywright());
     } catch {
       throw new Error("Playwright is not installed in tools/jarvis-bridge. Run `npm install` then `npx playwright install chromium` there.");
     }

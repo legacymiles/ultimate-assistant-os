@@ -10,12 +10,13 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { designCheck, featureLegibility, legibilityLine, openBrowser, parseArgs, pathSlug, readSources, routeArg, samePath } from "./design-check.mjs";
 import { toolKind } from "./harness-gate.mjs";
+import { loadPlaywright } from "./playwright.mjs";
 
 const FIX = fileURLToPath(new URL("./fixtures/design/", import.meta.url));
 
 let chromium = null;
 try {
-  ({ chromium } = await import("playwright"));
+  ({ chromium } = await loadPlaywright());
   await (await openBrowser(chromium)).close();
 } catch {
   chromium = null;
