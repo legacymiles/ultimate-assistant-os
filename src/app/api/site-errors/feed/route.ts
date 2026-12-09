@@ -27,7 +27,7 @@ function tokenOk(header: string | null): boolean {
 export async function GET(req: Request) {
   if (!process.env.JARVIS_ERRORS_TOKEN) {
     return NextResponse.json(
-      { error: "The error feed is off. Add JARVIS_ERRORS_TOKEN in Vercel (any long random text) and the same value on the PC running the board." },
+      { error: "The error feed is off. Add JARVIS_ERRORS_TOKEN on Cloudflare (any long random text) and the same value on the PC running the board." },
       { status: 503 },
     );
   }

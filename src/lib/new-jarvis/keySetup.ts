@@ -103,7 +103,7 @@ export const KEY_SOURCES: Record<string, KeySource> = {
     cost: "Free",
     prefix: "https://",
     steps: [
-      { text: "Take your live site's address and add /api/finance/webhook/plaid to the end. Leave this blank and bills only update while the page is open.", url: "https://vercel.com/dashboard", cta: "Find my address" },
+      { text: "Take your live site's address and add /api/finance/webhook/plaid to the end. Leave this blank and bills only update while the page is open.", url: "https://dash.cloudflare.com/?to=/:account/workers-and-pages", cta: "Find my address" },
     ],
   },
   FINANCE_ENC_KEY: {

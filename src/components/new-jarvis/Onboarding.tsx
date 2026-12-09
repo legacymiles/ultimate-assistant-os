@@ -742,9 +742,9 @@ export function KeyRowView({
       const lines = entries.map(([k, v]) => `${k}=${v}`).join("\n");
       try {
         await navigator.clipboard.writeText(lines);
-        said.push("Copied for Vercel — paste it into the project's Settings → Environment Variables, then redeploy.");
+        said.push("Copied for Cloudflare — paste it into Workers & Pages → your Worker → Settings → Variables and Secrets, then redeploy.");
       } catch {
-        said.push("Add it on Vercel under the project's Settings → Environment Variables, then redeploy.");
+        said.push("Add it on Cloudflare under Workers & Pages → your Worker → Settings → Variables and Secrets, then redeploy.");
       }
       setValues({});
       setNote({ ok: true, text: said.join(" ") });
@@ -843,7 +843,7 @@ export function KeyRowView({
               {busy ? "Saving…" : bridge.files ? "Save to my PC" : "Save"}
             </button>
             <span className="text-[15px] text-ink-faint">
-              {bridge.files ? "Written straight to .env.local — never sent to the AI." : "Your PC isn't linked, so I'll copy it for you to paste on Vercel."}
+              {bridge.files ? "Written straight to .env.local — never sent to the AI." : "Your PC isn't linked, so I'll copy it for you to paste on Cloudflare."}
             </span>
           </div>
         </div>

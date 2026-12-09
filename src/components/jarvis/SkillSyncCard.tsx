@@ -190,7 +190,7 @@ export function SkillSyncCard() {
 
           <p className="text-[10px] leading-relaxed text-ink-faint">
             Anyone holding that token can read and write your memory, so treat it like a password. To rotate it, change
-            JARVIS_MCP_TOKEN in Vercel, redeploy, and re-run the setup command on each machine with the new one.
+            JARVIS_MCP_TOKEN on Cloudflare, redeploy, and re-run the setup command on each machine with the new one.
           </p>
         </div>
       )}

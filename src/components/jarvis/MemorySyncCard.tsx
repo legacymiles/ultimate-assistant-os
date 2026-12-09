@@ -116,7 +116,7 @@ export function MemorySyncCard() {
           {status && !status.ready && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2">
               <p className="text-[11px] font-medium text-amber-200">
-                Set {missing.length} environment variable{missing.length === 1 ? "" : "s"} in Vercel, then redeploy.
+                Set {missing.length} environment variable{missing.length === 1 ? "" : "s"} on Cloudflare, then redeploy.
               </p>
               <ul className="mt-1 space-y-0.5">
                 {missing.map((m) => (
@@ -159,7 +159,7 @@ export function MemorySyncCard() {
 
           <p className="text-[10px] leading-relaxed text-ink-faint">
             Anyone holding that token can read and write your memory, so treat it like a password. To
-            revoke it, change JARVIS_MCP_TOKEN in Vercel and redeploy — every client then needs the new one.
+            revoke it, change JARVIS_MCP_TOKEN on Cloudflare and redeploy — every client then needs the new one.
           </p>
         </div>
       )}

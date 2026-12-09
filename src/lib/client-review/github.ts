@@ -27,7 +27,7 @@ export function githubReady(): boolean {
 
 /** The one sentence to show when there is no key (R4). */
 export const NO_TOKEN =
-  "Jarvis has no GitHub key on the website yet, so it can't make a repository for this site. Create a fine-grained token at github.com/settings/tokens with Administration, Contents and Metadata read/write, then set JARVIS_GITHUB_TOKEN in Vercel. Everything else on this screen keeps working without it.";
+  "Jarvis has no GitHub key on the website yet, so it can't make a repository for this site. Create a fine-grained token at github.com/settings/tokens with Administration, Contents and Metadata read/write, then set JARVIS_GITHUB_TOKEN on Cloudflare. Everything else on this screen keeps working without it.";
 
 interface GhError {
   message?: string;
