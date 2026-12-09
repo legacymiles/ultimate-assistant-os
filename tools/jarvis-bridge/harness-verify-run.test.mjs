@@ -196,7 +196,12 @@ describe.skipIf(!browser)("the whole gate, on a real little app", () => {
     const dir = out();
     const report = await runGate({ design: false, cwd: fx("clean"), project: true, dir });
     expect(report.failures).toEqual([]);
-    expect(report.passed).toBe(true);
+    // `passed` is false with no failures only when something set `broken`, and
+    // there are four things that can: the browser would not start, it crashed
+    // part-way, the crawl ran out of time, or the design check did. Which one
+    // is the entire diagnosis, and `expected false to be true` names none of
+    // them — it cost a session's worth of guessing once. So it says which.
+    expect(report.passed, `brokenWhy: ${report.brokenWhy ?? "nothing"} | advice: ${JSON.stringify(report.advice)}`).toBe(true);
     expect(report.pages.map((p) => p.url).sort()).toEqual(["/", "/about"]);
     expect(JSON.parse(readFileSync(path.join(dir, "report.json"), "utf8")).passed).toBe(true);
     expect(existsSync(path.join(dir, "home-1280.jpg"))).toBe(true);
