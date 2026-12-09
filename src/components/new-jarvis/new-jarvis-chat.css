@@ -766,3 +766,18 @@
 @media (prefers-reduced-motion: reduce) {
   .njc-card, .njc-card__bars i { animation: none !important; }
 }
+
+/* --- his world in the card (2026-12-08) -------------------------------------
+   With the world on, the stage fills the whole face area (no square crop),
+   and "Bigger" widens the column so the world reads at a glance. */
+.njc-card[data-world] .jav--panel.jav--world { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; border-radius: 15px; }
+@media (max-width: 1099px) and (min-height: 621px) {
+  .njc-card[data-world] { grid-template-columns: 200px minmax(0, 1fr); }
+}
+.njc-card__left { flex-wrap: wrap; justify-content: center; }
+@media (min-width: 900px) {
+  .njc-card[data-world][data-wide] { width: clamp(420px, 42vw, 720px); }
+}
+@media (max-width: 899px) {
+  .njc-card[data-world][data-wide] { height: min(46vh, 380px); grid-template: "face" minmax(0, 1fr) "line" auto "ctl" auto / minmax(0, 1fr); }
+}

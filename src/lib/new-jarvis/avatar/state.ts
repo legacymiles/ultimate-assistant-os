@@ -20,12 +20,14 @@ export interface AvatarPrefs {
   look: AvatarLook;
   /** True once the owner has picked a look (it is then what shows). */
   custom: boolean;
-  /** Transform into a new form every `seconds` on its own. */
+  /** Transform into a new form every `seconds` on its own (only while it has no world). */
   cycle: boolean;
   seconds: number;
+  /** Lives inside a cinematic world built from the conversation (on by default). */
+  world: boolean;
 }
 
-export const DEFAULT_PREFS: AvatarPrefs = { face: "3d", look: DEFAULT_LOOK, custom: false, cycle: true, seconds: 5 };
+export const DEFAULT_PREFS: AvatarPrefs = { face: "3d", look: DEFAULT_LOOK, custom: false, cycle: true, seconds: 5, world: true };
 
 export interface AvatarState {
   prefs: AvatarPrefs;
@@ -47,6 +49,7 @@ export function clampPrefs(raw: unknown): AvatarPrefs {
     custom: r.custom === true,
     cycle: r.cycle !== false,
     seconds: Number.isFinite(seconds) ? Math.min(60, Math.max(3, seconds)) : 5,
+    world: r.world !== false,
   };
 }
 
@@ -57,7 +60,9 @@ export function applyActions(state: AvatarState, actions: AvatarAction[], now: n
   for (const a of actions) {
     if (a.type === "reset") {
       // "Back to your usual self" resets the 3D look — not which agent they chose.
-      next = { ...next, prefs: { ...DEFAULT_PREFS, face: next.prefs.face }, emotion: null };
+      next = { ...next, prefs: { ...DEFAULT_PREFS, face: next.prefs.face, world: next.prefs.world }, emotion: null };
+    } else if (a.type === "world") {
+      next = { ...next, prefs: { ...next.prefs, world: a.on } };
     } else if (a.type === "face") {
       next = { ...next, prefs: { ...next.prefs, face: a.face } };
     } else if (a.type === "cycle") {

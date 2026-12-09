@@ -14,13 +14,16 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useState, type ReactNode } from "react";
-import { Mic, Square } from "lucide-react";
+import { Globe2, Mic, Square } from "lucide-react";
 import { avatarStore, useAvatar } from "@/lib/new-jarvis/avatar/store";
 import type { VoiceState } from "@/lib/new-jarvis/useWakeVoice";
 import type { AvatarVariant, AvatarVoice } from "./AvatarScene";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 import { connectPc, START_LINK } from "@/lib/new-jarvis/bridge";
 import { REAL_FACE_SRC, RealFace, useLiveFace } from "./RealFace";
+import { ACTIVITY_LABEL } from "@/lib/new-jarvis/world/activity";
+import { useWorldPage } from "@/lib/new-jarvis/world/hooks";
+import { useWorld } from "@/lib/new-jarvis/world/store";
 import "./avatar.css";
 
 const AvatarScene = dynamic(() => import("./AvatarScene"), { ssr: false, loading: () => <div className="jav-fallback" aria-hidden /> });
@@ -80,11 +83,25 @@ export function JarvisAvatar({ voice, busy, variant, className = "" }: { voice: 
   useEffect(() => setGl(hasWebgl()), []);
   // Which agent: the Three.js avatar, or the real-looking face. One setting,
   // synced, so every chat box and the big avatar show the same one.
-  const real = useAvatar().prefs.face === "real";
+  const prefs = useAvatar().prefs;
+  const real = prefs.face === "real";
   const state = voice?.state ?? "off";
+  // The world the agent lives in (hero and panel sizes): which app this is feeds it.
+  useWorldPage();
+  // Asked for a world (the big sizes, the 3D agent). `world` is the 3D one; without
+  // WebGL the same stage still stands there as its quiet glow.
+  const stage = !real && variant !== "pill" && prefs.world;
+  const world = stage && gl !== false;
   return (
-    <div className={`jav jav--${variant}${real ? " jav--real" : ""} ${className}`} data-state={busy && state === "off" ? "thinking" : state} aria-hidden>
-      {!real && <div className="jav-aura" />}
+    <div
+      className={`jav jav--${variant}${real ? " jav--real" : ""}${world ? " jav--world" : ""} ${className}`}
+      data-state={busy && state === "off" ? "thinking" : state}
+      // The one thing on this screen a visitor would describe to a friend: the agent
+      // living in a world built from what is being talked about.
+      data-standout={stage ? "the agent's world, built from the conversation" : undefined}
+    >
+      {!real && !world && <div className="jav-aura" aria-hidden />}
+      {world && <WorldCaption voice={state} busy={!!busy} />}
       {real ? (
         <RealFace voice={voice} variant={variant} reduced={reduced} />
       ) : gl ? (
@@ -95,6 +112,44 @@ export function JarvisAvatar({ voice, busy, variant, className = "" }: { voice: 
         <div className="jav-fallback" />
       )}
     </div>
+  );
+}
+
+/**
+ * What the agent's world is and what it is doing in it, over the bottom of the
+ * stage: the honest activity ("Researching", "Waiting for you") and the scene.
+ */
+function WorldCaption({ voice, busy }: { voice: VoiceState; busy: boolean }) {
+  const w = useWorld();
+  const activity = voice === "hearing" ? "listening" : voice === "speaking" ? "speaking" : busy && w.activity === "idle" ? "thinking" : w.activity;
+  return (
+    <div className="jav-cap" data-activity={activity} role="status" aria-live="polite">
+      <span className="jav-cap__state">
+        <i aria-hidden />
+        {ACTIVITY_LABEL[activity]}
+      </span>
+      <span className="jav-cap__line" title={w.scene.concept}>
+        {w.scene.caption}
+      </span>
+    </div>
+  );
+}
+
+/** World on / off — the agent in a scene made from the conversation, or just its floating head. */
+export function WorldSwitch({ className = "" }: { className?: string }) {
+  const prefs = useAvatar().prefs;
+  if (prefs.face === "real") return null;
+  return (
+    <button
+      type="button"
+      className={`jav-worldsw ${className}`}
+      aria-pressed={prefs.world}
+      onClick={() => avatarStore.apply([{ type: "world", on: !prefs.world }])}
+      title={prefs.world ? "Turn the world off — just the floating head" : "Put Jarvis in a world made from your conversation"}
+    >
+      <Globe2 size={15} aria-hidden />
+      World
+    </button>
   );
 }
 
