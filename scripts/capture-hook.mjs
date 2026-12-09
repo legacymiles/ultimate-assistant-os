@@ -28,7 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { homedir } from "node:os";
 
-const DEFAULT_HUB = "https://jarvis.honeysuitestudios.com";
+const DEFAULT_HUB = "https://bighomieai.com";
 /** Most turns of a session are irrelevant; the tail is where the facts are. */
 const MAX_TURNS = 12;
 const MAX_CHARS = 4_000;
