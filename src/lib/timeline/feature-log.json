@@ -1,5 +1,32 @@
 [
  {
+  "id": "f832d44a:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "The agent lives in a world built from the conversation",
+  "detail": "The same character, same face and voice — now standing in a cinematic miniature world made from whatever is being talked about: a film set for a music video, a character lab for lip sync, a tabletop city for a website, a canyon of neural nets for AI research, candlesticks for trading, and a world ma",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f832d44a:voice",
+  "date": "2026-12-09",
+  "slug": "voice",
+  "title": "The agent lives in a world built from the conversation",
+  "detail": "The same character, same face and voice — now standing in a cinematic miniature world made from whatever is being talked about: a film set for a music video, a character lab for lip sync, a tabletop city for a website, a canyon of neural nets for AI research, candlesticks for trading, and a world ma",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f832d44a:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "The agent lives in a world built from the conversation",
+  "detail": "The same character, same face and voice — now standing in a cinematic miniature world made from whatever is being talked about: a film set for a music video, a character lab for lip sync, a tabletop city for a website, a canyon of neural nets for AI research, candlesticks for trading, and a world ma",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "9c78e2dd:capture",
   "date": "2026-12-09",
   "slug": "capture",
