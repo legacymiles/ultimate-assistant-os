@@ -68,6 +68,13 @@ interface FetchOpts {
   accept?: string;
   /** Extra request headers (a different user-agent, a Cookie for a site the owner connected). */
   headers?: Record<string, string>;
+  /**
+   * Filled in with every address the exchange passed through, in order. A
+   * redirect chain can carry the answer in a MIDDLE hop — Facebook sends a
+   * share link through story.php?story_fbid=<id> on the way — so a caller that
+   * only sees where it ended up has thrown that away.
+   */
+  trace?: string[];
 }
 
 /** "www.facebook.com" and "m.facebook.com" → "facebook.com". */
@@ -76,15 +83,16 @@ function baseDomain(host: string): string {
 }
 
 /** fetch() with the address check re-run on every redirect hop. */
-export async function safeFetch(input: string | URL, { timeoutMs = 15_000, accept = "*/*", headers = {} }: FetchOpts = {}): Promise<Response> {
+export async function safeFetch(input: string | URL, { timeoutMs = 15_000, accept = "*/*", headers = {}, trace }: FetchOpts = {}): Promise<Response> {
   let url = new URL(String(input));
   // One deadline for the whole exchange, body included.
   const signal = AbortSignal.timeout(timeoutMs);
   // A Cookie header belongs to the site it was made for. If a redirect leaves
   // that site, the cookies stay behind.
   const site = baseDomain(url.hostname);
-  for (let hop = 0; hop < 6; hop++) {
+  for (let hop = 0; hop < 8; hop++) {
     await assertPublic(url);
+    trace?.push(url.href);
     const sent = { ...headers };
     if (baseDomain(url.hostname) !== site) {
       for (const k of Object.keys(sent)) if (k.toLowerCase() === "cookie") delete sent[k];

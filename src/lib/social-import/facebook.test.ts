@@ -3,8 +3,10 @@ import {
   canonicalFacebookUrl,
   cookieHeader,
   extractFacebookVideoUrls,
+  facebookCaptionPages,
   facebookPagesToTry,
   facebookVideoId,
+  isFacebookLoginWall,
   isFacebookShareLink,
   unwrapLoginRedirect,
 } from "./facebook";
@@ -25,6 +27,16 @@ describe("Facebook links", () => {
     expect(facebookVideoId(new URL("https://www.facebook.com/share/r/1DfGBX35MK/"))).toBeNull();
   });
 
+  it("reads the id out of the middle of a share link's redirect chain", () => {
+    // Measured 2026-12-09: a share link goes share → story.php?story_fbid=<id>
+    // → /<page>/videos/<slug> → /reel/<id>, and a visitor can be left on any
+    // of them. story.php is where the id is, so it has to count.
+    const story = new URL("https://www.facebook.com/story.php?story_fbid=1465376305487488&id=100063997754639");
+    expect(facebookVideoId(story)).toBe("1465376305487488");
+    expect(canonicalFacebookUrl(story).href).toBe("https://www.facebook.com/watch/?v=1465376305487488");
+    expect(facebookVideoId(new URL("https://www.facebook.com/video.php?video_id=98765432100"))).toBe("98765432100");
+  });
+
   it("digs the reel out of a login redirect", () => {
     const login = new URL("https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2Freel%2F1234567890123%2F");
     expect(unwrapLoginRedirect(login).href).toBe("https://www.facebook.com/reel/1234567890123/");
@@ -36,10 +48,29 @@ describe("Facebook links", () => {
     expect(unwrapLoginRedirect(evil).hostname).toBe("www.facebook.com");
   });
 
-  it("tries the embed player first", () => {
+  it("tries the pages that still carry a video, in measured order", () => {
     const pages = facebookPagesToTry(new URL("https://www.facebook.com/reel/1234567890123"));
+    // The embed player first: smallest page, least fussy about who is asking.
     expect(pages[0].url).toContain("/plugins/video.php?href=");
-    expect(pages.some((p) => p.url.startsWith("https://m.facebook.com/watch/?v=1234567890123"))).toBe(true);
+    // Then the crawler's view of the post, which carries the caption too.
+    expect(pages[1]).toEqual({ url: "https://www.facebook.com/reel/1234567890123/", ua: expect.stringContaining("facebookexternalhit") });
+    // The desktop page now answers 400 and the mobile pages carry no video at
+    // all, so neither is asked for one any more.
+    expect(pages.some((p) => p.url.startsWith("https://m.facebook.com"))).toBe(false);
+    expect(pages.some((p) => p.url === "https://www.facebook.com/reel/1234567890123" && !p.ua.includes("facebookexternalhit"))).toBe(false);
+    expect(new Set(pages.map((p) => `${p.url} ${p.ua}`)).size).toBe(pages.length);
+  });
+
+  it("asks the small mobile page for the caption the embed player lacks", () => {
+    const pages = facebookCaptionPages(new URL("https://www.facebook.com/reel/1234567890123"));
+    expect(pages[0].url).toBe("https://m.facebook.com/reel/1234567890123");
+    expect(pages[0].ua).toContain("iPhone");
+  });
+
+  it("knows Facebook's login wall from a real post", () => {
+    expect(isFacebookLoginWall('<meta property="og:title" content="Log into Facebook | Facebook" />')).toBe(true);
+    expect(isFacebookLoginWall("<html><title>Log in to Facebook</title></html>")).toBe(true);
+    expect(isFacebookLoginWall('<meta property="og:title" content="568K views | That 1 Recipe worth SAVING!" />')).toBe(false);
   });
 });
 
