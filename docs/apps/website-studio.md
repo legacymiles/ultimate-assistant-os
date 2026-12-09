@@ -85,6 +85,17 @@ address, filters (All · Client sites · My apps · Needs you · Drafts) with li
 what is waiting on the owner, then what is building, then most recent; apps never opened sink to
 the bottom.
 
+**Client sites is read as folders (owner, 8 Dec 2026: "this is where it should be — when users
+click on clients").** That one filter draws a wide drawer per client instead of a thumbnail tile:
+their name oversized, the site and address under it, and what their folder already carries —
+**Repo · Hosting · Domain**, each said in a word. Those three say what is ON RECORD, never that a
+step is done; only the delivery ladder may say that, and it asks GitHub and Cloudflare first
+(`recordMarks()` in `src/lib/client-folder/folder.ts`). Amber, like the desk it opens, so it does
+not read as the app grid beside it; a client that is building or waiting wears a Magic UI
+**Border Beam**. Opening a client lands on **their folder**, not the chat (`?tab=client` in the
+address, so it survives a reload and a bookmark) — the chat, the look and the versions stay one
+click away on the tab bar above it. A hub app has no client and opens as it always did.
+
 **One workspace for every website.** Full-screen canvas with the assistant folded on the LEFT —
 `Ctrl+\` or the fold button maximises the page, and the choice is remembered per device. Desktop
 / phone (390px) widths, reload, open in a new tab, and the address always on screen.

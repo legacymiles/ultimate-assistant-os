@@ -61,6 +61,8 @@ interface Props {
   onBack: () => void;
   /** The library's data is stale once something lands here. */
   onChanged?: () => void;
+  /** Which tab to open on. The library sends a client straight to the folder. */
+  startTab?: string;
 }
 
 type Tab = "chat" | "look" | "changes" | "versions" | "client" | "ship";
@@ -92,16 +94,17 @@ function useStacked(): boolean {
 /** Where the PC serves a quick edit for the owner to look at before it is committed. */
 const PREVIEW_PORT = 3290;
 
-export function SiteWorkspace({ token, owner, onBack, onChanged }: Props) {
+export function SiteWorkspace({ token, owner, onBack, onChanged, startTab }: Props) {
   const { model: harnessModel, setModel: setHarnessModel } = useChatModel();
   const [view, setView] = useState<PortalView | null>(null);
   const [project, setProject] = useState<ClientProject | null>(null);
   const [error, setError] = useState("");
-  // `?tab=client` opens straight onto a client's folder, so it can be
-  // bookmarked and linked to — and so the design check can see it.
+  // Opening a client from My websites lands on their folder, because that is
+  // what the owner means by a client. `?tab=client` does the same from an
+  // address, so it can be bookmarked and linked to — and so the design check
+  // can see it.
   const [tab, setTab] = useState<Tab>(() => {
-    if (typeof window === "undefined") return "chat";
-    const wanted = new URLSearchParams(window.location.search).get("tab");
+    const wanted = startTab || (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("tab"));
     return wanted === "client" || wanted === "versions" || wanted === "changes" || wanted === "ship" || wanted === "look"
       ? (wanted as Tab)
       : "chat";

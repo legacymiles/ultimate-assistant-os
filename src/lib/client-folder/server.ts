@@ -18,7 +18,11 @@ import { readIndex, readProject, updateProject } from "@/lib/client-review/store
 import type { ClientProject } from "@/lib/client-review/types";
 import { currentVersion } from "@/lib/client-review/logic";
 import { blockingRecords, readBuildLog, type BuildRead, type DeliveryFacts } from "./deliver";
-import { emptyFolder, rebuildBrief, seedFolder, valueOf, write, type ClientFolder } from "./folder";
+import { emptyFolder, folderOf, rebuildBrief, valueOf, write, type ClientFolder } from "./folder";
+
+// Moved to ./folder.ts so the library can read a folder with no server behind
+// it; still exported from here, where every caller already looks for it.
+export { folderOf };
 
 const TIMEOUT_MS = 15_000;
 
@@ -33,16 +37,6 @@ export async function projectByIdOrToken(key: string): Promise<ClientProject | n
   return entry ? readProject(entry.id) : null;
 }
 
-/** The folder a website already has, or one seeded from what the project knows. */
-export function folderOf(p: ClientProject): ClientFolder {
-  if (p.folder) return p.folder;
-  return seedFolder({
-    clientName: p.clientName,
-    siteName: p.name,
-    liveUrl: currentVersion(p)?.siteUrl ?? "",
-    repo: p.repo,
-  });
-}
 
 /** Save a folder onto its website, rebuilding the briefing in the same write. */
 export async function saveFolder(id: string, next: ClientFolder): Promise<ClientProject> {
