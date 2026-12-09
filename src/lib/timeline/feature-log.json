@@ -1,5 +1,23 @@
 [
  {
+  "id": "1c7ae09b:website-studio",
+  "date": "2026-12-08",
+  "slug": "website-studio",
+  "title": "Clients are folders in My websites, and open on the folder",
+  "detail": "\"This is where it should be — when users click on clients in the website studio tab.\" The desk existed one level deeper than the owner looks for it: behind a tab, after opening a site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1c7ae09b:client-folder",
+  "date": "2026-12-08",
+  "slug": "client-folder",
+  "title": "Clients are folders in My websites, and open on the folder",
+  "detail": "\"This is where it should be — when users click on clients in the website studio tab.\" The desk existed one level deeper than the owner looks for it: behind a tab, after opening a site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a33525bc:jarvis",
   "date": "2026-12-08",
   "slug": "jarvis",
