@@ -12,18 +12,40 @@
 // The light running round it while he speaks is Magic UI's Border Beam.
 // ---------------------------------------------------------------------------
 
-import { useEffect } from "react";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { BorderBeam } from "../../magicui/border-beam";
 import { AvatarMore } from "../../voice/ChatVoiceAvatar";
 import { useHubVoice } from "../../voice/VoiceProvider";
 import { useAvatar } from "@/lib/new-jarvis/avatar/store";
 import { companionLine } from "@/lib/new-jarvis/avatar/companion";
-import { FaceSwitch, JarvisAvatar, LipSyncLine, VoiceButton } from "./JarvisAvatar";
+import { FaceSwitch, JarvisAvatar, LipSyncLine, VoiceButton, WorldSwitch } from "./JarvisAvatar";
 import { useLiveFace } from "./RealFace";
 
 export function JarvisCompanion({ busy }: { busy?: boolean }) {
   const hub = useHubVoice();
-  const real = useAvatar().prefs.face === "real";
+  const prefs = useAvatar().prefs;
+  const real = prefs.face === "real";
+  const world = !real && prefs.world;
+  // A bigger stage for his world, remembered on this device.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    try {
+      setWide(localStorage.getItem("jarvis-world:wide") === "1");
+    } catch {
+      /* private mode: starts narrow */
+    }
+  }, []);
+  const toggleWide = () => {
+    setWide((w) => {
+      try {
+        localStorage.setItem("jarvis-world:wide", w ? "0" : "1");
+      } catch {
+        /* still toggles */
+      }
+      return !w;
+    });
+  };
   const lf = useLiveFace();
   const announceChat = hub?.announceChat;
   useEffect(() => announceChat?.(), [announceChat]);
@@ -36,7 +58,14 @@ export function JarvisCompanion({ busy }: { busy?: boolean }) {
   const asleep = real && lf.state !== "live";
 
   return (
-    <aside className="njc-card" data-state={voice.state} data-component="@magicui/border-beam" aria-label="Jarvis">
+    <aside
+      className="njc-card"
+      data-state={voice.state}
+      data-world={world || undefined}
+      data-wide={(world && wide) || undefined}
+      data-component="@magicui/border-beam"
+      aria-label="Jarvis"
+    >
       <div className="njc-card__face">
         {/* Always the same element, so his video never restarts when he starts or stops. */}
         <button
@@ -69,6 +98,13 @@ export function JarvisCompanion({ busy }: { busy?: boolean }) {
       <div className="njc-card__ctl">
         <span className="njc-card__left">
           <FaceSwitch lips={false} />
+          <WorldSwitch />
+          {world && (
+            <button type="button" className="jav-worldsw" onClick={toggleWide} aria-pressed={wide} title={wide ? "Make his world smaller" : "Make his world bigger"}>
+              {wide ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
+              {wide ? "Smaller" : "Bigger"}
+            </button>
+          )}
           <AvatarMore busy={busy} face={false} />
         </span>
         <VoiceButton state={voice.state} supported={voice.supported} onTap={() => void hub.tap()} label={false} />

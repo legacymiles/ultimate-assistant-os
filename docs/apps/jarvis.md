@@ -4,7 +4,8 @@ Route: `/apps/jarvis` · Category: AI · Live
 
 Record reviewed: 2026-12-09 — capture added: Jarvis now reads a conversation for durable facts
 and asks once, in one popup, before anything is written to the Profile tree, the Profiles board
-or a folder. A Claude Code session can queue facts the same way, but can never write.
+or a folder. A Claude Code session can queue facts the same way, but can never write. The avatar
+now lives in a 3D world built from the conversation.
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -676,6 +677,33 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   `JarvisAvatar.tsx` hero + big voice button), `src/components/voice/ChatVoiceAvatar.tsx`,
   logic + tests `src/lib/new-jarvis/avatar/`. Off-screen or hidden it stops drawing; reduced
   motion stops the transforming; no WebGL shows a glowing core.
+- **The avatar lives in a world made from the conversation (Dec 8 2026)** — the same character
+  (one look in a world: the owner's chosen look, or the hologram) now stands in a cinematic
+  miniature world on the hero stage (16:9) and the companion card, built from what is being
+  talked about: a film set for a music video, a character lab with a giant face for lip sync,
+  a tabletop city of UI towers for a website, a library or a canyon of neural nets for AI
+  research, a candlestick canyon for trading, and a world made from the owner's own words for
+  anything else. **Who picks the world:** an instant director (`lib/new-jarvis/world/fallback.ts`,
+  17 themes, no network) shows a scene within 1.8 s; the visual director
+  (`/api/new-jarvis/scene`, the free fast brain via `liveReply`) then replaces it with its own
+  metaphor as structured JSON, clamped to the kit (`world/clamp.ts`). A new subject leaves the
+  old world; a short follow-up stays; objects that carry over keep their ids and glide instead
+  of being rebuilt. **What it does in it:** walks, climbs, inspects, pushes, pulls, operates,
+  assembles, carries, repairs, directs a small cast, with floating hands and tools; props
+  react (spin, light up, assemble with progress). **Honest states:** the caption reads the
+  real activity — Listening, Thinking, Planning, Researching, Browsing, Building, Editing,
+  Creating, Debugging, Running tools, Waiting for you, Speaking, Done, Something went wrong —
+  from the voice and the live blocks (`world/activity.ts`); "Done" and the confetti only come on
+  a block that really finished. **Kit:** 46 hand-built three.js models in
+  `components/new-jarvis/avatar/world/kit/` (film, tech, nature), 14 world types, 10 lighting
+  rigs, 11 particle kinds, 8 camera moves and 5 scene transitions (crane, dolly-through, spin,
+  fog, morph); the camera keeps the agent in frame and never parks inside or behind a prop.
+  **Speed:** 55–61 fps on the RTX 3050 at 1440 px; a slow GPU loses bloom/depth of field, then
+  resolution. The chat-box pill never loads the world. **Switch:** "World" beside 3D | Real
+  on the hero, in the companion card (with Bigger/Smaller) and in the chat-box popover; or say
+  "turn your world off". Remembered with the avatar prefs (`world`). The last scene is kept in
+  `jarvis-world:v1` (never the conversation). Dev only: `window.__jarvisWorld.note("user", "…")`
+  drives it without sending a message.
 - **Two agents: 3D or Real (Nov 24 2026)** — picked from three mockups (1, "Switch under face").
   A small **3D | Real** switch sits under the big avatar, and the same switch is in the popover of
   every chat box's face. **Real** is the real-looking agent: the AI Live Studio host's portrait
@@ -781,6 +809,11 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The avatar's world never claims work that did not happen.** "Done" and the celebration come
+  only from a block whose status really turned done (`activityFromBlock`, pinned in
+  `lib/new-jarvis/world/world.test.ts`); waiting on the owner reads "Waiting for you", never a
+  busy state. The conversation is sent to the scene director as data inside tags and is never
+  saved with the scene.
 - **A SimpleFIN amount is inverted exactly once.** SimpleFIN sends spending as a negative number;
   `Txn.amount` here means "positive = money out". `mapTxn` negates, and
   `src/lib/finance/providers/simplefin/map.test.ts` pins both directions. Pass the sign through and
@@ -1063,6 +1096,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/new-jarvis/requests/input` | per-account key (no session) |
 | POST | `/api/new-jarvis/requests/video` | per-account key (no session) |
 | GET | `/api/new-jarvis/requests/watch` | owner's sign-in |
+| POST | `/api/new-jarvis/scene` | owner's sign-in |
 | POST | `/api/new-jarvis/watch` | owner's sign-in |
 | POST | `/api/new-jarvis/web` | owner's sign-in |
 | GET PATCH | `/api/site-errors` | owner's sign-in |
@@ -1109,6 +1143,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Saved data `jarvis-share-up-skip:v1` — `src/lib/new-jarvis/shareUp.ts`
 - Saved data `jarvis-watches:v1` — `src/lib/new-jarvis/watches.ts`
 - Saved data `jarvis-widgets:v1` — `src/components/new-jarvis/Widgets.tsx`
+- Saved data `jarvis-world:v1` — `src/lib/new-jarvis/world/store.ts`
 - Saved data `jarvis:toolkit:v1` — `src/lib/jarvis/toolkit.ts`
 - Saved data `recall:v1` — `src/lib/passwords/usePasswordVault.ts`
 - Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +2 more
@@ -1279,6 +1314,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/watchRules.test.ts`
 - `src/lib/new-jarvis/web.test.ts`
 - `src/lib/new-jarvis/workbench.test.ts`
+- `src/lib/new-jarvis/world/world.test.ts`
 - `src/lib/passwords/crypto.test.ts`
 - `src/lib/passwords/vault.test.ts`
 - `src/lib/site-errors/log.test.ts`

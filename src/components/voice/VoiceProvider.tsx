@@ -40,6 +40,7 @@ import { useWakeVoice, type UseWakeVoice } from "@/lib/new-jarvis/useWakeVoice";
 import { pickTarget, register, shouldStopListening, speakable, tapStops, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
 import { avatarStore } from "@/lib/new-jarvis/avatar/store";
+import { worldStore } from "@/lib/new-jarvis/world/store";
 
 /** Hands-free = always listening for "Jarvis". Off unless the owner turns it on. */
 const HANDS_FREE_KEY = "hub-voice:hands-free";
@@ -184,6 +185,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       const voice = voiceRef.current;
       const words = text.trim();
       if (!voice || !words) return;
+      // Whatever it is for, it is what the owner is talking about: the agent's world hears it too.
+      worldStore.note("user", words);
       const say = async (reply: string) => {
         const s = speakable(reply);
         if (s) await voice.speak(s);

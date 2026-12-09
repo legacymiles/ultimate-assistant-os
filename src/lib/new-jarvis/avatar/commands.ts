@@ -36,6 +36,8 @@ export type AvatarAction =
   | { type: "cycle"; on: boolean }
   /** Which agent shows: the Three.js avatar or the real-looking face. */
   | { type: "face"; face: "3d" | "real" }
+  /** Whether the 3D agent lives in its world (scenes from the conversation) or floats on its own. */
+  | { type: "world"; on: boolean }
   | { type: "reset" };
 
 export interface AvatarCommand {
@@ -187,6 +189,12 @@ export function parseAvatarCommand(raw: string): AvatarCommand | null {
   const AGENT = "(?:face|look|version|person|avatar|agent|mode|self|you|one)";
   const toReal = switchVerb && aboutFace && new RegExp(`\\b(?:real|realistic|human|lifelike|photoreal|real[- ]looking) ${AGENT}\\b`).test(s);
   const to3d = switchVerb && aboutFace && new RegExp(`\\b(?:3d|3-d|three d|three-d|hologram|holographic) ${AGENT}\\b`).test(s) && form === undefined;
+  // Its world: "turn your world off", "show me your world", "hide the scenery".
+  const worldWord = /(world|worlds|scene|scenes|scenery|stage|environment)/.test(s) && (self || /(your|the 3d|jarvis'?s?)/.test(s));
+  if (worldWord && /(off|hide|stop|remove|no more|disable|plain|just the face)/.test(s) && !TASK.test(s))
+    return { actions: [{ type: "world", on: false }], reply: "Okay — just me, no world." };
+  if (worldWord && /(on|show|bring back|back|enable|start)/.test(s) && !TASK.test(s))
+    return { actions: [{ type: "world", on: true }, { type: "face", face: "3d" }], reply: "Back into my world." };
   if (toReal && !TASK.test(s)) return { actions: [{ type: "face", face: "real" }], reply: "Switching to my real face." };
   if (to3d && !TASK.test(s)) return { actions: [{ type: "face", face: "3d" }], reply: "Back to my 3D look." };
 
