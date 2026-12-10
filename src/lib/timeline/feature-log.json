@@ -1,5 +1,32 @@
 [
  {
+  "id": "2e69441f:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "The free count now matches the green lane",
+  "detail": "The tile read \"Free to use 11\" above a lane holding six dots, and \"Just dropped 36\" above twenty rings. Both numbers counted everything the filters allowed, including models with no score for the chosen metric — which the chart cannot place and so does not draw.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddae1446:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "The best-value ladder is now the subject of the graph",
+  "detail": "Picked by the owner out of three coded mockups of the Cost vs intelligence view. A field of eighty-one equal dots answers \"where is everything?\" and never answers \"what should I actually use?\", so the frontier stops being an overlay and becomes the thing the chart is about.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddae1446:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "The best-value ladder is now the subject of the graph",
+  "detail": "Picked by the owner out of three coded mockups of the Cost vs intelligence view. A field of eighty-one equal dots answers \"where is everything?\" and never answers \"what should I actually use?\", so the frontier stops being an overlay and becomes the thing the chart is about.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ac1f7a33:ai-rankings",
   "date": "2026-12-10",
   "slug": "ai-rankings",
