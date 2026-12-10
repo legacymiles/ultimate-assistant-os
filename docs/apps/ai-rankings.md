@@ -2,6 +2,8 @@
 
 Route: **`/apps/ai-rankings`** · Category: AI · **public**: visitors browse, only the owner edits.
 
+Record reviewed: 2026-12-10
+
 A category-first leaderboard of AI models. A visitor picks a category (text-to-speech, realtime
 voice, image-to-video…) and sees two lists for it: **Top ranked** and **Just dropped**. One-tap
 filters cover open source, runs locally, free, and released within 7, 30 or 90 days. The category
@@ -148,8 +150,28 @@ of the width); the chosen score up. **Free models are emerald `#10b981`, paid ar
 app's own `#0a0b0f` field, not by eye: ΔE 27.1 under deuteranopia, 14.6 under tritanopia, both
 over 3:1 against the background. Open weights are drawn hollow, so "free" and "open" never
 compete for the same channel and the graph still reads with no colour vision. A model listed
-within 30 days gets a ring. The dashed line is the **best-value frontier**: the models nothing
-beats on both price and score.
+within 30 days gets a ring.
+
+**The frontier is the subject, not an overlay.** The models nothing beats on both price and
+score are drawn as **numbered rungs on a lit ladder** — a solid line with a light running up it,
+cheapest rung 1 — and the other seventy models recede to faint dots behind. The owner picked
+this out of three mockups because a field of eighty-one equal dots answers "where is
+everything?" and never answers "what should I actually use?". Receding is a matter of ink only:
+every faint dot keeps its full 22 px hit target, its hover card and its click, so nothing that
+was reachable before this change became unreachable.
+
+**The ladder rail** beside the chart (`LlmLadder.tsx`) reads the same rungs as rows — number,
+name, price · score — and each row opens that model's sheet. It lists the frontier of the
+**whole field**, not of the filtered slice, because which models nothing beats is a fact about
+the market and not about the filters you happen to have on; a rung the current filters hide is
+dimmed and says so rather than vanishing, so the list never silently changes length. The rail's
+spine is the real `@magicui/animated-beam`, joining rung 1 to the last rung. It is used there
+rather than on the chart because it measures two DOM boxes and so cannot trace the chart's
+eleven-point path — the line on the chart is the chart's own stroke.
+
+Only the end rungs are named on the chart (plus a middle one where there is room, and on a
+phone the maker's prefix is dropped); labelling all eleven overprinted them into mush, which is
+what the first render of the mockup showed. The rail carries every name, so nothing is lost.
 
 **Free gets its own lane.** `log(0)` has no position on a price axis, and both usual fudges
 lie — plot a free model at the cheapest paid price and it looks like it costs that. So free
@@ -175,12 +197,14 @@ moderation and the Hugging Face repo.
 |---|---|
 | Page | the `Cost vs intelligence` tab in `Leaderboard.tsx` → `LlmGraph.tsx` |
 | The chart | `src/components/ai-rankings/LlmScatter.tsx` (SVG; arrow keys step dot to dot, Enter opens one) |
+| The ladder rail | `src/components/ai-rankings/LlmLadder.tsx` |
+| The beam | `src/components/ui/animated-beam.tsx` (`@magicui/animated-beam`, installed from the registry) |
 | The sheet | `src/components/ai-rankings/LlmModelFacts.tsx` |
 | OpenRouter → points | `src/lib/llm-graph/normalize.ts` (pure, tested) |
 | What the y-axis can be | `src/lib/llm-graph/metrics.ts` |
 | Scales, ticks, frontier, free lane | `src/lib/llm-graph/plot.ts` (pure, tested) |
 | Filters, sorting, best value | `src/lib/llm-graph/filters.ts` (pure, tested) |
-| Tests | `src/lib/llm-graph/llmGraph.test.ts` — 46 of them |
+| Tests | `src/lib/llm-graph/llmGraph.test.ts` — 48 of them |
 | Route | `GET /api/ai-rankings/llm-graph` (public; `?fresh=1` skips the cache) |
 
 **Must keep working**
@@ -193,6 +217,15 @@ moderation and the Hugging Face repo.
 - Non-LLMs stay off. Image, music and video models are listed by OpenRouter with token prices of
   0 and would otherwise appear as free models with no score — `isLanguageModel` keeps them out.
 - The two views never overwrite each other's URL state.
+- **Every dot opens its sheet, receded or not.** The ladder dims the field with ink; it must
+  never shrink a hit target or drop a click handler.
+- The 30-day ring stays visible on the receded dots. The Feature Rail promises "anything listed
+  in 30 days" is on this chart, and keeping the ring only on the rungs would quietly break that
+  for all but eleven models.
+- The ladder rail lists the whole field's frontier, never the filtered slice's. Computing it
+  inside the filters once crowned four free models that had beaten nothing but each other.
+- The chart legend describes what is actually drawn. It advertised a dashed frontier line for
+  one build after the ladder was made solid.
 
 ## Where things are
 

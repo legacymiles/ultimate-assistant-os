@@ -15,6 +15,13 @@
 //   halo     listed on OpenRouter in the last 30 days
 //   line     the best-value frontier: nothing is both cheaper and better
 //
+// The frontier is the SUBJECT, not an overlay. The models nothing beats are
+// drawn as numbered rungs on a lit ladder and everything else recedes to a
+// faint dot, because "what should I actually use?" is the question this graph
+// was asked for and a field of 81 equal dots does not answer it. The faint
+// dots keep their full-size hit target and their hover card, so nothing that
+// was reachable before became unreachable.
+//
 // Colours are #10b981 and #6366f1, which is not a taste call — they were
 // picked by running the pair through the dataviz validator against this app's
 // own #0a0b0f field: ΔE 27.1 under deuteranopia, 14.6 under tritanopia, both
@@ -25,6 +32,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildPlot } from "@/lib/llm-graph/plot";
 import { FRESH_DAYS } from "@/lib/llm-graph/normalize";
 import { metricOf } from "@/lib/llm-graph/metrics";
+import { prefersReducedMotion } from "./Leaderboard";
 import type { Dot } from "@/lib/llm-graph/plot";
 import type { LlmPoint } from "@/lib/llm-graph/types";
 
@@ -70,7 +78,13 @@ export function LlmScatter({
   const [width, setWidth] = useState(960);
   const [hover, setHover] = useState<Dot | null>(null);
   const [cursor, setCursor] = useState(-1);
+  const [still, setStill] = useState(true);
   const m = metricOf(metric);
+
+  // SMIL ignores prefers-reduced-motion, so the travelling light is gated
+  // here instead. It starts off and is only switched on once the browser has
+  // said it is wanted — which also keeps it out of the server render.
+  useEffect(() => setStill(prefersReducedMotion()), []);
 
   // The chart is as wide as it is given. A fixed width is the quickest way to
   // ship a graph that is unreadable on a phone and cramped on a monitor.
@@ -100,6 +114,31 @@ export function LlmScatter({
 
   // Left to right, which is what the arrow keys should walk.
   const byX = useMemo(() => [...plot.dots].sort((a, b) => a.cx - b.cx), [plot.dots]);
+
+  // The ladder: the frontier dots in price order, which is also rung order.
+  const rungs = useMemo(() => byX.filter((d) => d.best), [byX]);
+
+  // Which rungs get their name written on the chart. Every rung labelled is
+  // the state the mockup was rejected in — eight of them overprinted into
+  // mush at this width. So: the ends always, and a middle one only where
+  // there is room for it. The rail beside the chart names all of them, so
+  // nothing is lost by leaving a rung unlabelled here.
+  const labelled = useMemo(() => {
+    const gap = narrow ? Infinity : 210;
+    const keep = new Set<string>();
+    if (!rungs.length) return keep;
+    keep.add(rungs[0].point.id);
+    keep.add(rungs[rungs.length - 1].point.id);
+    let lastX = rungs[0].cx;
+    for (let i = 1; i < rungs.length - 1; i += 1) {
+      const d = rungs[i];
+      if (d.cx - lastX >= gap && rungs[rungs.length - 1].cx - d.cx >= gap) {
+        keep.add(d.point.id);
+        lastX = d.cx;
+      }
+    }
+    return keep;
+  }, [rungs, narrow]);
 
   const move = useCallback(
     (delta: number) => {
@@ -147,8 +186,9 @@ export function LlmScatter({
         aria-label={
           plot.dots.length
             ? `${plot.dots.length} models plotted: ${m.label} against price per million tokens. ` +
-              `${free} are free to use. Use the arrow keys to step through them, Enter to open one, ` +
-              `or switch to the table below.`
+              `${rungs.length} of them, drawn as numbered rungs, are beaten by nothing on both price and ` +
+              `score; the rest are drawn faint behind them. ${free} are free to use. ` +
+              `Use the arrow keys to step through them, Enter to open one, or switch to the table below.`
             : "No models to plot for this metric."
         }
         onKeyDown={onKey}
@@ -169,6 +209,19 @@ export function LlmScatter({
             <stop offset="0%" stopColor={FREE_INK} stopOpacity="0.85" />
             <stop offset="100%" stopColor={PAID_INK} stopOpacity="0.85" />
           </linearGradient>
+          {/* The light that runs up the ladder. */}
+          <linearGradient id="lg-beam" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor={FREE_INK} stopOpacity="0" />
+            <stop offset="50%" stopColor="#d1fae5" />
+            <stop offset="100%" stopColor={FREE_INK} stopOpacity="0" />
+          </linearGradient>
+          <filter id="lg-lift" x="-70%" y="-70%" width="240%" height="240%">
+            <feGaussianBlur stdDeviation="4" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
 
         <rect x="0" y="0" width={width} height={height} rx="14" fill="url(#lg-field)" />
@@ -263,23 +316,95 @@ export function LlmScatter({
               : "Price per million tokens — 3:1 input to output"}
         </text>
 
-        {/* ----- the frontier --------------------------------------------- */}
+        {/* ----- the field, receded ---------------------------------------- */}
+        {plot.dots
+          .filter((d) => !d.best)
+          .map((d) => {
+            const ink = d.point.tier === "free" ? FREE_INK : PAID_INK;
+            const fresh = d.point.ageDays <= FRESH_DAYS;
+            const lit = hover?.point.id === d.point.id || activeId === d.point.id;
+            return (
+              <g
+                key={d.point.id}
+                onPointerEnter={() => setHover(d)}
+                onPointerLeave={() => setHover((h) => (h?.point.id === d.point.id ? null : h))}
+                onClick={() => onPick(d.point)}
+                className="cursor-pointer"
+              >
+                {/* Still a 22 px target over the mark. Receding is a matter of
+                    ink, never of how hard the thing is to hit. */}
+                <circle cx={d.cx} cy={d.cy} r={11} fill="transparent" />
+                {/* The 30-day ring stays, faintly. The Feature Rail promises
+                    "anything listed in 30 days" is visible on this chart, and
+                    dropping the ring from the field would have quietly broken
+                    that for all but the eleven rungs. */}
+                {fresh && (
+                  <circle
+                    cx={d.cx}
+                    cy={d.cy}
+                    r={7.5}
+                    fill="none"
+                    stroke={ink}
+                    strokeOpacity={lit ? 0.5 : 0.17}
+                    strokeWidth="1.5"
+                  />
+                )}
+                <circle
+                  cx={d.cx}
+                  cy={d.cy}
+                  r={lit ? d.r : 4}
+                  fill={d.point.openWeights ? "#0a0b0f" : ink}
+                  fillOpacity={lit ? 1 : 0.26}
+                  stroke={ink}
+                  strokeWidth={d.point.openWeights ? 2 : lit ? 2 : 0}
+                  strokeOpacity={lit ? 1 : 0.3}
+                />
+              </g>
+            );
+          })}
+
+        {/* ----- the ladder ------------------------------------------------ */}
         {plot.frontier && (
-          <polyline
-            points={plot.frontier}
-            fill="none"
-            stroke="url(#lg-front)"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeDasharray="7 5"
-          />
+          <>
+            <polyline
+              points={plot.frontier}
+              fill="none"
+              stroke="url(#lg-front)"
+              strokeWidth="3"
+              strokeOpacity="0.55"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            {!still && (
+              <polyline
+                points={plot.frontier}
+                fill="none"
+                stroke="url(#lg-beam)"
+                strokeWidth="4"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                strokeDasharray="130 3000"
+                filter="url(#lg-lift)"
+              >
+                <animate
+                  attributeName="stroke-dashoffset"
+                  from="200"
+                  to="-3000"
+                  dur="6s"
+                  repeatCount="indefinite"
+                />
+              </polyline>
+            )}
+          </>
         )}
 
-        {/* ----- the dots ------------------------------------------------- */}
-        {plot.dots.map((d) => {
+        {rungs.map((d, i) => {
           const ink = d.point.tier === "free" ? FREE_INK : PAID_INK;
           const fresh = d.point.ageDays <= FRESH_DAYS;
           const lit = hover?.point.id === d.point.id || activeId === d.point.id;
+          const last = i === rungs.length - 1;
+          const above = last;
+          const lx = Math.max(area.x + 4, Math.min(area.x + area.w - 4, d.cx + (above ? -14 : 14)));
           return (
             <g
               key={d.point.id}
@@ -288,27 +413,67 @@ export function LlmScatter({
               onClick={() => onPick(d.point)}
               className="cursor-pointer"
             >
-              {/* A 22 px invisible target over a 14 px mark: the dot stays thin
-                  and the thing you have to hit stays big. */}
+              {/* The drop line is what makes a rung readable against the price
+                  axis without a second label. */}
+              <line
+                x1={d.cx}
+                y1={d.cy}
+                x2={d.cx}
+                y2={area.y + area.h}
+                stroke={FREE_INK}
+                strokeOpacity="0.16"
+              />
               <circle cx={d.cx} cy={d.cy} r={11} fill="transparent" />
               {fresh && (
-                <circle cx={d.cx} cy={d.cy} r={d.r + 4.5} fill="none" stroke={ink} strokeOpacity="0.32" strokeWidth="1.5" />
+                <circle cx={d.cx} cy={d.cy} r={15} fill="none" stroke={ink} strokeOpacity="0.3" strokeWidth="1.5" />
               )}
-              {/* A 2 px field-coloured ring so overlapping dots stay countable. */}
-              <circle cx={d.cx} cy={d.cy} r={d.r + 1} fill="#0a0b0f" fillOpacity={lit ? 0.9 : 0.75} />
+              <circle cx={d.cx} cy={d.cy} r={lit ? 13 : 11} fill={FREE_INK} fillOpacity={lit ? 0.2 : 0.11} />
               <circle
                 cx={d.cx}
                 cy={d.cy}
-                r={lit ? d.r + 1.5 : d.r}
-                // Open weights are hollow. That is the second channel, and it
-                // is what makes the graph survive being printed in grey.
-                fill={d.point.openWeights ? "#0a0b0f" : ink}
-                fillOpacity={d.point.openWeights ? 1 : lit ? 1 : 0.88}
-                stroke={ink}
-                strokeWidth={d.point.openWeights ? 2.5 : lit ? 2 : 0}
-                strokeOpacity={lit ? 1 : 0.95}
+                r={lit ? 9.5 : 8.5}
+                fill={d.point.tier === "free" ? FREE_INK : "#0a0b0f"}
+                stroke={FREE_INK}
+                strokeWidth="2.5"
               />
-              {d.best && <circle cx={d.cx} cy={d.cy} r={1.8} fill="#0a0b0f" />}
+              <text
+                x={d.cx}
+                y={d.cy + 4.5}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="700"
+                fill={d.point.tier === "free" ? "#05221a" : FREE_INK}
+                className="pointer-events-none select-none"
+              >
+                {i + 1}
+              </text>
+              {labelled.has(d.point.id) && (
+                <g className="pointer-events-none">
+                  <text
+                    x={lx}
+                    y={d.cy + (above ? -20 : 30)}
+                    textAnchor={above ? "end" : "start"}
+                    fontSize="15"
+                    fontWeight="600"
+                    fill="#ffffff"
+                  >
+                    {/* On a phone there is no room for "Vendor: Model" — the
+                        maker's name alone pushed the label off the right
+                        edge — so the chart drops the prefix and the rail
+                        below it keeps the full name. */}
+                    {narrow ? (d.point.name.split(": ").pop() ?? d.point.name) : d.point.name}
+                  </text>
+                  <text
+                    x={lx}
+                    y={d.cy + (above ? -2 : 48)}
+                    textAnchor={above ? "end" : "start"}
+                    fontSize="15"
+                    fill={FREE_INK}
+                  >
+                    {d.point.tier === "free" ? "free" : money(d.point.blended)} · {d.point.metrics[metric]}
+                  </text>
+                </g>
+              )}
             </g>
           );
         })}

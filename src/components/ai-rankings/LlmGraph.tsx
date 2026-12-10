@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { SlideOver, Toggle } from "./parts";
 import { FREE_INK, LlmScatter, PAID_INK, listedOn, money, tokens } from "./LlmScatter";
+import { LlmLadder } from "./LlmLadder";
 import { LlmModelFacts } from "./LlmModelFacts";
 import { NumberTicker } from "../ui/number-ticker";
 import { METRICS, metricOf } from "@/lib/llm-graph/metrics";
@@ -204,7 +205,11 @@ export function LlmGraph() {
     () => applyFilters(all, { ...NO_FILTERS, showVariants: filters.showVariants }),
     [all, filters.showVariants],
   );
-  const front = useMemo(() => new Set(frontierOf(field, metric).map((p) => p.id)), [field, metric]);
+  // Cheapest first, which is rung order on both the chart and the rail.
+  const frontList = useMemo(() => frontierOf(field, metric), [field, metric]);
+  const front = useMemo(() => new Set(frontList.map((p) => p.id)), [frontList]);
+  // What the chart is actually drawing, so the rail can dim the rest.
+  const scoredIds = useMemo(() => new Set(scored.map((p) => p.id)), [scored]);
   const frontHere = useMemo(() => scored.filter((p) => front.has(p.id)).length, [scored, front]);
   const vendors = useMemo(() => vendorsOf(all).filter((v) => v.count > 2), [all]);
   const rows = useMemo(() => sortPoints(shown, sort, metric), [shown, sort, metric]);
@@ -404,9 +409,22 @@ export function LlmGraph() {
         </div>
       </div>
 
+      {/* ----- the answer, as a headline --------------------------------- */}
+      {status === "ready" && frontList.length > 1 && (
+        <p className="mt-6 max-w-4xl text-[clamp(1.5rem,3vw,2.125rem)] font-light leading-tight tracking-[-0.02em]">
+          {frontList.length} models{" "}
+          <span className="font-semibold" style={{ color: FREE_INK }}>
+            nothing beats
+          </span>{" "}
+          on both price and {m.short.toLowerCase()} — from{" "}
+          {frontList[0].tier === "free" ? "free" : money(frontList[0].blended)} to{" "}
+          {money(frontList[frontList.length - 1].blended)} a million tokens.
+        </p>
+      )}
+
       {/* ----- the answer, in a sentence --------------------------------- */}
       {status === "ready" && value && (
-        <p className="mt-6 max-w-3xl text-[17px] leading-relaxed">
+        <p className="mt-3 max-w-3xl text-[17px] leading-relaxed">
           <span className="text-ink-muted">Best value right now: </span>
           <button
             type="button"
@@ -447,6 +465,13 @@ export function LlmGraph() {
         )}
 
         {status === "ready" && view === "chart" && (
+          <div
+            className={
+              shown.length && frontList.length
+                ? "grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
+                : ""
+            }
+          >
           <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-2 sm:p-3">
             {shown.length ? (
               <LlmScatter
@@ -468,6 +493,16 @@ export function LlmGraph() {
                 </button>
               </div>
             )}
+          </div>
+          {shown.length > 0 && frontList.length > 0 && (
+            <LlmLadder
+              rungs={frontList}
+              metric={metric}
+              onPick={(p) => setOpen(p.id)}
+              activeId={open ?? undefined}
+              shownIds={scoredIds}
+            />
+          )}
           </div>
         )}
 
@@ -575,8 +610,16 @@ export function LlmGraph() {
             Ring means new in {FRESH_DAYS} days
           </li>
           <li className="flex items-center gap-2">
-            <span className="h-0 w-6 border-t-2 border-dashed border-brand" aria-hidden="true" />
-            Best-value frontier
+            <span
+              className="flex h-4 w-4 items-center justify-center rounded-full border-2 text-[11px] font-bold"
+              style={{ borderColor: FREE_INK, color: FREE_INK }}
+              aria-hidden="true"
+            />
+            Numbered rungs: nothing beats these
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="h-0 w-6 border-t-[3px]" style={{ borderColor: FREE_INK }} aria-hidden="true" />
+            The ladder, cheapest first
           </li>
         </ul>
       )}
