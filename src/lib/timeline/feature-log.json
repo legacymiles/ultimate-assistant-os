@@ -1,5 +1,14 @@
 [
  {
+  "id": "194a3dae:jarvis-audio-studio",
+  "date": "2026-12-10",
+  "slug": "jarvis-audio-studio",
+  "title": "Deep research, trained voices, ad-libs and performance plans",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "199192e5:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
