@@ -1,5 +1,50 @@
 [
  {
+  "id": "1ef86663:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "Pinterest and YouTube download on the deployed site, and Instagram says why it can't",
+  "detail": "yt-dlp is a program and a Cloudflare Worker runs none, so on the deployed site every yt-dlp attempt has always ended at \"The child_process.execFile method is not implemented\" — confirmed here in a real workerd, not assumed. A platform whose only strategy was yt-dlp therefore never worked for a visit",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1ef86663:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Pinterest and YouTube download on the deployed site, and Instagram says why it can't",
+  "detail": "yt-dlp is a program and a Cloudflare Worker runs none, so on the deployed site every yt-dlp attempt has always ended at \"The child_process.execFile method is not implemented\" — confirmed here in a real workerd, not assumed. A platform whose only strategy was yt-dlp therefore never worked for a visit",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5af235e0:client-folder",
+  "date": "2026-12-09",
+  "slug": "client-folder",
+  "title": "Fill the new folder instead of spreading over it",
+  "detail": "Spreading emptyFolder() let the bundler inline its literal, so the packaged handler wrote nodes and updatedAt twice in one object and esbuild warned on every build. The last value won, which is what the code meant, but a line that looks like a mistake is one somebody eventually \"fixes\" the wrong way",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "892e7ccc:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "The share link finds the reel, and the caption comes with it",
+  "detail": "Every facebook.com/share/r/… link the owner sent failed, and the message blamed a login wall that was not there. Two measured causes, neither of them Facebook asking anyone to sign in:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "892e7ccc:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "The share link finds the reel, and the caption comes with it",
+  "detail": "Every facebook.com/share/r/… link the owner sent failed, and the message blamed a login wall that was not there. Two measured causes, neither of them Facebook asking anyone to sign in:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f832d44a:jarvis",
   "date": "2026-12-09",
   "slug": "jarvis",
