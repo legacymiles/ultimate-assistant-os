@@ -121,6 +121,79 @@ elsewhere all mean the model keeps the number it has. Only the scores that moved
 `asOf`. Each board is re-read at most once every 20 hours, so a run costs 6 of the free tier's
 100 daily calls.
 
+## Cost vs intelligence — the live half
+
+The header carries a two-way switch: **Ranked board** (everything above — curated, scored by
+hand and by benchmark, stored) and **Cost vs intelligence** (`?v=graph`). They answer different
+questions and neither replaces the other:
+
+| | the board | the graph |
+|---|---|---|
+| asks | which of these is good, and why do I think so | what exists right now, what does it cost, how smart is it |
+| covers | 14 categories, every kind of model | language models only |
+| source | the owner, plus a daily sweep | OpenRouter, read live |
+| stored | yes, in `server_docs` | **nothing** |
+
+**It stores nothing on purpose.** OpenRouter's list changed ~40 times last month; any copy kept
+here would be wrong by an amount nobody could see. So the graph is read through
+`GET /api/ai-rankings/llm-graph` on every open, cached half an hour at the CDN, with a
+**Refresh from OpenRouter** button and the read time printed on the page. No API key — the
+model list is public, which is why this feature is free and automatic rather than another row
+in Connections.
+
+**What is plotted.** Price per million tokens across (logarithmic — the field runs $0.017 to
+$20, a factor of 1,200, and on a linear axis everything under a dollar piles into the first 5%
+of the width); the chosen score up. **Free models are emerald `#10b981`, paid are indigo
+`#6366f1`** — that pair was picked by running it through the dataviz validator against this
+app's own `#0a0b0f` field, not by eye: ΔE 27.1 under deuteranopia, 14.6 under tritanopia, both
+over 3:1 against the background. Open weights are drawn hollow, so "free" and "open" never
+compete for the same channel and the graph still reads with no colour vision. A model listed
+within 30 days gets a ring. The dashed line is the **best-value frontier**: the models nothing
+beats on both price and score.
+
+**Free gets its own lane.** `log(0)` has no position on a price axis, and both usual fudges
+lie — plot a free model at the cheapest paid price and it looks like it costs that. So free
+models sit in a lane left of the axis behind a drawn break, and the axis proper starts at the
+cheapest price anyone charges. With **Free only** on there is no paid model left, so the lane
+takes the whole chart and the price ruler is not drawn at all.
+
+**The y-axis is a choice, named.** Twelve metrics, each with its source and its coverage printed
+beside it: Artificial Analysis' intelligence, engineering and seven subject indices, and Design
+Arena Elo for one-shot and agentic work. They are never blended — a model can top the exam board
+and lose every design pairing. Whichever is chosen, **most of OpenRouter has no number for it**
+(126 of 449 have an intelligence index), and those models are named in a shelf under the graph
+rather than plotted at a guess: the honest place for a model nobody has benchmarked is nowhere,
+not the bottom.
+
+**Clicking a dot** opens the full sheet, and the owner's ask decides its order — the date
+OpenRouter listed the model is the first block, before price and before scores, with the caveat
+that it is the listing date and not the maker's announcement. Then both raw prices and the
+blend, every published score, the per-category arena placings, context, modalities, reasoning,
+moderation and the Hugging Face repo.
+
+| | |
+|---|---|
+| Page | the `Cost vs intelligence` tab in `Leaderboard.tsx` → `LlmGraph.tsx` |
+| The chart | `src/components/ai-rankings/LlmScatter.tsx` (SVG; arrow keys step dot to dot, Enter opens one) |
+| The sheet | `src/components/ai-rankings/LlmModelFacts.tsx` |
+| OpenRouter → points | `src/lib/llm-graph/normalize.ts` (pure, tested) |
+| What the y-axis can be | `src/lib/llm-graph/metrics.ts` |
+| Scales, ticks, frontier, free lane | `src/lib/llm-graph/plot.ts` (pure, tested) |
+| Filters, sorting, best value | `src/lib/llm-graph/filters.ts` (pure, tested) |
+| Tests | `src/lib/llm-graph/llmGraph.test.ts` — 46 of them |
+| Route | `GET /api/ai-rankings/llm-graph` (public; `?fresh=1` skips the cache) |
+
+**Must keep working**
+
+- Free models are their own colour and their own lane. That is the whole reason the view exists.
+- A dot click shows the date OpenRouter listed the model.
+- No model is ever plotted at a guessed score. Unmeasured means off the graph and named below it.
+- The page never 500s when OpenRouter is down: the route answers 200 with `stale` set and the
+  page says so in plain words.
+- Non-LLMs stay off. Image, music and video models are listed by OpenRouter with token prices of
+  0 and would otherwise appear as free models with no score — `isLanguageModel` keeps them out.
+- The two views never overwrite each other's URL state.
+
 ## Where things are
 
 | | |
@@ -138,6 +211,7 @@ elsewhere all mean the model keeps the number it has. Only the scores that moved
 | Routes | `GET/POST /api/ai-rankings/board` (GET is public; POST is owner-only, checked in the route) · `POST /api/ai-rankings/sweep` (token or owner) |
 | Access rules | `AI_RANKINGS_PUBLIC` in `src/lib/hubAccess.ts`; the sweep is in `TOKEN_AUTH_PATHS` in `src/middleware.ts` |
 | Seed | `src/lib/ai-rankings/seedModels.ts`: 115 models researched 2026-11-08. It is only used until the first save |
+| Cost vs intelligence | `src/lib/llm-graph/` + `LlmGraph.tsx` — see the section above |
 
 The old private board (`store.ts`, `types.ts`, `fromDashboard.ts`) still exists. The Dashboard's
 "screenshot → AI Rankings" destination writes to it in the browser. The owner sees a one-time
@@ -202,6 +276,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/ai-rankings/analyze-url` | owner's sign-in |
 | GET POST | `/api/ai-rankings/board` | public |
 | POST | `/api/ai-rankings/classify` | owner's sign-in |
+| GET | `/api/ai-rankings/llm-graph` | public |
 | POST | `/api/ai-rankings/site-url` | owner's sign-in |
 | POST | `/api/ai-rankings/sweep` | per-account key (no session) |
 

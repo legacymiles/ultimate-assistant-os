@@ -2438,7 +2438,7 @@
   "category": "AI",
   "reviewed": null,
   "seeded": null,
-  "whatItDoes": "A public leaderboard of AI models, one category at a time: LLMs, coding agents, text-to-speech, realtime voice, speech-to-text, image, image editing, text-to-video, image-to-video, lipsync, music, 3D, world models and the platforms that run them. Pick a category and you get two lists side by side — Top ranked, with a score bar for each model, and Just dropped, newest release first — plus one-tap filters for open source, runs locally, free to use and released in the last 7, 30 or 90 days. Every score can be traced: a public arena Elo or benchmark (Artificial Analysis, LMArena, 3D Arena), measured from the category leader, averaged with the curator's own 1–10 rating, with the source and date on each model's sheet. Visitors browse; only the owner edits. Staying current is the point, so a daily job reads Hugging Face's trending releases, drops quantised copies and other people's fine-tunes, and files what is new in the owner's inbox to approve in one click. Paste any link and the page fills itself in. Ships with 115 researched models; category and filters live in the URL, so any view is a link you can share.",
+  "whatItDoes": "A public leaderboard of AI models, one category at a time: LLMs, coding agents, text-to-speech, realtime voice, speech-to-text, image, image editing, text-to-video, image-to-video, lipsync, music, 3D, world models and the platforms that run them. Pick a category and you get two lists side by side — Top ranked, with a score bar for each model, and Just dropped, newest release first — plus one-tap filters for open source, runs locally, free to use and released in the last 7, 30 or 90 days. Every score can be traced: a public arena Elo or benchmark (Artificial Analysis, LMArena, 3D Arena), measured from the category leader, averaged with the curator's own 1–10 rating, with the source and date on each model's sheet. Visitors browse; only the owner edits. Staying current is the point, so a daily job reads Hugging Face's trending releases, drops quantised copies and other people's fine-tunes, and files what is new in the owner's inbox to approve in one click. Paste any link and the page fills itself in. Ships with 115 researched models; category and filters live in the URL, so any view is a link you can share. Alongside the curated board is Cost vs intelligence: every language model OpenRouter serves, read live and stored nowhere, plotted by price per million tokens against the score you pick — Artificial Analysis' intelligence, engineering and subject indices, or Design Arena Elo. Free models are green and sit in a lane of their own at $0, open weights are drawn hollow, anything listed in the last 30 days wears a ring, and a dashed line joins the models nothing beats on both price and score. Click any dot for the date OpenRouter listed it, both raw prices, every published benchmark and its arena placings. No API key, and nothing is ever plotted at a guessed score: a model nobody has benchmarked is named under the graph, not placed on it.",
   "features": [],
   "mustKeep": [],
   "requested": [],
@@ -2479,6 +2479,14 @@
      ],
      "access": "owner",
      "file": "src/app/api/ai-rankings/classify/route.ts"
+    },
+    {
+     "path": "/api/ai-rankings/llm-graph",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/ai-rankings/llm-graph/route.ts"
     },
     {
      "path": "/api/ai-rankings/site-url",
@@ -3547,12 +3555,84 @@
      "file": "src/app/api/music-creator/library/[file]/route.ts"
     },
     {
+     "path": "/api/music-creator/master",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/master/route.ts"
+    },
+    {
+     "path": "/api/music-creator/models",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/models/route.ts"
+    },
+    {
+     "path": "/api/music-creator/persona",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/persona/route.ts"
+    },
+    {
+     "path": "/api/music-creator/persona-asset",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/persona-asset/route.ts"
+    },
+    {
      "path": "/api/music-creator/produce",
      "methods": [
       "POST"
      ],
      "access": "owner",
      "file": "src/app/api/music-creator/produce/route.ts"
+    },
+    {
+     "path": "/api/music-creator/research",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/research/route.ts"
+    },
+    {
+     "path": "/api/music-creator/song",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/song/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/adlibs",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/adlibs/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/model",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/model/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/train",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/train/route.ts"
     },
     {
      "path": "/api/music-creator/write",
@@ -3589,9 +3669,12 @@
     {
      "what": "AI_MODEL",
      "files": [
+      "src/app/api/music-creator/persona/route.ts",
       "src/app/api/music-creator/produce/route.ts",
+      "src/app/api/music-creator/song/route.ts",
       "src/app/api/music-creator/write/route.ts",
-      "src/lib/music-classified/ai.ts"
+      "src/lib/music-classified/ai.ts",
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3610,6 +3693,37 @@
      "what": "FFMPEG_PATH",
      "files": [
       "src/lib/mp3-download/ytdlp.ts"
+     ]
+    },
+    {
+     "what": "FISH_API_KEY",
+     "files": [
+      "src/lib/music-creator/fish.ts"
+     ]
+    },
+    {
+     "what": "FISH_ASR_ENABLED",
+     "files": [
+      "src/lib/music-creator/fish.ts",
+      "src/lib/music-creator/voiceTraining.ts"
+     ]
+    },
+    {
+     "what": "FISH_MODEL",
+     "files": [
+      "src/lib/music-creator/fish.ts"
+     ]
+    },
+    {
+     "what": "JARVIS_SEARCH_KEY",
+     "files": [
+      "src/lib/music-creator/researchWeb.ts"
+     ]
+    },
+    {
+     "what": "JARVIS_SEARCH_URL",
+     "files": [
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3639,8 +3753,11 @@
     {
      "what": "MUSIC_MODEL",
      "files": [
+      "src/app/api/music-creator/persona/route.ts",
       "src/app/api/music-creator/produce/route.ts",
-      "src/app/api/music-creator/write/route.ts"
+      "src/app/api/music-creator/song/route.ts",
+      "src/app/api/music-creator/write/route.ts",
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3654,7 +3771,9 @@
      "what": "MUSIC_TOKEN",
      "files": [
       "src/app/api/music-creator/[...path]/route.ts",
-      "src/lib/music-creator/library.ts"
+      "src/lib/music-creator/library.ts",
+      "src/lib/music-creator/serverCaps.ts",
+      "src/lib/music-creator/vocalAudio.ts"
      ]
     },
     {
@@ -3672,9 +3791,13 @@
    ],
    "ai": [
     "src/app/api/music-classified/listen/route.ts",
+    "src/app/api/music-creator/persona/route.ts",
     "src/app/api/music-creator/produce/route.ts",
+    "src/app/api/music-creator/song/route.ts",
     "src/app/api/music-creator/write/route.ts",
-    "src/lib/music-classified/ai.ts"
+    "src/lib/music-classified/ai.ts",
+    "src/lib/music-creator/researchWeb.ts",
+    "src/lib/music-creator/serverCaps.ts"
    ],
    "callers": [],
    "tests": [
@@ -3683,9 +3806,11 @@
     "src/lib/music-classified/own-music.test.ts",
     "src/lib/music-classified/style.test.ts",
     "src/lib/music-creator/mashup.test.ts",
+    "src/lib/music-creator/persona.test.ts",
     "src/lib/music-creator/producer.test.ts",
     "src/lib/music-creator/remix.test.ts",
     "src/lib/music-creator/stems.test.ts",
+    "src/lib/music-creator/studio-intelligence.test.ts",
     "src/lib/music-creator/tempo.test.ts",
     "src/lib/music-creator/write.test.ts"
    ]

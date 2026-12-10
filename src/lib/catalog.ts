@@ -203,7 +203,15 @@ export const PROJECTS: CatalogProject[] = [
       "edits. Staying current is the point, so a daily job reads Hugging Face's trending releases, drops " +
       "quantised copies and other people's fine-tunes, and files what is new in the owner's inbox to " +
       "approve in one click. Paste any link and the page fills itself in. Ships with 115 researched " +
-      "models; category and filters live in the URL, so any view is a link you can share.",
+      "models; category and filters live in the URL, so any view is a link you can share. " +
+      "Alongside the curated board is Cost vs intelligence: every language model OpenRouter serves, " +
+      "read live and stored nowhere, plotted by price per million tokens against the score you pick — " +
+      "Artificial Analysis' intelligence, engineering and subject indices, or Design Arena Elo. Free " +
+      "models are green and sit in a lane of their own at $0, open weights are drawn hollow, anything " +
+      "listed in the last 30 days wears a ring, and a dashed line joins the models nothing beats on " +
+      "both price and score. Click any dot for the date OpenRouter listed it, both raw prices, every " +
+      "published benchmark and its arena placings. No API key, and nothing is ever plotted at a " +
+      "guessed score: a model nobody has benchmarked is named under the graph, not placed on it.",
     status: "live",
     appUrl: "/apps/ai-rankings",
     iconStyle: "rings",

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { AnalyzeLink } from "./AnalyzeLink";
 import { InboxPanel } from "./InboxPanel";
+import { LlmGraph } from "./LlmGraph";
 import { ModelSheet } from "./ModelSheet";
 import { Coverage, DimCells, DimChips, DimHeader, Flag, ModelFlags, RankMark, ScoreBar, SlideOver, Toggle } from "./parts";
 import { SourcePanel } from "./SourcePanel";
@@ -52,6 +53,11 @@ const RELEASED: { id: ReleasedWithin; label: string }[] = [
 const IMPORT_DISMISSED_KEY = "ai-rankings:import-dismissed";
 
 // ----- URL state: a category and its filters are a link you can share ---------------
+
+/** True when the URL asks for the live graph rather than the board. */
+function readLive(): boolean {
+  return new URLSearchParams(window.location.search).get("v") === "graph";
+}
 
 function readUrl(): { category: string | null; filters: BoardFilters; sort: string } {
   const p = new URLSearchParams(window.location.search);
@@ -110,6 +116,11 @@ export function Leaderboard() {
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [lastSweep, setLastSweep] = useState<{ at: string | null; note: string | null }>({ at: null, note: null });
   const [visitorPreview, setVisitorPreview] = useState(false);
+  // Which half of the app you are in. The board is the owner's curated
+  // judgement; the graph is OpenRouter read live. `?v=graph` makes either one
+  // a link you can send, and it is the FIRST thing the header offers —
+  // a second view reachable only by knowing a query parameter is not shipped.
+  const [live, setLive] = useState(false);
   const canEdit = canEditRaw && !visitorPreview;
 
   const [category, setCategory] = useState<string | null>(null);
@@ -154,6 +165,7 @@ export function Leaderboard() {
     setCategory(u.category);
     setFilters(u.filters);
     setSort(u.sort);
+    setLive(readLive());
     setUrlReady(true);
     void load();
   }, [load]);
@@ -161,10 +173,10 @@ export function Leaderboard() {
   // Debounced: this runs on every keystroke in the search box, and Safari
   // throws once replaceState is called too many times in a row.
   useEffect(() => {
-    if (!urlReady) return;
+    if (!urlReady || live) return;
     const t = setTimeout(() => writeUrl(category, filters, sort), 150);
     return () => clearTimeout(t);
-  }, [category, filters, sort, urlReady]);
+  }, [category, filters, sort, urlReady, live]);
 
   useEffect(() => {
     if (!flash) return;
@@ -391,6 +403,20 @@ export function Leaderboard() {
     pick(id);
   };
 
+  /**
+   * Switch between the board and the live graph.
+   *
+   * The URL is rewritten here rather than left to the two views' own writers:
+   * going to the graph has to drop the board's category and filters (`c`, `r`,
+   * `open`…) or the graph would inherit a query string that means something
+   * else in its own vocabulary, and coming back has to drop the graph's.
+   */
+  const goLive = (v: boolean) => {
+    setLive(v);
+    window.history.replaceState(null, "", v ? `${window.location.pathname}?v=graph` : window.location.pathname);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+
   const setF = <K extends keyof BoardFilters>(k: K, v: BoardFilters[K]) => setFilters((p) => ({ ...p, [k]: v }));
 
   // ----- render ---------------------------------------------------------------------------
@@ -474,7 +500,34 @@ export function Leaderboard() {
           )}
         </div>
 
+        {/* The two halves of AI Rankings, named. Full width and always on,
+            because the live graph is a whole view and the owner should never
+            have to find it. */}
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-2.5 sm:px-6">
+          <div role="group" aria-label="View" className="flex rounded-[10px] border border-line p-1">
+            {([false, true] as const).map((v) => (
+              <button
+                key={String(v)}
+                type="button"
+                aria-pressed={live === v}
+                onClick={() => goLive(v)}
+                className={`min-h-11 rounded-[8px] px-4 text-[15px] font-medium transition ${
+                  live === v ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {v ? "Cost vs intelligence" : "Ranked board"}
+              </button>
+            ))}
+          </div>
+          <p className="text-[15px] leading-snug text-ink-muted">
+            {live
+              ? "Every LLM OpenRouter serves, read live — price across, score up, free in green."
+              : "Scored by hand and by benchmark, a category at a time."}
+          </p>
+        </div>
+
         {/* Category rail: families as quiet labels, categories as the targets. */}
+        {!live && (
         <nav aria-label="Categories" className="mx-auto max-w-[1320px]">
           <div className="flex items-center gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
             <RailLink active={category === null} href={urlFor(null, filters)} onClick={linkClick(null)}>
@@ -506,9 +559,13 @@ export function Leaderboard() {
             ))}
           </div>
         </nav>
+        )}
 
       </header>
 
+      {live && <LlmGraph />}
+
+      {!live && (<>
       {/* Filters sit OUTSIDE the sticky header and scroll away with the page.
           Pinned, the header took 137px of an 844px phone screen; what has to
           stay pinned is the search box and the categories, not these. */}
@@ -610,6 +667,7 @@ export function Leaderboard() {
           />
         )}
       </main>
+      </>)}
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-4 py-6 text-[12px] text-ink-muted sm:flex-row sm:items-start sm:justify-between sm:px-6">

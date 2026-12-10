@@ -43,11 +43,22 @@ export const LEGAL_PAGES = "/legal";
 
 /**
  * AI Rankings is a public leaderboard the owner curates. Only the page and the
- * board route open up: the board route checks the owner itself before any
+ * two read routes open up: the board route checks the owner itself before any
  * write, and the analyzer and classify routes stay owner-only because each
  * call spends the owner's AI credits.
+ *
+ * `llm-graph` is the Cost vs intelligence view's source. It is GET-only, reads
+ * OpenRouter's PUBLIC model list with no key, stores nothing and returns
+ * nothing of the owner's — so it carries the same risk as the board GET beside
+ * it. Left off this list the page stayed public while its data did not, and
+ * every signed-out visitor got an empty graph reading "couldn't reach
+ * OpenRouter", which is both wrong and unexplainable from the outside.
  */
-export const AI_RANKINGS_PUBLIC = ["/apps/ai-rankings", "/api/ai-rankings/board"];
+export const AI_RANKINGS_PUBLIC = [
+  "/apps/ai-rankings",
+  "/api/ai-rankings/board",
+  "/api/ai-rankings/llm-graph",
+];
 
 /**
  * Where someone the owner gave a search key goes to find it.
