@@ -1,5 +1,32 @@
 [
  {
+  "id": "0750223a:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "A day with several bills shows them all, one row each",
+  "detail": "\"it should show multiple bills on one day if there are multiple bills due that day .. like if there multiple bills for the 3rd then all of them should be seen on that date.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0750223a:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "A day with several bills shows them all, one row each",
+  "detail": "\"it should show multiple bills on one day if there are multiple bills due that day .. like if there multiple bills for the 3rd then all of them should be seen on that date.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44f510ff:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "A dated bill repeats on its own day, not once",
+  "detail": "The owner, after asking three times: \"my profile says the 295 should be paid on the 13th and i only see it for 1 month on the calander. the other months it looks like its listed on the 1st and it still doesnt show.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dbc49aec:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
