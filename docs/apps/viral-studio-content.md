@@ -17,6 +17,25 @@ Four boards for the clips worth saving — Viral audio (sounds and songs), Fight
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **"Get it with my PC" — the download route that can be signed in** (2026-12-09) — a stuck tile
+  now leads with it, because it is the only route that works on a gated post. The deployed site is
+  a Cloudflare Worker, so every download it has is plain `fetch` and it is never signed in to
+  anything; the Jarvis browser profile on the owner's PC can be. The helper downloads the file with
+  yt-dlp (`tools/jarvis-bridge/video-grab.mjs`, route `POST /video/grab`), using cookies read live
+  from its OWN browser profile and only for that one site's domains — never from the owner's
+  everyday Chrome, and never the whole jar. The bytes come back over 127.0.0.1 and take the same
+  path as a video picked by hand: the signed upload link and `withUpload`, so it is stored, played
+  and counted identically. Hub side: `src/lib/viral-studio/pcGrab.ts` (pure, tested) and
+  `grabWithPc` in `ViralStudio.tsx`. The button shows even when the PC is off — pressing it then
+  says what to do, rather than hiding a fix the owner never knew existed.
+- **A gated Facebook post is now told apart from a missing one** (2026-12-09) — Facebook's
+  logged-out wall stopped announcing itself: measured against the owner's failing share link, all
+  of story.php, `<profile>/videos/<id>` and the embed player answered HTTP 200 with 300-500 KB of
+  app shell, title "Facebook", no `og:*` tags and no video. `isFacebookShellWall` reads that for
+  what it is, `isFacebookAgeGate` catches the 18+ admission when the page makes one, and the video
+  is now extracted BEFORE any page is judged — Facebook hangs login chrome off pages that do serve
+  a video, and the old order threw those away as "the login wall".
+
 - **Dance of the Day finds the trend through the hub's search service** (2026-11-22) — the daily
   pick used to be one call to a model that searched as it answered (`perplexity/sonar`,
   OpenRouter's `:online`). Now `src/lib/dances/daily.ts` calls `searchNews` with a week's
@@ -49,6 +68,15 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   share links, in Node and in the real `workerd` runtime. The measured list of Facebook pages that
   still carry a video is in the header of `src/lib/social-import/facebook.ts`; re-measure before
   reordering it.
+- **A stuck tile never says "try again later" for a post that is gated.** The owner hit that line
+  repeatedly on an 18+ Facebook share link where later was never going to come. A login wall now
+  points at the PC route and at upload — the two things that can actually work.
+- **"Get it with my PC" only ever sends ONE site's cookies.** `cookiesTxtFor` filters the bridge
+  profile's jar to the domains asked for, so a Facebook download cannot carry away a session for
+  something else in the same browser. It also never starts the browser just to read cookies.
+- **A download from the PC is checked before it is stored.** `grabProblem` refuses anything that
+  is not an MP4, MOV or WebM, is empty, or is over the 500 MB the upload accepts — a login page
+  saved as "video" must not reach the owner's storage.
 - **A pasted link that cannot become a file says why, truthfully.** On the deployed Worker yt-dlp
   cannot run at all, so Pinterest pins come from the pin's own video data and YouTube from its own
   player endpoint. YouTube serves some videos and answers a bot check for most; when it refuses,
@@ -68,6 +96,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Page `/apps/tiktok-dances` — owner's sign-in
 - Page `/apps/viral-studio-content` — owner's sign-in
 - `src/app/api/dance-studio/`
+- `src/app/api/dances/`
 - `src/app/api/viral-studio/`
 - `src/components/dances/`
 - `src/components/viral-studio/`
@@ -127,6 +156,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/dance-studio/dance-studio.test.ts`
 - `src/lib/viral-studio/board.test.ts`
 - `src/lib/viral-studio/filters.test.ts`
+- `src/lib/viral-studio/pcGrab.test.ts`
 - `src/lib/viral-studio/song.test.ts`
 - `src/lib/viral-studio/stuck.test.ts`
 - `src/lib/viral-studio/trail.test.ts`

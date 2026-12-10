@@ -18,11 +18,18 @@ const clip = (over: Partial<Clip> = {}): Clip => ({
 });
 
 describe("stuckNote", () => {
-  it("a login wall says connect or upload — short, the buttons do the rest", () => {
-    expect(stuckNote("Facebook", true, "x", false, true)).toBe("Facebook only shows this video to signed-in people. Connect Facebook once, or upload the video.");
+  it("a login wall names the one route that can be signed in", () => {
+    // Measured 2026-12-09: no keyless route reaches a gated Facebook post, so
+    // "connect Facebook once" was a fix that could not work on the deployed
+    // site. The PC can be signed in; that is what the note points at.
+    expect(stuckNote("Facebook", true, "x", false, true)).toBe("Facebook only shows this video to a signed-in account. Get it with your PC, or upload it.");
   });
-  it("other failures point at upload", () => {
-    expect(stuckNote("Facebook", true, "x", false, false)).toMatch(/Upload it/);
+  it("other failures point at the PC and at upload, never at waiting", () => {
+    const note = stuckNote("Facebook", true, "x", false, false)!;
+    expect(note).toMatch(/Get it with your PC/);
+    expect(note).toMatch(/upload it/);
+    // "try again later" was the old ending, and for a gated post later never came.
+    expect(note).not.toMatch(/try again later/i);
   });
   it("signed out says sign in", () => {
     expect(stuckNote("Instagram", true, "", true, false)).toMatch(/Sign in/);

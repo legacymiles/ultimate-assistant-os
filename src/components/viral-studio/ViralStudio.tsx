@@ -24,7 +24,9 @@ import { posterUrl } from "@/lib/viral-studio/playback";
 import { CATEGORIES, HEAT_LABEL, HEATS, MOODS, NO_FILTER, applyFilter, isFiltering, optionCounts, type Filter, type Heat } from "@/lib/viral-studio/filters";
 import { songLine } from "@/lib/viral-studio/song";
 import * as store from "@/lib/viral-studio/store";
-import { SITE_LABEL, isStuck, mergeRetry, retryAfterConnect, uploadProblem, uploadType, withUpload, type ConnectSite } from "@/lib/viral-studio/stuck";
+import { SITE_LABEL, UPLOAD_MAX_BYTES, isStuck, mergeRetry, retryAfterConnect, uploadProblem, uploadType, withUpload, type ConnectSite } from "@/lib/viral-studio/stuck";
+import { canGrabWithPc, fileFromGrab, grabFailureNote, grabProblem, pcReady, pcWhy, type PcGrabAnswer } from "@/lib/viral-studio/pcGrab";
+import { useBridge } from "@/lib/new-jarvis/useBridge";
 import { TABS, isTabId, type Board, type Clip, type ClipStats, type ClipTags, type ResolvedLink, type Song, type SoundKind, type TabId } from "@/lib/viral-studio/types";
 
 import { ClipTile, PendingTile, type PendingClip } from "./ClipTile";
@@ -498,9 +500,12 @@ export function ViralStudio({ fontClass = "" }: { fontClass?: string }) {
     [commit, flash, patchClip, say, setFix],
   );
 
+  // This PC, when it is reachable: the one download route that can be signed in.
+  const bridge = useBridge();
+
   /** The owner's own copy of the video, straight into their storage. */
   const uploadTo = useCallback(
-    async (id: string, file: File) => {
+    async (id: string, file: File, landed = "Uploaded — it plays here now.") => {
       const problem = uploadProblem(file);
       if (problem) return say(problem);
       const type = uploadType(file)!;
@@ -531,7 +536,7 @@ export function ViralStudio({ fontClass = "" }: { fontClass?: string }) {
         const now = boardRef.current.clips.find((c) => c.id === id);
         if (!now) return freeFiles([key]);
         commit((b) => ({ clips: b.clips.map((c) => (c.id === id ? withUpload(c, key, vertical) : c)) }));
-        say("Uploaded — it plays here now.");
+        say(landed);
         flash(id);
       } catch {
         say("The upload didn't finish. Check your connection and try again.");
@@ -540,6 +545,40 @@ export function ViralStudio({ fontClass = "" }: { fontClass?: string }) {
       }
     },
     [commit, flash, say, setFix],
+  );
+
+  /**
+   * The video, downloaded on this PC instead of by the server.
+   *
+   * This is the only route that can be signed in, which is what the networks
+   * actually gate on — an 18+ Facebook post, a friends-only video, a private
+   * group. The bridge hands the file back over 127.0.0.1 and from there it
+   * takes the same path as a video the owner picked by hand, so it is stored,
+   * played and counted identically.
+   */
+  const grabWithPc = useCallback(
+    async (clip: Clip) => {
+      if (!pcReady(bridge.health)) return say(pcWhy(bridge.health));
+      setFix(clip.id, 0);
+      say("Asking this PC for the video…");
+      let answer: PcGrabAnswer;
+      try {
+        answer = (await bridge.run("video/grab", { url: clip.url, maxBytes: UPLOAD_MAX_BYTES })) as unknown as PcGrabAnswer;
+      } catch (err) {
+        setFix(clip.id, null);
+        const note = grabFailureNote(err, clip.platform);
+        patchClip(clip.id, { note, needsLogin: undefined });
+        return say(note);
+      }
+      const problem = grabProblem(answer);
+      if (problem) {
+        setFix(clip.id, null);
+        return say(problem);
+      }
+      setFix(clip.id, null);
+      await uploadTo(clip.id, fileFromGrab(answer), answer.signedIn ? "Got it with your PC — it plays here now." : "Got it with your PC.");
+    },
+    [bridge, patchClip, say, setFix, uploadTo],
   );
 
   /** Every stuck clip from a site, asked for again — right after it was connected. */
@@ -851,6 +890,8 @@ export function ViralStudio({ fontClass = "" }: { fontClass?: string }) {
                 finding={finding.has(c.id)}
                 onEditTags={() => setEditing(c.id)}
                 onUpload={isStuck(c) ? (f) => void uploadTo(c.id, f) : undefined}
+                onGetFromPc={canGrabWithPc(c) ? () => void grabWithPc(c) : undefined}
+                pcWhy={canGrabWithPc(c) && !pcReady(bridge.health) ? pcWhy(bridge.health) : undefined}
                 onConnect={isStuck(c) && (c.platform === "facebook" || c.platform === "instagram") ? () => setConnecting({ site: c.platform as ConnectSite, clipId: c.id }) : undefined}
                 onRetry={isStuck(c) ? () => void retryClip(c.id) : undefined}
                 fixing={fixing[c.id] ?? null}
