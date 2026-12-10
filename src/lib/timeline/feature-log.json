@@ -1,5 +1,32 @@
 [
  {
+  "id": "ac1f7a33:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "194a3dae:jarvis-audio-studio",
   "date": "2026-12-10",
   "slug": "jarvis-audio-studio",
