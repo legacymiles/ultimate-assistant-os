@@ -444,6 +444,29 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   `animated-shiny-text.css` rather than the registry's Tailwind utilities, because the hub's theme
   lives in one `globals.css` that several sessions edit at once.
 
+- **The Bills tab shows YOUR bills, never the examples (9 Dec 2026)** — the owner opened their
+  calendar and found a bill called "Holiday Market booth" they had never heard of, their car
+  payment sitting in next month, and most of their real bills missing. One line did the first two
+  thirds of that: `loadProfiles` in `useBills.ts` fell back to `seedProfiles()` whenever the real
+  blob was absent or had not arrived, and the fallback REPLACED the profiles tree rather than
+  adding to it — so the demo rows showed and the owner's own profile bills did not. The same
+  fallback sat in `chat.ts`, which is worse, because that one SPEAKS: asking Jarvis what was due
+  could have it read a stranger's market stall back as the owner's. Both now return
+  `emptyProfiles()`. A tab that says nothing is due can be believed; one showing somebody else's
+  stall cannot. The examples still exist behind Profiles' own "restore examples" button, which is
+  a choice the owner makes. This was the rule they set when the feature started — *"Do not create
+  mock functionality or disconnected demo screens"* — broken by the code that implemented it.
+  - **Bills already saved into next month are pulled back** (`repairBills`, which runs on every
+    read and writes the clean copy back, so the fix reaches the phone). Correcting `firstDueFrom`
+    only helped bills added after the fix; the owner's car payment was already stored as due in
+    January. Deliberately narrow, because a wrong repair is worse than none: monthly only,
+    exactly one month ahead (the old bug's whole fingerprint), day kept and month-end safe. A
+    bill deliberately set five months out, and every quarterly or annual bill, is left alone.
+  - **A bill with no due day is named, not hidden.** Refusing it a calendar square is only half
+    an answer: a bill that is silently absent is the thing the owner minded most — *"i shouldnt
+    be telling u whats missing"*. The calendar now carries a row saying how many bills have no
+    due day, naming them, and opening the tab where the day is set.
+
 - **A bill shows on the day it is due, and nowhere else (9 Dec 2026)** — the owner asked three
   times for a $629 "DTF printer payment" to come off the 1st of the month, where it sat in red,
   twice over, for a bill due on the 13th. Three separate faults made it, and the third is why the
@@ -841,6 +864,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The owner's own data, or an empty state — never the examples.** `loadProfiles` (in both
+  `useBills.ts` and `chat.ts`) returns `emptyProfiles()` when the real blob is missing. Seeding a
+  fallback put a fixture on the owner's calendar and hid their real bills behind it. If a demo
+  fallback is ever added back anywhere in Bills, this breaks again and it will look like data
+  loss, not a default.
+- **A bill the calendar cannot place is still named on it.** The "N bills have no due day" row is
+  the other half of refusing an invented square; without it, the fix for a phantom bill becomes a
+  disappearing bill.
 - **A bill is only ever drawn on the day it is actually due.** `billsByDay` refuses a square to
   any bill carrying `dayGuessed`, and every road that creates a bill without a stated day has to
   set that flag (profiles and chat both do). Drawing a placeholder as a date is what put a $629

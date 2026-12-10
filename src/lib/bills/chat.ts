@@ -22,7 +22,7 @@
 import { addDays, monthEndSafe, parts, todayKey } from "@/lib/finance/dates";
 import { occurrences } from "@/lib/finance/occurrences";
 import { loadLocal } from "@/lib/sync/appState";
-import { seedProfiles } from "@/lib/profiles/seed";
+import { emptyProfiles } from "@/lib/profiles/seed";
 import { STORE_KEY as PROFILES_KEY } from "@/lib/profiles/useProfiles";
 import type { ProfilesData } from "@/lib/profiles/types";
 import { billsFromProfiles } from "./fromProfiles";
@@ -264,9 +264,16 @@ export function nearestOpen(
 
 // ----- the world ------------------------------------------------------------
 
+/**
+ * The owner's profiles, or nothing. Never the examples — see the same function
+ * in useBills.ts. This one is worse than the tab if it lies, because the chat
+ * SPEAKS the answer: with the demo fallback, asking Jarvis what bills were due
+ * could have it read out a market stall the owner has never heard of as though
+ * it were theirs.
+ */
 function loadProfiles(): ProfilesData {
   const got = loadLocal<ProfilesData | null>(PROFILES_KEY, null);
-  return got && got.version === 1 && got.nodes?.root ? got : seedProfiles();
+  return got && got.version === 1 && got.nodes?.root ? got : emptyProfiles();
 }
 
 /** Every bill the tab would show, read the same way the tab reads it. */

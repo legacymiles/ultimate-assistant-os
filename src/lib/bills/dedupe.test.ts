@@ -156,6 +156,51 @@ describe("repairBills", () => {
     expect(data.overrides.bill_b).toBeUndefined();
   });
 
+  // The owner's car payment was saved as due in January while they were looking
+  // at December, because firstDueFrom used to roll a passed day forward. Fixing
+  // that function only helps bills added afterwards, so the blob is repaired on
+  // read too — otherwise their existing bills stay invisible this month and
+  // they have to ask a third time.
+  it("pulls a monthly bill saved in NEXT month back into this one", () => {
+    const car = bill({ id: "bill_car", name: "Car payment", dayOfMonth: 5, firstDue: "2027-01-05" });
+    const { data, changed } = repairBills(
+      { ...emptyBills(), bills: [car] },
+      "2026-12-09",
+    );
+    expect(changed).toBe(true);
+    expect(data.bills[0].firstDue).toBe("2026-12-05");
+  });
+
+  it("keeps the day when the month moves, month-end safe", () => {
+    const b = bill({ id: "b31", dayOfMonth: 31, firstDue: "2027-03-31" });
+    const { data } = repairBills({ ...emptyBills(), bills: [b] }, "2027-02-10");
+    expect(data.bills[0].firstDue).toBe("2027-02-28");
+  });
+
+  // Narrow on purpose. A wrong repair is worse than none, so anything that is
+  // not the old bug's exact fingerprint is left alone.
+  it("leaves a bill the owner deliberately set months ahead", () => {
+    const b = bill({ id: "b_far", dayOfMonth: 5, firstDue: "2027-05-05" });
+    const { data, changed } = repairBills({ ...emptyBills(), bills: [b] }, "2026-12-09");
+    expect(changed).toBe(false);
+    expect(data.bills[0].firstDue).toBe("2027-05-05");
+  });
+
+  it("leaves quarterly and annual bills alone, whose rhythm a month would break", () => {
+    const q = bill({ id: "bq", cadence: "quarterly", dayOfMonth: 5, firstDue: "2027-01-05" });
+    const a = bill({ id: "ba", cadence: "annual", monthOfYear: 1, dayOfMonth: 5, firstDue: "2027-01-05" });
+    const { data, changed } = repairBills({ ...emptyBills(), bills: [q, a] }, "2026-12-09");
+    expect(changed).toBe(false);
+    expect(data.bills.map((b) => b.firstDue)).toEqual(["2027-01-05", "2027-01-05"]);
+  });
+
+  it("leaves a bill already due this month exactly where it is", () => {
+    const b = bill({ id: "b_now", dayOfMonth: 13, firstDue: "2026-12-13" });
+    const { data, changed } = repairBills({ ...emptyBills(), bills: [b] }, "2026-12-09");
+    expect(changed).toBe(false);
+    expect(data.bills[0].firstDue).toBe("2026-12-13");
+  });
+
   it("reports no change for a clean blob, so nothing is re-pushed", () => {
     const data = { ...emptyBills(), bills: [bill()] };
     const out = repairBills(data);

@@ -259,6 +259,18 @@ export function CalendarTab({
     return billsByDay(due);
   }, [bills.bills, bills.data.paid, bills.payments, grid, owner, todayIso, query]);
 
+  /**
+   * This month's bills that have NO day to be drawn on.
+   *
+   * `billsByDay` refuses them a square, because a bill filed without a due day
+   * is anchored to the 1st as a placeholder and drawing that placeholder is
+   * what put a phantom payment on the owner's 1st of the month. Refusing the
+   * square is only half an answer though: a bill that silently is not there is
+   * the complaint they actually minded most — "i shouldnt be telling u whats
+   * missing". So the count is shown, in words, with a way to fix it.
+   */
+  const needDay = useMemo(() => monthList.filter((d) => d.bill.dayGuessed), [monthList]);
+
   const addManual = () => {
     if (!draft.title.trim()) return;
     const { events: next } = createEvent({
@@ -449,6 +461,26 @@ export function CalendarTab({
             />
           </section>
         </>
+      )}
+
+      {needDay.length > 0 && view === "month" && (
+        <button
+          type="button"
+          onClick={() => setView("bills")}
+          className="mb-3 flex w-full items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-left"
+        >
+          <span className="text-xs leading-relaxed text-ink">
+            <b className="font-semibold">
+              {needDay.length} {needDay.length === 1 ? "bill has" : "bills have"} no due day
+            </b>{" "}
+            — {needDay.map((d) => d.bill.name).join(", ")}. They are not on the calendar, because
+            nobody wrote down the day. Set it and {needDay.length === 1 ? "it appears" : "they appear"}{" "}
+            on it.
+          </span>
+          <span className="shrink-0 rounded-lg border border-line px-2 py-1 text-[11px] font-semibold text-ink">
+            Set the day
+          </span>
+        </button>
       )}
 
       <div
