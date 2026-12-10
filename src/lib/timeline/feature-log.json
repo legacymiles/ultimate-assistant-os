@@ -1,82 +1,10 @@
 [
  {
-  "id": "49d47db0:jarvis",
-  "date": "2026-12-09",
-  "slug": "jarvis",
-  "title": "Claude Code can read your record, and AutoFill says how sure it is",
-  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "49d47db0:profiles",
-  "date": "2026-12-09",
-  "slug": "profiles",
-  "title": "Claude Code can read your record, and AutoFill says how sure it is",
-  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "49d47db0:projects-timeline",
+  "id": "dbc49aec:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
-  "title": "Claude Code can read your record, and AutoFill says how sure it is",
-  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dd5097da:profiles",
-  "date": "2026-12-09",
-  "slug": "profiles",
-  "title": "Your voice and writing, and a spotlight on every card",
-  "detail": "Each person and business gets two empty slots beside the photo: a voice recording and something you wrote. Fill either and it is read back as a plain description of how you sound or write — sentence length, contractions, exclamation marks, how directly you put things. That reading rides in every Jar",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:jarvis",
-  "date": "2026-12-09",
-  "slug": "jarvis",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:capture",
-  "date": "2026-12-09",
-  "slug": "capture",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:interview",
-  "date": "2026-12-09",
-  "slug": "interview",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:identity",
-  "date": "2026-12-09",
-  "slug": "identity",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:profile",
-  "date": "2026-12-09",
-  "slug": "profile",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
+  "title": "A dropdown's name no longer includes its choices",
+  "detail": "A label that wraps a dropdown or a text box also holds the choices or the typed text, so Fill a form showed \"State ChooseMichiganOhio\". Both are now left out of the name.",
   "group": "supporting",
   "source": "git"
  },

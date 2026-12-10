@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { billsFromProfiles, dayOfMonthOf, profilesWithBills } from "./fromProfiles";
+import { billsByDay, dueBills } from "./view";
 import { seedProfiles } from "@/lib/profiles/seed";
 import type { Item, ProfileNode, ProfilesData, Section } from "@/lib/profiles/types";
 
@@ -111,6 +112,81 @@ describe("billsFromProfiles", () => {
       ["prints"],
     );
     expect(billsFromProfiles(data, { today: TODAY })).toEqual([]);
+  });
+
+  // The owner, after three rounds of this: "my profile says the 295 should be
+  // paid on the 13th and i only see it for 1 month on the calander. the other
+  // months it looks like its listed on the 1st and it still doesnt show."
+  //
+  // A date on a bill says which DAY, not that it happens once. Read as a
+  // one-off it emitted exactly one occurrence and then vanished for good.
+  it("repeats a dated bill on its own day, every month", () => {
+    const data = profiles(
+      [
+        node("me", "My Profile", [
+          section("Bills", [
+            item("Equipment payment", "$295.00", { money: 295, meta: "12/13/2026", date: "2026-12-13" }),
+          ]),
+        ]),
+      ],
+      ["me"],
+    );
+    const bills = billsFromProfiles(data, { today: "2026-12-09" });
+    expect(bills).toHaveLength(1);
+    expect(bills[0].cadence).toBe("monthly");
+    expect(bills[0].dayOfMonth).toBe(13);
+    expect(bills[0].dayGuessed).toBeUndefined();
+    // Four months running, always the 13th — never the 1st, never just once.
+    const days = dueBills(bills, "2026-12-01", "2027-03-31", {}, "2026-12-09").map((d) => d.due);
+    expect(days).toEqual(["2026-12-13", "2027-01-13", "2027-02-13", "2027-03-13"]);
+  });
+
+  // The day is written in the date even when the row's words do not spell it.
+  it("takes the day from the date when no day is written in words", () => {
+    const data = profiles(
+      [node("me", "My Profile", [section("Bills", [item("Car payment", "$450.00", { money: 450, date: "2026-12-05" })])])],
+      ["me"],
+    );
+    const [b] = billsFromProfiles(data, { today: "2026-12-09" });
+    expect(b.dayOfMonth).toBe(5);
+    expect(b.dayGuessed).toBeUndefined();
+  });
+
+  // Their other rule, said twice: a bill starts in the month you are in.
+  it("pulls a bill dated next month onto this month's same day", () => {
+    const data = profiles(
+      [node("me", "My Profile", [section("Bills", [item("Insurance payment", "$120.00", { money: 120, date: "2027-01-18" })])])],
+      ["me"],
+    );
+    const [b] = billsFromProfiles(data, { today: "2026-12-09" });
+    expect(b.firstDue).toBe("2026-12-18");
+    expect(b.dayOfMonth).toBe(18);
+  });
+
+  // "it should show multiple bills on one day if there are multiple bills due
+  // that day .. like if there multiple bills for the 3rd then all of them
+  // should be seen on that date."
+  it("puts EVERY bill due on a day into that day, not one merged entry", () => {
+    const data = profiles(
+      [
+        node("me", "My Profile", [
+          section("Bills", [
+            item("Rent payment", "$1,200.00", { money: 1200, meta: "due on the 3rd" }),
+            item("Phone plan", "$85.00", { money: 85, meta: "due on the 3rd" }),
+            item("Car payment", "$450.00", { money: 450, meta: "due the 3rd" }),
+          ]),
+        ]),
+      ],
+      ["me"],
+    );
+    const bills = billsFromProfiles(data, { today: "2026-12-09" });
+    expect(bills).toHaveLength(3);
+    const byDay = billsByDay(dueBills(bills, "2026-12-01", "2026-12-31", {}, "2026-12-09"));
+    const third = byDay.get("2026-12-03") ?? [];
+    expect(third).toHaveLength(3);
+    expect(third.map((d) => d.bill.name).sort()).toEqual(["Car payment", "Phone plan", "Rent payment"]);
+    // Biggest first, so the cell reads top-down by what matters most.
+    expect(third.map((d) => d.amount)).toEqual([1200, 450, 85]);
   });
 
   it("keeps a repeating row even in a purchases section", () => {

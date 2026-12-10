@@ -190,14 +190,39 @@ export function billsFromProfiles(data: ProfilesData, opts: FromProfilesOptions)
         // common case when one is added in a hurry. Taking it as monthly and
         // saying so beats dropping it: "day not set" is fixable on the tab,
         // a bill that never appeared is not.
+        // A row whose own NAME says bill, payment, rent, insurance, loan or
+        // subscription repeats. It used to be promoted to monthly only when it
+        // had no date at all, so "DTF printer payment, due 12/13" was read as a
+        // ONE-OFF — and a one-off emits exactly one occurrence, which is why the
+        // owner saw a bill of theirs on one month's 13th and never again:
+        //
+        //   "my profile says the 295 should be paid on the 13th and i only see
+        //    it for 1 month on the calander"
+        //
+        // A date on a bill says WHICH DAY it falls on, not that it happens once.
+        // A row that is not named like a bill ("Booth fee", "Market stall") is
+        // still a one-off spend, which is what keeps a purchase out of here.
         const named = BILL_KEY.test(item.k);
-        const cadence: Cadence =
-          written === "one_off" && !item.date && named ? "monthly" : written;
+        const cadence: Cadence = written === "one_off" && named ? "monthly" : written;
         // Otherwise: no schedule, no bill. A one-off needs a real date.
         if (cadence === "one_off" && !item.date) continue;
 
-        const guessed = cadence !== "one_off" && !item.date && day === null;
-        const firstDue = item.date ? item.date : anchor(cadence, day ?? 1, weekday, month, opts.today);
+        // The day can come from the row's own words ("due on the 13th") or from
+        // the date it carries ("12/13/2026") — either way it is written down,
+        // so it is not guessed.
+        const dateDay = item.date ? parts(item.date)[2] : null;
+        const onDay = day ?? dateDay;
+        const guessed = cadence !== "one_off" && onDay === null;
+        const firstDue =
+          cadence === "one_off"
+            ? (item.date as Day)
+            : // A date already gone by is kept, so the bill's history is where it
+              // happened. A date still ahead is pulled onto this month's same day:
+              // the owner's rule, said more than once — "it should be in the month
+              // we are in and show on the calander".
+              item.date && item.date <= opts.today
+              ? item.date
+              : anchor(cadence, onDay ?? 1, weekday, month, opts.today);
         const repeatsByDay = cadence === "weekly" || cadence === "fortnightly";
 
         out.push({
@@ -206,7 +231,7 @@ export function billsFromProfiles(data: ProfilesData, opts: FromProfilesOptions)
           amount,
           currency: "USD",
           cadence,
-          dayOfMonth: repeatsByDay ? null : (day ?? parts(firstDue)[2]),
+          dayOfMonth: repeatsByDay ? null : (onDay ?? parts(firstDue)[2]),
           weekday: repeatsByDay ? weekday : null,
           monthOfYear: cadence === "annual" ? (month ?? parts(firstDue)[1]) : null,
           firstDue,
