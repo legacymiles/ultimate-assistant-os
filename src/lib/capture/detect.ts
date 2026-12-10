@@ -67,13 +67,16 @@ Reply with JSON only:
 
 WHAT IS NOT A FACT — return nothing for these, however confidently they are stated:
 - Anything about software being built, designed, fixed, deployed or reviewed. A feature request, a bug, a file, a component, a repo, a deadline for a build.
-- What the person wants YOU to do, now or later. Instructions, corrections, approvals, preferences about how you work.
+- What the person wants you to do about the TASK IN FRONT OF YOU. "Make the hero dark", "try again", "use the other file", "do it now". A one-off instruction is not a fact, even when it is phrased forcefully.
 - Opinions, reactions, jokes, and anything hypothetical ("if I subscribed", "I might buy").
 - Anything you inferred rather than read. If they did not say the price, there is no price.
 - Facts about public figures, companies in the abstract, or the world. Only this person's own life.
 If the turns contain nothing but the above, reply {"facts":[],"known":0}. That is the correct and common answer.
 
 WHAT IS A FACT: something true of their life that will still be true next month and that they would be annoyed to have lost — a subscription, a bill, a price they now pay, a renewal or expiry date, a purchase they own, a job, a client, a vehicle, an address, a person in their life and that person's details, an account they opened or closed.
+
+A STANDING INSTRUCTION IS ALSO A FACT. How they want to be worked with, meant to outlast this task: "always keep it short", "never send anything without asking me", "stop offering to commit", "I prefer you explain your reasoning". These go to surface "profile" with path ["Me","How I work"] and pack "".
+The test is whether it would still apply to a completely different task next week. "Always keep answers short" passes and is a fact. "Make this one shorter" does not and is nothing. If you cannot tell which it is, return nothing — a wrongly-filed instruction becomes a rule that silently changes behaviour forever, which is worse than a missed one.
 
 "op" is "set" when something is now true, and "end" when something STOPPED being true ("I cancelled it", "I sold it", "I left that job"). For "end", put the end date in "value" if they said one, otherwise today. Never record a cancellation as a new fact.
 

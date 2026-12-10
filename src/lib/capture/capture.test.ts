@@ -4,6 +4,7 @@ import { judge, judgeAll, sameBy } from "./verdict";
 import { foldIntoAccount, planActions, planDrafts } from "./apply";
 import { closeBatch, mergeInbox, nextBatch, queueBatch } from "./store";
 import { emptyCaptureStore, type CaptureBatch, type CapturedFact } from "./types";
+import { applyDrafts, emptyStore } from "@/lib/profile/model";
 import type { Node } from "@/lib/profile/types";
 import type { Profile, ProfileAccount } from "@/lib/recall/types";
 
@@ -377,5 +378,72 @@ describe("the pending queue", () => {
 
   it("takes an inbox batch it has not seen", () => {
     expect(mergeInbox(emptyCaptureStore(), [batch()]).pending).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Who a saved value belongs to.
+//
+// A fact NOTICED in passing is a guess until the owner agrees — it lands
+// "ai", unconfirmed, and waits in the confirm queue. A fact the owner typed
+// as an interview answer and then ticked on a card is theirs, and treating it
+// as a guess costs twice: it goes back round the confirm queue, and AutoFill
+// reads `source: "ai" && !confirmed` as ungrounded and refuses to fill it.
+// ---------------------------------------------------------------------------
+
+describe("the source a confirmed fact is written under", () => {
+  const fact: CapturedFact = {
+    id: "f1",
+    op: "set",
+    target: { surface: "profile", path: ["Me", "Vehicles"], pack: "" },
+    label: "Vehicle",
+    value: "2019 Ford Transit van",
+    kind: "text",
+    quote: "i drive a 2019 transit",
+    verdict: "new",
+    chosen: true,
+  };
+
+  it("defaults to a guess, so a passing mention still gets reviewed", () => {
+    expect(planDrafts([fact])[0].fields[0].source).toBe("ai");
+  });
+
+  it("is the owner's own when they answered and ticked it", () => {
+    expect(planDrafts([fact], "you")[0].fields[0].source).toBe("you");
+  });
+});
+
+describe("provenance reaches the written field", () => {
+  const fact: CapturedFact = {
+    id: "f2",
+    op: "set",
+    target: { surface: "profile", path: ["Me", "Vehicles"], pack: "" },
+    label: "Vehicle",
+    value: "2019 Ford Transit van",
+    kind: "text",
+    quote: "",
+    verdict: "new",
+    chosen: true,
+  };
+
+  const write = (source: "ai" | "you") =>
+    applyDrafts(emptyStore(), planDrafts([fact], source), "Interview, 9 Dec 2026")
+      .store.nodes.flatMap((n) => n.fields)
+      .find((f) => f.value.includes("Transit"));
+
+  it("records WHERE a value came from, which `source` alone cannot say", () => {
+    expect(write("you")?.via).toBe("Interview, 9 Dec 2026");
+  });
+
+  it("stamps verifiedAt only on a value the owner stood behind", () => {
+    expect(write("you")?.confirmed).toBe(true);
+    expect(write("you")?.verifiedAt).toBeTruthy();
+  });
+
+  it("never claims an AI guess was verified", () => {
+    expect(write("ai")?.confirmed).toBe(false);
+    expect(write("ai")?.verifiedAt).toBeUndefined();
+    // It still records where it came from — that is the point of `via`.
+    expect(write("ai")?.via).toBe("Interview, 9 Dec 2026");
   });
 });

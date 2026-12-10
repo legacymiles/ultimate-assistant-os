@@ -16,7 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { loadLocal, saveLocal, saveSynced } from "@/lib/sync/appState";
-import type { ProfilesData } from "@/lib/profiles/types";
+import type { ProfileNode, ProfilesData } from "@/lib/profiles/types";
 import { ensureFaces, facesSnapshot, wipeFaces } from "./faces";
 import { carriedKey, carryPlan, linkPlan, recognitionPeople } from "./link";
 import { buildIdentities, identityMemory, type IdentityCard } from "./registry";
@@ -57,6 +57,17 @@ export function identityCardsNow(): IdentityCard[] {
   if (typeof window === "undefined") return [];
   const d = loadLocal<ProfilesData | null>(PROFILES_KEY, null);
   return d?.nodes ? buildIdentities(d) : [];
+}
+
+/**
+ * The profiles as they stand on this device. Used for the voice-and-writing
+ * digest a chat turn carries (lib/profiles/style `styleDigest`), so it reads
+ * the same row at the same moment as the identity cards do.
+ */
+export function profileNodesNow(): ProfileNode[] {
+  if (typeof window === "undefined") return [];
+  const d = loadLocal<ProfilesData | null>(PROFILES_KEY, null);
+  return d?.nodes ? Object.values(d.nodes) : [];
 }
 
 function hash(s: string): string {

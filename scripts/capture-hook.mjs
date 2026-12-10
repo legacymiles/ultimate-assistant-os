@@ -75,10 +75,24 @@ export function scrubText(text) {
  * is most of them, from making any network call.
  */
 export function worthSending(turns) {
-  return turns.some((t) =>
-    /\bi (just )?(paid|bought|purchased|ordered|subscribed|signed up|joined|renewed|upgraded|cancelled|canceled|closed|sold|switched to|moved to)\b/i.test(t) ||
-    /\bmy [a-z][a-z ]{2,24} (is|are|was|costs?|renews?|expires?)\b/i.test(t) ||
-    /\bsubscription\b/i.test(t),
+  return turns.some(
+    (t) =>
+      /\bi (just )?(paid|bought|purchased|ordered|subscribed|signed up|joined|renewed|upgraded|cancelled|canceled|closed|sold|switched to|moved to)\b/i.test(t) ||
+      /\bmy [a-z][a-z ]{2,24} (is|are|was|costs?|renews?|expires?)\b/i.test(t) ||
+      /\bsubscription\b/i.test(t) ||
+      // Standing instructions — how the owner wants to be worked with, stated
+      // in a Claude Code session and meant to outlast it. Without these a
+      // preference typed at a terminal never reaches the hub at all, so the
+      // owner goes on repeating it. Deliberately narrow: only the phrasings
+      // that mark something as permanent, never a bare instruction. The real
+      // gate on the hub still scores the turn properly and refuses most of
+      // what this lets through.
+      /\b(from now on|going forward|by default|from here on)\b/i.test(t) ||
+      /\bi (prefer|usually|generally|always|never|hate it when)\b/i.test(t) ||
+      /\b(always|never) (ask|tell|remind|use|keep|send|commit|push|check|explain|offer|suggest|assume|start|stop)\b/i.test(t) ||
+      /\b(remember|keep in mind) (that|this|to|i|my)\b/i.test(t) ||
+      /\bstop (asking|telling|reminding|suggesting|offering)\b/i.test(t) ||
+      /\bdon'?t (ask|tell|remind|offer|suggest) me\b/i.test(t),
   );
 }
 

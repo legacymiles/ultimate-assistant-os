@@ -531,17 +531,12 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
             <h1 className={`deck-display text-[34px] font-semibold leading-tight text-ink ${typing ? "deck-caret" : ""}`} aria-label={greeting(ownerName)}>
               {typed}
             </h1>
-            <p className="mt-0.5 text-[12.5px] text-ink-muted">
-              {status}
-              {setupLeft > 0 && (
-                <>
-                  {" "}
-                  <button type="button" onClick={onSetup} className="text-[var(--hud)] underline-offset-2 hover:underline">
-                    Finish setup ({setupLeft})
-                  </button>
-                </>
-              )}
-            </p>
+            {/* The "Finish setup (n)" nag that used to live here is gone. A
+                count of unfinished chores is not what somebody wants to read
+                under their own name every time they open the app, and the
+                interview it pointed at now introduces itself once and then
+                waits to be asked. */}
+            <p className="mt-0.5 text-[15px] text-ink-muted">{status}</p>
           </div>
         </section>
 

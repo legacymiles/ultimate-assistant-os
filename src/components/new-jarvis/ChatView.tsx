@@ -27,6 +27,7 @@ import { modelLabel } from "@/lib/new-jarvis/chatModels";
 import { groupThreads, type Thread } from "@/lib/new-jarvis/threads";
 import { fixFor, type ErrorFix } from "@/lib/new-jarvis/errorFix";
 import { elapsed, type Block, type Mode } from "@/lib/new-jarvis/types";
+import { focusHint, type Focus } from "@/lib/capture/focus";
 import type { VoiceState } from "@/lib/new-jarvis/useWakeVoice";
 import { TRUSTS, type Trust } from "@/lib/new-jarvis/trust";
 import { SlashSkills, withSkill } from "./SlashSkills";
@@ -70,6 +71,17 @@ export interface ComposerProps {
    * PC. Disabled rather than hidden, so it does not read as missing.
    */
   onForms?: () => void;
+  /**
+   * Who this conversation is about, and the profiles to choose from.
+   *
+   * It is a DEFAULT, not an override: see lib/capture/focus. Shown in the bar
+   * rather than in a settings pane because it changes what happens to the next
+   * thing you say, and a control that changes the next thing you say belongs
+   * next to the box you say it in.
+   */
+  focus?: Focus | null;
+  focusOptions?: Focus[];
+  onFocus?: (focus: Focus | null) => void;
   /** Whether the local agent is connected. Both of the above need it. */
   paired?: boolean;
   /**
@@ -635,6 +647,9 @@ function Composer({
   onBrowser,
   onScan,
   onForms,
+  focus,
+  focusOptions,
+  onFocus,
   paired,
   busy,
   model,
@@ -793,6 +808,27 @@ function Composer({
             >
               <Icon.File width={15} height={15} />
             </button>
+          )}
+          {onFocus && focusOptions && focusOptions.length > 0 && (
+            <label className="njc-focus" title={focusHint(focus ?? null)}>
+              <span className="njc-focus__label">About</span>
+              <select
+                className="njc-focus__select"
+                value={focus?.id ?? ""}
+                onChange={(e) => {
+                  const picked = focusOptions.find((f) => f.id === e.target.value) ?? null;
+                  onFocus(picked);
+                }}
+              >
+                <option value="">Anyone</option>
+                {focusOptions.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                    {f.kind === "business" ? " (business)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
           <span className="njc-sep" aria-hidden />
           {/* Wrapped so the picker's own flex order stays inside it. */}

@@ -89,7 +89,12 @@ import { AppShell } from "../AppShell";
 // The Dashboard, which now carries Memory, the Profile and the self-audit as
 // panels rather than as three more entries in the rail.
 import { DashboardPanel } from "./DashboardPanel";
-import { Onboarding, SetupButton, resumeStep, type OnboardingBridge, type OnboardingStep } from "./Onboarding";
+// `Onboarding` is the old stepped wizard. It is no longer how anybody is
+// greeted — the interview is — but it still holds the keys, brain and device
+// steps, reachable from Settings. Deleting it would take the API-key UI with it.
+import { Onboarding, resumeStep, type OnboardingBridge, type OnboardingStep } from "./Onboarding";
+import { InterviewPopup } from "../interview/InterviewPopup";
+import { loadInterview } from "@/lib/interview/store";
 import { getOnboarding, useOnboarding } from "@/lib/new-jarvis/onboarding";
 import { useSetup } from "@/lib/new-jarvis/useSetup";
 import { useCameraWatch } from "@/lib/new-jarvis/useCameraWatch";
@@ -99,7 +104,10 @@ import { BirthdaysSheet } from "../birthdays/BirthdaysSheet";
 import { addBirthday, deleteBirthday, getBirthdays, useBirthdays } from "@/lib/birthdays/store";
 import { birthdayDigest, birthdayEvents, formatBirthday, possessive } from "@/lib/birthdays/engine";
 import { identityDigest } from "@/lib/identity/registry";
-import { identityCardsNow } from "@/lib/identity/sync";
+import { identityCardsNow, profileNodesNow } from "@/lib/identity/sync";
+import { loadFocus, saveFocus, type Focus } from "@/lib/capture/focus";
+import { liveState } from "@/lib/capture/live";
+import { styleDigest } from "@/lib/profiles/style";
 import { CHAT_MODEL_KEY } from "@/lib/new-jarvis/chatModels";
 import { CHAT_MODEL_EVENT, announceChatModel } from "@/lib/new-jarvis/useChatModel";
 import { plainSiteError } from "@/lib/new-jarvis/plainErrors";
@@ -149,7 +157,7 @@ type SubmitOpts = {
 };
 
 /** What, typed in the chat, reopens setup rather than going to the model. */
-const SETUP_COMMAND = /^\/?(?:(?:open|start|resume|run|redo|restart|finish)\s+)?(?:the\s+|my\s+)?(?:setup|set\s*up(?:\s+jarvis)?|onboarding)[.!?]?$/i;
+const SETUP_COMMAND = /^\/?(?:(?:open|start|resume|run|redo|restart|finish|continue)\s+)?(?:the\s+|my\s+)?(?:setup|set\s*up(?:\s+jarvis)?|onboarding|interview|profile interview|get to know me)[.!?]?$/i;
 
 /**
  * The rail — three entries and More (it was nineteen, then five).
@@ -271,6 +279,28 @@ export function NewJarvis() {
   // cloud model on OpenRouter ("" = Claude in the cloud). Synced, so every
   // device thinks alike. Media: what goes with the next message.
   const [chatModel, setChatModelState] = useState("");
+  /**
+   * Who this conversation is about. A default for facts nobody named, never an
+   * override — lib/capture/focus says why, and tests hold it there.
+   */
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [focusOptions, setFocusOptions] = useState<Focus[]>([]);
+
+  // Read on the client only: the board lives in localStorage, and the server
+  // render has no idea who exists.
+  useEffect(() => {
+    setFocus(loadFocus());
+    try {
+      setFocusOptions(liveState().profiles.map((p) => ({ id: p.id, name: p.displayName, kind: p.kind })));
+    } catch {
+      setFocusOptions([]);
+    }
+  }, []);
+
+  const chooseFocus = useCallback((next: Focus | null) => {
+    setFocus(next);
+    saveFocus(next);
+  }, []);
   useEffect(() => setChatModelState(loadLocal<string>(CHAT_MODEL_KEY, "")), []);
   useRemotePull(CHAT_MODEL_KEY, () => setChatModelState(loadLocal<string>(CHAT_MODEL_KEY, "")));
   const setChatModel = useCallback((id: string) => {
@@ -497,11 +527,16 @@ export function NewJarvis() {
   const setup = useSetup();
   const [onboarding, onboardingSettled] = useOnboarding();
   const [setupStep, setSetupStep] = useState<OnboardingStep | null>(null);
+  /** The conversational interview. `""` means "wherever you left off". */
+  const [interview, setInterview] = useState<string | null>(null);
   const autoOpened = useRef(false);
   useEffect(() => {
     if (autoOpened.current || !onboardingSettled) return;
     autoOpened.current = true;
-    if (onboarding.status === "new") setSetupStep("welcome");
+    // A first visit is greeted by a conversation, not a ten-step form. Only
+    // once: somebody who closed it has said no, and asking again on every
+    // open is how a popup gets dismissed unread forever.
+    if (onboarding.status === "new" && !loadInterview().dismissed) setInterview("");
   }, [onboarding.status, onboardingSettled]);
   const openSetup = useCallback(() => {
     setSetupStep(resumeStep(getOnboarding().lastStep, setup.items));
@@ -509,6 +544,8 @@ export function NewJarvis() {
   // The hash router below is mounted once; it reaches the current opener here.
   const openSetupRef = useRef(openSetup);
   openSetupRef.current = openSetup;
+  const openInterviewRef = useRef(setInterview);
+  openInterviewRef.current = setInterview;
 
   // --- the Dashboard's three feeds ----------------------------------------
   // All three are owned by the SHELL, not by the Dashboard tab. The updates
@@ -1102,10 +1139,12 @@ export function NewJarvis() {
         setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, updatedAt: Date.now() } : t)));
       }
 
-      // "setup" / "onboarding" in the box reopens setup instead of asking the model.
+      // "setup" / "onboarding" / "interview" in the box picks the interview
+      // back up rather than asking the model, and lands on the area it was
+      // left on rather than at the beginning.
       if (source === "typed" && SETUP_COMMAND.test(command)) {
         setInput("");
-        openSetupRef.current();
+        openInterviewRef.current("");
         return;
       }
 
@@ -1214,7 +1253,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
               // re-add updates instead of duplicating.
               // And who people ARE: one identity each, from Profiles, the
               // people this command names first (src/lib/identity).
-              context: [identityDigest(identityCardsNow(), command, 4500), birthdayDigest(getBirthdays())].filter(Boolean).join("\n\n"),
+              // And how they write and speak, from the samples in Profiles, so
+              // anything drafted for them sounds like them (lib/profiles/style).
+              context: [identityDigest(identityCardsNow(), command, 4500), styleDigest(profileNodesNow(), command), birthdayDigest(getBirthdays())].filter(Boolean).join("\n\n"),
             };
             const post = async (body: Record<string, unknown>) => {
               const res = await fetch("/api/new-jarvis/agent", {
@@ -1411,8 +1452,8 @@ ${reflex.best.excerpt ?? ""}`.trim()
         window.history.replaceState(null, "", window.location.pathname + window.location.search + "#dashboard");
         return;
       }
-      if (h === "setup" || h === "onboarding") {
-        openSetupRef.current();
+      if (h === "setup" || h === "onboarding" || h === "interview") {
+        openInterviewRef.current("");
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
         return;
       }
@@ -1529,6 +1570,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
       <CaptureHost />
       {iphoneGuide && <IphoneGuide camera={camera} onClose={() => setIphoneGuide(false)} />}
       {birthdaysOpen && <BirthdaysSheet onClose={() => setBirthdaysOpen(false)} />}
+      {interview !== null && (
+        <InterviewPopup start={interview || undefined} onClose={() => setInterview(null)} />
+      )}
       {setupStep && (
         <Onboarding
           start={setupStep}
@@ -1578,9 +1622,6 @@ ${reflex.best.excerpt ?? ""}`.trim()
         <span className="hidden truncate text-[15px] text-ink-muted md:inline">
           {profile ? `${profile.name}'s assistant` : "your assistant"}
         </span>
-        <div className="ml-auto">
-          <SetupButton setup={setup} onOpen={openSetup} />
-        </div>
       </header>
 
       <div className="nj-body flex min-h-0 flex-1">
@@ -1843,6 +1884,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
                     setFormsOpen(true);
                     if (forms.idle) void forms.scan();
                   },
+                  focus,
+                  focusOptions,
+                  onFocus: chooseFocus,
                 }}
                 onFix={(fix) => void runFix(fix)}
                 onNew={() => setActiveThread(null)}

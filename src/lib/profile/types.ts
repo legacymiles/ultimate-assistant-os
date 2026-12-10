@@ -50,6 +50,23 @@ export interface Field {
    */
   confirmed: boolean;
   updatedAt: string;
+  /**
+   * WHERE this value came from, in the owner's words: "Interview, 9 Dec",
+   * "Claude Code session", "Read off a pay stub".
+   *
+   * `source` already says WHAT kind of thing produced a value (them, the AI,
+   * an import) but not which conversation or which document, and "the AI said
+   * so" is not provenance anybody can act on. Optional because every field
+   * written before this existed has none, and a missing `via` must read as
+   * "not recorded" rather than as a default that is wrong.
+   */
+  via?: string;
+  /**
+   * When the owner last said "yes, that's right" — not when the value last
+   * changed. A field can be confirmed once and then sit correct for a year;
+   * `updatedAt` moving would wrongly suggest it had been re-checked.
+   */
+  verifiedAt?: string;
 }
 
 /**

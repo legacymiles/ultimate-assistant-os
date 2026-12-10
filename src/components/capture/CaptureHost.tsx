@@ -25,37 +25,19 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { loadLocal, saveSynced } from "@/lib/sync/appState";
-import { STORE_KEY as PROFILE_KEY, applyDrafts, emptyStore, pathOf } from "@/lib/profile/model";
-import type { ProfileStore } from "@/lib/profile/types";
-import { executeAction, getData } from "@/lib/recall/store";
-import { planActions, planDrafts } from "@/lib/capture/apply";
-import { judgeAll, type CurrentState } from "@/lib/capture/verdict";
+import { pathOf } from "@/lib/profile/model";
+// The live record and the write both live in lib/capture/live, because the
+// interview writes confirmed facts too and two write paths would eventually
+// disagree about how a fact becomes a folder.
+import { knownContext, liveState, writeFacts } from "@/lib/capture/live";
+import { judgeAll } from "@/lib/capture/verdict";
+import { focusFact, loadFocus, orderByFocus } from "@/lib/capture/focus";
 import { closeBatch, loadCapture, mergeInbox, nextBatch, queueBatch, saveCapture } from "@/lib/capture/store";
 import type { CaptureBatch, CapturedFact, CaptureStore } from "@/lib/capture/types";
 import { CaptureSheet, type DestinationOption } from "./CaptureSheet";
 
 /** Fired after anything queues a batch, so the shell's sheet re-reads. */
 const CHANGED = "jarvis-capture-changed";
-
-function loadProfile(): ProfileStore {
-  return loadLocal<ProfileStore>(PROFILE_KEY, emptyStore());
-}
-
-/**
- * The live record, read fresh every time rather than held in state: the owner
- * may have edited their profile in another tab since, and judging against a
- * stale copy is how a fact they just fixed comes back as "new".
- */
-function liveState(): CurrentState {
-  const profile = loadProfile();
-  const data = getData();
-  return {
-    nodes: profile.nodes,
-    profiles: data.profiles,
-    folderNames: data.folders.map((f) => f.name),
-  };
-}
 
 // ---------------------------------------------------------------------------
 // 1. Noticing
@@ -81,12 +63,7 @@ export function useCaptureDetect({ turns, conversationRef, label = "this convers
     if (!enabled || !turns.length || turns.length === sentAt.current) return;
     sentAt.current = turns.length;
 
-    const state = liveState();
-    const known = {
-      profilePaths: state.nodes.slice(0, 80).map((n) => pathOf(state.nodes, n.id)),
-      people: state.profiles.map((p) => ({ displayName: p.displayName, kind: p.kind })),
-      folders: state.folderNames,
-    };
+    const known = knownContext();
 
     let cancelled = false;
     (async () => {
@@ -103,8 +80,13 @@ export function useCaptureDetect({ turns, conversationRef, label = "this convers
         const { status, batch } = (await res.json()) as { status: string; batch: CaptureBatch | null };
         if (cancelled || status !== "ok" || !batch) return;
 
-        // Judged here, in the browser, against the real record.
-        const judged = judgeAll(batch.facts, liveState(), batch.knownCount);
+        // Judged here, in the browser, against the real record. The focus is
+        // applied FIRST, so a fact aimed at nobody has a destination before it
+        // is judged against what the record already holds — otherwise the same
+        // fact reads as new on every turn.
+        const focus = loadFocus();
+        const aimed = focus ? batch.facts.map((f) => focusFact(f, focus)) : batch.facts;
+        const judged = judgeAll(aimed, liveState(), batch.knownCount);
         saveCapture(queueBatch(loadCapture(), { ...batch, facts: judged.facts, knownCount: judged.knownCount }));
         window.dispatchEvent(new Event(CHANGED));
       } catch {
@@ -123,6 +105,8 @@ export function useCaptureDetect({ turns, conversationRef, label = "this convers
 export function CaptureHost() {
   const [store, setStore] = useState<CaptureStore | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The last save and how to take it back. Shown once the sheet has closed. */
+  const [lastSave, setLastSave] = useState<{ count: number; undo?: () => number; keeps: string[] } | null>(null);
 
   const persist = useCallback((next: CaptureStore) => {
     setStore(next);
@@ -173,13 +157,16 @@ export function CaptureHost() {
   const destinations = useMemo<DestinationOption[]>(() => {
     if (!batch) return [];
     const state = liveState();
+    const focus = loadFocus();
 
     const profilePaths = state.nodes
       .map((n) => ({ id: n.id, path: pathOf(state.nodes, n.id) }))
       .filter((p) => p.path.split(" › ").length <= 3)
       .slice(0, 40);
 
-    return [
+    // The profile the conversation is about goes to the top of the list, so
+    // the usual destination is one tap and not a scroll past forty folders.
+    return orderByFocus([
       ...state.profiles.map((p) => ({
         label: `${p.displayName} — ${p.kind === "business" ? "business" : "person"}`,
         apply: (fact: CapturedFact): CapturedFact => ({
@@ -204,7 +191,7 @@ export function CaptureHost() {
           target: { surface: "folder", path: [name] },
         }),
       })),
-    ];
+    ], focus);
   }, [batch]);
 
   const save = useCallback(
@@ -212,21 +199,13 @@ export function CaptureHost() {
       if (!batch || !facts.length) return;
       setBusy(true);
       try {
-        const drafts = planDrafts(facts);
-        if (drafts.length) {
-          const { store: nextProfile } = applyDrafts(loadProfile(), drafts);
-          saveSynced(PROFILE_KEY, nextProfile);
-        }
-
-        const actions = planActions(facts, getData().profiles, new Date().toISOString().slice(0, 10));
-        for (const action of actions) {
-          try {
-            executeAction(action);
-          } catch (err) {
-            // One bad action must not lose the rest of a confirmed batch.
-            console.error("Capture action failed:", action.type, err);
-          }
-        }
+        // Provenance: months later the record can say this value came from a
+        // conversation on a given day rather than from a document or a guess.
+        const { written, undo, keeps } = writeFacts(facts, `Noticed in ${batch.source.label}`);
+        // The sheet is about to close, so the undo has to outlive it. It is a
+        // bar, not a toast: realising you kept the wrong fact takes longer
+        // than a toast lasts.
+        if (written) setLastSave({ count: written, keeps, ...(undo ? { undo } : {}) });
       } finally {
         persist(closeBatch(loadCapture(), batch.id));
         setBusy(false);
@@ -240,6 +219,36 @@ export function CaptureHost() {
     persist(closeBatch(loadCapture(), batch.id));
   }, [batch, persist]);
 
-  if (!batch) return null;
+  if (!batch) {
+    if (!lastSave) return null;
+    return (
+      <div className="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-[min(92vw,540px)] flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line-soft bg-panel/95 px-4 py-3 text-[15px] text-ink shadow-xl backdrop-blur" role="status" aria-live="polite">
+        <span className="min-w-0 flex-1">
+          Kept {lastSave.count} to your record.
+          {lastSave.keeps.length > 0 && <span className="text-ink-muted"> Undo leaves {lastSave.keeps.join(" and ")} in place.</span>}
+        </span>
+        {lastSave.undo && (
+          <button
+            type="button"
+            className="min-h-[44px] shrink-0 rounded-full border border-line-soft px-5 text-[15px] font-medium text-ink transition hover:bg-elevated"
+            onClick={() => {
+              lastSave.undo?.();
+              setLastSave(null);
+            }}
+          >
+            Undo
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label="Hide this"
+          className="min-h-[44px] min-w-[44px] shrink-0 rounded-full text-[15px] text-ink-muted transition hover:bg-elevated"
+          onClick={() => setLastSave(null)}
+        >
+          Done
+        </button>
+      </div>
+    );
+  }
   return <CaptureSheet batch={batch} destinations={destinations} busy={busy} onSave={save} onDismiss={dismiss} />;
 }

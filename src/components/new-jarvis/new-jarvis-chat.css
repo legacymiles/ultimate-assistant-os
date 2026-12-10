@@ -781,3 +781,57 @@
 @media (max-width: 899px) {
   .njc-card[data-world][data-wide] { height: min(46vh, 380px); grid-template: "face" minmax(0, 1fr) "line" auto "ctl" auto / minmax(0, 1fr); }
 }
+
+/* ----- who the conversation is about -------------------------------------- *
+ * A labelled control, not an icon: it changes where the next thing you say
+ * gets filed, which is not something to leave to a symbol.                   */
+
+.njc-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-soft, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+.njc-focus:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.njc-focus__label {
+  font-size: 15px;
+  color: var(--color-ink-muted, rgba(255, 255, 255, 0.6));
+}
+.njc-focus__select {
+  min-height: 44px;
+  max-width: 190px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink, rgba(255, 255, 255, 0.94));
+  font: inherit;
+  font-size: 15px;
+  padding-right: 6px;
+  cursor: pointer;
+}
+.njc-focus__select:focus-visible {
+  outline: 2px solid var(--color-accent, #6ee7ff);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+/* The native menu draws itself from the page, not the glass. */
+.njc-focus__select option {
+  background: #0b0e14;
+  color: rgba(255, 255, 255, 0.94);
+}
+@media (max-width: 640px) {
+  .njc-focus__label {
+    display: none;
+  }
+  .njc-focus__select {
+    max-width: 130px;
+  }
+}
