@@ -1,5 +1,59 @@
 [
  {
+  "id": "e22164ed:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "Fill in forms from your Profile, show where each answer came from, never guess",
+  "detail": "A \"Fill a form\" button in chat (and a form_fill tool) reads the page in the browser Jarvis already drives, answers what it can from the Profile and the Life Record, and opens a review panel beside it. Unknown answers stay blank, secrets are never typed, and nothing is submitted.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e22164ed:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Fill in forms from your Profile, show where each answer came from, never guess",
+  "detail": "A \"Fill a form\" button in chat (and a form_fill tool) reads the page in the browser Jarvis already drives, answers what it can from the Profile and the Life Record, and opens a review panel beside it. Unknown answers stay blank, secrets are never typed, and nothing is submitted.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "07c2f2c2:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "Your bills, not the examples, in the month you are in",
+  "detail": "The owner opened their calendar and found a bill called \"Holiday Market booth\" they had never heard of, their car payment sitting in next month, and most of their real bills missing. They had asked about the missing ones before, and said the part that mattered: \"i shouldnt be telling u whats missing",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "07c2f2c2:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Your bills, not the examples, in the month you are in",
+  "detail": "The owner opened their calendar and found a bill called \"Holiday Market booth\" they had never heard of, their car payment sitting in next month, and most of their real bills missing. They had asked about the missing ones before, and said the part that mattered: \"i shouldnt be telling u whats missing",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c496f795:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "A bill shows on the day it is due, and starts this month",
+  "detail": "Two things the owner asked for, and the first one three times: take the $629 \"DTF printer payment\" off the 1st of the month, where it sat in red, twice, for a bill that is due on the 13th.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c496f795:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "A bill shows on the day it is due, and starts this month",
+  "detail": "Two things the owner asked for, and the first one three times: take the $629 \"DTF printer payment\" off the 1st of the month, where it sat in red, twice, for a bill that is due on the 13th.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1ef86663:dashboard",
   "date": "2026-12-09",
   "slug": "dashboard",
