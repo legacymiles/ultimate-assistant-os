@@ -1,5 +1,23 @@
 [
  {
+  "id": "f93caf51:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "One lit curve per maker, priced by the task",
+  "detail": "The single best-value line is gone — \"i dont like how its all on one line\". Each maker now gets its own curve, tracing the best score they sell as the price rises, with a hollow dot under the line wherever a dearer model of theirs scored no better.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f93caf51:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "One lit curve per maker, priced by the task",
+  "detail": "The single best-value line is gone — \"i dont like how its all on one line\". Each maker now gets its own curve, tracing the best score they sell as the price rises, with a hollow dot under the line wherever a dearer model of theirs scored no better.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2e69441f:ai-rankings",
   "date": "2026-12-10",
   "slug": "ai-rankings",
