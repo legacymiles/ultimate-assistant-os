@@ -1,5 +1,41 @@
 [
  {
+  "id": "199192e5:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Drop a folder from the record that is not in the repo",
+  "detail": "The record I committed listed `src/app/api/dances/` under \"Where it lives\". That folder is not in HEAD — it came from regenerating the record on a working tree that had another session's uncommitted work in it, so `npm run apps:records` saw files the commit does not contain.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "08901484:viral-studio-content",
+  "date": "2026-12-09",
+  "slug": "viral-studio-content",
+  "title": "Get it with my PC, for videos a server can't reach",
+  "detail": "The owner's Facebook share links kept failing with \"Upload it, or try again later\". Measured against facebook.com/share/r/1MatczN2ou on 2026-12-09: the post is 18+ gated, so later was never coming. Every keyless route — story.php, <profile>/videos/<id>, the embed player, mbasic, oembed, yt-dlp witho",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "08901484:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "Get it with my PC, for videos a server can't reach",
+  "detail": "The owner's Facebook share links kept failing with \"Upload it, or try again later\". Measured against facebook.com/share/r/1MatczN2ou on 2026-12-09: the post is 18+ gated, so later was never coming. Every keyless route — story.php, <profile>/videos/<id>, the embed player, mbasic, oembed, yt-dlp witho",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "08901484:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Get it with my PC, for videos a server can't reach",
+  "detail": "The owner's Facebook share links kept failing with \"Upload it, or try again later\". Measured against facebook.com/share/r/1MatczN2ou on 2026-12-09: the post is 18+ gated, so later was never coming. Every keyless route — story.php, <profile>/videos/<id>, the embed player, mbasic, oembed, yt-dlp witho",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "0750223a:jarvis",
   "date": "2026-12-09",
   "slug": "jarvis",
