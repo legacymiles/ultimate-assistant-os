@@ -1,5 +1,14 @@
 [
  {
+  "id": "dbc49aec:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "A dropdown's name no longer includes its choices",
+  "detail": "A label that wraps a dropdown or a text box also holds the choices or the typed text, so Fill a form showed \"State ChooseMichiganOhio\". Both are now left out of the name.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e22164ed:jarvis",
   "date": "2026-12-09",
   "slug": "jarvis",
