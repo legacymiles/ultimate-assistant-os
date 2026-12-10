@@ -1213,7 +1213,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Where it lives
 
 - Page `/apps/jarvis` — owner's sign-in
-- Page `/apps/jarvis/sheet-preview` — owner's sign-in
 - Page `/apps/new-dashboard` — owner's sign-in
 - Page `/apps/new-jarvis` — owner's sign-in
 - `src/app/api/bills/`

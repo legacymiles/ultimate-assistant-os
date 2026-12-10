@@ -179,10 +179,6 @@
      "access": "owner"
     },
     {
-     "path": "/apps/jarvis/sheet-preview",
-     "access": "owner"
-    },
-    {
      "path": "/apps/new-dashboard",
      "access": "owner"
     },
