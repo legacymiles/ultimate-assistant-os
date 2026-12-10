@@ -117,10 +117,20 @@ const AGENT = `HOW YOU WORK ON THIS TAB
 - Video, shot plans and renders are not yours: they live on the Studio tab. If the owner asks for a film, a shot or a clip here, say so in one line and point them there. Do not write shot lists.
 - Do not pad. If the answer is one sentence, send one sentence.`;
 
-/** The one place the model list, temperature and turn cap live. */
-const MAX_ROUNDS = 6;
+/**
+ * The one place the model list, temperature and turn cap live.
+ *
+ * These were 6 and 10, and 6 was the reason a normal chat stopped mid-answer
+ * with "Stopped after 6 tool rounds": a single question that looks something up,
+ * reads a file and checks a page gets through four of those before it has said
+ * anything. The cap is now a runaway guard, not a budget — set high enough that
+ * only a genuinely stuck loop reaches it, and paired with the stall check below
+ * so a loop that fails the same way still stops quickly instead of burning the
+ * whole allowance.
+ */
+const MAX_ROUNDS = 80;
 /** An agent chains tools; the same cap would cut it off mid-job. */
-const AGENT_ROUNDS = 10;
+const AGENT_ROUNDS = 240;
 
 interface ToolCall {
   id: string;
@@ -415,7 +425,7 @@ export async function runAgent(opts: RunOptions): Promise<AgentResult> {
     citations,
     proposals,
     pending: null,
-    notices: [...notices, `Stopped after ${rounds} tool rounds.`],
+    notices: [...notices, `Stopped after ${rounds} tool rounds — that is the safety cap, not a refusal. Everything above already ran; ask again and it picks up from there.`],
     did,
   };
 }

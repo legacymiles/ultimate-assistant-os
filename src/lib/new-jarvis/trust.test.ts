@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classify, type BridgeOp } from "./actions";
-import { alwaysAsk, describeKind, escalate, gateKind, needsGate, type Trust } from "./trust";
+import { alwaysAsk, describeKind, escalate, gateKind, needsGate, refuses, DEFAULT_TRUST, TRUSTS, type Trust } from "./trust";
 
 // What is being protected here, in both directions at once:
 //
@@ -182,5 +182,68 @@ describe("escalate", () => {
     const o = op("shell", { command: "npm run build" });
     const plain = classify({ route: o.route, args: o.args });
     expect(escalate(o, plain)).toEqual(plain);
+  });
+});
+
+describe("readonly — the floor is a refusal, not a question", () => {
+  it("refuses every change, including the ordinary ones a build makes", () => {
+    for (const o of [
+      op("files/write", { path: "C:/dev/app/src/page.tsx" }),
+      op("shell", { command: "npm run build" }),
+      op("browser/click", { name: "Next" }),
+      op("browser/type", { name: "q", value: "hello" }),
+      op("system/launch", { target: "notepad" }),
+      op("hub/lists_add_item", { list: "To-Do", text: "x" }),
+      op("system/clipboard/write", { text: "x" }),
+    ]) {
+      // Refused, not gated: a level that ASKS is a level the owner can overrule
+      // with one click, which is not what "read only" means. Note the click on
+      // "Next": classify() calls it free on purpose, and it is still a change.
+      expect(refuses(o, "readonly")).toBe(true);
+    }
+  });
+
+  it("lets every read through, so a research job still finishes", () => {
+    for (const o of [
+      op("files/read", { path: "a.ts" }),
+      op("files/list", { path: "." }),
+      op("browser/read"),
+      op("browser/screenshot"),
+      op("browser/tabs"),
+      op("browser/open", { url: "example.com" }),
+      op("browser/navigate", { action: "back" }),
+      op("system/windows"),
+      op("system/info"),
+      op("system/screenshot"),
+      op("system/focus", { title: "Notepad" }),
+      op("system/clipboard/read"),
+      op("vault/scan"),
+      op("vault/read", { path: "Notes/a.md" }),
+      // A command whose shape is known to only report.
+      op("shell", { command: "git status" }),
+      op("shell", { command: "Get-ChildItem" }),
+    ]) {
+      expect(refuses(o, "readonly")).toBe(false);
+    }
+  });
+
+  it("still refuses a shell command it cannot vouch for", () => {
+    expect(refuses(op("shell", { command: "npm run build" }), "readonly")).toBe(true);
+    expect(refuses(op("shell", { command: "git status && rm -rf dist" }), "readonly")).toBe(true);
+    // Same allowlist as everywhere else: a chain is never a read.
+    expect(refuses(op("shell", { command: "Get-ChildItem | Remove-Item" }), "readonly")).toBe(true);
+  });
+
+  it("is the only level that refuses — the others still just gate", () => {
+    const write = op("files/write", { path: "C:/dev/app/src/page.tsx" });
+    for (const trust of ["ask", "trusted", "auto"] as Trust[]) {
+      expect(refuses(write, trust)).toBe(false);
+    }
+  });
+
+  it("offers exactly three levels, ordered from safest", () => {
+    expect(TRUSTS.map((t) => t.id)).toEqual(["readonly", "trusted", "auto"]);
+    expect(TRUSTS.map((t) => t.label)).toEqual(["Read only", "Ask & write", "Full access"]);
+    expect(DEFAULT_TRUST).toBe("trusted");
   });
 });

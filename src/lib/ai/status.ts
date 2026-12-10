@@ -1,5 +1,5 @@
 import "server-only";
-import { UNPICKED_MODEL, aiEndpoint, endpointFor } from "./provider";
+import { LOCAL_NAME, UNPICKED_MODEL, aiEndpoint, endpointFor } from "./provider";
 import { loadSettings, type AiSettings, type ProviderEvent, type ProviderId } from "./settings";
 import { builderInfo, listGames } from "@/lib/game-creator/store";
 
@@ -47,6 +47,7 @@ const LOW_CREDIT = 2;
 const KEYS: KeyStatus[] = [
   { name: "OPENROUTER_API_KEY", set: false, usedBy: "AI in most apps; other LLMs in Game Creator" },
   { name: "AI_GATEWAY_API_KEY", set: false, usedBy: "AI fallback; video in Seedance, Dance Studio, Video Studio Arena" },
+  { name: "LOCAL_LLM_URL", set: false, usedBy: "Local uncensored model — LM Studio on this laptop, or a RunPod pod" },
   { name: "SUPABASE_SERVICE_ROLE_KEY", set: false, usedBy: "Server storage: Game Creator, Tap Safe, Recall lists, this panel" },
   { name: "FISH_API_KEY", set: false, usedBy: "Jarvis's speaking voice (fish.audio)" },
   { name: "RUNPOD_API_KEY", set: false, usedBy: "Music Creator GPU" },
@@ -61,6 +62,9 @@ const creditCache: Partial<Record<ProviderId, { at: number; value: number | null
 async function remaining(id: ProviderId, key: string): Promise<number | null> {
   const hit = creditCache[id];
   if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  // A self-hosted server has no credit to read: the owner is paying by the hour,
+  // which is the pod's dashboard's job, not this panel's.
+  if (id === "local") return null;
   let value: number | null = null;
   try {
     const url = id === "openrouter" ? "https://openrouter.ai/api/v1/credits" : "https://ai-gateway.vercel.sh/v1/credits";
@@ -76,7 +80,11 @@ async function remaining(id: ProviderId, key: string): Promise<number | null> {
   return value;
 }
 
-const LABEL: Record<ProviderId, string> = { openrouter: "OpenRouter", "vercel-gateway": "Vercel AI Gateway" };
+const LABEL: Record<ProviderId, string> = {
+  openrouter: "OpenRouter",
+  "vercel-gateway": "Vercel AI Gateway",
+  local: LOCAL_NAME,
+};
 
 // What a failing Claude Code CLI says when the plan (not the build) is the problem.
 const PLAN_PROBLEM =
@@ -87,12 +95,20 @@ export async function aiStatus(uid: string): Promise<AiStatus> {
   const activeId = aiEndpoint()?.provider ?? null;
 
   const providers = await Promise.all(
-    (["openrouter", "vercel-gateway"] as ProviderId[]).map(async (id): Promise<ProviderStatus> => {
+    (["openrouter", "vercel-gateway", "local"] as ProviderId[]).map(async (id): Promise<ProviderStatus> => {
       const ep = endpointFor(id);
       const left = ep ? await remaining(id, ep.key) : null;
       const lastError = settings.lastError[id];
       const base = { id, label: LABEL[id], configured: Boolean(ep), active: id === activeId, remaining: left, lastError, lastOk: settings.lastOk[id] };
-      if (!ep) return { ...base, level: "warn", message: `No key set (${id === "openrouter" ? "OPENROUTER_API_KEY" : "AI_GATEWAY_API_KEY"}).` };
+      if (!ep)
+        return {
+          ...base,
+          level: "warn",
+          message:
+            id === "local"
+              ? "Not configured (set LOCAL_LLM_URL)."
+              : `No key set (${id === "openrouter" ? "OPENROUTER_API_KEY" : "AI_GATEWAY_API_KEY"}).`,
+        };
       if (lastError) return { ...base, level: "error", message: `Last call failed: ${lastError.message}` };
       if (left !== null && left <= 0) return { ...base, level: "error", message: "Out of credit." };
       if (left !== null && left < LOW_CREDIT) return { ...base, level: "warn", message: `Low credit: $${left.toFixed(2)} left.` };

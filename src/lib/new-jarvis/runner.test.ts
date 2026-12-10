@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { forModel, runBlock, MAX_ROUNDS, type RunnerDeps, type StepResponse, type WireMessage } from "./runner";
+import { forModel, runBlock, MAX_ROUNDS, MAX_ROUNDS_FULL, STALL_LIMIT, type RunnerDeps, type StepResponse, type WireMessage } from "./runner";
 import type { Gate } from "./types";
 
 /** A think() that replays a fixed script and records what it was sent. */
@@ -246,5 +246,54 @@ describe("runBlock", () => {
     c.abort();
     const out = await runBlock({ command: "hi", mode: "ask" }, deps({ signal: c.signal }));
     expect(out.status).toBe("stopped");
+  });
+});
+
+describe("the step budget — it must not stop a real job", () => {
+  const calls = (n: number): StepResponse[] =>
+    Array.from({ length: n }, (_, i) => ({ toolCall: { id: `c${i}`, name: "browser_read", args: {} } }));
+
+  it("keeps going well past the old fourteen-step cap", async () => {
+    // Fourteen was the number that read as "the assistant gave up". A job that
+    // opens, reads and re-reads a page passes twenty without trying.
+    const { think } = scripted([...calls(20), { toolCall: null, text: "finished" }]);
+    const out = await runBlock({ command: "long job", mode: "browse" }, deps({ think }));
+
+    expect(out.status).toBe("done");
+    expect(out.answer).toBe("finished");
+    expect(out.steps).toHaveLength(20);
+  });
+
+  it("has a cap that is a runaway guard, not a budget", () => {
+    expect(MAX_ROUNDS).toBeGreaterThanOrEqual(50);
+    expect(MAX_ROUNDS_FULL).toBeGreaterThan(MAX_ROUNDS);
+  });
+
+  it("stops a stuck run on the stall limit, not the round cap", async () => {
+    const { think } = scripted([{ toolCall: { id: "x", name: "browser_read", args: {} } }]);
+    const runTool = vi.fn(async () => {
+      throw new Error("The local agent is not running on this PC.");
+    });
+    const out = await runBlock({ command: "go", mode: "do" }, deps({ think, runTool }));
+
+    expect(out.status).toBe("failed");
+    expect(out.error).toContain("failed the same way");
+    // It gives up on the eighth identical failure, not on the eightieth step.
+    expect(runTool).toHaveBeenCalledTimes(STALL_LIMIT);
+  });
+
+  it("does not count a one-off failure towards a stall", async () => {
+    // Fail, succeed, fail, succeed: a flaky bridge in a long job, not a wall.
+    let n = 0;
+    const runTool = vi.fn(async () => {
+      n += 1;
+      if (n % 2 === 1) throw new Error("Timed out.");
+      return { ok: true };
+    });
+    const { think } = scripted([...calls(16), { toolCall: null, text: "done anyway" }]);
+    const out = await runBlock({ command: "flaky", mode: "do" }, deps({ think, runTool }));
+
+    expect(out.status).toBe("done");
+    expect(out.steps).toHaveLength(16);
   });
 });

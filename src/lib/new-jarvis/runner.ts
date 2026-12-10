@@ -16,11 +16,36 @@
 
 import { classify } from "./actions";
 import { routeFor, toolByName } from "./agentTools";
-import { DEFAULT_TRUST, escalate, gateKind, needsGate, type Trust } from "./trust";
+import { DEFAULT_TRUST, READONLY_REFUSAL, escalate, gateKind, needsGate, refuses, type Trust } from "./trust";
 import type { Block, Gate, Mode, Step } from "./types";
 
-/** Rounds before the loop gives up. A browse job legitimately takes a dozen. */
-export const MAX_ROUNDS = 14;
+/**
+ * Rounds before the loop gives up.
+ *
+ * This used to be 14, and 14 is not a budget — it is roughly one errand. Open a
+ * page, read it, click twice, read again, type, submit, check the result, fix
+ * the thing, re-run it: a real job passes fourteen without trying and then dies
+ * one step from done, which the owner reads as the assistant giving up. The cap
+ * now exists only so a bug cannot loop forever, and the stall check below is
+ * what actually catches a stuck run.
+ */
+export const MAX_ROUNDS = 80;
+
+/**
+ * Rounds allowed when the owner has handed over full access. Effectively "no
+ * cap" while still being finite, so a runaway cannot spend the month's credit.
+ */
+export const MAX_ROUNDS_FULL = 400;
+
+/**
+ * Consecutive steps that fail the SAME way before the run stops itself.
+ *
+ * This is the guard the round cap was pretending to be. A model retrying a dead
+ * bridge or a missing tool produces the identical error every time, and burning
+ * four hundred rounds on it is worse than stopping and saying so. Any success
+ * resets the count, so a long job with one flaky step is unaffected.
+ */
+export const STALL_LIMIT = 8;
 
 export interface WireMessage {
   role: "user" | "assistant" | "tool";
@@ -151,15 +176,22 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
   // Held locally as well as in the page, because an "always" given at step
   // four has to cover step five of the SAME run — which is the run where the
   // owner is sitting there being asked the same question over and over.
+  const trust = input.trust ?? DEFAULT_TRUST;
+  const budget = trust === "auto" ? MAX_ROUNDS_FULL : MAX_ROUNDS;
   const allowed = new Set(input.allowed ?? []);
   const startedAt = Date.now();
+  // The stall check. A run that fails the same way over and over is stuck, and
+  // the round cap is the wrong tool for that: it is too late for a stuck run and
+  // too early for a real one.
+  let lastFailure = "";
+  let repeats = 0;
 
   const finish = (status: Block["status"], answer: string, error?: string): RunOutcome => {
     deps.update({ status, answer, error, steps: [...steps], ms: Date.now() - startedAt, gate: null });
     return { status, answer, error, steps };
   };
 
-  for (let round = 0; round < MAX_ROUNDS; round += 1) {
+  for (let round = 0; round < budget; round += 1) {
     if (deps.signal?.aborted) return finish("stopped", "", "Stopped.");
 
     let next: StepResponse;
@@ -201,8 +233,12 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
     // Collapsing the two is what made one build cost a hundred taps.
     const op = { route, args: { ...args, name: nameFor(args) } };
     const verdict = escalate(op, classify(op));
-    const gated = needsGate(op, verdict, {
-      trust: input.trust ?? DEFAULT_TRUST,
+    // Read-only is not a gate. Asking "shall I write this?" when the owner has
+    // said "look, don't touch" offers them a way to overrule themselves with one
+    // click, which turns the floor into a suggestion.
+    const denied = refuses(op, trust);
+    const gated = !denied && needsGate(op, verdict, {
+      trust,
       allowed: [...allowed],
     });
     const step: Step = {
@@ -212,10 +248,18 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       route,
       args,
       summary: verdict.summary,
-      status: gated ? "waiting" : "running",
+      status: denied ? "refused" : gated ? "waiting" : "running",
     };
     steps.push(step);
     deps.update({ steps: [...steps] });
+
+    if (denied) {
+      step.error = "Read-only — nothing was run.";
+      deps.update({ steps: [...steps] });
+      messages.push(echo(next, id, name, args));
+      messages.push({ role: "tool", tool_call_id: id, name, content: READONLY_REFUSAL });
+      continue;
+    }
 
     if (gated) {
       const gate: Gate = {
@@ -262,6 +306,10 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       step.status = "ok";
       step.ms = Date.now() - at;
       step.result = result;
+      // One success means the run is moving again; a flaky step in a long job
+      // must not count towards a stall.
+      lastFailure = "";
+      repeats = 0;
       deps.update({ steps: [...steps] });
       messages.push(echo(next, id, name, args));
       messages.push({ role: "tool", tool_call_id: id, name, content: forModel(result) });
@@ -274,14 +322,30 @@ export async function runBlock(input: RunInput, deps: RunnerDeps): Promise<RunOu
       messages.push(echo(next, id, name, args));
       // The model gets the real failure so it can choose another route; it is
       // not told to retry, because a retry loop on a dead bridge is the whole
-      // budget spent on the same error fourteen times.
+      // allowance spent on the same error.
       messages.push({ role: "tool", tool_call_id: id, name, content: `That step failed: ${why}` });
+
+      if (why === lastFailure) repeats += 1;
+      else {
+        lastFailure = why;
+        repeats = 1;
+      }
+      if (repeats >= STALL_LIMIT) {
+        return finish(
+          "failed",
+          "",
+          `Stopped: the last ${repeats} steps all failed the same way — ${why} `
+            + "That is a wall, not a slow job, so it stopped rather than spend the rest of the allowance on it. "
+            + "The steps above still ran.",
+        );
+      }
     }
   }
 
   return finish(
     "failed",
     "",
-    `Gave up after ${MAX_ROUNDS} steps without finishing. What it did is above.`,
+    `Stopped after ${budget} steps without an answer — that is the safety cap, not a refusal. `
+      + "Every step above already ran, so asking again continues from there rather than starting over.",
   );
 }

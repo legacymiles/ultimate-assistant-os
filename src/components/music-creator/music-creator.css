@@ -1146,3 +1146,80 @@ select.mc-input {
   white-space: nowrap;
   border: 0;
 }
+
+/* ----- Artist Persona Studio: a full-width room -------------------------
+   The stage is built to own the viewport the way the mockup does. Only the
+   persona tool and its library get this; every other tool keeps the 1180px
+   column it was designed in. */
+.mc-main.is-wide {
+  max-width: none;
+  padding: 0 0 70px;
+}
+.mc-main.is-wide .mc-tool-h {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 18px 30px 0;
+}
+.mc-main.is-wide .mc-tool-h .mc-tool-blurb {
+  max-width: 92ch;
+}
+.mc-main.is-wide .mc-run,
+.mc-main.is-wide .mc-done,
+.mc-main.is-wide .mc-tool > .mc-area {
+  max-width: 1480px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+}
+.mc-main.is-wide .mc-tool > .mc-area {
+  padding-top: 18px;
+}
+@media (max-width: 900px) {
+  .mc-main.is-wide .mc-tool-h {
+    padding: 12px 16px 0;
+  }
+  .mc-main.is-wide .mc-run,
+  .mc-main.is-wide .mc-done,
+  .mc-main.is-wide .mc-tool > .mc-area {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* The stage carries its own headline and session header; the generic tool
+   header above it would say the same thing twice. */
+.mc-main.is-wide .mc-tool > .mc-tool-h {
+  display: none;
+}
+
+/* On a phone the studio header spent three rows saying what the stage already
+   says. The stage keeps its own header and the nav stays, but the tagline and
+   the extra gaps go. */
+@media (max-width: 900px) {
+  .mc-wide .mc-head {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .mc-wide .mc-head-l {
+    gap: 8px;
+  }
+  .mc-wide .mc-tag {
+    display: none;
+  }
+  .mc-wide .mc-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    padding: 3px;
+  }
+  .mc-wide .mc-status {
+    order: 2;
+    font-size: 10px;
+    padding: 4px 9px;
+  }
+  .mc-wide .mc-back {
+    width: 28px;
+    height: 28px;
+  }
+}

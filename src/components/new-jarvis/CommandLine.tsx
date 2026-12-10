@@ -185,29 +185,33 @@ export function CommandLine({
           passes every day. */}
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
         <p className="text-[10.5px] text-ink-muted">{MODES.find((m) => m.id === mode)?.hint}</p>
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          <span className="text-[10px] uppercase tracking-wide text-ink-muted">Trust</span>
-          {TRUSTS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onTrust(t.id)}
-              title={t.hint}
-              aria-pressed={trust === t.id}
-              // The selected one has to be unmistakable at a glance: on
-              // bg-elevated alone it read the same as the hover state, which
-              // means the owner cannot tell what is switched on without
-              // clicking something to compare it against.
-              className={`rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
-                trust === t.id
-                  ? "bg-brand-2/20 text-ink ring-1 ring-brand-2/50"
-                  : "text-ink-muted hover:bg-elevated hover:text-ink"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {/* A dropdown rather than three chips. The choice is made once and left
+            alone for weeks, and three chips sitting permanently under the box
+            read as three buttons to press — which is how the old Trust row got
+            clicked at random. A select also has room for the word that actually
+            matters: what the level PERMITS. */}
+        <label className="ml-auto flex shrink-0 items-center gap-1.5">
+          <span className="text-[10px] uppercase tracking-wide text-ink-muted">Access</span>
+          <select
+            value={trust}
+            onChange={(e) => onTrust(e.target.value as Trust)}
+            title={TRUSTS.find((t) => t.id === trust)?.hint}
+            aria-label="How much New Jarvis may do without asking"
+            className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[10.5px] font-medium text-ink outline-none focus:border-brand-2"
+          >
+            {/* A stored "ask" from before the dropdown existed is still a real
+                level. Rendering nothing for it would leave the control looking
+                blank while the agent quietly kept asking about everything. */}
+            {!TRUSTS.some((t) => t.id === trust) && (
+              <option value={trust}>Ask (legacy) — every step waits</option>
+            )}
+            {TRUSTS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
     </div>
   );

@@ -142,6 +142,19 @@ const HUB = (
   hubFrom(CONFIG)
 ).replace(/\/+$/, "");
 
+/**
+ * Skills parked in ~/.claude/skills-archive so they stay out of every session's
+ * prompt. The sync leaves them alone both ways: push never sends one, and pull
+ * never writes one back, so a skill stays parked on this machine while Jarvis
+ * keeps its copy for the machines that still want it. Set them in
+ * ~/.claude/jarvis-skill-sync.json as "archived": ["name", ...].
+ */
+const ARCHIVED = new Set(
+  [...(CONFIG.archived ?? []), ...(process.env.JARVIS_SKILLS_ARCHIVED ?? "").split(",")]
+    .map((s) => String(s).trim())
+    .filter(Boolean),
+);
+
 // ---- HTTP ------------------------------------------------------------------
 
 const VERSION = "3";
@@ -178,7 +191,10 @@ async function api(pathname, init = {}) {
 async function localNames() {
   try {
     const entries = await readdir(HOME_SKILLS, { withFileTypes: true });
-    return entries.filter((e) => e.isDirectory() && validSkillName(e.name)).map((e) => e.name).sort();
+    return entries
+      .filter((e) => e.isDirectory() && validSkillName(e.name) && !ARCHIVED.has(e.name))
+      .map((e) => e.name)
+      .sort();
   } catch {
     return [];
   }
@@ -309,6 +325,7 @@ async function doPull() {
   const kept = [];
   for (const r of remote) {
     if (!r.complete || !validSkillName(r.name)) continue; // summary-only rows never overwrite a real file
+    if (ARCHIVED.has(r.name)) continue; // parked on this machine: don't write it back
     const localDir = path.join(HOME_SKILLS, r.name);
     const local = await readSkillDir(localDir);
     if (local && local.hash === r.hash) {

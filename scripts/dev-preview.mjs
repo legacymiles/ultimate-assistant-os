@@ -9,7 +9,16 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
-const port = process.argv[2] ?? "3210";
+// The port can arrive three ways, in this order: a numeric argument, the PORT
+// environment variable the harness sets when a launch config uses autoPort, or
+// the default.
+//
+// It is found by SHAPE rather than by position. The flags below are read with
+// `includes`, so once the positional port is dropped from a config, argv[2]
+// becomes "--no-auth" — and taking argv[2] blindly would name the build
+// directory ".next-preview---no-auth" and hand `next dev -p` a flag.
+const portArg = process.argv.slice(2).find((a) => /^\d{2,5}$/.test(a));
+const port = portArg ?? process.env.PORT ?? "3210";
 
 // --no-auth blanks the public Supabase keys, which turns the hub's sign-in wall
 // off (middleware only gates when Supabase is configured) and drops every app
@@ -29,7 +38,9 @@ const keepStorage = process.argv.includes("--no-auth-keep-storage");
 // key in .env.local, where the real dev server would pick it up too.
 const extraEnv = Object.fromEntries(
   process.argv
-    .slice(3)
+    // From argv[2], not argv[3]: the port is no longer guaranteed to be the
+    // first argument. A KEY=value pair cannot be mistaken for a port anyway.
+    .slice(2)
     .filter((a) => /^[A-Z][A-Z0-9_]*=/.test(a))
     .map((a) => [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)]),
 );

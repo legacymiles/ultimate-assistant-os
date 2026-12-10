@@ -162,6 +162,49 @@ export const AGENT_TOOLS: AgentTool[] = [
     description: "List the open tabs with their ids, titles and URLs.",
     parameters: { type: "object", properties: {} },
   },
+  {
+    name: "browser_press",
+    kind: "bridge",
+    route: "browser/press",
+    needs: "browser",
+    description:
+      "Press one key on the focused element — Enter, Tab, Escape, ArrowDown. Use it when a page needs a keystroke rather than a click, or to close a menu the mouse opened. Read again afterwards.",
+    parameters: {
+      type: "object",
+      properties: {
+        key: str("A key name: Enter, Tab, Escape, ArrowDown, Backspace."),
+        tabId: str("Which tab."),
+      },
+      required: ["key"],
+    },
+  },
+  {
+    name: "browser_screenshot",
+    kind: "bridge",
+    route: "browser/screenshot",
+    needs: "browser",
+    description:
+      "Photograph the page as it is. The picture is shown to the owner, not to you — you get back only a note that it was taken. Use it when layout or an image matters and text is not enough, and say so in your answer, because it is the owner who can see it.",
+    parameters: {
+      type: "object",
+      properties: {
+        fullPage: { type: "boolean", description: "Capture the whole scroll length rather than the viewport." },
+        tabId: str("Which tab."),
+      },
+    },
+  },
+  {
+    name: "browser_close",
+    kind: "bridge",
+    route: "browser/close",
+    needs: "browser",
+    description:
+      "Close one tab of the owner's automation browser. It does not quit the browser — tabs they opened by hand stay open.",
+    parameters: {
+      type: "object",
+      properties: { tabId: str("Which tab to close. Omit to close the most recent.") },
+    },
+  },
 
   // --- the machine --------------------------------------------------------
   {

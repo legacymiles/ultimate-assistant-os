@@ -101,6 +101,35 @@ export function commandOnlyReads(command: string): boolean {
   return READ_COMMANDS.includes(head);
 }
 
+/**
+ * Could this call change anything at all?
+ *
+ * NOT the same question as `classify`. That one asks "how much consequence, and
+ * does the owner need to see it", which is why a click on "Next" is deliberately
+ * classified as free — the owner should not be asked about it. Read-only asks a
+ * different question: "does this touch the world", and a click on "Next" is very
+ * much a touch even though it is not worth a gate. Using the risk verdict for
+ * read-only let clicks, typing and page opens straight through, which is exactly
+ * the hole this function exists to close.
+ *
+ * Unknown routes are treated as changes. A new bridge route is not allowed to
+ * inherit read-only by accident.
+ */
+export function onlyLooks(op: BridgeOp): boolean {
+  const { route, args } = op;
+  if (READ_ROUTES.has(route)) return true;
+  // Opening or steering a tab is how a run looks at a second page: it starts the
+  // owner's browser and issues a GET, and it writes nothing anywhere.
+  if (route === "browser/open" || route === "browser/navigate") return true;
+  // Bringing a window forward changes which one is in front and nothing else.
+  // Without it a read-only run cannot read a window that happens to be behind
+  // another, which is a strange thing for "look but don't touch" to refuse.
+  if (route === "system/focus") return true;
+  // A command is only allowed through when its shape is known to report.
+  if (route === "shell") return commandOnlyReads(String(args.command ?? ""));
+  return false;
+}
+
 function truncate(text: string, n = 70): string {
   const s = String(text ?? "").replace(/\s+/g, " ").trim();
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;

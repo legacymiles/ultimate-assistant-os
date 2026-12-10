@@ -47,6 +47,9 @@ import { BLOCKS_KEY, revive, slim } from "@/lib/new-jarvis/persist";
 import { Recall } from "../recall/Recall";
 import { ListsBoard } from "../recall/lists/ListsBoard";
 import { CalendarTab } from "../jarvis/CalendarTab";
+import { AgentChatTab } from "../jarvis/AgentChatTab";
+import { RoutinesTab } from "../jarvis/RoutinesTab";
+import { RecordTab } from "../jarvis/RecordTab";
 import { StudioTab } from "../jarvis/StudioTab";
 import { InboxTab } from "../jarvis/InboxTab";
 import { SkillsLibrary } from "../skills/SkillsLibrary";
@@ -88,7 +91,7 @@ import type { JarvisStore } from "@/lib/jarvis/types";
 import { useDashboardCalendar } from "@/lib/jarvis/useDashboardCalendar";
 
 type TabId =
-  | "dashboard" | "console" | "studio" | "harness" | "queue"
+  | "dashboard" | "console" | "chat" | "routines" | "record" | "studio" | "harness" | "queue"
   | "folders" | "photos" | "lists" | "calendar" | "inbox"
   | "skills" | "tools" | "passwords" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
 
@@ -116,6 +119,20 @@ type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
  * the Toolbox is the group from the old shell, moved over whole.
  */
 const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[] }[] = [
+  {
+    // The three Jarvis surfaces the Deck shell had stopped mounting. Chat is
+    // the assistant that answers from memory and names its sources; Routines
+    // are the saved prompts; Record is the life record. All were one rail
+    // entry in /apps/jarvis and are back where the owner left them.
+    id: "jarvis",
+    label: "Jarvis",
+    icon: "Sparkles",
+    items: [
+      { id: "chat", label: "Chat", icon: "Bot" },
+      { id: "routines", label: "Routines", icon: "Clock" },
+      { id: "record", label: "Record", icon: "Shield" },
+    ],
+  },
   {
     id: "yours",
     label: "Yours",
@@ -692,8 +709,8 @@ ${reflex.best.excerpt ?? ""}`.trim()
   const goByName = useCallback(
     (name: string) => {
       // The feed's older ids point at surfaces that are now panels rather than
-      // tabs. Memory is the Dashboard now, and so is a pending action.
-      const mapped = name === "memory" || name === "chat" ? "dashboard" : name;
+      // tabs. Memory is the Dashboard now; Chat is a real tab again.
+      const mapped = name === "memory" ? "dashboard" : name;
       if (isTab(mapped)) go(mapped);
     },
     [go],
@@ -838,6 +855,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 improve={improve}
                 updates={updates}
                 store={store}
+                profile={profile}
                 commit={commit}
                 reminders={dash.reminders.queue}
                 onDismissReminder={dash.reminders.dismiss}
@@ -898,6 +916,17 @@ ${reflex.best.excerpt ?? ""}`.trim()
                   <CalendarTab store={store} commit={commit} dashboard={dash.events} onDashboard={dash.setEvents} />
                 )}
                 {tab === "inbox" && <InboxTab store={store} commit={commit} profile={profile} />}
+                {tab === "chat" && (
+                  <AgentChatTab
+                    store={store}
+                    commit={commit}
+                    profile={profile}
+                    onDashboardChanged={dash.refresh}
+                    onOpenRecord={() => go("record")}
+                  />
+                )}
+                {tab === "routines" && <RoutinesTab store={store} commit={commit} profile={profile} />}
+                {tab === "record" && <RecordTab />}
                 {tab === "studio" && (
                   <StudioTab store={store} commit={commit} profile={profile} onDashboardChanged={dash.refresh} />
                 )}

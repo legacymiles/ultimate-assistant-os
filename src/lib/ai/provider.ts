@@ -59,11 +59,38 @@ export const UNPICKED_MODEL = DEFAULT_FALLBACKS[0];
 /** The gateway's URL, also the honest default when nothing is configured. */
 const GATEWAY_URL = "https://ai-gateway.vercel.sh/v1/chat/completions";
 
+/**
+ * Any OpenAI-compatible server the owner runs themselves: LM Studio on
+ * 127.0.0.1:1234 when they are at the laptop, a RunPod vLLM pod when they are
+ * not. Same request shape as both cloud providers, so nothing else changes —
+ * only this URL does, which is why it is ONE env var and not two providers.
+ */
+const LOCAL_URL = process.env.LOCAL_LLM_URL?.trim();
+
+/**
+ * The model a self-hosted server should answer as. LM Studio ignores a model
+ * it has not loaded, and a RunPod vLLM has its own `--served-model-name`, so
+ * this is never guessed from the owner's cloud picks: the hub's `model`
+ * setting is an OpenRouter id ("anthropic/claude-opus-5") and passing that to
+ * a local llama.cpp would be a 404.
+ */
+const LOCAL_MODEL = process.env.LOCAL_LLM_MODEL?.trim() || "local-model";
+
+/** What the local server is called in the ledger and the status panel. */
+export const LOCAL_NAME = process.env.LOCAL_LLM_NAME?.trim() || "Local / RunPod";
+
 /** One provider's endpoint, or null when its key is not set. */
 export function endpointFor(provider: ProviderId): AiEndpoint | null {
   if (provider === "openrouter") {
     const key = process.env.OPENROUTER_API_KEY;
     return key ? { url: "https://openrouter.ai/api/v1/chat/completions", key, provider } : null;
+  }
+  if (provider === "local") {
+    // A self-hosted server still wants SOME Authorization header, but LM Studio
+    // accepts any value. RunPod pods get a real one from `--api-key`.
+    return LOCAL_URL
+      ? { url: LOCAL_URL, key: process.env.LOCAL_LLM_API_KEY?.trim() || "lm-studio", provider }
+      : null;
   }
   // VERCEL_OIDC_TOKEN authenticates to the gateway only — it is meaningless to
   // OpenRouter, which is why it is read here and not above.
@@ -208,11 +235,14 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
   let last: Response | Error = new Error("No model answered.");
   for (const model of call.models) {
     usedModel = model;
+    // The ledger should name the model that actually answered, not the cloud id
+    // this call would have used had the local server not been the destination.
+    if (usedProvider === "local") usedModel = LOCAL_MODEL;
     const res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
     if (res instanceof Response && (res.ok || res.status === 413)) {
       const skipped = attempts.map((a) => ({ model: a.model, status: a.status, why: a.message }));
       return meter(res, (usage) =>
-        recordCall({ model, provider: usedProvider, usage, plan: call.plan, app: call.app, skipped }),
+        recordCall({ model: usedModel, provider: usedProvider, usage, plan: call.plan, app: call.app, skipped }),
       );
     }
     last = res;
@@ -278,7 +308,8 @@ export async function describeFailure(res: Response): Promise<string> {
  * OpenAI one, so a streamed reply reports its usage on both.
  */
 function sendable(body: Record<string, unknown>, model: string, provider: ProviderId): string {
-  const out: Record<string, unknown> = { ...body, model };
+  // The local server only knows its own model name; an OpenRouter id would 404.
+  const out: Record<string, unknown> = { ...body, model: provider === "local" ? LOCAL_MODEL : model };
   if (provider === "openrouter") out.usage = { include: true };
   if (body.stream === true) out.stream_options = { include_usage: true, ...(body.stream_options as object) };
   return JSON.stringify(out);

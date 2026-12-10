@@ -166,14 +166,17 @@ The token lives in `out\token.txt` and reaches the page through the URL
 Vercel, not to a proxy, not into an access log. The page stores it and strips it
 from the address bar immediately.
 
-Above all this sits the page's own gate, and how much it stops for is the Trust
-setting under the command line. **Trusted** is the default: it reads freely,
+Above all this sits the page's own gate, and how much it stops for is the **Access**
+dropdown under the command line. **Ask & write** is the default: it reads freely,
 writes and runs the ordinary things without asking, and still parks on money,
 on anything sent or published in your name, on deleting, on `git push`, and on
-any write that leaves the thread's own worktree. **Ask** parks on every effect;
-**Auto** parks on that short core and nothing else. A gate you answer with
-"Always" stops asking for that shape of call. That gate is the one you read;
-the list above is the one that holds when something bypasses it.
+any write that leaves the thread's own worktree. **Read only** is the floor: every
+step that changes anything is refused outright rather than asked about, and the
+model is told why, so a research run still finishes and a build does not start.
+**Full access** parks on that short core and nothing else, and gets a longer step
+budget. A gate you answer with "Always" stops asking for that shape of call. That
+gate is the one you read; the list above is the one that holds when something
+bypasses it.
 
 ## When something is wrong
 

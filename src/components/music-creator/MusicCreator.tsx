@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { AREAS, TOOLS, type ToolDef, type ToolProps, toolById } from "@/lib/music-creator/tools";
 import { FinishedSongs, finishedSongs } from "./Library";
+import { PersonaLibrary } from "./PersonaLibrary";
 import { Projects } from "./Projects";
 import { VoiceLibrary } from "./VoiceLibrary";
 import { RunBar, TakePlayer, missingFor } from "./parts";
@@ -42,13 +43,17 @@ export function MusicCreator({ embedded = false }: { embedded?: boolean } = {}) 
 
 function Shell({ embedded }: { embedded: boolean }) {
   const { view } = useStudio();
+  // The persona stage is a full-width room, not a form in the studio's
+  // 1180px column. Everything else keeps the column it was designed for.
+  const wide = view.kind === "personas" || (view.kind === "tool" && view.toolId === "artist-voice");
   return (
-    <div className="mc">
+    <div className={`mc ${wide ? "mc-wide" : ""}`}>
       <Header embedded={embedded} />
-      <main className="mc-main">
+      <main className={`mc-main ${wide ? "is-wide" : ""}`}>
         {view.kind === "home" && <Home />}
         {view.kind === "projects" && <Projects />}
         {view.kind === "voices" && <VoiceLibrary />}
+        {view.kind === "personas" && <PersonaLibrary />}
         {view.kind === "tool" && <ToolFrame />}
       </main>
     </div>
@@ -56,7 +61,7 @@ function Shell({ embedded }: { embedded: boolean }) {
 }
 
 function Header({ embedded }: { embedded: boolean }) {
-  const { view, go, server, checkingServer, refreshServer, projects, voices } = useStudio();
+  const { view, go, server, checkingServer, refreshServer, projects, voices, personas } = useStudio();
   const tool = view.kind === "tool" ? toolById(view.toolId) : null;
 
   const status = checkingServer
@@ -101,6 +106,9 @@ function Header({ embedded }: { embedded: boolean }) {
         </button>
         <button type="button" className={`mc-navb ${view.kind === "projects" ? "is-on" : ""}`} onClick={() => go({ kind: "projects" })}>
           Projects <i>{projects.length}</i>
+        </button>
+        <button type="button" className={`mc-navb ${view.kind === "personas" ? "is-on" : ""}`} onClick={() => go({ kind: "personas" })}>
+          Artists <i>{personas.length}</i>
         </button>
         <button type="button" className={`mc-navb ${view.kind === "voices" ? "is-on" : ""}`} onClick={() => go({ kind: "voices" })}>
           Voices <i>{voices.length}</i>
@@ -227,7 +235,7 @@ function Tile({ tool, onOpen, offline }: { tool: ToolDef; onOpen: () => void; of
 }
 
 function ToolFrame() {
-  const { view, updateProject, patchProject, openTool, running } = useStudio();
+  const { view, updateProject, patchProject, openTool, running, personas } = useStudio();
   const project = useOpenProject();
   const tool = view.kind === "tool" ? toolById(view.toolId) : null;
   // The newest finished song on this project, for the "it's done" banner.
@@ -255,7 +263,25 @@ function ToolFrame() {
             aria-label="Project title"
           />
           {project.renders.length > 0 && (
-            <button type="button" className="mc-btn mc-btn-s" onClick={() => openTool(tool.id)}>
+            <button
+              type="button"
+              className="mc-btn mc-btn-s"
+              onClick={() =>
+                openTool(
+                  tool.id,
+                  // A new song in the persona studio keeps the artist. Without
+                  // this, "New song" dropped the persona and reopened the
+                  // search stage, which is not what a songwriter means.
+                  tool.id === "artist-voice"
+                    ? {
+                        personaId: project.personaId,
+                        voiceId: project.voiceId,
+                        title: `${personas.find((p) => p.id === project.personaId)?.artist ?? project.title.replace(/ session.*$/, "")} session`,
+                      }
+                    : undefined,
+                )
+              }
+            >
               <Icon.Plus width={12} height={12} /> New song
             </button>
           )}
@@ -276,6 +302,10 @@ function ToolFrame() {
         </div>
       )}
       <Tool
+        // One mount per project: a tool's local state belongs to the song it
+        // was opened for, and "New song" must not inherit the last one's
+        // composer or plan.
+        key={project.id}
         project={project}
         update={(patch) => updateProject(project.id, patch)}
         // Merged against the live project, not this render's copy: a tool can

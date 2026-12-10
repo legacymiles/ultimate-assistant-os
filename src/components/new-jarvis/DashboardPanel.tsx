@@ -39,6 +39,7 @@ import { ScreenScan } from "./ScreenScan";
 
 import { MemoryTab } from "../jarvis/MemoryTab";
 import { NewDashboard } from "../new-dashboard/NewDashboard";
+import { DashboardTab } from "../jarvis/DashboardTab";
 import { RecordTab } from "../jarvis/RecordTab";
 import { UpdatesPanel } from "../jarvis/UpdatesPanel";
 import { ReminderBanner } from "../jarvis/ReminderBanner";
@@ -50,6 +51,7 @@ import type { UseVault } from "@/lib/new-jarvis/useVault";
 import type { UseImprove } from "@/lib/new-jarvis/useImprove";
 import type { UpdatesApi } from "@/lib/jarvis/useUpdates";
 import type { JarvisStore, MemorySource } from "@/lib/jarvis/types";
+import type { Profile } from "@/lib/new-dashboard/types";
 import type { DueReminder } from "@/lib/recall/calendar/reminders";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
 import { QueueBoard } from "./QueueBoard";
@@ -57,11 +59,13 @@ import { Deck } from "./Deck";
 import { FinishSetup, type OnboardingStep } from "./Onboarding";
 import type { SetupStatus } from "@/lib/new-jarvis/useSetup";
 
-type Pane = "deck" | "graph" | "memory" | "profile" | "improve" | "queue";
+type Pane = "dashboard" | "deck" | "graph" | "memory" | "profile" | "improve" | "queue";
 
 const PANES: { id: Pane; label: string; icon: keyof typeof Icon }[] = [
-  // The Deck is where the owner lands: favorites, last used, and Camera
-  // Autopilot with its chat. The Brain graph is one tap away, unchanged.
+  // The owner's own Jarvis dashboard comes first: memory core, today,
+  // next up, inbox, recent memories, sources. The Deck stays one tap away
+  // as the quick launcher, but it is no longer what "Dashboard" means.
+  { id: "dashboard", label: "Dashboard", icon: "Grid" },
   { id: "deck", label: "Deck", icon: "Home" },
   { id: "graph", label: "Brain", icon: "Grid" },
   { id: "memory", label: "Memory", icon: "Database" },
@@ -79,6 +83,8 @@ interface Props {
   improve: UseImprove;
   updates: UpdatesApi;
   store: JarvisStore;
+  /** The owner's profile, which the real Jarvis dashboard reads for Today. */
+  profile: Profile | null;
   commit: (next: JarvisStore) => void;
   reminders: DueReminder[];
   onDismissReminder: (id: string, minutes: number) => void;
@@ -106,6 +112,7 @@ export function DashboardPanel({
   improve,
   updates,
   store,
+  profile,
   commit,
   reminders,
   onDismissReminder,
@@ -116,7 +123,7 @@ export function DashboardPanel({
   setup,
   onOpenSetup,
 }: Props) {
-  const [pane, setPane] = useState<Pane>("deck");
+  const [pane, setPane] = useState<Pane>("dashboard");
   const [muted, setMuted] = useState<Set<MemorySource>>(new Set());
   const [writing, setWriting] = useState<VaultNode | null>(null);
   /** Bumped when a screen scan writes, to remount the profile beneath it. */
@@ -163,6 +170,27 @@ export function DashboardPanel({
     });
   }, []);
 
+  /**
+   * The old Jarvis dashboard still asks for surfaces this shell keeps as
+   * PANES rather than rail tabs — "Open memory", "Add them in Profile".
+   * Translate those ids to the pane they live in now instead of letting them
+   * fall on the floor; everything else (Chat, Routines, Record, the Yours and
+   * Toolbox tabs) is a real rail tab and still goes through `go`.
+   */
+  const open = useCallback(
+    (id: string) => {
+      if (id === "memory") return setPane("memory");
+      if (id === "profile") return setPane("profile");
+      if (id === "improve") return setPane("improve");
+      if (id === "graph" || id === "brain") return setPane("graph");
+      if (id === "deck") return setPane("deck");
+      if (id === "dashboard" || id === "home") return setPane("dashboard");
+      if (id === "queue") return setPane("queue");
+      go(id);
+    },
+    [go],
+  );
+
   return (
     // h-full, not flex-1: the parent is a block scroll container, where
     // flex-1 means nothing and the panel would collapse to its content height,
@@ -198,8 +226,17 @@ export function DashboardPanel({
       />
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {pane === "deck" ? (
-          <Deck go={go} ownerName={ownerName} unread={updates.unread} setupLeft={setup.left} onSetup={() => onOpenSetup("welcome")} />
+        {pane === "dashboard" ? (
+          <div className="h-full overflow-y-auto">
+            <DashboardTab
+              profile={profile}
+              store={store}
+              updates={updates}
+              go={(t) => open(String(t))}
+            />
+          </div>
+        ) : pane === "deck" ? (
+          <Deck go={open} ownerName={ownerName} unread={updates.unread} setupLeft={setup.left} onSetup={() => onOpenSetup("welcome")} />
         ) : pane === "graph" ? (
           <div className="flex h-full min-h-0 flex-col lg:flex-row">
             {/* left — the inspector */}
@@ -259,7 +296,7 @@ export function DashboardPanel({
                 moving={graph.moving}
               />
               <div className="border-t border-line p-2">
-                <UpdatesPanel api={updates} go={(t) => go(String(t))} />
+                <UpdatesPanel api={updates} go={open} />
               </div>
             </aside>
           </div>
@@ -306,7 +343,7 @@ export function DashboardPanel({
                       into. What it proposes is judged against that record, so
                       the two want to be in one place. */}
                   <div className="space-y-2.5 border-b border-line-soft p-3">
-                    <FinishSetup setup={setup} onOpen={onOpenSetup} go={go} />
+                    <FinishSetup setup={setup} onOpen={onOpenSetup} go={open} />
                     <ScreenScan onSaved={() => setProfileKey((n) => n + 1)} />
                     {/* The documents sit with the reader that made them, and
                         are keyed with the record so one just kept appears. */}
@@ -357,7 +394,7 @@ export function DashboardPanel({
       {/* The stream, on a phone, where there is no third column for it. */}
       {pane === "graph" && (
         <div className="shrink-0 border-t border-line bg-panel p-2 lg:hidden">
-          <UpdatesPanel api={updates} go={(t) => go(String(t))} />
+          <UpdatesPanel api={updates} go={open} />
         </div>
       )}
     </div>
@@ -381,14 +418,14 @@ function PaneSwitcher({
   const Cur = Icon[current.icon];
   return (
     <div className="relative flex shrink-0 items-center gap-1 border-b border-line-soft px-3 py-1.5">
-      {pane !== "deck" && (
+      {pane !== "dashboard" && (
         <button
           type="button"
-          onClick={() => onPane("deck")}
+          onClick={() => onPane("dashboard")}
           className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-ink-muted transition hover:text-ink"
         >
           <Icon.ArrowLeft width={11} height={11} aria-hidden />
-          Deck
+          Dashboard
         </button>
       )}
       <span className="inline-flex items-center gap-1.5 px-1.5 py-1 text-[11px] font-medium text-ink">

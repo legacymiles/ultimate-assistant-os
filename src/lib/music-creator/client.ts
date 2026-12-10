@@ -15,6 +15,7 @@
 // fails with the reason, and the tools show that reason.
 // ---------------------------------------------------------------------------
 
+import { personaForSong } from "./persona";
 import type { Job, PodInfo, Render, ServerHealth, ServerState, VoiceProfile } from "./types";
 
 const BASE = "/api/music-creator";
@@ -278,6 +279,300 @@ export async function mix(input: {
     offset_s: input.offsetS ?? 0,
   });
   return String(body.file_id ?? "");
+}
+
+// ----- artist personas -----------------------------------------------------
+//
+// The build is a streamed NDJSON request: the catalogue lookup and the
+// research model take different amounts of time, and the UI shows each stage
+// rather than one spinner that says nothing.
+
+export interface PersonaBuildEvent {
+  type: "stage" | "result" | "error";
+  stage?: string;
+  label?: string;
+  pct?: number;
+  error?: string;
+  persona?: import("./persona").ArtistPersona;
+  catalogue?: import("./persona").ArtistCatalogue | null;
+  previewUrl?: string | null;
+  caps?: import("./persona").ModelCaps;
+  models?: import("./persona").PersonaModels;
+  fellBack?: { slot: import("./persona").ModelSlot; from: string; to: string }[];
+  ready?: { voice: boolean; music: boolean; mastering: boolean };
+  engine?: "ai" | "local";
+  warning?: string;
+}
+
+export interface PersonaBuildResult {
+  persona: import("./persona").ArtistPersona;
+  catalogue: import("./persona").ArtistCatalogue | null;
+  previewUrl: string | null;
+  caps: import("./persona").ModelCaps;
+  models: import("./persona").PersonaModels;
+  fellBack: { slot: import("./persona").ModelSlot; from: string; to: string }[];
+  ready?: { voice: boolean; music: boolean; mastering: boolean };
+  engine: "ai" | "local";
+  warning?: string;
+}
+
+/**
+ * Research an artist and build a persona, reporting each stage as it happens.
+ *
+ * The stream never rejects a stage: a researcher failure arrives as a result
+ * with `engine: "local"` and a warning, which is what lets the UI keep the
+ * catalogue-only persona instead of showing an empty screen.
+ */
+export async function buildPersona(
+  artist: string,
+  opts: {
+    reference?: { note?: string; durationS?: number; transcript?: string; source?: string };
+    models?: Partial<import("./persona").PersonaModels>;
+    signal?: AbortSignal;
+    onEvent?: (event: PersonaBuildEvent) => void;
+  } = {},
+): Promise<PersonaBuildResult> {
+  const res = await fetch(`${BASE}/persona`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ artist, reference: opts.reference, models: opts.models }),
+    signal: opts.signal,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(String((body as { error?: string }).error ?? `The persona builder returned ${res.status}.`));
+  }
+  if (!res.body) throw new Error("The persona builder answered without a stream.");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: PersonaBuildResult | null = null;
+  let failure: string | null = null;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const text = line.trim();
+      if (!text) continue;
+      let event: PersonaBuildEvent;
+      try {
+        event = JSON.parse(text) as PersonaBuildEvent;
+      } catch {
+        continue;
+      }
+      opts.onEvent?.(event);
+      if (event.type === "error") failure = event.error ?? "The build failed without a reason.";
+      if (event.type === "result" && event.persona) {
+        result = event as PersonaBuildResult;
+      }
+    }
+  }
+  if (failure) throw new Error(failure);
+  if (!result) throw new Error("The persona builder finished without a persona.");
+  return result;
+}
+
+/** Which integrations the server can reach right now (for the model rack). */
+export async function modelCaps(): Promise<{
+  caps: import("./persona").ModelCaps;
+  auto: import("./persona").PersonaModels;
+}> {
+  const res = await fetch(`${BASE}/models`, { cache: "no-store" });
+  return (await parse(res)) as unknown as {
+    caps: import("./persona").ModelCaps;
+    auto: import("./persona").PersonaModels;
+  };
+}
+
+/** Fetch a public catalogue preview through the server (CORS-safe bytes). */
+export async function fetchPreview(url: string): Promise<Blob> {
+  const res = await fetch(`${BASE}/artist?preview=${encodeURIComponent(url)}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(String((body as { error?: string }).error ?? `The preview returned ${res.status}.`));
+  }
+  return res.blob();
+}
+
+// ----- deep research / voice training -------------------------------------
+
+export interface TrainEvent {
+  type: "stage" | "result" | "error";
+  stage?: string;
+  label?: string;
+  pct?: number;
+  voiceModel?: import("./persona").VoiceModelRecord;
+  warnings?: string[];
+  error?: string;
+}
+
+export interface TrainResult {
+  voiceModel: import("./persona").VoiceModelRecord;
+  warnings: string[];
+}
+
+/**
+ * Train a persistent voice model, streaming the real pipeline stages.
+ *
+ * This is minutes, not seconds: multi-sample collection, GPU isolation, a
+ * provider-side training job and three quality tests. The stream is what keeps
+ * the UI honest while that happens.
+ */
+export async function trainVoice(
+  input: { artist: string; personaId: string; sampleUrls?: string[]; title?: string },
+  opts: { signal?: AbortSignal; onEvent?: (event: TrainEvent) => void } = {},
+): Promise<TrainResult> {
+  const res = await fetch(`${BASE}/voice/train`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+    signal: opts.signal,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(String((body as { error?: string }).error ?? `Training returned ${res.status}.`));
+  }
+  if (!res.body) throw new Error("Training answered without a stream.");
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: TrainResult | null = null;
+  let failure: string | null = null;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const text = line.trim();
+      if (!text) continue;
+      let event: TrainEvent;
+      try {
+        event = JSON.parse(text) as TrainEvent;
+      } catch {
+        continue;
+      }
+      opts.onEvent?.(event);
+      if (event.type === "error") failure = event.error ?? "Training failed.";
+      if (event.type === "result" && event.voiceModel) {
+        result = { voiceModel: event.voiceModel, warnings: event.warnings ?? [] };
+      }
+    }
+  }
+  if (failure) throw new Error(failure);
+  if (!result) throw new Error("Training finished without a voice model.");
+  return result;
+}
+
+export async function getVoiceModel(id: string): Promise<{ id: string; state: string } | null> {
+  const res = await fetch(`${BASE}/voice/model?id=${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (!res.ok) return null;
+  const body = (await res.json()) as { model?: { id: string; state: string } };
+  return body.model ?? null;
+}
+
+/** Re-run the deep research leg and return the fresh dossier. */
+export async function rerunResearch(artist: string): Promise<{
+  research: import("./persona").ResearchDossier;
+  provider: string;
+  sourcesRead: number;
+  queries: string[];
+}> {
+  return (await post("research", { artist })) as unknown as {
+    research: import("./persona").ResearchDossier;
+    provider: string;
+    sourcesRead: number;
+    queries: string[];
+  };
+}
+
+/** Generate real ad-lib clips in the trained voice and archive them. */
+export async function generateAdlibAudio(input: {
+  personaId: string;
+  modelId: string;
+  items: { id: string; text: string }[];
+}): Promise<{ adlibs: { id: string; audioPath?: string; durationS?: number; error?: string }[] }> {
+  return (await post("voice/adlibs", input)) as unknown as {
+    adlibs: { id: string; audioPath?: string; durationS?: number; error?: string }[];
+  };
+}
+
+// ----- songs from a persona ------------------------------------------------
+
+export interface SongPlanEvent {
+  type: "stage" | "result" | "error";
+  stage?: string;
+  label?: string;
+  pct?: number;
+  plan?: import("./song").SongPlan;
+  engine?: "ai" | "local";
+  warning?: string;
+  error?: string;
+}
+
+/** Write a song plan (style, lyrics, ad-libs) for a persona, streaming stages. */
+export async function planSong(
+  persona: import("./persona").ArtistPersona,
+  input: import("./song").SongInput,
+  opts: { signal?: AbortSignal; onEvent?: (event: SongPlanEvent) => void } = {},
+): Promise<{ plan: import("./song").SongPlan; engine: "ai" | "local"; warning?: string }> {
+  const res = await fetch(`${BASE}/song`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ persona: personaForSong(persona), input }),
+    signal: opts.signal,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(String((body as { error?: string }).error ?? `The writer returned ${res.status}.`));
+  }
+  if (!res.body) throw new Error("The writer answered without a stream.");
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: { plan: import("./song").SongPlan; engine: "ai" | "local"; warning?: string } | null = null;
+  let failure: string | null = null;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const text = line.trim();
+      if (!text) continue;
+      let event: SongPlanEvent;
+      try {
+        event = JSON.parse(text) as SongPlanEvent;
+      } catch {
+        continue;
+      }
+      opts.onEvent?.(event);
+      if (event.type === "error") failure = event.error ?? "The writer failed without a reason.";
+      if (event.type === "result" && event.plan) {
+        result = { plan: event.plan, engine: event.engine ?? "local", warning: event.warning };
+      }
+    }
+  }
+  if (failure) throw new Error(failure);
+  if (!result) throw new Error("The writer finished without a song.");
+  return result;
+}
+
+/** Master a finished mix into the account's library. Returns the saved file name. */
+export async function masterTake(input: { saved?: string; fileId?: string; targetLufs?: number }): Promise<string> {
+  const body = await post("master", input);
+  const saved = String(body.saved ?? "");
+  if (!saved) throw new Error("Mastering finished without returning a file.");
+  return saved;
 }
 
 // ----- the writing layer ---------------------------------------------------

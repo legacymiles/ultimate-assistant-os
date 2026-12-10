@@ -18,23 +18,51 @@
 //
 // Three levels, because the right amount of nerve is not a constant:
 //
-//   ask      — every effect waits. For watching a job you do not trust yet.
+//   readonly — the floor. Effects are refused, not asked about.
 //   trusted  — the default. Effects run; grave things ask.
 //   auto     — only the never-without-asking core below ever stops the run.
+//   ask      — kept for stored settings: every effect waits. Not offered any
+//              more, because it is the level that made one build cost a hundred
+//              taps and taught the owner to click through the gate blind.
 //
 // `alwaysAsk` is enforced at EVERY level, auto included. A level that could
 // be set to "delete things and buy things silently" is not a setting, it is a
 // trap with a label on it.
 // ---------------------------------------------------------------------------
 
-import type { BridgeOp, Verdict } from "./actions";
+import { onlyLooks, type BridgeOp, type Verdict } from "./actions";
 
-export type Trust = "ask" | "trusted" | "auto";
+export type Trust = "readonly" | "ask" | "trusted" | "auto";
 
+/**
+ * The three the owner picks from, in the order they get braver.
+ *
+ * `ask` is deliberately NOT in this list any more. It survives as a valid level
+ * because it is in stored settings and in the tests, but the dropdown offers the
+ * three that answer the question the owner actually has — "how much of this
+ * machine am I handing over?" — rather than "how many taps do I want".
+ *
+ *   readonly — the floor. Not a gate: a step that changes anything is refused
+ *              outright and the model is told, because a run that stops eleven
+ *              times to ask about a read-only turn is worse than one that stops
+ *              at the first write with an explanation.
+ */
 export const TRUSTS: { id: Trust; label: string; hint: string }[] = [
-  { id: "ask", label: "Ask", hint: "Ask before anything with an effect. Slowest, most watchable." },
-  { id: "trusted", label: "Trusted", hint: "Get on with it. Only grave things stop to ask." },
-  { id: "auto", label: "Auto", hint: "Nothing stops except money, sending, and deleting." },
+  {
+    id: "readonly",
+    label: "Read only",
+    hint: "Look at anything, change nothing. Shell, browser and file reads run; every write is refused, not asked about.",
+  },
+  {
+    id: "trusted",
+    label: "Ask & write",
+    hint: "Work normally: writes, commands and clicks run inside your own things. Money, sending, deleting and secrets stop to ask.",
+  },
+  {
+    id: "auto",
+    label: "Full access",
+    hint: "Only money, sending, deleting and secrets stop it. Everything else runs without a question.",
+  },
 ];
 
 export const DEFAULT_TRUST: Trust = "trusted";
@@ -125,6 +153,34 @@ export function escalate(op: BridgeOp, verdict: Verdict): Verdict {
 }
 
 /**
+ * Is this call over the line the read-only floor draws?
+ *
+ * Separate from needsGate on purpose. A gate is a question; this is an answer
+ * that has already been given — the owner said "look, don't touch", so asking
+ * again would be offering to overrule them with one click, which is how a
+ * read-only mode becomes a suggestion.
+ *
+ * It asks actions.onlyLooks, not the risk verdict: a click on "Next" is
+ * deliberately classified as low-consequence (nobody wants a gate for it) and is
+ * still a change to the world, so the verdict is the wrong question here.
+ */
+export function refuses(op: BridgeOp, trust: Trust): boolean {
+  return trust === "readonly" && !onlyLooks(op);
+}
+
+/**
+ * The sentence the model gets when the floor stopped it.
+ *
+ * Spelled out rather than a bare "denied": a model given no reason retries the
+ * same call with different arguments until the round budget is gone, and the
+ * owner sees fourteen identical refusals instead of an answer.
+ */
+export const READONLY_REFUSAL =
+  "Refused: the owner has New Jarvis set to READ ONLY, so nothing that changes this machine is allowed right now — "
+  + "no shell command that writes, no file write, no click, no typing, no launching programs. "
+  + "Do not retry this or try to work around it. Use read tools to finish what you can, then say what would need write access.";
+
+/**
  * The key an "always allow these" answer is filed under.
  *
  * Coarse enough that one yes covers the next thirty calls of the same shape,
@@ -206,7 +262,7 @@ export function describeKind(kind: string): string {
 export function readTrust(): Trust {
   try {
     const raw = localStorage.getItem(TRUST_KEY);
-    return raw === "ask" || raw === "trusted" || raw === "auto" ? raw : DEFAULT_TRUST;
+    return raw === "readonly" || raw === "ask" || raw === "trusted" || raw === "auto" ? raw : DEFAULT_TRUST;
   } catch {
     return DEFAULT_TRUST;
   }

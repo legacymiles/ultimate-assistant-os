@@ -229,6 +229,7 @@ export function AiPanel({ inline = false }: { inline?: boolean } = {}) {
                       { id: "auto", label: "Auto", title: "OpenRouter when it has a key, else the gateway" },
                       { id: "openrouter", label: "OpenRouter", disabled: !or?.configured },
                       { id: "vercel-gateway", label: "Vercel", disabled: !gw?.configured, title: "Vercel AI Gateway" },
+                      { id: "local", label: "Local", disabled: !status.providers.find((p) => p.id === "local")?.configured, title: "LM Studio here, or a RunPod pod" },
                     ]}
                   />
                   <Toggle label="If it fails, retry on the other provider" checked={s!.fallback} onChange={(fallback) => void save({ fallback })} />
