@@ -17,6 +17,8 @@ const POST = new URL("https://www.facebook.com/reel/1234567890123");
 const LOGIN_WALL = '<meta property="og:title" content="Log into Facebook | Facebook" />';
 const WITH_VIDEO = '<script>{"browser_native_hd_url":"https:\/\/video.xx.fbcdn.net\/v\/hd.mp4?x=1"}</script>';
 const CAPTION = '<meta property="og:title" content="568K views | Beef kebabs" /><meta property="og:description" content="Grill them hot." />';
+/** Facebook's current logged-out answer: its app shell, with only login chrome in it. */
+const SHELL_WALL = '<html><head><title>Facebook</title></head><body><script>require("LoginFormController");</script></body></html>';
 
 beforeEach(() => fetchText.mockReset());
 
@@ -54,5 +56,28 @@ describe("findFacebookVideo", () => {
   it("does not blame a login when no page answered at all", async () => {
     fetchText.mockResolvedValue(null);
     await expect(findFacebookVideo(POST, null)).resolves.toBeNull();
+  });
+
+  // The failure the owner actually hit on 2026-12-09, with share/r/1MatczN2ou.
+  // Facebook's wall no longer says "Log into Facebook" anywhere: every page
+  // answered HTTP 200 with 300-500 KB of app shell, title "Facebook", no og:*
+  // tags and no video. The old code read that as "no video here", so the tile
+  // said "try again later" and never offered a way in.
+  it("knows the app-shell wall, which never says the word login in its title", async () => {
+    fetchText.mockResolvedValue(SHELL_WALL);
+    await expect(findFacebookVideo(POST, null)).rejects.toBeInstanceOf(FacebookLoginWallError);
+  });
+
+  it("says so when Facebook admits the post is 18+", async () => {
+    fetchText.mockResolvedValue(`${SHELL_WALL}<a href="https://transparency.meta.com/policies/age-appropriate-content/">Learn more</a>`);
+    await expect(findFacebookVideo(POST, null)).rejects.toMatchObject({ ageGated: true });
+  });
+
+  // Facebook hangs its login chrome off pages that DO serve a video. Judging a
+  // page before looking for the video threw those away as "the login wall".
+  it("takes the video off a page that carries login chrome as well", async () => {
+    fetchText.mockResolvedValue(WITH_VIDEO + SHELL_WALL);
+    const found = await findFacebookVideo(POST, null);
+    expect(found?.videoUrl).toBe("https://video.xx.fbcdn.net/v/hd.mp4?x=1");
   });
 });

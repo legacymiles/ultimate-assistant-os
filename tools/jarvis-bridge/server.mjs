@@ -57,6 +57,7 @@ import { ALLOWED_ORIGINS, bearer, originAllowed, refuseReason, tokenMatches } fr
 import { selfHeal, setup } from "./selfheal.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import * as browser from "./browser.mjs";
+import * as videoGrab from "./video-grab.mjs";
 import * as computer from "./computer.mjs";
 import * as vault from "./vault.mjs";
 import * as harness from "./harness.mjs";
@@ -211,6 +212,16 @@ const ROUTES = {
   "POST /browser/screenshot": (b) => browser.shotTab(b),
   "POST /browser/close": (b) => browser.closeTab(b),
   "POST /browser/quit": () => browser.shutdownBrowser(),
+
+  // The video file behind a link this PC can see and the deployed site cannot:
+  // anything a network only shows a signed-in person (an 18+ Facebook post, a
+  // friends-only video, a private group). See video-grab.mjs for what was
+  // measured, and why no keyless route exists for those.
+  "POST /video/grab": (b) => videoGrab.grabVideo({ ...b, profileDir: PROFILE }),
+  "POST /video/signedin": async (b) => ({
+    site: b?.site ?? null,
+    signedIn: await browser.signedInTo({ profileDir: PROFILE, domains: videoGrab.SITE_COOKIES[b?.site] ?? [] }),
+  }),
 
   // The vault. These exist to collapse round trips, not because files/* is
   // missing: files/read reads ONE file per preflighted POST, so a 2000-note

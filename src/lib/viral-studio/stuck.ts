@@ -34,8 +34,8 @@ export const UPLOAD_TYPES = ["video/mp4", "video/quicktime", "video/webm"] as co
 export function stuckNote(site: string, nothingToPlay: boolean, error: string, signedOut: boolean, needsLogin: boolean): string | undefined {
   if (!nothingToPlay) return error ? `Playing through ${site}'s player — the file couldn't be saved.` : undefined;
   if (signedOut) return `${site} wouldn't hand over this video. Sign in to save the video itself.`;
-  if (needsLogin) return `${site} only shows this video to signed-in people. Connect ${site} once, or upload the video.`;
-  return `${site} wouldn't hand over this video. Upload it, or try again later.`;
+  if (needsLogin) return `${site} only shows this video to a signed-in account. Get it with your PC, or upload it.`;
+  return `${site} wouldn't hand over this video. Get it with your PC, or upload it.`;
 }
 
 /** Nothing to play inline: the tile shows its fixes. */

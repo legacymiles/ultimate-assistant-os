@@ -385,11 +385,11 @@ export function unavailableMessage(platform: Platform, needsLogin: boolean, have
   const site = PLATFORM_LABEL[platform];
   if (needsLogin) {
     return haveCookies
-      ? `${site} still wouldn't show this video, even signed in. It may be private, deleted, or only for the poster's friends — save it to your phone and upload it instead.`
-      : `${site} only shows this video to people who are signed in. Connect ${site} once (one tap) and links like this will work from now on — or save the video to your phone and upload it.`;
+      ? `${site} still wouldn't show this video, even signed in. It may be private, deleted, or only for the poster's friends — get it with your PC, or save it to your phone and upload it.`
+      : `${site} only shows this video to a signed-in account, and a server is never signed in. Get it with your PC (Jarvis's browser there can be), or save the video to your phone and upload it.`;
   }
   if (platform === "instagram") {
     return "Instagram shows a signed-out visitor nothing about a post — no caption, no video — on its post page or either of its embed addresses. Save the video to your phone and upload it instead.";
   }
-  return `Couldn't download a video from that ${site} link. Save the video to your phone and upload it instead.`;
+  return `Couldn't download a video from that ${site} link. Get it with your PC, or save the video to your phone and upload it.`;
 }
