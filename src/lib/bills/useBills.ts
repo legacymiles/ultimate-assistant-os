@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadLocal } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { scopedKey } from "@/lib/sync/identity";
-import { seedProfiles } from "@/lib/profiles/seed";
+import { emptyProfiles } from "@/lib/profiles/seed";
 import { STORE_KEY as PROFILES_KEY } from "@/lib/profiles/useProfiles";
 import type { ProfilesData } from "@/lib/profiles/types";
 import { billsFromProfiles, profilesWithBills } from "./fromProfiles";
@@ -32,9 +32,26 @@ import {
 import { allBills, paymentIndex } from "./view";
 import { paidKey, type Bill, type BillOverride, type BillPayment, type BillsData, type Day } from "./types";
 
+/**
+ * The owner's profiles, or NOTHING — never the examples.
+ *
+ * This used to fall back to `seedProfiles()`, which put demo rows into the
+ * Bills tab and the calendar whenever the real blob was missing or had not
+ * arrived yet. The owner saw a fixture called "Holiday Market booth" on their
+ * calendar and correctly called it mock data; worse, the fallback REPLACED
+ * their profile bills rather than adding to it, so the bills they had filed
+ * were nowhere to be seen and the ones that did show up were invented. They
+ * set the rule when this feature started: no mock functionality, no
+ * disconnected demo screens.
+ *
+ * Empty is the honest answer here. A tab that says nothing is due can be
+ * believed; a tab showing somebody else's market stall cannot. The examples
+ * still exist and still have a home — Profiles offers them behind its own
+ * "restore examples" button, which is a choice the owner makes.
+ */
 function loadProfiles(): ProfilesData {
   const got = loadLocal<ProfilesData | null>(PROFILES_KEY, null);
-  return got && got.version === 1 && got.nodes?.root ? got : seedProfiles();
+  return got && got.version === 1 && got.nodes?.root ? got : emptyProfiles();
 }
 
 export interface BillsStore {
@@ -88,7 +105,7 @@ export function useBills(today: Day, { mirror = true }: UseBillsOptions = {}): B
   // The server and the first client frame must render the same markup, so the
   // saved copy is read in an effect rather than during the first render.
   const [data, setData] = useState<BillsData>(() => ({ version: 1, bills: [], paid: {}, overrides: {} }));
-  const [profilesData, setProfilesData] = useState<ProfilesData>(() => seedProfiles());
+  const [profilesData, setProfilesData] = useState<ProfilesData>(() => emptyProfiles());
   const [ready, setReady] = useState(false);
 
   const refresh = useCallback(() => {

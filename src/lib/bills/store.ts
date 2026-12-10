@@ -161,6 +161,14 @@ export interface BillInput {
   amount: number;
   cadence: Bill["cadence"];
   dayOfMonth?: number | null;
+  /**
+   * True when NOBODY said which day — the caller anchored the bill to the 1st
+   * only so it would not be lost. The calendar refuses to draw a bill carrying
+   * this (see billsByDay), because the 1st is a placeholder and not a date.
+   * Every road in has to set it: profiles does, and so does the chat tool,
+   * which was placing unexplained 1st-of-month bills before 2026-12-09.
+   */
+  dayGuessed?: boolean;
   weekday?: number | null;
   monthOfYear?: number | null;
   firstDue: Day;
@@ -202,6 +210,7 @@ export function createBill(input: BillInput): BillsData {
     currency: input.currency ?? "USD",
     cadence: input.cadence,
     dayOfMonth: input.dayOfMonth ?? null,
+    dayGuessed: input.dayGuessed === true ? true : undefined,
     weekday: input.weekday ?? null,
     monthOfYear: input.monthOfYear ?? null,
     firstDue: input.firstDue,

@@ -61,12 +61,60 @@
   box-shadow: 0 0 0 1px var(--hud-faint), 0 0 40px -18px var(--hud);
 }
 
+/* The eyebrow over a panel's title. 15px rather than 10px: it is a line someone
+   reads, so the house standard's floor applies to it like any other. The
+   tracking comes down with the size — 0.22em at 15px is gaps, not a label. */
 .deck-kicker {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: 15px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--hud);
+}
+
+/*
+   The wizard's step bar.
+
+   One swipeable row, not a wrapped block: at 44px a tab and 15px a label — the
+   house floors — six steps wrap onto three lines on a phone and eat the sheet's
+   header. A row that scrolls keeps every step one swipe away and the content
+   above the fold.
+*/
+.deck-steps {
+  scrollbar-width: none;
+}
+/* The <li> is the flex item, so it is the one that must not be squeezed — left
+   to shrink, it folded "01 Welcome" onto two lines inside the tab. */
+.deck-steps > li {
+  flex: none;
+}
+.deck-steps button {
+  white-space: nowrap;
+}
+.deck-steps::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+   A bottom sheet stops above the phone's bottom bars.
+
+   Under 768px the rail lies along the bottom edge with the dock beneath it, and
+   a sheet pinned to inset-0 landed its footer 4px under the rail's buttons —
+   two rows of controls a thumb could not aim between, and the nav buried under
+   a dialog. It keeps its distance instead.
+*/
+@media (max-width: 767px) {
+  .nj .deck-sheet {
+    padding-bottom: calc(var(--nj-rail-row) + var(--nj-dock-h) + 0.5rem);
+  }
+}
+
+/* The focus ring gets the same dark backing as the rest of the shell, so the
+   cyan reads on a panel, a field and a primary button alike. */
+.deck-btn:focus-visible,
+.deck input:focus-visible,
+.deck textarea:focus-visible {
+  box-shadow: 0 0 0 2px var(--void, #03060c);
 }
 
 /* The live core in the hero. */
@@ -251,16 +299,19 @@
   opacity: 0.55;
 }
 
+/* Every button on a deck panel. 44px tall with 15px type, the house standard's
+   floor for a thing a thumb hits and an eye reads; the 34px/12px it was drew a
+   control a phone could not reliably tap and a label below the text floor. */
 .deck-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
   border: 1px solid var(--color-line);
-  font-size: 12px;
+  font-size: 15px;
   color: var(--color-ink);
   background: var(--color-panel-2);
   transition: border-color var(--nj-fast), background-color var(--nj-fast), color var(--nj-fast);

@@ -59,6 +59,43 @@ const RENT = {
   firstDue: "2026-12-01",
 };
 
+describe("a bill whose day nobody wrote down", () => {
+  // The whole point of the flag: the calendar reads it to decide whether a
+  // bill has earned a square. If createBill drops it, the owner's 1st-of-month
+  // "DTF printer payment" comes back the next time one is added without a day,
+  // and the only symptom is a red square on a date nobody chose.
+  it("keeps the dayGuessed flag through createBill", () => {
+    const data = createBill({
+      name: "DTF printer payment",
+      amount: 629,
+      cadence: "monthly",
+      dayOfMonth: 1,
+      dayGuessed: true,
+      firstDue: "2026-12-01",
+    });
+    expect(data.bills.at(-1)?.dayGuessed).toBe(true);
+  });
+
+  it("leaves it off a bill whose day was actually given", () => {
+    const data = createBill({ ...RENT, dayOfMonth: 13, firstDue: "2026-12-13" });
+    expect(data.bills.at(-1)?.dayGuessed).toBeUndefined();
+  });
+
+  // It has to survive a reload too — the flag lives in the saved blob, and the
+  // phone reads that blob rather than the call that made it.
+  it("survives a save and a fresh read", () => {
+    createBill({
+      name: "DTF printer payment",
+      amount: 629,
+      cadence: "monthly",
+      dayOfMonth: 1,
+      dayGuessed: true,
+      firstDue: "2026-12-01",
+    });
+    expect(load().bills.at(-1)?.dayGuessed).toBe(true);
+  });
+});
+
 beforeEach(() => {
   store = installBrowser();
 });

@@ -27,7 +27,6 @@ import { WorldField } from "./WorldField";
 
 import { StatusDock } from "./StatusDock";
 import { FaceSwitch, JarvisAvatar, VoiceButton, WorldSwitch } from "./avatar/JarvisAvatar";
-import { useWorldBlocks } from "@/lib/new-jarvis/world/hooks";
 import { JarvisCompanion } from "./avatar/JarvisCompanion";
 import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
 import { QueueBoard } from "./QueueBoard";
@@ -36,6 +35,8 @@ import { openConnections } from "./Connections";
 import { GoalCheck } from "./GoalCheck";
 import { AppBuilderSheet, type BuilderView } from "./AppBuilderSheet";
 import { ScreenScan } from "./ScreenScan";
+import { FormAssistant } from "./FormAssistant";
+import { useFormAssistant } from "@/lib/new-jarvis/forms/useFormAssistant";
 import { routeForFix, type ErrorFix } from "@/lib/new-jarvis/errorFix";
 import { PcConnect } from "./PcConnect";
 import { TOPIC_LABEL, topicOf } from "@/lib/new-jarvis/felix";
@@ -55,6 +56,7 @@ import {
   type Trust,
 } from "@/lib/new-jarvis/trust";
 import { MAX_LIVE_BLOCKS, newBlock, type Block, type Gate, type Mode } from "@/lib/new-jarvis/types";
+import { useWorldBlocks } from "@/lib/new-jarvis/world/hooks";
 import { BLOCKS_KEY, revive, slim } from "@/lib/new-jarvis/persist";
 import { adoptLegacy, newThreadId, reviveThreads, THREADS_KEY, titleFrom, type Thread } from "@/lib/new-jarvis/threads";
 import { ChatView } from "./ChatView";
@@ -347,6 +349,10 @@ export function NewJarvis() {
   }, []);
 
   const bridge = useBridge();
+  // Form filling drives the SAME browser as everything else here, through the
+  // same bridge. A second browser would mean a second set of logins, which is
+  // the whole thing the persistent profile exists to avoid.
+  const forms = useFormAssistant(bridge.run, bridge.health.up && bridge.health.paired);
 
   // The chat bar's two senses.
   //
@@ -355,6 +361,10 @@ export function NewJarvis() {
   // intent. Everything the agent then does IN that browser is gated as usual
   // by classify(), which is where the risk actually lives.
   const [scanning, setScanning] = useState(false);
+  // The Form Assistant. One instance for the whole surface, because a form run
+  // outlives the panel being open: the owner reads a form, flips to Chat to ask
+  // something, and comes back to the same proposals rather than a fresh scan.
+  const [formsOpen, setFormsOpen] = useState(false);
   const [browserError, setBrowserError] = useState("");
   const openBrowser = async () => {
     setBrowserError("");
@@ -793,6 +803,21 @@ export function NewJarvis() {
           saved: out.written,
           skipped: [...out.skipped, ...missing],
           note: "Written locally. The values were not sent anywhere.",
+        };
+      }
+
+      if (tool === "form_fill") {
+        // Runs here, in this tab, for the same reason record_fill does: the
+        // answers come out of this tab's storage. The panel is opened as well
+        // as run, because a form the owner cannot see being filled is the one
+        // version of this feature they would switch off.
+        const wanted = args.mode === "safe" || args.mode === "manual" ? args.mode : "review";
+        setFormsOpen(true);
+        const result = await forms.runFor(wanted, typeof args.tabId === "string" ? args.tabId : undefined);
+        return {
+          ...result,
+          // Said every time, because it is the promise the feature rests on.
+          nothingSubmitted: true,
         };
       }
 
@@ -1465,16 +1490,39 @@ ${reflex.best.excerpt ?? ""}`.trim()
   // than computed, because the borrowed slot and the core change the stack.
   const railRef = useRef<HTMLElement>(null);
   const [beam, setBeam] = useState<React.CSSProperties>({ opacity: 0 });
+  /*
+    Under 768px the rail lies along the bottom instead of down the left edge —
+    87 of a phone's 390px, permanently, was 22% of the screen spent on eleven
+    words — so the light has to travel the other axis. Measured from the same
+    element either way; only which offset it reads changes.
+  */
+  const [railRow, setRailRow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setRailRow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   useLayoutEffect(() => {
     const on = railRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!on) return setBeam({ opacity: 0 });
-    setBeam({ opacity: 1, transform: `translateY(${on.offsetTop + 6}px)`, height: on.offsetHeight - 12 });
-  }, [tab, visiting?.id]);
+    setBeam(
+      railRow
+        ? { opacity: 1, transform: `translateX(${on.offsetLeft + 6}px)`, width: on.offsetWidth - 12 }
+        : { opacity: 1, transform: `translateY(${on.offsetTop + 6}px)`, height: on.offsetHeight - 12 },
+    );
+  }, [tab, visiting?.id, railRow]);
   // The capability tally moved into the dock, which is the only thing that
   // reads it now.
 
   return (
     <div className="nj nj-hud" data-skin="hud">
+      {/* The first tab stop: past the rail, the top bar and the dock, straight
+          to the section that is open. */}
+      <a href="#nj-main" className="nj-skip">
+        Skip to this section
+      </a>
       {iphoneGuide && <IphoneGuide camera={camera} onClose={() => setIphoneGuide(false)} />}
       {birthdaysOpen && <BirthdaysSheet onClose={() => setBirthdaysOpen(false)} />}
       {setupStep && (
@@ -1531,7 +1579,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      <div className="nj-body flex min-h-0 flex-1">
         <nav ref={railRef} aria-label="Sections" className="nj-rail">
           <button
             ref={coreRef}
@@ -1635,7 +1683,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
         )}
 
         <main
+          id="nj-main"
           ref={mainRef}
+          tabIndex={-1}
           className="relative flex min-w-0 flex-1 flex-col"
           onDragOver={(e) => {
             if (!e.dataTransfer.types.includes("Files")) return;
@@ -1785,6 +1835,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
                   paired: bridge.health.paired && bridge.health.up,
                   onBrowser: () => void openBrowser(),
                   onScan: () => setScanning(true),
+                  onForms: () => {
+                    setFormsOpen(true);
+                    if (forms.idle) void forms.scan();
+                  },
                 }}
                 onFix={(fix) => void runFix(fix)}
                 onNew={() => setActiveThread(null)}
@@ -1934,6 +1988,21 @@ ${reflex.best.excerpt ?? ""}`.trim()
         onQueue={() => go("queue")}
       />
 
+
+      {/* The Form Assistant: a drawer down the right of the surface, not a
+          modal and not a page. A modal would cover the thing being filled,
+          and the owner needs to watch the boxes fill while reading the panel
+          that says what went in them. It stays mounted when collapsed so a
+          run survives a trip to another tab. */}
+      {formsOpen && (
+        <div
+          className="fixed inset-y-0 right-0 z-40 w-[min(96vw,30rem)] border-l border-line shadow-2xl"
+          role="complementary"
+          aria-label="Form Assistant"
+        >
+          <FormAssistant a={forms} onClose={() => setFormsOpen(false)} />
+        </div>
+      )}
 
       {/* A local agent's thread is a capability of Chat, not a second tab.
           The link from Chat or another app opens it over the one surface. */}

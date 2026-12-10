@@ -33,6 +33,7 @@
 // ---------------------------------------------------------------------------
 
 import { paidKey, type Bill, type BillsData, type Day } from "./types";
+import { monthEndSafe, parts, todayKey } from "@/lib/finance/dates";
 
 /** Case- and spacing-blind, so "Car  Insurance" and "car insurance" are one. */
 function normName(name: string): string {
@@ -234,9 +235,49 @@ export function remapPaid(
  * device opens Bills next cleans the blob and pushes the clean copy, instead
  * of the owner having to find and delete the twin on each device.
  */
-export function repairBills(data: BillsData): { data: BillsData; changed: boolean } {
-  const { bills, merged } = dedupeBills([], data.bills);
-  if (!merged.size) return { data, changed: false };
+/**
+ * Bills already saved in NEXT month, pulled back to this one.
+ *
+ * `firstDueFrom` used to roll a bill whose day had already passed into the
+ * following month, so a car payment added in December was stored as due in
+ * January and was nowhere to be seen in December. Fixing the function only
+ * helps bills added after the fix; the owner's existing ones stay wrong until
+ * something repairs the blob, and they had already asked twice.
+ *
+ * Deliberately narrow, because a wrong repair is worse than none:
+ *   - monthly only. Pulling a quarterly or annual bill back a month would
+ *     change its rhythm, and those were never rolled by the old code path in
+ *     the same way.
+ *   - EXACTLY one month ahead, which is the old bug's whole fingerprint. A
+ *     bill the owner deliberately set five months out is left alone.
+ *   - the day is kept; only the month moves, month-end safe.
+ *
+ * Paid marks are keyed by bill and due date, so a mark made against next
+ * month's date keeps pointing at next month's occurrence — which still exists,
+ * because the bill repeats.
+ */
+function pullBackIntoThisMonth(bills: Bill[], today: Day): { bills: Bill[]; moved: number } {
+  const [ty, tm] = parts(today);
+  const thisZero = ty * 12 + (tm - 1);
+  let moved = 0;
+  const out = bills.map((b) => {
+    if (b.cadence !== "monthly") return b;
+    const [fy, fm, fd] = parts(b.firstDue);
+    if (fy * 12 + (fm - 1) !== thisZero + 1) return b;
+    moved += 1;
+    return { ...b, firstDue: monthEndSafe(ty, tm, b.dayOfMonth ?? fd) };
+  });
+  return { bills: out, moved };
+}
+
+export function repairBills(
+  data: BillsData,
+  today: Day = todayKey(),
+): { data: BillsData; changed: boolean } {
+  const { bills: dedup, merged } = dedupeBills([], data.bills);
+  const { bills, moved } = pullBackIntoThisMonth(dedup, today);
+  if (!merged.size && !moved) return { data, changed: false };
+  if (!merged.size) return { data: { ...data, bills }, changed: true };
 
   const paid = remapPaid(data.paid, merged);
   const overrides = { ...data.overrides };

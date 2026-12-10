@@ -24,6 +24,9 @@
   */
   --nj-brand-press: color-mix(in oklab, var(--color-brand-2) 82%, black);
   --nj-rail: 56px;
+  /* The rail's height when it lies along the bottom edge on a phone. The orb
+     reads it too, so the two cannot end up stacked on top of each other. */
+  --nj-rail-row: 64px;
   /* --nj-aside is gone with the right-hand column it sized. What replaced it
      is --nj-dock-h, in new-jarvis-shell.css, next to the dock that uses it. */
   --nj-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -55,13 +58,54 @@
   caret-color: var(--color-brand);
 }
 
-/* One focus ring for the whole surface, keyboard-only, on the palette. A
-   surface fully operable by keyboard needs the ring to be visible on every
-   control, including the ones sitting on panel rather than canvas. */
+/*
+   One focus ring for the whole surface, keyboard-only.
+
+   Cyan — the HUD colour the rail, the beam and a hovered row already use — and
+   not indigo, which was two rings in one surface: indigo on a plain control,
+   cyan on every .deck-btn, so tabbing changed colour halfway across a panel.
+   The 2px of offset is filled with the void black behind the ring, which is
+   what makes a 2px line legible over a panel, a photo or the galaxy alike.
+*/
 .nj :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--hud, #47e8ff);
   outline-offset: 2px;
   border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--void, #03060c);
+}
+
+/*
+   The first tab stop on the page: straight past the rail, the top bar and the
+   dock to what the tab is actually showing.
+
+   Off the top of the screen until it is focused, and then it is a 44px control
+   with a word on it like everything else — a keyboard visitor should not have
+   to tab through eleven sections to reach the page they opened.
+*/
+.nj-skip {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--hud-dim, rgb(71 232 255 / 0.32));
+  background: var(--color-panel);
+  font-size: 15px;
+  color: var(--color-ink);
+  transform: translate(-50%, -200%);
+  transition: transform var(--nj-slow) var(--nj-ease);
+}
+.nj-skip:focus-visible {
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nj-skip {
+    transition: none;
+  }
 }
 
 /* --- the command line ---------------------------------------------------- */

@@ -158,6 +158,19 @@ export const CAPABILITIES: Capability[] = [
     without: "It can only read pages that need no login.",
   },
   {
+    id: "forms",
+    name: "Filling in forms",
+    what: "Reads every box on an application, answers what it knows from your Profile and your record, and shows you each answer and where it came from before anything is typed.",
+    category: "machine",
+    via: "bridge",
+    capability: "browser",
+    // Jev only places the boxes the page's own labels could not. Without it
+    // those boxes stay in the "did not know these" list, which is the right
+    // failure: fewer answers, never a guessed one.
+    optional: ["OPENROUTER_API_KEY"],
+    without: "It cannot reach the page, so a form has to be filled in by hand.",
+  },
+  {
     id: "bridge-shell",
     name: "The command line",
     what: "Runs commands on this PC and reads the real output.",

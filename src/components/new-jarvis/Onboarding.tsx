@@ -213,7 +213,7 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
     onClose();
   };
 
-  const field = "min-h-[40px] w-full rounded-lg border border-line bg-panel-2 px-3 text-[13px] text-ink placeholder:text-ink-faint";
+  const field = "min-h-[44px] w-full rounded-lg border border-line bg-panel-2 px-3 text-[15px] text-ink placeholder:text-ink-faint";
   const onEnter = (fn: () => void) => (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -222,8 +222,8 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-2 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="Set up Jarvis">
-      <div className="deck deck-panel deck-panel--live flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden" style={{ minHeight: 0 }}>
+    <div className="deck-sheet fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-2 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="Set up Jarvis">
+      <div className="deck deck-panel deck-panel--live flex max-h-full w-full max-w-3xl flex-col overflow-hidden" style={{ minHeight: 0 }}>
         <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
           <div className="deck-core" style={{ width: 30, height: 30 }} aria-hidden>
             <i />
@@ -233,7 +233,10 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           <div className="min-w-0 flex-1">
             <p className="deck-kicker">Jarvis setup · {setup.items.length - setup.left}/{setup.items.length} done</p>
             {/* Every step is a tab: jump straight to the one you came back for. */}
-            <ol className="mt-1 flex flex-wrap gap-1">
+            {/* One swipeable row on a phone, where ten 44px tabs would be four
+                wrapped lines of header; wrapped on a laptop, where there is
+                room for every step to be on screen at once. */}
+            <ol className="deck-steps mt-1.5 flex gap-2 overflow-x-auto md:flex-wrap">
               {STEPS.map((s, i) => {
                 const done = doneSteps.has(s.id) || (seen.includes(s.id) && s.id !== "ready");
                 return (
@@ -242,11 +245,11 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
                       type="button"
                       onClick={() => setStep(s.id)}
                       aria-current={s.id === step ? "step" : undefined}
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-3 font-mono text-[15px] ${
                         s.id === step ? "bg-elevated text-ink" : done ? "text-[var(--hud)]" : "text-ink-faint hover:text-ink"
                       }`}
                     >
-                      {done && s.id !== step ? <Icon.Check width={9} height={9} aria-hidden /> : String(i + 1).padStart(2, "0")} {s.label}
+                      {done && s.id !== step ? <Icon.Check width={14} height={14} aria-hidden /> : String(i + 1).padStart(2, "0")} {s.label}
                     </button>
                   </li>
                 );
@@ -258,9 +261,9 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
             onClick={later}
             title="Close — reopen any time from Setup in the top bar, or type “setup” in the chat"
             aria-label="Close setup"
-            className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted hover:bg-panel-2 hover:text-ink"
+            className="grid h-11 w-11 place-items-center rounded-lg text-ink-muted hover:bg-panel-2 hover:text-ink"
           >
-            <Icon.Close width={14} height={14} aria-hidden />
+            <Icon.Close width={18} height={18} aria-hidden />
           </button>
         </header>
 
@@ -268,7 +271,7 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "welcome" && (
             <div className="space-y-4">
               <h2 className="text-[26px] font-semibold leading-tight text-ink">Let&apos;s set up your Jarvis.</h2>
-              <p className="max-w-xl text-[13px] leading-relaxed text-ink-muted">
+              <p className="max-w-xl text-[15px] leading-relaxed text-ink-muted">
                 About two minutes, mostly taps. Jump to any step from the bar above, skip any of it, or close this and come back —
                 the <b className="text-ink">Setup</b> button in the top bar (or typing <span className="font-mono text-ink">setup</span> in the chat)
                 brings you back to the step you were on.
@@ -284,8 +287,8 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
                   ["You're in control", "Disconnect anything or switch off any rule, any time."],
                 ].map(([t, d]) => (
                   <div key={t} className="deck-stat">
-                    <p className="text-[13px] font-semibold text-ink">{t}</p>
-                    <p className="mt-1 text-[11.5px] leading-snug text-ink-muted">{d}</p>
+                    <p className="text-[15px] font-semibold text-ink">{t}</p>
+                    <p className="mt-1 text-[15px] leading-snug text-ink-muted">{d}</p>
                   </div>
                 ))}
               </div>
@@ -300,14 +303,14 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
                   Skip setup entirely
                 </button>
               </div>
-              <p className="text-[11px] text-ink-faint">Skipping never pops this up again. It stays under Setup in the top bar if you change your mind.</p>
+              <p className="text-[15px] text-ink-faint">Skipping never pops this up again. It stays under Setup in the top bar if you change your mind.</p>
             </div>
           )}
 
           {step === "about" && (
             <div className="space-y-4">
               <h2 className="text-[20px] font-semibold text-ink">The basics</h2>
-              <p className="-mt-2 text-[12px] text-ink-muted">Tap an answer or type your own. Only your name matters — the rest is optional.</p>
+              <p className="-mt-2 text-[15px] text-ink-muted">Tap an answer or type your own. Only your name matters — the rest is optional.</p>
 
               <Field id="ob-name" label="Your name">
                 <input
@@ -355,8 +358,8 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
               </Field>
 
               <div>
-                <p className="mb-1.5 text-[11.5px] text-ink-muted">What do you want help with most? Tap all that fit.</p>
-                <div className="flex flex-wrap gap-1.5">
+                <p className="mb-1.5 text-[15px] text-ink-muted">What do you want help with most? Tap all that fit.</p>
+                <div className="flex flex-wrap gap-2">
                   {GOALS.map((g) => {
                     const on = about.goals.includes(g);
                     return (
@@ -379,7 +382,7 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "birthdays" && (
             <div className="space-y-4">
               <h2 className="text-[20px] font-semibold text-ink">Family &amp; friends&apos; birthdays</h2>
-              <p className="-mt-2 text-[12px] text-ink-muted">
+              <p className="-mt-2 text-[15px] text-ink-muted">
                 Add the people you never want to forget. Each birthday goes on your Calendar every year, and Jarvis reminds you on your
                 Dashboard 2 days before, the day before and on the day. Add as many as you like — or skip and tell the chat later.
               </p>
@@ -405,7 +408,7 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "accounts" && (
             <div className="space-y-4">
               <h2 className="text-[20px] font-semibold text-ink">Connect your world</h2>
-              <p className="text-[12.5px] text-ink-muted">
+              <p className="text-[15px] text-ink-muted">
                 Each one opens that service&apos;s own sign-in. I only read what I need, and I ask before acting.
               </p>
               <ul className="grid gap-2 sm:grid-cols-2">
@@ -446,21 +449,21 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
                 ))}
               </ul>
               {setup.connectors && !setup.connectors.available && (
-                <p className="rounded-lg border border-line bg-panel-2 px-3 py-2 text-[11.5px] text-ink-muted">
+                <p className="rounded-lg border border-line bg-panel-2 px-3 py-2 text-[15px] text-ink-muted">
                   Account connections aren&apos;t switched on for this site yet: {setup.connectors.reason || "the connector key is missing"}.{" "}
-                  <button type="button" className="text-[var(--hud)] underline" onClick={() => setStep("keys")}>
+                  <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-[var(--hud)] underline" onClick={() => setStep("keys")}>
                     Add the Composio key
                   </button>
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" className="text-[11.5px] text-ink-muted hover:text-ink" onClick={setup.refresh}>
+                <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-[15px] text-ink-muted hover:text-ink" onClick={setup.refresh}>
                   <Icon.Refresh width={11} height={11} className="mr-1 inline" aria-hidden />
                   I connected one — check again
                 </button>
                 <button
                   type="button"
-                  className="text-[11.5px] text-[var(--hud)] hover:underline"
+                  className="inline-flex min-h-[44px] items-center px-2 text-[15px] text-[var(--hud)] hover:underline"
                   onClick={() =>
                     handOff(
                       "Help me connect my accounts to Jarvis (email, calendar, Google Drive, and my business tools). Ask me which ones I use, then open each sign-in page in the browser and walk me through it. Stop and let me type any password myself.",
@@ -477,16 +480,16 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "habits" && (
             <div className="space-y-4">
               <h2 className="text-[20px] font-semibold text-ink">How should I sort your camera roll?</h2>
-              <p className="text-[12.5px] text-ink-muted">
+              <p className="text-[15px] text-ink-muted">
                 Tap what&apos;s true for you. These become rules I use on every new photo — I&apos;ll still ask before filing, and I keep
                 learning from what you approve.
               </p>
-              <div className="flex gap-2 text-[11px]">
-                <button type="button" className="text-ink-muted hover:text-ink" onClick={() => setHabits(PRESET_RULES.map((r) => r.id))}>
+              <div className="flex gap-2 text-[15px]">
+                <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-ink-muted hover:text-ink" onClick={() => setHabits(PRESET_RULES.map((r) => r.id))}>
                   Select all
                 </button>
                 <span className="text-ink-faint">·</span>
-                <button type="button" className="text-ink-muted hover:text-ink" onClick={() => setHabits([])}>
+                <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-ink-muted hover:text-ink" onClick={() => setHabits([])}>
                   None
                 </button>
               </div>
@@ -507,13 +510,13 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
                         <span className={`grid h-5 w-5 shrink-0 place-items-center rounded border ${on ? "border-[var(--hud)] text-[var(--hud)]" : "border-line"}`}>
                           {on && <Icon.Check width={12} height={12} aria-hidden />}
                         </span>
-                        <span className="text-[12.5px] text-ink">{r.label}</span>
+                        <span className="text-[15px] text-ink">{r.label}</span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <p className="text-[11px] text-ink-faint">
+              <p className="text-[15px] text-ink-faint">
                 Photos of people always ask first. Anything else, just tell me in the chat — &ldquo;screenshots of houses go to Real Estate&rdquo;.
               </p>
             </div>
@@ -522,12 +525,12 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "devices" && (
             <div className="space-y-4">
               <h2 className="text-[20px] font-semibold text-ink">Your memory and skills, on every device</h2>
-              <p className="text-[12.5px] text-ink-muted">
+              <p className="text-[15px] text-ink-muted">
                 Tell Claude something on your phone and your computer knows it. Make a skill anywhere and it&apos;s everywhere. Here&apos;s
                 what&apos;s set up, and the one thing to do on the device you&apos;re holding.
               </p>
               <SyncStatusPanel />
-              <p className="text-[11px] text-ink-faint">
+              <p className="text-[15px] text-ink-faint">
                 The full setup — token, commands for each computer — is in Jarvis › Memory › Skills everywhere, and this stays on your
                 Finish setup checklist until it&apos;s done.
               </p>
@@ -537,7 +540,7 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "find" && (
             <div className="space-y-4">
               <h2 className="text-[20px] font-semibold text-ink">Find My Life: everything you own, on one radar</h2>
-              <p className="text-[12.5px] text-ink-muted">
+              <p className="text-[15px] text-ink-muted">
                 Your phone, laptop, car, keys, wallet, Meta glasses — see them all in one place on your Dashboard. Start with the device
                 you&apos;re holding; it takes one tap.
               </p>
@@ -548,15 +551,15 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
           {step === "ready" && (
             <div className="space-y-4">
               <h2 className="text-[24px] font-semibold text-ink">{about.call || about.name ? `You're live, ${about.call || about.name}.` : "You're live."}</h2>
-              <ul className="grid gap-1.5">
+              <ul className="grid gap-2">
                 {setup.items.map((i) => {
                   const to = STEP_FOR[i.id];
                   return (
-                    <li key={i.id} className="flex items-center gap-2 text-[12.5px]">
+                    <li key={i.id} className="flex items-center gap-2 text-[15px]">
                       <span className={`h-2 w-2 rounded-full ${i.done ? "bg-[var(--hud-green)]" : "bg-[var(--hud-amber)]"}`} aria-hidden />
                       <span className={i.done ? "text-ink-muted line-through" : "text-ink"}>{i.label}</span>
                       {!i.done && to && (
-                        <button type="button" className="text-[11px] text-[var(--hud)] hover:underline" onClick={() => setStep(to)}>
+                        <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-[15px] text-[var(--hud)] hover:underline" onClick={() => setStep(to)}>
                           do it now
                         </button>
                       )}
@@ -564,23 +567,23 @@ export function Onboarding({ start = "welcome", onClose, go, store, commit, onPr
                   );
                 })}
               </ul>
-              {setup.left > 0 && <p className="text-[12px] text-ink-muted">Anything still open waits under Setup in the top bar.</p>}
+              {setup.left > 0 && <p className="text-[15px] text-ink-muted">Anything still open waits under Setup in the top bar.</p>}
             </div>
           )}
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button type="button" className="deck-btn" disabled={idx === 0} onClick={() => setStep(STEPS[Math.max(0, idx - 1)].id)}>
               Back
             </button>
             {step !== "welcome" && step !== "ready" && (
-              <button type="button" className="px-1 text-[11px] text-ink-faint hover:text-ink" onClick={() => setStep("ready")}>
+              <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-[15px] text-ink-faint hover:text-ink" onClick={() => setStep("ready")}>
                 Skip the rest
               </button>
             )}
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             {step !== "ready" && step !== "welcome" && (
               <button type="button" className="deck-btn" onClick={next}>
                 Skip
@@ -638,13 +641,13 @@ function KeysStep({
   const missing = rows.filter((r) => r.reading.status !== "live");
   const allMissingKeys = [...new Set(missing.flatMap((r) => r.ask))];
 
-  if (!keys) return <p className="text-[12px] text-ink-muted">Checking which keys are set…</p>;
+  if (!keys) return <p className="text-[15px] text-ink-muted">Checking which keys are set…</p>;
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-[20px] font-semibold text-ink">Your keys</h2>
-        <p className="mt-1 text-[12.5px] text-ink-muted">
+        <p className="mt-1 text-[15px] text-ink-muted">
           <b className="text-ink">Thinking</b> is only needed if Jarvis uses a cloud model (not your Claude subscription) — the rest each switch on one feature. For each one: open the site and get it yourself,
           paste one you already have, or let me go and get it in the browser.
         </p>
@@ -671,13 +674,13 @@ function KeysStep({
         ))}
       </ul>
 
-      <p className="text-[11px] leading-relaxed text-ink-faint">
+      <p className="text-[15px] leading-relaxed text-ink-faint">
         {bridge.browser
           ? "When I do it, I work in the browser on your PC and stop for you to sign in — I never type passwords. I'll see the key while I copy it across; pasting it yourself keeps it away from the model."
           : "Letting me do it needs the local agent running on your PC (it drives the browser). Without it, open the site and paste the key here."}{" "}
         New keys show as working after the site restarts or redeploys.
       </p>
-      <button type="button" className="text-[11.5px] text-ink-muted hover:text-ink" onClick={onRefresh}>
+      <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-[15px] text-ink-muted hover:text-ink" onClick={onRefresh}>
         <Icon.Refresh width={11} height={11} className="mr-1 inline" aria-hidden />
         Check again
       </button>
@@ -761,16 +764,16 @@ export function KeyRowView({
           aria-hidden
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-semibold text-ink">
+          <p className="text-[15px] font-semibold text-ink">
             {capability.name}
-            {essential && !live && <span className="ml-1.5 font-mono text-[9.5px] tracking-wider text-[var(--hud-amber)]">NEEDED</span>}
+            {essential && !live && <span className="ml-1.5 font-mono text-[15px] tracking-wider text-[var(--hud-amber)]">NEEDED</span>}
           </p>
-          <p className="text-[11px] leading-snug text-ink-muted">{capability.what}</p>
+          <p className="text-[15px] leading-snug text-ink-muted">{capability.what}</p>
         </div>
         {live ? (
-          <span className="font-mono text-[10px] tracking-wider text-[var(--hud-green)]">WORKING</span>
+          <span className="font-mono text-[15px] tracking-wider text-[var(--hud-green)]">WORKING</span>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className="deck-btn" aria-expanded={open} onClick={onToggle}>
               {open ? "Hide steps" : "Show me how"}
             </button>
@@ -791,13 +794,13 @@ export function KeyRowView({
         <div className="mt-2.5 space-y-2 rounded-lg border border-line bg-panel-2 p-2.5">
           {ask.map((k) => (
             <ol key={`steps-${k}`} className="space-y-1.5" aria-label={`How to get ${KEY_SOURCES[k].site}'s key`}>
-              {KEY_SOURCES[k].cost && <li className="font-mono text-[10px] tracking-wider text-[var(--hud)]">{KEY_SOURCES[k].site.toUpperCase()} · {KEY_SOURCES[k].cost.toUpperCase()}</li>}
+              {KEY_SOURCES[k].cost && <li className="font-mono text-[15px] tracking-wider text-[var(--hud)]">{KEY_SOURCES[k].site.toUpperCase()} · {KEY_SOURCES[k].cost.toUpperCase()}</li>}
               {stepsFor(k).map((st, i) => (
-                <li key={i} className="flex items-center gap-2.5 text-[11.5px] leading-snug text-ink">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--hud-dim)] font-mono text-[10px] text-[var(--hud)]">{i + 1}</span>
+                <li key={i} className="flex items-center gap-2.5 text-[15px] leading-snug text-ink">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-[var(--hud-dim)] font-mono text-[15px] text-[var(--hud)]">{i + 1}</span>
                   <span className="min-w-0 flex-1">{st.text}</span>
                   {st.url && (
-                    <a href={st.url} target="_blank" rel="noreferrer" className="deck-btn shrink-0 text-[11px]">
+                    <a href={st.url} target="_blank" rel="noreferrer" className="deck-btn shrink-0 text-[15px]">
                       {st.cta ?? "Open"}
                       <Icon.Launch width={10} height={10} className="ml-1 inline" aria-hidden />
                     </a>
@@ -808,17 +811,17 @@ export function KeyRowView({
           ))}
           {ask.map((k) => (
             <div key={k} className="space-y-1">
-              <label htmlFor={`key-${k}`} className="flex items-baseline justify-between gap-2 text-[10.5px]">
+              <label htmlFor={`key-${k}`} className="flex items-baseline justify-between gap-2 text-[15px]">
                 <span className="font-mono text-ink-muted">{k}</span>
                 <span className="text-ink-faint">{KEY_SOURCES[k].how}</span>
               </label>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <input
                   id={`key-${k}`}
                   type={show ? "text" : "password"}
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-h-[36px] w-full rounded-md border border-line bg-panel px-2.5 font-mono text-[12px] text-ink placeholder:text-ink-faint"
+                  className="min-h-[44px] w-full rounded-md border border-line bg-panel px-2.5 font-mono text-[15px] text-ink placeholder:text-ink-faint"
                   placeholder={KEY_SOURCES[k].prefix ? `${KEY_SOURCES[k].prefix}…` : "Paste the key"}
                   value={values[k] ?? ""}
                   onKeyDown={(e) => e.key === "Enter" && void save()}
@@ -826,7 +829,7 @@ export function KeyRowView({
                 />
                 <button
                   type="button"
-                  className="grid w-9 shrink-0 place-items-center rounded-md border border-line text-ink-muted hover:text-ink"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line text-ink-muted hover:text-ink"
                   aria-label={show ? "Hide key" : "Show key"}
                   onClick={() => setShow(!show)}
                 >
@@ -839,13 +842,13 @@ export function KeyRowView({
             <button type="button" className="deck-btn deck-btn--go" disabled={busy} onClick={() => void save()}>
               {busy ? "Saving…" : bridge.files ? "Save to my PC" : "Save"}
             </button>
-            <span className="text-[10.5px] text-ink-faint">
+            <span className="text-[15px] text-ink-faint">
               {bridge.files ? "Written straight to .env.local — never sent to the AI." : "Your PC isn't linked, so I'll copy it for you to paste on Vercel."}
             </span>
           </div>
         </div>
       )}
-      {note && <p className={`mt-1.5 text-[11px] ${note.ok ? "text-[var(--hud-green)]" : "text-[var(--hud-amber)]"}`}>{note.text}</p>}
+      {note && <p className={`mt-1.5 text-[15px] ${note.ok ? "text-[var(--hud-green)]" : "text-[var(--hud-amber)]"}`}>{note.text}</p>}
     </li>
   );
 }
@@ -854,8 +857,8 @@ export function KeyRowView({
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[11.5px] text-ink-muted">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-[15px] text-ink-muted">
         {label}
       </label>
       {children}
@@ -867,7 +870,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 function Chips({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
   if (!options.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {options.map((o) => {
         const on = value.trim().toLowerCase() === o.toLowerCase();
         return (
@@ -891,11 +894,11 @@ function TagInput({ id, className, value, onChange }: { id: string; className: s
   return (
     <div className="space-y-1.5">
       {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {value.map((v) => (
-            <span key={v} className="inline-flex items-center gap-1 rounded-full border border-[var(--hud)] px-2 py-0.5 text-[11.5px] text-ink">
+            <span key={v} className="inline-flex items-center gap-1 rounded-full border border-[var(--hud)] px-2 py-0.5 text-[15px] text-ink">
               {v}
-              <button type="button" aria-label={`Remove ${v}`} className="text-ink-muted hover:text-ink" onClick={() => onChange(value.filter((x) => x !== v))}>
+              <button type="button" aria-label={`Remove ${v}`} className="grid h-11 w-11 shrink-0 place-items-center text-ink-muted hover:text-ink" onClick={() => onChange(value.filter((x) => x !== v))}>
                 <Icon.Close width={9} height={9} aria-hidden />
               </button>
             </span>
@@ -931,10 +934,10 @@ function ConnectRow({ name, detail, done, action }: { name: string; detail: stri
   return (
     <li className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] font-semibold text-ink">{name}</p>
-        <p className="text-[11px] leading-snug text-ink-muted">{detail}</p>
+        <p className="text-[15px] font-semibold text-ink">{name}</p>
+        <p className="text-[15px] leading-snug text-ink-muted">{detail}</p>
       </div>
-      {done ? <span className="font-mono text-[10px] tracking-wider text-[var(--hud-green)]">CONNECTED</span> : action}
+      {done ? <span className="font-mono text-[15px] tracking-wider text-[var(--hud-green)]">CONNECTED</span> : action}
     </li>
   );
 }
@@ -951,7 +954,7 @@ export function SetupButton({ setup, onOpen }: { setup: SetupStatus; onOpen: () 
       type="button"
       onClick={onOpen}
       title={setup.left ? `${setup.left} setup step${setup.left === 1 ? "" : "s"} left — pick up where you left off` : "Setup"}
-      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1 text-[15px] transition hover:bg-panel-2 hover:text-ink ${
+      className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-1 text-[15px] transition hover:bg-panel-2 hover:text-ink ${
         setup.left ? "border-[var(--hud)] text-ink" : "border-line text-ink-muted"
       }`}
     >
@@ -989,7 +992,7 @@ export function FinishSetup({ setup, onOpen, go }: { setup: SetupStatus; onOpen:
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="deck-kicker">Finish setup</p>
-            <h2 id="fs-h" className="text-[14px] font-semibold text-ink">
+            <h2 id="fs-h" className="text-[15px] font-semibold text-ink">
               {setup.items.length - setup.left} of {setup.items.length} done — the rest makes Jarvis sharper
             </h2>
           </div>
@@ -997,7 +1000,7 @@ export function FinishSetup({ setup, onOpen, go }: { setup: SetupStatus; onOpen:
             Resume guided setup
           </button>
         </div>
-        <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {setup.items.map((i) => (
             <li key={i.id}>
               <button
@@ -1008,8 +1011,8 @@ export function FinishSetup({ setup, onOpen, go }: { setup: SetupStatus; onOpen:
               >
                 <span className={`h-2 w-2 shrink-0 rounded-full ${i.done ? "bg-[var(--hud-green)]" : "bg-[var(--hud-amber)]"}`} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-[12px] ${i.done ? "text-ink-muted line-through" : "text-ink"}`}>{i.label}</span>
-                  <span className="block text-[10.5px] text-ink-faint">{i.detail}</span>
+                  <span className={`block text-[15px] ${i.done ? "text-ink-muted line-through" : "text-ink"}`}>{i.label}</span>
+                  <span className="block text-[15px] text-ink-faint">{i.detail}</span>
                 </span>
                 {!i.done && <Icon.ArrowRight width={12} height={12} className="text-ink-faint" aria-hidden />}
               </button>
@@ -1083,7 +1086,7 @@ function BrainStep({
   const Row = ({ ok, title, fix }: { ok: boolean | null; title: string; fix: React.ReactNode }) => (
     <li className="flex gap-2.5">
       <span
-        className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${
+        className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[15px] ${
           ok ? "border-[var(--hud-green)] text-[var(--hud-green)]" : ok === false ? "border-[var(--hud-amber)] text-[var(--hud-amber)]" : "border-line text-ink-faint"
         }`}
         aria-hidden
@@ -1091,8 +1094,8 @@ function BrainStep({
         {ok ? "✓" : ok === false ? "!" : "·"}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] text-ink">{title}</p>
-        {!ok && <p className="text-[11.5px] text-ink-muted">{fix}</p>}
+        <p className="text-[15px] text-ink">{title}</p>
+        {!ok && <p className="text-[15px] text-ink-muted">{fix}</p>}
       </div>
     </li>
   );
@@ -1101,7 +1104,7 @@ function BrainStep({
     <div className="space-y-4">
       <div>
         <h2 className="text-[20px] font-semibold text-ink">What should Jarvis think with?</h2>
-        <p className="mt-1 text-[12.5px] text-ink-muted">
+        <p className="mt-1 text-[15px] text-ink-muted">
           Either way it's the same Jarvis — same browser control, memory and tools. Right now:{" "}
           <b className="text-ink">{modelLabel(brain)}</b>. You can switch any time from the brain button in Chat.
         </p>
@@ -1110,9 +1113,9 @@ function BrainStep({
       <section className={`rounded-xl border p-4 ${isSubscription(brain) ? "border-[var(--hud)]" : "border-line"}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-[15px] font-semibold text-ink">Claude — my own Claude subscription</h3>
-          <span className="rounded-full bg-[color-mix(in_oklab,var(--hud-green)_15%,transparent)] px-2 py-0.5 text-[10.5px] text-[var(--hud-green)]">No extra cost</span>
+          <span className="rounded-full bg-[color-mix(in_oklab,var(--hud-green)_15%,transparent)] px-2 py-0.5 text-[15px] text-[var(--hud-green)]">No extra cost</span>
         </div>
-        <p className="mt-1 text-[12px] text-ink-muted">
+        <p className="mt-1 text-[15px] text-ink-muted">
           For anyone with Claude Pro or Max. Jarvis thinks with Claude through Claude Code on your PC, using your plan — so your PC needs to be on.
         </p>
         <ol className="mt-3 space-y-2.5">
@@ -1142,21 +1145,21 @@ function BrainStep({
           <button type="button" className="deck-btn deck-btn--go" disabled={testing} onClick={() => void useSubscription()}>
             {testing ? "Checking Claude…" : isSubscription(brain) ? "Test it again" : "Test & use my Claude"}
           </button>
-          <span className="text-[11px] text-ink-faint">Your login stays in Claude Code on your PC — Jarvis never sees it.</span>
+          <span className="text-[15px] text-ink-faint">Your login stays in Claude Code on your PC — Jarvis never sees it.</span>
         </div>
         {result && (
-          <p className={`mt-2 rounded-lg border px-3 py-2 text-[12px] ${result.ok ? "border-[var(--hud-green)] text-[var(--hud-green)]" : "border-[var(--hud-amber)] text-[var(--hud-amber)]"}`}>
+          <p className={`mt-2 rounded-lg border px-3 py-2 text-[15px] ${result.ok ? "border-[var(--hud-green)] text-[var(--hud-green)]" : "border-[var(--hud-amber)] text-[var(--hud-amber)]"}`}>
             {result.text}
           </p>
         )}
-        <p className="mt-2 text-[10.5px] text-ink-faint">
+        <p className="mt-2 text-[15px] text-ink-faint">
           Each person uses their own plan on their own PC — Anthropic doesn&apos;t allow one Claude plan to power Jarvis for other people.
         </p>
       </section>
 
       <section className={`rounded-xl border p-4 ${!isSubscription(brain) ? "border-[var(--hud)]" : "border-line"}`}>
         <h3 className="text-[15px] font-semibold text-ink">A cloud model — works anywhere</h3>
-        <p className="mt-1 text-[12px] text-ink-muted">
+        <p className="mt-1 text-[15px] text-ink-muted">
           Works from your phone with the PC off. Paid per use through an OpenRouter key — DeepSeek is the cheapest by far.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -1167,13 +1170,13 @@ function BrainStep({
             Use Claude (cloud)
           </button>
         </div>
-        <p className={`mt-2 text-[11.5px] ${hasCloudKey ? "text-[var(--hud-green)]" : "text-ink-muted"}`}>
+        <p className={`mt-2 text-[15px] ${hasCloudKey ? "text-[var(--hud-green)]" : "text-ink-muted"}`}>
           {hasCloudKey ? (
             "✓ Your OpenRouter key is set."
           ) : (
             <>
               Needs an OpenRouter key —{" "}
-              <button type="button" className="text-[var(--hud)] underline" onClick={toKeys}>
+              <button type="button" className="inline-flex min-h-[44px] items-center px-2 text-[var(--hud)] underline" onClick={toKeys}>
                 add it on the next step
               </button>
               .

@@ -740,3 +740,77 @@
 @media (max-width: 640px) {
   .nj-status { display: none; }
 }
+
+/*
+   The rail, on a phone: along the bottom edge, not down the side.
+
+   Down the left it held 87 of a phone's 390 CSS px — 22% of the screen, on
+   every one of the eleven tabs, forever — and squeezed every section into about
+   300px, which is what made the tabs feel like a desktop app shrunk rather than
+   a phone screen. Along the bottom it is the same eleven entries with the same
+   labels, one swipe wide, and the content column gets the whole width. The beam
+   travels the other axis (NewJarvis reads the same breakpoint to decide which
+   offset to measure).
+*/
+@media (max-width: 767px) {
+  .nj-body {
+    flex-direction: column;
+  }
+
+  /*
+     A flex item in a column will not shrink below its content by default, so
+     the section's own column has to be told it may — without this, Dashboard
+     grew to 8400px, the shell's `overflow: hidden` clipped it, and the rail sat
+     off the bottom of the screen where nothing could reach it.
+  */
+  .nj-body > main {
+    min-height: 0;
+  }
+
+  .nj-rail {
+    order: 2;
+    width: 100%;
+    height: var(--nj-rail-row);
+    flex-direction: row;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px 8px;
+    border-right: 0;
+    border-top: 1px solid var(--color-line);
+    background: linear-gradient(0deg, rgb(3 6 12 / 0.75), rgb(3 6 12 / 0.45));
+  }
+
+  /* Icon beside the word, not above it: stacked, the reactor and its label are
+     55px in a 52px bar and the word loses its descenders. */
+  .nj-rail__core {
+    margin: 0;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .nj-rail__core,
+  .nj-rail__btn {
+    flex: none;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .nj-rail__btn {
+    margin: 0;
+    padding: 4px 8px;
+  }
+
+  .nj-rail__more {
+    margin-top: 0;
+  }
+
+  /* The light runs along the top edge of the bar rather than the left edge of a
+     column; the width comes from the inline style, as the height used to. */
+  .nj-rail__beam {
+    width: 2px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+  }
+}

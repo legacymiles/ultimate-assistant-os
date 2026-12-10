@@ -13,7 +13,7 @@ import {
   totalsOf,
   whenLabel,
 } from "./view";
-import { paidKey, type Bill } from "./types";
+import { paidKey, type Bill, type DueBill } from "./types";
 
 const TODAY = "2026-11-22";
 
@@ -132,6 +132,45 @@ describe("sorting and filtering", () => {
     const map = billsByDay(list);
     expect([...map.keys()]).toEqual(["2026-11-01", "2026-11-15", "2026-11-20"]);
     expect(map.get("2026-11-01")?.[0].bill.name).toBe("Rent");
+  });
+
+  // The owner asked three times for a "DTF printer payment" to come off the
+  // 1st. It was a bill filed in a profile with no due day, anchored to the 1st
+  // so the list would not lose it — and the grid drew that placeholder as a
+  // date, in red once it had passed, twice over when the row arrived down two
+  // roads. The anchor is for the list; a square is only for a real day.
+  it("gives no calendar day to a bill whose day nobody wrote down", () => {
+    const guessed: DueBill = {
+      ...list[0]!,
+      bill: { ...list[0]!.bill, id: "profiles:dtf", name: "DTF printer payment", dayGuessed: true },
+    };
+    const map = billsByDay([...list, guessed]);
+    const onFirst = (map.get("2026-11-01") ?? []).map((d) => d.bill.name);
+    expect(onFirst).toEqual(["Rent"]);
+    expect([...map.values()].flat().some((d) => d.bill.dayGuessed)).toBe(false);
+  });
+
+  // Two copies of the same unknown-day bill is what the owner actually saw.
+  // Neither belongs on a day, so dedupe is not what has to save us here.
+  it("gives no day to EITHER copy when the same unknown-day bill arrives twice", () => {
+    const one: DueBill = {
+      ...list[0]!,
+      bill: { ...list[0]!.bill, id: "profiles:dtf", name: "DTF printer payment", dayGuessed: true },
+    };
+    const two: DueBill = { ...one, bill: { ...one.bill, id: "typed:dtf" } };
+    const map = billsByDay([one, two]);
+    expect(map.size).toBe(0);
+  });
+
+  // And the moment a real day is set it takes its square, so the fix the panel
+  // offers actually lands somewhere visible.
+  it("places the bill as soon as a real day is set", () => {
+    const fixed: DueBill = {
+      ...list[0]!,
+      due: "2026-11-13",
+      bill: { ...list[0]!.bill, id: "profiles:dtf", name: "DTF printer payment", dayOfMonth: 13 },
+    };
+    expect([...billsByDay([fixed]).keys()]).toEqual(["2026-11-13"]);
   });
 
   it("totals what is due, paid, left and late", () => {

@@ -42,6 +42,7 @@ const READ_ROUTES = new Set([
   "browser/screenshot",
   "browser/scroll",
   "browser/fields",
+  "browser/verify",
   "files/list",
   "files/read",
   "vault/scan",
@@ -143,6 +144,8 @@ export function classify(op: BridgeOp): Verdict {
       return free("Read the page.");
     case "browser/fields":
       return free("Look at the form on this page.");
+    case "browser/verify":
+      return free("Check what actually went into the boxes.");
     case "browser/tabs":
       return free("List the open tabs.");
     case "browser/screenshot":
@@ -196,6 +199,16 @@ export function classify(op: BridgeOp): Verdict {
         return gate("grave", `Type "${typed}" into ${name} and submit.`, "Submitting sends it.");
       }
       return free(`Type "${typed}" into ${name}.`);
+    }
+
+    // Answering a dropdown, a tick box or a radio. Free for the same reason
+    // typing is: nothing has been sent until something is submitted, and
+    // submitting is its own gated step. The box being answered is named, so
+    // the run log reads the same as a typed one.
+    case "browser/set": {
+      const name = String(args.name ?? args.ref ?? "a field");
+      const chosen = truncate(String(args.value ?? ""), 40);
+      return free(`Set ${name} to "${chosen}".`);
     }
 
     case "shell": {
@@ -286,6 +299,16 @@ export function classify(op: BridgeOp): Verdict {
         "Taken straight from the page — neither the model nor any server sees these values.",
       );
     }
+
+    case "hub/form_fill":
+      // Free: reading a form and proposing answers touches nothing, and the
+      // typing it may then do is `browser/type` by another name — which is
+      // free for the same reason. Nothing here can submit.
+      return free(
+        `Read the form on this page and fill in what it knows${
+          args.mode === "safe" ? "" : args.mode === "manual" ? ", confirmed details only" : ", for you to approve first"
+        }.`,
+      );
 
     case "hub/record_fill":
       // Typing without submitting, same as browser/type: free. The value is

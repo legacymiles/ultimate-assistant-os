@@ -1,5 +1,77 @@
 [
  {
+  "id": "91a853ba:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "The share link finds the reel, and the caption comes with it",
+  "detail": "Every facebook.com/share/r/… link the owner sent failed, and the message blamed a login wall that was not there. Two measured causes, neither of them Facebook asking anyone to sign in:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "91a853ba:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "The share link finds the reel, and the caption comes with it",
+  "detail": "Every facebook.com/share/r/… link the owner sent failed, and the message blamed a login wall that was not there. Two measured causes, neither of them Facebook asking anyone to sign in:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0554d056:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "The agent lives in a world built from the conversation",
+  "detail": "The same character, same face and voice — now standing in a cinematic miniature world made from whatever is being talked about: a film set for a music video, a character lab for lip sync, a tabletop city for a website, a canyon of neural nets for AI research, candlesticks for trading, and a world ma",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0554d056:voice",
+  "date": "2026-12-09",
+  "slug": "voice",
+  "title": "The agent lives in a world built from the conversation",
+  "detail": "The same character, same face and voice — now standing in a cinematic miniature world made from whatever is being talked about: a film set for a music video, a character lab for lip sync, a tabletop city for a website, a canyon of neural nets for AI research, candlesticks for trading, and a world ma",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0554d056:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "The agent lives in a world built from the conversation",
+  "detail": "The same character, same face and voice — now standing in a cinematic miniature world made from whatever is being talked about: a film set for a music video, a character lab for lip sync, a tabletop city for a website, a canyon of neural nets for AI research, candlesticks for trading, and a world ma",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1c7ae09b:website-studio",
+  "date": "2026-12-08",
+  "slug": "website-studio",
+  "title": "Clients are folders in My websites, and open on the folder",
+  "detail": "\"This is where it should be — when users click on clients in the website studio tab.\" The desk existed one level deeper than the owner looks for it: behind a tab, after opening a site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1c7ae09b:client-folder",
+  "date": "2026-12-08",
+  "slug": "client-folder",
+  "title": "Clients are folders in My websites, and open on the folder",
+  "detail": "\"This is where it should be — when users click on clients in the website studio tab.\" The desk existed one level deeper than the owner looks for it: behind a tab, after opening a site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3ee8c906:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Regenerate app-records.json for the bank token box",
+  "detail": "check:records is part of verify and reads this generated file; the three entries added to docs/apps/jarvis.md had not been mirrored into it. Nothing else in it moved.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6cdc3619:projects-timeline",
   "date": "2026-12-08",
   "slug": "projects-timeline",

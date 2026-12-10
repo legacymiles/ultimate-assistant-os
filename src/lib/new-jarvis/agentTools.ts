@@ -345,6 +345,39 @@ export const AGENT_TOOLS: AgentTool[] = [
       required: ["ref", "key", "name"],
     },
   },
+  {
+    // Hub, for the same reason record_fill is: the whole run happens in the
+    // owner's own tab, reading their Record and Profile out of its storage.
+    // What comes back to the model is COUNTS and QUESTIONS — never an answer,
+    // never a value. So "fill in this application" is one tool call and the
+    // transcript it leaves behind holds none of the owner's details.
+    name: "form_fill",
+    kind: "hub",
+    route: "hub/form_fill",
+    needs: "browser",
+    description:
+      "Fill a whole form on the page from the owner's Profile and Life Record. Reads every box, works out what each "
+      + "one is asking, finds the answer, and opens the Form Assistant panel so the owner can see each answer and where "
+      + "it came from. Use this the moment they ask you to fill in a form, an application or a sign-up — it is better "
+      + "than reading the page and calling record_fill box by box. It NEVER submits, accepts terms, signs or pays, and "
+      + "it leaves anything it does not know blank rather than inventing it. You get back how many boxes it answered "
+      + "and which questions it could not, so you can ask the owner for those.",
+    parameters: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["safe", "review", "manual"],
+          description:
+            "safe = fill what it is sure of and show the owner afterwards. review = propose everything and fill "
+            + "nothing until they approve (the default, and the right one unless they said otherwise). "
+            + "manual = fill only what they have already confirmed.",
+        },
+        tabId: str("Which tab the form is in."),
+      },
+      required: [],
+    },
+  },
   // --- the vault ----------------------------------------------------------
   // The owner's Obsidian vault is the source of truth for everything they
   // wrote on purpose, so these rank above memory search when the question is
