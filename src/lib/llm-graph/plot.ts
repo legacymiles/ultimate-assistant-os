@@ -88,6 +88,18 @@ export interface PlotOptions {
    * right default for a caller that is already showing everything.
    */
   frontierIds?: ReadonlySet<string>;
+  /**
+   * What goes across. Defaults to price per million tokens.
+   *
+   * The graph now measures a whole task instead — `costPerTask` in
+   * `families.ts` — because nobody buys a million tokens, they run a job, and
+   * a model that is cheap to read and dear to write looks cheap per million
+   * and is not. The scale machinery does not care which number it is given,
+   * so it takes an accessor rather than growing a second copy of itself.
+   */
+  xOf?: (p: LlmPoint) => number;
+  /** How to write a tick. Defaults to the per-million price format. */
+  xTickLabel?: (v: number) => string;
 }
 
 const DEFAULT_PAD = { top: 18, right: 22, bottom: 52, left: 64 };
@@ -152,10 +164,20 @@ export function linearTicks(lo: number, hi: number, want = 5): number[] {
  * Ties on price are resolved by taking the better score first, so a $0 model
  * that is beaten by another $0 model does not claim the corner.
  */
-export function frontierOf(points: LlmPoint[], metric: string): LlmPoint[] {
+export function frontierOf(
+  points: LlmPoint[],
+  metric: string,
+  /**
+   * What "cheaper" means. Defaults to price per million, which is what this
+   * returned before the x-axis learned to measure a whole task — and the
+   * frontier has to be computed on whatever the chart is actually drawing, or
+   * it crowns models that are not leftmost on screen.
+   */
+  xOf: (p: LlmPoint) => number = (p) => p.blended,
+): LlmPoint[] {
   const scored = points
     .filter((p) => p.metrics[metric] !== undefined)
-    .sort((a, b) => a.blended - b.blended || b.metrics[metric] - a.metrics[metric]);
+    .sort((a, b) => xOf(a) - xOf(b) || b.metrics[metric] - a.metrics[metric]);
   const out: LlmPoint[] = [];
   let best = -Infinity;
   for (const p of scored) {
@@ -208,6 +230,8 @@ export function buildPlot(points: LlmPoint[], opts: PlotOptions): Plot {
   };
 
   const metric = opts.metric;
+  const xv = opts.xOf ?? ((p: LlmPoint) => p.blended);
+  const tickLabel = opts.xTickLabel ?? priceLabel;
   const scored = points.filter((p) => p.metrics[metric] !== undefined);
   const unplotted = points.filter((p) => p.metrics[metric] === undefined);
 
@@ -223,8 +247,8 @@ export function buildPlot(points: LlmPoint[], opts: PlotOptions): Plot {
   const toY = (v: number) => area.y + area.h - ((v - yLo) / (yHi - yLo)) * area.h;
 
   // ----- x: free lane, then the log axis -----------------------------------
-  const paid = scored.filter((p) => p.blended > 0).map((p) => p.blended);
-  const anyFree = scored.some((p) => p.blended === 0);
+  const paid = scored.filter((p) => xv(p) > 0).map((p) => xv(p));
+  const anyFree = scored.some((p) => xv(p) === 0);
   const pLo = paid.length ? Math.min(...paid) : 0.01;
   const pHi = paid.length ? Math.max(...paid) : 1;
   // Pad the log range by a tenth of a decade so the cheapest and dearest dots
@@ -240,11 +264,11 @@ export function buildPlot(points: LlmPoint[], opts: PlotOptions): Plot {
   const toX = (v: number) =>
     v === 0 ? area.x + laneW / 2 : axisX + ((Math.log10(v) - lLo) / (lHi - lLo)) * axisW;
 
-  const front = opts.frontierIds ?? new Set(frontierOf(scored, metric).map((p) => p.id));
+  const front = opts.frontierIds ?? new Set(frontierOf(scored, metric, xv).map((p) => p.id));
 
   const dots: Dot[] = scored.map((p) => ({
     point: p,
-    cx: toX(p.blended),
+    cx: toX(xv(p)),
     cy: toY(p.metrics[metric]),
     r: DOT_R,
     best: front.has(p.id),
@@ -255,9 +279,9 @@ export function buildPlot(points: LlmPoint[], opts: PlotOptions): Plot {
   // out has no position to draw through.
   const onLine = scored
     .filter((p) => front.has(p.id))
-    .sort((a, b) => a.blended - b.blended || b.metrics[metric] - a.metrics[metric]);
+    .sort((a, b) => xv(a) - xv(b) || b.metrics[metric] - a.metrics[metric]);
   const frontier = onLine
-    .map((p) => `${toX(p.blended).toFixed(1)},${toY(p.metrics[metric]).toFixed(1)}`)
+    .map((p) => `${toX(xv(p)).toFixed(1)},${toY(p.metrics[metric]).toFixed(1)}`)
     .join(" ");
 
   return {
@@ -265,7 +289,7 @@ export function buildPlot(points: LlmPoint[], opts: PlotOptions): Plot {
     xTicks: onlyFree
       ? []
       : thinTicks(
-          logTicks(10 ** lLo, 10 ** lHi).map((v) => ({ at: toX(v), label: priceLabel(v), major: isDecade(v) })),
+          logTicks(10 ** lLo, 10 ** lHi).map((v) => ({ at: toX(v), label: tickLabel(v), major: isDecade(v) })),
           // The widest label is "$0.0017"; 56 px clears it at 15 px type.
           56,
           (t) => t.major === true,

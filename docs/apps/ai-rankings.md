@@ -143,35 +143,42 @@ here would be wrong by an amount nobody could see. So the graph is read through
 model list is public, which is why this feature is free and automatic rather than another row
 in Connections.
 
-**What is plotted.** Price per million tokens across (logarithmic — the field runs $0.017 to
-$20, a factor of 1,200, and on a linear axis everything under a dollar piles into the first 5%
-of the width); the chosen score up. **Free models are emerald `#10b981`, paid are indigo
-`#6366f1`** — that pair was picked by running it through the dataviz validator against this
-app's own `#0a0b0f` field, not by eye: ΔE 27.1 under deuteranopia, 14.6 under tritanopia, both
-over 3:1 against the background. Open weights are drawn hollow, so "free" and "open" never
-compete for the same channel and the graph still reads with no colour vision. A model listed
-within 30 days gets a ring.
+**What is plotted: what one TASK costs, not what a million tokens costs.** The owner's words
+were *"i guess im wanting more of a average cost per task"*, and the two numbers do not rank the
+same way — a model that is cheap to read and dear to write looks cheap per million and is not.
+A task is `(in × priceIn + out × priceOut) / 1e6` — plain arithmetic on the real published
+prices, never a measured benchmark run — and its size is **named on screen so it can be argued
+with**: a question (2k in, 500 out), a long document (60k, 2k) or an agent task (200k, 25k, the
+default). The switch is in the URL as `?task=`. Which model is cheapest genuinely flips between
+them, which is the point of making the size a control instead of a constant. The axis is
+logarithmic — an agent task runs $0.003 to $3.25, a factor of a thousand — and anything under a
+cent is written in cents (`0.005¢`), because the first build printed `$5.0e-5` on the question
+axis and nobody reads an axis in scientific notation.
 
-**The frontier is the subject, not an overlay.** The models nothing beats on both price and
-score are drawn as **numbered rungs on a lit ladder** — a solid line with a light running up it,
-cheapest rung 1 — and the other seventy models recede to faint dots behind. The owner picked
-this out of three mockups because a field of eighty-one equal dots answers "where is
-everything?" and never answers "what should I actually use?". Receding is a matter of ink only:
-every faint dot keeps its full 22 px hit target, its hover card and its click, so nothing that
-was reachable before this change became unreachable.
+**One lit curve per maker, after the owner rejected the single line.** Their words:
+*"i dont like how its all on one line"*, beside a chart of Pass@1 against spend with a curve per
+model. Each maker's line traces **the best score they sell as the price rises** — their
+best-so-far, not their models in price order. Price order drew spaghetti: a maker's models are
+not ordered by how smart they are (Anthropic's run 37, 7, 55, 59, 44, 65, 50), so the lines
+zig-zagged across each other and nothing could be read. A model that cost more than a cheaper
+one by the same maker and **scored no better sits below the line as a hollow dot** — the money
+that bought nothing is more visible this way, not less.
 
-**The ladder rail** beside the chart (`LlmLadder.tsx`) reads the same rungs as rows — number,
-name, price · score — and each row opens that model's sheet. It lists the frontier of the
-**whole field**, not of the filtered slice, because which models nothing beats is a fact about
-the market and not about the filters you happen to have on; a rung the current filters hide is
-dimmed and says so rather than vanishing, so the list never silently changes length. The rail's
-spine is the real `@magicui/animated-beam`, joining rung 1 to the last rung. It is used there
-rather than on the chart because it measures two DOM boxes and so cannot trace the chart's
-eleven-point path — the line on the chart is the chart's own stroke.
+**Five makers carry an ink, and only five.** `MAKER_INKS` was run through the dataviz validator
+against this app's own `#0a0b0f` field: ten candidate hues failed the dark-mode lightness band,
+six failed CVD separation, and these five pass every check with one WARN (`#c026d3` against
+`#6366f1`, ΔE 6.5 deuteranopia) that the validator allows only when a second channel carries
+identity — it does, every curve is labelled with its maker's name at its end. Eighteen makers
+have more than one scored model, and eighteen colours is a crayon box, so everyone else is drawn
+in one neutral grey, still visible and still clickable. **Free models are emerald `#10b981`
+whoever makes them** — that ink is reserved and never handed to a maker.
 
-Only the end rungs are named on the chart (plus a middle one where there is room, and on a
-phone the maker's prefix is dropped); labelling all eleven overprinted them into mush, which is
-what the first render of the mockup showed. The rail carries every name, so nothing is lost.
+**The ink follows the maker, never their rank.** The chip row above the chart lists the five in
+colour and the six biggest of the grey crowd; pressing a grey one pins it into colour
+(`?pin=`). The first build handed the inks out in rank order, so pinning DeepSeek turned
+Anthropic amber and Google blue while their lines had not moved a pixel. Now each maker asks for
+a slot derived from its own name and only a collision moves anyone, so pinning a sixth maker
+recolours at most one other.
 
 **Free gets its own lane.** `log(0)` has no position on a price axis, and both usual fudges
 lie — plot a free model at the cheapest paid price and it looks like it costs that. So free
@@ -205,15 +212,16 @@ moderation and the Hugging Face repo.
 | | |
 |---|---|
 | Page | the `Cost vs intelligence` tab in `Leaderboard.tsx` → `LlmGraph.tsx` |
-| The chart | `src/components/ai-rankings/LlmScatter.tsx` (SVG; arrow keys step dot to dot, Enter opens one) |
-| The ladder rail | `src/components/ai-rankings/LlmLadder.tsx` |
-| The beam | `src/components/ui/animated-beam.tsx` (`@magicui/animated-beam`, installed from the registry) |
+| The chart | `src/components/ai-rankings/LlmCurves.tsx` (SVG; arrow keys step dot to dot, Enter opens one) |
+| The glass card's pattern | `src/components/ui/animated-grid-pattern.tsx` (`@magicui/animated-grid-pattern`, installed from the registry; its squares are switched off under reduced motion, the ruled grid stays) |
 | The sheet | `src/components/ai-rankings/LlmModelFacts.tsx` |
+| Money, dates, the two reserved inks | `src/components/ai-rankings/format.ts` |
 | OpenRouter → points | `src/lib/llm-graph/normalize.ts` (pure, tested) |
 | What the y-axis can be | `src/lib/llm-graph/metrics.ts` |
-| Scales, ticks, frontier, free lane | `src/lib/llm-graph/plot.ts` (pure, tested) |
+| Task sizes, cost per task, maker curves, the inks | `src/lib/llm-graph/families.ts` (pure, tested) |
+| Scales, ticks, frontier, free lane | `src/lib/llm-graph/plot.ts` (pure, tested; takes the x accessor so it measures whatever the chart draws) |
 | Filters, sorting, best value | `src/lib/llm-graph/filters.ts` (pure, tested) |
-| Tests | `src/lib/llm-graph/llmGraph.test.ts` — 48 of them |
+| Tests | `src/lib/llm-graph/llmGraph.test.ts` + `families.test.ts` — 80 of them |
 | Route | `GET /api/ai-rankings/llm-graph` (public; `?fresh=1` skips the cache) |
 
 **Must keep working**
@@ -226,15 +234,22 @@ moderation and the Hugging Face repo.
 - Non-LLMs stay off. Image, music and video models are listed by OpenRouter with token prices of
   0 and would otherwise appear as free models with no score — `isLanguageModel` keeps them out.
 - The two views never overwrite each other's URL state.
-- **Every dot opens its sheet, receded or not.** The ladder dims the field with ink; it must
-  never shrink a hit target or drop a click handler.
-- The 30-day ring stays visible on the receded dots. The Feature Rail promises "anything listed
-  in 30 days" is on this chart, and keeping the ring only on the rungs would quietly break that
-  for all but eleven models.
-- The ladder rail lists the whole field's frontier, never the filtered slice's. Computing it
-  inside the filters once crowned four free models that had beaten nothing but each other.
+- **Every dot opens its sheet, grey or not.** Colour recedes the crowd; it must never shrink a
+  hit target or drop a click handler. All 81 keep a 22 px target.
+- The 30-day ring stays visible on the grey dots. The Feature Rail promises "anything listed in
+  30 days" is on this chart, and keeping the ring only on the coloured makers would quietly
+  break that for most of the field.
+- **A maker's colour never changes because the ranking moved.** Pinning, filtering or a new
+  model arriving must not repaint the makers that were already on screen (`assignInks`, tested).
+- **The x-axis measures one task, and every number on the page measures the same one.** The
+  headline sentence, the table's `Per task` column and the tooltip all take the cost accessor;
+  the first build left `bestValue` on price per million and it named a model that was not the
+  leftmost near the top.
 - The chart legend describes what is actually drawn. It advertised a dashed frontier line for
-  one build after the ladder was made solid.
+  one build after the ladder was made solid, and "hollow means open weights" for one build after
+  hollow started meaning "cost more, scored no better". **One shape, one meaning.**
+- The task switch's sizes print their token counts beside their names. They are assumptions, and
+  an assumption that does not show its working is a fabrication.
 - **A tile's number matches what is on the chart beneath it.** Count the plotted models, not
   everything past the filters, and name the unscored remainder in the note. A number that
   disagrees with the picture it labels is worse than no number.

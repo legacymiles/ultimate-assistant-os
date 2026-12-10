@@ -14,7 +14,7 @@
 
 import type { ReactNode } from "react";
 import { Icon } from "../icons";
-import { FREE_INK, PAID_INK, listedOn, money, tokens } from "./LlmScatter";
+import { FREE_INK, PAID_INK, listedOn, money, tokens } from "./format";
 import { METRICS, metricOf } from "@/lib/llm-graph/metrics";
 import { FRESH_DAYS, OUTPUT_SHARE } from "@/lib/llm-graph/normalize";
 import type { LlmPoint } from "@/lib/llm-graph/types";

@@ -521,7 +521,7 @@ export function Leaderboard() {
           </div>
           <p className="text-[15px] leading-snug text-ink-muted">
             {live
-              ? "Every LLM OpenRouter serves, read live — price across, score up, free in green."
+              ? "Every LLM OpenRouter serves, read live — cost per task across, score up, one line per maker."
               : "Scored by hand and by benchmark, a category at a time."}
           </p>
         </div>

@@ -135,15 +135,22 @@ export function bestValue(
   points: LlmPoint[],
   metric: string,
   reach = 0.9,
+  /**
+   * What "cheaper" means here. Defaults to price per million tokens; the
+   * graph passes cost per task, so the sentence over the chart and the dots
+   * under it are measuring the same thing. They disagreed for one build and
+   * the sentence named a model that was not the leftmost near the top.
+   */
+  xOf: (p: LlmPoint) => number = (p) => p.blended,
 ): { pick: LlmPoint; leader: LlmPoint; savesPct: number } | null {
   const scored = points.filter((p) => p.metrics[metric] !== undefined);
   if (scored.length < 2) return null;
   const leader = scored.reduce((a, b) => (b.metrics[metric] > a.metrics[metric] ? b : a));
   const bar = leader.metrics[metric] * reach;
   const near = scored.filter((p) => p.metrics[metric] >= bar);
-  const pick = near.reduce((a, b) => (b.blended < a.blended ? b : a));
+  const pick = near.reduce((a, b) => (xOf(b) < xOf(a) ? b : a));
   if (pick.id === leader.id) return null;
-  const savesPct =
-    leader.blended > 0 ? Math.round(((leader.blended - pick.blended) / leader.blended) * 100) : 0;
+  const lead = xOf(leader);
+  const savesPct = lead > 0 ? Math.round(((lead - xOf(pick)) / lead) * 100) : 0;
   return { pick, leader, savesPct };
 }

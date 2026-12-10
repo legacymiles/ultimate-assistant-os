@@ -25,8 +25,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { SlideOver, Toggle } from "./parts";
-import { FREE_INK, LlmScatter, PAID_INK, listedOn, money, tokens } from "./LlmScatter";
-import { LlmLadder } from "./LlmLadder";
+import { prefersReducedMotion } from "./Leaderboard";
+import { FREE_INK, PAID_INK, listedOn, money, tokens } from "./format";
+import { LlmCurves } from "./LlmCurves";
+import { AnimatedGridPattern } from "../ui/animated-grid-pattern";
 import { LlmModelFacts } from "./LlmModelFacts";
 import { NumberTicker } from "../ui/number-ticker";
 import { METRICS, metricOf } from "@/lib/llm-graph/metrics";
@@ -42,16 +44,27 @@ import {
   type SortKey,
 } from "@/lib/llm-graph/filters";
 import { frontierOf } from "@/lib/llm-graph/plot";
+import {
+  DEFAULT_TASK,
+  DIM_INK,
+  MAKER_INKS,
+  TASK_SIZES,
+  buildCurves,
+  costPerTask,
+  taskMoney,
+  taskOf,
+} from "@/lib/llm-graph/families";
 import type { GraphPayload } from "@/lib/llm-graph/types";
 
 type Status = "loading" | "ready" | "error";
 
 /** The page introducing itself. Every item is a real control further down. */
 const RAIL: { icon: keyof typeof Icon; label: string; line: string; to: string }[] = [
-  { icon: "Target", label: "Cost vs smarts", line: "Every model placed by price and score", to: "chart" },
+  { icon: "Target", label: "Cost per task", line: "What one real job costs to run", to: "chart" },
   { icon: "Cash", label: "Free models", line: "In green, in their own lane at $0", to: "controls" },
   { icon: "Sparkles", label: "Just dropped", line: `Anything listed in ${FRESH_DAYS} days`, to: "controls" },
-  { icon: "Layers", label: "Swap the axis", line: "Intelligence, coding, legal, cyber…", to: "axis" },
+  { icon: "Layers", label: "One line per maker", line: "What the next tier up buys you", to: "chart" },
+  { icon: "Settings", label: "Swap the axis", line: "Intelligence, coding, legal, cyber…", to: "axis" },
   { icon: "Database", label: "Table view", line: "The same models as sortable rows", to: "controls" },
 ];
 
@@ -127,6 +140,12 @@ export function LlmGraph() {
   // its axis and its filters every time. Same guard, same reason, as
   // `urlReady` on the board next door.
   const [urlReady, setUrlReady] = useState(false);
+  /** Which job the x-axis prices. Named on screen, so it can be argued with. */
+  const [task, setTask] = useState(DEFAULT_TASK);
+  /** Makers the reader asked to keep in colour. */
+  const [pinned, setPinned] = useState<string[]>([]);
+  /** The grid pattern animates squares; this is what switches them off. */
+  const [still, setStill] = useState(true);
 
   const load = useCallback(async (fresh = false) => {
     if (fresh) setBusy(true);
@@ -149,12 +168,18 @@ export function LlmGraph() {
     void load();
   }, [load]);
 
+  useEffect(() => setStill(prefersReducedMotion()), []);
+
   // The axis and the filters belong in the URL. A graph is a thing you send
   // someone, and "look at this" has to carry which axis you were looking at.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const y = p.get("y");
     if (y && METRICS.some((x) => x.id === y)) setMetric(y);
+    const t = p.get("task");
+    if (t && TASK_SIZES.some((x) => x.id === t)) setTask(t);
+    const pin = p.get("pin");
+    if (pin) setPinned(pin.split(",").filter(Boolean).slice(0, MAKER_INKS.length));
     setFilters((f) => ({
       ...f,
       freeOnly: p.get("free") === "1",
@@ -179,11 +204,18 @@ export function LlmGraph() {
     else p.delete("within");
     if (filters.vendor) p.set("by", filters.vendor);
     else p.delete("by");
+    if (task === DEFAULT_TASK) p.delete("task");
+    else p.set("task", task);
+    if (pinned.length) p.set("pin", pinned.join(","));
+    else p.delete("pin");
     window.history.replaceState(null, "", `${window.location.pathname}?${p.toString()}`);
-  }, [metric, filters, urlReady]);
+  }, [metric, filters, urlReady, task, pinned]);
 
   const all = payload?.points ?? [];
   const m = metricOf(metric);
+  const taskSize = useMemo(() => taskOf(task), [task]);
+  /** What the x-axis measures. Every other number on the page uses this one. */
+  const costOf = useMemo(() => (p: Parameters<typeof costPerTask>[0]) => costPerTask(p, taskSize), [taskSize]);
   const shown = useMemo(() => applyFilters(all, filters), [all, filters]);
   const scored = useMemo(() => shown.filter((p) => p.metrics[metric] !== undefined), [shown, metric]);
   const missing = useMemo(() => shown.filter((p) => p.metrics[metric] === undefined), [shown, metric]);
@@ -205,7 +237,37 @@ export function LlmGraph() {
   const freeUnscored = useMemo(() => missing.filter((p) => p.tier === "free").length, [missing]);
   const freshCount = useMemo(() => scored.filter((p) => p.ageDays <= FRESH_DAYS).length, [scored]);
   const freshUnscored = useMemo(() => missing.filter((p) => p.ageDays <= FRESH_DAYS).length, [missing]);
-  const value = useMemo(() => bestValue(scored, metric), [scored, metric]);
+  const value = useMemo(() => bestValue(scored, metric, 0.9, costOf), [scored, metric, costOf]);
+  /**
+   * One curve per maker, over what is on screen.
+   *
+   * Unlike the frontier below, this IS computed inside the filters, and
+   * rightly: "Anthropic's line" is a statement about the models you are
+   * looking at, not a claim about the whole market, and a line drawn through
+   * models the filter has hidden would pass through empty space.
+   */
+  const curves = useMemo(
+    () => buildCurves(scored, { metric, task: taskSize, pinned }),
+    [scored, metric, taskSize, pinned],
+  );
+  const makers = useMemo(() => curves.filter((c) => c.named).slice().reverse(), [curves]);
+  /**
+   * The chip row: the five makers in colour, then the biggest of the ones that
+   * are not.
+   *
+   * Offering only the coloured five made the row decorative -- every chip was
+   * already pinned in effect, so pressing one changed nothing. The point of a
+   * pin is to pull a maker OUT of the grey crowd, so the crowd has to be on
+   * the row to be pulled from.
+   */
+  const chips = useMemo(() => {
+    const lit = curves.filter((c) => c.named).slice().reverse();
+    const quiet = curves
+      .filter((c) => !c.named && c.all.length > 1)
+      .sort((a, b) => b.all.length - a.all.length || a.label.localeCompare(b.label))
+      .slice(0, 6);
+    return [...lit, ...quiet];
+  }, [curves]);
   /**
    * The best-value frontier, over the whole field rather than the filter.
    *
@@ -222,10 +284,8 @@ export function LlmGraph() {
     [all, filters.showVariants],
   );
   // Cheapest first, which is rung order on both the chart and the rail.
-  const frontList = useMemo(() => frontierOf(field, metric), [field, metric]);
+  const frontList = useMemo(() => frontierOf(field, metric, costOf), [field, metric, costOf]);
   const front = useMemo(() => new Set(frontList.map((p) => p.id)), [frontList]);
-  // What the chart is actually drawing, so the rail can dim the rest.
-  const scoredIds = useMemo(() => new Set(scored.map((p) => p.id)), [scored]);
   const frontHere = useMemo(() => scored.filter((p) => front.has(p.id)).length, [scored, front]);
   const vendors = useMemo(() => vendorsOf(all).filter((v) => v.count > 2), [all]);
   const rows = useMemo(() => sortPoints(shown, sort, metric), [shown, sort, metric]);
@@ -442,16 +502,102 @@ export function LlmGraph() {
       </div>
 
       {/* ----- the answer, as a headline --------------------------------- */}
-      {status === "ready" && frontList.length > 1 && (
-        <p className="mt-6 max-w-4xl text-[clamp(1.5rem,3vw,2.125rem)] font-light leading-tight tracking-[-0.02em]">
-          {frontList.length} models{" "}
-          <span className="font-semibold" style={{ color: FREE_INK }}>
-            nothing beats
-          </span>{" "}
-          on both price and {m.short.toLowerCase()} — from{" "}
-          {frontList[0].tier === "free" ? "free" : money(frontList[0].blended)} to{" "}
-          {money(frontList[frontList.length - 1].blended)} a million tokens.
-        </p>
+      {status === "ready" && curves.length > 0 && (
+        <>
+          <h2 className="mt-6 max-w-4xl text-[clamp(1.75rem,3.4vw,2.875rem)] font-light leading-[1.08] tracking-[-0.03em]">
+            What does the{" "}
+            <span
+              className="bg-gradient-to-r from-[#a5b4fc] to-[#10b981] bg-clip-text font-semibold text-transparent"
+            >
+              next tier up
+            </span>{" "}
+            buy you?
+          </h2>
+          <p className="mt-2 max-w-[70ch] text-[17px] leading-relaxed text-ink-muted">
+            One line per maker: the best {m.short.toLowerCase()} they will sell you at each price, over what
+            one real job costs. A hollow dot under a line is a model that cost more than a cheaper one by the
+            same maker and scored no better.
+          </p>
+        </>
+      )}
+
+      {/* ----- what a task is, which decides every number across ---------- */}
+      {status === "ready" && curves.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="How big is one task"
+            // rounded-full on a row that wraps draws one enormous lozenge
+            // around three stacked pills; the radius only reads as a pill
+            // while the row IS a row.
+            className="inline-flex flex-wrap gap-1.5 rounded-[24px] border border-white/10 bg-white/[0.05] p-1.5 sm:rounded-full"
+          >
+            {TASK_SIZES.map((t) => {
+              const on = t.id === task;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTask(t.id)}
+                  aria-pressed={on}
+                  className={`min-h-11 rounded-full px-4 text-[15px] transition ${
+                    on
+                      ? "bg-brand font-semibold text-white shadow-[0_8px_26px_-12px_rgba(79,70,229,1)]"
+                      : "text-ink-muted hover:bg-white/[0.06] hover:text-ink"
+                  }`}
+                >
+                  {t.label}
+                  <span className={on ? "ml-2 text-white/70" : "ml-2 text-ink-faint"}>{t.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ----- who is in colour ------------------------------------------- */}
+      {status === "ready" && chips.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 text-[15px] text-ink">
+            <span className="h-3 w-3 rounded-full" style={{ background: FREE_INK }} aria-hidden="true" />
+            Free · {freeCount}
+          </span>
+          {chips.map((c) => {
+            const on = pinned.includes(c.vendor);
+            const say = on
+              ? `${c.label} is pinned in colour \u2014 press to let it go`
+              : c.named
+                ? `Pin ${c.label} so it keeps its colour`
+                : `Put ${c.label} in colour`;
+            return (
+              <button
+                key={c.vendor}
+                type="button"
+                onClick={() =>
+                  setPinned((prev) =>
+                    prev.includes(c.vendor)
+                      ? prev.filter((v) => v !== c.vendor)
+                      : [...prev, c.vendor].slice(-MAKER_INKS.length),
+                  )
+                }
+                aria-pressed={on}
+                title={say}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[15px] transition ${
+                  on
+                    ? "border-white/35 bg-white/[0.1] text-ink"
+                    : c.named
+                      ? "border-white/12 bg-white/[0.04] text-ink"
+                      : "border-white/10 bg-white/[0.02] text-ink-muted hover:bg-white/[0.06] hover:text-ink"
+                }`}
+              >
+                <span className="h-3 w-3 rounded-full" style={{ background: c.ink }} aria-hidden="true" />
+                {c.label}
+                <span className="text-ink-faint">{c.all.length}</span>
+                <span className="sr-only">{say}</span>
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {/* ----- the answer, in a sentence --------------------------------- */}
@@ -468,7 +614,8 @@ export function LlmGraph() {
           <span className="text-ink-muted">
             {" "}
             — {m.short.toLowerCase()} {value.pick.metrics[metric]} against {value.leader.name}&apos;s{" "}
-            {value.leader.metrics[metric]}, for {value.savesPct}% less per token.
+            {value.leader.metrics[metric]}, at {taskMoney(costOf(value.pick))} a task against{" "}
+            {taskMoney(costOf(value.leader))} — {value.savesPct}% less.
           </span>
         </p>
       )}
@@ -497,44 +644,43 @@ export function LlmGraph() {
         )}
 
         {status === "ready" && view === "chart" && (
-          <div
-            className={
-              shown.length && frontList.length
-                ? "grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start"
-                : ""
-            }
-          >
-          <div className="rounded-[18px] border border-white/10 bg-white/[0.03] p-2 sm:p-3">
-            {shown.length ? (
-              <LlmScatter
-                points={shown}
-                metric={metric}
-                onPick={(p) => setOpen(p.id)}
-                activeId={open ?? undefined}
-                frontierIds={front}
-              />
-            ) : (
-              <div className="px-6 py-20 text-center">
-                <p className="text-[19px] text-ink">No model matches these filters</p>
-                <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-muted">
-                  There are {all.length} language models on OpenRouter right now. Widen the filters to see
-                  them.
-                </p>
-                <button type="button" onClick={() => setFilters(NO_FILTERS)} className={`mt-5 ${BUTTON_SECOND}`}>
-                  Clear the filters
-                </button>
-              </div>
-            )}
-          </div>
-          {shown.length > 0 && frontList.length > 0 && (
-            <LlmLadder
-              rungs={frontList}
-              metric={metric}
-              onPick={(p) => setOpen(p.id)}
-              activeId={open ?? undefined}
-              shownIds={scoredIds}
+          /* Glass needs a light behind it or it reads as grey plastic, so the
+             plot sits on a real pattern rather than a flat fill. */
+          <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.065] to-white/[0.028] p-3 shadow-[0_1px_0_rgba(255,255,255,0.1)_inset,0_30px_70px_-40px_rgba(79,70,229,0.55)] sm:p-4">
+            <AnimatedGridPattern
+              data-component="@magicui/animated-grid-pattern"
+              width={52}
+              height={52}
+              /* The squares are the motion. Reduced motion keeps the ruled
+                 grid and drops them, rather than dropping the texture. */
+              numSquares={still ? 0 : 26}
+              maxOpacity={0.09}
+              duration={5}
+              className="absolute inset-0 h-full w-full text-brand [mask-image:radial-gradient(520px_circle_at_center,white,transparent)] stroke-white/[0.05] fill-white/[0.03]"
             />
-          )}
+            <div className="relative">
+              {shown.length ? (
+                <LlmCurves
+                  points={shown}
+                  curves={curves}
+                  metric={metric}
+                  task={taskSize}
+                  onPick={(p) => setOpen(p.id)}
+                  activeId={open ?? undefined}
+                />
+              ) : (
+                <div className="px-6 py-20 text-center">
+                  <p className="text-[19px] text-ink">No model matches these filters</p>
+                  <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-ink-muted">
+                    There are {all.length} language models on OpenRouter right now. Widen the filters to see
+                    them.
+                  </p>
+                  <button type="button" onClick={() => setFilters(NO_FILTERS)} className={`mt-5 ${BUTTON_SECOND}`}>
+                    Clear the filters
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -542,8 +688,8 @@ export function LlmGraph() {
           <div className="overflow-x-auto rounded-[18px] border border-white/10">
             <table className="w-full min-w-[820px] border-collapse text-[15px]">
               <caption className="sr-only">
-                {shown.length} models with {m.label}, price per million tokens, the date each was listed on
-                OpenRouter, and its context window
+                {shown.length} models with {m.label}, price per million tokens, what one {taskSize.noun}{" "}
+                costs to run, the date each was listed on OpenRouter, and its context window
               </caption>
               <thead>
                 <tr className="border-b border-white/10 bg-white/[0.045] text-left">
@@ -564,6 +710,9 @@ export function LlmGraph() {
                       </button>
                     </th>
                   ))}
+                  <th scope="col" className="px-4 py-2 text-[15px] font-semibold text-ink-muted">
+                    Per task
+                  </th>
                   <th scope="col" className="px-4 py-2 text-[15px] font-semibold text-ink-muted">
                     Cost
                   </th>
@@ -591,6 +740,12 @@ export function LlmGraph() {
                       >
                         {p.name}
                       </button>
+                    </td>
+                    <td
+                      className="px-4 py-2 tabular-nums"
+                      style={{ color: p.tier === "free" ? FREE_INK : undefined }}
+                    >
+                      {taskMoney(costOf(p))}
                     </td>
                     <td className="px-4 py-2">
                       <span style={{ color: p.tier === "free" ? FREE_INK : PAID_INK }}>
@@ -625,33 +780,27 @@ export function LlmGraph() {
             <span className="h-3.5 w-3.5 rounded-full" style={{ background: FREE_INK }} aria-hidden="true" />
             Free to use
           </li>
-          <li className="flex items-center gap-2">
-            <span className="h-3.5 w-3.5 rounded-full" style={{ background: PAID_INK }} aria-hidden="true" />
-            Paid
-          </li>
-          <li className="flex items-center gap-2">
-            <span
-              className="h-3.5 w-3.5 rounded-full border-2 bg-canvas"
-              style={{ borderColor: PAID_INK }}
-              aria-hidden="true"
-            />
-            Hollow means open weights
-          </li>
+          {makers.map((c) => (
+            <li key={`key-${c.vendor}`} className="flex items-center gap-2">
+              <span className="h-0 w-6 border-t-[3px]" style={{ borderColor: c.ink }} aria-hidden="true" />
+              {c.label}
+            </li>
+          ))}
           <li className="flex items-center gap-2">
             <span className="h-4 w-4 rounded-full border" style={{ borderColor: "#6366f166" }} aria-hidden="true" />
             Ring means new in {FRESH_DAYS} days
           </li>
           <li className="flex items-center gap-2">
             <span
-              className="flex h-4 w-4 items-center justify-center rounded-full border-2 text-[11px] font-bold"
-              style={{ borderColor: FREE_INK, color: FREE_INK }}
+              className="h-3.5 w-3.5 rounded-full border-2 bg-transparent"
+              style={{ borderColor: "#8b94a7" }}
               aria-hidden="true"
             />
-            Numbered rungs: nothing beats these
+            Cost more than a cheaper sibling, scored no better
           </li>
           <li className="flex items-center gap-2">
-            <span className="h-0 w-6 border-t-[3px]" style={{ borderColor: FREE_INK }} aria-hidden="true" />
-            The ladder, cheapest first
+            <span className="h-0 w-6 border-t-[3px]" style={{ borderColor: DIM_INK }} aria-hidden="true" />
+            Every other maker
           </li>
         </ul>
       )}
