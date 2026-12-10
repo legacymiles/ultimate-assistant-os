@@ -42,6 +42,15 @@ export interface ChatMedia {
   note: string;
   /** Set when part of it had to be left out to fit. */
   trimmed?: string;
+  /**
+   * The file the owner actually attached, kept for as long as this tab holds
+   * the turn. Nothing sends it to a model — `parts` is what a model gets — but
+   * a client project keeps the ORIGINAL picture or clip rather than the three
+   * frames a model was shown, which is what the owner asked for
+   * (src/lib/client-projects). Dropped by anything that serialises a turn,
+   * which is fine: by then it has already been kept or it never will be.
+   */
+  file?: File;
 }
 
 export const ACCEPT_CHAT_MEDIA = "image/*,video/*,audio/*";
@@ -141,6 +150,7 @@ export async function prepareMedia(file: File): Promise<ChatMedia> {
       id,
       kind: "video",
       name,
+      file,
       thumb: base?.thumb ?? shots[0],
       parts: [
         ...shots.map((url) => ({ type: "image_url" as const, image_url: { url } })),
@@ -158,6 +168,7 @@ export async function prepareMedia(file: File): Promise<ChatMedia> {
       id,
       kind: "audio",
       name,
+      file,
       thumb: base.thumb,
       parts: sound ? [{ type: "input_audio", input_audio: { data: sound, format: "wav" } }] : [],
       note: `${base.note ?? `"${name}"`}${sound ? `\nThe audio is attached (first ${AUDIO_SECONDS} s) — listen to it.` : ""}`,
@@ -165,7 +176,7 @@ export async function prepareMedia(file: File): Promise<ChatMedia> {
   }
 
   const base = await toAttachment(file, id);
-  return { id, kind: "image", name, thumb: base.thumb, parts: [{ type: "image_url", image_url: { url: base.full } }], note: "" };
+  return { id, kind: "image", name, file, thumb: base.thumb, parts: [{ type: "image_url", image_url: { url: base.full } }], note: "" };
 }
 
 const sizeOf = (p: ContentPart) => (p.type === "image_url" ? p.image_url.url.length : p.type === "input_audio" ? p.input_audio.data.length : 0);

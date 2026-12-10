@@ -33,7 +33,12 @@ export function reviewSummary(p: BuilderProject): string {
  * already has. Returns the link, or throws a sentence worth showing.
  */
 export async function openReview(p: BuilderProject, clientName?: string): Promise<ReviewLink> {
-  const had = p.handoff?.review;
+  // The project this build belongs to, in order of certainty: the link a
+  // previous build of it already opened, then the client's website this build
+  // was filed under when it started (src/lib/client-projects). Without the
+  // second one, a build recognised as a client's would open a SECOND website
+  // beside the one its brief and references are already on.
+  const had = p.handoff?.review ?? (p.client?.reviewId ? { id: p.client.reviewId, clientName: p.client.name } : undefined);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20_000);
   let res: Response;
@@ -46,7 +51,7 @@ export async function openReview(p: BuilderProject, clientName?: string): Promis
         action: "fromBuilder",
         ...(had ? { id: had.id } : {}),
         name: p.understanding?.name ?? p.idea.slice(0, 60),
-        clientName: clientName ?? had?.clientName ?? "",
+        clientName: clientName ?? p.client?.name ?? had?.clientName ?? "",
         summary: reviewSummary(p),
         // Carry the look over, so the client's mockups open on the same three
         // directions the owner was shown — and on the one already picked.

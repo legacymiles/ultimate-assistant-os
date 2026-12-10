@@ -26,6 +26,12 @@ export interface PreparedMedia {
   /** 16 kHz mono WAV, base64. */
   sound?: string;
   duration?: number;
+  /**
+   * The file the owner actually attached, while this tab still holds it.
+   * Nothing here sends it anywhere; a client project keeps the ORIGINAL
+   * picture or clip rather than a frame of it (src/lib/client-projects).
+   */
+  file?: File;
 }
 
 export const ACCEPT = "video/*,image/*";
@@ -64,6 +70,7 @@ export async function prepare(file: File): Promise<PreparedMedia> {
       id,
       kind: "video",
       name,
+      file,
       thumb: await thumbOf(frames[0]),
       frames,
       times: duration ? at.slice(0, frames.length).map((f) => Math.round(f * duration * 10) / 10) : undefined,
@@ -74,7 +81,7 @@ export async function prepare(file: File): Promise<PreparedMedia> {
   if (file.type.startsWith("image/")) {
     const name = file.name || "picture";
     const full = await shrinkImage(file, 1280, 0.8);
-    return { id, kind: "image", name, thumb: await thumbOf(full), frames: [full] };
+    return { id, kind: "image", name, file, thumb: await thumbOf(full), frames: [full] };
   }
   throw new Error(`${file.name || "That file"} isn't a video or a picture.`);
 }

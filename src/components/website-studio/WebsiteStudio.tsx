@@ -29,6 +29,8 @@ import { combine } from "@/lib/website-studio/skills";
 import type { SiteCard } from "@/lib/website-studio/library";
 import { useStudio, type StudioTarget } from "@/lib/website-studio/useStudio";
 import { admin } from "@/lib/client-review/client";
+import { fileUnderClient } from "@/lib/app-builder/clientRoute";
+import { fromPreparedMedia } from "@/lib/client-projects/client";
 import { DraftWorkspace } from "./DraftWorkspace";
 import { SiteWorkspace } from "./SiteWorkspace";
 import { StudioHome } from "./StudioHome";
@@ -86,6 +88,17 @@ export function WebsiteStudio({ clientToken }: Props) {
         };
         const s = readStore();
         writeStore({ projects: [p, ...s.projects], currentId: p.id });
+        // Is this one for a client? Read it off the owner's own words. If it
+        // is, it is filed on that client (making the client when they are new)
+        // with this prompt as the original brief and the reference pictures
+        // and clips they dropped in — nobody picks a tab
+        // (src/lib/client-projects). One of their own is left alone.
+        const filed = await fileUnderClient(idea, p.id, fromPreparedMedia(media));
+        if (filed?.needsClient) {
+          setNotice("That reads as a client project — say whose it is in the chat and it will be filed on their folder.");
+        } else if (filed?.said) {
+          setNotice(filed.said);
+        }
         studio.reload();
         studio.go({ kind: "draft", id: p.id });
       } finally {

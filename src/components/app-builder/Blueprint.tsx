@@ -161,7 +161,13 @@ export function Blueprint({
   const [copied, setCopied] = useState(false);
   const [show, setShow] = useState(false);
   const [naming, setNaming] = useState(false);
-  const [who, setWho] = useState("");
+  /**
+   * Who it is for. Prefilled from the client this build was already recognised
+   * as being for (src/lib/client-projects) — this box is the manual step the
+   * routing exists to remove, so it is now a confirmation rather than a
+   * question nobody answered.
+   */
+  const [who, setWho] = useState(project.client?.name ?? "");
   const filed = project.handoff?.cards?.length ?? 0;
   const { depth, why: depthWhy } = depthOf(project);
   const eta = etaFor(t.accepted, depth);
@@ -306,6 +312,13 @@ export function Blueprint({
                 aria-label="Who is reviewing it"
                 maxLength={60}
               />
+            )}
+            {project.client?.name && (
+              <p className="ab-depth-why">
+                Filed under <b>{project.client.name}</b> in Website Studio
+                {project.client.signal ? ` — you said “${project.client.signal}”` : ""}. Its brief and the references you gave
+                are on their folder, and this build lands on their website rather than a new one.
+              </p>
             )}
           </div>
         )}

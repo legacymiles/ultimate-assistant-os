@@ -248,6 +248,27 @@ export interface Handoff {
   reviewError?: string;
 }
 
+/**
+ * Whose project this is, when it is not the owner's own.
+ *
+ * Written the moment a build starts, from the owner's own words
+ * (src/lib/client-projects), so the build panel, the brief and the review link
+ * all already know — instead of the owner typing a name into a box that
+ * nobody ever typed into.
+ *
+ * `reviewId` is the Client Review project the client's website already is:
+ * `openReview` adds this build's version to THAT project rather than opening a
+ * second one beside it.
+ */
+export interface ProjectClient {
+  name: string;
+  reviewId: string;
+  token: string;
+  /** The words that said it was a client project, for the owner to read back. */
+  signal?: string;
+  at: string;
+}
+
 /** One approved client edit, with where the client pointed. */
 export interface ClientEditItem {
   /** The feature it became on the list. */
@@ -337,6 +358,12 @@ export interface BuilderProject {
    * chose, which beats what the agent guessed from the idea.
    */
   look?: LookChoice;
+  /**
+   * The client this is being built for, recognised from the owner's words when
+   * the build was started. Unset means it is the owner's own — which is what
+   * keeps their own projects out of the Clients tab.
+   */
+  client?: ProjectClient;
   /** Handed over from Jarvis chat and not started yet: App Builder starts it on open. */
   pending?: boolean;
   /**

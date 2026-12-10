@@ -182,6 +182,17 @@ export interface ClientProject {
    */
   folder?: ClientFolder;
   /**
+   * How this website started, kept so it can be picked up again: the original
+   * prompt, what it is for, and where its code and addresses are. Written by
+   * whichever door started it — Jarvis chat, Website Studio, or Claude Code
+   * through the connector — and read by all three.
+   *
+   * Owner-only: `portalView` is a whitelist and never copies it.
+   */
+  projectBrief?: ProjectBrief;
+  /** The pictures and clips the owner gave as inspiration. Owner-only. */
+  references?: ProjectReference[];
+  /**
    * One of the owner's own hub apps (catalog slug), opened from the Client
    * view's site picker so the owner can edit it on the page like a client.
    * `appPath` is its route ("/apps/cook-connect"): v1 frames it same-origin,
@@ -375,6 +386,71 @@ export interface PortalView {
   look?: LookChoice | null;
   /** The owner's three mockups of the edits, when there are some. */
   mockups?: SharedMockups | null;
+}
+
+// ----- the project brief: how this website started -------------------------
+
+/** Who wrote something onto a project: the owner, Jarvis, or Claude Code. */
+export type WriteSource = "owner" | "jarvis" | "claude-code";
+
+/** Where a website's code and addresses are. Merged field by field. */
+export interface ProjectWhere {
+  /** "owner/name" on GitHub. */
+  repo?: string;
+  /** The folder it was built in on the owner's PC. */
+  path?: string;
+  /** The preview address (a branch deploy), which is what a client is shown first. */
+  previewUrl?: string;
+  /** Where it is live. */
+  liveUrl?: string;
+}
+
+/**
+ * The project brief — the four things the owner asked to be kept about a
+ * client's website, and nothing more (src/lib/client-projects/brief.ts):
+ * the original prompt, an overview of what it is for, where it lives, and the
+ * references alongside it.
+ *
+ * `prompt` is written ONCE and then only appended to. It is the agreement the
+ * site was built on, so a later, better-phrased version of the same request
+ * must never overwrite it.
+ */
+export interface ProjectBrief {
+  /** The first prompt that described this website, in the owner's own words. */
+  prompt: string;
+  /** What it is for, its purpose, its main features. May be improved. */
+  overview: string;
+  where: ProjectWhere;
+  /** The words that said this was a client project, for the owner to read back. */
+  signal?: string;
+  source: WriteSource;
+  /** Last written. */
+  at: string;
+  /** First written — when this website became a project. */
+  firstAt?: string;
+}
+
+/**
+ * One picture or clip the owner handed over as inspiration for this website.
+ *
+ * The bytes are in a private bucket (`client-refs`), never in this document:
+ * a server doc is a JSON row and a reference video would not fit in one. Only
+ * `thumb` is inline, so the client's folder draws without a round trip.
+ */
+export interface ProjectReference {
+  id: string;
+  kind: "image" | "video";
+  name: string;
+  mime: string;
+  bytes: number;
+  /** Object key in the `client-refs` bucket. Owner-only; served by a route. */
+  key: string;
+  /** A small inline preview (data URL). */
+  thumb?: string;
+  /** What the owner said about it ("the hero should feel like this"). */
+  note?: string;
+  source: WriteSource;
+  at: string;
 }
 
 /** Three coded versions of one change, as the owner's screen wrote them. */

@@ -191,7 +191,11 @@ export const LIBRARY_FILTERS: { id: LibraryFilter; label: string }[] = [
 function matches(c: SiteCard, f: LibraryFilter): boolean {
   switch (f) {
     case "client":
-      return c.kind === "site";
+      // A CLIENT site, not merely a website: the owner's own builds also open
+      // a review project, and sweeping those in here is what made "Client
+      // sites" a list of everything. A project with no client belongs to the
+      // owner and stays out (src/lib/client-projects routes the ones that do).
+      return c.kind === "site" && Boolean(c.client);
     case "apps":
       return c.kind === "app";
     case "active":

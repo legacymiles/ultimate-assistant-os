@@ -3674,3 +3674,163 @@
 }
 
 .ws-hintbox { display: grid; gap: 12px; padding: 16px; }
+
+/* ---------------------------------------------------------------------------
+   The project — what this client's website was asked for, on their own desk.
+   Carries the client tab's amber light (--cf-hue) like the rest of it, and
+   obeys the house rule: every control labelled, nothing behind a hover.
+   --------------------------------------------------------------------------- */
+.cf-proj {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid #ffffff1f;
+  border-radius: 22px;
+  background: linear-gradient(140deg, hsl(var(--cf-hue) 70% 50% / 0.1), #ffffff07);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.cf-proj-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cf-proj-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: hsl(var(--cf-hue) 85% 52% / 0.2);
+  color: hsl(var(--cf-hue) 90% 72%);
+}
+.cf-proj-top h2 { margin: 0; font-size: 22px; font-weight: 550; letter-spacing: -0.02em; }
+.cf-proj-sub { font-size: 15px; color: var(--ws-ink-2); }
+.cf-proj-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.cf-proj-cell { display: grid; gap: 10px; align-content: start; }
+.cf-proj-label {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--cf-hue) 80% 66%);
+}
+.cf-proj-text {
+  width: 100%;
+  min-height: 104px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ws-ink);
+  background: #0b0d14;
+  border: 1px solid #ffffff22;
+  border-radius: 14px;
+  resize: vertical;
+}
+.cf-proj-text:focus-visible {
+  outline: none;
+  border-color: hsl(var(--cf-hue) 85% 58%);
+  box-shadow: 0 0 0 3px hsl(var(--cf-hue) 85% 58% / 0.25);
+}
+.cf-proj-cell > .cf-btn { justify-self: start; }
+.cf-proj-where { display: grid; gap: 8px; margin: 0; }
+.cf-proj-where > div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: baseline; }
+.cf-proj-where dt { font-size: 14px; color: var(--ws-ink-3); }
+.cf-proj-where dd { margin: 0; font-size: 15px; word-break: break-all; }
+.cf-proj-where a { color: hsl(var(--cf-hue) 88% 72%); }
+.cf-proj-empty { margin: 0; font-size: 15px; color: var(--ws-ink-2); max-width: 70ch; }
+.cf-proj-brief { display: grid; gap: 10px; }
+.cf-proj-reveal {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ws-ink);
+  background: #ffffff0d;
+  border: 1px solid #ffffff22;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.cf-proj-reveal:hover { background: #ffffff16; border-color: hsl(var(--cf-hue) 80% 55% / 0.45); }
+.cf-proj-reveal em { font-style: normal; font-size: 14px; color: var(--ws-ink-3); }
+.cf-proj-kept { margin: 0; font-size: 14px; color: hsl(var(--cf-hue) 80% 68%); }
+.cf-proj-pre {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--ws-ink);
+  background: #0b0d14;
+  border: 1px solid #ffffff1c;
+  border-left: 2px solid hsl(var(--cf-hue) 85% 58%);
+  border-radius: 14px;
+}
+.cf-proj-refs { display: grid; gap: 12px; }
+.cf-proj-refs-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cf-proj-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+}
+.cf-proj-tiles > li { position: relative; }
+.cf-proj-tile {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0 0 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--ws-ink);
+  background: #0b0d14;
+  border: 1px solid #ffffff1c;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.cf-proj-tile:hover { border-color: hsl(var(--cf-hue) 80% 55% / 0.5); }
+.cf-proj-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.cf-proj-tile-blank {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  color: hsl(var(--cf-hue) 90% 70%);
+  background: linear-gradient(140deg, hsl(var(--cf-hue) 80% 50% / 0.22), #ffffff08);
+}
+.cf-proj-tile-name {
+  padding: 0 10px;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-proj-tile-kind { padding: 0 10px; font-size: 13px; color: var(--ws-ink-3); }
+.cf-proj-drop {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--ws-ink);
+  background: #0b0d14cc;
+  border: 1px solid #ffffff2b;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.cf-proj-drop:hover { background: #3a1016cc; border-color: #ff6b6b7a; }
+.cf-proj-view { max-width: min(92vw, 1000px); }
+.cf-proj-full {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #05060a;
+}

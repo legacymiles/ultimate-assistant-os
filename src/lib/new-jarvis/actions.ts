@@ -587,6 +587,19 @@ export function classify(op: BridgeOp): Verdict {
       );
     }
 
+    case "hub/client_project": {
+      const action = String(args.action ?? "");
+      if (action === "list" || action === "find") {
+        return free(action === "list" ? "Read your clients and their websites." : "Read which client that website is for, and its original brief.");
+      }
+      const who = truncate(String(args.client ?? ""), 40);
+      return gate(
+        "act",
+        `File this build under ${who || "a client"} in Website Studio, with its original brief and references.`,
+        "Written on your own records only — nothing reaches the client until you press Send.",
+      );
+    }
+
     case "hub/client_deliver": {
       const action = String(args.action ?? "");
       if (action === "status" || action === "clicks" || action === "log") {

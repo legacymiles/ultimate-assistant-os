@@ -920,12 +920,23 @@ export function NewJarvis() {
         // of handing back a link to go find.
         setBuilder((b) => ({ url: out.url, name: out.name, n: (b?.n ?? 0) + 1 }));
         setBuilderMin(false);
+        // Is this one for a client? Read it off the owner's own words, and if
+        // it is, file it under that client with the original prompt and the
+        // references they attached — without anyone selecting a tab
+        // (src/lib/client-projects). A project of the owner's own is left
+        // alone, which is what keeps the Clients tab theirs.
+        const { fileUnderClient } = await import("@/lib/app-builder/clientRoute");
+        const { fromChatMedia } = await import("@/lib/client-projects/client");
+        const filed = await fileUnderClient(String(args.idea ?? ""), out.id, fromChatMedia(turn.media));
         return {
           opened: out.url,
           project: out.name,
           shownOnScreen: true,
           ...(out.media ? { recordings: out.media } : {}),
-          note: `App Builder is now OPEN on their screen with this request, and its super agent has started — it ${out.media ? "watches what was attached, " : ""}asks what the app is for, and proposes features to accept, deny or edit. Tell them in one short line that it's open in front of them and what to do next (answer its questions there). Do not paste the link.`,
+          ...(filed ? { clientProject: filed } : {}),
+          note: `App Builder is now OPEN on their screen with this request, and its super agent has started — it ${out.media ? "watches what was attached, " : ""}asks what the app is for, and proposes features to accept, deny or edit. Tell them in one short line that it's open in front of them and what to do next (answer its questions there). Do not paste the link.${
+            filed?.said ? ` ${filed.said} Say that in the same line.` : ""
+          }${filed?.needsClient ? " They said this is for a client but didn't say which one — ask whose it is in the same line, then call client_project save with their name." : ""}`,
         };
       }
 
@@ -1023,6 +1034,22 @@ export function NewJarvis() {
       // A client's website: their folder, and getting it live. Run by the
       // website too, so "push Bella's site and get it live" does not stop at
       // "that needs your PC" — only the one Cloudflare screen with no API does.
+      if (tool === "client_project") {
+        // Client projects. A save that actually routed also KEEPS this turn's
+        // pictures and clips on that client's website — the owner asked for
+        // their references to be preserved, and this is the moment they exist
+        // as files rather than as frames a model was shown.
+        const { runClientProjectTool } = await import("@/lib/client-projects/tools");
+        const out = await runClientProjectTool(args);
+        const id = typeof out.id === "string" ? out.id : "";
+        if (out.routed && id) {
+          const { fromChatMedia, keepMedia } = await import("@/lib/client-projects/client");
+          const kept = await keepMedia(id, fromChatMedia(turnRef.current.media)).catch(() => 0);
+          if (kept) return { ...out, referencesKept: kept };
+        }
+        return out;
+      }
+
       if (tool === "client_folder" || tool === "client_deliver") {
         const { runClientFolderTool, runClientDeliverTool } = await import("@/lib/client-folder/tools");
         return tool === "client_folder" ? runClientFolderTool(args) : runClientDeliverTool(args);

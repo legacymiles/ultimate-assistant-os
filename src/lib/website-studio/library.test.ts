@@ -109,6 +109,17 @@ describe("search and filter", () => {
     }
   });
 
+  it("keeps the owner's own websites out of Client sites", () => {
+    // Every App Builder build opens a review project, and most are the
+    // owner's own. "Client sites" means a site with a client on it.
+    const mine = { ...site("My trading dashboard", {}, "https://mine.example"), clientName: "" };
+    const theirs = site("Glow Spa");
+    const both = libraryCards({ projects: [mine, theirs] });
+    expect(filterCards(both, { filter: "client" }).map((c) => c.title)).toEqual(["Glow Spa"]);
+    expect(filterCounts(both).client).toBe(1);
+    expect(filterCards(both, { filter: "all" })).toHaveLength(2);
+  });
+
   it("leads with recent work and sinks never-opened apps to the bottom", () => {
     const order = filterCards(cards).map((c) => c.title);
     expect(order[0]).toBe("O'Brien Roofing");

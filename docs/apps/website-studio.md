@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-12-08
+Record reviewed: 2026-12-09
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -332,8 +332,61 @@ clicks). All three are in the **website** lane in `purposes.ts`, which also gain
 and `system_screenshot` — reading a dashboard is half of delivering a client's site. There is still
 ONE harness and ONE loop; `npm run check:chats` is unchanged by this edit.
 
+**A build for a client files itself, from the owner's words** (9 Dec 2026). The owner no longer
+selects anything to put a website under a client. Whichever door starts a build — Jarvis chat's
+`app_builder`, this Studio's start box, or Claude Code on the PC — reads the words that started it
+with ONE recogniser (`src/lib/client-projects/detect.ts`, pure and tested): an explicit
+relationship word ("for a client", "for my customer", "for another business", "for someone else",
+"…, a client of mine") makes it a client project, the client's name is read out of the same
+sentence, and `matchClient` lands it on the client they already have whatever the spelling
+("rosas bakery" → the existing "Rosa's Bakery"). It is strict on purpose: a capitalised business
+name alone is not enough, software "clients" (`client-side`, `client secret`, `API client`) never
+count, and anything that reads as the owner's own is left alone — which is also why **Client
+sites** in the library now means a site with a client ON it, not every website that happens to have
+a review project.
+
+What gets saved, and nothing more (the owner's list, 9 Dec 2026): the **original prompt** — written
+once and only ever appended to, so the brief the site was agreed on survives every later rewording
+— a **project overview** that may be improved, **where it lives** (repo, folder on the PC, preview
+and live addresses, merged field by field so one door never wipes another's), and the **reference
+pictures and clips** the owner handed over. Those are the ORIGINAL files, not the frames a model was
+shown: `ChatMedia.file` / `PreparedMedia.file` carry the attachment while the tab holds it, the bytes
+go to the private `client-refs` bucket, and the owner reads them back on the client's desk. No asset
+manager, no saved conversations.
+
+Nothing new was stored to do it: a client project IS the Client Review document the Clients tab
+already drew, with `projectBrief` and `references` added (`src/lib/client-review/types.ts`) and the
+client's name written where it always went — so the folder, the card, the delivery ladder and the
+chat see it without being told. The facts also land in the folder's own rows (The client › Business
+name, Code › Repository, Hosting › Live address) through the same `write` the chat uses. A project
+filed this way starts UNSENT, so recognising a client never puts anything on a client's screen.
+
+**The same client projects in Jarvis and in Claude Code.** One recogniser, one store, two thin
+adapters: the browser's `/api/client-projects` (owner-only) and the memory connector's
+`client_project` tool (`src/lib/client-projects/server/connector.ts`) — `save`, `find`, `list`,
+`reference`. Claude Code calls `find` with the repository or folder it is working in and is answered
+with which client it belongs to plus the original brief in words, so it builds against what was
+asked for instead of asking again. The build itself lands on the client's existing website rather
+than a second one beside it: `openReview` reads `BuilderProject.client.reviewId`, and `fromBuilder`
+now FILLS a `building` version that has no address instead of adding another behind it.
+
+**On screen.** "The project" on the client's desk (`ProjectBrief.tsx`, mounted by `ClientFolder.tsx`):
+the overview to edit, the original brief read-only behind one labelled button with the phrase that
+filed it, where it lives, and the references as tiles that open full size. The build panel's
+"Who's reviewing it?" box is now PREFILLED with the recognised client and says where it was filed —
+it became a confirmation instead of the question nobody answered.
+
 ## Must keep working
 
+- A website that reads as the owner's OWN is never filed under a client, and never appears under
+  Client sites. That is the half of this feature that is easiest to break and hardest to notice.
+- The original prompt on a client project is never overwritten — later words are appended under a
+  dated rule.
+- Recognising a client project never makes it visible to the client: it starts with no `sentAt`, and
+  `portalView` is a whitelist that does not copy `projectBrief` or `references`.
+- Reference bytes stay owner-only: they are served by `/api/client-projects/reference`, behind the
+  owner gate, never as a signed Storage URL.
+- A client project that cannot be filed (offline, no service key) must not stop the build.
 - Every existing Client Review website opens with its own id and link secret unchanged. Nothing was
   copied or migrated.
 - The client's own address `/apps/client-review?site=<token>` still opens their site — it now mounts
@@ -402,6 +455,11 @@ ONE harness and ONE loop; `npm run check:chats` is unchanged by this edit.
   still only on them: the full build log, Client Review's brief lane / brief model and invite email.
 - `harness/preview` refuses a new-app project thread, so a draft has no local preview until it is
   deployed.
+- A reference bigger than 8 MB cannot come in through the connector (base64 in an MCP argument);
+  Claude Code says so and the owner drops it on the client's folder instead.
+- Website Studio's start box still does not hand its attached pictures to the App Builder draft
+  itself (it never did) — they are now kept as the client project's references, but a personal
+  build still loses them.
 - Stage two can be written by a model or by a design engine (`FlowPlan.engine`); today it is the
   offline planner. Google Stitch was researched for this and left out on purpose — it is a
   quota-metered Google cloud service, its build half assumes Vite + React Router, and its output is

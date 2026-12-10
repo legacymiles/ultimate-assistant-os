@@ -5,6 +5,7 @@ import {
   addVersion,
   approveBatch,
   builderProject,
+  buildingVersion,
   cancelBuild,
   createProject,
   markVersionReady,
@@ -172,6 +173,18 @@ export async function POST(req: Request) {
         if (id) {
           if (!(await readProject(id))) throw new ReviewError("That review link no longer exists.", 404);
           const { project, result } = await updateProject(id, (p) => {
+            // A version that is still `building` with no address has never
+            // shipped, so this build FILLS it rather than opening another one
+            // behind it. That is the normal case now that a client project is
+            // opened when the build starts (src/lib/client-projects): without
+            // this, every such build left an empty v1 and landed as v2.
+            const open = buildingVersion(p);
+            if (open && !open.siteUrl) {
+              const summary = typeof body.summary === "string" ? body.summary.trim().slice(0, 4000) : open.summary;
+              const versions = p.versions.map((v) => (v.id === open.id ? { ...v, summary } : v));
+              const filled = versions.find((v) => v.id === open.id)!;
+              return { project: { ...p, versions, updatedAt: new Date().toISOString() }, result: filled };
+            }
             const out = addVersion(p, { summary: body.summary, ready: false });
             return { project: out.project, result: out.version };
           });

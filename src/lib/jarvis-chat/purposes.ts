@@ -94,13 +94,14 @@ export const PURPOSES: Purpose[] = [
     mode: "do",
     specialty:
       "websites and apps — building them, redesigning them, editing a live page, showing mockups first, then committing, pushing and deploying; and delivering a client's site end to end: their folder, their repository, their Cloudflare account, their domain",
-    lane: ["new sites", "page edits", "mockups", "GitHub and Cloudflare", "client folders"],
+    lane: ["new sites", "page edits", "mockups", "GitHub and Cloudflare", "client projects"],
     tools: [
       ...COMMON,
       "app_builder",
       "github",
       "vercel",
       "cloudflare",
+      "client_project",
       "client_folder",
       "client_deliver",
       "supabase",
