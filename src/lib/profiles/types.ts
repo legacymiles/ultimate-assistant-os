@@ -126,6 +126,99 @@ export interface RecallLink {
   profileId?: string;
 }
 
+/**
+ * How somebody sounds and how they write — the other half of a profile's
+ * identity, next to the photo.
+ *
+ * Both start EMPTY, on purpose. An empty voice slot and an empty writing slot
+ * are the whole point: they are the two things Jarvis cannot guess and must be
+ * given. Nothing here is ever invented — no read exists until there is a real
+ * sample, and the read says which sample it came from.
+ */
+export interface VoiceSample {
+  /** A data: URL of the recording made in the profile. The owner's own audio. */
+  src: string;
+  /** "audio/webm;codecs=opus" — whatever the browser recorded in. */
+  mime: string;
+  /** Seconds, measured from the recording, not asked for. */
+  secs: number;
+  /**
+   * What was said, from the browser's own speech recognition (free, on-device,
+   * the same engine as talk-to-type). Absent when the browser has none — then
+   * the sample is audio with no read, and the screen says so rather than
+   * inventing one.
+   */
+  said?: string;
+  at: string;
+  read?: StyleRead;
+}
+
+/** Something the person actually wrote, in their own words. */
+export interface WritingSample {
+  /** The text. Theirs, pasted or typed in the profile. */
+  text: string;
+  /** Where it came from, in their words: "an email to my supplier". */
+  from?: string;
+  at: string;
+  read?: StyleRead;
+}
+
+/**
+ * What was read out of a sample. `measured` is arithmetic over the words and
+ * is always true; `says` is prose a model wrote about it and may be absent.
+ * `of` ties the read to the sample it came from, so a replaced sample cannot
+ * keep an old read alive.
+ */
+export interface StyleRead {
+  /** The one line a prompt carries: "short sentences, no exclamation marks". */
+  line: string;
+  /** Longer prose from a model. Absent with no key — the line still works. */
+  says?: string;
+  /** The arithmetic, so the screen can show its working. */
+  measured: StyleMetrics;
+  /** Fingerprint of the sample this read is of. */
+  of: string;
+  at: string;
+}
+
+/** Arithmetic over a sample. No model, no guessing, always available. */
+export interface StyleMetrics {
+  words: number;
+  sentences: number;
+  /** Words per sentence, one decimal. */
+  perSentence: number;
+  /** Per 100 words, rounded. */
+  contractions: number;
+  exclamations: number;
+  questions: number;
+  emoji: number;
+  /** SHOUTED words per 100. */
+  shouted: number;
+  /** "I", "me", "my" per 100 words. */
+  firstPerson: number;
+  /** "maybe", "I think", "sort of" per 100 words. */
+  hedges: number;
+  /** Words per second — spoken samples only. */
+  pace?: number;
+}
+
+/**
+ * Permission to make a synthetic copy of this voice at a provider.
+ *
+ * OFF until the owner switches it on, and switching it on is the only thing
+ * that lets a recording leave this machine. Granting it names the provider, so
+ * "I agreed to this" is never a question about which company has the audio.
+ */
+export interface CloneConsent {
+  granted: boolean;
+  /** The provider the owner agreed to, e.g. "ElevenLabs". Empty while off. */
+  provider?: string;
+  /** When it was last switched on or off (ISO). */
+  at: string;
+  /** The sample they agreed to send, so a new recording needs a new yes. */
+  of?: string;
+}
+
 export interface ProfileNode {
   id: string;
   name: string;
@@ -159,6 +252,12 @@ export interface ProfileNode {
   primaryMediaId?: string;
   /** Face recognition permission (people only). */
   faceConsent?: FaceConsent;
+  /** How they sound. Empty until they record something here. */
+  voice?: VoiceSample;
+  /** How they write. Empty until they give a sample of their own words. */
+  writing?: WritingSample;
+  /** Permission to clone the voice at a provider. Off unless explicitly granted. */
+  voiceClone?: CloneConsent;
   recall?: RecallLink;
   /** Life record field key → the row it lives in here (My Profile only). */
   recordKeys?: Record<string, string>;
@@ -227,7 +326,7 @@ export type Change =
   | { op: "remove_media"; node: string; ids: string[] }
   | { op: "forget"; id: string }
   // The page's own settings edits (colour, icon, privacy) — never from a brain.
-  | { op: "patch_node"; node: string; patch: Partial<Pick<ProfileNode, "hue" | "icon" | "initials" | "hidden" | "aliases" | "avatar" | "primaryMediaId" | "faceConsent">> }
+  | { op: "patch_node"; node: string; patch: Partial<Pick<ProfileNode, "hue" | "icon" | "initials" | "hidden" | "aliases" | "avatar" | "primaryMediaId" | "faceConsent" | "voice" | "writing" | "voiceClone">> }
   // Flags on one photo the owner set inside the profile (face reference).
   | { op: "patch_media"; node: string; media: string; patch: Partial<Pick<Media, "ref" | "caption" | "faceAsk">> };
 

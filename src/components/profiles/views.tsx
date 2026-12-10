@@ -16,8 +16,10 @@ import type { Item, Media, ProfileNode, ProfilesData, Section } from "@/lib/prof
 import type { ProfilesStore } from "@/lib/profiles/useProfiles";
 import { fileToMedia, Ico, ICON_NAMES, MediaTile, Mark, offCardPointer, onCardPointer } from "./bits";
 import { FaceSection, FaceSettingsSection, LibraryPicker, TileBadges } from "./identity";
+import { StyleSection, hasVoiceAndWriting } from "./style";
 import { FacePendingBanner } from "./faceInbox";
 import type { HarnessStatus } from "@/lib/profiles/harnessBrain";
+import { MagicCard } from "@/components/magicui/magic-card";
 
 export type View = { t: "node" | "gallery" | "settings"; id: string };
 
@@ -147,7 +149,36 @@ function ProfileCard({ data, node, wide, index, nav }: { data: ProfilesData; nod
   const inside = childrenOf(data, node.id);
   const photos = mediaUnder(data, node.id).length;
   const ref = useRef<HTMLButtonElement>(null);
+  // Magic UI's Magic Card in orb mode: a soft glow that follows the pointer on
+  // a spring, in this profile's own hue, behind the glass.
+  //
+  // It REPLACES the card's hand-rolled `::after` spotlight rather than sitting
+  // on top of it — two spotlights on one card is mud, and the CSS one could
+  // not be sprung or blurred. The tilt stays; that is a separate effect and a
+  // good one. `surface="transparent"` is what lets the card's own glass and
+  // hue gradient show through instead of the component's opaque panel.
   return (
+    <MagicCard
+      data-component="@magicui/magic-card"
+      mode="orb"
+      className={`pf-spot${wide ? " wide" : ""}`}
+      surface="transparent"
+      restingBorder="transparent"
+      // Both ends stay inside this profile's own hue family: a wider sweep
+      // reads as a second accent colour, which the house look does not have.
+      //
+      // gradientFrom/To are NOT orb-only — they colour the rim in both modes,
+      // and with a transparent surface that rim gradient shows through the
+      // whole card. Left at the component's defaults they washed every profile
+      // purple-and-pink whatever its hue, which is how this was caught.
+      gradientFrom={`hsl(${h} 90% 66%)`}
+      gradientTo={`hsl(${h + 16} 85% 50%)`}
+      glowFrom={`hsl(${h} 90% 64%)`}
+      glowTo={`hsl(${h + 16} 85% 46%)`}
+      glowSize={360}
+      glowBlur={70}
+      glowOpacity={0.5}
+    >
     <button
       ref={ref}
       type="button"
@@ -190,6 +221,7 @@ function ProfileCard({ data, node, wide, index, nav }: { data: ProfilesData; nod
         </div>
       </div>
     </button>
+    </MagicCard>
   );
 }
 
@@ -720,6 +752,9 @@ function NodeSettings({ store, nav, stack, node }: { store: ProfilesStore; nav: 
           )}
         </section>
         {node.kind === "person" && !node.example ? <FaceSection store={store} node={node} nav={nav} hue={h} /> : null}
+        {/* The other half of identity: a voice and a writing style, which are
+            the two things no other row on this page implies. */}
+        {hasVoiceAndWriting(node) && !node.example ? <StyleSection store={store} node={node} nav={nav} hue={h} /> : null}
         <section className="pf-group pf-rise" style={sty({ "--i": 1 })}>
           <h3>Jarvis and privacy</h3>
           <div className="pf-field">
