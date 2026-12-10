@@ -96,7 +96,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Page `/apps/tiktok-dances` — owner's sign-in
 - Page `/apps/viral-studio-content` — owner's sign-in
 - `src/app/api/dance-studio/`
-- `src/app/api/dances/`
 - `src/app/api/viral-studio/`
 - `src/components/dances/`
 - `src/components/viral-studio/`
