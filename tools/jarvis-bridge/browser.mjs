@@ -241,13 +241,15 @@ export async function fieldsTab({ tabId }) {
           .join(" ");
         if (joined) return joined;
       }
-      if (el.labels && el.labels[0]) return text(el.labels[0]);
-      const wrapping = el.closest("label");
-      if (wrapping) {
-        // The label's own text minus the control's, or a checkbox reads as its
-        // own value twice over.
-        const whole = text(wrapping);
-        if (whole) return whole;
+      // A label that wraps its control holds the control's own text too: a
+      // dropdown's choices, or whatever is already typed in a big text box.
+      // Neither is part of the question, so both come out before reading it.
+      const own = (el.labels && el.labels[0]) || el.closest("label");
+      if (own) {
+        const copy = own.cloneNode(true);
+        copy.querySelectorAll("select,textarea,datalist").forEach((n) => n.remove());
+        const caption = text(copy);
+        if (caption) return caption;
       }
       const ph = el.getAttribute("placeholder");
       if (ph) return ph.trim();

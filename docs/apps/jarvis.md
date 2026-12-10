@@ -906,6 +906,10 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A box's name is the question, never its contents.** A label that wraps a dropdown or a big
+  text box also holds the choices or the typed text, so `browser/fields` strips them before
+  reading the name. Without that "State" read as "State ChooseMichiganOhio", and since the name
+  is what gets sent to the matcher, typed text would have gone with it.
 - **The owner's own data, or an empty state — never the examples.** `loadProfiles` (in both
   `useBills.ts` and `chat.ts`) returns `emptyProfiles()` when the real blob is missing. Seeding a
   fallback put a fixture on the owner's calendar and hid their real bills behind it. If a demo
