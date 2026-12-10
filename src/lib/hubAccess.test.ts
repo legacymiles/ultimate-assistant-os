@@ -20,6 +20,11 @@ describe("routeAccess", () => {
     expect(routeAccess("/apps/client-review", TOKEN)).toBe("public");
     expect(routeAccess("/apps/client-reviewer", TOKEN)).toBe("owner");
     expect(routeAccess("/reviews-secret", TOKEN)).toBe("owner");
+    // A client's brief and the reference pictures they gave are the OWNER's
+    // working material. Neither the route that reads them nor the one that
+    // serves their bytes is ever a client's to open.
+    expect(routeAccess("/api/client-projects", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/client-projects/reference", TOKEN)).toBe("owner");
   });
 
   it("opens the legal pages platforms require, and only those", () => {

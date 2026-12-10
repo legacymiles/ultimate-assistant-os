@@ -392,6 +392,35 @@ export const TOOLS: ToolDef[] = [
       required: ["review_id", "version_id", "preview_url"],
     },
   },
+  {
+    name: "client_project",
+    description:
+      "The owner's CLIENT projects \u2014 the websites and apps they build for someone else, each filed under that client in Website Studio \u203a My websites \u203a Client sites. " +
+      "Call action=save the moment the owner says a build is for a client, a customer, another business or someone else (\"I'm building a website for a client\", \"this is for another business\", \"build an app for my customer\"): pass their exact words as `text` and it recognises it, matches the client they already have or starts a new one, and saves the ORIGINAL prompt, what the site is for, and where it lives (repo, folder, preview and live addresses). " +
+      "Call action=find BEFORE working on a website that exists \u2014 by `repo`, by the folder `path` you are in, by `client` or by `name` \u2014 and it answers with which client it belongs to and the original brief, so you build against what was actually asked for instead of asking again. action=list shows every client and their websites. action=reference keeps a picture or clip the owner gave as inspiration (base64 in `data` plus its `mime`, up to 8 MB). " +
+      "It files NOTHING for the owner's OWN projects \u2014 that is deliberate, their personal work stays out of the Clients tab. If save answers that it needs a client, ask whose it is in one line and call again with `client`; never invent a client name.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["save", "find", "list", "reference"], description: "Default find." },
+        text: { type: "string", description: "For save: the owner's words, complete \u2014 this is what says whether it is for a client and who." },
+        client: { type: "string", description: "The client's business or person name, when the owner named one." },
+        for_client: { type: "boolean", description: "True only when the owner said outright it is for a client; false when they said it is their own." },
+        name: { type: "string", description: "The website's own name." },
+        prompt: { type: "string", description: "For save: the original brief in the owner's own words. Written once and never overwritten." },
+        overview: { type: "string", description: "For save: what the website or app is for, its purpose and its main features." },
+        repo: { type: "string", description: "GitHub repository, \"owner/name\"." },
+        path: { type: "string", description: "The folder the code is in on this machine." },
+        preview_url: { type: "string", description: "The preview address." },
+        live_url: { type: "string", description: "Where it is live." },
+        project: { type: "string", description: "An existing website's id (crp_\u2026) from find or list." },
+        data: { type: "string", description: "For reference: the file's bytes, base64." },
+        mime: { type: "string", description: "For reference: image/png, image/jpeg, video/mp4\u2026" },
+        note: { type: "string", description: "For reference: what the owner said about it." },
+      },
+      required: ["action"],
+    },
+  },
   // --- 24/7 Queue (src/lib/queue247/server/connector.ts runs these) ---] = [
   {
     name: "task_list",

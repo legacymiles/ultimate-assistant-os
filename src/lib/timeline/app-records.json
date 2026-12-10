@@ -3956,6 +3956,8 @@
   "seeded": "2026-11-13",
   "whatItDoes": "Send each website client a private link: their site fills the screen with a draggable Chat Intake on top, where they type as many edit requests as they like, point at the exact spot they mean, and press Send to Jarvis. The batch lands with you to approve, reword or reject; Improve with AI turns it into a build brief (Claude first, an uncensored model when a site's content is off-limits for Claude). Approving opens the next version in the Projects Timeline, and posting its URL notifies the client by push.",
   "features": [
+   "A client project knows what it was asked for (Dec 9 2026) — a project now carries `projectBrief` (the ORIGINAL prompt, written once and only appended to; what the site is for; where its code and addresses are) and `references` (the pictures and clips the owner handed over, bytes in the private `client-refs` bucket). Both are OWNER-ONLY — `portalView` is a whitelist and copies neither. They are written by whichever door started the build (Jarvis chat, Website Studio, or Claude Code through the connector's `client_project` tool) and read on the client's folder in Website Studio. See `docs/apps/website-studio.md` and `src/lib/client-projects/`.",
+   "`fromBuilder` fills an unshipped version instead of adding one behind it (Dec 9 2026) — a client project is now opened when a build STARTS, so its v1 is already `building` with no address. A build that lands on it fills that version; only a version that actually shipped causes the next one to be added.",
    "The brief menu carries every Claude on both routes (Nov 25 2026) — Haiku 5.5 and Fable 5.2 joined Opus 5.5 / Opus 5 / Sonnet 5.5 / Sonnet 5 in both groups of the brief's model menu (`src/lib/client-review/models.ts`): \"Your Claude plan · on this PC\" and \"OpenRouter · your key\". The cloud→plan translation used by builds knows the two new ids as well, so picking Haiku 5.5 on the API still builds on Claude Code with `claude-haiku-5-5` instead of falling back to the default.",
    "Send clients their site, collect edit requests, ship v2 — /review/<code>: private client link (no account). Site fills the screen (desktop/phone preview), with a draggable, resizable Chat Intake that shrinks to an orb (bottom sheet on phones). Clients add m…",
    "Plans now say how you'll know each feature works — Planning was the weak link: a feature was a title, what it does and why, and nothing in it said how anyone would know it works. So every board card got the same generic acceptance criteria, the build…",
@@ -3973,7 +3975,10 @@
    "Watch it build opens the app's own building stage",
    "Capture only the version on screen"
   ],
-  "mustKeep": [],
+  "mustKeep": [
+   "A client never sees `projectBrief` or `references`. `portalView` stays a whitelist.",
+   "A project with no `sentAt` is still owner-only, including every project opened automatically when a build is recognised as a client's."
+  ],
   "requested": [],
   "code": {
    "pages": [
@@ -5308,7 +5313,7 @@
   "title": "Website Studio",
   "route": "/apps/website-studio",
   "category": "Websites",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-09",
   "seeded": null,
   "whatItDoes": "One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel. Every client website also has a **folder** — their business, contacts, domain, hosting, repo, brand, money and the access they handed over, built on the Profile tab's own model — and that folder is where the site is delivered from: the repository, their Cloudflare account, the DNS rows that block a domain, the domain itself, and whether it actually answers.",
   "features": [
@@ -5339,6 +5344,11 @@
    "Push to GitHub reuses the repository path pressing Send already takes (`handover` + `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second door onto one mechanism, not a second mechanism. Connect Cloudflare verifies the token with Cloudflare and reads the account back BEFORE saving, so a connect either ends with a real account id on the record or it fails with Cloudflare's own sentence."
   ],
   "mustKeep": [
+   "A website that reads as the owner's OWN is never filed under a client, and never appears under Client sites. That is the half of this feature that is easiest to break and hardest to notice.",
+   "The original prompt on a client project is never overwritten — later words are appended under a dated rule.",
+   "Recognising a client project never makes it visible to the client: it starts with no `sentAt`, and `portalView` is a whitelist that does not copy `projectBrief` or `references`.",
+   "Reference bytes stay owner-only: they are served by `/api/client-projects/reference`, behind the owner gate, never as a signed Storage URL.",
+   "A client project that cannot be filed (offline, no service key) must not stop the build.",
    "Every existing Client Review website opens with its own id and link secret unchanged. Nothing was copied or migrated.",
    "The client's own address `/apps/client-review?site=<token>` still opens their site — it now mounts this workspace. Their push notifications, their home-screen app and the service worker are all scoped to that address and must stay there. `?classic=1` opens the old screen.",
    "A hub app opened for the first time still gets its project made (`ensureApp`).",
@@ -5370,6 +5380,8 @@
   "requested": [
    "Migration step 7 in `docs/superpowers/specs/website-studio.md` (deleting the old shells). What is still only on them: the full build log, Client Review's brief lane / brief model and invite email.",
    "`harness/preview` refuses a new-app project thread, so a draft has no local preview until it is deployed.",
+   "A reference bigger than 8 MB cannot come in through the connector (base64 in an MCP argument); Claude Code says so and the owner drops it on the client's folder instead.",
+   "Website Studio's start box still does not hand its attached pictures to the App Builder draft itself (it never did) — they are now kept as the client project's references, but a personal build still loses them.",
    "Stage two can be written by a model or by a design engine (`FlowPlan.engine`); today it is the offline planner. Google Stitch was researched for this and left out on purpose — it is a quota-metered Google cloud service, its build half assumes Vite + React Router, and its output is static HTML with `href=\"#\"` stubs."
   ],
   "code": {
