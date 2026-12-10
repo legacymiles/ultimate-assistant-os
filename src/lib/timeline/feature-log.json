@@ -1,5 +1,41 @@
 [
  {
+  "id": "0f823444:viral-studio-content",
+  "date": "2026-12-09",
+  "slug": "viral-studio-content",
+  "title": "Get it with my PC, for videos a server can't reach",
+  "detail": "The owner's Facebook share links kept failing with \"Upload it, or try again later\". Measured against facebook.com/share/r/1MatczN2ou on 2026-12-09: the post is 18+ gated, so later was never coming. Every keyless route — story.php, <profile>/videos/<id>, the embed player, mbasic, oembed, yt-dlp witho",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f823444:dashboard",
+  "date": "2026-12-09",
+  "slug": "dashboard",
+  "title": "Get it with my PC, for videos a server can't reach",
+  "detail": "The owner's Facebook share links kept failing with \"Upload it, or try again later\". Measured against facebook.com/share/r/1MatczN2ou on 2026-12-09: the post is 18+ gated, so later was never coming. Every keyless route — story.php, <profile>/videos/<id>, the embed player, mbasic, oembed, yt-dlp witho",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f823444:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Get it with my PC, for videos a server can't reach",
+  "detail": "The owner's Facebook share links kept failing with \"Upload it, or try again later\". Measured against facebook.com/share/r/1MatczN2ou on 2026-12-09: the post is 18+ gated, so later was never coming. Every keyless route — story.php, <profile>/videos/<id>, the embed player, mbasic, oembed, yt-dlp witho",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "00587214:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Drop a page from the record that only exists on this PC",
+  "detail": "`npm run apps:records` run here picks up untracked work in this checkout — /apps/jarvis/sheet-preview is on the owner's machine and in no commit — and writes it into the record, which then fails check:records on a clean clone. Regenerated from a worktree of HEAD instead, which is what CI sees.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "49d47db0:jarvis",
   "date": "2026-12-09",
   "slug": "jarvis",
