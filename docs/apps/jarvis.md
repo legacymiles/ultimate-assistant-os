@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-09 — capture added: Jarvis now reads a conversation for durable facts
+Record reviewed: 2026-12-09 — Jarvis fills in forms on a page from the Profile and the Life
+Record, shows where every answer came from, leaves what it does not know blank, and submits
+nothing. Same day, capture added: Jarvis now reads a conversation for durable facts
 and asks once, in one popup, before anything is written to the Profile tree, the Profiles board
 or a folder. A Claude Code session can queue facts the same way, but can never write. The avatar
 now lives in a 3D world built from the conversation.
@@ -19,6 +21,46 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Jarvis fills in forms (Dec 9 2026)** — a "Fill a form" chip in the chat composer, a
+  `form_fill` tool the chat can call itself, and a review panel down the right of the surface
+  (`src/components/new-jarvis/FormAssistant.tsx`, logic and tests in
+  `src/lib/new-jarvis/forms/`). It uses what is already here: the browser is the existing
+  jarvis-bridge tab, the element picking is the existing JEV fast lane, and the answers come from
+  the Profile tree and the Life Record — no second store of personal information was created.
+  - **It reads the page, it does not guess at it.** `browser/fields` (new in
+    `tools/jarvis-bridge/browser.mjs`) returns every box with its label, its `autocomplete` token,
+    its fieldset legend, its options, its `maxlength` and whether the page says "Step 2 of 4".
+    A radio group arrives as one question with its members as the options.
+  - **Four passes, cheapest first** (`forms/match.ts`): boxes that must never be filled are
+    dropped; then a mapping this site has confirmed before; then the page itself — the HTML
+    `autocomplete` token, the exact label, a long alias list, then word-overlap scoring; and only
+    what is still unplaced goes to JEV, in one batched decision call, with "none of these" always
+    on offer and the answer discarded below a confidence floor.
+  - **Six statuses, in words, not colours**: confirmed · likely · needs you · not known ·
+    two answers on file · never typed. Every row expands to say which field it came from, who
+    put it there and when.
+  - **Three modes, three labelled buttons**: Safe auto-fill (fills what it is sure of, then shows
+    you), Review first (nothing typed until approved — the default), Manual assistance (only
+    what you have already confirmed; you finish the rest).
+  - **It checks the page took the answer.** After filling, `browser/verify` reads the boxes back;
+    a value the page silently threw away is reported as a failure and handed to the owner, so the
+    count of what was filled is the count of what is actually in the form.
+  - **It remembers the site, not the answers** (`forms/memory.ts`). A verified mapping of
+    "this box on this page" to "this field of mine" is kept, and a rejected one is remembered as
+    "nothing goes here". The form is read again on every visit regardless.
+  - **A disagreement shows both answers.** Where the Record and the Profile hold different
+    values for the same fact, the row puts them side by side — each with its value, its source
+    and a "Use this one" button — and fills nothing until the owner picks. Showing only where
+    the rival came from, which is what it did first, names the disagreement without showing it.
+  - **It is listed where capabilities are listed.** A "Filling in forms" tile in Toolbox ›
+    Armory says what it lets you do and what is lost without the PC, and the Jev decision point
+    is registered as wired in `src/lib/new-jarvis/decisionPoints.ts`, so the self-audit stops
+    proposing it as missing.
+  - **It offers to keep what you type.** An answer the owner supplies in the panel becomes an
+    offer to save it to the right place — a Record field, a new work-history entry, a Profile
+    fact — and nothing is written until they accept. Where the new answer disagrees with
+    something already on file, both are shown side by side and the owner chooses.
 
 - **It notices facts in a conversation and asks once (Dec 8 2026)** — anything durable the owner says
   in Jarvis's chat, or in a Claude Code session, is proposed to their record in ONE popup
@@ -872,6 +914,55 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **A bill the calendar cannot place is still named on it.** The "N bills have no due day" row is
   the other half of refusing an invented square; without it, the fix for a phantom bill becomes a
   disappearing bill.
+
+- **A filled-in answer always has somewhere it came from.** A `Proposal` cannot hold a value
+  without an `origin`, and there is no origin meaning "the model thought of it" — so there is
+  nowhere for an invention to be put (`forms/types.ts`, `forms/resolve.ts`). This is the whole
+  feature: a form filled with plausible guesses is worse than a blank one, because it looks
+  answered. If a variant of `Origin` is ever added for model-generated text, this stops being
+  true and the panel starts lying.
+- **Nothing in form filling submits, ticks, signs or pays.** There is no step that presses a
+  button: `plan()` emits only type-and-set actions, `browser/set` is never given a submit, and a
+  checkbox whose label is a legal agreement has no answer on file so it stays unticked. The
+  panel says so in its footer and the tool result says `nothingSubmitted` every time.
+- **A sensitive field is named and left empty.** A matched key that `keyIsSensitive` rejects
+  produces a row with a `{{key}}` token and no value, in every mode, and the value is never read.
+  Passwords, one-time codes and card fields are refused before matching even starts
+  (`NEVER_FILL`).
+- **Sensitivity is checked through `keyIsSensitive`, never `isSensitive` directly.** The Record's
+  own check takes a field key and an optional group id; the matcher speaks dotted keys
+  (`jobs.employer`). Hand a dotted key to `isSensitive` and the answer is `true`, because an
+  unknown key is sensitive by design — so every work-history, education and reference field was
+  silently classed as a secret and "Employer" on a job application came back "never typed".
+  Pinned in `forms/keys.test.ts`.
+- **A box about somebody else is not filled with the owner's details.** "Spouse's last name"
+  contains "last name", so containment alone would answer it. `aboutSomeoneElse` sends those to
+  JEV instead. Its word boundaries matter: written as a bare `\b` through a shell they became
+  literal backspace bytes once, which turned the guard off with no test failing.
+- **A legend belongs to its own fieldset only.** `section()` walks the fieldset ancestors; a
+  `<legend>` is not in the "nearest heading above" scan. It was, and because a legend sits at the
+  top of its block it was the nearest heading above every control *after* the block — so the
+  spouse heading landed on the five boxes below it, and a box under a "Previous employer" block
+  would have been read as being about the previous job. Pinned in `forms/capture.test.ts`
+  against a recorded real browser capture.
+- **`others` means rivals; `builtFrom` means parts.** One field used to carry both, and the
+  panel renders `others` as "Jarvis will not choose between these. Pick one" — so a `name` box
+  correctly filled "Osh Carter" from two Record fields was presented as a conflict with a choice
+  the owner did not have. They are separate fields now, and `others` carries each rival's value
+  as well as its source, because a row that says "two answers" while showing one of them is a
+  riddle rather than a report. Both halves pinned in `forms/resolve.test.ts`.
+- **`browser/fields` keys its `values` map by the page's own field name.** Two features read
+  that one call: form filling, which addresses boxes by `ref` and reads them back with
+  `browser/verify`, and `record_capture`, which stashes this map in the tab and later looks it
+  up by the keys a tool call names (`FieldStash` in `src/lib/new-jarvis/capture.ts`). Re-keying
+  it by `ref` broke capture with no type error and no failing test — the stash simply came up
+  empty and told the owner the keys were not on the page. Anything added to that response goes
+  beside `values`, never instead of it.
+- **Values are matched on the owner's machine, never in a prompt.** Only stripped control
+  descriptions and a list of field keys and labels cross to `/api/jarvis/forms/match`; the route
+  re-checks the offered keys, filters the sensitive ones, and refuses a returned key it did not
+  offer. `forPrompt()` removes each box's current contents before anything is sent.
+
 - **A bill is only ever drawn on the day it is actually due.** `billsByDay` refuses a square to
   any bill carrying `dayGuessed`, and every road that creates a bill without a stated day has to
   set that flag (profiles and chat both do). Drawing a placeholder as a date is what put a $629
@@ -1130,6 +1221,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET POST | `/api/jarvis/capture/inbox` | per-account key (no session) |
 | POST | `/api/jarvis/chat` | owner's sign-in |
 | GET | `/api/jarvis/connectors` | owner's sign-in |
+| POST | `/api/jarvis/forms/match` | owner's sign-in |
 | GET | `/api/jarvis/inbox` | owner's sign-in |
 | POST | `/api/jarvis/memory/delete` | owner's sign-in |
 | GET | `/api/jarvis/memory/list` | owner's sign-in |
@@ -1271,7 +1363,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VERCEL_TEAM_ID` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TEAM_SLUG` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +15 more
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +16 more
 
 ### Tests
 
@@ -1356,6 +1448,12 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/dictation.test.ts`
 - `src/lib/new-jarvis/errorFix.test.ts`
 - `src/lib/new-jarvis/felix.test.ts`
+- `src/lib/new-jarvis/forms/capture.test.ts`
+- `src/lib/new-jarvis/forms/forms.e2e.test.ts`
+- `src/lib/new-jarvis/forms/keys.test.ts`
+- `src/lib/new-jarvis/forms/match.test.ts`
+- `src/lib/new-jarvis/forms/resolve.test.ts`
+- `src/lib/new-jarvis/forms/wire.test.ts`
 - `src/lib/new-jarvis/harness/families.test.ts`
 - `src/lib/new-jarvis/harness/lane-policy.test.ts`
 - `src/lib/new-jarvis/harness/link.test.ts`

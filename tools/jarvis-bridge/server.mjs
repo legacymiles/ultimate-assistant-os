@@ -200,6 +200,11 @@ const ROUTES = {
   "POST /browser/fields": (b) => browser.fieldsTab(b),
   "POST /browser/click": (b) => browser.clickTab(b),
   "POST /browser/type": (b) => browser.typeTab(b),
+  // Setting a dropdown, a checkbox or a radio, which `type` cannot do. Same
+  // rule as type: it never submits.
+  "POST /browser/set": (b) => browser.setTab(b),
+  // Reading filled boxes back. Values to the owner's tab only, like fields.
+  "POST /browser/verify": (b) => browser.verifyTab(b),
   "POST /browser/press": (b) => browser.pressTab(b),
   "POST /browser/scroll": (b) => browser.scrollTab(b),
   "POST /browser/navigate": (b) => browser.navigateTab(b),

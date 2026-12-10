@@ -64,6 +64,12 @@ export interface ComposerProps {
   onBrowser?: () => void;
   /** Opens Read my screen — it proposes facts off the screen, the owner keeps what is true. */
   onScan?: () => void;
+  /**
+   * Opens the Form Assistant over the browser Jarvis is driving. Gated on
+   * `paired` like Browser is, and for the same reason: it reads a page on the
+   * PC. Disabled rather than hidden, so it does not read as missing.
+   */
+  onForms?: () => void;
   /** Whether the local agent is connected. Both of the above need it. */
   paired?: boolean;
   /**
@@ -317,6 +323,16 @@ export function ChatView({
                 title="Read what is on your screen and keep what is true"
               >
                 <Icon.Eye width={14} height={14} /> Screen
+              </button>
+              <button
+                type="button"
+                className="njc-chip"
+                style={{ "--i": 5 } as React.CSSProperties}
+                disabled={!paired}
+                onClick={() => composer.onForms?.()}
+                title={paired ? "Fill a form on the page from your Profile" : "Needs the local agent — connect this PC first"}
+              >
+                <Icon.File width={14} height={14} /> Fill a form
               </button>
             </div>
             <ul className="njc-hero__try">
@@ -618,6 +634,7 @@ function Composer({
   onMic,
   onBrowser,
   onScan,
+  onForms,
   paired,
   busy,
   model,
@@ -763,6 +780,18 @@ function Composer({
               aria-label="Read my screen"
             >
               <Icon.Eye width={15} height={15} />
+            </button>
+          )}
+          {onForms && (
+            <button
+              type="button"
+              onClick={onForms}
+              disabled={!paired}
+              className="njc-icon"
+              title={paired ? "Fill a form on the page from your Profile" : "Needs the local agent — connect this PC first"}
+              aria-label="Fill a form from your Profile"
+            >
+              <Icon.File width={15} height={15} />
             </button>
           )}
           <span className="njc-sep" aria-hidden />

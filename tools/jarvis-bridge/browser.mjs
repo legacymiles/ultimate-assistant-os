@@ -227,48 +227,264 @@ export async function readTab({ tabId, maxChars = 20_000 }) {
 export async function fieldsTab({ tabId }) {
   const page = pageOf(tabId);
   const found = await page.evaluate(() => {
+    const text = (el) => (el?.textContent || "").replace(/\s+/g, " ").trim();
+
     const label = (el) => {
       const aria = el.getAttribute("aria-label");
       if (aria) return aria.trim();
-      if (el.labels && el.labels[0]) return el.labels[0].textContent.trim();
+      const by = el.getAttribute("aria-labelledby");
+      if (by) {
+        const joined = by
+          .split(/\s+/)
+          .map((id) => text(document.getElementById(id)))
+          .filter(Boolean)
+          .join(" ");
+        if (joined) return joined;
+      }
+      if (el.labels && el.labels[0]) return text(el.labels[0]);
+      const wrapping = el.closest("label");
+      if (wrapping) {
+        // The label's own text minus the control's, or a checkbox reads as its
+        // own value twice over.
+        const whole = text(wrapping);
+        if (whole) return whole;
+      }
       const ph = el.getAttribute("placeholder");
       if (ph) return ph.trim();
+      const title = el.getAttribute("title");
+      if (title) return title.trim();
       return el.getAttribute("name") || el.getAttribute("id") || "";
     };
+
+    /**
+     * The heading this control sits under: a fieldset legend first, because
+     * that is what a government form uses to say "this block is about your
+     * spouse", and a wrong answer there is somebody else's data in your box.
+     */
+    const section = (el) => {
+      // Walk the fieldset ANCESTORS. A legend describes its own fieldset and
+      // nothing else, and ":scope > legend" keeps a nested block's legend from
+      // being read as the outer one's.
+      for (let fs = el.closest("fieldset"); fs; fs = fs.parentElement && fs.parentElement.closest("fieldset")) {
+        const legend = fs.querySelector(":scope > legend");
+        const own = legend && text(legend);
+        if (own) return own.slice(0, 180);
+      }
+      const group = el.closest('[role="group"],[role="radiogroup"]');
+      const by = group && group.getAttribute("aria-labelledby");
+      if (by) {
+        const joined = by.split(/\s+/).map((id) => text(document.getElementById(id))).filter(Boolean).join(" ");
+        if (joined) return joined.slice(0, 180);
+      }
+      if (group) {
+        const aria = group.getAttribute("aria-label");
+        if (aria) return aria.trim().slice(0, 180);
+      }
+      // Nearest heading before it in document order, within the same form.
+      //
+      // Headings only. A <legend> used to be in this list, and because a
+      // legend sits at the TOP of its block it is always "the nearest heading
+      // before" every control that merely comes AFTER the block — so every
+      // box below a spouse fieldset was labelled "Spouse information", and
+      // every box below a "Previous employer" fieldset would have been read
+      // as being about the previous job. A heading introduces what follows it;
+      // a legend does not, and it has already had its turn above.
+      const scope = el.closest("form") || document.body;
+      const heads = scope.querySelectorAll("h1,h2,h3,h4,h5,h6,[role=\"heading\"]");
+      let best = "";
+      for (const h of heads) {
+        if (!(h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        // A heading shut inside a block this control is not in describes that
+        // block, not this control.
+        const inside = h.closest("fieldset");
+        if (inside && !inside.contains(el)) continue;
+        best = text(h);
+      }
+      return best.slice(0, 180);
+    };
+
+    const options = (el) => {
+      if (el.tagName === "SELECT") {
+        return [...el.options].map((o) => (o.label || o.textContent || "").replace(/\s+/g, " ").trim());
+      }
+      // A combobox backed by a datalist.
+      const listId = el.getAttribute("list");
+      const list = listId && document.getElementById(listId);
+      if (list) return [...list.querySelectorAll("option")].map((o) => o.value || text(o));
+      return [];
+    };
+
+    /** "Step 2 of 5", where the page says so. */
+    const step = () => {
+      const current = document.querySelector('[aria-current="step"]');
+      const body = (document.body.innerText || "").slice(0, 4000);
+      const m = body.match(/step\s*(\d+)\s*(?:of|\/)\s*(\d+)/i)
+        || body.match(/(\d+)\s*of\s*(\d+)\s*steps?/i)
+        || body.match(/page\s*(\d+)\s*of\s*(\d+)/i);
+      if (m) return { label: m[0].trim(), index: Number(m[1]), total: Number(m[2]) };
+      if (current) return { label: text(current).slice(0, 80) };
+      return null;
+    };
+
+    const visible = (el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) {
+        // A styled radio or checkbox is routinely a 1px box behind a drawn one.
+        const t = (el.getAttribute("type") || "").toLowerCase();
+        if (t !== "radio" && t !== "checkbox") return false;
+      }
+      const s = getComputedStyle(el);
+      return s.visibility !== "hidden" && s.display !== "none";
+    };
+
     const out = [];
     let n = 0;
+    // Refs stamped by a read are reused, so a ref the model was just given
+    // still points at the same box. Only unnamed controls get a new one, in
+    // their own `fref_` namespace, so this can never overwrite a read's ref.
     for (const el of document.querySelectorAll("input, select, textarea")) {
       const type = (el.getAttribute("type") || el.tagName).toLowerCase();
-      if (type === "hidden" || type === "submit" || type === "button") continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) continue;
+      if (type === "hidden" || type === "submit" || type === "button" || type === "image" || type === "reset") continue;
+      if (!visible(el)) continue;
       n += 1;
+      let ref = el.getAttribute("data-jb-ref");
+      if (!ref) {
+        ref = `fref_${n}`;
+        el.setAttribute("data-jb-ref", ref);
+      }
+      const checkable = type === "radio" || type === "checkbox";
       out.push({
+        ref,
         key: el.getAttribute("name") || el.getAttribute("id") || `field_${n}`,
         label: label(el),
-        kind: type,
-        value: String(el.value ?? ""),
+        kind: el.tagName === "SELECT" ? "select" : el.tagName === "TEXTAREA" ? "textarea" : type,
+        autocomplete: el.getAttribute("autocomplete") || "",
+        required: el.required || el.getAttribute("aria-required") === "true",
+        disabled: Boolean(el.disabled) || el.readOnly === true,
+        options: options(el),
+        groupName: checkable ? el.getAttribute("name") || "" : "",
+        section: section(el),
+        maxLength: el.maxLength > 0 ? el.maxLength : 0,
+        // A ticked box is "filled"; an empty text box is not.
+        value: checkable ? (el.checked ? el.value || "on" : "") : String(el.value ?? ""),
       });
-      if (n >= 120) break;
+      if (n >= 150) break;
     }
-    return out;
+    return { fields: out, step: step(), title: document.title };
   });
 
   const fields = [];
+  // `values` stays keyed by the page's own field name, which is the contract
+  // `record_capture` reads: NewJarvis stashes this map and later looks it up
+  // by the keys a tool call names. Re-keying it by ref broke that flow without
+  // breaking a type or a test, because the stash just came up empty and said
+  // the keys were not on the page. Form filling does not read this map at all
+  // — it addresses boxes by ref and reads their values back with
+  // `browser/verify` — so there is nothing here it needs changed.
   const values = {};
-  for (const f of found) {
-    values[f.key] = f.value;
+  for (const f of found.fields) {
+    if (!(f.key in values)) values[f.key] = f.value;
     fields.push({
+      ref: f.ref,
       key: f.key,
       label: f.label,
       kind: f.kind,
+      autocomplete: f.autocomplete || undefined,
+      required: f.required || undefined,
+      disabled: f.disabled || undefined,
+      options: f.options.length ? f.options : undefined,
+      groupName: f.groupName || undefined,
+      section: f.section || undefined,
+      maxLength: f.maxLength || undefined,
       filled: f.value.length > 0,
       preview: mask(f.value, { tail: !hideCompletely({ name: f.key, type: f.kind, label: f.label }) }),
       secret: fieldIsSecret({ name: f.key, type: f.kind, label: f.label }),
     });
   }
 
-  return { tabId: idOf(page), url: page.url(), fields, values };
+  return { tabId: idOf(page), url: page.url(), title: found.title, fields, step: found.step || undefined, values };
+}
+
+/**
+ * Put a value into a control, by what the control actually is.
+ *
+ * `typeTab` exists and is right for a text box, and wrong for the other three
+ * shapes a form uses: Playwright's `fill()` throws on a `<select>` and would
+ * write a string into a checkbox. A form filler that cannot answer a dropdown
+ * is not a form filler, so this dispatches instead:
+ *
+ *   select     selectOption, by label then by value — a page's visible option
+ *              text and its submitted value are routinely different.
+ *   checkbox   check/uncheck, never a click, so an already-correct box is left
+ *              alone rather than toggled wrong.
+ *   radio      check the member whose ref was given.
+ *   otherwise  fill, exactly as typeTab.
+ *
+ * It never presses Enter and never submits. That stays a separate, gated step.
+ */
+export async function setTab({ tabId, ref, selector, text, value, kind }) {
+  const page = pageOf(tabId);
+  const target = locate(page, { ref, selector, text });
+  await target.scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(() => {});
+
+  const shape = kind || (await target.evaluate((el) => {
+    if (el.tagName === "SELECT") return "select";
+    const t = (el.getAttribute("type") || "").toLowerCase();
+    if (t === "checkbox" || t === "radio") return t;
+    return "text";
+  }));
+
+  if (shape === "select") {
+    const wanted = String(value ?? "");
+    try {
+      await target.selectOption({ label: wanted }, { timeout: 10_000 });
+    } catch {
+      await target.selectOption(wanted, { timeout: 10_000 });
+    }
+  } else if (shape === "checkbox") {
+    const on = value === true || /^(yes|true|on|1)$/i.test(String(value ?? ""));
+    if (on) await target.check({ timeout: 10_000 });
+    else await target.uncheck({ timeout: 10_000 });
+  } else if (shape === "radio") {
+    await target.check({ timeout: 10_000 });
+  } else {
+    await target.fill(String(value ?? ""), { timeout: 15_000 });
+    // React and friends only believe a change event.
+    await target.dispatchEvent("change").catch(() => {});
+  }
+
+  return { tabId: idOf(page), url: page.url(), shape };
+}
+
+/**
+ * Read back what is actually in the boxes we just filled.
+ *
+ * The whole point: a fill can report success and leave the box empty — a
+ * masked input rejects the characters, a React field resets on blur, a date
+ * input silently refuses a format it does not like. Without a read-back the
+ * assistant tells the owner it answered twelve questions when it answered
+ * nine, which is worse than answering none.
+ *
+ * Values come back to the owner's own tab over loopback, like `fieldsTab`'s,
+ * and the runner strips them before anything goes upstream.
+ */
+export async function verifyTab({ tabId, refs }) {
+  const page = pageOf(tabId);
+  const want = Array.isArray(refs) ? refs.map(String).slice(0, 150) : [];
+  const got = await page.evaluate((list) => {
+    const out = {};
+    for (const ref of list) {
+      const el = document.querySelector(`[data-jb-ref="${ref.replace(/"/g, "")}"]`);
+      if (!el) {
+        out[ref] = null;
+        continue;
+      }
+      const t = (el.getAttribute("type") || "").toLowerCase();
+      out[ref] = t === "checkbox" || t === "radio" ? (el.checked ? el.value || "on" : "") : String(el.value ?? "");
+    }
+    return out;
+  }, want);
+  return { tabId: idOf(page), url: page.url(), values: got };
 }
 
 /** Find the locator a request names, by ref first and text only as a fallback. */

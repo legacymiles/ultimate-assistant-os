@@ -89,6 +89,17 @@ export const DECISION_POINTS: DecisionPoint[] = [
     effort: "minutes",
   },
   {
+    id: "form-fields",
+    label: "Filling a form: which saved field answers this box",
+    decides: "Given this box's label, its section heading and its autocomplete token, which of the owner's saved fields is the answer — or none of them?",
+    where: "src/lib/new-jarvis/forms/match.ts (asked through src/app/api/jarvis/forms/match/route.ts)",
+    today: "Four passes, cheapest first: boxes that must never be filled are dropped, then a mapping confirmed on this site before, then the page itself (autocomplete token, exact label, aliases, word overlap) — only what is still unplaced goes to Jev, every box of it in ONE batched call, choosing from a list of field names and labels with \"none of these\" always on offer. Jev never sees a value and never writes text: the answer is looked up in the owner's own tab afterwards",
+    model: "typesafe/jev-1.14",
+    gain: "One batched call places a whole form's leftovers in under two seconds, and because Jev only ever picks a name off a list it cannot invent a personal detail.",
+    wired: true,
+    effort: "minutes",
+  },
+  {
     id: "action-confirm",
     label: "Browser agent safety check",
     decides: "Does this step need the person to say yes before Jarvis does it?",
