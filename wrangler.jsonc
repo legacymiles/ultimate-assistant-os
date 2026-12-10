@@ -50,7 +50,27 @@
   //
   // A `wrangler deploy --dry-run` does NOT catch this: a dry run never uploads,
   // so it measures the Worker and never sees the source-map limit behind it.
-  "upload_source_maps": false
+  "upload_source_maps": false,
+
+  // Needed for every build that is NOT the production branch. Cloudflare's
+  // Git integration runs the DEPLOY command on a branch push too, and for a
+  // non-production branch that command is `npx wrangler preview`, which
+  // refuses to run at all without this block:
+  //
+  //   ✘ Your Wrangler configuration needs a `previews` block to run this
+  //     command. Add the following to your configuration file: { "previews": {} }
+  //
+  // Without it EVERY pull request shows a failing "Workers Builds" check whose
+  // build step succeeded in full — the Worker is written, then the deploy step
+  // fails on configuration. PR #35 was the first branch pushed after the Git
+  // integration was connected (2026-12-08), so it was the first to show it, and
+  // it looks exactly like the branch's own code breaking the build. It is not.
+  //
+  // Empty is the documented default: previews inherit this file's bindings.
+  // Service Bindings are limited in previews (WORKER_SELF_REFERENCE above), so
+  // a preview warns about them — cached routes may misbehave there. Production
+  // is unaffected; `wrangler deploy` does not read this block.
+  "previews": {}
 
   // NOT set, on purpose:
   //

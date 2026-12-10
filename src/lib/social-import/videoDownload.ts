@@ -6,17 +6,30 @@
 // can say exactly what was tried.
 //
 //   tiktok     tikwm mirror → yt-dlp → cobalt
-//   youtube    yt-dlp → cobalt
+//   youtube    youtube player → yt-dlp → cobalt
 //   instagram  yt-dlp → cobalt → page og:video
 //   facebook   share link → real reel address, then
 //              facebook pages → yt-dlp → cobalt → page og:video
 //   x          fxtwitter API → yt-dlp → cobalt
-//   pinterest  yt-dlp → page og:video → cobalt
+//   pinterest  pin video list → yt-dlp → page og:video → cobalt
 //   web        page og:video → yt-dlp (it knows ~1,800 sites)
+//
+// The first strategy for every site except Instagram is now one that needs
+// nothing but fetch, because yt-dlp is a program and Cloudflare Workers run no
+// programs — on the deployed site every yt-dlp attempt is a dead end. See
+// youtubePlayer.ts and pinterest.ts for what was measured there, and what each
+// one gives up.
 //
 // Strategies:
 //   tikwm      free TikTok mirror with a watermark-free mp4 (no key)
 //   fxtwitter  api.fxtwitter.com — X/Twitter status JSON with mp4 links (no key)
+//   youtube    youtubePlayer.ts — YouTube's own player endpoint, which is plain
+//              fetch. Serves some videos and answers a bot check for most; its
+//              header has the numbers
+//   pinterest  pinterest.ts — the pin page's own video data: its schema.org
+//              VideoObject first, then the inline rendition list in whichever
+//              of Pinterest's two page shapes this copy is (a video pin has no
+//              og:video at all)
 //   yt-dlp     github.com/yt-dlp/yt-dlp, see ytdlp.ts; per-site cookies unlock
 //              login-walled posts
 //   cobalt     github.com/imputnet/cobalt — only when you run your own and set
@@ -37,24 +50,28 @@
 import { FacebookLoginWallError, canonicalFacebookUrl, findFacebookVideo, isFacebookShareLink, resolveFacebookShare } from "./facebook";
 import { metaTags } from "./jsonld";
 import { PLATFORM_LABEL, type Platform } from "./platform";
+import { findPinterestVideo } from "./pinterest";
 import { fetchBytes, fetchJson, fetchText } from "./safeFetch";
+import { findYouTubeVideo } from "./youtubePlayer";
 import { YtDlpError, cookiesFor, ytDlpDownload } from "./ytdlp";
 
-export type Strategy = "tikwm" | "fxtwitter" | "yt-dlp" | "cobalt" | "page" | "facebook";
+export type Strategy = "tikwm" | "fxtwitter" | "youtube" | "pinterest" | "yt-dlp" | "cobalt" | "page" | "facebook";
 
 export const VIDEO_WORKFLOWS: Record<Platform, Strategy[]> = {
   tiktok: ["tikwm", "yt-dlp", "cobalt"],
-  youtube: ["yt-dlp", "cobalt"],
+  youtube: ["youtube", "yt-dlp", "cobalt"],
   instagram: ["yt-dlp", "cobalt", "page"],
   facebook: ["facebook", "yt-dlp", "cobalt", "page"],
   x: ["fxtwitter", "yt-dlp", "cobalt"],
-  pinterest: ["yt-dlp", "page", "cobalt"],
+  pinterest: ["pinterest", "yt-dlp", "page", "cobalt"],
   web: ["page", "yt-dlp"],
 };
 
 const STRATEGY_LABEL: Record<Strategy, string> = {
   tikwm: "TikTok mirror",
   fxtwitter: "FxTwitter",
+  youtube: "YouTube's own player",
+  pinterest: "the pin's own video data",
   "yt-dlp": "yt-dlp",
   cobalt: "cobalt",
   page: "the page's video tag",
@@ -228,6 +245,42 @@ async function viaFacebook(url: URL, maxBytes: number, cookies: string | null): 
   return { ...empty, bytes, title: found.title, caption: found.caption, thumbnailUrl: found.thumbnailUrl };
 }
 
+async function viaYouTube(url: URL, maxBytes: number): Promise<Found | null> {
+  const found = await findYouTubeVideo(url);
+  if (!found) return null;
+  const bytes = await grab(found.format.url, maxBytes);
+  if (!bytes) return null;
+  return {
+    ...empty,
+    bytes,
+    title: found.title,
+    caption: found.caption,
+    author: found.author,
+    thumbnailUrl: found.thumbnailUrl,
+    durationSec: found.durationSec,
+    width: found.format.width,
+    height: found.format.height,
+  };
+}
+
+async function viaPinterest(url: URL, maxBytes: number): Promise<Found | null> {
+  const found = await findPinterestVideo(url);
+  if (!found) return null;
+  const bytes = await grab(found.videoUrl, maxBytes);
+  if (!bytes) return null;
+  return {
+    ...empty,
+    bytes,
+    title: found.title,
+    caption: found.caption,
+    author: found.author,
+    thumbnailUrl: found.thumbnailUrl,
+    durationSec: found.durationSec,
+    width: found.width,
+    height: found.height,
+  };
+}
+
 /** True when a strategy failed because the site wants a logged-in session. */
 function isLoginWall(err: unknown): boolean {
   if (err instanceof FacebookLoginWallError) return true;
@@ -283,13 +336,17 @@ export async function downloadVideo(input: URL, platform: Platform, { maxBytes }
           ? await viaTikwm(url, maxBytes)
           : strategy === "fxtwitter"
             ? await viaFxTwitter(url, maxBytes)
-            : strategy === "cobalt"
-              ? await viaCobalt(url, maxBytes)
-              : strategy === "page"
-                ? await viaPage(url, maxBytes)
-                : strategy === "facebook"
-                  ? await viaFacebook(url, maxBytes, cookies)
-                  : await viaYtDlp(url, platform, maxBytes);
+            : strategy === "youtube"
+              ? await viaYouTube(url, maxBytes)
+              : strategy === "pinterest"
+                ? await viaPinterest(url, maxBytes)
+                : strategy === "cobalt"
+                  ? await viaCobalt(url, maxBytes)
+                  : strategy === "page"
+                    ? await viaPage(url, maxBytes)
+                    : strategy === "facebook"
+                      ? await viaFacebook(url, maxBytes, cookies)
+                      : await viaYtDlp(url, platform, maxBytes);
       if (!found) {
         trail.push(`${label}: no video found.`);
         continue;
@@ -307,12 +364,32 @@ export async function downloadVideo(input: URL, platform: Platform, { maxBytes }
     }
   }
 
+  throw new VideoUnavailableError(unavailableMessage(platform, needsLogin, Boolean(cookies)), needsLogin, trail);
+}
+
+/**
+ * The one sentence the person who pasted the link reads. Plain words, and only
+ * things that were actually observed: "sign in" is said when a site really
+ * answered with a login wall, and never as a guess at why a download failed.
+ *
+ * Instagram gets its own sentence because its failure has a measured cause.
+ * Signed out, on 2026-12-09, inside the deployed runtime, all three of its own
+ * addresses for a reel — the post page, /embed/ and /embed/captioned/ —
+ * answered 200 with the same ~618 KB app shell: title "Instagram", no og:*
+ * tags, no video_url, no shortcode, nothing about the post. So there is no
+ * keyless route to find, and telling the owner to "connect Instagram" would be
+ * worse than useless on Cloudflare: the saved session only ever reaches
+ * Instagram through yt-dlp, which cannot run there.
+ */
+export function unavailableMessage(platform: Platform, needsLogin: boolean, haveCookies: boolean): string {
   const site = PLATFORM_LABEL[platform];
-  // Plain words only — this sentence is shown to the person who pasted the link.
-  const message = needsLogin
-    ? cookies
+  if (needsLogin) {
+    return haveCookies
       ? `${site} still wouldn't show this video, even signed in. It may be private, deleted, or only for the poster's friends — save it to your phone and upload it instead.`
-      : `${site} only shows this video to people who are signed in. Connect ${site} once (one tap) and links like this will work from now on — or save the video to your phone and upload it.`
-    : `Couldn't download a video from that ${site} link. Save the video to your phone and upload it instead.`;
-  throw new VideoUnavailableError(message, needsLogin, trail);
+      : `${site} only shows this video to people who are signed in. Connect ${site} once (one tap) and links like this will work from now on — or save the video to your phone and upload it.`;
+  }
+  if (platform === "instagram") {
+    return "Instagram shows a signed-out visitor nothing about a post — no caption, no video — on its post page or either of its embed addresses. Save the video to your phone and upload it instead.";
+  }
+  return `Couldn't download a video from that ${site} link. Save the video to your phone and upload it instead.`;
 }

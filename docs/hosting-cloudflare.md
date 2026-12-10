@@ -116,6 +116,37 @@ zone is chosen in the step before it.
    `legacymiles/ultimate-assistant-os`**, build command `npm run cf:build`,
    deploy command `npx wrangler deploy`, root directory `/`.
 
+   **A branch push runs a different deploy command: `npx wrangler preview`.**
+   Cloudflare keeps a separate non-production deploy command and uses that one
+   for every branch that is not the production branch. It refuses to run without
+   a `previews` block in `wrangler.jsonc`:
+
+       ✘ [ERROR] Your Wrangler configuration needs a `previews` block to run
+         this command. Add the following to your configuration file:
+         { "previews": {} }
+
+   The block is there now. Without it **every pull request shows a failing
+   "Workers Builds" check whose build step succeeded in full** — the log ends
+   `Worker saved in .open-next/worker.js 🚀` and `Success: Build command
+   completed`, then `Failed: error occurred while running deploy command`. It
+   reads exactly like the branch's own code breaking the build, and it is not
+   the branch at all. PR #35 was the first branch pushed after the integration
+   was connected on 2026-12-08, so it was the first to show it.
+
+   Two things that also differ from this list, seen in a real build log:
+
+   - The build command Cloudflare actually ran was `npx opennextjs-cloudflare build`,
+     not `npm run cf:build`. The Google Fonts retry still happened, because the
+     adapter shells out to `npm run build` (which is `build-lock.mjs` →
+     `build-retry.mjs`) — but packaging then runs OUTSIDE the lock, which is the
+     race described in *A green build that ships a broken Worker* below. It is
+     harmless on Cloudflare's builder, where nothing else writes `.next`;
+     it would not be harmless locally.
+   - Previews warn that **Service Bindings have limitations** there, which covers
+     `WORKER_SELF_REFERENCE`. Cached routes may behave differently in a preview
+     than in production. Production is unaffected — `wrangler deploy` does not
+     read the `previews` block.
+
    Use `npm run cf:build`, not `npx opennextjs-cloudflare build`: the npm script runs
    `scripts/build-retry.mjs` first and then packages with `--skipNextBuild`, so the Google Fonts
    flake below is retried. Calling the adapter directly skips that retry, which on this build is

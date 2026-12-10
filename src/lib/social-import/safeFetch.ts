@@ -164,6 +164,32 @@ export async function fetchJson(url: string): Promise<any | null> {
   }
 }
 
+/**
+ * A JSON POST through the same address check, for the handful of sources that
+ * only answer a POST (YouTube's player endpoint). Redirects are deliberately
+ * NOT followed: re-sending a body to wherever a 302 points is how a guarded
+ * request stops being guarded, and no caller here needs it. Every failure is
+ * null, like the rest of this file — to a caller a 403, a timeout and a
+ * blocked address all mean "try the next strategy".
+ */
+export async function fetchJsonPost(url: string, body: string, { timeoutMs = 30_000 }: { timeoutMs?: number } = {}): Promise<any | null> {
+  try {
+    const target = new URL(url);
+    await assertPublic(target);
+    const res = await fetch(target, {
+      method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { "user-agent": BROWSER_UA, accept: "application/json", "content-type": "application/json" },
+      body,
+    });
+    if (!res.ok) return null;
+    return JSON.parse(await res.text());
+  } catch {
+    return null;
+  }
+}
+
 /** A small image as a data: URL — survives after the CDN's signed link expires. */
 export async function fetchImageDataUrl(url: string | null | undefined, maxBytes = 1_500_000): Promise<string | null> {
   if (!url || !/^https?:\/\//i.test(url)) return null;
