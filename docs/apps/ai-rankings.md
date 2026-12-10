@@ -187,6 +187,15 @@ and lose every design pairing. Whichever is chosen, **most of OpenRouter has no 
 rather than plotted at a guess: the honest place for a model nobody has benchmarked is nowhere,
 not the bottom.
 
+**The four tiles count what the graph draws**, not what the filters allow. They used to count
+everything past the filters, which includes the models with no score for the chosen metric — the
+ones the chart cannot place and does not draw. So "Free to use 11" sat above a lane holding six
+dots and "Just dropped 36" above twenty rings. Both numbers were true of something, but not of
+the picture under them. Each tile now counts the plotted ones and says how many more it is not
+showing, in words: *"5 more cost nothing but have no intelligence score, so they are named below
+instead."* On a metric no free model has been scored on, the tile reads 0 and says so rather
+than showing a number with nothing to point at.
+
 **Clicking a dot** opens the full sheet, and the owner's ask decides its order — the date
 OpenRouter listed the model is the first block, before price and before scores, with the caveat
 that it is the listing date and not the maker's announcement. Then both raw prices and the
@@ -226,6 +235,9 @@ moderation and the Hugging Face repo.
   inside the filters once crowned four free models that had beaten nothing but each other.
 - The chart legend describes what is actually drawn. It advertised a dashed frontier line for
   one build after the ladder was made solid.
+- **A tile's number matches what is on the chart beneath it.** Count the plotted models, not
+  everything past the filters, and name the unscored remainder in the note. A number that
+  disagrees with the picture it labels is worse than no number.
 
 ## Where things are
 

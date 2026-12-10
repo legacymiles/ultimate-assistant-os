@@ -187,8 +187,24 @@ export function LlmGraph() {
   const shown = useMemo(() => applyFilters(all, filters), [all, filters]);
   const scored = useMemo(() => shown.filter((p) => p.metrics[metric] !== undefined), [shown, metric]);
   const missing = useMemo(() => shown.filter((p) => p.metrics[metric] === undefined), [shown, metric]);
-  const freeCount = useMemo(() => shown.filter((p) => p.tier === "free").length, [shown]);
-  const freshCount = useMemo(() => shown.filter((p) => p.ageDays <= FRESH_DAYS).length, [shown]);
+  /**
+   * These tiles count what the graph DRAWS, not what the filters allow.
+   *
+   * They used to count `shown`, which is every model past the filters —
+   * including the ones with no score for the chosen metric, which the chart
+   * cannot place and so does not draw. The result was a tile reading
+   * "Free to use 11" above a lane containing six dots, and "Just dropped 36"
+   * above twenty rings. Both numbers were true of something, but not of the
+   * picture underneath them, and a number that disagrees with the chart it
+   * labels is worse than no number.
+   *
+   * So each tile counts the plotted ones and says how many more it is not
+   * showing, rather than quietly folding the two together.
+   */
+  const freeCount = useMemo(() => scored.filter((p) => p.tier === "free").length, [scored]);
+  const freeUnscored = useMemo(() => missing.filter((p) => p.tier === "free").length, [missing]);
+  const freshCount = useMemo(() => scored.filter((p) => p.ageDays <= FRESH_DAYS).length, [scored]);
+  const freshUnscored = useMemo(() => missing.filter((p) => p.ageDays <= FRESH_DAYS).length, [missing]);
   const value = useMemo(() => bestValue(scored, metric), [scored, metric]);
   /**
    * The best-value frontier, over the whole field rather than the filter.
@@ -269,12 +285,28 @@ export function LlmGraph() {
           label="Free to use"
           value={freeCount}
           ink={FREE_INK}
-          note={freeCount ? "$0 in, $0 out — the green lane at the far left" : "No free model matches these filters"}
+          note={
+            freeCount
+              ? freeUnscored
+                ? `$0 in, $0 out — in the green lane at the far left. ${freeUnscored} more cost nothing but have no ${m.short.toLowerCase()} score, so they are named below instead.`
+                : "$0 in, $0 out — the green lane at the far left"
+              : freeUnscored
+                ? `${freeUnscored} free ${freeUnscored === 1 ? "model matches" : "models match"}, but ${freeUnscored === 1 ? "it has" : "none has"} a score for ${m.short.toLowerCase()} — named below, not plotted`
+                : "No free model matches these filters"
+          }
         />
         <StatTile
           label="Just dropped"
           value={freshCount}
-          note={`Listed on OpenRouter within ${FRESH_DAYS} days`}
+          note={
+            freshCount
+              ? freshUnscored
+                ? `Listed on OpenRouter within ${FRESH_DAYS} days and ringed on the graph. ${freshUnscored} more are as new but have no score yet.`
+                : `Listed on OpenRouter within ${FRESH_DAYS} days`
+              : freshUnscored
+                ? `${freshUnscored} ${freshUnscored === 1 ? "model is" : "models are"} this new, but ${freshUnscored === 1 ? "it has" : "none has"} a score for ${m.short.toLowerCase()} — named below, not plotted`
+                : `Nothing here was listed within ${FRESH_DAYS} days`
+          }
         />
         <StatTile
           label="Best value"
