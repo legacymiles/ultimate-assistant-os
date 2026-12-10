@@ -12,6 +12,7 @@ import {
   modelLabel,
   assignInks,
   taskMoney,
+  taskTicks,
   taskOf,
 } from "./families";
 import type { LlmPoint } from "./types";
@@ -293,5 +294,33 @@ describe("an ink belongs to the maker, not to their rank", () => {
   it("never hands out more inks than there are", () => {
     const map = assignInks(["a", "b", "c", "d", "e", "f", "g"]);
     expect(map.size).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("a ruler keeps one unit", () => {
+  it("writes a whole cheap axis in cents", () => {
+    // The question axis spans $0.00005 to about $0.05.
+    const tick = taskTicks(0.05);
+    expect([0.00005, 0.0005, 0.005, 0.05].map(tick)).toEqual(["0.005\u00a2", "0.05\u00a2", "0.5\u00a2", "5\u00a2"]);
+  });
+
+  it("writes a whole dear axis in dollars", () => {
+    // This mixed units at the cent line: 0.5c sat next to $0.01.
+    const tick = taskTicks(3.25);
+    expect([0.005, 0.01, 0.1, 1, 2].map(tick).every((s) => s.startsWith("$"))).toBe(true);
+  });
+
+  it("never writes an exponent on either", () => {
+    for (const max of [0.05, 3.25, 400]) {
+      const tick = taskTicks(max);
+      for (const v of [0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10, 100]) {
+        expect(tick(v)).not.toMatch(/e[-+]/i);
+      }
+    }
+  });
+
+  it("still calls $0 free", () => {
+    expect(taskTicks(0.05)(0)).toBe("free");
+    expect(taskTicks(3.25)(0)).toBe("free");
   });
 });

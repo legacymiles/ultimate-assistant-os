@@ -341,3 +341,32 @@ export function taskMoney(v: number): string {
 
 /** Strips a trailing `.0`, `.50` and so on from a fixed-point string. */
 const TRAILING_ZEROS = /\.?0+$/;
+
+/**
+ * One unit for a whole ruler, chosen from what that ruler spans.
+ *
+ * `taskMoney` picks its unit per value, which is right for a tooltip and
+ * wrong for an axis: the agent-task ruler came out reading
+ * `0.5c  $0.01  $0.02`, switching units between two neighbouring ticks. A
+ * reader comparing tick to tick should never have to convert.
+ *
+ * Under a dime the whole axis is in cents, above it the whole axis is in
+ * dollars -- and never in exponents either way.
+ */
+export function taskTicks(max: number): (v: number) => string {
+  const cents = max < 0.1;
+  return (v) => {
+    if (v === 0) return "free";
+    if (!cents) {
+      // Dollars all the way down, since this ruler is in dollars: delegating
+      // to taskMoney here put a cents tick back on a dollar axis.
+      if (v >= 100) return `$${Math.round(v)}`;
+      if (v >= 10) return `$${v.toFixed(1)}`;
+      if (v >= 0.01) return `$${v.toFixed(2)}`;
+      return `$${v.toFixed(5).replace(TRAILING_ZEROS, "")}`;
+    }
+    const c = v * 100;
+    const digits = c >= 10 ? 0 : c >= 1 ? 1 : c >= 0.1 ? 1 : c >= 0.01 ? 2 : 3;
+    return `${c.toFixed(digits).replace(TRAILING_ZEROS, "")}\u00a2`;
+  };
+}

@@ -33,7 +33,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { buildPlot } from "@/lib/llm-graph/plot";
 import { FRESH_DAYS } from "@/lib/llm-graph/normalize";
 import { metricOf } from "@/lib/llm-graph/metrics";
-import { DIM_INK, costPerTask, modelLabel, taskMoney } from "@/lib/llm-graph/families";
+import { DIM_INK, costPerTask, modelLabel, taskMoney, taskTicks } from "@/lib/llm-graph/families";
 import { prefersReducedMotion } from "./Leaderboard";
 import { FREE_INK, listedOn } from "./format";
 import type { MakerCurve, TaskSize } from "@/lib/llm-graph/families";
@@ -90,18 +90,23 @@ export function LlmCurves({
 
   // The scales come from the same builder the price version used; only what
   // goes across has changed, and that is passed in rather than branched on.
-  const plot = useMemo(
-    () =>
-      buildPlot(points, {
-        metric,
-        width,
-        height,
-        pad,
-        xOf: (p) => costPerTask(p, task),
-        xTickLabel: taskMoney,
-      }),
-    [points, metric, width, height, pad, task],
-  );
+  const plot = useMemo(() => {
+    // Only the models that will actually be drawn: an unscored model is not
+    // on the ruler, so it must not decide the ruler's unit.
+    const costs = points
+      .filter((p) => p.metrics[metric] !== undefined)
+      .map((p) => costPerTask(p, task));
+    // The ruler's unit comes from the ruler, not from each tick on it.
+    const tick = taskTicks(costs.length ? Math.max(...costs) : 1);
+    return buildPlot(points, {
+      metric,
+      width,
+      height,
+      pad,
+      xOf: (p) => costPerTask(p, task),
+      xTickLabel: tick,
+    });
+  }, [points, metric, width, height, pad, task]);
 
   const at = useMemo(() => {
     const byId = new Map<string, Dot>();
