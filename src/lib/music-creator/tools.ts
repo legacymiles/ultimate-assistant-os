@@ -144,17 +144,23 @@ export const TOOLS: ToolDef[] = [
   },
   {
     id: "artist-voice",
-    title: "Artist Voice Studio",
-    tagline: "Clone a voice, keep it, perform with it",
+    title: "Artist Persona Studio",
+    tagline: "Search any artist. Build the persona. Make the record.",
     blurb:
-      "Find a voice, clone it with AuK, and save it to the Voice Library so it is never processed " +
-      "twice. Then have it perform your words over music from the studio.",
+      "Type an artist and Jarvis checks your library, researches their voice, flow, writing and " +
+      "production, and connects the models. Pick a persona, give it an idea or lyrics, and make a " +
+      "complete song — sung lead, spoken ad-libs, mix and master — then save it to your library.",
     area: "voice",
     icon: "Mic",
-    hue: [330, 22],
-    requires: ["auk"],
+    hue: [268, 32],
+    // Nothing here gates the whole tool: research works without a GPU and the
+    // song plan works without one too. Music and ad-libs are checked next to
+    // the buttons that need them, where the message can say what to do.
+    requires: [],
     ready: true,
-    offlineNote: "The library, the artist search and clip preparation work offline; cloning needs the server.",
+    offlineNote:
+      "Search, persona building from the public catalogue and songwriting work without a GPU. " +
+      "Rendering, cloned ad-libs and mastering need the server; the stage says so where they are used.",
   },
 ];
 
