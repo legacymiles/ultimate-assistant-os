@@ -92,7 +92,16 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/music-creator/artist` | owner's sign-in |
 | POST | `/api/music-creator/library` | owner's sign-in |
 | GET | `/api/music-creator/library/[file]` | owner's sign-in |
+| POST | `/api/music-creator/master` | owner's sign-in |
+| GET | `/api/music-creator/models` | owner's sign-in |
+| POST | `/api/music-creator/persona` | owner's sign-in |
+| GET | `/api/music-creator/persona-asset` | owner's sign-in |
 | POST | `/api/music-creator/produce` | owner's sign-in |
+| POST | `/api/music-creator/research` | owner's sign-in |
+| POST | `/api/music-creator/song` | owner's sign-in |
+| POST | `/api/music-creator/voice/adlibs` | owner's sign-in |
+| GET | `/api/music-creator/voice/model` | owner's sign-in |
+| POST | `/api/music-creator/voice/train` | owner's sign-in |
 | POST | `/api/music-creator/write` | owner's sign-in |
 
 ### Data & database rules
@@ -102,20 +111,25 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Keys & outside services
 
-- `AI_MODEL` — `src/app/api/music-creator/produce/route.ts`, `src/app/api/music-creator/write/route.ts` +1 more
+- `AI_MODEL` — `src/app/api/music-creator/persona/route.ts`, `src/app/api/music-creator/produce/route.ts` +4 more
 - `APPDATA` — `src/lib/mp3-download/ytdlp.ts`
 - `AWS_LAMBDA_FUNCTION_NAME` — `src/lib/mp3-download/ytdlp.ts`
 - `FFMPEG_PATH` — `src/lib/mp3-download/ytdlp.ts`
+- `FISH_API_KEY` — `src/lib/music-creator/fish.ts`
+- `FISH_ASR_ENABLED` — `src/lib/music-creator/fish.ts`, `src/lib/music-creator/voiceTraining.ts`
+- `FISH_MODEL` — `src/lib/music-creator/fish.ts`
+- `JARVIS_SEARCH_KEY` — `src/lib/music-creator/researchWeb.ts`
+- `JARVIS_SEARCH_URL` — `src/lib/music-creator/researchWeb.ts`
 - `LOCALAPPDATA` — `src/lib/mp3-download/ytdlp.ts`
 - `MP3_DOWNLOAD_DATA_DIR` — `src/lib/mp3-download/server/bridge.ts`
 - `MUSIC_LIBRARY_DIR` — `src/lib/music-creator/library.ts`
 - `MUSIC_LISTEN_MODEL` — `src/app/api/music-classified/listen/route.ts`
-- `MUSIC_MODEL` — `src/app/api/music-creator/produce/route.ts`, `src/app/api/music-creator/write/route.ts`
+- `MUSIC_MODEL` — `src/app/api/music-creator/persona/route.ts`, `src/app/api/music-creator/produce/route.ts` +3 more
 - `MUSIC_SERVER_URL` — `src/app/api/music-creator/[...path]/route.ts`, `src/lib/music-creator/library.ts`
-- `MUSIC_TOKEN` — `src/app/api/music-creator/[...path]/route.ts`, `src/lib/music-creator/library.ts`
+- `MUSIC_TOKEN` — `src/app/api/music-creator/[...path]/route.ts`, `src/lib/music-creator/library.ts` +2 more
 - `VERCEL` — `src/lib/mp3-download/ytdlp.ts`
 - `YTDLP_PATH` — `src/lib/mp3-download/ytdlp.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/music-classified/listen/route.ts`, `src/app/api/music-creator/produce/route.ts`, `src/app/api/music-creator/write/route.ts` +1 more
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/music-classified/listen/route.ts`, `src/app/api/music-creator/persona/route.ts`, `src/app/api/music-creator/produce/route.ts` +5 more
 
 ### Tests
 
@@ -124,9 +138,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/music-classified/own-music.test.ts`
 - `src/lib/music-classified/style.test.ts`
 - `src/lib/music-creator/mashup.test.ts`
+- `src/lib/music-creator/persona.test.ts`
 - `src/lib/music-creator/producer.test.ts`
 - `src/lib/music-creator/remix.test.ts`
 - `src/lib/music-creator/stems.test.ts`
+- `src/lib/music-creator/studio-intelligence.test.ts`
 - `src/lib/music-creator/tempo.test.ts`
 - `src/lib/music-creator/write.test.ts`
 <!-- code:end -->

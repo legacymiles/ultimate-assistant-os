@@ -3547,12 +3547,84 @@
      "file": "src/app/api/music-creator/library/[file]/route.ts"
     },
     {
+     "path": "/api/music-creator/master",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/master/route.ts"
+    },
+    {
+     "path": "/api/music-creator/models",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/models/route.ts"
+    },
+    {
+     "path": "/api/music-creator/persona",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/persona/route.ts"
+    },
+    {
+     "path": "/api/music-creator/persona-asset",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/persona-asset/route.ts"
+    },
+    {
      "path": "/api/music-creator/produce",
      "methods": [
       "POST"
      ],
      "access": "owner",
      "file": "src/app/api/music-creator/produce/route.ts"
+    },
+    {
+     "path": "/api/music-creator/research",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/research/route.ts"
+    },
+    {
+     "path": "/api/music-creator/song",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/song/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/adlibs",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/adlibs/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/model",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/model/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/train",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/train/route.ts"
     },
     {
      "path": "/api/music-creator/write",
@@ -3589,9 +3661,12 @@
     {
      "what": "AI_MODEL",
      "files": [
+      "src/app/api/music-creator/persona/route.ts",
       "src/app/api/music-creator/produce/route.ts",
+      "src/app/api/music-creator/song/route.ts",
       "src/app/api/music-creator/write/route.ts",
-      "src/lib/music-classified/ai.ts"
+      "src/lib/music-classified/ai.ts",
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3610,6 +3685,37 @@
      "what": "FFMPEG_PATH",
      "files": [
       "src/lib/mp3-download/ytdlp.ts"
+     ]
+    },
+    {
+     "what": "FISH_API_KEY",
+     "files": [
+      "src/lib/music-creator/fish.ts"
+     ]
+    },
+    {
+     "what": "FISH_ASR_ENABLED",
+     "files": [
+      "src/lib/music-creator/fish.ts",
+      "src/lib/music-creator/voiceTraining.ts"
+     ]
+    },
+    {
+     "what": "FISH_MODEL",
+     "files": [
+      "src/lib/music-creator/fish.ts"
+     ]
+    },
+    {
+     "what": "JARVIS_SEARCH_KEY",
+     "files": [
+      "src/lib/music-creator/researchWeb.ts"
+     ]
+    },
+    {
+     "what": "JARVIS_SEARCH_URL",
+     "files": [
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3639,8 +3745,11 @@
     {
      "what": "MUSIC_MODEL",
      "files": [
+      "src/app/api/music-creator/persona/route.ts",
       "src/app/api/music-creator/produce/route.ts",
-      "src/app/api/music-creator/write/route.ts"
+      "src/app/api/music-creator/song/route.ts",
+      "src/app/api/music-creator/write/route.ts",
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3654,7 +3763,9 @@
      "what": "MUSIC_TOKEN",
      "files": [
       "src/app/api/music-creator/[...path]/route.ts",
-      "src/lib/music-creator/library.ts"
+      "src/lib/music-creator/library.ts",
+      "src/lib/music-creator/serverCaps.ts",
+      "src/lib/music-creator/vocalAudio.ts"
      ]
     },
     {
@@ -3672,9 +3783,13 @@
    ],
    "ai": [
     "src/app/api/music-classified/listen/route.ts",
+    "src/app/api/music-creator/persona/route.ts",
     "src/app/api/music-creator/produce/route.ts",
+    "src/app/api/music-creator/song/route.ts",
     "src/app/api/music-creator/write/route.ts",
-    "src/lib/music-classified/ai.ts"
+    "src/lib/music-classified/ai.ts",
+    "src/lib/music-creator/researchWeb.ts",
+    "src/lib/music-creator/serverCaps.ts"
    ],
    "callers": [],
    "tests": [
@@ -3683,9 +3798,11 @@
     "src/lib/music-classified/own-music.test.ts",
     "src/lib/music-classified/style.test.ts",
     "src/lib/music-creator/mashup.test.ts",
+    "src/lib/music-creator/persona.test.ts",
     "src/lib/music-creator/producer.test.ts",
     "src/lib/music-creator/remix.test.ts",
     "src/lib/music-creator/stems.test.ts",
+    "src/lib/music-creator/studio-intelligence.test.ts",
     "src/lib/music-creator/tempo.test.ts",
     "src/lib/music-creator/write.test.ts"
    ]
