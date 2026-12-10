@@ -222,3 +222,35 @@ Phonon's OpenAI-compatible Docker image instead of a 200-line stdlib server (a L
 a daemon to manage, for one POST endpoint on a Windows laptop); and cloning the owner's own voice
 locally — not possible, the open checkpoints report `supports_voice_cloning: false` and Gradium's
 cloning is a cloud call, so cloning stays on fish.
+
+## 2026-12-10 — Shipping the hub means pushing to `main`, never `npm run cf:deploy` from the PC
+
+**Decision:** The hub goes live by **pushing to `main`**. Cloudflare **Workers Builds** — configured
+on Cloudflare's side, which is why there is no deploy workflow in `.github/workflows/` — builds
+main's tip with `npm run cf:build` and runs `npx wrangler deploy` by itself, about **4.5 minutes**
+after the push. A manual `npm run cf:deploy` from this laptop is the fallback for when a push cannot
+be made, not the normal route. After a push: wait ~5 minutes, then `npx wrangler deployments list`
+and check the newest deployment postdates the push.
+
+**Why:** a PC deploy has taken `bighomieai.com` down repeatedly and the build was green every time.
+`cf:deploy` packages the Worker out of `.next`, and several Claude sessions share this checkout with
+Stop hooks that each end in `next build` into that same `.next` — so OpenNext bundles a directory
+that moved underneath it, `getMiddlewareManifest()` never gets patched, and every rendered page
+answers 500 with the cause visible only in `wrangler tail`. Cloudflare's builder is a clean container
+with nothing else writing `.next`, which is exactly why the site healed by itself on every push and
+broke again on the next hand-deploy. The same night, a hand-deploy from a worktree with no
+`.env.local` baked empty `NEXT_PUBLIC_SUPABASE_*` into the browser bundle and served `/apps/jarvis`
+to anyone at 200 instead of redirecting to sign-in. Pushing has never produced either failure.
+
+**Proving a push actually went live** (the auth wall blocks pages, but `/_next/static/*` is public):
+pick a string the change ADDED whose old form it REMOVED, list the chunks `/login` references, fetch
+each and grep for both. New present and old absent is proof. A 401 on a new `/api` route proves
+nothing — middleware 401s every `/api/*` path, including invented ones.
+
+**Alternatives considered:** keeping the hand-deploy as the default and relying on the build lock
+that now wraps packaging (it closed the race between sessions, but a worktree with a junctioned
+`node_modules` still shipped an unpatched handler — the lock was not the whole cause, and a
+`wrangler deploy --dry-run` cannot see either fault); giving each deploy its own worktree with a real
+`npm ci` (correct, and several minutes plus a second node_modules per deploy for something the push
+already does in a clean container); and having the Stop hooks stop running `next build`, which would
+remove the gate that catches App Router mistakes nothing else sees.
