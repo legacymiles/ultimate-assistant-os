@@ -8,6 +8,9 @@
   "seeded": null,
   "whatItDoes": "Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into \"Done\" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.",
   "features": [
+   "Undo after a save (Dec 9 2026) — the interview and the capture sheet both leave a bar saying what was kept, with an Undo beside it. It is built on the profile tree's own write marks (`undoWrite`), so it puts those fields back and leaves anything written since alone; a snapshot would have thrown that away. Anything that landed somewhere with no inverse (a person, a folder) is named on the bar as staying. A bar, not a toast: realising you ticked the wrong card takes longer than a toast lasts.",
+   "How sure Jarvis is, on every AutoFill row (Dec 9 2026) — the confidence was computed on every row from the start and shown on none of them, so deciding whether to approve meant opening \"Why this answer\" first. Each row now carries a word (\"Certain\", \"Fairly sure\", \"A guess\", \"Needs a look\"), a bar and the number (`sureness` in `src/lib/new-jarvis/forms/ resolve.ts`, pure and tested). The bands match `statusFrom`, so the badge and the status pill can never disagree.",
+   "Who the conversation is about (Dec 9 2026) — an \"About\" picker in the chat composer (`src/lib/capture/focus.ts`, pure and tested). It is a DEFAULT, never an override: a fact the detector attached to a named person still goes to that person, and the focus only fills in the blank — a fact aimed at nobody. It also moves that profile to the top of the capture sheet's destination list. Per device, because the phone in your pocket is having a different conversation.",
    "Jarvis fills in forms (Dec 9 2026) — a \"Fill a form\" chip in the chat composer, a `form_fill` tool the chat can call itself, and a review panel down the right of the surface (`src/components/new-jarvis/FormAssistant.tsx`, logic and tests in `src/lib/new-jarvis/forms/`). It uses what is already here: the browser is the existing jarvis-bridge tab, the element picking is the existing JEV fast lane, and the answers come from the Profile tree and the Life Record — no second store of personal information was created. `tools/jarvis-bridge/browser.mjs`) returns every box with its label, its `autocomplete` token, its fieldset legend, its options, its `maxlength` and whether the page says \"Step 2 of 4\". A radio group arrives as one question with its members as the options. dropped; then a mapping this site has confirmed before; then the page itself — the HTML `autocomplete` token, the exact label, a long alias list, then word-overlap scoring; and only what is still unplaced goes to JEV, in one batched decision call, with \"none of these\" always on offer and the answer discarded below a confidence floor. two answers on file · never typed. Every row expands to say which field it came from, who put it there and when. you), Review first (nothing typed until approved — the default), Manual assistance (only what you have already confirmed; you finish the rest). a value the page silently threw away is reported as a failure and handed to the owner, so the count of what was filled is the count of what is actually in the form. \"this box on this page\" to \"this field of mine\" is kept, and a rejected one is remembered as \"nothing goes here\". The form is read again on every visit regardless. values for the same fact, the row puts them side by side — each with its value, its source and a \"Use this one\" button — and fills nothing until the owner picks. Showing only where the rival came from, which is what it did first, names the disagreement without showing it. Armory says what it lets you do and what is lost without the PC, and the Jev decision point is registered as wired in `src/lib/new-jarvis/decisionPoints.ts`, so the self-audit stops proposing it as missing. offer to save it to the right place — a Record field, a new work-history entry, a Profile fact — and nothing is written until they accept. Where the new answer disagrees with something already on file, both are shown side by side and the owner chooses.",
    "It notices facts in a conversation and asks once (Dec 8 2026) — anything durable the owner says in Jarvis's chat, or in a Claude Code session, is proposed to their record in ONE popup (`src/components/capture/`, logic and tests in `src/lib/capture/`). about their life passes, build talk and acknowledgements do not. This is why the feature can be left on during a coding session without costing anything or proposing \"wants a popup\" as a preference. 24 cases are pinned in `gate.test.ts`. normalisation from `lib/jarvis/record/diff.ts`, so `$15/yr` and `15 USD per year` are one price and a repeated mention is collapsed behind \"already knew N things\". New and adds are pre-ticked; a conflict never is, and shows what it would replace. An ambiguous date (03/04 vs 04/03) is deliberately called a conflict rather than a match. person or business on the Profiles board (a subscription lands as an *account*, which is the only shape that can carry a renewal date), or a folder note. Every row has a destination picker. `closedDate` were added to Recall for this: a cancelled subscription is greyed, not deleted, so what it cost is still on file. sent, and `detect.ts` drops any proposal whose label *or* value looks like one — there is no secret field for one to land in. `capture.test.ts` plants one and fails if it survives. `Stop` hook) posts the owner's own typed turns — not the assistant's, not tool output — to `/api/jarvis/capture/inbox` with the memory connector's existing token. The hub queues them; only the owner's browser writes. `hookParity.test.ts` fails if the hook's scrubber ever drifts from the app's. exists so it can aim a fact at the right folder; the values never leave the device to be compared.",
    "Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, \"Command deck\") — Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in `src/lib/video-hub/`), each with its own hash (`#studio/workflows` is Home). (what), Style dropdown (look, the camera deck's own style rail) and a `/` picker for multi-select video skills (camera and action workflows, `#` moves, `/` effects in `src/lib/studio/effects.ts`). Clash warnings and \"goes well with it\" come from the same registry rules. Everything the composer did before is still there; the camera deck is behind its own button. Home adds the idea reel and the week ribbon; the workflow cards stay underneath with their registry status. an idea timer (2 h to weekly), batch size, pause-when-full, recurring characters and posting style. Ideas are written by `/api/video-hub/generate` and, with every browser closed, by `/api/video-hub/tick` (GitHub Actions, beside the posting tick). Approve plans it, save keeps it, reject teaches the next batch, create opens it in the deck. Planned, In Production, Ready, Scheduled, Published; month, week and board; drag or tap; suggested times; the same video can't be scheduled twice to one channel. queue's bucket so it can be scheduled without a second copy). in every idea run. time. Verified = checks pass, a real clip was rendered on this PC, AND a vision model saw the skill in its frames (`judgeClip`; or the owner chose a video as its proof). Only the owner approves, and only approved entries are in the dropdowns, the `/` picker and Jarvis's recommendations. `src/lib/video-hub/tools.ts`); main Jarvis has the same tools. Nothing it does approves, renders or posts.",
@@ -85,6 +88,15 @@
    "Refresh arena scores daily, and show what a filter hides — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…"
   ],
   "mustKeep": [
+   "Undo puts back that save, not the record as it was. It replays the write marks from the one save it belongs to. Never swap it for a snapshot restore: that would also discard anything written between the save and the undo, which turns an undo button into a data-loss button.",
+   "Undo says what it cannot take back. A person or a folder written in the same batch has no inverse, and the bar names it rather than implying everything was reversed.",
+   "The About picker never overrides a named person. Focused on a business and talking about your son, the school goes to your son. `focusFact` only fills a target with nobody on it, and the tests in `src/lib/capture/focus.test.ts` hold it there.",
+   "Every AutoFill row says how sure it is before you approve it. The number is not allowed back behind a click.",
+   "Nothing is written to the record without the owner ticking it. True of capture, and true of the interview: `/api/jarvis/interview` never writes, it returns proposals, and they go through the same judge and the same write path as a mid-conversation capture (`lib/capture/live.ts` — one write path, not two).",
+   "The interview never goes silent. With no key, on an empty answer, or on any model failure it asks the topic table's own question (`offlineSay`). A conversation that stops answering is worse than a form.",
+   "An answer the owner typed and ticked is theirs, not a guess. It is written with `source: \"you\"`, so it is not sent back round the confirm queue and AutoFill will actually fill it (`grounded` in `forms/resolve.ts` is false for an unconfirmed AI value).",
+   "Skip, stop and \"not applicable\" are read before the model sees the answer, and a settled topic is never demoted back to unasked — otherwise the same question returns every session.",
+   "\"Clear what I guessed\" clears guesses only: `source: \"ai\" && !confirmed`. An AI draft the owner confirmed is their own answer and survives.",
    "A box's name is the question, never its contents. A label that wraps a dropdown or a big text box also holds the choices or the typed text, so `browser/fields` strips them before reading the name. Without that \"State\" read as \"State ChooseMichiganOhio\", and since the name is what gets sent to the matcher, typed text would have gone with it.",
    "The owner's own data, or an empty state — never the examples. `loadProfiles` (in both `useBills.ts` and `chat.ts`) returns `emptyProfiles()` when the real blob is missing. Seeding a fallback put a fixture on the owner's calendar and hid their real bills behind it. If a demo fallback is ever added back anywhere in Bills, this breaks again and it will look like data loss, not a default.",
    "A bill the calendar cannot place is still named on it. The \"N bills have no due day\" row is the other half of refusing an invented square; without it, the fix for a phantom bill becomes a disappearing bill.",
@@ -384,6 +396,14 @@
      ],
      "access": "owner",
      "file": "src/app/api/jarvis/inbox/route.ts"
+    },
+    {
+     "path": "/api/jarvis/interview",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/jarvis/interview/route.ts"
     },
     {
      "path": "/api/jarvis/memory/delete",
@@ -1355,6 +1375,7 @@
     "src/app/api/jarvis/capture/detect/route.ts",
     "src/app/api/jarvis/capture/inbox/route.ts",
     "src/app/api/jarvis/forms/match/route.ts",
+    "src/app/api/jarvis/interview/route.ts",
     "src/app/api/jarvis/record/extract/route.ts",
     "src/app/api/jarvis/record/map/route.ts",
     "src/app/api/new-dashboard/focus/route.ts",
@@ -5561,10 +5582,11 @@
   "title": "Profiles",
   "route": "/apps/profiles",
   "category": "AI",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-09",
   "seeded": null,
   "whatItDoes": "A web of folders for the owner's life — their son, girlfriend, businesses, jobs — where every\nprofile opens into its own world of information. Only the current level is ever shown; you click\nto go deeper. Jarvis is the way information gets in and gets found: the owner tells it things in\nplain words (or drops photos in), Jarvis works out where each piece belongs and proposes the\nchanges, and nothing is saved until the owner taps Save. The chat is answered by the owner's\n**Jarvis harness** on their PC (Claude or DeepSeek, through the local bridge) when it is on, the\nhub's cloud model when it is not, and an offline reader with neither.\n\nDesign rule from the owner: show the current level, click to go deeper, use Jarvis to find or\nmanage anything. Not a dashboard, not a CRM, not a file manager — no charts, stats, sidebars or\ntab bars.",
   "features": [
+   "Each profile card has its own spotlight (Dec 9 2026) — the bento cards are wrapped in Magic UI's Magic Card in orb mode (`data-component=\"@magicui/magic-card\"`), a spring-tracked glow in that profile's own hue, behind the glass. It REPLACES the card's hand-rolled `::after` spotlight rather than sitting on top of it: two spotlights on one card is mud, and the CSS one could not be sprung, blurred, or stilled under reduced motion. The 3D tilt stays.",
    "Talk to it — the hub's voice (\"Jarvis, …\") goes to the Profiles chat on any Profiles page, opens the answer in the peek card and reads it back, saying when changes are waiting for Save. Its one voice button is Jarvis's living 3D avatar (Nov 2026): at the start of the chat bar, in place of the old decorative orb, and in the open chat where the Dictate mic was (the Dictate mic is gone — one voice button, owner's rule). Tap the face to talk, tap again to stop; the ▾ beside it opens the avatar's settings above it.",
    "The one Profiles app (Nov 2026) — the same app is Jarvis › Dashboard › Profile, the Dashboard's Profiles tab and `/apps/profiles`. The old Profile tabs (Who you are, Business & personal, Life record, How you work) are gone from Jarvis; Connections, the Backend checklist, Finish setup and Saved documents live in Profiles › Settings (inside Jarvis). `/apps/jarvis#connections` opens Settings with Connections expanded.",
    "Your existing profiles come in — every Dashboard profile is imported once (businesses into My Businesses, people where they belong, accounts and passwords as private rows); the Life record is synced into My Profile every time Profiles opens, updated in place, its Work history becoming job profiles inside My Jobs. The examples clear themselves the moment real data arrives.",
@@ -5597,12 +5619,19 @@
    "Drop photos into the chat — Jarvis files them into the right profile's photos.",
    "Dictation in the chat where the browser supports it.",
    "Examples — a first visit opens on a clearly marked example world, cleared in one tap (anything the owner added is kept).",
+   "Voice and writing (Dec 2026) — the other half of a profile's identity, next to the photo, in Person › Settings › *Voice and writing* (`src/components/profiles/style.tsx`, engine `src/lib/profiles/style.ts`). Two slots that start empty on purpose, because neither can be guessed from anything else on the page: a recording of them talking (MediaRecorder, with the browser's own speech recognition writing down what was said — free, on-device, the same engine as talk-to-type; a browser without it keeps the audio and says plainly there is nothing to read) and something they wrote. Each gets a read: the arithmetic (sentence length, pace, contractions, exclamations, emoji, hedges, first person — always, no key needed) plus prose from a model on top (`/api/profiles/style`). The read's one line goes into every Jarvis chat turn (`styleDigest` in the context) and into `get_profile`, so anything drafted for them sounds like them in Jarvis and in Claude Code both. Replacing a sample makes its old read stale on sight.",
+   "Voice cloning is off, and says who would get the audio — one switch per person, naming the provider, with a confirm step. It is the only thing that lets a recording leave the device, it is tied to that exact recording (a new one switches it off and says so), and `patch_node` is not a `PUBLIC_OP`, so no brain can grant it (`style.test.ts` guards that).",
+   "Claude Code can read the record (Dec 2026) — the memory connector's `get_profile` tool (`src/lib/profiles/forAgent.ts` + `server/read.ts`) hands an outside agent the same web the owner sees, stricter: `noAi` rows are left out entirely and `secret` values are masked, so it learns a door code exists and never the digits. Read-only; to add something it proposes and the owner confirms in Jarvis. Together with the capture hook (Claude Code → Jarvis) that is both directions of one record.",
    "Syncs across devices via the hub's app_state blob sync when Supabase is configured; local only otherwise."
   ],
   "mustKeep": [
+   "One spotlight per card, in that profile's hue. Both ends of the glow AND the rim gradient (`gradientFrom`/`gradientTo`, which colour the rim in orb mode too) stay inside the profile's own hue family. Left at the component's defaults they washed every card purple-and-pink whatever its hue.",
    "Jarvis › Profile shows only Profiles, and Profiles › Settings shows Connections and the Backend checklist working.",
    "Profiles never writes the Dashboard store on a device that has no Dashboard copy (it would overwrite the account's real folders); it reconciles first (`recallBridge.ts` `syncToRecall`).",
    "Life record sensitive values and imported passwords never reach a prompt (`noAi`).",
+   "A voice recording never leaves the device unless cloning is authorized for that recording: `canClone` wants a recording, a granted consent, a named provider and a matching fingerprint.",
+   "Nothing a model returns can set a voice sample, a writing sample or clone consent: those ride on `patch_node`, which `sanitizeChanges` drops.",
+   "`get_profile` never carries a credential: `noAi` out, `secret` masked, audio never serialised.",
    "One-way images: a Profile upload is copied into the Images library; a library picture never appears in the profile, never becomes its picture or a face reference unless the owner picks it in from the profile (`patch_media` refuses `fromRecall`; `libraryMediaFor` is only the picker). Covered by `src/lib/identity/identity.test.ts`.",
    "Face recognition is consent-gated per person; switching it off or *Delete face data* removes the face templates and the Autopilot description, and they are never in a prompt or a memory.",
    "One person = one identity: Camera Autopilot adopts a same-named Photos person instead of making a second one; `identityIds` / `identityId` are set on library pictures and folders.",
@@ -5646,16 +5675,39 @@
      ],
      "access": "owner",
      "file": "src/app/api/profiles/research/route.ts"
+    },
+    {
+     "path": "/api/profiles/style",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/profiles/style/route.ts"
     }
    ],
    "signIn": [],
-   "tables": [],
+   "tables": [
+    {
+     "name": "app_state",
+     "defined": [
+      "public.app_state"
+     ],
+     "rls": true,
+     "policies": [
+      "public.app_state · app_state_all — for all using (user_id = auth.uid()) with check (user_id = auth.uid())"
+     ],
+     "files": [
+      "src/lib/profiles/server/read.ts"
+     ]
+    }
+   ],
    "buckets": [],
    "rpcs": [],
    "savedKeys": [
     {
      "what": "profiles:v1",
      "files": [
+      "src/lib/profiles/server/read.ts",
       "src/lib/profiles/useProfiles.ts"
      ]
     }
@@ -5663,13 +5715,16 @@
    "serverDocs": [],
    "env": [],
    "ai": [
-    "src/app/api/profiles/agent/route.ts"
+    "src/app/api/profiles/agent/route.ts",
+    "src/app/api/profiles/style/route.ts"
    ],
    "callers": [],
    "tests": [
+    "src/lib/profiles/forAgent.test.ts",
     "src/lib/profiles/integrations.test.ts",
     "src/lib/profiles/profiles.test.ts",
-    "src/lib/profiles/research.test.ts"
+    "src/lib/profiles/research.test.ts",
+    "src/lib/profiles/style.test.ts"
    ]
   }
  },

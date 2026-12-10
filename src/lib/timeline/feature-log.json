@@ -1,5 +1,122 @@
 [
  {
+  "id": "00587214:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Drop a page from the record that only exists on this PC",
+  "detail": "`npm run apps:records` run here picks up untracked work in this checkout — /apps/jarvis/sheet-preview is on the owner's machine and in no commit — and writes it into the record, which then fails check:records on a clean clone. Regenerated from a worktree of HEAD instead, which is what CI sees.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "49d47db0:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "Claude Code can read your record, and AutoFill says how sure it is",
+  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "49d47db0:profiles",
+  "date": "2026-12-09",
+  "slug": "profiles",
+  "title": "Claude Code can read your record, and AutoFill says how sure it is",
+  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "49d47db0:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Claude Code can read your record, and AutoFill says how sure it is",
+  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dd5097da:profiles",
+  "date": "2026-12-09",
+  "slug": "profiles",
+  "title": "Your voice and writing, and a spotlight on every card",
+  "detail": "Each person and business gets two empty slots beside the photo: a voice recording and something you wrote. Fill either and it is read back as a plain description of how you sound or write — sentence length, contractions, exclamation marks, how directly you put things. That reading rides in every Jar",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dbecc3b9:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "Get to know you in conversation instead of a setup form",
+  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dbecc3b9:capture",
+  "date": "2026-12-09",
+  "slug": "capture",
+  "title": "Get to know you in conversation instead of a setup form",
+  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dbecc3b9:interview",
+  "date": "2026-12-09",
+  "slug": "interview",
+  "title": "Get to know you in conversation instead of a setup form",
+  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dbecc3b9:identity",
+  "date": "2026-12-09",
+  "slug": "identity",
+  "title": "Get to know you in conversation instead of a setup form",
+  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dbecc3b9:profile",
+  "date": "2026-12-09",
+  "slug": "profile",
+  "title": "Get to know you in conversation instead of a setup form",
+  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0750223a:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "A day with several bills shows them all, one row each",
+  "detail": "\"it should show multiple bills on one day if there are multiple bills due that day .. like if there multiple bills for the 3rd then all of them should be seen on that date.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0750223a:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "A day with several bills shows them all, one row each",
+  "detail": "\"it should show multiple bills on one day if there are multiple bills due that day .. like if there multiple bills for the 3rd then all of them should be seen on that date.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44f510ff:jarvis",
+  "date": "2026-12-09",
+  "slug": "jarvis",
+  "title": "A dated bill repeats on its own day, not once",
+  "detail": "The owner, after asking three times: \"my profile says the 295 should be paid on the 13th and i only see it for 1 month on the calander. the other months it looks like its listed on the 1st and it still doesnt show.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dbc49aec:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
