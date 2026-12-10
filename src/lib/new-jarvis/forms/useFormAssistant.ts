@@ -35,6 +35,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { getRecord } from "@/lib/jarvis/record/store";
 import { STORE_KEY as PROFILE_KEY, applyDrafts, emptyStore } from "@/lib/profile/model";
+// The Profiles BOARD, a separate store from the tree above: people and
+// businesses. A business form's answers live here and nowhere else.
+import { STORE_KEY as BOARD_KEY } from "@/lib/profiles/useProfiles";
+import { emptyProfiles } from "@/lib/profiles/seed";
+import type { ProfilesData } from "@/lib/profiles/types";
 import type { ProfileStore } from "@/lib/profile/types";
 import { saveRecord } from "@/lib/jarvis/record/store";
 import { applyVerification, byAttention, mayFill, plan, stepFor, summarise, type FillStep } from "./fill";
@@ -158,6 +163,7 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
 
         const record = getRecord();
         const profile = loadLocal<ProfileStore>(PROFILE_KEY, emptyStore());
+        const board = loadLocal<ProfilesData>(BOARD_KEY, emptyProfiles());
 
         const { matches, ask } = matchLocally(snap.controls, rememberedFor(store, where), filledKeys(record));
 
@@ -189,7 +195,7 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
           .map((m) => {
             const control = controlFrom(snap, m.ref);
             if (!control) return null;
-            return resolve({ control, match: m, record, nodes: profile.nodes, pinned });
+            return resolve({ control, match: m, record, nodes: profile.nodes, board, pinned });
           })
           .filter((p): p is Proposal => p !== null)
           .sort(byAttention);

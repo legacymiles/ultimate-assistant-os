@@ -39,6 +39,7 @@ import { keyIsSensitive } from "./keys";
 import { isSecret } from "@/lib/profile/redact";
 import { pathOf } from "@/lib/profile/model";
 import type { Node } from "@/lib/profile/types";
+import type { ProfilesData } from "@/lib/profiles/types";
 import { normalise } from "./synonyms";
 import type { Match } from "./match";
 import type { AnswerStatus, FormControl, Origin, Proposal } from "./types";
@@ -196,6 +197,70 @@ export function profileByLabel(control: FormControl, nodes: Node[] | null | unde
   return out.sort((a, b) => Number(b.grounded) - Number(a.grounded));
 }
 
+// --- the Profiles board ----------------------------------------------------
+
+/**
+ * A row on somebody's — or some business's — profile, found by the box's own
+ * label.
+ *
+ * The board is a SEPARATE store from the Profile tree, and it is where the
+ * business details live: `capture` files anything belonging to a named person
+ * or business here, so a company's trading name, registered address and own
+ * phone number are on the board and nowhere else. Before this pass, a
+ * business registration form could reach the owner's personal record and none
+ * of the company's.
+ *
+ * Two safety rules, both learned from the tree pass above:
+ *
+ *   EXACT normalised label match, nothing fuzzier. The board holds other
+ *   people's folders — a child's school, a client's account — and a loose
+ *   match is how one of those lands in a box asking about the owner.
+ *
+ *   `secret` and `noAi` rows never leave. `noAi` in particular is the board's
+ *   own marker for "never put this in any prompt", set on imported passwords
+ *   and on anything the Life record called sensitive; a form filler is
+ *   exactly the kind of thing it was set to stop.
+ */
+export function fromProfilesBoard(control: FormControl, board: ProfilesData | null | undefined): Found[] {
+  const nodes = board?.nodes;
+  if (!nodes) return [];
+  const wanted = new Set([normalise(control.label), normalise(control.key)].filter(Boolean));
+  if (!wanted.size) return [];
+
+  const out: Found[] = [];
+  for (const node of Object.values(nodes)) {
+    // An archived or hidden profile is one the owner put away. Hidden in
+    // particular means "Jarvis never searches or edits it".
+    if (node.archived || node.hidden) continue;
+
+    for (const section of node.sections) {
+      for (const item of section.items) {
+        if (item.secret || item.noAi) continue;
+        const value = item.v?.trim();
+        if (!value) continue;
+        if (!wanted.has(normalise(item.k))) continue;
+
+        out.push({
+          // The owner typed everything on the board by hand or ticked it on a
+          // capture card, so a row here is grounded by construction.
+          value,
+          grounded: true,
+          origin: {
+            kind: "profiles",
+            nodeId: node.id,
+            itemId: item.id,
+            path: `${node.name} › ${section.title}`,
+            label: item.k,
+            profileName: node.name,
+            profileKind: node.kind === "person" ? "person" : "business",
+          },
+        });
+      }
+    }
+  }
+  return out;
+}
+
 // --- fitting an answer to the control --------------------------------------
 
 /**
@@ -287,6 +352,11 @@ export interface ResolveInput {
   match: Match;
   record: LifeRecord | null;
   nodes: Node[] | null;
+  /**
+   * The Profiles board — people and businesses. Separate from `nodes`, and
+   * the only place a business's own details live.
+   */
+  board?: ProfilesData | null;
   /** Values the owner pinned to this site before, by control key. */
   pinned?: Record<string, { value: string; label: string; updatedAt: string }>;
 }
@@ -331,7 +401,7 @@ function statusFrom(e: Evidence): AnswerStatus {
  * knows was asked.
  */
 export function resolve(input: ResolveInput): Proposal {
-  const { control, match, record, nodes, pinned } = input;
+  const { control, match, record, nodes, board, pinned } = input;
   const base = {
     ref: control.ref,
     controlKey: control.key,
@@ -354,6 +424,15 @@ export function resolve(input: ResolveInput): Proposal {
     const direct = profileByLabel(control, nodes);
     if (direct.length) {
       return finish(base, control, direct, 0.9, `"${control.label || control.key}" matches a fact in your Profile.`);
+    }
+    // Then the board. This is where a business's trading name, registered
+    // address and own phone number are, and the catalogue has no key for any
+    // of them — so without this pass a business form came back "not known"
+    // for every box while the answer sat one tap away in Profiles.
+    const onBoard = fromProfilesBoard(control, board);
+    if (onBoard.length) {
+      const who = onBoard[0].origin.kind === "profiles" ? onBoard[0].origin.profileName : "a profile";
+      return finish(base, control, onBoard, 0.85, `"${control.label || control.key}" matches a detail on ${who}'s profile.`);
     }
     return {
       ...base,
@@ -483,6 +562,31 @@ function finish(
   };
 }
 
+/**
+ * How sure Jarvis is about one answer, in words.
+ *
+ * The number was always computed and never shown, so the only way to tell a
+ * near-certain answer from a coin-flip was to open "Why this answer" and read
+ * a paragraph. That is exactly the hidden-feature problem: the thing you need
+ * in order to decide whether to approve was behind a click.
+ *
+ * Words first, number second. "0.72" tells somebody nothing; "fairly sure"
+ * tells them whether to read it before approving. The bands line up with
+ * `statusFrom` above on purpose — a row marked "confirmed" must never carry a
+ * badge saying Jarvis is guessing.
+ */
+export function sureness(confidence: number, grounded = true): { label: string; pct: number; why: string } {
+  // A NaN confidence would render as "NaN" in the badge and as a bar of width
+  // "NaN%", which is a broken-looking row rather than an honest one.
+  const n = Number.isFinite(confidence) ? confidence : 0;
+  const pct = Math.round(Math.max(0, Math.min(1, n)) * 100);
+  if (!grounded) return { label: "Needs a look", pct, why: "This came from something not confirmed yet, so check it before you approve." };
+  if (confidence >= 0.9) return { label: "Certain", pct, why: "An exact match to something you confirmed yourself." };
+  if (confidence >= 0.7) return { label: "Fairly sure", pct, why: "A close match to something you confirmed. Worth a glance." };
+  if (confidence >= 0.5) return { label: "A guess", pct, why: "The box and your record only roughly agree. Read it before approving." };
+  return { label: "Barely a guess", pct, why: "Jarvis found something but does not think it belongs here. Check it." };
+}
+
 /** Where it came from, as one readable clause. */
 export function sourceLine(found: Found): string {
   const o = found.origin;
@@ -493,6 +597,10 @@ export function sourceLine(found: Found): string {
   if (o.kind === "profile") {
     const state = o.confirmed ? "confirmed by you" : "drafted by Jarvis and not confirmed yet";
     return `From ${o.path} — ${state}, ${when(o.updatedAt)}.`;
+  }
+  if (o.kind === "profiles") {
+    const what = o.profileKind === "business" ? "business profile" : "profile";
+    return `From ${o.profileName}'s ${what} — ${o.path}.`;
   }
   if (o.kind === "prior") return `You pinned this answer to ${o.site}, ${when(o.updatedAt)}.`;
   return "You typed it just now.";

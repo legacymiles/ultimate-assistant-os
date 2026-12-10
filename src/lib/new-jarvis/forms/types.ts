@@ -118,6 +118,29 @@ export type Origin =
       updatedAt: string;
     }
   | {
+      /**
+       * The Profiles BOARD — a different store from the Profile tree above.
+       *
+       * The tree is the owner's own record. The board is the web of people
+       * and businesses around them, and it is where a business's trading
+       * name, its registered address and its own phone number actually live,
+       * because that is where `capture` files anything belonging to a named
+       * business. Without this, a business registration form could see the
+       * owner's personal details and none of the company's, which is the
+       * exact mix-up the owner asked never to happen.
+       */
+      kind: "profiles";
+      nodeId: string;
+      itemId: string;
+      /** "Honey Suite Studios › Details". Shown as the citation. */
+      path: string;
+      label: string;
+      /** Whose profile it came from, so a row can say "that is the business's". */
+      profileName: string;
+      /** A business's details must never silently fill a personal box. */
+      profileKind: "person" | "business";
+    }
+  | {
       kind: "prior";
       /** The site the answer was confirmed on, and when. */
       site: string;

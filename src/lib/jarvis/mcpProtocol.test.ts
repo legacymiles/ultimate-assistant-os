@@ -41,6 +41,7 @@ describe("mcp protocol", () => {
       "client_review_preview",
       "delete_memory",
       "get_findings",
+      "get_profile",
       "get_router",
       "get_skill",
       "list_recent",
