@@ -8,6 +8,26 @@ import path from "node:path";
 // imports in production source, which is a large edit to app code in service of
 // a test runner. Left exactly as found.
 export default defineConfig({
+  plugins: [
+    // Six suites collected ZERO tests, silently, because of this: a plain-Node
+    // script that starts with `#!/usr/bin/env node` is valid to Node, but
+    // vite-node wraps every module it loads in a function, and a hashbang is
+    // only legal at byte 0 of a file. The wrapped copy throws "Invalid or
+    // unexpected token", vitest reports it against the IMPORTING test, and the
+    // suite quietly stops running — including `hookParity`, the guard that
+    // stops the Claude Code hook's credential scrubber drifting weaker than
+    // the app's. A dead guard is worse than no guard, so: strip the hashbang
+    // on the way in. It is a comment to Node and meaningless to a test.
+    {
+      name: "strip-hashbang",
+      enforce: "pre" as const,
+      transform(code: string, id: string) {
+        if (!/\.mjs($|\?)/.test(id) || !code.startsWith("#!")) return null;
+        // Replaced by a blank line, so every later line keeps its number.
+        return { code: code.replace(/^#![^\n]*/, ""), map: null };
+      },
+    },
+  ],
   // The app uses the automatic JSX runtime (Next's default). Vitest's esbuild
   // defaults to the classic runtime, which fails on components that do not
   // import React — the profile render smoke tests are exactly those components.
