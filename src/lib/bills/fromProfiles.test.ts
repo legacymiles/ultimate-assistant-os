@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { billsFromProfiles, dayOfMonthOf, profilesWithBills } from "./fromProfiles";
-import { occurrences } from "@/lib/finance/occurrences";
+import { billsByDay, dueBills } from "./view";
 import { seedProfiles } from "@/lib/profiles/seed";
 import type { Item, ProfileNode, ProfilesData, Section } from "@/lib/profiles/types";
 
@@ -137,11 +137,7 @@ describe("billsFromProfiles", () => {
     expect(bills[0].dayOfMonth).toBe(13);
     expect(bills[0].dayGuessed).toBeUndefined();
     // Four months running, always the 13th — never the 1st, never just once.
-    const days = occurrences(
-      { cadence: "monthly", dayOfMonth: 13, weekday: null, monthOfYear: null, firstDue: bills[0].firstDue, endDate: null },
-      "2026-12-01",
-      "2027-03-31",
-    ).map((o) => o.due);
+    const days = dueBills(bills, "2026-12-01", "2027-03-31", {}, "2026-12-09").map((d) => d.due);
     expect(days).toEqual(["2026-12-13", "2027-01-13", "2027-02-13", "2027-03-13"]);
   });
 
@@ -165,6 +161,32 @@ describe("billsFromProfiles", () => {
     const [b] = billsFromProfiles(data, { today: "2026-12-09" });
     expect(b.firstDue).toBe("2026-12-18");
     expect(b.dayOfMonth).toBe(18);
+  });
+
+  // "it should show multiple bills on one day if there are multiple bills due
+  // that day .. like if there multiple bills for the 3rd then all of them
+  // should be seen on that date."
+  it("puts EVERY bill due on a day into that day, not one merged entry", () => {
+    const data = profiles(
+      [
+        node("me", "My Profile", [
+          section("Bills", [
+            item("Rent payment", "$1,200.00", { money: 1200, meta: "due on the 3rd" }),
+            item("Phone plan", "$85.00", { money: 85, meta: "due on the 3rd" }),
+            item("Car payment", "$450.00", { money: 450, meta: "due the 3rd" }),
+          ]),
+        ]),
+      ],
+      ["me"],
+    );
+    const bills = billsFromProfiles(data, { today: "2026-12-09" });
+    expect(bills).toHaveLength(3);
+    const byDay = billsByDay(dueBills(bills, "2026-12-01", "2026-12-31", {}, "2026-12-09"));
+    const third = byDay.get("2026-12-03") ?? [];
+    expect(third).toHaveLength(3);
+    expect(third.map((d) => d.bill.name).sort()).toEqual(["Car payment", "Phone plan", "Rent payment"]);
+    // Biggest first, so the cell reads top-down by what matters most.
+    expect(third.map((d) => d.amount)).toEqual([1200, 450, 85]);
   });
 
   it("keeps a repeating row even in a purchases section", () => {

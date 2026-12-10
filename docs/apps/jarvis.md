@@ -509,6 +509,17 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     be telling u whats missing"*. The calendar now carries a row saying how many bills have no
     due day, naming them, and opening the tab where the day is set.
 
+- **Every bill due on a day is drawn on that day, each one named (9 Dec 2026)** — the month grid
+  never listed bills at all. It collapsed them into one summed chip per state, so three bills due
+  on the 3rd rendered as a single "$1,735" with the names reachable only through a hover title —
+  nothing on a phone. The owner, after several rounds: *"it should show multiple bills on one day
+  if there are multiple bills due that day .. like if there multiple bills for the 3rd then all of
+  them should be seen on that date."* The calendar events sitting beside them had a row each the
+  whole time. Now every bill gets its own row — name, amount, and a colour for paid / late / still
+  to pay — biggest first, with no cap: five bills on a day means five rows and a taller cell. The
+  summed chips remain in the compact strip, where a row per bill does not fit. `billsByDay` was
+  already returning every bill per day and sorting them; only the drawing threw them away.
+
 - **A bill shows on the day it is due, and nowhere else (9 Dec 2026)** — the owner asked three
   times for a $629 "DTF printer payment" to come off the 1st of the month, where it sat in red,
   twice over, for a bill due on the 13th. Three separate faults made it, and the third is why the
@@ -967,6 +978,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   re-checks the offered keys, filters the sensitive ones, and refuses a returned key it did not
   offer. `forPrompt()` removes each box's current contents before anything is sent.
 
+- **A day with several bills shows them all, one named row each.** Never a merged total with the
+  names in a tooltip: that is the Obvious Features Law, and it is the complaint the owner raised
+  more times than any other in this feature.
 - **A bill is only ever drawn on the day it is actually due.** `billsByDay` refuses a square to
   any bill carrying `dayGuessed`, and every road that creates a bill without a stated day has to
   set that flag (profiles and chat both do). Drawing a placeholder as a date is what put a $629

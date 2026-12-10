@@ -719,8 +719,16 @@ function MonthGrid({
           const due = billDays.get(iso) ?? [];
           const otherMonth = d.getMonth() !== cursorMonth;
           const isToday = iso === today;
-          // One chip per state, with that state's total: three small marks at
-          // most, however many bills land on the day.
+          // In the FULL grid every bill on the day gets its own labelled row —
+          // see below. These summed chips are for the compact strip only, where
+          // a row per bill would not fit.
+          //
+          // They used to be the only thing the full grid drew, so three bills
+          // due on the 3rd rendered as a single "$445" with the names hidden in
+          // a hover title — unreadable on a phone, and the owner's complaint:
+          // "it should show multiple bills on one day if there are multiple
+          // bills due that day ... all of them should be seen on that date."
+          // The events beside them had a row each all along.
           const groups: { key: string; total: number; cls: string; title: string }[] = [];
           const add = (key: string, rows: DueBill[], cls: string, title: string) => {
             if (!rows.length) return;
@@ -744,7 +752,7 @@ function MonthGrid({
               key={iso}
               onClick={() => onSelect(iso)}
               className={`border-b border-r border-line-soft p-1 text-left align-top transition hover:bg-panel-2 ${
-                compact ? "min-h-[58px]" : "min-h-[64px]"
+                compact ? "min-h-[58px]" : "min-h-[84px]"
               } ${selected === iso ? "bg-panel-2" : ""} ${otherMonth ? "opacity-40" : ""}`}
             >
               <span
@@ -752,15 +760,43 @@ function MonthGrid({
               >
                 {d.getDate()}
               </span>
-              {groups.map((g) => (
-                <span
-                  key={g.key}
-                  title={g.title}
-                  className={`ml-1 mt-1 inline-block rounded-full px-[7px] text-[10px] font-semibold tabular-nums ${g.cls}`}
-                >
-                  {moneyShort(g.total)}
+              {compact &&
+                groups.map((g) => (
+                  <span
+                    key={g.key}
+                    title={g.title}
+                    className={`ml-1 mt-1 inline-block rounded-full px-[7px] text-[10px] font-semibold tabular-nums ${g.cls}`}
+                  >
+                    {moneyShort(g.total)}
+                  </span>
+                ))}
+
+              {/* Every bill due that day, each one named, with its own amount
+                  and its own state colour. All of them: a day with five bills
+                  shows five rows and the cell grows, because a bill the owner
+                  cannot see is the whole bug they kept reporting. */}
+              {!compact && due.length > 0 && (
+                <span className="mt-1 block space-y-0.5">
+                  {due.map((r) => (
+                    <span
+                      key={`${r.bill.id}-${r.due}`}
+                      title={`${r.bill.name} — ${moneyShort(r.amount, r.bill.currency)}${
+                        r.paid ? " — paid" : r.overdue ? " — late" : " — still to pay"
+                      }`}
+                      className={`flex items-center justify-between gap-1 rounded px-1 text-[10px] font-medium ${
+                        r.paid
+                          ? "bg-green-500/15 text-green-300"
+                          : r.overdue
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-sky-500/15 text-sky-200"
+                      }`}
+                    >
+                      <span className="truncate">{r.bill.name}</span>
+                      <span className="shrink-0 tabular-nums">{moneyShort(r.amount, r.bill.currency)}</span>
+                    </span>
+                  ))}
                 </span>
-              ))}
+              )}
               {!compact && (
                 <span className="mt-0.5 block space-y-0.5">
                   {list.slice(0, 3).map((e) => (
