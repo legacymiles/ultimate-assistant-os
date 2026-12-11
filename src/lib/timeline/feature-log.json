@@ -45,6 +45,15 @@
   "source": "git"
  },
  {
+  "id": "87fbf163:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Refresh the record after the Artist Persona Studio pipeline",
+  "detail": "The persona, research, song, master and voice routes and their env keys landed without a records pass, so check:records was stale on main. Generated only.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d5a47ce2:projects-timeline",
   "date": "2026-12-10",
   "slug": "projects-timeline",
