@@ -1034,6 +1034,34 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "client_project",
+    kind: "hub",
+    route: "hub/client_project",
+    description:
+      "Client projects: the websites and apps the owner builds FOR SOMEONE ELSE, each filed under that client in Website Studio \u203a My websites \u203a Client sites. " +
+      "Call action=save the moment the owner says a build is for a client, a customer, another business or someone else \u2014 pass their words as `text` and it recognises it, matches the client they already have (or starts a new one), and saves the ORIGINAL prompt, what the site is for, and where it lives. Pictures and clips attached to that message are kept on it as references automatically. " +
+      "Call action=find before working on a website that exists \u2014 by `repo`, the folder `path`, the `client` or the website's `name` \u2014 and it comes back with which client it belongs to and the original brief, so you build against what was actually asked for instead of re-asking. action=list shows every client and their websites. " +
+      "It files NOTHING for the owner\u2019s own projects: if save comes back needsClient, ask whose it is in one line and call again with `client`. Never invent a client name.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["save", "find", "list"] },
+        text: str("For save: the owner's words, complete \u2014 this is what says whether it is for a client and who."),
+        client: str("The client's business or person name, when the owner named one."),
+        for_client: { type: "boolean", description: "Pass true only when the owner said outright it is for a client, or false when they said it is their own." },
+        name: str("The website's own name, if it has one."),
+        prompt: str("For save: the original brief in the owner's own words. Written once and never overwritten."),
+        overview: str("For save: what the website or app is for, its purpose and its main features."),
+        repo: str("GitHub repository, \"owner/name\"."),
+        path: str("The folder the code is in on the owner's PC."),
+        preview_url: str("The preview address."),
+        live_url: str("Where it is live."),
+        project: str("An existing website's id (crp_\u2026), from find or list, to write to that one."),
+      },
+      required: ["action"],
+    },
+  },
+  {
     name: "client_deliver",
     kind: "hub",
     route: "hub/client_deliver",

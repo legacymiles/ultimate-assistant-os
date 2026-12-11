@@ -38,6 +38,7 @@ import { BorderBeam } from "../magicui/border-beam";
 import { NumberTicker } from "../magicui/number-ticker";
 import { JarvisChatPane } from "../jarvis-chat/JarvisChatPane";
 import { Icon } from "../icons";
+import { ProjectBriefPanel } from "./ProjectBrief";
 import { addMenu } from "@/lib/client-folder/packs";
 import { childrenOf, countFilled, nodeById, roots, type ClientFolder as Folder } from "@/lib/client-folder/folder";
 import { deliveryNext, deliveryProgress, type BuildRead, type ClickStep, type Step } from "@/lib/client-folder/deliver";
@@ -459,6 +460,11 @@ export function ClientFolderPanel({ id, siteName, clientName, onOpenChat }: Prop
               );
             })}
           </nav>
+
+          {/* What this website was actually asked for, and what they handed
+              over with it. Filled in by itself when a build is recognised as
+              this client's (src/lib/client-projects). */}
+          <ProjectBriefPanel id={id} clientName={who} />
 
           {note ? (
             <p className="cf-note" role="status">

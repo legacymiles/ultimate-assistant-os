@@ -54,6 +54,69 @@
   "source": "git"
  },
  {
+  "id": "363317ae:client-projects",
+  "date": "2026-12-10",
+  "slug": "client-projects",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "363317ae:client-review",
+  "date": "2026-12-10",
+  "slug": "client-review",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "363317ae:jarvis",
+  "date": "2026-12-10",
+  "slug": "jarvis",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "363317ae:app-builder",
+  "date": "2026-12-10",
+  "slug": "app-builder",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "363317ae:website-studio",
+  "date": "2026-12-10",
+  "slug": "website-studio",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "363317ae:jarvis-chat",
+  "date": "2026-12-10",
+  "slug": "jarvis-chat",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "363317ae:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "A build for a client files itself, with its original prompt and references",
+  "detail": "Saying \"for a client\" is now all it takes. One recogniser reads the words that started a build (src/lib/client-projects/detect.ts, pure and tested): an explicit relationship word makes it a client project, the client's name comes out of the same sentence, and matchClient lands it on the client alrea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "194a3dae:jarvis-audio-studio",
   "date": "2026-12-10",
   "slug": "jarvis-audio-studio",
