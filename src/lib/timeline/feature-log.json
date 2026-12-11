@@ -45,6 +45,51 @@
   "source": "git"
  },
  {
+  "id": "60acff8a:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the God's Army build",
+  "detail": "`1c2810ff` added the God's Army catalog entry without regenerating src/lib/timeline/app-records.json, so `npm run check:records` — and with it the whole verify gate — failed on that commit for everyone working in this checkout.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1c2810ff:gods-army",
+  "date": "2026-12-10",
+  "slug": "gods-army",
+  "title": "First playable build (checkpoint before the Game Studio rebuild)",
+  "detail": "Procedural R3F version: 13 fighters, 6 maps, 5 modes, bots, Supabase Realtime rooms, Faction Vision, shop/profile. Kept as the baseline the Babylon.js rebuild is compared against.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "1c2810ff:fonts",
+  "date": "2026-12-10",
+  "slug": "fonts",
+  "title": "First playable build (checkpoint before the Game Studio rebuild)",
+  "detail": "Procedural R3F version: 13 fighters, 6 maps, 5 modes, bots, Supabase Realtime rooms, Faction Vision, shop/profile. Kept as the baseline the Babylon.js rebuild is compared against.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2324120:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "One money unit per ruler on the cost axis",
+  "detail": "The agent ruler read 0.5c then $0.01 between two neighbouring ticks, because the formatter picked its unit per value. That is right for a tooltip and wrong for an axis, where the reader compares tick to tick.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2324120:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "One money unit per ruler on the cost axis",
+  "detail": "The agent ruler read 0.5c then $0.01 between two neighbouring ticks, because the formatter picked its unit per value. That is right for a tooltip and wrong for an axis, where the reader compares tick to tick.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "87fbf163:projects-timeline",
   "date": "2026-12-10",
   "slug": "projects-timeline",
