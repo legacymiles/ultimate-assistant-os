@@ -1,5 +1,50 @@
 [
  {
+  "id": "766a71f7:h3-experiments",
+  "date": "2026-12-11",
+  "slug": "h3-experiments",
+  "title": "Reverse Engineer learns from a video and recreates a shot until it matches",
+  "detail": "Video Reverse Engineering now opens with a link box and a drop zone: a Study watches the whole clip with its audio and writes why it works, its pacing, audio, dialogue and shots, a rebuild plan per engine, what no engine here can do, and the lessons. The original video is kept so it can be played ba",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "766a71f7:jarvis",
+  "date": "2026-12-11",
+  "slug": "jarvis",
+  "title": "Reverse Engineer learns from a video and recreates a shot until it matches",
+  "detail": "Video Reverse Engineering now opens with a link box and a drop zone: a Study watches the whole clip with its audio and writes why it works, its pacing, audio, dialogue and shots, a rebuild plan per engine, what no engine here can do, and the lessons. The original video is kept so it can be played ba",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "766a71f7:video-knowledge",
+  "date": "2026-12-11",
+  "slug": "video-knowledge",
+  "title": "Reverse Engineer learns from a video and recreates a shot until it matches",
+  "detail": "Video Reverse Engineering now opens with a link box and a drop zone: a Study watches the whole clip with its audio and writes why it works, its pacing, audio, dialogue and shots, a rebuild plan per engine, what no engine here can do, and the lessons. The original video is kept so it can be played ba",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "766a71f7:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "Reverse Engineer learns from a video and recreates a shot until it matches",
+  "detail": "Video Reverse Engineering now opens with a link box and a drop zone: a Study watches the whole clip with its audio and writes why it works, its pacing, audio, dialogue and shots, a rebuild plan per engine, what no engine here can do, and the lessons. The original video is kept so it can be played ba",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "766a71f7:video-hub",
+  "date": "2026-12-11",
+  "slug": "video-hub",
+  "title": "Reverse Engineer learns from a video and recreates a shot until it matches",
+  "detail": "Video Reverse Engineering now opens with a link box and a drop zone: a Study watches the whole clip with its audio and writes why it works, its pacing, audio, dialogue and shots, a rebuild plan per engine, what no engine here can do, and the lessons. The original video is kept so it can be played ba",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d5a47ce2:projects-timeline",
   "date": "2026-12-10",
   "slug": "projects-timeline",
