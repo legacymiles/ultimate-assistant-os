@@ -1,0 +1,221 @@
+// ---------------------------------------------------------------------------
+// God's Army — the bots.
+//
+// They go through the same `Input` a human does, so there is nothing a bot can
+// do that a player cannot. They hunt, take cover-to-cover routes, lead their
+// shots, strafe while firing, back off when hurt, and spend their ability when
+// it would actually land.
+// ---------------------------------------------------------------------------
+
+import {
+  dist2,
+  hasLineOfSight,
+  type Actor,
+  type Input,
+  type MatchState,
+} from "./engine";
+import { gameMap } from "./maps";
+import { fighter } from "./roster";
+import { hash01 } from "./killfeed";
+
+/** 0 = clumsy, 1 = sharp. Adventure mode winds this up as the clock runs. */
+export interface BotSkill {
+  /** Seconds before it reacts to a new target. */
+  reaction: number;
+  /** Radians of aim error. */
+  spread: number;
+  /** How much of the target's velocity it leads. */
+  lead: number;
+  /** HP fraction it retreats at. */
+  caution: number;
+}
+
+export function skillAt(level: number): BotSkill {
+  const k = Math.max(0, Math.min(1, level));
+  return {
+    reaction: 0.42 - 0.3 * k,
+    spread: 0.16 - 0.12 * k,
+    lead: 0.3 + 0.6 * k,
+    caution: 0.3 + 0.12 * k,
+  };
+}
+
+export const DEFAULT_SKILL = skillAt(0.55);
+
+function wobble(state: MatchState, a: Actor, salt: string, period = 2): number {
+  return hash01(`${state.seed}${a.id}${salt}${Math.floor(state.t / period)}`) * 2 - 1;
+}
+
+export function botInput(
+  state: MatchState,
+  a: Actor,
+  skill: BotSkill = DEFAULT_SKILL,
+): Input {
+  const map = gameMap(state.mapId);
+  const f = fighter(a.fighterId);
+
+  // Re-target every so often, or when the current one dies.
+  const current = a.botTargetId
+    ? (state.actors.find((o) => o.id === a.botTargetId) ?? null)
+    : null;
+  let target = current && current.alive && current.team !== a.team ? current : null;
+
+  if (!target || state.t >= a.botRepathAt) {
+    a.botRepathAt = state.t + 0.6 + hash01(`${a.id}${Math.floor(state.t)}`) * 0.7;
+    let best: Actor | null = null;
+    let bestScore = -Infinity;
+    for (const o of state.actors) {
+      if (!o.alive || o.team === a.team || o.id === a.id) continue;
+      if (state.t < o.cloakUntil) continue;
+      const d = Math.sqrt(dist2(a.pos, o.pos));
+      const seen = hasLineOfSight(a, o, map);
+      // Prefer close and visible; a hurt target is worth walking to.
+      const score = -d + (seen ? 18 : 0) + (1 - o.hp / o.maxHp) * 14;
+      if (score > bestScore) {
+        bestScore = score;
+        best = o;
+      }
+    }
+    target = best;
+    a.botTargetId = best?.id ?? null;
+    a.botStrafe = wobble(state, a, "strafe", 1.6) > 0 ? 1 : -1;
+  }
+
+  if (!target) {
+    // Nothing to shoot: drift toward the middle so matches do not stall.
+    const ang = Math.atan2(-a.pos.x, -a.pos.z);
+    a.botMark = { x: a.pos.x, z: a.pos.z };
+    a.botCheckAt = state.t + 0.5;
+    return { mx: Math.sin(ang), mz: Math.cos(ang), aim: ang, fire: false, ability: false };
+  }
+
+  const dx = target.pos.x - a.pos.x;
+  const dz = target.pos.z - a.pos.z;
+  const dist = Math.hypot(dx, dz) || 0.001;
+  const seen = hasLineOfSight(a, target, map);
+
+  // Aim: lead the target, then miss by a little on purpose.
+  const flight = dist / 58;
+  const ax = dx + target.vel.x * flight * skill.lead;
+  const az = dz + target.vel.z * flight * skill.lead;
+  const err = wobble(state, a, "aim", 0.35) * skill.spread;
+  const aim = Math.atan2(ax, az) + err;
+
+  const reacted = state.t - a.lastHitAt > -1 && state.t > skill.reaction;
+  const inRange = dist < f.range * 0.92;
+  const fire = seen && inRange && reacted && a.reloadAt <= 0;
+
+  // Movement: close in, hold a firing distance, or back off when hurt.
+  const hurt = a.hp / a.maxHp < skill.caution;
+  const ideal = f.range * 0.55;
+  let mx: number;
+  let mz: number;
+
+  if (hurt && seen) {
+    // Retreat, but keep facing them.
+    mx = -dx / dist;
+    mz = -dz / dist;
+  } else if (!seen || dist > ideal * 1.25) {
+    mx = dx / dist;
+    mz = dz / dist;
+  } else if (dist < ideal * 0.6) {
+    mx = -dx / dist;
+    mz = -dz / dist;
+  } else {
+    mx = 0;
+    mz = 0;
+  }
+
+  // Strafe sideways while shooting so they are not stationary targets.
+  if (seen) {
+    const sx = -dz / dist;
+    const sz = dx / dist;
+    mx += sx * a.botStrafe * 0.85;
+    mz += sz * a.botStrafe * 0.85;
+  }
+
+  // Bots have no pathfinding, so without this they walk straight into a shelf
+  // and stand there for the whole match: a measured 3v3 had four of six
+  // fighters deal literally zero damage. If a bot that wants to move has not
+  // actually moved, it slides along whatever it hit until it comes free.
+  if (state.t >= a.botCheckAt) {
+    const gone = Math.hypot(a.pos.x - a.botMark.x, a.pos.z - a.botMark.z);
+    if (gone < 0.5 && (mx !== 0 || mz !== 0)) {
+      a.botSlideUntil = state.t + 1.1;
+      a.botStrafe = -a.botStrafe;
+    }
+    a.botMark = { x: a.pos.x, z: a.pos.z };
+    a.botCheckAt = state.t + 0.5;
+  }
+  if (state.t < a.botSlideUntil) {
+    // Turn the desired heading a quarter turn and hug the obstacle.
+    const sx = -mz;
+    const sz = mx;
+    mx = sx * a.botStrafe;
+    mz = sz * a.botStrafe;
+  }
+
+  const len = Math.hypot(mx, mz);
+  if (len > 1) {
+    mx /= len;
+    mz /= len;
+  }
+
+  return { mx, mz, aim, fire, ability: wantsAbility(state, a, target, dist, seen) };
+}
+
+function wantsAbility(
+  state: MatchState,
+  a: Actor,
+  target: Actor,
+  dist: number,
+  seen: boolean,
+): boolean {
+  if (state.t < a.abilityReadyAt) return false;
+  const f = fighter(a.fighterId);
+  const hurt = a.hp / a.maxHp < 0.45;
+
+  switch (f.ability) {
+    case "bulwark":
+      return hurt && seen;
+    case "cloak":
+      return hurt;
+    case "dive":
+      return dist > 14 && !seen;
+    case "charge":
+      return seen && dist < 18 && dist > 5;
+    case "leap":
+      return !seen && dist < 18;
+    case "flight":
+      return seen && dist < 26;
+    case "quake":
+      return dist < 10;
+    case "judgment":
+      return seen && dist < 16;
+    case "howl":
+      return dist < 13;
+    case "snare":
+      return seen && dist < 9;
+    case "frenzy":
+      return seen && dist < f.range * 0.8;
+    case "timeslow":
+      return seen && dist < 22;
+    default:
+      return seen;
+  }
+}
+
+/** Gathers inputs for every bot in the match. */
+export function botInputs(
+  state: MatchState,
+  skill: BotSkill = DEFAULT_SKILL,
+  /** Per-team override — Team Up Adventure escalates the enemy side. */
+  perTeam?: Record<number, BotSkill>,
+): Record<string, Input> {
+  const out: Record<string, Input> = {};
+  for (const a of state.actors) {
+    if (!a.bot || !a.alive) continue;
+    out[a.id] = botInput(state, a, perTeam?.[a.team] ?? skill);
+  }
+  return out;
+}

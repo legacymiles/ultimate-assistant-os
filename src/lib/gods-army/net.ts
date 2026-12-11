@@ -1,0 +1,269 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// God's Army — online rooms.
+//
+// Host-authoritative over a Supabase Realtime channel. The host runs the one
+// real simulation and broadcasts snapshots; everybody else sends inputs and
+// draws what comes back. That keeps the rules in `engine.ts` and nowhere else,
+// so a modified client can misdraw its own screen and change nothing.
+//
+// With Supabase unconfigured this reports `offline` and the UI says so rather
+// than failing — the game is still fully playable against bots.
+// ---------------------------------------------------------------------------
+
+import { createBrowserClient } from "@supabase/ssr";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/config";
+import type { Input, MatchState } from "./engine";
+import type { ModeId } from "./modes";
+
+let client: SupabaseClient | null = null;
+
+function sb(): SupabaseClient | null {
+  if (!isSupabaseConfigured()) return null;
+  if (!client) client = createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return client;
+}
+
+export function netAvailable(): boolean {
+  return isSupabaseConfigured();
+}
+
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function makeRoomCode(): string {
+  let out = "";
+  const bytes = new Uint8Array(4);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * 256);
+  for (let i = 0; i < 4; i++) out += ALPHABET[bytes[i] % ALPHABET.length];
+  return out;
+}
+
+export function roomLink(code: string): string {
+  if (typeof window === "undefined") return `/apps/gods-army?room=${code}`;
+  return `${window.location.origin}/apps/gods-army?room=${code}`;
+}
+
+export interface Member {
+  id: string;
+  name: string;
+  fighterId: string;
+  team: number;
+  host: boolean;
+  ready: boolean;
+}
+
+/** What the host sends, trimmed to what a client has to draw. */
+export interface Snapshot {
+  t: number;
+  clock: number;
+  phase: MatchState["phase"];
+  score: number[];
+  winner: MatchState["winner"];
+  mvpId: string | null;
+  actors: {
+    i: string;
+    n: string;
+    f: string;
+    tm: number;
+    x: number;
+    z: number;
+    y: number;
+    r: number;
+    h: number;
+    m: number;
+    a: 0 | 1;
+    k: number;
+    d: number;
+    dm: number;
+    /** Bit flags: 1 cloak, 2 shield, 4 fly, 8 frenzy, 16 snare, 32 slow. */
+    fl: number;
+  }[];
+  shots: { i: number; x: number; z: number; y: number; tm: number }[];
+  pops: { i: number; x: number; z: number; y: number; t: string; k: string; at: number }[];
+  feed: MatchState["feed"];
+  calls: MatchState["callouts"];
+  ann: MatchState["announcements"];
+}
+
+export function snapshot(s: MatchState): Snapshot {
+  return {
+    t: s.t,
+    clock: s.clock,
+    phase: s.phase,
+    score: s.score,
+    winner: s.winner,
+    mvpId: s.mvpId,
+    actors: s.actors.map((a) => ({
+      i: a.id,
+      n: a.name,
+      f: a.fighterId,
+      tm: a.team,
+      x: +a.pos.x.toFixed(2),
+      z: +a.pos.z.toFixed(2),
+      y: +a.y.toFixed(2),
+      r: +a.yaw.toFixed(3),
+      h: Math.round(a.hp),
+      m: a.maxHp,
+      a: a.alive ? 1 : 0,
+      k: a.kills,
+      d: a.deaths,
+      dm: Math.round(a.damage),
+      fl:
+        (s.t < a.cloakUntil ? 1 : 0) |
+        (s.t < a.shieldUntil ? 2 : 0) |
+        (s.t < a.flyUntil ? 4 : 0) |
+        (s.t < a.frenzyUntil ? 8 : 0) |
+        (s.t < a.snaredUntil ? 16 : 0) |
+        (s.t < a.slowUntil ? 32 : 0),
+    })),
+    shots: s.shots.map((x) => ({
+      i: x.id,
+      x: +x.x.toFixed(2),
+      z: +x.z.toFixed(2),
+      y: +x.y.toFixed(2),
+      tm: x.team,
+    })),
+    pops: s.pops.map((p) => ({
+      i: p.id,
+      x: +p.x.toFixed(2),
+      z: +p.z.toFixed(2),
+      y: +p.y.toFixed(2),
+      t: p.text,
+      k: p.kind,
+      at: p.at,
+    })),
+    feed: s.feed,
+    calls: s.callouts,
+    ann: s.announcements,
+  };
+}
+
+export interface RoomHandlers {
+  onMembers?: (members: Member[]) => void;
+  onSnapshot?: (snap: Snapshot) => void;
+  onInput?: (id: string, input: Input) => void;
+  onStart?: (cfg: { modeId: ModeId; mapId: string; seed: string }) => void;
+  onStatus?: (status: "connecting" | "open" | "closed" | "offline") => void;
+}
+
+export interface Room {
+  code: string;
+  me: string;
+  isHost: boolean;
+  members(): Member[];
+  setMe(patch: Partial<Member>): void;
+  sendInput(input: Input): void;
+  sendSnapshot(snap: Snapshot): void;
+  start(cfg: { modeId: ModeId; mapId: string; seed: string }): void;
+  leave(): void;
+}
+
+/**
+ * Join (or open) a room. The first person in is the host; if the host leaves,
+ * the earliest remaining member takes over so a match does not simply stop.
+ */
+export function joinRoom(
+  code: string,
+  me: { id: string; name: string; fighterId: string },
+  handlers: RoomHandlers,
+): Room {
+  const supabase = sb();
+  let members: Member[] = [];
+  let mine: Member = {
+    id: me.id,
+    name: me.name,
+    fighterId: me.fighterId,
+    team: 0,
+    host: false,
+    ready: false,
+  };
+
+  if (!supabase) {
+    handlers.onStatus?.("offline");
+    return {
+      code,
+      me: me.id,
+      isHost: true,
+      members: () => [{ ...mine, host: true }],
+      setMe: (patch) => {
+        mine = { ...mine, ...patch };
+      },
+      sendInput: () => {},
+      sendSnapshot: () => {},
+      start: () => {},
+      leave: () => {},
+    };
+  }
+
+  handlers.onStatus?.("connecting");
+  const channel: RealtimeChannel = supabase.channel(`gods-army:${code}`, {
+    config: { presence: { key: me.id }, broadcast: { self: false } },
+  });
+
+  const readMembers = () => {
+    const state = channel.presenceState() as Record<string, { joinedAt?: number; member?: Member }[]>;
+    const rows: { joinedAt: number; member: Member }[] = [];
+    for (const key of Object.keys(state)) {
+      const entry = state[key]?.[0];
+      if (entry?.member) rows.push({ joinedAt: entry.joinedAt ?? 0, member: entry.member });
+    }
+    rows.sort((a, b) => a.joinedAt - b.joinedAt || a.member.id.localeCompare(b.member.id));
+    members = rows.map((r, i) => ({ ...r.member, host: i === 0 }));
+    const self = members.find((m) => m.id === me.id);
+    if (self) mine = { ...mine, host: self.host };
+    handlers.onMembers?.(members);
+  };
+
+  const joinedAt = Date.now();
+
+  channel
+    .on("presence", { event: "sync" }, readMembers)
+    .on("broadcast", { event: "state" }, ({ payload }) => {
+      handlers.onSnapshot?.(payload as Snapshot);
+    })
+    .on("broadcast", { event: "input" }, ({ payload }) => {
+      const p = payload as { id: string; input: Input };
+      handlers.onInput?.(p.id, p.input);
+    })
+    .on("broadcast", { event: "start" }, ({ payload }) => {
+      handlers.onStart?.(payload as { modeId: ModeId; mapId: string; seed: string });
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        handlers.onStatus?.("open");
+        void channel.track({ joinedAt, member: mine });
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        handlers.onStatus?.("closed");
+      }
+    });
+
+  return {
+    code,
+    me: me.id,
+    get isHost() {
+      return members.length === 0 ? true : members[0]?.id === me.id;
+    },
+    members: () => members,
+    setMe(patch) {
+      mine = { ...mine, ...patch };
+      void channel.track({ joinedAt, member: mine });
+    },
+    sendInput(input) {
+      void channel.send({ type: "broadcast", event: "input", payload: { id: me.id, input } });
+    },
+    sendSnapshot(snap) {
+      void channel.send({ type: "broadcast", event: "state", payload: snap });
+    },
+    start(cfg) {
+      void channel.send({ type: "broadcast", event: "start", payload: cfg });
+      handlers.onStart?.(cfg);
+    },
+    leave() {
+      void channel.unsubscribe();
+      handlers.onStatus?.("closed");
+    },
+  };
+}

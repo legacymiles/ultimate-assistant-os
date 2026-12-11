@@ -2,7 +2,7 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-49 projects — 49 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+50 projects — 50 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
 ## AI (15)
 
@@ -61,7 +61,7 @@
 | **APEX/01 Kart Teardown** | `/apps/kart-showcase` | A cinematic, interactive 3D racing-kart teardown. |
 | **Website Studio** | `/apps/website-studio` | One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have alre… |
 
-## Apps (11)
+## Apps (12)
 
 | App | Route | What it is |
 |---|---|---|
@@ -76,6 +76,7 @@
 | **Item Storm Arena** | `/apps/item-storm-arena` | A storm of living objects circles a floating arena, and your cursor is a gravity well. |
 | **Baby No Scroll** | `/apps/baby-no-scroll` | A child lock for a screen you are about to put in a small pair of hands. |
 | **BuildFlip 2** | `/apps/buildflip-2` | Paste the link to a build you saw — TikTok, Instagram, Pinterest — or just say what you want to make, and about fifty seconds later you have the plan and the money. |
+| **God's Army** | `/apps/gods-army` | An online arena shooter built for a client, around one mechanic nothing else has: a fighter is rendered from the viewer's side. |
 
 ## Utilities (6)
 

@@ -135,6 +135,78 @@
   "source": "git"
  },
  {
+  "id": "f93caf51:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "One lit curve per maker, priced by the task",
+  "detail": "The single best-value line is gone — \"i dont like how its all on one line\". Each maker now gets its own curve, tracing the best score they sell as the price rises, with a hollow dot under the line wherever a dearer model of theirs scored no better.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f93caf51:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "One lit curve per maker, priced by the task",
+  "detail": "The single best-value line is gone — \"i dont like how its all on one line\". Each maker now gets its own curve, tracing the best score they sell as the price rises, with a hollow dot under the line wherever a dearer model of theirs scored no better.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2e69441f:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "The free count now matches the green lane",
+  "detail": "The tile read \"Free to use 11\" above a lane holding six dots, and \"Just dropped 36\" above twenty rings. Both numbers counted everything the filters allowed, including models with no score for the chosen metric — which the chart cannot place and so does not draw.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddae1446:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "The best-value ladder is now the subject of the graph",
+  "detail": "Picked by the owner out of three coded mockups of the Cost vs intelligence view. A field of eighty-one equal dots answers \"where is everything?\" and never answers \"what should I actually use?\", so the frontier stops being an overlay and becomes the thing the chart is about.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddae1446:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "The best-value ladder is now the subject of the graph",
+  "detail": "Picked by the owner out of three coded mockups of the Cost vs intelligence view. A field of eighty-one equal dots answers \"where is everything?\" and never answers \"what should I actually use?\", so the frontier stops being an overlay and becomes the thing the chart is about.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "199192e5:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
