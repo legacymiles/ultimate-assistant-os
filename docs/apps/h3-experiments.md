@@ -2,7 +2,7 @@
 
 Route: `/apps/h3-experiments` · Category: Video · Live
 
-Record reviewed: 2026-11-25
+Record reviewed: 2026-12-10
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,6 +17,10 @@ Design spec: `docs/superpowers/specs/2026-11-24-h3-prompt-lab-design.md`. PC wor
 
 ## Features
 
+- **Reverse Engineer's brain (Dec 10 2026)** — Video Reverse Engineering opens with "Show it a video. It learns how it was made.": paste a Facebook, Instagram, TikTok or YouTube link (`/api/video-knowledge/fetch`, the shared social-link downloader) or drop a file, and a **Study** watches the whole clip with its audio (Gemini on OpenRouter via `understandPost`) — why it works, pacing, audio, dialogue, shots, a rebuild plan per engine, missing capabilities and 3–8 lessons. The original video is kept (bucket `h3-lab`, `reference/<uid>/<study>.mp4`, played by `/api/video-knowledge/original`). A Study the model could not watch says so and files nothing. Beside it, a live pipeline (`@magicui/animated-beam`) shows references → knowledge → Studio cards and video chat.
+- **Knowledge (Dec 10 2026)** — one knowledge base (`src/lib/video-knowledge/`, doc `video-knowledge.<uid>`) of techniques, failure patterns, examples, prompt templates, workflows and missing capabilities, tagged by 13 production types and trusted hypothesis → tested → proven (or retired, kept so it is never re-learned). "What it knows" on Reverse and a full **Knowledge** section: trust bar, type filters, Mark tested / proven, Retire. Studio runs and the video chat are handed the entries for the cards in play.
+- **Recreate it until it matches (Dec 10 2026)** — press Recreate on a studied shot: pick the Studio card whose skill writes the prompts (or the Master Guide only), a match target and a number of tries. Each attempt is written by the hub's AI following that card's live text + the knowledge + every earlier attempt and its judge notes, queued as one H3 render on the PC worker (same queue and daily budget as the Lab's tests), then a vision judge compares its frames with the original's on 7 aspects (subject, setting, camera, motion, light, look, timing) and lists the fixes for the next prompt. It stops at the target or after the last try; a match is filed as a tested example, a give-up as a failure pattern. The panel plays the **original beside each attempt** (Play both together), with the attempt's exact **prompt**, the **skill** that wrote it (card, version, where its text came from, the writer model, Master Guide version, the full text it followed) and the judge's scores. It keeps going with the page closed (the worker's tick advances it). Logic `recreate.ts` (+ tests), server `server/recreation.ts`, route `/api/video-knowledge/recreation`.
+- **Card versions (Dec 10 2026)** — Reverse Engineer writes what it learned into a Video Studio card as a new experimental version (`/api/studio/card-versions`, `src/lib/studio/cardVersions.ts`); the owner validates it (it must pass the same 4 checks as the shipped cards), puts it live, and can roll back to any earlier live version or the card file. Studio runs read owner edit → live version → card file. Never a new card.
 - **Run in 24/7 Queue (Nov 25 2026)** — Video Reverse Engineering has a "Run in 24/7 Queue" panel
   (`research/QueueRunPanel.tsx`): upload a video (mp4/mov/webm/m4v/mkv) or paste a social link,
   say what to change (characters, outfits, locations, style) and how many variations, and it files
@@ -41,6 +45,8 @@ Design spec: `docs/superpowers/specs/2026-11-24-h3-prompt-lab-design.md`. PC wor
 
 ## Must keep working
 
+- A Study that could not watch the video files no lessons; a recreation never shows a score its judge did not give, and stops with a plain reason (no AI, judge unreachable, budget spent, worker offline) instead of guessing.
+- Every recreation attempt keeps the exact prompt it rendered and the exact card text that wrote it; nothing goes live on a Studio card without the owner's Put live.
 - The old skill-films ledger (`H3Lab.tsx`, `h3lab:v1`, `/api/h3-lab/films`, `/api/h3-lab/skills`) still opens inside Experiment Comparisons.
 - Approving a change never edits an existing version; rollback adds a version; rejected changes stay in history.
 - A paired test renders master and experiment with the same seed; experiment renders only run while the agent is running and within the daily budget; the owner's own renders are never budget-blocked.

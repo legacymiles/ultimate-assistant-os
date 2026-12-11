@@ -8,6 +8,7 @@ export type SectionId =
   | "overview"
   | "guide"
   | "reverse"
+  | "knowledge"
   | "characters"
   | "environments"
   | "productions"
@@ -42,6 +43,7 @@ export const NAV: { group: string; items: { id: SectionId; label: string }[] }[]
     { id: "compare", label: "Experiment Comparisons" },
     { id: "inspector", label: "Continuity Inspector" },
     { id: "reverse", label: "Video Reverse Engineering" },
+    { id: "knowledge", label: "Knowledge" },
   ] },
   { group: "Library", items: [
     { id: "characters", label: "Character Bible" },

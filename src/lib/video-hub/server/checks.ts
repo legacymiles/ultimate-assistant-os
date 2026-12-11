@@ -10,6 +10,7 @@ import { aiFetch, DEFAULT_MODEL } from "@/lib/ai/provider";
 import { parseJsonLoose } from "@/lib/social-import/understand";
 import { aiReady, askJson } from "@/lib/social-personas/server/ai";
 import { loadSkill } from "@/lib/studio/server/skills";
+import { lintCard } from "@/lib/studio/cardVersions";
 import { workflowById } from "@/lib/studio/workflows";
 import type { HubItem } from "../catalog";
 import type { RegTest } from "../types";
@@ -25,15 +26,8 @@ export async function runChecks(item: HubItem): Promise<RegTest> {
     add("In the workflow catalog", Boolean(w));
     const skill = await loadSkill(id);
     add("Has a skill file", Boolean(skill));
-    if (skill) {
-      const rounds = [1, 2, 3].filter((n) => new RegExp(`##\\s+Round ${n}`, "i").test(skill)).length;
-      add("All three rounds written", rounds === 3, rounds === 3 ? undefined : `${rounds} of 3`);
-      add("Has its hard rules", /##\s+(Global constraints|Quality gate)/i.test(skill));
-      const tool = item.engine === "h3" ? "studio_generate" : "studio_queue";
-      add(item.engine === "h3" ? "Can start a render" : "Hands the job to your PC", skill.includes(tool));
-      const n = skill.split(/\s+/).length;
-      add("Full-length craft notes", n > 700, `${n} words`);
-    }
+    // The same checks a new card version must pass (studio/cardVersions.ts lintCard).
+    if (skill) for (const c of lintCard(skill, item.engine === "h3" ? "h3" : "pc").checks) add(c.name, c.ok, c.note);
   } else {
     const n = item.prompt.trim().split(/\s+/).length;
     add("Has a direction the camera can see", n >= 8, `${n} words`);

@@ -1,5 +1,14 @@
 [
  {
+  "id": "d5a47ce2:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Regenerate the Jarvis Audio Studio record",
+  "detail": "Its generated block had fallen behind the code on main, which failed check:records on a clean checkout.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "194a3dae:jarvis-audio-studio",
   "date": "2026-12-10",
   "slug": "jarvis-audio-studio",

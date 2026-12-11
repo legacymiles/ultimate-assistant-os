@@ -26,6 +26,7 @@ const SECTIONS: Record<SectionId, ComponentType<SectionProps>> = {
   compare: load(() => import("./sections/Comparisons")),
   inspector: load(() => import("./sections/Inspector")),
   reverse: load(() => import("./sections/Reverse")),
+  knowledge: load(() => import("./sections/Knowledge")),
   characters: load(() => import("./sections/Characters")),
   environments: load(() => import("./sections/Environments")),
   productions: load(() => import("./sections/Productions")),

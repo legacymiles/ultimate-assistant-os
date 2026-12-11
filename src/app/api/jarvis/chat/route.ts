@@ -6,7 +6,8 @@ import { resolveMention, studioContext, type Mention } from "@/lib/studio/workfl
 import { cinemaContext, cleanMoves, cleanOutput, cleanSelection, moveById } from "@/lib/studio/cinema";
 import { characterContext, cleanCharacters } from "@/lib/studio/characters";
 import { cleanStudioChain } from "@/lib/studio/models";
-import { loadSkill, loadSkills } from "@/lib/studio/server/skills";
+import { loadSkill, loadSkillsFor, textsOf } from "@/lib/studio/server/skills";
+import { knowledgeFor, noteKnowledgeUse } from "@/lib/video-knowledge/server/context";
 import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
 import { cleanTimeline, timelineBrief } from "@/lib/seedance/audio/timeline";
 import { scoreRules } from "@/lib/seedance/score";
@@ -100,13 +101,15 @@ function hubWorldFor(uid: string): () => Promise<HubWorld> {
 }
 
 /** get_video_skill: one workflow, loaded whole, with the rules for running it. */
-async function skillText(raw: string): Promise<string> {
+async function skillText(raw: string, uid: string): Promise<string> {
   const key = raw.trim().toLowerCase().replace(/^@/, "");
   const item = itemById(key) ?? itemById(`wf:${key}`) ?? searchItems(ITEMS.filter((x) => x.id.startsWith("wf:")), key, 1)[0];
   if (!item) return `Nothing called "${raw}" is in the studio. Look it up with get_video_studio first.`;
   if (!item.id.startsWith("wf:")) return `${item.name} is a ${item.system}, not a workflow. Its direction: ${item.prompt}`;
   const m = resolveMention(item.id.slice(3));
-  return m ? studioContext([m], await loadSkills([m.workflow.id])) : item.prompt;
+  if (!m) return item.prompt;
+  const [skills, learned] = await Promise.all([loadSkillsFor(uid, [m.workflow.id]), knowledgeFor(uid, { workflows: [m.workflow] })]);
+  return [studioContext([m], textsOf(skills)), learned.block].filter(Boolean).join("\n\n");
 }
 
 /** The owner's installed skills as one prompt block, name + what it is for. */
@@ -199,13 +202,20 @@ export async function POST(req: Request) {
       if (ctx.available) await noteSkillUse(ctx, ids.map((id) => ({ skill: `studio:${id}`, source: "jarvis" as const })));
     });
   }
+  // Each card reads what this owner should run: their own edit, else the
+  // version they put in production, else the repo file (studio/server/skills.ts).
+  const hubUid = await viewerUid();
   const studioBlock = studio.length
-    ? studioContext(studio, await loadSkills(studio.map((m) => m.workflow.id)))
+    ? studioContext(studio, textsOf(await loadSkillsFor(hubUid, studio.map((m) => m.workflow.id))))
     : "";
+
+  // What Reverse Engineer has learned for these kinds of production — the
+  // techniques that worked and the failures to avoid, by production type.
+  const learned = studio.length ? await knowledgeFor(hubUid, { workflows: studio.map((m) => m.workflow) }) : null;
+  if (learned?.ids.length) after(() => noteKnowledgeUse(hubUid, learned.ids));
 
   // Video skills added with /: directions from the catalog, or from the owner's
   // own imported entries. Read only when a token was sent.
-  const hubUid = await viewerUid();
   const world = hubWorldFor(hubUid);
   const slash = Array.isArray(body.effects) ? body.effects.filter((x): x is string => typeof x === "string").slice(0, 12) : [];
   let effectsBlock = "";
@@ -284,6 +294,7 @@ export async function POST(req: Request) {
         planBlock,
         findings,
         studioBlock,
+        learned?.block,
         effectsBlock,
         shotBlock,
         skillsBlock(body.skills),
@@ -295,7 +306,7 @@ export async function POST(req: Request) {
       ...(hub
         ? {
             runHub: async (name: string, args: Record<string, unknown>) =>
-              name === "get_video_skill" ? skillText(String(args.id ?? "")) : answerHub(args, await world(), body.timezone),
+              name === "get_video_skill" ? skillText(String(args.id ?? ""), hubUid) : answerHub(args, await world(), body.timezone),
           }
         : {}),
       task: {
