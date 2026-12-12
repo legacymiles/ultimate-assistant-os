@@ -1,0 +1,281 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// The match loop.
+//
+// One rAF drives everything. Offline and as host it runs `stepMatch`; as a
+// joiner it stops simulating and draws the host's snapshots instead, still
+// sending its own input every tick. Either way the renderer reads one
+// `stateRef` and never knows the difference.
+// ---------------------------------------------------------------------------
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createMatch,
+  stepMatch,
+  you as youOf,
+  type Input,
+  type MatchState,
+  type MatchOptions,
+} from "@/lib/gods-army/engine";
+import { botInputs, skillAt } from "@/lib/gods-army/bots";
+import { gameMode } from "@/lib/gods-army/modes";
+import { snapshot, type Room, type Snapshot } from "@/lib/gods-army/net";
+import type { Overlay } from "./Arena";
+import { playTrack, sfx, stopTrack } from "./sound";
+
+export type MatchPhase = "idle" | "live" | "over";
+
+export interface UseMatch {
+  stateRef: React.RefObject<MatchState | null>;
+  overlayRef: React.RefObject<Overlay>;
+  phase: MatchPhase;
+  /** Bumps once when a match ends, so the result screen mounts exactly once. */
+  endedAt: number;
+  begin: (opts: MatchOptions) => void;
+  stop: () => void;
+}
+
+/** The sim runs at a fixed 60 Hz; a frame may carry at most this many steps. */
+const STEP = 1 / 60;
+const MAX_STEPS = 8;
+
+export function useMatch(
+  inputRef: React.RefObject<Input>,
+  room: React.RefObject<Room | null>,
+  isHost: () => boolean,
+): UseMatch {
+  const stateRef = useRef<MatchState | null>(null);
+  const overlayRef = useRef<Overlay>({ plates: [], pops: [], hurt: 0 });
+  const remoteInputs = useRef<Record<string, Input>>({});
+  const pendingSnap = useRef<Snapshot | null>(null);
+  const [phase, setPhase] = useState<MatchPhase>("idle");
+  const [endedAt, setEndedAt] = useState(0);
+
+  const last = useRef(0);
+  const acc = useRef(0);
+  const lastSend = useRef(0);
+  const prev = useRef({ kills: 0, hp: 0, deaths: 0, feed: 0, ann: 0, ammo: 0, phase: "" });
+  const running = useRef(false);
+
+  const begin = useCallback((opts: MatchOptions) => {
+    const s = createMatch(opts);
+    stateRef.current = s;
+    overlayRef.current = { plates: [], pops: [], hurt: 0 };
+    remoteInputs.current = {};
+    const me = youOf(s);
+    prev.current = {
+      kills: 0,
+      hp: me.hp,
+      deaths: 0,
+      feed: 0,
+      ann: 0,
+      ammo: me.ammo,
+      phase: "deploy",
+    };
+    last.current = performance.now();
+    running.current = true;
+    setEndedAt(0);
+    setPhase("live");
+    sfx.deploy();
+    playTrack();
+  }, []);
+
+  const stop = useCallback(() => {
+    running.current = false;
+    stateRef.current = null;
+    stopTrack();
+    setPhase("idle");
+  }, []);
+
+  /** A joiner feeds the host's snapshot straight into the state it draws. */
+  const applySnapshot = useCallback((snap: Snapshot) => {
+    pendingSnap.current = snap;
+  }, []);
+
+  useEffect(() => {
+    let raf = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const s = stateRef.current;
+      if (!s || !running.current) return;
+      // Dev only: the live match state, for reading the sim from the console.
+      if (process.env.NODE_ENV !== "production") {
+        (window as unknown as Record<string, unknown>).__gaState = s;
+      }
+
+      // Fixed step, not "however long that frame took". A capped dt made the
+      // match crawl in slow motion whenever frames were long — a backgrounded
+      // tab ran the whole game at a twentieth speed while the HUD clock said
+      // otherwise. The accumulator keeps sim time equal to wall time, and the
+      // step budget stops a long stall turning into a spiral.
+      const elapsed = Math.min(0.3, (now - last.current) / 1000);
+      last.current = now;
+      acc.current += elapsed;
+
+      const host = isHost();
+
+      if (host) {
+        const mode = gameMode(s.modeId);
+        // Team Up Adventure winds the enemy up as the clock runs down.
+        const pressure = mode.id === "adventure" ? 1 - s.clock / mode.duration : 0.55;
+        const skill = skillAt(mode.id === "adventure" ? 0.25 + pressure * 0.7 : 0.55);
+        let steps = 0;
+        while (acc.current >= STEP && steps < MAX_STEPS) {
+          const inputs: Record<string, Input> = {
+            ...botInputs(s, skill, { 1: skill }),
+            ...remoteInputs.current,
+            [s.youId]: { ...inputRef.current },
+          };
+          stepMatch(s, STEP, inputs);
+          acc.current -= STEP;
+          steps += 1;
+        }
+        if (steps >= MAX_STEPS) acc.current = 0;
+        inputRef.current.ability = false;
+
+        const r = room.current;
+        if (r && now - lastSend.current > 66) {
+          lastSend.current = now;
+          r.sendSnapshot(snapshot(s));
+        }
+      } else {
+        const snap = pendingSnap.current;
+        if (snap) {
+          mergeSnapshot(s, snap);
+          pendingSnap.current = null;
+        }
+        s.t += acc.current;
+        s.clock = Math.max(0, s.clock - acc.current);
+        acc.current = 0;
+        const r = room.current;
+        if (r && now - lastSend.current > 50) {
+          lastSend.current = now;
+          r.sendInput({ ...inputRef.current });
+          inputRef.current.ability = false;
+        }
+      }
+
+      // --- the sounds that follow from what changed ---
+      const me = youOf(s);
+      const p = prev.current;
+      if (me.ammo < p.ammo) sfx.shot();
+      if (me.hp < p.hp && me.alive) sfx.hurt();
+      if (me.kills > p.kills) sfx.kill();
+      if (me.deaths > p.deaths) sfx.died();
+      if (s.feed.length && s.feed[s.feed.length - 1].id !== p.feed) {
+        p.feed = s.feed[s.feed.length - 1].id;
+      }
+      if (s.announcements.length && s.announcements[s.announcements.length - 1].id !== p.ann) {
+        p.ann = s.announcements[s.announcements.length - 1].id;
+        sfx.intercom();
+      }
+      if (s.phase === "live" && p.phase === "deploy") sfx.deploy();
+      p.ammo = me.ammo;
+      p.hp = me.hp;
+      p.kills = me.kills;
+      p.deaths = me.deaths;
+      p.phase = s.phase;
+
+      if (s.phase === "over") {
+        running.current = false;
+        stopTrack();
+        setPhase("over");
+        setEndedAt(Date.now());
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [inputRef, room, isHost]);
+
+  // Expose the snapshot sink on the ref the room handlers close over.
+  useEffect(() => {
+    sinkRegistry.apply = applySnapshot;
+    return () => {
+      sinkRegistry.apply = null;
+    };
+  }, [applySnapshot]);
+
+  useEffect(() => {
+    sinkRegistry.input = (id, input) => {
+      remoteInputs.current[id] = input;
+    };
+    return () => {
+      sinkRegistry.input = null;
+    };
+  }, []);
+
+  return { stateRef, overlayRef, phase, endedAt, begin, stop };
+}
+
+/**
+ * The room is created before the loop exists, so its handlers post here and the
+ * loop picks them up. One module-level sink, one match at a time.
+ */
+export const sinkRegistry: {
+  apply: ((snap: Snapshot) => void) | null;
+  input: ((id: string, input: Input) => void) | null;
+} = { apply: null, input: null };
+
+/** Fold a host snapshot into the state a joiner draws. */
+function mergeSnapshot(s: MatchState, snap: Snapshot): void {
+  s.t = snap.t;
+  s.clock = snap.clock;
+  s.phase = snap.phase;
+  s.score = snap.score;
+  s.winner = snap.winner;
+  s.mvpId = snap.mvpId;
+  s.feed = snap.feed;
+  s.callouts = snap.calls;
+  s.announcements = snap.ann;
+
+  for (const a of snap.actors) {
+    let actor = s.actors.find((x) => x.id === a.i);
+    if (!actor) continue;
+    // Smooth the gap between snapshots instead of snapping each one.
+    const k = 0.45;
+    actor.vel.x = (a.x - actor.pos.x) / 0.07;
+    actor.vel.z = (a.z - actor.pos.z) / 0.07;
+    actor.pos.x += (a.x - actor.pos.x) * k;
+    actor.pos.z += (a.z - actor.pos.z) * k;
+    actor.y += (a.y - actor.y) * k;
+    actor.yaw = a.r;
+    actor.hp = a.h;
+    actor.maxHp = a.m;
+    actor.alive = a.a === 1;
+    actor.kills = a.k;
+    actor.deaths = a.d;
+    actor.damage = a.dm;
+    actor.cloakUntil = a.fl & 1 ? s.t + 0.2 : 0;
+    actor.shieldUntil = a.fl & 2 ? s.t + 0.2 : 0;
+    actor.flyUntil = a.fl & 4 ? s.t + 0.2 : 0;
+    actor.frenzyUntil = a.fl & 8 ? s.t + 0.2 : 0;
+    actor.snaredUntil = a.fl & 16 ? s.t + 0.2 : 0;
+    actor.slowUntil = a.fl & 32 ? s.t + 0.2 : 0;
+    actor = undefined as never;
+  }
+
+  s.shots = snap.shots.map((x) => ({
+    id: x.i,
+    owner: "",
+    team: x.tm,
+    x: x.x,
+    z: x.z,
+    y: x.y,
+    dx: 0,
+    dz: 1,
+    speed: 0,
+    damage: 0,
+    life: 0.2,
+    pierce: false,
+  }));
+  s.pops = snap.pops.map((p) => ({
+    id: p.i,
+    text: p.t,
+    x: p.x,
+    z: p.z,
+    y: p.y,
+    at: p.at,
+    kind: p.k as "damage" | "crit" | "heal",
+  }));
+}

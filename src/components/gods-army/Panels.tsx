@@ -1,0 +1,774 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// Everything that is not the match: Gear Hub, Shop, Squad, Profile, Friends,
+// Crew, your own music, and the room you share with the people you play.
+//
+// Dense tables over card grids, because that is how the owner reads a screen.
+// ---------------------------------------------------------------------------
+
+import { useRef, useState } from "react";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { BorderBeam } from "@/components/ui/border-beam";
+import FighterStage from "./FighterStage";
+import { abilityBlurb, abilityLabel } from "./DeployScreen";
+import { hasTrack, playTrack, setTrack, setTrackVolume, stopTrack } from "./sound";
+import { ROSTER, fighter, CALLSIGNS } from "@/lib/gods-army/roster";
+import { MAPS } from "@/lib/gods-army/maps";
+import { MODES, type ModeId } from "@/lib/gods-army/modes";
+import { SHOP_BY_ID, SKINS, WEAPONS, fighterItems, type ShopItem } from "@/lib/gods-army/economy";
+import {
+  buy,
+  hasFighter,
+  kd,
+  rankFor,
+  setSquad,
+  winRate,
+  type Profile,
+} from "@/lib/gods-army/profile";
+import type { Member } from "@/lib/gods-army/net";
+
+export interface PanelProps {
+  profile: Profile;
+  setProfile: (p: Profile) => void;
+}
+
+// --- Gear Hub ---------------------------------------------------------------
+
+export function GearHub({ profile, setProfile }: PanelProps) {
+  const [slot, setSlot] = useState(profile.activeSquad);
+  const squad = profile.squads[slot];
+  const f = fighter(squad.fighterId);
+  const ownedWeapons = WEAPONS.filter((w) => profile.owned.includes(w.id));
+  const ownedSkins = SKINS.filter((s) => profile.owned.includes(s.id));
+
+  return (
+    <div className="ga-panel ga-gear" data-standout>
+      <PanelHead
+        title="Gear Hub"
+        sub="Three squads, saved. Switch between them without leaving the lobby."
+      />
+
+      <div className="ga-squad-tabs" role="tablist">
+        {profile.squads.map((s, i) => (
+          <button
+            key={i}
+            type="button"
+            role="tab"
+            aria-selected={slot === i}
+            data-on={slot === i ? "1" : "0"}
+            onClick={() => setSlot(i)}
+          >
+            <strong>{s.name}</strong>
+            <small>{fighter(s.fighterId).name}</small>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="ga-squad-active"
+          data-on={profile.activeSquad === slot ? "1" : "0"}
+          onClick={() => setProfile({ ...profile, activeSquad: slot })}
+        >
+          {profile.activeSquad === slot ? "Deploying with this" : "Deploy with this"}
+        </button>
+      </div>
+
+      <div className="ga-gear-body">
+        <div className="ga-gear-stage">
+          <FighterStage fighterId={squad.fighterId} skin="holy" />
+          <div className="ga-gear-caption">
+            <h3>{f.name}</h3>
+            <span className="ga-callsign">{f.alias}</span>
+            <p>
+              <strong>{abilityLabel(f.ability)}</strong> — {abilityBlurb(f.ability)}
+            </p>
+          </div>
+        </div>
+
+        <div className="ga-gear-lists">
+          <GearList
+            label="Fighter"
+            rows={ROSTER.filter((r) => hasFighter(profile, r.id)).map((r) => ({
+              id: r.id,
+              name: r.name,
+              note: r.alias,
+            }))}
+            value={squad.fighterId}
+            onPick={(id) => id && setProfile(setSquad(profile, slot, { fighterId: id }))}
+          />
+          <GearList
+            label="Weapon"
+            empty="Nothing bought yet — the Shop has five."
+            allowNone="Standard issue"
+            rows={ownedWeapons.map((w) => ({ id: w.id, name: w.name, note: w.blurb }))}
+            value={squad.weaponId}
+            onPick={(id) => setProfile(setSquad(profile, slot, { weaponId: id }))}
+          />
+          <GearList
+            label="Skin"
+            empty="Nothing bought yet — the Shop has six."
+            allowNone="Default colours"
+            rows={ownedSkins.map((s) => ({ id: s.id, name: s.name, note: s.blurb }))}
+            value={squad.skinId}
+            onPick={(id) => setProfile(setSquad(profile, slot, { skinId: id }))}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GearList({
+  label,
+  rows,
+  value,
+  onPick,
+  empty,
+  allowNone,
+}: {
+  label: string;
+  rows: { id: string; name: string; note: string }[];
+  value: string | null;
+  onPick: (id: string | null) => void;
+  empty?: string;
+  allowNone?: string;
+}) {
+  return (
+    <section className="ga-gear-list">
+      <span className="ga-eyebrow">{label}</span>
+      {rows.length === 0 && empty ? (
+        <p className="ga-empty">{empty}</p>
+      ) : (
+        <ul>
+          {allowNone && (
+            <li>
+              <button type="button" data-on={value === null ? "1" : "0"} onClick={() => onPick(null)}>
+                <strong>{allowNone}</strong>
+                <small>No modifier.</small>
+              </button>
+            </li>
+          )}
+          {rows.map((r) => (
+            <li key={r.id}>
+              <button type="button" data-on={value === r.id ? "1" : "0"} onClick={() => onPick(r.id)}>
+                <strong>{r.name}</strong>
+                <small>{r.note}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// --- Shop -------------------------------------------------------------------
+
+export function Shop({ profile, setProfile }: PanelProps) {
+  const [note, setNote] = useState<string | null>(null);
+  const groups: { label: string; items: ShopItem[] }[] = [
+    { label: "Fighters", items: fighterItems() },
+    { label: "Weapons", items: WEAPONS },
+    { label: "Skins", items: SKINS },
+  ];
+
+  const take = (item: ShopItem) => {
+    const r = buy(profile, item.id);
+    if (r.ok) {
+      setProfile(r.profile);
+      setNote(`${item.name} is yours.`);
+    } else {
+      setNote(r.reason ?? "No.");
+    }
+  };
+
+  return (
+    <div className="ga-panel" data-standout>
+      <PanelHead
+        title="Shop"
+        sub="Everything here is earned by playing. No prices, no card, no paywall — the only currency is Faith."
+      />
+      <div className="ga-coins" data-component="@magicui/number-ticker">
+        <span className="ga-eyebrow">Your Faith</span>
+        <NumberTicker value={profile.coins} className="ga-ticker" />
+      </div>
+      {note && <p className="ga-note" role="status">{note}</p>}
+
+      {groups.map((g) => (
+        <section key={g.label} className="ga-shop-group">
+          <h3>{g.label}</h3>
+          <table className="ga-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>What it does</th>
+                <th>Cost</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {g.items.map((i) => {
+                const owned =
+                  i.kind === "fighter" && i.fighterId
+                    ? hasFighter(profile, i.fighterId)
+                    : profile.owned.includes(i.id);
+                return (
+                  <tr key={i.id} data-owned={owned ? "1" : "0"}>
+                    <td>
+                      <strong>{i.name}</strong>
+                    </td>
+                    <td>{i.blurb}</td>
+                    <td className="ga-num">{i.cost.toLocaleString()}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="ga-buy"
+                        disabled={owned || profile.coins < i.cost}
+                        onClick={() => take(i)}
+                      >
+                        {owned ? "Owned" : profile.coins < i.cost ? "Short" : "Unlock"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// --- Profile ----------------------------------------------------------------
+
+export function ProfilePanel({ profile, setProfile }: PanelProps) {
+  const s = profile.stats;
+  const rank = rankFor(s.kills);
+  return (
+    <div className="ga-panel" data-standout>
+      <PanelHead title="Profile" sub="Who you are in the lobby, and what you have done in it." />
+
+      <div className="ga-profile-grid">
+        <div className="ga-field">
+          <label htmlFor="ga-handle">Handle</label>
+          <input
+            id="ga-handle"
+            name="handle"
+            autoComplete="nickname"
+            value={profile.handle}
+            maxLength={18}
+            onChange={(e) => setProfile({ ...profile, handle: e.target.value })}
+          />
+          <small>What the kill feed calls you.</small>
+        </div>
+        <div className="ga-field">
+          <label htmlFor="ga-callsign">Callsign</label>
+          <select
+            id="ga-callsign"
+            value={profile.callsign}
+            onChange={(e) => setProfile({ ...profile, callsign: e.target.value })}
+          >
+            {CALLSIGNS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <small>Sits under your handle on the deploy card.</small>
+        </div>
+        <div className="ga-field">
+          <label htmlFor="ga-emblem">Emblem</label>
+          <input
+            id="ga-emblem"
+            type="range"
+            min={0}
+            max={11}
+            value={profile.emblem}
+            onChange={(e) => setProfile({ ...profile, emblem: Number(e.target.value) })}
+          />
+          <div className="ga-emblem-row">
+            {Array.from({ length: 12 }, (_, i) => (
+              <span key={i} className="ga-emblem" data-on={profile.emblem === i ? "1" : "0"} data-i={i} />
+            ))}
+          </div>
+        </div>
+        <div className="ga-field">
+          <span className="ga-label">Invites</span>
+          <button
+            type="button"
+            className="ga-toggle"
+            role="switch"
+            aria-checked={profile.invitesOpen}
+            data-on={profile.invitesOpen ? "1" : "0"}
+            onClick={() => setProfile({ ...profile, invitesOpen: !profile.invitesOpen })}
+          >
+            <i />
+            <span>{profile.invitesOpen ? "Anyone can invite me" : "Friends only"}</span>
+          </button>
+          <small>Turn it off and only people on your list can pull you into a lobby.</small>
+        </div>
+      </div>
+
+      <div className="ga-rank">
+        <span className="ga-eyebrow">Rank</span>
+        <strong>{rank.name}</strong>
+        <div className="ga-rank-bar">
+          <i style={{ transform: `scaleX(${rank.into})` }} />
+        </div>
+        <small>
+          {rank.next === null
+            ? "Nothing above this one."
+            : `${rank.next - s.kills} eliminations to the next rank.`}
+        </small>
+      </div>
+
+      <table className="ga-table ga-stats-table">
+        <tbody>
+          <StatRow label="Matches" value={s.matches} />
+          <StatRow label="Wins" value={s.wins} />
+          <StatRow label="Losses" value={s.losses} />
+          <StatRow label="Plot Twists" value={s.ties} />
+          <StatRow label="Win rate" value={`${winRate(s)}%`} />
+          <StatRow label="Eliminations" value={s.kills} />
+          <StatRow label="Deaths" value={s.deaths} />
+          <StatRow label="K/D" value={kd(s)} />
+          <StatRow label="Damage dealt" value={Math.round(s.damage).toLocaleString()} />
+          <StatRow label="MVPs" value={s.mvps} />
+          <StatRow label="Best streak" value={s.bestStreak} />
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function StatRow({ label, value }: { label: string; value: string | number }) {
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      <td className="ga-num">{value}</td>
+    </tr>
+  );
+}
+
+// --- Friends and Crew -------------------------------------------------------
+
+export function FriendsPanel({ profile, setProfile }: PanelProps) {
+  const online = profile.friends.filter((f) => f.online);
+  const offline = profile.friends.filter((f) => !f.online);
+  const toggleCrew = (id: string) =>
+    setProfile({
+      ...profile,
+      friends: profile.friends.map((f) => (f.id === id ? { ...f, crew: !f.crew } : f)),
+    });
+
+  return (
+    <div className="ga-panel" data-standout>
+      <PanelHead
+        title="Friends & Crew"
+        sub={
+          profile.invitesOpen
+            ? "Invites are open — anyone can pull you into a lobby."
+            : "Invites are off. Only the people on this list can reach you."
+        }
+      />
+
+      {profile.crew && (
+        <div className="ga-crew-card" data-component="@magicui/border-beam">
+          <span className="ga-crew-tag">{profile.crew.tag}</span>
+          <div>
+            <strong>{profile.crew.name}</strong>
+            <p>{profile.crew.motto}</p>
+            <small>{profile.friends.filter((f) => f.crew).length + 1} in the crew</small>
+          </div>
+          <BorderBeam size={80} duration={10} colorFrom="#4fd3ff" colorTo="#ffd25e" />
+        </div>
+      )}
+
+      <table className="ga-table">
+        <thead>
+          <tr>
+            <th>Fighter</th>
+            <th>Callsign</th>
+            <th>Last seen</th>
+            <th>Crew</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...online, ...offline].map((f) => (
+            <tr key={f.id} data-online={f.online ? "1" : "0"}>
+              <td>
+                <span className="ga-dot" data-on={f.online ? "1" : "0"} />
+                {f.name}
+              </td>
+              <td>{f.callsign}</td>
+              <td className="ga-num">{f.online ? "in a match" : lastSeen(f.lastSeen)}</td>
+              <td>
+                <button
+                  type="button"
+                  className="ga-chip"
+                  data-on={f.crew ? "1" : "0"}
+                  onClick={() => toggleCrew(f.id)}
+                >
+                  {f.crew ? "In crew" : "Add"}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function lastSeen(mins: number): string {
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)}h ago`;
+  return `${Math.round(mins / (60 * 24))}d ago`;
+}
+
+// --- Your own music ---------------------------------------------------------
+
+export function MusicPanel({ profile, setProfile }: PanelProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [vol, setVol] = useState(50);
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <div className="ga-panel" data-standout>
+      <PanelHead
+        title="Your music"
+        sub="Drop in a track and it plays while you fight. It never leaves this device — nothing is uploaded."
+      />
+
+      <div className="ga-music">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="audio/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0] ?? null;
+            const name = setTrack(file);
+            setProfile({ ...profile, trackName: name });
+            setPlaying(false);
+          }}
+        />
+        <button type="button" className="ga-primary" onClick={() => fileRef.current?.click()}>
+          Choose a track
+        </button>
+
+        <div className="ga-music-now">
+          <span className="ga-eyebrow">Battle track</span>
+          <strong>{profile.trackName ?? "None — the game plays its own."}</strong>
+          {profile.trackName && !hasTrack() && (
+            <small className="ga-warn">
+              Pick it again — a track only lives for as long as the tab is open.
+            </small>
+          )}
+        </div>
+
+        <div className="ga-music-controls">
+          <button
+            type="button"
+            className="ga-ghost-btn"
+            disabled={!hasTrack()}
+            onClick={() => {
+              if (playing) {
+                stopTrack();
+                setPlaying(false);
+              } else {
+                playTrack();
+                setPlaying(true);
+              }
+            }}
+          >
+            {playing ? "Stop" : "Preview"}
+          </button>
+          <label className="ga-field ga-vol">
+            <span className="ga-label">Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={vol}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setVol(v);
+                setTrackVolume(v / 100);
+              }}
+            />
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Play: modes, maps, rooms ----------------------------------------------
+
+export interface PlayPanelProps {
+  profile: Profile;
+  modeId: ModeId;
+  mapId: string;
+  setModeId: (m: ModeId) => void;
+  setMapId: (m: string) => void;
+  onPlay: () => void;
+  net: {
+    available: boolean;
+    code: string | null;
+    status: "connecting" | "open" | "closed" | "offline" | null;
+    members: Member[];
+    isHost: boolean;
+    create: () => void;
+    join: (code: string) => void;
+    leave: () => void;
+    link: string | null;
+  };
+}
+
+export function PlayPanel({
+  profile,
+  modeId,
+  mapId,
+  setModeId,
+  setMapId,
+  onPlay,
+  net,
+}: PlayPanelProps) {
+  const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <div className="ga-panel ga-play" data-standout>
+      <PanelHead title="Battle" sub="Pick the fight. Bots fill any seat nobody takes, so you never wait." />
+
+      <section className="ga-choose">
+        <span className="ga-eyebrow">Mode</span>
+        <div className="ga-mode-grid">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="ga-mode"
+              data-on={modeId === m.id ? "1" : "0"}
+              onClick={() => setModeId(m.id)}
+            >
+              <strong>{m.name}</strong>
+              <em>{m.tagline}</em>
+              <p>{m.blurb}</p>
+              <small>
+                {m.freeForAll ? "Everyone alone" : `${m.perTeam} a side`} ·{" "}
+                {Math.round(m.duration / 60)} min ·{" "}
+                {m.respawn === 0 ? "no respawn" : `${m.respawn}s respawn`}
+              </small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="ga-choose">
+        <span className="ga-eyebrow">Map</span>
+        <div className="ga-map-grid">
+          {MAPS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="ga-map-card"
+              data-on={mapId === m.id ? "1" : "0"}
+              data-time={m.time}
+              onClick={() => setMapId(m.id)}
+              style={
+                {
+                  "--map-sky": m.palette.sky,
+                  "--map-floor": m.palette.floor,
+                  "--map-accent": m.palette.accent,
+                } as React.CSSProperties
+              }
+            >
+              <span className="ga-map-swatch" aria-hidden />
+              <strong>{m.name}</strong>
+              <em>{m.tagline}</em>
+              <p>{m.gimmickLine}</p>
+              <small>{m.time === "dim" ? "Lights off" : m.time === "night" ? "Night" : "Day"}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="ga-choose ga-room">
+        <span className="ga-eyebrow">Play with people</span>
+        {!net.available ? (
+          <p className="ga-empty">
+            Online rooms need Supabase connected. Everything else works right now — matches fill
+            with bots and nothing is lost.
+          </p>
+        ) : net.code ? (
+          <div className="ga-room-open">
+            <div className="ga-room-code">
+              <span className="ga-eyebrow">Room code</span>
+              <strong>{net.code}</strong>
+              <small>{net.status === "open" ? "Connected" : net.status}</small>
+            </div>
+            <div className="ga-room-actions">
+              <button
+                type="button"
+                className="ga-ghost-btn"
+                onClick={() => {
+                  if (net.link) void navigator.clipboard?.writeText(net.link);
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1800);
+                }}
+              >
+                {copied ? "Link copied" : "Copy join link"}
+              </button>
+              <button type="button" className="ga-ghost-btn" onClick={net.leave}>
+                Leave room
+              </button>
+            </div>
+            <ul className="ga-room-members">
+              {net.members.map((m) => (
+                <li key={m.id}>
+                  <strong>{m.name}</strong>
+                  <small>
+                    {fighter(m.fighterId).name}
+                    {m.host ? " · host" : ""}
+                  </small>
+                </li>
+              ))}
+              {net.members.length === 0 && <li className="ga-empty">Waiting for the room…</li>}
+            </ul>
+          </div>
+        ) : (
+          <div className="ga-room-join">
+            <button type="button" className="ga-ghost-btn" onClick={net.create}>
+              Open a room
+            </button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (code.trim().length >= 4) net.join(code.trim().toUpperCase());
+              }}
+            >
+              <input
+                name="room"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                placeholder="Room code"
+                maxLength={6}
+                aria-label="Room code"
+              />
+              <button type="submit" className="ga-ghost-btn" disabled={code.trim().length < 4}>
+                Join
+              </button>
+            </form>
+            {!profile.invitesOpen && (
+              <small className="ga-warn">Invites are off in your profile — only friends can reach you.</small>
+            )}
+          </div>
+        )}
+      </section>
+
+      <button
+        type="button"
+        className="ga-big-play"
+        onClick={onPlay}
+        data-primary
+        data-component="@magicui/border-beam"
+      >
+        <span>Battle</span>
+        <small>{MODES.find((m) => m.id === modeId)?.name} · {MAPS.find((m) => m.id === mapId)?.name}</small>
+        <BorderBeam size={160} duration={8} colorFrom="#ffd25e" colorTo="#ff3b4d" />
+      </button>
+    </div>
+  );
+}
+
+// --- shared -----------------------------------------------------------------
+
+export function PanelHead({ title, sub }: { title: string; sub: string }) {
+  return (
+    <header className="ga-panel-head">
+      <h2>{title}</h2>
+      <p>{sub}</p>
+    </header>
+  );
+}
+
+export function RosterPanel({ profile }: { profile: Profile }) {
+  const [sel, setSel] = useState(ROSTER[0].id);
+  const [side, setSide] = useState<"holy" | "fallen">("holy");
+  const f = fighter(sel);
+  return (
+    <div className="ga-panel ga-rosterpanel" data-standout>
+      <PanelHead
+        title="Roster"
+        sub="Flip the switch to see exactly what the other team sees. That is the whole game."
+      />
+      <div className="ga-roster-body">
+        <div className="ga-roster-stage">
+          <FighterStage fighterId={sel} skin={side} />
+          <div className="ga-side-switch" role="group" aria-label="Whose eyes">
+            <button type="button" data-on={side === "holy" ? "1" : "0"} onClick={() => setSide("holy")}>
+              Your side
+            </button>
+            <button type="button" data-on={side === "fallen" ? "1" : "0"} onClick={() => setSide("fallen")}>
+              Their side
+            </button>
+          </div>
+          <div className="ga-roster-caption">
+            <h3>{side === "fallen" && f.fallenName ? f.fallenName : f.name}</h3>
+            <span className="ga-callsign">{f.alias}</span>
+            <p>{f.blurb}</p>
+            <p>
+              <strong>{abilityLabel(f.ability)}</strong> — {abilityBlurb(f.ability)}
+            </p>
+          </div>
+        </div>
+        <table className="ga-table">
+          <thead>
+            <tr>
+              <th>Fighter</th>
+              <th>HP</th>
+              <th>DMG</th>
+              <th>Speed</th>
+              <th>Ability</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {ROSTER.map((r) => (
+              <tr
+                key={r.id}
+                data-on={sel === r.id ? "1" : "0"}
+                data-owned={hasFighter(profile, r.id) ? "1" : "0"}
+                onClick={() => setSel(r.id)}
+              >
+                <td>
+                  <strong>{r.name}</strong>
+                  <small>{r.alias}</small>
+                </td>
+                <td className="ga-num">{r.hp}</td>
+                <td className="ga-num">{r.damage}</td>
+                <td className="ga-num">{r.speed}</td>
+                <td>{abilityLabel(r.ability)}</td>
+                <td>
+                  {hasFighter(profile, r.id) ? (
+                    <span className="ga-chip" data-on="1">
+                      Owned
+                    </span>
+                  ) : (
+                    <span className="ga-chip">{SHOP_BY_ID[`f-${r.id}`]?.cost ?? r.unlock} Faith</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

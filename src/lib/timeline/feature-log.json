@@ -81,6 +81,51 @@
   "source": "git"
  },
  {
+  "id": "60acff8a:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the God's Army build",
+  "detail": "`1c2810ff` added the God's Army catalog entry without regenerating src/lib/timeline/app-records.json, so `npm run check:records` — and with it the whole verify gate — failed on that commit for everyone working in this checkout.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1c2810ff:gods-army",
+  "date": "2026-12-10",
+  "slug": "gods-army",
+  "title": "First playable build (checkpoint before the Game Studio rebuild)",
+  "detail": "Procedural R3F version: 13 fighters, 6 maps, 5 modes, bots, Supabase Realtime rooms, Faction Vision, shop/profile. Kept as the baseline the Babylon.js rebuild is compared against.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "1c2810ff:fonts",
+  "date": "2026-12-10",
+  "slug": "fonts",
+  "title": "First playable build (checkpoint before the Game Studio rebuild)",
+  "detail": "Procedural R3F version: 13 fighters, 6 maps, 5 modes, bots, Supabase Realtime rooms, Faction Vision, shop/profile. Kept as the baseline the Babylon.js rebuild is compared against.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2324120:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "One money unit per ruler on the cost axis",
+  "detail": "The agent ruler read 0.5c then $0.01 between two neighbouring ticks, because the formatter picked its unit per value. That is right for a tooltip and wrong for an axis, where the reader compares tick to tick.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2324120:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "One money unit per ruler on the cost axis",
+  "detail": "The agent ruler read 0.5c then $0.01 between two neighbouring ticks, because the formatter picked its unit per value. That is right for a tooltip and wrong for an axis, where the reader compares tick to tick.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "87fbf163:projects-timeline",
   "date": "2026-12-10",
   "slug": "projects-timeline",
@@ -167,6 +212,78 @@
   "slug": "jarvis-audio-studio",
   "title": "Deep research, trained voices, ad-libs and performance plans",
   "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f93caf51:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "One lit curve per maker, priced by the task",
+  "detail": "The single best-value line is gone — \"i dont like how its all on one line\". Each maker now gets its own curve, tracing the best score they sell as the price rises, with a hollow dot under the line wherever a dearer model of theirs scored no better.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f93caf51:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "One lit curve per maker, priced by the task",
+  "detail": "The single best-value line is gone — \"i dont like how its all on one line\". Each maker now gets its own curve, tracing the best score they sell as the price rises, with a hollow dot under the line wherever a dearer model of theirs scored no better.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2e69441f:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "The free count now matches the green lane",
+  "detail": "The tile read \"Free to use 11\" above a lane holding six dots, and \"Just dropped 36\" above twenty rings. Both numbers counted everything the filters allowed, including models with no score for the chosen metric — which the chart cannot place and so does not draw.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddae1446:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "The best-value ladder is now the subject of the graph",
+  "detail": "Picked by the owner out of three coded mockups of the Cost vs intelligence view. A field of eighty-one equal dots answers \"where is everything?\" and never answers \"what should I actually use?\", so the frontier stops being an overlay and becomes the thing the chart is about.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddae1446:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "The best-value ladder is now the subject of the graph",
+  "detail": "Picked by the owner out of three coded mockups of the Cost vs intelligence view. A field of eighty-one equal dots answers \"where is everything?\" and never answers \"what should I actually use?\", so the frontier stops being an overlay and becomes the thing the chart is about.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ac1f7a33:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
+  "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
   "group": "supporting",
   "source": "git"
  },

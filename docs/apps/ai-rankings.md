@@ -2,6 +2,8 @@
 
 Route: **`/apps/ai-rankings`** · Category: AI · **public**: visitors browse, only the owner edits.
 
+Record reviewed: 2026-12-10
+
 A category-first leaderboard of AI models. A visitor picks a category (text-to-speech, realtime
 voice, image-to-video…) and sees two lists for it: **Top ranked** and **Just dropped**. One-tap
 filters cover open source, runs locally, free, and released within 7, 30 or 90 days. The category
@@ -121,6 +123,137 @@ elsewhere all mean the model keeps the number it has. Only the scores that moved
 `asOf`. Each board is re-read at most once every 20 hours, so a run costs 6 of the free tier's
 100 daily calls.
 
+## Cost vs intelligence — the live half
+
+The header carries a two-way switch: **Ranked board** (everything above — curated, scored by
+hand and by benchmark, stored) and **Cost vs intelligence** (`?v=graph`). They answer different
+questions and neither replaces the other:
+
+| | the board | the graph |
+|---|---|---|
+| asks | which of these is good, and why do I think so | what exists right now, what does it cost, how smart is it |
+| covers | 14 categories, every kind of model | language models only |
+| source | the owner, plus a daily sweep | OpenRouter, read live |
+| stored | yes, in `server_docs` | **nothing** |
+
+**It stores nothing on purpose.** OpenRouter's list changed ~40 times last month; any copy kept
+here would be wrong by an amount nobody could see. So the graph is read through
+`GET /api/ai-rankings/llm-graph` on every open, cached half an hour at the CDN, with a
+**Refresh from OpenRouter** button and the read time printed on the page. No API key — the
+model list is public, which is why this feature is free and automatic rather than another row
+in Connections.
+
+**What is plotted: what one TASK costs, not what a million tokens costs.** The owner's words
+were *"i guess im wanting more of a average cost per task"*, and the two numbers do not rank the
+same way — a model that is cheap to read and dear to write looks cheap per million and is not.
+A task is `(in × priceIn + out × priceOut) / 1e6` — plain arithmetic on the real published
+prices, never a measured benchmark run — and its size is **named on screen so it can be argued
+with**: a question (2k in, 500 out), a long document (60k, 2k) or an agent task (200k, 25k, the
+default). The switch is in the URL as `?task=`. Which model is cheapest genuinely flips between
+them, which is the point of making the size a control instead of a constant. The axis is
+logarithmic — an agent task runs $0.003 to $3.25, a factor of a thousand — and anything under a
+cent is written in cents (`0.005¢`), because the first build printed `$5.0e-5` on the question
+axis and nobody reads an axis in scientific notation.
+
+**One lit curve per maker, after the owner rejected the single line.** Their words:
+*"i dont like how its all on one line"*, beside a chart of Pass@1 against spend with a curve per
+model. Each maker's line traces **the best score they sell as the price rises** — their
+best-so-far, not their models in price order. Price order drew spaghetti: a maker's models are
+not ordered by how smart they are (Anthropic's run 37, 7, 55, 59, 44, 65, 50), so the lines
+zig-zagged across each other and nothing could be read. A model that cost more than a cheaper
+one by the same maker and **scored no better sits below the line as a hollow dot** — the money
+that bought nothing is more visible this way, not less.
+
+**Five makers carry an ink, and only five.** `MAKER_INKS` was run through the dataviz validator
+against this app's own `#0a0b0f` field: ten candidate hues failed the dark-mode lightness band,
+six failed CVD separation, and these five pass every check with one WARN (`#c026d3` against
+`#6366f1`, ΔE 6.5 deuteranopia) that the validator allows only when a second channel carries
+identity — it does, every curve is labelled with its maker's name at its end. Eighteen makers
+have more than one scored model, and eighteen colours is a crayon box, so everyone else is drawn
+in one neutral grey, still visible and still clickable. **Free models are emerald `#10b981`
+whoever makes them** — that ink is reserved and never handed to a maker.
+
+**The ink follows the maker, never their rank.** The chip row above the chart lists the five in
+colour and the six biggest of the grey crowd; pressing a grey one pins it into colour
+(`?pin=`). The first build handed the inks out in rank order, so pinning DeepSeek turned
+Anthropic amber and Google blue while their lines had not moved a pixel. Now each maker asks for
+a slot derived from its own name and only a collision moves anyone, so pinning a sixth maker
+recolours at most one other.
+
+**Free gets its own lane.** `log(0)` has no position on a price axis, and both usual fudges
+lie — plot a free model at the cheapest paid price and it looks like it costs that. So free
+models sit in a lane left of the axis behind a drawn break, and the axis proper starts at the
+cheapest price anyone charges. With **Free only** on there is no paid model left, so the lane
+takes the whole chart and the price ruler is not drawn at all.
+
+**The y-axis is a choice, named.** Twelve metrics, each with its source and its coverage printed
+beside it: Artificial Analysis' intelligence, engineering and seven subject indices, and Design
+Arena Elo for one-shot and agentic work. They are never blended — a model can top the exam board
+and lose every design pairing. Whichever is chosen, **most of OpenRouter has no number for it**
+(126 of 449 have an intelligence index), and those models are named in a shelf under the graph
+rather than plotted at a guess: the honest place for a model nobody has benchmarked is nowhere,
+not the bottom.
+
+**The four tiles count what the graph draws**, not what the filters allow. They used to count
+everything past the filters, which includes the models with no score for the chosen metric — the
+ones the chart cannot place and does not draw. So "Free to use 11" sat above a lane holding six
+dots and "Just dropped 36" above twenty rings. Both numbers were true of something, but not of
+the picture under them. Each tile now counts the plotted ones and says how many more it is not
+showing, in words: *"5 more cost nothing but have no intelligence score, so they are named below
+instead."* On a metric no free model has been scored on, the tile reads 0 and says so rather
+than showing a number with nothing to point at.
+
+**Clicking a dot** opens the full sheet, and the owner's ask decides its order — the date
+OpenRouter listed the model is the first block, before price and before scores, with the caveat
+that it is the listing date and not the maker's announcement. Then both raw prices and the
+blend, every published score, the per-category arena placings, context, modalities, reasoning,
+moderation and the Hugging Face repo.
+
+| | |
+|---|---|
+| Page | the `Cost vs intelligence` tab in `Leaderboard.tsx` → `LlmGraph.tsx` |
+| The chart | `src/components/ai-rankings/LlmCurves.tsx` (SVG; arrow keys step dot to dot, Enter opens one) |
+| The glass card's pattern | `src/components/ui/animated-grid-pattern.tsx` (`@magicui/animated-grid-pattern`, installed from the registry; its squares are switched off under reduced motion, the ruled grid stays) |
+| The sheet | `src/components/ai-rankings/LlmModelFacts.tsx` |
+| Money, dates, the two reserved inks | `src/components/ai-rankings/format.ts` |
+| OpenRouter → points | `src/lib/llm-graph/normalize.ts` (pure, tested) |
+| What the y-axis can be | `src/lib/llm-graph/metrics.ts` |
+| Task sizes, cost per task, maker curves, the inks | `src/lib/llm-graph/families.ts` (pure, tested) |
+| Scales, ticks, frontier, free lane | `src/lib/llm-graph/plot.ts` (pure, tested; takes the x accessor so it measures whatever the chart draws) |
+| Filters, sorting, best value | `src/lib/llm-graph/filters.ts` (pure, tested) |
+| Tests | `src/lib/llm-graph/llmGraph.test.ts` + `families.test.ts` — 80 of them |
+| Route | `GET /api/ai-rankings/llm-graph` (public; `?fresh=1` skips the cache) |
+
+**Must keep working**
+
+- Free models are their own colour and their own lane. That is the whole reason the view exists.
+- A dot click shows the date OpenRouter listed the model.
+- No model is ever plotted at a guessed score. Unmeasured means off the graph and named below it.
+- The page never 500s when OpenRouter is down: the route answers 200 with `stale` set and the
+  page says so in plain words.
+- Non-LLMs stay off. Image, music and video models are listed by OpenRouter with token prices of
+  0 and would otherwise appear as free models with no score — `isLanguageModel` keeps them out.
+- The two views never overwrite each other's URL state.
+- **Every dot opens its sheet, grey or not.** Colour recedes the crowd; it must never shrink a
+  hit target or drop a click handler. All 81 keep a 22 px target.
+- The 30-day ring stays visible on the grey dots. The Feature Rail promises "anything listed in
+  30 days" is on this chart, and keeping the ring only on the coloured makers would quietly
+  break that for most of the field.
+- **A maker's colour never changes because the ranking moved.** Pinning, filtering or a new
+  model arriving must not repaint the makers that were already on screen (`assignInks`, tested).
+- **The x-axis measures one task, and every number on the page measures the same one.** The
+  headline sentence, the table's `Per task` column and the tooltip all take the cost accessor;
+  the first build left `bestValue` on price per million and it named a model that was not the
+  leftmost near the top.
+- The chart legend describes what is actually drawn. It advertised a dashed frontier line for
+  one build after the ladder was made solid, and "hollow means open weights" for one build after
+  hollow started meaning "cost more, scored no better". **One shape, one meaning.**
+- The task switch's sizes print their token counts beside their names. They are assumptions, and
+  an assumption that does not show its working is a fabrication.
+- **A tile's number matches what is on the chart beneath it.** Count the plotted models, not
+  everything past the filters, and name the unscored remainder in the note. A number that
+  disagrees with the picture it labels is worse than no number.
+
 ## Where things are
 
 | | |
@@ -138,6 +271,7 @@ elsewhere all mean the model keeps the number it has. Only the scores that moved
 | Routes | `GET/POST /api/ai-rankings/board` (GET is public; POST is owner-only, checked in the route) · `POST /api/ai-rankings/sweep` (token or owner) |
 | Access rules | `AI_RANKINGS_PUBLIC` in `src/lib/hubAccess.ts`; the sweep is in `TOKEN_AUTH_PATHS` in `src/middleware.ts` |
 | Seed | `src/lib/ai-rankings/seedModels.ts`: 115 models researched 2026-11-08. It is only used until the first save |
+| Cost vs intelligence | `src/lib/llm-graph/` + `LlmGraph.tsx` — see the section above |
 
 The old private board (`store.ts`, `types.ts`, `fromDashboard.ts`) still exists. The Dashboard's
 "screenshot → AI Rankings" destination writes to it in the browser. The owner sees a one-time
@@ -202,6 +336,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/ai-rankings/analyze-url` | owner's sign-in |
 | GET POST | `/api/ai-rankings/board` | public |
 | POST | `/api/ai-rankings/classify` | owner's sign-in |
+| GET | `/api/ai-rankings/llm-graph` | public |
 | POST | `/api/ai-rankings/site-url` | owner's sign-in |
 | POST | `/api/ai-rankings/sweep` | per-account key (no session) |
 
