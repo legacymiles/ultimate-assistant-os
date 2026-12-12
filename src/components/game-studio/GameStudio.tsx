@@ -3,6 +3,9 @@
 // ---------------------------------------------------------------------------
 // Game Studio — make a game, and finish the ones in progress.
 //
+// Projects (default) is the reference-to-game pipeline: references, blueprint,
+// assets, engine, live preview, real playtests and visual QA per game.
+//
 // The StudioHome shell with Game Creator mounted `embedded` as Create, and the
 // Unfinished games shelf beside it. /apps/game-creator redirects to Create;
 // game detail pages stay at /apps/game-creator/<id>.
@@ -13,6 +16,10 @@ import { HomeSkeleton, StudioHome, type SectionComponent } from "../studio-home/
 import { GAME_DEFAULT, GAME_REMEMBER, GAME_SECTIONS, type GameSection } from "@/lib/studio-home/games";
 
 const COMPONENTS: Record<GameSection, SectionComponent> = {
+  projects: dynamic(() => import("./GameProjects").then((m) => m.GameProjects), {
+    ssr: false,
+    loading: () => <HomeSkeleton />,
+  }),
   create: dynamic(() => import("../game-creator/GameCreator").then((m) => m.GameCreator), {
     ssr: false,
     loading: () => <HomeSkeleton shape="grid" />,
@@ -26,7 +33,7 @@ const COMPONENTS: Record<GameSection, SectionComponent> = {
 export function GameStudio({ initialSection }: { initialSection: GameSection | null }) {
   return (
     <StudioHome
-      brand={{ name: "Game", em: "Studio", tagline: "Make a game, finish the ones in progress", icon: "Flag" }}
+      brand={{ name: "Game", em: "Studio", tagline: "Give it a reference, get a playable game — with proof", icon: "Flag" }}
       sections={GAME_SECTIONS}
       components={COMPONENTS}
       rememberKey={GAME_REMEMBER}

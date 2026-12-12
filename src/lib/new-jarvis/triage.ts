@@ -122,7 +122,7 @@ export function planFromTriage(result: DecisionResult | null): TriagePlan {
         lane,
         noTools: false,
         hubOnly: false,
-        note: "This looks like a coding job. If it is a NEW app, website, tool, plugin or workflow (or one to recreate from a video or screenshot), call app_builder. If it is a change to an existing app that is bigger than a quick edit, suggest handing it to the harness (Claude Code or DeepSeek in its own worktree) in one line.",
+        note: "This looks like a coding job. If it is a GAME (new, recreated from references, or an existing game to improve), call game_studio. If it is a NEW app, website, tool, plugin or workflow (or one to recreate from a video or screenshot), call app_builder. If it is a change to an existing app that is bigger than a quick edit, suggest handing it to the harness (Claude Code or DeepSeek in its own worktree) in one line.",
       };
     case "computer":
       return { lane, noTools: false, hubOnly: false, note: "" };

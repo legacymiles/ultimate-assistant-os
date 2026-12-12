@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Overlay } from "./Arena";
 import type { ControlsApi } from "./useControls";
 import type { Actor, MatchState } from "@/lib/gods-army/engine";
-import { standings } from "@/lib/gods-army/engine";
+import { lockTarget, standings } from "@/lib/gods-army/engine";
 import { fighter } from "@/lib/gods-army/roster";
 import { gameMap } from "@/lib/gods-army/maps";
 import { gameMode } from "@/lib/gods-army/modes";
@@ -40,6 +40,14 @@ interface SlowHud {
   alive: boolean[];
   respawnIn: number;
   abilityPct: number;
+  /** Squad Battle. rounds 0 = not a round mode. */
+  rounds: number;
+  round: number;
+  roundWins: number[];
+  lastRound: MatchState["lastRound"];
+  t: number;
+  squad: string[];
+  squadLost: number;
 }
 
 const EMPTY: SlowHud = {
@@ -52,6 +60,13 @@ const EMPTY: SlowHud = {
   alive: [],
   respawnIn: 0,
   abilityPct: 1,
+  rounds: 0,
+  round: 1,
+  roundWins: [0, 0],
+  lastRound: null,
+  t: 0,
+  squad: [],
+  squadLost: 0,
 };
 
 export default function MatchHud({
@@ -86,6 +101,12 @@ export default function MatchHud({
   const stickRef = useRef<HTMLDivElement>(null);
   const radarRef = useRef<HTMLCanvasElement>(null);
   const abilityRing = useRef<HTMLButtonElement>(null);
+  const lockRef = useRef<HTMLDivElement>(null);
+  const lockDist = useRef<HTMLSpanElement>(null);
+  const crossRef = useRef<HTMLDivElement>(null);
+  const hitRef = useRef<HTMLDivElement>(null);
+  const killRef = useRef<HTMLDivElement>(null);
+  const crouchRef = useRef<HTMLButtonElement>(null);
 
   const s0 = stateRef.current;
   const map = gameMap(s0?.mapId ?? "megamart");
@@ -113,8 +134,15 @@ export default function MatchHud({
         phase: s.phase,
         deployIn: s.deployIn,
         alive: s.actors.map((a) => a.alive),
-        respawnIn: me && !me.alive ? Math.max(0, me.respawnAt - s.t) : 0,
+        respawnIn: me && !me.alive && Number.isFinite(me.respawnAt) ? Math.max(0, me.respawnAt - s.t) : 0,
         abilityPct: cd > 0 ? 1 - full : 1,
+        rounds: s.rounds,
+        round: s.round,
+        roundWins: [...s.roundWins],
+        lastRound: s.lastRound,
+        t: s.t,
+        squad: me ? [...me.squad] : [],
+        squadLost: me?.squadLost ?? 0,
       });
     }, 140);
     return () => window.clearInterval(id);
@@ -125,6 +153,18 @@ export default function MatchHud({
     let raf = 0;
     const plateNodes = new Map<string, HTMLDivElement>();
     const popNodes = new Map<string, HTMLDivElement>();
+    // Restart a CSS animation on a node (hit marker, kill confirm).
+    const replay = (el: HTMLElement | null, cls: string) => {
+      if (!el) return;
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    };
+    let lastDamage = -1;
+    let lastKills = -1;
+    let lastAmmo = -1;
+    let bloom = 0;
+    let lastT = performance.now();
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -153,6 +193,40 @@ export default function MatchHud({
         reloadRef.current.style.transform = `scaleX(${p})`;
         reloadRef.current.style.opacity = me.reloadAt > 0 ? "1" : "0";
       }
+      // Crosshair: opens up when you move, sprint or fire, tightens when you
+      // aim down the shoulder; a hit marker on every hit, a kill confirm on a kill.
+      {
+        const nowMs = performance.now();
+        const dtc = Math.min(0.05, (nowMs - lastT) / 1000);
+        lastT = nowMs;
+        if (me) {
+          if (lastAmmo >= 0 && me.ammo < lastAmmo) bloom = Math.min(1, bloom + 0.35);
+          lastAmmo = me.ammo;
+          bloom = Math.max(0, bloom - dtc * 3.2);
+          const aim = controls.aimBlend.current ?? 0;
+          const move = Math.min(1, Math.hypot(me.vel.x, me.vel.z) / 8);
+          const spread = (9 + move * 10 + (me.sprint ? 12 : 0) + (me.grounded ? 0 : 10) + bloom * 14) * (1 - aim * 0.45);
+          if (crossRef.current) {
+            crossRef.current.style.setProperty("--spread", `${spread.toFixed(1)}px`);
+            crossRef.current.dataset.aim = aim > 0.5 ? "1" : "0";
+            crossRef.current.dataset.sprint = me.sprint ? "1" : "0";
+          }
+          if (lastDamage >= 0 && me.damage > lastDamage) replay(hitRef.current, "ga-hit-on");
+          lastDamage = me.damage;
+          if (lastKills >= 0 && me.kills > lastKills) {
+            const row = [...s.feed].reverse().find((f) => f.killer === me.name);
+            if (killRef.current) {
+              const nameEl = killRef.current.querySelector("b");
+              if (nameEl) nameEl.textContent = row ? row.victim : "";
+            }
+            replay(killRef.current, "ga-kill-on");
+            replay(hitRef.current, "ga-hit-kill");
+          }
+          lastKills = me.kills;
+          if (crouchRef.current) crouchRef.current.dataset.on = me.crouch ? "1" : "0";
+        }
+      }
+
       if (hurtRef.current) hurtRef.current.style.opacity = String(Math.min(0.55, o.hurt * 0.55));
       if (abilityRing.current && me) {
         const f = fighter(me.fighterId);
@@ -186,6 +260,7 @@ export default function MatchHud({
             node.className = "ga-plate";
             const skin = skinFor(viewerTeam, a.team, mode.freeForAll);
             node.dataset.skin = skin;
+            node.dataset.f = a.fighterId;
             node.innerHTML =
               `<span class="ga-plate-name"></span>` +
               `<span class="ga-plate-sub">${escapeHtml(nameFor(a.fighterId, skin))}</span>` +
@@ -204,6 +279,12 @@ export default function MatchHud({
           node.style.opacity = String(Math.max(0.35, 1 - p.depth * 0.6));
           const nameEl = node.firstElementChild as HTMLElement;
           if (nameEl.textContent !== a.name) nameEl.textContent = a.name;
+          if (node.dataset.f !== a.fighterId) {
+            // A squad deployed its next fighter under the same player.
+            node.dataset.f = a.fighterId;
+            const sub = nameEl.nextElementSibling as HTMLElement | null;
+            if (sub) sub.textContent = nameFor(a.fighterId, node.dataset.skin as "holy" | "fallen");
+          }
           const bar = node.lastElementChild?.firstElementChild as HTMLElement | null;
           if (bar) bar.style.transform = `scaleX(${Math.max(0, a.hp / a.maxHp)})`;
         }
@@ -245,6 +326,22 @@ export default function MatchHud({
         }
       }
 
+      // Soft lock-on: brackets on the enemy nearest the aim line, its distance, IN RANGE.
+      if (lockRef.current) {
+        const lock = me && s.phase === "live" ? lockTarget(s, me) : null;
+        const plate = lock ? o.plates.find((p) => p.id === lock.target.id && !p.off) : undefined;
+        if (lock && plate) {
+          const size = Math.round(150 * (1 - Math.min(0.85, plate.depth) * 0.75));
+          lockRef.current.dataset.on = "1";
+          lockRef.current.dataset.range = lock.inRange ? "1" : "0";
+          lockRef.current.style.setProperty("--lock", `${size}px`);
+          lockRef.current.style.transform = `translate(${plate.x}px, ${plate.y + size * 0.62}px) translate(-50%, -50%)`;
+          if (lockDist.current) lockDist.current.textContent = `${Math.round(lock.dist)} m${lock.inRange ? " · IN RANGE" : ""}`;
+        } else {
+          delete lockRef.current.dataset.on;
+        }
+      }
+
       drawRadar(radarRef.current, s, viewerTeam, mode.freeForAll, controls.camYaw.current ?? 0);
     };
     raf = requestAnimationFrame(tick);
@@ -266,6 +363,13 @@ export default function MatchHud({
       <div className="ga-hurt" ref={hurtRef} aria-hidden />
       <div className="ga-plates" ref={platesRef} aria-hidden />
       <div className="ga-pops" ref={popsRef} aria-hidden />
+      <div className="ga-lock" ref={lockRef} aria-hidden>
+        <i />
+        <i />
+        <i />
+        <i />
+        <span ref={lockDist} />
+      </div>
 
       {/* --- top bar --- */}
       <div className="ga-top">
@@ -301,6 +405,21 @@ export default function MatchHud({
             </span>
             <strong data-side="theirs">{theirScore}</strong>
           </div>
+          {slow.rounds > 0 && (
+            <div className="ga-rounds" aria-label={`Round ${slow.round} of ${slow.rounds}`}>
+              <span className="ga-round-pips" data-side="ours">
+                {Array.from({ length: Math.floor(slow.rounds / 2) + 1 }, (_, i) => (
+                  <i key={i} data-won={i < (slow.roundWins[viewerTeam] ?? 0) ? "1" : "0"} />
+                ))}
+              </span>
+              <b>Round {slow.round}</b>
+              <span className="ga-round-pips" data-side="theirs">
+                {Array.from({ length: Math.floor(slow.rounds / 2) + 1 }, (_, i) => (
+                  <i key={i} data-won={i < (slow.roundWins[1 - viewerTeam] ?? 0) ? "1" : "0"} />
+                ))}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="ga-feed" aria-live="polite">
@@ -332,7 +451,27 @@ export default function MatchHud({
             <small>{Math.ceil(slow.respawnIn)}</small>
           </div>
         )}
-        {slow.phase === "live" && slow.respawnIn === 0 && <div className="ga-cross" aria-hidden />}
+        {slow.phase === "live" && slow.respawnIn === 0 && (
+          <div className="ga-cross" ref={crossRef} aria-hidden>
+            <i data-d="t" />
+            <i data-d="r" />
+            <i data-d="b" />
+            <i data-d="l" />
+            <div className="ga-hitmark" ref={hitRef} />
+          </div>
+        )}
+        <div className="ga-kill" ref={killRef} aria-live="polite">
+          <span>Eliminated</span>
+          <b />
+        </div>
+        {slow.lastRound && (slow.phase !== "live" || slow.t - slow.lastRound.at < 3) && (
+          <div key={`round-${slow.lastRound.n}`} className="ga-round-banner" data-result={slow.lastRound.winner === "tie" ? "tie" : slow.lastRound.winner === viewerTeam ? "won" : "lost"}>
+            <b>{slow.lastRound.winner === "tie" ? "ROUND DRAWN" : slow.lastRound.winner === viewerTeam ? "ROUND WON" : "ROUND LOST"}</b>
+            <i>
+              {slow.roundWins[viewerTeam] ?? 0} – {slow.roundWins[1 - viewerTeam] ?? 0}
+            </i>
+          </div>
+        )}
         {slow.callout && (
           <div key={slow.callout.id} className="ga-callout">
             <b>{slow.callout.text}</b>
@@ -350,6 +489,15 @@ export default function MatchHud({
 
       {/* --- bottom --- */}
       <div className="ga-bottom">
+        {slow.squad.length > 1 && (
+          <ol className="ga-squad" aria-label="Your squad">
+            {slow.squad.map((id, i) => (
+              <li key={`${id}-${i}`} data-state={i < slow.squadLost ? "down" : i === slow.squadLost ? "up" : "wait"}>
+                {nameFor(id, "holy")}
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="ga-health">
           <div className="ga-health-head">
             <span className="ga-health-name">{myFighter.name}</span>
@@ -372,6 +520,47 @@ export default function MatchHud({
 
       {/* --- right hand --- */}
       <div className="ga-right">
+        <button
+          type="button"
+          className="ga-boost"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            controls.press.jump();
+          }}
+          aria-label="Jump"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden width="26" height="26">
+            <path d="M5 14l7-7 7 7M5 20l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>Jump</span>
+        </button>
+        {controls.touch && (
+          <div className="ga-touch-extra">
+            <button
+              type="button"
+              className="ga-mini"
+              ref={crouchRef}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                controls.press.crouch();
+              }}
+              aria-label="Crouch"
+            >
+              Crouch
+            </button>
+            <button
+              type="button"
+              className="ga-mini"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                controls.press.reload();
+              }}
+              aria-label="Reload"
+            >
+              Reload
+            </button>
+          </div>
+        )}
         <div className="ga-ability-wrap">
           <button
             type="button"
@@ -420,19 +609,27 @@ export default function MatchHud({
         <div className="ga-stick-knob" ref={knobRef} />
       </div>
       {!controls.touch && (
-        <div className="ga-keys">
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd>
-          <span>move</span>
-          <kbd>drag</kbd>
-          <span>look</span>
-          <kbd>click</kbd>
-          <span>fire</span>
-          <kbd>space</kbd>
-          <span>{abilityName(myFighter.ability)}</span>
+        <div className="ga-keys" aria-label="Controls">
+          <span><kbd>WASD</kbd> move</span>
+          <span><kbd>Mouse</kbd> turn &amp; look</span>
+          <span><kbd>←</kbd><kbd>→</kbd> turn</span>
+          <span><kbd>Click</kbd> fire</span>
+          <span><kbd>Right-click</kbd> aim</span>
+          <span><kbd>Shift</kbd> sprint</span>
+          <span><kbd>C</kbd> crouch</span>
+          <span><kbd>Space</kbd> jump · vault</span>
+          <span><kbd>R</kbd> reload</span>
+          <span><kbd>E</kbd> {abilityName(myFighter.ability)}</span>
         </div>
+      )}
+
+      {/* The mouse has to be captured to turn like a real shooter. Until it
+          is, say so in big letters instead of leaving a game that will not turn. */}
+      {!controls.touch && !controls.locked && !controls.dragLook && slow.phase !== "over" && (
+        <button type="button" className="ga-veil" data-standout onClick={() => controls.capture()}>
+          <span className="ga-veil-title">Click to fight</span>
+          <span className="ga-veil-sub">Your mouse turns and aims · Esc gives it back</span>
+        </button>
       )}
 
       {board && (

@@ -2,7 +2,7 @@
 
 Route: `/apps/gods-army` · Category: Apps · Live
 
-Record reviewed: 2026-12-10
+Record reviewed: 2026-12-11
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -22,7 +22,7 @@ a team, and `vision.ts` decides what each player sees. Jesus is the clearest cas
 
 Thirteen fighters, each with its own ability (Terrifying, Concentration, Freight Train, Hop Of
 Faith, Scott Free, Chill Pill, The Percolator, Ascend, Judgment…), six maps each with a gimmick
-(MegaMart's intercom calls out the aisle you died in), five modes, bots that actually fight so a
+(MegaMart's intercom calls out the aisle you died in), six modes, bots that actually fight so a
 link is a match the second someone opens it, and Supabase Realtime rooms when real people join.
 
 Three things in Willie's brief were deliberately changed, and he was told:
@@ -33,23 +33,65 @@ Three things in Willie's brief were deliberately changed, and he was told:
 - **One callsign was left out** — "African Booty Scratcher" is an ethnic slur. The other 25 puns
   from his list are in, as callsigns on the fighters and as the bot names.
 
+It is **Game Studio's first project** (`/apps/game-studio?section=projects&p=gods-army`): its
+references, blueprint, asset manifest, real playtest runs with their screenshots, visual QA and
+issues live there, and every check below is proven by `tools/game-qa/playtest.mjs` in a real browser.
+
 ## Features
 
+- **Babylon.js renderer** (default; `?renderer=three` keeps the old R3F one) — `babylon/` holds the
+  world (PBR Poly Haven materials per map, HDR skies, 33 CC0 prop GLBs, static props merged by
+  material: MegaMart 842 → 253 draw calls), the fighters (13 rigged Quaternius GLBs, clips blended by
+  weight, faction repaint, floor ring, shoulder weapon pods sized to the fighter) and the camera rig
+  (framing in fighter heights, so a gnome and a bigfoot sit the same way in frame).
+- **Angel and demon soldiers** (2026-12-11) — every fighter is a Mixamo body (Knight, Paladin, Drake,
+  Nightshade) wearing a war helm cut from its animal's head, a rifle in both hands and wings: layered
+  feathered angel wings with a gold edge and a halo for your side, bat-wing membranes and horns for
+  theirs, gold vs obsidian helm, gold vs red glowing eyes and rifle strip. Built headless by
+  `tools/game-qa/projects/gods-army/blender/build_fighters.py` into `public/game-studio/assets/soldiers/`
+  (13 `<id>.gltf` + shared textures). Played by `babylon/soldier.ts`; the old animal rigs are the fallback.
+- **53 Mixamo moves, retargeted per body** — `moves-<body>.glb` holds walk/run/sprint/crouch in 8
+  directions, idle and aim idles, turn-in-place, jump up/loop/land, hard landing, vault, climb,
+  roll, fire, reload, hit, throw and four deaths, each copied onto that body's own rest pose (the
+  four bodies differ by ~20° at the shoulders, so one shared file bent arms). Locomotion blends the
+  two nearest of 8 directions, playback speed follows ground speed so feet don't slide, fire/reload/
+  hit/throw play on the upper body only (`AnimationGroupMask`) over whatever the legs are doing.
+- **COD/GTA controls** — "Click to fight" grabs the mouse (pointer lock; drag-to-look where the
+  browser refuses it): mouse turns and looks up/down, arrows turn, WASD move relative to where you
+  face, Shift sprint, C crouch, Space jump and vault, R reload, right-click aim (tighter camera).
+- **Vaulting and climbing** — waist-high barricades on every map (gunmetal with a lit top edge, so
+  they read as "goes over"); Space at one vaults it in an arc, at a taller ledge climbs it. Walls
+  stop you — nobody walks up or through them (`ACTOR_RADIUS` collision).
+- **Hit feedback** — spread crosshair (opens with speed, sprint, air and recoil, tightens when
+  aiming), hit marker, red kill marker + "Eliminated <name>", sparks, scorch decals, muzzle light,
+  feathers or embers by side, hit flash.
+- **Roster sheets** — `?lineup=holy` / `?lineup=fallen` put all 13 on one stage; the deploy, roster
+  and result screens show the picked fighter's real model (`FighterStage` → `BabylonLineup only`).
+- **Squad Battle** (mode `squad`, from the reference clips) — each player brings a squad of five, one
+  life each; when one falls the next deploys (DEPLOYING callout, squad strip with the fallen crossed
+  out). A round ends when a side runs out of fighters or on the clock (most fighters left wins);
+  best of three with round pips and a ROUND WON / LOST / DRAWN banner. `?round=<seconds>` shortens
+  rounds for playtests.
+- **Soft lock-on** — corner brackets on the enemy nearest the aim line inside a ~20° cone with line
+  of sight, its distance in metres, red with IN RANGE when it can be hit (`lockTarget`).
+- **Spawn protection** — two seconds of shield on every deploy and respawn (`SPAWN_SHIELD`).
+- **Jump** — Space or the chevron button; vaults when there is low cover ahead.
+- **Quick links** — `?play=<fighter>&map=<map>&mode=<mode>` drops straight into a match.
 - **Faction Vision** — one model, two skins, decided per viewer (`vision.ts`); the Roster panel has
   a "Your side / Their side" switch that shows the same fighter both ways.
 - **Deploy screen** — turntable, stats, ability card, a top-down spawn plan you tap to pick a pad,
   and the roster strip with locked fighters marked.
 - **Live match HUD** — team pips, clock, score, north-up radar, kill feed, floating damage numbers,
-  nameplates, callouts, the MegaMart intercom, health, ammo, reload, fire and ability rings, a left
-  thumbstick on touch.
-- **Third-person combat** — WASD/arrows camera-relative, drag to look, click to fire, Space for the
-  ability; auto-fire on by default on touch.
+  nameplates, callouts, the MegaMart intercom, health, ammo, reload, fire and ability rings, boost
+  button, lock-on brackets, round pips, squad strip, a left thumbstick on touch.
+- **Third-person combat** — see COD/GTA controls above; E or Q for the ability; touch gets a move
+  stick, look drag, fire ring, Jump, Crouch and Reload buttons, auto-fire on by default.
 - **Bots that fight** — same `Input` type as a human, cover-aware, lead their shots, strafe, back off
   when hurt, and slide along cover when they walk into it.
 - **Online rooms** — a 4-character code and a `?room=` link over Supabase Realtime, host-authoritative,
   presence picks the earliest joiner as host. Falls back to a no-op offline room with no keys set.
-- **Five modes** — Free For All, 3v3, 4v4, Team Up Adventure (the enemy winds up as the clock runs
-  down), Offer You Can't Refuse (one life).
+- **Six modes** — Free For All, 3v3, 4v4, Team Up Adventure (the enemy winds up as the clock runs
+  down), Offer You Can't Refuse (one life), Squad Battle (five fighters each, best of three).
 - **Six maps** — MegaMart, Zoo, Paradise, Woods, Halloween, Alley.
 - **Plot Twist / Victory / Defeat** — a tie reads **PLOT TWIST**, never "draw", and defeat shows the
   feet, both Willie's asks.
@@ -70,13 +112,37 @@ Three things in Willie's brief were deliberately changed, and he was told:
 - Jesus must read as Satan to the other team, and as himself to yours.
 - A tie says PLOT TWIST. Defeat shows the feet.
 - The app must work with no Supabase keys: solo against bots, no crash, rooms visibly unavailable.
+- **Never call `Skeleton.returnToRest()`** on the Quaternius rigs — it folds the IK bones and the
+  animals turn into sticks. Character GLBs must have `skin.skeleton` at the common root
+  (`tools/game-qa/fix-skin-root.mjs`), or quadrupeds stand on their tails.
+- One-shot presses (ability, jump) are cleared only after a sim step has seen them; at 100+ fps
+  most frames run no 60 Hz step and clearing every frame dropped presses.
+- In Squad Battle the kill that ends a round revives everyone at once; anything counting kills
+  must count `deaths`, not `alive`.
+- The playtest sweep (`tools/game-qa/playtest.mjs`, six maps) passes every check with no console
+  errors, and the stand-in bodies stay marked as stand-ins in the manifest until they are replaced.
+
+- **Your own wings fade to a third** so they never block the over-the-shoulder view.
+- Wall collision: a fighter must never walk up or through a wall (the owner saw it once). Vault and
+  climb only from Space at low cover / a ledge.
+- A/D must strafe the way the screen says: at yaw 0 screen-right is -x in this right-handed scene.
+- Soldier moves stay one file **per body** (`moves-<body>.glb`); never share one across bodies.
+- Only weighted animation loops run (rotation tracks + Hips position only) — running every clip at
+  weight 0 made 46,686 animatables and halved the frame rate.
 
 ## Requested, not built yet
+
+- **MotionBricks moves.** Installed and runs on the 3050, but it outputs its own 30-joint skeleton
+  with no exporter to Mixamo bones yet; the vault and climb use Mixamo clips until that retarget exists.
 
 - **ElevenLabs support voice.** Needs an API key; nothing is wired yet.
 - **The remaining maps from the brief**: Zoo variants, Island, Prison, Closed School, La La Land,
   Office, House, Submarine, Airplane, Halloween Theme Park day/night.
-- **The rest of the 37-animal roster** — thirteen are built.
+- **The rest of the 37-animal roster** — thirteen are built; eight helms come from stand-in animal
+  heads (wolf → werewolf, panda → bear, raptor → mantis, bull → rhino, fox → tiger, deer → kangaroo,
+  bird → penguin, goblin → gnome): no CC0 model of those animals exists.
+- **From the visual QA (Game Studio issues):** a set-dressing pass so maps read as dense as the
+  reference interiors; brighter night maps.
 - **Tournaments.** The brackets were skipped at Willie's own pick; the money side stays out.
 
 <!-- code:start -->

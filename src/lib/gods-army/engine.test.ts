@@ -561,3 +561,373 @@ describe("the wire format", () => {
     expect(text.length).toBeLessThan(9000);
   });
 });
+
+describe("boost jump — the chevron button in the reference footage", () => {
+  it("leaves the floor, peaks around a metre and a half, and lands", () => {
+    const s = match();
+    run(s, 4);
+    const me = you(s);
+    let peak = 0;
+    stepMatch(s, 1 / 30, { you: { ...hold, jump: true } });
+    for (let i = 0; i < 45; i++) {
+      stepMatch(s, 1 / 30, { you: hold });
+      peak = Math.max(peak, me.y);
+    }
+    expect(peak).toBeGreaterThan(1.2);
+    expect(peak).toBeLessThan(2.2);
+    expect(me.y).toBe(0);
+    expect(me.vy).toBe(0);
+  });
+
+  it("is ready again a moment after landing, not on the landing frame", () => {
+    const s = match();
+    run(s, 4);
+    const me = you(s);
+    stepMatch(s, 1 / 30, { you: { ...hold, jump: true } });
+    run(s, 0.9, () => ({ you: hold }));
+    expect(me.y).toBe(0);
+    run(s, 0.4, () => ({ you: hold }));
+    stepMatch(s, 1 / 30, { you: { ...hold, jump: true } });
+    run(s, 0.1, () => ({ you: hold }));
+    expect(me.y).toBeGreaterThan(0.3);
+  });
+
+  it("is ignored mid-air", () => {
+    const s = match();
+    run(s, 4);
+    const me = you(s);
+    stepMatch(s, 1 / 30, { you: { ...hold, jump: true } });
+    run(s, 0.2, () => ({ you: hold }));
+    const vy = me.vy;
+    stepMatch(s, 1 / 30, { you: { ...hold, jump: true } });
+    expect(me.vy).toBeLessThan(vy);
+  });
+});
+
+// --- Squad Battle (reference ref-2 @32 and @53) ------------------------------
+
+import { fightersLeft, lockTarget, squadFor, SPAWN_SHIELD } from "./engine";
+
+function squadMatch(roundSeconds?: number): MatchState {
+  return createMatch({
+    seed: "squad-seed",
+    modeId: "squad",
+    mapId: "zoo",
+    you: { name: "You", fighterId: "bear" },
+    youSquad: ["bear", "shark", "tiger", "gnome", "jesus"],
+    others: [
+      { name: "Ally", fighterId: "werewolf" },
+      { name: "Foe A", fighterId: "rhino" },
+      { name: "Foe B", fighterId: "mantis" },
+      { name: "Ally 2", fighterId: "penguin" },
+      { name: "Foe C", fighterId: "kangaroo" },
+    ],
+    roundSeconds,
+  });
+}
+
+/** Kill `victimId` with real shots: `killerId` stands 3 m away facing it and fires. */
+function shootDown(s: MatchState, killerId: string, victimId: string) {
+  const killer = s.actors.find((a) => a.id === killerId)!;
+  const victim = s.actors.find((a) => a.id === victimId)!;
+  for (let i = 0; i < 600 && !killer.alive; i++) stepMatch(s, 1 / 60, {});
+  // Count deaths, not "alive": the kill that ends a round revives everyone at once.
+  const before = victim.deaths;
+  for (let i = 0; i < 240 && victim.deaths === before; i++) {
+    killer.hp = killer.maxHp;
+    victim.hp = Math.min(victim.hp, 1);
+    victim.shieldUntil = 0;
+    killer.pos = { x: victim.pos.x, z: victim.pos.z - 3 };
+    killer.yaw = 0;
+    killer.reloadAt = 0;
+    killer.ammo = Math.max(killer.ammo, 1);
+    stepMatch(s, 1 / 60, { [killerId]: { ...hold, aim: 0, fire: true } });
+  }
+  expect(victim.deaths).toBe(before + 1);
+}
+
+describe("Squad Battle — five fighters, one life each, best of three", () => {
+  it("gives every player a squad of five, led by the fighter they picked", () => {
+    const s = squadMatch();
+    expect(you(s).squad).toEqual(["bear", "shark", "tiger", "gnome", "jesus"]);
+    for (const a of s.actors) {
+      expect(a.squad).toHaveLength(5);
+      expect(new Set(a.squad).size).toBe(5);
+      expect(a.fighterId).toBe(a.squad[0]);
+    }
+    expect(s.rounds).toBe(3);
+    expect(fightersLeft(s, 0)).toBe(15);
+  });
+
+  it("squadFor is deterministic and never repeats a fighter", () => {
+    expect(squadFor("tiger", "k", 5)).toEqual(squadFor("tiger", "k", 5));
+    expect(squadFor("tiger", "k", 5)[0]).toBe("tiger");
+    expect(new Set(squadFor("tiger", "k", 5)).size).toBe(5);
+  });
+
+  it("deploys the next fighter of the squad when one falls, with spawn protection", () => {
+    const s = squadMatch();
+    run(s, 4);
+    const foe = s.actors.find((a) => a.team !== you(s).team)!;
+    shootDown(s, "you", foe.id);
+    expect(foe.squadLost).toBe(1);
+    run(s, 3);
+    expect(foe.alive).toBe(true);
+    expect(foe.fighterId).toBe(foe.squad[1]);
+    expect(foe.shieldUntil).toBeGreaterThan(s.t);
+    expect(foe.shieldUntil - s.t).toBeLessThanOrEqual(SPAWN_SHIELD);
+  });
+
+  it("ends the round when a side runs out of fighters and starts the next", () => {
+    const s = squadMatch();
+    run(s, 4);
+    const foes = s.actors.filter((a) => a.team !== you(s).team);
+    for (let guard = 0; guard < 200 && !s.lastRound; guard++) {
+      const foe = foes.find((f) => f.alive);
+      if (foe) shootDown(s, "you", foe.id);
+      else run(s, 0.5);
+    }
+    expect(s.lastRound?.winner).toBe(you(s).team);
+    expect(s.roundWins[you(s).team]).toBe(1);
+    expect(s.round).toBe(2);
+    expect(s.phase).toBe("deploy");
+    for (const a of s.actors) {
+      expect(a.squadLost).toBe(0);
+      expect(a.alive).toBe(true);
+      expect(a.fighterId).toBe(a.squad[0]);
+    }
+  });
+
+  it("decides a round on the clock by fighters left, and two rounds take the match", () => {
+    const s = squadMatch(20);
+    run(s, 4);
+    const foe = s.actors.find((a) => a.team !== you(s).team)!;
+    shootDown(s, "you", foe.id);
+    run(s, 30);
+    expect(s.lastRound?.n).toBe(1);
+    expect(s.lastRound?.winner).toBe(you(s).team);
+    run(s, 4);
+    shootDown(s, "you", foe.id);
+    run(s, 30);
+    expect(s.phase).toBe("over");
+    expect(s.winner).toBe(you(s).team);
+    expect(outcomeFor(s, you(s).team)).toBe("victory");
+  });
+
+  it("carries the squad and the rounds in the online snapshot", () => {
+    const s = squadMatch();
+    const snap = snapshot(s);
+    expect(snap.rd).toBe(1);
+    expect(snap.actors[0].qs).toHaveLength(5);
+  });
+});
+
+describe("soft lock-on — brackets on the enemy in the aim cone", () => {
+  it("locks the enemy straight ahead and says when it is in range", () => {
+    const s = squadMatch();
+    run(s, 4);
+    const me = you(s);
+    const foe = s.actors.find((a) => a.team !== me.team)!;
+    foe.pos = { x: me.pos.x, z: me.pos.z + 5 };
+    me.yaw = 0;
+    for (const o of s.actors) if (o !== me && o !== foe) o.pos = { x: me.pos.x + 40, z: me.pos.z - 40 };
+    const lock = lockTarget(s, me);
+    expect(lock?.target.id).toBe(foe.id);
+    expect(lock?.inRange).toBe(true);
+    me.yaw = Math.PI;
+    expect(lockTarget(s, me)).toBeNull();
+  });
+});
+
+// --- movement: walk, sprint, crouch, jump over, climb onto, never through ----
+
+import { floorAt, SPRINT, CROUCH } from "./engine";
+import { BARRIER_H, MAPS } from "./maps";
+
+/** Put you somewhere on the map, standing still, facing `aim`. */
+function place(s: MatchState, x: number, z: number) {
+  const me = you(s);
+  me.pos = { x, z };
+  me.vel = { x: 0, z: 0 };
+  me.y = 0;
+  me.vy = 0;
+  me.grounded = true;
+  return me;
+}
+const go = (aim: number, extra: Partial<Input> = {}): Input => ({
+  ...hold,
+  aim,
+  mx: Math.sin(aim),
+  mz: Math.cos(aim),
+  ...extra,
+});
+
+describe("movement — third person, like the reference clips", () => {
+  it("sprints faster than it runs, and crawls when crouched", () => {
+    const speedOf = (extra: Partial<Input>) => {
+      const s = match({ mapId: "paradise" });
+      run(s, 4);
+      const me = place(s, -20, -20);
+      run(s, 0.5, () => ({ you: go(0, extra) }));
+      return Math.hypot(me.vel.x, me.vel.z);
+    };
+    const runV = speedOf({});
+    expect(speedOf({ sprint: true })).toBeCloseTo(runV * SPRINT, 1);
+    expect(speedOf({ crouch: true })).toBeCloseTo(runV * CROUCH, 1);
+  });
+
+  it("eases into a run instead of jumping to full speed", () => {
+    const s = match({ mapId: "paradise" });
+    run(s, 4);
+    const me = place(s, -20, -20);
+    stepMatch(s, 1 / 60, { you: go(0) });
+    const first = Math.hypot(me.vel.x, me.vel.z);
+    run(s, 0.5, () => ({ you: go(0) }));
+    expect(first).toBeLessThan(Math.hypot(me.vel.x, me.vel.z) * 0.3);
+  });
+
+  it("cannot shoot while sprinting", () => {
+    const s = match({ mapId: "paradise" });
+    run(s, 4);
+    const me = place(s, -20, -20);
+    const before = s.shots.length;
+    run(s, 0.5, () => ({ you: go(0, { sprint: true, fire: true }) }));
+    expect(me.sprint).toBe(true);
+    expect(s.shots.filter((x) => x.owner === "you").length).toBe(before);
+  });
+
+  it("is stopped by cover it does not jump at", () => {
+    // The Zoo's centre rock: 10 x 10, 2.4 m tall, so its near face is z = -5.
+    const s = match({ mapId: "zoo" });
+    run(s, 4);
+    const me = place(s, 0, -9);
+    run(s, 2, () => ({ you: go(0) }));
+    expect(me.y).toBe(0);
+    expect(me.pos.z).toBeLessThan(-5);
+  });
+
+  it("jumps up onto low cover and stands on it", () => {
+    // Paradise's centre rock: 14 x 14 and 1.2 m tall.
+    const s = match({ mapId: "paradise" });
+    run(s, 4);
+    const me = place(s, -2.5, -10);
+    stepMatch(s, 1 / 60, { you: go(0, { jump: true }) });
+    run(s, 1.2, () => ({ you: go(0) }));
+    expect(me.pos.z).toBeGreaterThan(-7);
+    expect(me.y).toBeCloseTo(1.2, 2);
+    expect(me.grounded).toBe(true);
+  });
+
+  it("climbs onto a ledge it jumps into, if the top is within reach", () => {
+    const s = match({ mapId: "zoo" });
+    run(s, 4);
+    const me = place(s, 0, -7);
+    stepMatch(s, 1 / 60, { you: go(0, { jump: true }) });
+    let climbed = false;
+    for (let i = 0; i < 90; i++) {
+      stepMatch(s, 1 / 60, { you: go(0) });
+      if (s.t < me.mantleUntil) climbed = true;
+    }
+    expect(climbed).toBe(true);
+    expect(me.y).toBeCloseTo(2.4, 2);
+    expect(floorAt(me.pos.x, me.pos.z, me.y, gameMap("zoo").blocks)).toBeCloseTo(2.4, 2);
+  });
+
+  it("never passes through a wall, even on a 9 m leap", () => {
+    // The Zoo's south-west wall: x -23..-9, z -17..-15, 4.2 m tall.
+    const s = match({ mapId: "zoo", you: { name: "You", fighterId: "mantis" } });
+    run(s, 4);
+    const me = place(s, -16, -19);
+    me.abilityReadyAt = 0;
+    stepMatch(s, 1 / 60, { you: go(0, { ability: true }) });
+    run(s, 1, () => ({ you: go(0) }));
+    expect(me.pos.z).toBeLessThan(-15);
+  });
+
+  it("slides round a corner without snapping to the far side", () => {
+    const s = match({ mapId: "zoo" });
+    run(s, 4);
+    const me = place(s, -8, -19);
+    const aim = Math.atan2(-1, 1); // diagonally into the wall's end
+    let last = { ...me.pos };
+    let biggest = 0;
+    for (let i = 0; i < 120; i++) {
+      stepMatch(s, 1 / 60, { you: go(aim) });
+      biggest = Math.max(biggest, Math.hypot(me.pos.x - last.x, me.pos.z - last.z));
+      last = { ...me.pos };
+      const inside = Math.abs(me.pos.x + 16) < 7 && Math.abs(me.pos.z + 16) < 1;
+      expect(inside).toBe(false);
+    }
+    expect(biggest).toBeLessThan(0.3);
+  });
+
+  it("does not shoot through a wall", () => {
+    const s = match({ mapId: "zoo" });
+    run(s, 4);
+    const me = place(s, -16, -19);
+    const foe = s.actors.find((a) => a.team !== me.team)!;
+    foe.pos = { x: -16, z: -13 };
+    foe.y = 0;
+    const hp = foe.hp;
+    const ammo = me.ammo;
+    run(s, 1.5, () => ({ you: { ...hold, aim: 0, fire: true } }));
+    expect(me.ammo).toBeLessThan(ammo);
+    expect(foe.hp).toBe(hp);
+  });
+
+  it("jumps clean over waist-high cover at a run, and lands on the far side", () => {
+    // Paradise's west barrier: x -12..-8, z 11.4..12.6, 1.1 m tall.
+    const s = match({ mapId: "paradise" });
+    run(s, 4);
+    const me = place(s, -10, 6);
+    let jumped = false;
+    let peak = 0;
+    for (let i = 0; i < 150; i++) {
+      const jump = !jumped && me.pos.z > 10;
+      if (jump) jumped = true;
+      stepMatch(s, 1 / 60, { you: go(0, { jump }) });
+      peak = Math.max(peak, me.y);
+    }
+    expect(jumped).toBe(true);
+    expect(peak).toBeGreaterThan(1.1);
+    expect(me.pos.z).toBeGreaterThan(13);
+    expect(me.y).toBe(0);
+  });
+
+  it("is stopped by waist-high cover it walks into without jumping", () => {
+    const s = match({ mapId: "paradise" });
+    run(s, 4);
+    const me = place(s, -10, 8);
+    run(s, 1.5, () => ({ you: go(0) }));
+    expect(me.pos.z).toBeLessThan(11.4);
+  });
+});
+
+describe("waist-high cover on every map", () => {
+  for (const m of MAPS) {
+    it(`${m.name}: mirrored, clear of other cover and of spawns`, () => {
+      const low = m.blocks.filter((b) => b.kind === "barrier");
+      expect(low.length).toBeGreaterThanOrEqual(4);
+      expect(low.length % 2).toBe(0);
+      for (const b of low) {
+        expect(b.h).toBe(BARRIER_H);
+        expect(low.some((o) => o.x === -b.x && o.z === -b.z)).toBe(true);
+        expect(Math.abs(b.x) + b.w / 2).toBeLessThan(m.size / 2 - 1);
+        expect(Math.abs(b.z) + b.d / 2).toBeLessThan(m.size / 2 - 1);
+        for (const o of m.blocks) {
+          if (o === b) continue;
+          const gapX = Math.abs(o.x - b.x) - (o.w + b.w) / 2;
+          const gapZ = Math.abs(o.z - b.z) - (o.d + b.d) / 2;
+          expect(Math.max(gapX, gapZ), `${m.id} barrier at ${b.x},${b.z} touches ${o.kind} at ${o.x},${o.z}`).toBeGreaterThan(0.9);
+        }
+        for (const team of m.spawns) {
+          for (const sp of team) {
+            const dx = Math.max(0, Math.abs(sp.x - b.x) - b.w / 2);
+            const dz = Math.max(0, Math.abs(sp.z - b.z) - b.d / 2);
+            expect(Math.hypot(dx, dz)).toBeGreaterThan(2.5);
+          }
+        }
+      }
+    });
+  }
+});

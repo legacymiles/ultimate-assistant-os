@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
-// God's Army — the five modes.
+// God's Army — the six modes.
 // ---------------------------------------------------------------------------
 
-export type ModeId = "ffa" | "t3v3" | "t4v4" | "adventure" | "offer";
+export type ModeId = "ffa" | "t3v3" | "t4v4" | "adventure" | "offer" | "squad";
 
 export interface GameMode {
   id: ModeId;
@@ -20,6 +20,10 @@ export interface GameMode {
   freeForAll: boolean;
   /** Last side standing wins, clock or no clock. */
   elimination: boolean;
+  /** Fighters each player brings; each gets one life and the next deploys when it falls. */
+  squad?: number;
+  /** Rounds in the match (best of). A round ends when a side runs out of fighters or the clock does. */
+  rounds?: number;
   blurb: string;
 }
 
@@ -91,6 +95,23 @@ export const MODES: GameMode[] = [
       "breathing takes it.",
   },
 ];
+
+MODES.push({
+  id: "squad",
+  name: "Squad Battle",
+  tagline: "Five fighters, one life each, best of three",
+  perTeam: 3,
+  duration: 100,
+  scoreLimit: 0,
+  respawn: 2.5,
+  freeForAll: false,
+  elimination: false,
+  squad: 5,
+  rounds: 3,
+  blurb:
+    "Bring a squad of five. Every fighter gets one life — when one falls the next " +
+    "deploys. Run the other side out of fighters to take the round; two rounds takes it.",
+});
 
 export const MODES_BY_ID: Record<ModeId, GameMode> = Object.fromEntries(
   MODES.map((m) => [m.id, m]),

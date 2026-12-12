@@ -63,6 +63,10 @@ export interface Snapshot {
   score: number[];
   winner: MatchState["winner"];
   mvpId: string | null;
+  /** Squad Battle: round, wins per team, how the last round ended. */
+  rd?: number;
+  rw?: number[];
+  lr?: MatchState["lastRound"];
   actors: {
     i: string;
     n: string;
@@ -78,11 +82,19 @@ export interface Snapshot {
     k: number;
     d: number;
     dm: number;
-    /** Bit flags: 1 cloak, 2 shield, 4 fly, 8 frenzy, 16 snare, 32 slow. */
+    /**
+     * Bit flags: 1 cloak, 2 shield, 4 fly, 8 frenzy, 16 snare, 32 slow,
+     * 64 crouch, 128 sprint, 256 on the ground, 512 vaulting, 1024 climbing.
+     */
     fl: number;
+    /** Squad Battle: the squad and how many have fallen. */
+    qs?: string[];
+    ql?: number;
   }[];
   shots: { i: number; x: number; z: number; y: number; tm: number }[];
   pops: { i: number; x: number; z: number; y: number; t: string; k: string; at: number }[];
+  /** Recent hits for sparks; optional so an older host still parses. */
+  im?: { i: number; x: number; y: number; z: number; k: "wall" | "body"; tm: number; g?: string; at: number }[];
   feed: MatchState["feed"];
   calls: MatchState["callouts"];
   ann: MatchState["announcements"];
@@ -96,6 +108,7 @@ export function snapshot(s: MatchState): Snapshot {
     score: s.score,
     winner: s.winner,
     mvpId: s.mvpId,
+    ...(s.rounds ? { rd: s.round, rw: s.roundWins, lr: s.lastRound } : {}),
     actors: s.actors.map((a) => ({
       i: a.id,
       n: a.name,
@@ -117,7 +130,13 @@ export function snapshot(s: MatchState): Snapshot {
         (s.t < a.flyUntil ? 4 : 0) |
         (s.t < a.frenzyUntil ? 8 : 0) |
         (s.t < a.snaredUntil ? 16 : 0) |
-        (s.t < a.slowUntil ? 32 : 0),
+        (s.t < a.slowUntil ? 32 : 0) |
+        (a.crouch ? 64 : 0) |
+        (a.sprint ? 128 : 0) |
+        (a.grounded ? 256 : 0) |
+        (s.t < a.mantleUntil && a.vaulting ? 512 : 0) |
+        (s.t < a.mantleUntil && !a.vaulting ? 1024 : 0),
+      ...(s.rounds ? { qs: a.squad, ql: a.squadLost } : {}),
     })),
     shots: s.shots.map((x) => ({
       i: x.id,
@@ -133,6 +152,16 @@ export function snapshot(s: MatchState): Snapshot {
       y: +p.y.toFixed(2),
       t: p.text,
       k: p.kind,
+      at: p.at,
+    })),
+    im: s.impacts.map((p) => ({
+      i: p.id,
+      x: +p.x.toFixed(2),
+      y: +p.y.toFixed(2),
+      z: +p.z.toFixed(2),
+      k: p.kind,
+      tm: p.team,
+      ...(p.target ? { g: p.target } : {}),
       at: p.at,
     })),
     feed: s.feed,

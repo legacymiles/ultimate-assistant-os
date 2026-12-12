@@ -14,7 +14,7 @@ import {
   type Input,
   type MatchState,
 } from "./engine";
-import { gameMap } from "./maps";
+import { BARRIER_H, gameMap, type Block } from "./maps";
 import { fighter } from "./roster";
 import { hash01 } from "./killfeed";
 
@@ -161,7 +161,30 @@ export function botInput(
     mz /= len;
   }
 
-  return { mx, mz, aim, fire, ability: wantsAbility(state, a, target, dist, seen) };
+  // Low cover in the way: vault it, the way a player would, instead of
+  // sliding along it. Anything taller still gets the slide above.
+  const moving = Math.hypot(mx, mz) > 0.3;
+  const jump = moving && a.grounded && lowCoverAhead(a, mx, mz, map.blocks);
+  // Far away and nothing to shoot: sprint there. Holding a fight: crouch
+  // now and then (a smaller target), switching every couple of seconds.
+  const sprint = !seen && dist > 16 && !hurt;
+  const crouch = seen && fire && mx * mx + mz * mz < 0.9 && wobble(state, a, "crouch", 2.2) > 0.35;
+
+  return { mx, mz, aim, fire, ability: wantsAbility(state, a, target, dist, seen), jump, sprint, crouch };
+}
+
+/** A block between knee and waist height within a stride of where `a` is heading. */
+export function lowCoverAhead(a: Actor, mx: number, mz: number, blocks: Block[]): boolean {
+  const l = Math.hypot(mx, mz) || 1;
+  for (const reach of [1.1, 1.8]) {
+    const px = a.pos.x + (mx / l) * reach;
+    const pz = a.pos.z + (mz / l) * reach;
+    for (const b of blocks) {
+      if (b.h > a.y + BARRIER_H + 0.3 || b.h <= a.y + 0.45) continue;
+      if (Math.abs(px - b.x) <= b.w / 2 && Math.abs(pz - b.z) <= b.d / 2) return true;
+    }
+  }
+  return false;
 }
 
 function wantsAbility(

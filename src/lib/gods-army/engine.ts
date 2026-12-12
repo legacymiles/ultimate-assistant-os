@@ -7,7 +7,7 @@
 // there is exactly one set of rules and nothing can diverge.
 // ---------------------------------------------------------------------------
 
-import { fighter, type Fighter } from "./roster";
+import { ROSTER, fighter, type Fighter } from "./roster";
 import { gameMap, zoneAt, type Block, type GameMap } from "./maps";
 import { gameMode, type GameMode, type ModeId } from "./modes";
 import { hash01, intercomLine, phraseFor, streakFor } from "./killfeed";
@@ -25,7 +25,43 @@ export interface Input {
   aim: number;
   fire: boolean;
   ability: boolean;
+  /** Jump — Space, or the chevron button on a phone. One-shot. */
+  jump?: boolean;
+  /** Held: sprint (Shift). Only forward-ish, and it stops you firing. */
+  sprint?: boolean;
+  /** Held or toggled: crouch (C / Ctrl). Slower, lower, harder to hit. */
+  crouch?: boolean;
+  /** Look up (+) or down (-), radians. Shots follow it when nothing is locked. */
+  pitch?: number;
+  /** Reload now (R). One-shot. */
+  reload?: boolean;
 }
+
+/** A real jump: about 1.45 m at the top, 0.73 s in the air. Clears low cover. */
+export const JUMP_SPEED = 8;
+export const GRAVITY = 22;
+/** Ready again this long after landing — enough to stop bunny-hopping. */
+export const JUMP_COOLDOWN = 0.3;
+/** Air control: a jump keeps the run's speed but steers far less. */
+export const JUMP_CARRY = 1;
+export const SPRINT = 1.5;
+export const CROUCH = 0.5;
+/** Ledges this low are walked up, not bumped into. */
+export const STEP_UP = 0.45;
+/** Mid-air, a ledge within this of your feet is climbed onto. */
+export const MANTLE_REACH = 1.5;
+export const MANTLE_TIME = 0.45;
+/**
+ * Waist-high cover with open floor behind it is vaulted, not climbed: one arc
+ * from this side to the far side, momentum kept — how every console shooter
+ * does it. Climbing on top and stepping off read as clumsy.
+ */
+export const VAULT_TIME = 0.5;
+/** Only cover this deep along your run is vaulted; deeper is climbed onto. */
+export const VAULT_DEPTH = 2.6;
+/** Ground and air acceleration, m/s² — starts and stops are eased, not instant. */
+const ACCEL_GROUND = 48;
+const ACCEL_AIR = 12;
 
 export const NO_INPUT: Input = { mx: 0, mz: 0, aim: 0, fire: false, ability: false };
 
@@ -41,8 +77,31 @@ export interface Actor {
   vel: Vec;
   /** Facing, radians. */
   yaw: number;
-  /** Height off the floor — only Ascend leaves it. */
+  /** Height off the floor — a boost jump or Ascend leaves it. */
   y: number;
+  /** Vertical speed while a boost jump is in the air. */
+  vy: number;
+  /** Match time the next jump is allowed. */
+  jumpReadyAt: number;
+  /** Movement state the renderer animates: crouched, sprinting, standing on something. */
+  crouch: boolean;
+  sprint: boolean;
+  grounded: boolean;
+  /** Height of whatever is under the feet (0 = the floor, a crate top otherwise). */
+  floorY: number;
+  /** Match time of the last take-off and landing, for the jump/land clips. */
+  jumpAt: number;
+  landAt: number;
+  /** While in the future the fighter is climbing onto a ledge. */
+  mantleUntil: number;
+  mantleFrom: { x: number; z: number; y: number };
+  mantleTo: { x: number; z: number; y: number };
+  /** The current climb is a vault over (true) or a climb onto (false). */
+  vaulting: boolean;
+  /** Top of the cover being vaulted, for the arc. */
+  vaultTop: number;
+  /** Run speed to give back when a vault lands. */
+  vaultSpeed: number;
   hp: number;
   maxHp: number;
   alive: boolean;
@@ -70,6 +129,10 @@ export interface Actor {
   lastKillAt: number;
   lastHitBy: string | null;
   lastHitAt: number;
+  /** Squad Battle: the fighters this player brings, in deploy order. squad[squadLost] is the one on the field. */
+  squad: string[];
+  /** How many of the squad have fallen this round. */
+  squadLost: number;
   /** Bot scratch space — kept here so the sim stays the only source of truth. */
   botTargetId: string | null;
   botRepathAt: number;
@@ -96,6 +159,24 @@ export interface Shot {
   life: number;
   /** Judgment and Freight Train pass through bodies. */
   pierce: boolean;
+  /** Set when it died on cover, so the renderer can throw sparks there. */
+  hitWall?: boolean;
+  /** Climb per metre travelled: shots go up to a fighter on a crate. */
+  dy?: number;
+}
+
+/** Where a shot landed: sparks on cover, a burst of light or embers on a body. */
+export interface Impact {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  kind: "wall" | "body";
+  /** The shooter's team, so the burst takes their side's colour. */
+  team: number;
+  /** Fighter that was hit (body only), for the hit flash. */
+  target?: string;
+  at: number;
 }
 
 export interface Pop {
@@ -145,6 +226,8 @@ export interface MatchState {
   actors: Actor[];
   shots: Shot[];
   pops: Pop[];
+  /** Recent hits, kept half a second for the renderer's sparks and flashes. */
+  impacts: Impact[];
   feed: FeedEntry[];
   callouts: Callout[];
   announcements: Announcement[];
@@ -157,6 +240,14 @@ export interface MatchState {
   /** The local player's actor id. */
   youId: string;
   mvpId: string | null;
+  /** Squad Battle rounds. round is 1-based; roundWins is per team; 0 rounds = a single match. */
+  round: number;
+  rounds: number;
+  roundWins: number[];
+  /** Seconds a round runs for. */
+  roundSeconds: number;
+  /** How the last round ended, for the banner. */
+  lastRound: { n: number; winner: number | "tie"; at: number } | null;
 }
 
 export interface MatchOptions {
@@ -170,6 +261,23 @@ export interface MatchOptions {
   youTeam?: number;
   /** Spawn pad index you picked on the deploy screen. */
   youSpawn?: number;
+  /** Squad Battle: your five, in deploy order (defaults to your pick plus four others). */
+  youSquad?: string[];
+  /** Override the mode's clock (seconds per round) — a short round for playtests. */
+  roundSeconds?: number;
+}
+
+/** Spawn protection: a fresh fighter takes a quarter damage for this long. */
+export const SPAWN_SHIELD = 2;
+
+/** A squad: the fighter picked first, then others chosen from the roster by the seed. */
+export function squadFor(fighterId: string, key: string, size: number): string[] {
+  const rest = ROSTER.map((f) => f.id)
+    .filter((id) => id !== fighterId)
+    .map((id) => ({ id, k: hash01(`${key}:${id}`) }))
+    .sort((a, b) => a.k - b.k)
+    .map((x) => x.id);
+  return [fighterId, ...rest].slice(0, Math.max(1, size));
 }
 
 const ACTOR_RADIUS = 0.75;
@@ -216,10 +324,26 @@ function makeActor(
     cloakUntil: 0,
     flyUntil: 0,
     chargeUntil: 0,
+    vy: 0,
+    jumpReadyAt: 0,
+    crouch: false,
+    sprint: false,
+    grounded: true,
+    floorY: 0,
+    jumpAt: -9,
+    landAt: -9,
+    mantleUntil: 0,
+    mantleFrom: { x: 0, z: 0, y: 0 },
+    mantleTo: { x: 0, z: 0, y: 0 },
+    vaulting: false,
+    vaultTop: 0,
+    vaultSpeed: 0,
     streak: 0,
     lastKillAt: -99,
     lastHitBy: null,
     lastHitAt: -99,
+    squad: [fighterId],
+    squadLost: 0,
     botTargetId: null,
     botRepathAt: 0,
     botStrafe: 1,
@@ -272,17 +396,27 @@ export function createMatch(opts: MatchOptions): MatchState {
 
   const teams = Math.max(...actors.map((a) => a.team)) + 1;
 
+  if (mode.squad) {
+    for (const a of actors) {
+      const given = a.you ? opts.youSquad : undefined;
+      a.squad = given && given.length ? given.slice(0, mode.squad) : squadFor(a.fighterId, `${seed}:${a.id}`, mode.squad);
+      a.fighterId = a.squad[0];
+    }
+  }
+  const roundSeconds = opts.roundSeconds && opts.roundSeconds > 0 ? opts.roundSeconds : mode.duration;
+
   return {
     seed,
     modeId: opts.modeId,
     mapId: opts.mapId,
     t: 0,
-    clock: mode.duration,
+    clock: roundSeconds,
     phase: "deploy",
     deployIn: 3,
     actors,
     shots: [],
     pops: [],
+    impacts: [],
     feed: [],
     callouts: [],
     announcements: [],
@@ -292,36 +426,111 @@ export function createMatch(opts: MatchOptions): MatchState {
     nextId: 1,
     youId: "you",
     mvpId: null,
+    round: 1,
+    rounds: mode.rounds ?? 0,
+    roundWins: Array.from({ length: teams }, () => 0),
+    roundSeconds,
+    lastRound: null,
   };
 }
 
 // --- geometry ---------------------------------------------------------------
 
-/** Push a circle out of every block it overlaps, one axis at a time. */
-function resolve(pos: Vec, prev: Vec, r: number, blocks: Block[]): void {
-  for (const b of blocks) {
-    const hw = b.w / 2 + r;
-    const hd = b.d / 2 + r;
-    const dx = pos.x - b.x;
-    const dz = pos.z - b.z;
-    if (Math.abs(dx) >= hw || Math.abs(dz) >= hd) continue;
-    // Separate along whichever axis we entered from.
-    const pdx = prev.x - b.x;
-    const pdz = prev.z - b.z;
-    const wasOutX = Math.abs(pdx) >= hw;
-    const wasOutZ = Math.abs(pdz) >= hd;
-    if (wasOutX && !wasOutZ) {
-      pos.x = b.x + Math.sign(dx || 1) * hw;
-    } else if (wasOutZ && !wasOutX) {
-      pos.z = b.z + Math.sign(dz || 1) * hd;
-    } else {
-      // Corner or spawned inside: take the shallower push.
-      const ox = hw - Math.abs(dx);
-      const oz = hd - Math.abs(dz);
-      if (ox < oz) pos.x = b.x + Math.sign(dx || 1) * hw;
-      else pos.z = b.z + Math.sign(dz || 1) * hd;
+/**
+ * Push a circle out of every block too tall to step onto from `feet`.
+ * Closest point on the box, so a corner slides you round it instead of
+ * popping you to whichever side is shallower — that flip, every frame, was
+ * the "lagging through a wall" people saw. Two passes settle a circle wedged
+ * between two blocks.
+ */
+function collide(pos: Vec, r: number, feet: number, blocks: Block[]): boolean {
+  let hit = false;
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const b of blocks) {
+      if (b.h <= feet + STEP_UP) continue;
+      const hx = b.w / 2;
+      const hz = b.d / 2;
+      const cx = Math.max(b.x - hx, Math.min(b.x + hx, pos.x));
+      const cz = Math.max(b.z - hz, Math.min(b.z + hz, pos.z));
+      const dx = pos.x - cx;
+      const dz = pos.z - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      hit = true;
+      if (d2 > 1e-9) {
+        const d = Math.sqrt(d2);
+        pos.x = cx + (dx / d) * r;
+        pos.z = cz + (dz / d) * r;
+      } else {
+        // Centre inside the box (only a spawn or a respawn can do that).
+        const ox = hx - Math.abs(pos.x - b.x);
+        const oz = hz - Math.abs(pos.z - b.z);
+        if (ox < oz) pos.x = b.x + Math.sign(pos.x - b.x || 1) * (hx + r);
+        else pos.z = b.z + Math.sign(pos.z - b.z || 1) * (hz + r);
+      }
     }
   }
+  return hit;
+}
+
+/**
+ * Move by (dx, dz) in steps no longer than a third of the body's radius, so
+ * nothing — a 9 m leap, a charge, a lag spike — can carry a fighter through a
+ * wall between two checks.
+ */
+function sweep(a: Actor, dx: number, dz: number, blocks: Block[]): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (ACTOR_RADIUS / 3)));
+  let hit = false;
+  for (let i = 0; i < n; i += 1) {
+    a.pos.x += dx / n;
+    a.pos.z += dz / n;
+    if (collide(a.pos, ACTOR_RADIUS, a.y, blocks)) hit = true;
+  }
+  return hit;
+}
+
+/** The highest surface under a body at (x, z) that feet at `y` can stand on. */
+export function floorAt(x: number, z: number, y: number, blocks: Block[]): number {
+  let g = 0;
+  const r = ACTOR_RADIUS * 0.6;
+  for (const b of blocks) {
+    if (b.h > y + STEP_UP || b.h <= g) continue;
+    if (Math.abs(x - b.x) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r) continue;
+    g = b.h;
+  }
+  return g;
+}
+
+/** A ledge just ahead that a fighter in the air could climb onto, or null. */
+function ledgeAhead(a: Actor, dirX: number, dirZ: number, blocks: Block[]): Block | null {
+  const px = a.pos.x + dirX * (ACTOR_RADIUS + 0.35);
+  const pz = a.pos.z + dirZ * (ACTOR_RADIUS + 0.35);
+  for (const b of blocks) {
+    if (b.h <= a.y + STEP_UP || b.h > a.y + MANTLE_REACH) continue;
+    if (Math.abs(px - b.x) > b.w / 2 || Math.abs(pz - b.z) > b.d / 2) continue;
+    return b;
+  }
+  return null;
+}
+
+/**
+ * Where a vault over `b` would land, running along (dirX, dirZ) from `a`, or
+ * null when the cover is too deep or the far side is not open floor.
+ */
+function vaultLanding(a: Actor, b: Block, dirX: number, dirZ: number, blocks: Block[]): { x: number; z: number; y: number } | null {
+  const exitX = dirX > 1e-3 ? (b.x + b.w / 2 - a.pos.x) / dirX : dirX < -1e-3 ? (b.x - b.w / 2 - a.pos.x) / dirX : Infinity;
+  const exitZ = dirZ > 1e-3 ? (b.z + b.d / 2 - a.pos.z) / dirZ : dirZ < -1e-3 ? (b.z - b.d / 2 - a.pos.z) / dirZ : Infinity;
+  const exit = Math.min(exitX, exitZ);
+  if (!Number.isFinite(exit) || exit > VAULT_DEPTH + ACTOR_RADIUS + 0.6) return null;
+  const reach = exit + ACTOR_RADIUS + 0.3;
+  const x = a.pos.x + dirX * reach;
+  const z = a.pos.z + dirZ * reach;
+  const y = floorAt(x, z, b.h, blocks);
+  // Land on the ground (or a step) below the cover, never inside something.
+  if (y > b.h - STEP_UP) return null;
+  const probe = { ...a, pos: { x, z }, y } as Actor;
+  if (collide(probe.pos, ACTOR_RADIUS, y, blocks)) return null;
+  return { x, z, y };
 }
 
 /** Is this point inside cover? The camera uses it to stay out of walls. */
@@ -376,6 +585,7 @@ export function stepMatch(
     if (state.deployIn <= 0) {
       state.phase = "live";
       state.deployIn = 0;
+      for (const a of state.actors) if (a.alive) a.shieldUntil = state.t + SPAWN_SHIELD;
     }
     return;
   }
@@ -426,6 +636,7 @@ function moveActor(
   if (state.t < a.slowUntil) speed *= 0.5;
   if (state.t < a.chargeUntil) speed *= 2.4;
   if (state.t < a.flyUntil) speed *= 1.15;
+  if (a.y > 0.05 && state.t >= a.flyUntil) speed *= JUMP_CARRY;
 
   let mx = input.mx;
   let mz = input.mz;
@@ -440,16 +651,153 @@ function moveActor(
     mz /= len;
   }
 
-  const prev = { ...a.pos };
-  a.vel.x = mx * speed;
-  a.vel.z = mz * speed;
-  a.pos.x += a.vel.x * dt;
-  a.pos.z += a.vel.z * dt;
+  // Climbing onto a ledge: a short scripted arc, nothing else moves you.
+  if (state.t < a.mantleUntil) {
+    if (a.vaulting) {
+      // One smooth arc over the top: hands on the cover at the middle.
+      // Time at the END of this step, so the last step lands exactly.
+      const k = Math.min(1, 1 - (a.mantleUntil - state.t - dt) / VAULT_TIME);
+      const ease = k * k * (3 - 2 * k);
+      const base = a.mantleFrom.y + (a.mantleTo.y - a.mantleFrom.y) * k;
+      const peak = a.vaultTop + 0.3;
+      const lift = Math.max(0, peak - Math.max(a.mantleFrom.y, a.mantleTo.y));
+      a.y = base + Math.sin(Math.PI * k) * lift;
+      a.pos.x = a.mantleFrom.x + (a.mantleTo.x - a.mantleFrom.x) * ease;
+      a.pos.z = a.mantleFrom.z + (a.mantleTo.z - a.mantleFrom.z) * ease;
+      a.vy = 0;
+      a.grounded = false;
+      a.floorY = a.mantleTo.y;
+      const dx = a.mantleTo.x - a.mantleFrom.x;
+      const dz = a.mantleTo.z - a.mantleFrom.z;
+      const dl = Math.hypot(dx, dz) || 1;
+      a.vel.x = (dx / dl) * a.vaultSpeed;
+      a.vel.z = (dz / dl) * a.vaultSpeed;
+      if (k >= 1) {
+        a.y = a.mantleTo.y;
+        a.grounded = true;
+        a.landAt = state.t;
+        a.jumpReadyAt = state.t + JUMP_COOLDOWN;
+        a.mantleUntil = 0;
+        a.vaulting = false;
+      }
+      return;
+    }
+    const k = 1 - (a.mantleUntil - state.t) / MANTLE_TIME;
+    const up = Math.min(1, k / 0.6);
+    const over = Math.max(0, (k - 0.35) / 0.65);
+    a.y = a.mantleFrom.y + (a.mantleTo.y - a.mantleFrom.y) * up;
+    a.pos.x = a.mantleFrom.x + (a.mantleTo.x - a.mantleFrom.x) * over;
+    a.pos.z = a.mantleFrom.z + (a.mantleTo.z - a.mantleFrom.z) * over;
+    a.vel.x = 0;
+    a.vel.z = 0;
+    a.vy = 0;
+    a.floorY = a.mantleTo.y;
+    a.grounded = false;
+    if (k >= 1) {
+      a.y = a.mantleTo.y;
+      a.grounded = true;
+      a.landAt = state.t;
+      a.mantleUntil = 0;
+      a.vaulting = false;
+    }
+    return;
+  }
 
-  // Ascend floats over cover; everything else collides with it.
+  // Crouch and sprint. Sprint is forward only and drops your weapon.
+  a.crouch = !!input.crouch && a.grounded;
+  const moving = Math.hypot(mx, mz) > 0.2;
+  const forward = mx * Math.sin(a.yaw) + mz * Math.cos(a.yaw);
+  a.sprint = !!input.sprint && !a.crouch && moving && forward > 0.55 && a.grounded;
+  if (a.sprint) speed *= SPRINT;
+  if (a.crouch) speed *= CROUCH;
+
+  // Ease toward the wanted velocity: a run builds up and a stop settles.
+  const wantX = mx * speed;
+  const wantZ = mz * speed;
+  const acc = (a.grounded ? ACCEL_GROUND : ACCEL_AIR) * (state.t < a.chargeUntil ? 3 : 1);
+  const dvx = wantX - a.vel.x;
+  const dvz = wantZ - a.vel.z;
+  const dv = Math.hypot(dvx, dvz);
+  const maxDv = acc * dt;
+  if (dv <= maxDv) {
+    a.vel.x = wantX;
+    a.vel.z = wantZ;
+  } else {
+    a.vel.x += (dvx / dv) * maxDv;
+    a.vel.z += (dvz / dv) * maxDv;
+  }
+
+  // Ascend floats up; everything else jumps and falls.
   const flying = state.t < a.flyUntil;
-  a.y = flying ? Math.min(4.2, a.y + dt * 7) : Math.max(0, a.y - dt * 9);
-  if (!flying || a.y < 3.2) resolve(a.pos, prev, ACTOR_RADIUS, map.blocks);
+  if (flying) {
+    a.vy = 0;
+    a.y = Math.min(4.2, a.y + dt * 7);
+    a.grounded = false;
+  } else if (input.jump && a.grounded && state.t >= a.jumpReadyAt) {
+    a.vy = JUMP_SPEED;
+    a.grounded = false;
+    a.jumpAt = state.t;
+    a.crouch = false;
+  }
+
+  const bumped = sweep(a, a.vel.x * dt, a.vel.z * dt, map.blocks);
+
+  // Mid-air into a ledge you can reach: climb it.
+  if (!a.grounded && !flying && moving && (bumped || a.vy < 2)) {
+    const ml = Math.hypot(mx, mz) || 1;
+    const ledge = ledgeAhead(a, mx / ml, mz / ml, map.blocks);
+    const over = ledge ? vaultLanding(a, ledge, mx / ml, mz / ml, map.blocks) : null;
+    if (ledge && over) {
+      a.mantleFrom = { x: a.pos.x, z: a.pos.z, y: a.y };
+      a.mantleTo = over;
+      a.vaulting = true;
+      a.vaultTop = ledge.h;
+      a.vaultSpeed = Math.max(speed * 0.85, Math.hypot(a.vel.x, a.vel.z));
+      a.mantleUntil = state.t + VAULT_TIME;
+      a.vy = 0;
+      return;
+    }
+    if (ledge) {
+      a.vaulting = false;
+      const inX = a.pos.x + (mx / ml) * (ACTOR_RADIUS + 0.6);
+      const inZ = a.pos.z + (mz / ml) * (ACTOR_RADIUS + 0.6);
+      a.mantleFrom = { x: a.pos.x, z: a.pos.z, y: a.y };
+      a.mantleTo = {
+        x: Math.max(ledge.x - ledge.w / 2 + 0.3, Math.min(ledge.x + ledge.w / 2 - 0.3, inX)),
+        z: Math.max(ledge.z - ledge.d / 2 + 0.3, Math.min(ledge.z + ledge.d / 2 - 0.3, inZ)),
+        y: ledge.h,
+      };
+      a.mantleUntil = state.t + MANTLE_TIME;
+      a.vy = 0;
+      return;
+    }
+  }
+
+  // Gravity, and what you land on.
+  const floor = floorAt(a.pos.x, a.pos.z, a.y, map.blocks);
+  a.floorY = floor;
+  if (!flying) {
+    if (a.y > floor + 0.001 || a.vy > 0) {
+      a.vy -= GRAVITY * dt;
+      a.y += a.vy * dt;
+      if (a.y <= floor) {
+        a.y = floor;
+        if (!a.grounded) {
+          a.landAt = state.t;
+          a.jumpReadyAt = state.t + JUMP_COOLDOWN;
+        }
+        a.vy = 0;
+        a.grounded = true;
+      } else {
+        a.grounded = false;
+      }
+    } else {
+      // Walked up a short step.
+      a.y = floor;
+      a.vy = 0;
+      a.grounded = true;
+    }
+  }
 
   const lim = map.size / 2 - 1;
   a.pos.x = Math.max(-lim, Math.min(lim, a.pos.x));
@@ -483,7 +831,12 @@ function fireActor(
     }
     return;
   }
-  if (!input.fire || state.t < a.nextShotAt) return;
+  if (input.reload && a.ammo < f.magazine) {
+    a.reloadAt = f.reload;
+    return;
+  }
+  // Sprinting lowers the weapon; mid-climb the hands are busy.
+  if (!input.fire || state.t < a.nextShotAt || a.sprint || state.t < a.mantleUntil) return;
   if (a.ammo <= 0) {
     a.reloadAt = f.reload;
     return;
@@ -499,13 +852,20 @@ function fireActor(
 
   const spread = (hash01(`${state.seed}${a.id}${a.ammo}${Math.floor(state.t * 60)}`) - 0.5) * 0.07;
   const ang = a.yaw + spread;
+  // Up and down: straight at a locked enemy's chest, else where you look.
+  const muzzleY = a.y + (a.crouch ? 0.85 : 1.25);
+  const lock = lockTarget(state, a);
+  const slope = lock
+    ? (lock.target.y + (lock.target.crouch ? 0.75 : 1.2) - muzzleY) / Math.max(1, lock.dist)
+    : Math.tan(Math.max(-0.6, Math.min(0.6, input.pitch ?? 0)));
   state.shots.push({
     id: state.nextId++,
     owner: a.id,
     team: a.team,
     x: a.pos.x + Math.sin(ang) * 1.1,
     z: a.pos.z + Math.cos(ang) * 1.1,
-    y: a.y + 1.25,
+    y: muzzleY,
+    dy: slope,
     dx: Math.sin(ang),
     dz: Math.cos(ang),
     speed: 58,
@@ -531,13 +891,11 @@ function runAbility(state: MatchState, a: Actor, f: Fighter, input: Input): void
     case "leap": {
       // A real displacement, not a speed buff: clears cover.
       const map = gameMap(state.mapId);
-      const prev = { ...a.pos };
-      a.pos.x += Math.sin(a.yaw) * 9;
-      a.pos.z += Math.cos(a.yaw) * 9;
+      // Swept, so a wall stops the leap instead of being skipped over.
+      sweep(a, Math.sin(a.yaw) * 9, Math.cos(a.yaw) * 9, map.blocks);
       const lim = map.size / 2 - 1;
       a.pos.x = Math.max(-lim, Math.min(lim, a.pos.x));
       a.pos.z = Math.max(-lim, Math.min(lim, a.pos.z));
-      resolve(a.pos, prev, ACTOR_RADIUS, map.blocks);
       break;
     }
     case "cloak":
@@ -647,16 +1005,24 @@ function stepShots(
     const owner = state.actors.find((a) => a.id === s.owner);
     const scale = owner ? scaleFor(state, owner) : 1;
     const sdt = dt * scale;
+    // A shot covers a metre a tick; check every 40 cm so it cannot skip a wall.
     const step = s.speed * sdt;
-    s.x += s.dx * step;
-    s.z += s.dz * step;
+    const n = Math.max(1, Math.ceil(step / 0.4));
+    let wall = false;
+    for (let i = 0; i < n && !wall; i += 1) {
+      s.x += (s.dx * step) / n;
+      s.z += (s.dz * step) / n;
+      s.y += ((s.dy ?? 0) * step) / n;
+      if (s.y < 0.05 || blockAt(s.x, s.z, s.y, map.blocks)) wall = true;
+    }
     s.life -= sdt;
-    if (s.life <= 0) continue;
-
-    if (blockAt(s.x, s.z, s.y, map.blocks)) {
+    if (wall) {
+      s.hitWall = true;
       s.life = 0;
+      state.impacts.push({ id: state.nextId++, x: s.x, y: Math.max(0.05, s.y), z: s.z, kind: "wall", team: s.team, at: state.t });
       continue;
     }
+    if (s.life <= 0) continue;
     if (Math.abs(s.x) > map.size / 2 || Math.abs(s.z) > map.size / 2) {
       s.life = 0;
       continue;
@@ -666,11 +1032,13 @@ function stepShots(
       if (!o.alive || o.id === s.owner) continue;
       if (!mode.freeForAll && o.team === s.team) continue;
       if (mode.freeForAll && o.team === s.team) continue;
-      const dy = Math.abs(o.y + 1.2 - s.y);
-      if (dy > 1.6) continue;
+      // A crouched body is a smaller, lower target.
+      const dy = Math.abs(o.y + (o.crouch ? 0.75 : 1.2) - s.y);
+      if (dy > (o.crouch ? 1.0 : 1.6)) continue;
       const r = ACTOR_RADIUS + SHOT_RADIUS;
       if (dist2({ x: s.x, z: s.z }, o.pos) > r * r) continue;
       if (owner) damage(state, owner, o, s.damage, false);
+      state.impacts.push({ id: state.nextId++, x: s.x, y: s.y, z: s.z, kind: "body", team: s.team, target: o.id, at: state.t });
       if (!s.pierce) s.life = 0;
       break;
     }
@@ -719,6 +1087,11 @@ function kill(state: MatchState, killer: Actor, victim: Actor): void {
   victim.deaths += 1;
   victim.streak = 0;
   victim.respawnAt = state.t + mode.respawn;
+  if (mode.squad) {
+    victim.squadLost += 1;
+    // The last of the squad stays down until the round is over.
+    if (victim.squadLost >= victim.squad.length) victim.respawnAt = Infinity;
+  }
   victim.cloakUntil = 0;
   victim.flyUntil = 0;
   victim.chargeUntil = 0;
@@ -753,6 +1126,12 @@ function kill(state: MatchState, killer: Actor, victim: Actor): void {
 }
 
 function respawn(state: MatchState, a: Actor, map: GameMap, mode: GameMode): void {
+  if (mode.squad && a.squadLost < a.squad.length) {
+    a.fighterId = a.squad[a.squadLost];
+    if (a.you) {
+      state.callouts.push({ id: state.nextId++, text: "DEPLOYING", sub: `${fighter(a.fighterId).name} · ${a.squad.length - a.squadLost} left`, at: state.t });
+    }
+  }
   const f = fighter(a.fighterId);
   const pads = map.spawns[a.team % 2];
   // Spawn on the pad furthest from the nearest live enemy.
@@ -772,6 +1151,13 @@ function respawn(state: MatchState, a: Actor, map: GameMap, mode: GameMode): voi
   a.pos = { ...best };
   a.vel = { x: 0, z: 0 };
   a.y = 0;
+  a.vy = 0;
+  a.grounded = true;
+  a.floorY = 0;
+  a.crouch = false;
+  a.sprint = false;
+  a.mantleUntil = 0;
+  a.vaulting = false;
   a.hp = f.hp;
   a.maxHp = f.hp;
   a.alive = true;
@@ -779,23 +1165,85 @@ function respawn(state: MatchState, a: Actor, map: GameMap, mode: GameMode): voi
   a.reloadAt = 0;
   a.slowUntil = 0;
   a.snaredUntil = 0;
-  a.shieldUntil = 0;
+  a.shieldUntil = state.t + SPAWN_SHIELD;
   a.frenzyUntil = 0;
   a.cloakUntil = 0;
   a.flyUntil = 0;
   a.chargeUntil = 0;
-  void mode;
+  a.abilityUntil = 0;
 }
 
 function prune(state: MatchState): void {
   state.shots = state.shots.filter((s) => s.life > 0);
   state.pops = state.pops.filter((p) => state.t - p.at < 1.1);
+  state.impacts = state.impacts.filter((p) => state.t - p.at < 0.5);
   state.feed = state.feed.filter((f) => state.t - f.at < 7).slice(-6);
   state.callouts = state.callouts.filter((c) => state.t - c.at < 2.4);
   state.announcements = state.announcements.filter((a) => state.t - a.at < 4.5);
 }
 
+/** Fighters a team still has: the one on the field plus the ones waiting. */
+export function fightersLeft(state: MatchState, team: number): number {
+  let n = 0;
+  for (const a of state.actors) if (a.team === team) n += Math.max(0, a.squad.length - a.squadLost);
+  return n;
+}
+
+function checkRound(state: MatchState, mode: GameMode): void {
+  const teams = state.score.length;
+  const left = Array.from({ length: teams }, (_, t) => fightersLeft(state, t));
+  const out = left.some((n) => n === 0);
+  if (!out && state.clock > 0) return;
+
+  const top = Math.max(...left);
+  const leaders = left.map((n, i) => ({ n, i })).filter((e) => e.n === top).map((e) => e.i);
+  const winner: number | "tie" = leaders.length === 1 ? leaders[0] : "tie";
+  if (winner !== "tie") state.roundWins[winner] += 1;
+  state.lastRound = { n: state.round, winner, at: state.t };
+
+  const need = Math.floor(state.rounds / 2) + 1;
+  const best = Math.max(...state.roundWins);
+  if (best >= need || state.round >= state.rounds) {
+    const champs = state.roundWins.map((w, i) => ({ w, i })).filter((e) => e.w === best).map((e) => e.i);
+    finish(state, champs.length === 1 ? champs[0] : "tie");
+    return;
+  }
+
+  // Next round: everybody back on a pad with a fresh squad, after the banner.
+  state.round += 1;
+  state.clock = state.roundSeconds;
+  state.phase = "deploy";
+  state.deployIn = 3.5;
+  state.shots = [];
+  const map = gameMap(state.mapId);
+  const padAt = [0, 0];
+  for (const a of state.actors) {
+    a.squadLost = 0;
+    a.fighterId = a.squad[0];
+    respawn(state, a, map, mode);
+    const pads = map.spawns[a.team % 2];
+    a.pos = { ...pads[padAt[a.team % 2]++ % pads.length] };
+    a.botMark = { ...a.pos };
+    a.abilityReadyAt = 0;
+    a.streak = 0;
+  }
+}
+
+function finish(state: MatchState, winner: number | "tie"): void {
+  state.phase = "over";
+  state.winner = winner;
+  let mvp = state.actors[0];
+  for (const a of state.actors) {
+    if (a.kills > mvp.kills || (a.kills === mvp.kills && a.damage > mvp.damage)) mvp = a;
+  }
+  state.mvpId = mvp.id;
+}
+
 function checkEnd(state: MatchState, mode: GameMode): void {
+  if (mode.squad && state.rounds > 0) {
+    checkRound(state, mode);
+    return;
+  }
   const teams = state.score.length;
   const aliveByTeam = Array.from({ length: teams }, () => 0);
   for (const a of state.actors) if (a.alive) aliveByTeam[a.team] += 1;
@@ -853,6 +1301,39 @@ export function nearestEnemy(state: MatchState, a: Actor): Actor | null {
   }
   return best;
 }
+
+/**
+ * Soft lock-on: the enemy nearest the aim line inside a cone in front of the
+ * fighter, if it can be seen. The HUD draws brackets, the distance and IN RANGE.
+ */
+export function lockTarget(state: MatchState, a: Actor): { target: Actor; dist: number; inRange: boolean } | null {
+  if (!a.alive) return null;
+  const f = fighter(a.fighterId);
+  const map = gameMap(state.mapId);
+  const fx = Math.sin(a.yaw);
+  const fz = Math.cos(a.yaw);
+  let best: { target: Actor; dist: number; inRange: boolean } | null = null;
+  let bestScore = Infinity;
+  for (const o of state.actors) {
+    if (!o.alive || o.id === a.id || o.team === a.team || state.t < o.cloakUntil) continue;
+    const dx = o.pos.x - a.pos.x;
+    const dz = o.pos.z - a.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.01 || dist > f.range * 1.8) continue;
+    const off = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / dist)));
+    if (off > LOCK_CONE) continue;
+    if (!hasLineOfSight(a, o, map)) continue;
+    const score = off * 10 + dist * 0.05;
+    if (score < bestScore) {
+      bestScore = score;
+      best = { target: o, dist, inRange: dist <= f.range };
+    }
+  }
+  return best;
+}
+
+/** Half-angle of the lock-on cone, radians (about 20 degrees). */
+export const LOCK_CONE = 0.35;
 
 export function you(state: MatchState): Actor {
   return state.actors.find((a) => a.id === state.youId) ?? state.actors[0];

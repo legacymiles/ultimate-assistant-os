@@ -98,6 +98,7 @@ export const PURPOSES: Purpose[] = [
     tools: [
       ...COMMON,
       "app_builder",
+      "game_studio",
       "github",
       "vercel",
       "cloudflare",

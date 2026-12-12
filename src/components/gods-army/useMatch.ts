@@ -132,7 +132,13 @@ export function useMatch(
           steps += 1;
         }
         if (steps >= MAX_STEPS) acc.current = 0;
-        inputRef.current.ability = false;
+        // One-shots are spent only once a sim step has seen them. At 100+ fps
+        // many frames run zero 60 Hz steps, and clearing then dropped presses.
+        if (steps > 0) {
+          inputRef.current.ability = false;
+          inputRef.current.jump = false;
+          inputRef.current.reload = false;
+        }
 
         const r = room.current;
         if (r && now - lastSend.current > 66) {
@@ -153,6 +159,8 @@ export function useMatch(
           lastSend.current = now;
           r.sendInput({ ...inputRef.current });
           inputRef.current.ability = false;
+          inputRef.current.jump = false;
+          inputRef.current.reload = false;
         }
       }
 
@@ -228,6 +236,11 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
   s.feed = snap.feed;
   s.callouts = snap.calls;
   s.announcements = snap.ann;
+  if (snap.rd) {
+    s.round = snap.rd;
+    s.roundWins = snap.rw ?? s.roundWins;
+    s.lastRound = snap.lr ?? null;
+  }
 
   for (const a of snap.actors) {
     let actor = s.actors.find((x) => x.id === a.i);
@@ -240,6 +253,10 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
     actor.pos.z += (a.z - actor.pos.z) * k;
     actor.y += (a.y - actor.y) * k;
     actor.yaw = a.r;
+    // A squad deploys its next fighter: the renderer swaps the model on this.
+    actor.fighterId = a.f;
+    if (a.qs) actor.squad = a.qs;
+    if (a.ql !== undefined) actor.squadLost = a.ql;
     actor.hp = a.h;
     actor.maxHp = a.m;
     actor.alive = a.a === 1;
@@ -252,6 +269,16 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
     actor.frenzyUntil = a.fl & 8 ? s.t + 0.2 : 0;
     actor.snaredUntil = a.fl & 16 ? s.t + 0.2 : 0;
     actor.slowUntil = a.fl & 32 ? s.t + 0.2 : 0;
+    // Movement state, so a joiner's renderer plays the same crouch, sprint,
+    // jump and vault the host's sim is running.
+    actor.crouch = !!(a.fl & 64);
+    actor.sprint = !!(a.fl & 128);
+    const wasGrounded = actor.grounded;
+    actor.grounded = !!(a.fl & 256);
+    if (wasGrounded && !actor.grounded && !(a.fl & 1536)) actor.jumpAt = s.t;
+    if (!wasGrounded && actor.grounded) actor.landAt = s.t;
+    actor.vaulting = !!(a.fl & 512);
+    actor.mantleUntil = a.fl & 1536 ? s.t + 0.15 : 0;
     actor = undefined as never;
   }
 
@@ -268,6 +295,16 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
     damage: 0,
     life: 0.2,
     pierce: false,
+  }));
+  s.impacts = (snap.im ?? []).map((p) => ({
+    id: p.i,
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    kind: p.k,
+    team: p.tm,
+    ...(p.g ? { target: p.g } : {}),
+    at: p.at,
   }));
   s.pops = snap.pops.map((p) => ({
     id: p.i,

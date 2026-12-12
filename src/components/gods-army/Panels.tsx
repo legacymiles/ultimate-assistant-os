@@ -600,8 +600,8 @@ export function PlayPanel({
         <span className="ga-eyebrow">Play with people</span>
         {!net.available ? (
           <p className="ga-empty">
-            Online rooms need Supabase connected. Everything else works right now — matches fill
-            with bots and nothing is lost.
+            Online rooms are switched off on this server for now. Every mode and map still plays —
+            matches fill with bots, and your Faith and unlocks are saved.
           </p>
         ) : net.code ? (
           <div className="ga-room-open">

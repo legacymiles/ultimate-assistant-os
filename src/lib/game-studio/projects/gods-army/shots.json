@@ -1,0 +1,877 @@
+{
+ "_source": "Shot list written from frames of the client's three reference clips (tools/game-qa/projects/gods-army/refs, not committed). Descriptions only \u2014 no frames.",
+ "videos": [
+  {
+   "id": "ref-1",
+   "url": null,
+   "duration": 19.02,
+   "shots": [
+    {
+     "t": 0,
+     "what": "Deploy screen: 'Select a Mech and a Spawn Point' \u00e2\u20ac\u201d 5 mech cards across the bottom (3 destroyed = red with X), spawn-point/beacon map top-right",
+     "camera": "ui-screen",
+     "action": "deploy-screen",
+     "hud": [
+      "objective banner 'Select a Mech and a Spawn Point'",
+      "'Select Mech' label",
+      "mech card row (5 slots)",
+      "spawn-point map top-right",
+      "team pip bar top-centre",
+      "player chip (avatar, followers, chat count) top-left"
+     ]
+    },
+    {
+     "t": 2,
+     "what": "'Deploying' glowing ring over a dimmed high view of the spawn pad; score 60\u00e2\u20ac\u201c15, timer 3:05",
+     "camera": "spawn overview (high, dimmed)",
+     "action": "deploy-countdown",
+     "hud": [
+      "Deploying ring centre",
+      "team pip bar with beacons A\u00e2\u20ac\u201cE + score + timer"
+     ]
+    },
+    {
+     "t": 4,
+     "what": "Spawns in a blue spawn-protection bubble in a snowy sci-fi base with white pillars and copper roofs; enemy far off with nameplate",
+     "camera": "third-person over-shoulder (directly behind, low)",
+     "action": "walk",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "beacon letters A B C D E in top bar",
+      "score 61\u00e2\u20ac\u201c15, timer 3:04",
+      "HP 111.2k"
+     ]
+    },
+    {
+     "t": 7,
+     "what": "Walks toward a capture beacon (vertical light beam); kill feed lists WILLIE; enemy GinaKrog marked with red lock-on corner brackets at 39m; cooldown ring shows 4",
+     "camera": "third-person over-shoulder",
+     "action": "walk",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "lock-on corner brackets + distance (39m)",
+      "enemy nameplate + health bar",
+      "three status icons under reticle (armour, skull, snowflake)",
+      "kill feed incl. 'captured Control Point B'"
+     ]
+    },
+    {
+     "t": 9,
+     "what": "Takes cover behind a wedge ramp; enemy WorkingSass on a ledge; HP 87.1k",
+     "camera": "third-person over-shoulder",
+     "action": "strafe",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "enemy nameplate",
+      "status icons under reticle"
+     ]
+    },
+    {
+     "t": 11,
+     "what": "Ability: a translucent blue hexagonal energy-shield wall raised in front of the mech; cooldown 1",
+     "camera": "third-person over-shoulder",
+     "action": "ability",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "HP 75.1k"
+     ]
+    },
+    {
+     "t": 16,
+     "what": "Fires: orange flame/laser streams from both arms into an enemy behind a pillar; HP 72.1k, cooldown 3",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 17,
+     "what": "Smoke and debris from a hit; player keeps advancing",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ref-2",
+   "url": null,
+   "duration": 114.01,
+   "shots": [
+    {
+     "t": 0,
+     "what": "'Deploying' ring over the dark interior map",
+     "camera": "spawn overview (dimmed)",
+     "action": "deploy-countdown",
+     "hud": [
+      "Deploying ring"
+     ]
+    },
+    {
+     "t": 1,
+     "what": "Spawns inside a purple glass capsule (spawn shield); timer 0:51, kills 10\u00e2\u20ac\u201c6; enemies 79m away with nameplates",
+     "camera": "third-person over-shoulder (directly behind, low)",
+     "action": "spawn",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "kill score 10 skull 6",
+      "two weapon-group chips under the mech",
+      "per-arm ammo/reload ring beside the mech",
+      "HP 204.5k"
+     ]
+    },
+    {
+     "t": 4,
+     "what": "Walks down a red/white industrial corridor; enemy silhouette ahead",
+     "camera": "third-person over-shoulder",
+     "action": "walk",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 7,
+     "what": "Purple electric aura crackles around the mech (ability active); cooldown counter 11",
+     "camera": "third-person over-shoulder",
+     "action": "ability",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "cooldown number in purple ring"
+     ]
+    },
+    {
+     "t": 13,
+     "what": "Fires on ITypeUDie at 15m: orange lock-on ring, floating damage number 24.4k, 'RELOADING' tag beside reticle",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "lock-on ring",
+      "floating damage number",
+      "RELOADING label",
+      "enemy nameplate + HP bar"
+     ]
+    },
+    {
+     "t": 14,
+     "what": "Big yellow electric explosion on the enemy mech",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 15,
+     "what": "'REVENGE \u00e2\u20ac\u201d Your Mech successfully avenged' callout under the reticle",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout medal + title + subline centre"
+     ]
+    },
+    {
+     "t": 18,
+     "what": "'DOUBLE KILL \u00e2\u20ac\u201d 2 kills within a short period' callout; kill feed 'WILLIE > ITypeUDie', 'WILLIE > RocketBoy'",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout centre"
+     ]
+    },
+    {
+     "t": 24,
+     "what": "Takes acid/yellow splash damage; HP 108.2k",
+     "camera": "third-person over-shoulder",
+     "action": "hit",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 26,
+     "what": "Death: 'ELIMINATED BY ITypeUDie \u00e2\u20ac\u201d KILLING SPREE, 3 kills in a row' red band + quick-chat emote wheel (Avenged!, Haha!, Angry!, Nice shot!)",
+     "camera": "death camera",
+     "action": "death-screen",
+     "hud": [
+      "eliminated-by band centre",
+      "emote wheel bottom-right",
+      "team bar"
+     ]
+    },
+    {
+     "t": 28,
+     "what": "Killer card on the left (pilot Maverick Lvl 7, mech Orion HP 108,410, Continuum 10 dmg 6,932, EM Rifle 8 dmg 42,208, 4 empty slots); 'Report Cheater'; camera spectates the killer",
+     "camera": "spectate killer",
+     "action": "death-screen",
+     "hud": [
+      "killer loadout card left",
+      "Report Cheater button bottom-centre",
+      "emote wheel",
+      "team bar"
+     ]
+    },
+    {
+     "t": 30,
+     "what": "'Deploying in\u00e2\u20ac\u00a6 2' countdown box bottom-right while spectating",
+     "camera": "spectate killer",
+     "action": "death-screen",
+     "hud": [
+      "killer card",
+      "Report Cheater",
+      "Deploying in N box bottom-right"
+     ]
+    },
+    {
+     "t": 32,
+     "what": "ROUND 1 re-deploy: 'Select a Mech and a Spawn Point', 3 mechs available + 2 destroyed (X)",
+     "camera": "ui-screen",
+     "action": "deploy-screen",
+     "hud": [
+      "ROUND label",
+      "objective banner",
+      "mech card row",
+      "spawn-point map top-right"
+     ]
+    },
+    {
+     "t": 34,
+     "what": "Mech picked (check mark), now 'Select Point' on the map \u00e2\u20ac\u201d 3 spawn hexes at the bottom of the map",
+     "camera": "ui-screen",
+     "action": "deploy-screen",
+     "hud": [
+      "mech card row with check",
+      "spawn map with selectable hexes",
+      "'Select Point' label"
+     ]
+    },
+    {
+     "t": 36,
+     "what": "Spawns in a gold capsule (spawn shield)",
+     "camera": "third-person over-shoulder",
+     "action": "spawn",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 40,
+     "what": "'ASSIST' callout on ThermoNuke; per-arm ammo counters (31) either side of the mech; teammate quick-chat 'WILLIE Nice!' on the left",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "ASSIST callout",
+      "per-arm ammo counters",
+      "teammate quick-chat bubble left",
+      "eye (spectate) icon top-left",
+      "ultimate/skill button top-right"
+     ]
+    },
+    {
+     "t": 46,
+     "what": "Both arms 'RELOADING'; counters show 4",
+     "camera": "third-person over-shoulder",
+     "action": "reload",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "RELOADING x2"
+     ]
+    },
+    {
+     "t": 52,
+     "what": "Timer reaches 0:00 with kills 19\u00e2\u20ac\u201c10",
+     "camera": "third-person over-shoulder",
+     "action": "walk",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 53,
+     "what": "'ROUND WON' banner 1\u00e2\u20ac\u201c0 with best-of-3 pips",
+     "camera": "ui-screen",
+     "action": "round-end",
+     "hud": [
+      "round-won banner (blue 1 | red 0)",
+      "round pips"
+     ]
+    },
+    {
+     "t": 56,
+     "what": "ROUND 2 deploy screen \u00e2\u20ac\u201d 'Map GROUND ZERO', all 5 mech cards available again",
+     "camera": "ui-screen",
+     "action": "deploy-screen",
+     "hud": [
+      "ROUND 2",
+      "map name",
+      "mech card row",
+      "spawn map"
+     ]
+    },
+    {
+     "t": 61,
+     "what": "Round 2 spawn in a gold capsule; enemies visible straight ahead",
+     "camera": "third-person over-shoulder",
+     "action": "spawn",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 63,
+     "what": "'ROUND 2' red slab banner top-left; timer 1:52; 0\u00e2\u20ac\u201c0",
+     "camera": "third-person over-shoulder",
+     "action": "walk",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "ROUND 2 banner"
+     ]
+    },
+    {
+     "t": 70,
+     "what": "Enemy green cluster-missile swarm incoming; HP 154.7k",
+     "camera": "third-person over-shoulder",
+     "action": "hit",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 77,
+     "what": "Holds the big fire button (highlighted ring); green laser from the right",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "fire button pressed state"
+     ]
+    },
+    {
+     "t": 86,
+     "what": "Ability: golden dome shield wraps the mech while an enemy is 3m away",
+     "camera": "third-person over-shoulder",
+     "action": "ability",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 93,
+     "what": "Kill: red skull pop, damage numbers 9.8k / 3.3k on xenon_drive",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "kill skull marker",
+      "damage numbers"
+     ]
+    },
+    {
+     "t": 105,
+     "what": "'KILLING SPREE \u00e2\u20ac\u201d 3 kills in a row' callout; green beam",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout"
+     ]
+    },
+    {
+     "t": 108,
+     "what": "'HUMILIATION \u00e2\u20ac\u201d xenon_drive killed 2x' callout",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout"
+     ]
+    },
+    {
+     "t": 112,
+     "what": "'DOUBLE KILL'; HP down to 69.6k",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout"
+     ]
+    },
+    {
+     "t": 113,
+     "what": "'ELIMINATED BY RocketBoy' + emote wheel",
+     "camera": "death camera",
+     "action": "death-screen",
+     "hud": [
+      "eliminated-by band",
+      "emote wheel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ref-3",
+   "url": null,
+   "duration": 67.01,
+   "shots": [
+    {
+     "t": 0,
+     "what": "Purple electric aura on the mech, cooldown 11; red/white interior ('ZONE 03' signage); a 'Halloween' TikTok text overlay sits over the top bar for the whole clip",
+     "camera": "third-person over-shoulder (directly behind, low)",
+     "action": "ability",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "kill score 12\u00e2\u20ac\u201c3 (no timer visible: covered by overlay)"
+     ]
+    },
+    {
+     "t": 3,
+     "what": "Fires; yellow sparks; 'RELOADING' tag",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "RELOADING label"
+     ]
+    },
+    {
+     "t": 7,
+     "what": "Purple energy trail streaks along the floor beside the mech",
+     "camera": "third-person over-shoulder",
+     "action": "walk",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 13,
+     "what": "Kill: red skull + 48.7k damage number on the enemy",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "floating damage number",
+      "kill skull"
+     ]
+    },
+    {
+     "t": 14,
+     "what": "Smoke cloud fills the screen",
+     "camera": "third-person over-shoulder",
+     "action": "hit",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 17,
+     "what": "'IN RANGE' tag under the reticle on RocketBoy",
+     "camera": "third-person over-shoulder",
+     "action": "fire",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "IN RANGE label"
+     ]
+    },
+    {
+     "t": 23,
+     "what": "'GHOST \u00e2\u20ac\u201d 2 kills from behind' callout; tracer fire overhead",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout"
+     ]
+    },
+    {
+     "t": 27,
+     "what": "'KILLING SPREE \u00e2\u20ac\u201d 3 kills in a row'; gold enemy mech close",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout"
+     ]
+    },
+    {
+     "t": 30,
+     "what": "'DOUBLE KILL'; HP 56.6k",
+     "camera": "third-person over-shoulder",
+     "action": "callout",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "callout"
+     ]
+    },
+    {
+     "t": 32,
+     "what": "'ELIMINATED BY Tx z pekel' red band",
+     "camera": "death camera",
+     "action": "death-screen",
+     "hud": [
+      "eliminated-by band"
+     ]
+    },
+    {
+     "t": 34,
+     "what": "Killer card (pilot G-Lock Lvl 5, mech Tengu HP 166,448, Revoker 10 dmg 13,023, Revoker 6 dmg 7,814, three module slots), Report Cheater, 'Deploying in\u00e2\u20ac\u00a6 3'",
+     "camera": "spectate killer",
+     "action": "death-screen",
+     "hud": [
+      "killer card",
+      "Report Cheater",
+      "Deploying in N"
+     ]
+    },
+    {
+     "t": 38,
+     "what": "ROUND 2 'Select Mech' with two destroyed cards",
+     "camera": "ui-screen",
+     "action": "deploy-screen",
+     "hud": [
+      "ROUND 2",
+      "objective banner",
+      "mech card row",
+      "spawn map"
+     ]
+    },
+    {
+     "t": 39,
+     "what": "'Deploying' ring",
+     "camera": "spawn overview (dimmed)",
+     "action": "deploy-countdown",
+     "hud": [
+      "Deploying ring"
+     ]
+    },
+    {
+     "t": 40,
+     "what": "Spawns a blue/teal mech in a gold capsule",
+     "camera": "third-person over-shoulder",
+     "action": "spawn",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre"
+     ]
+    },
+    {
+     "t": 44,
+     "what": "Both arms 'RELOADING'; damage 7.4k on target",
+     "camera": "third-person over-shoulder",
+     "action": "reload",
+     "hud": [
+      "team pip bar + timer/score top-centre",
+      "minimap top-left",
+      "kill feed top-right",
+      "ability cooldown ring right-top",
+      "fire button (crosshair) right",
+      "secondary button 'Empty' right-bottom",
+      "move stick bottom-left",
+      "pilot portrait + health bar bottom-centre",
+      "RELOADING x2"
+     ]
+    },
+    {
+     "t": 48,
+     "what": "'VICTORY' over 'ROUND WON 2\u00e2\u20ac\u201c0'",
+     "camera": "ui-screen",
+     "action": "match-end",
+     "hud": [
+      "VICTORY header",
+      "round-won banner + pips"
+     ]
+    },
+    {
+     "t": 51,
+     "what": "Held post-match frame (camera frozen low on the map, ~8 s)",
+     "camera": "third-person (frozen)",
+     "action": "transition",
+     "hud": []
+    },
+    {
+     "t": 59,
+     "what": "'MVP' reveal: the MVP's mech walks out in a hangar",
+     "camera": "cinematic",
+     "action": "mvp",
+     "hud": [
+      "MVP title"
+     ]
+    },
+    {
+     "t": 61,
+     "what": "Podium: WILLIE (silver/blue banner, left), Forestreeves (gold, centre), whoo_tang (bronze, right), each mech standing under its banner with kills/assists and medal rows",
+     "camera": "cinematic podium",
+     "action": "mvp",
+     "hud": [
+      "three name banners",
+      "per-player stats chips",
+      "medal rows"
+     ]
+    }
+   ]
+  }
+ ]
+}

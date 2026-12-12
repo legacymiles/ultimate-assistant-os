@@ -1,0 +1,642 @@
+// ---------------------------------------------------------------------------
+// Soldiers: the angel/demon army, drawn and moved like a third-person shooter.
+//
+// Every fighter is one Mixamo body holding a rifle, wearing its animal as a
+// war-helm, with BOTH sets of wings: feathered ones show to the side that sees
+// it as holy, bat wings to the side that sees it as fallen (Faction Vision).
+// Built by tools/game-qa/projects/gods-army/blender/build_fighters.py.
+//
+// Movement is blended the way COD/GTA characters are: an 8-direction set of
+// walk, run, sprint and crouch-walk clips, weighted by the actor's real
+// velocity measured in its own facing, playback rate matched to ground speed
+// so feet do not skate. Firing, reloading and flinching play on the upper body
+// only (an animation mask) so the legs keep running under them. Jumps, vaults,
+// climbs, hard landings, turning on the spot and deaths by direction each have
+// their own clip. Everything cross-fades; nothing snaps.
+// ---------------------------------------------------------------------------
+
+import {
+  AnimationGroup,
+  AnimationGroupMask,
+  AnimationGroupMaskMode,
+  Color3,
+  LoadAssetContainerAsync,
+  Mesh,
+  MeshBuilder,
+  PBRMaterial,
+  Quaternion,
+  StandardMaterial,
+  TransformNode,
+  Vector3,
+  type AbstractMesh,
+  type AssetContainer,
+  type GlowLayer,
+  type Material,
+  type Scene,
+  type ShadowGenerator,
+} from "./bjs";
+import { ASSET_ROOT, SOLDIER_BODIES, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
+import { fighter } from "@/lib/gods-army/roster";
+import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
+import type { Actor, MatchState } from "@/lib/gods-army/engine";
+
+// ---- loading ----------------------------------------------------------------
+
+const cache = new Map<string, Promise<AssetContainer>>();
+
+function loadOnce(scene: Scene, file: string): Promise<AssetContainer> {
+  const key = `${scene.uid}:${file}`;
+  let p = cache.get(key);
+  if (!p) {
+    p = LoadAssetContainerAsync(`${ASSET_ROOT}/${file}`, scene);
+    p.catch(() => cache.delete(key));
+    cache.set(key, p);
+  }
+  return p;
+}
+
+export interface SoldierFiles {
+  body: AssetContainer;
+  moves: AssetContainer;
+}
+
+export function hasSoldier(fighterId: string) {
+  return !!soldierAsset(fighterId);
+}
+
+export async function loadSoldier(scene: Scene, fighterId: string): Promise<SoldierFiles> {
+  const a = soldierAsset(fighterId);
+  if (!a) throw new Error(`No soldier built for ${fighterId}`);
+  const [body, moves] = await Promise.all([loadOnce(scene, a.file), loadOnce(scene, SOLDIER_BODIES[a.body].moves)]);
+  return { body, moves };
+}
+
+// ---- clip sets ---------------------------------------------------------------
+
+const DIRS = ["f", "fr", "r", "br", "b", "bl", "l", "fl"] as const; // every 45 deg, clockwise from forward
+const GAITS = ["walk", "run", "sprint", "crouch"] as const;
+type Gait = (typeof GAITS)[number];
+/** Ground speed each gait's clips were authored at, for a 1.8 m body. */
+const NATURAL: Record<Gait, number> = { walk: 1.6, run: 4.2, sprint: 6.4, crouch: 1.4 };
+const IDLES = ["idle", "idle_aim", "crouch_idle", "crouch_aim"] as const;
+const UPPER = ["fire", "reload", "hit", "throw"] as const;
+const ONE_SHOT = ["hit", "reload", "throw", "jump_up", "jump_down", "land_hard", "vault", "climb", "roll", "turn_l", "turn_r", "death_front", "death_back", "death_right", "death_crouch"] as const;
+const LOOPED = ["jump_loop"] as const;
+
+/** Bones from the spine up: what an upper-body clip is allowed to move. */
+const UPPER_BONES = /Spine|Neck|Head|Shoulder|Arm|ForeArm|Hand|Thumb|Index|Middle|Ring|Pinky|muzzle/;
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+// ---- shared bits ---------------------------------------------------------------
+
+interface Shared {
+  halo: PBRMaterial;
+  horn: PBRMaterial;
+  shield: Record<Skin, StandardMaterial>;
+  ring: Record<Skin, StandardMaterial>;
+}
+const shared = new WeakMap<Scene, Shared>();
+
+function sharedBits(scene: Scene): Shared {
+  let p = shared.get(scene);
+  if (p) return p;
+  const halo = new PBRMaterial("soldierHalo", scene);
+  halo.albedoColor = new Color3(1, 0.85, 0.4);
+  halo.emissiveColor = new Color3(1, 0.82, 0.38).scale(2.4);
+  halo.metallic = 1;
+  halo.roughness = 0.2;
+  const horn = new PBRMaterial("soldierHorn", scene);
+  horn.albedoColor = new Color3(0.05, 0.03, 0.03);
+  horn.emissiveColor = new Color3(0.5, 0.05, 0.02);
+  horn.metallic = 0.4;
+  horn.roughness = 0.3;
+  const shield = (skin: Skin) => {
+    const m = new StandardMaterial(`soldierShield-${skin}`, scene);
+    m.diffuseColor = Color3.Black();
+    m.specularColor = Color3.Black();
+    m.emissiveColor = skin === "holy" ? new Color3(1, 0.82, 0.35) : new Color3(1, 0.25, 0.12);
+    m.alpha = 0.1;
+    m.backFaceCulling = false;
+    m.disableLighting = true;
+    return m;
+  };
+  const ring = (skin: Skin) => {
+    const m = new StandardMaterial(`soldierRing-${skin}`, scene);
+    m.diffuseColor = Color3.Black();
+    m.specularColor = Color3.Black();
+    m.emissiveColor = skin === "holy" ? new Color3(1, 0.78, 0.3) : new Color3(1, 0.18, 0.1);
+    m.alpha = 0.55;
+    m.disableLighting = true;
+    m.zOffset = -2;
+    return m;
+  };
+  p = { halo, horn, shield: { holy: shield("holy"), fallen: shield("fallen") }, ring: { holy: ring("holy"), fallen: ring("fallen") } };
+  shared.set(scene, p);
+  return p;
+}
+
+/** Faction Vision on the soldier's own materials. */
+function paint(mat: Material, skin: Skin) {
+  if (!(mat instanceof PBRMaterial)) return;
+  const n = mat.name;
+  const holy = skin === "holy";
+  if (/HelmMetal/.test(n)) {
+    mat.albedoColor = holy ? new Color3(1, 0.78, 0.36) : new Color3(0.07, 0.05, 0.06);
+    mat.metallic = holy ? 1 : 0.85;
+    mat.roughness = holy ? 0.24 : 0.3;
+    mat.emissiveColor = holy ? new Color3(0.22, 0.15, 0.04) : new Color3(0.16, 0.01, 0.0);
+    return;
+  }
+  if (/HelmEyes/.test(n)) {
+    const c = holy ? new Color3(1, 0.86, 0.45) : new Color3(1, 0.12, 0.04);
+    mat.albedoColor = c;
+    mat.emissiveColor = c.scale(3);
+    return;
+  }
+  if (/RifleGlow/.test(n)) {
+    const c = holy ? new Color3(1, 0.78, 0.32) : new Color3(1, 0.14, 0.05);
+    mat.albedoColor = c;
+    mat.emissiveColor = c.scale(3);
+    return;
+  }
+  if (/RifleBody|Wing/.test(n)) return;
+  // The body's own texture, pulled toward ivory-and-gold light or toward soot and blood.
+  mat.albedoColor = holy ? new Color3(1.12, 1.03, 0.9) : new Color3(0.62, 0.34, 0.32);
+  mat.emissiveColor = holy ? new Color3(0.05, 0.04, 0.02) : new Color3(0.04, 0.0, 0.0);
+}
+
+// ---- one soldier on screen -----------------------------------------------------
+
+interface Track {
+  group: AnimationGroup;
+  weight: number;
+  target: number;
+  /** One-shot clip length in seconds at rate 1. */
+  len: number;
+}
+
+export class SoldierView {
+  readonly root: TransformNode;
+  readonly height: number;
+  readonly skin: Skin;
+  readonly fighterId: string;
+  readonly clipsFound: string[];
+  /** Muzzle position in world space, read by the FX layer when it fires. */
+  readonly muzzles: Vector3[] = [new Vector3()];
+  justFired = false;
+
+  private body: TransformNode;
+  private meshes: AbstractMesh[];
+  private tracks = new Map<string, Track>();
+  private nodes = new Map<string, TransformNode>();
+  private muzzle: TransformNode | undefined;
+  private wings: { node: TransformNode; base: Quaternion; side: number }[] = [];
+  private ring: Mesh | null = null;
+  private shieldMesh: Mesh | null = null;
+  private asset: SoldierAsset;
+  private scaleK = 1;
+  private hitGlow = 0;
+  private fullAction: { name: string; until: number; hold: boolean } | null = null;
+  private last = {
+    hp: 0,
+    ammo: 0,
+    alive: true,
+    grounded: true,
+    landAt: 0,
+    jumpAt: 0,
+    vaulting: false,
+    climbing: false,
+    yaw: 0,
+    firedAt: -9,
+    airSince: 0,
+    deadAt: 0,
+    respawnAt: 0,
+    reloading: false,
+    abilityUntil: 0,
+  };
+
+  constructor(scene: Scene, files: SoldierFiles, actor: Actor, skin: Skin, shadow: ShadowGenerator | null, glow: GlowLayer | null) {
+    void glow;
+    this.skin = skin;
+    this.fighterId = actor.fighterId;
+    this.asset = soldierAsset(actor.fighterId)!;
+    const f = fighter(actor.fighterId);
+    const prefix = `${actor.id}:`;
+    const inst = files.body.instantiateModelsToScene((n) => `${prefix}${n}`, true, { doNotInstantiate: true });
+    for (const g of inst.animationGroups) g.stop();
+
+    this.root = new TransformNode(`soldier:${actor.id}`, scene);
+    this.body = new TransformNode(`soldierBody:${actor.id}`, scene);
+    this.body.parent = this.root;
+    for (const n of inst.rootNodes) n.parent = this.body;
+    this.meshes = this.body.getChildMeshes(false);
+    for (const n of this.body.getDescendants(false)) {
+      if (n instanceof TransformNode) this.nodes.set(n.name.startsWith(prefix) ? n.name.slice(prefix.length) : n.name, n);
+    }
+
+    // Moves: the body's own retargeted library, rebound to this instance's bones.
+    const found: string[] = [];
+    const upperMask = new AnimationGroupMask(
+      [...this.nodes.entries()].filter(([k]) => UPPER_BONES.test(k)).map(([, n]) => n.name),
+      AnimationGroupMaskMode.Include,
+    );
+    for (const src of files.moves.animationGroups) {
+      const name = src.name;
+      const g = new AnimationGroup(`${prefix}${name}`, scene);
+      for (const ta of src.targetedAnimations) {
+        const tn = (ta.target as { name: string }).name;
+        // Only what moves: bone rotations, plus the hips' height. The library
+        // also carries every bone's constant position and scale; animating
+        // those would cost three times as much for nothing.
+        const prop = ta.animation.targetProperty;
+        if (!(prop === "rotationQuaternion" || (prop === "position" && tn === "mixamorig:Hips"))) continue;
+        const t = this.nodes.get(tn);
+        if (t) g.addTargetedAnimation(ta.animation, t);
+      }
+      if (!g.targetedAnimations.length) {
+        g.dispose();
+        continue;
+      }
+      if ((UPPER as readonly string[]).includes(name)) g.mask = upperMask;
+      this.tracks.set(name, { group: g, weight: 0, target: 0, len: (src.to - src.from) / 60 });
+      found.push(name);
+    }
+    this.clipsFound = found;
+
+    // Size: the body and helm only (wings and rifle would inflate it).
+    this.root.computeWorldMatrix(true);
+    const core = this.meshes.filter((m) => !/Wing|Rifle/.test(m.name));
+    for (const m of this.meshes) {
+      m.computeWorldMatrix(true);
+      if ((m as Mesh).skeleton) (m as Mesh).refreshBoundingInfo({ applySkeleton: true });
+    }
+    const bounds = () => {
+      let min = new Vector3(Infinity, Infinity, Infinity);
+      let max = new Vector3(-Infinity, -Infinity, -Infinity);
+      for (const m of core) {
+        const b = m.getBoundingInfo().boundingBox;
+        min = Vector3.Minimize(min, b.minimumWorld);
+        max = Vector3.Maximize(max, b.maximumWorld);
+      }
+      return { min, max };
+    };
+    let { min, max } = bounds();
+    const h0 = max.y - min.y;
+    const target = this.asset.height * Math.max(0.9, Math.min(1.12, f.build.bulk));
+    const k = h0 > 0.01 && Number.isFinite(h0) ? target / h0 : 1;
+    this.scaleK = k;
+    this.body.scaling.scaleInPlace(k);
+    this.body.computeWorldMatrix(true);
+    for (const m of this.meshes) m.computeWorldMatrix(true);
+    ({ min, max } = bounds());
+    this.body.position.set(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2);
+    this.height = target;
+
+    // Faction Vision: one set of wings, the side's paint, halo or horns.
+    const bits = sharedBits(scene);
+    const seen = new Set<Material>();
+    for (const m of this.meshes) {
+      if (/WingHoly/.test(m.name)) m.setEnabled(skin === "holy");
+      if (/WingFallen/.test(m.name)) m.setEnabled(skin === "fallen");
+      const mats = m.material && "subMaterials" in m.material ? ((m.material as unknown as { subMaterials: Material[] }).subMaterials ?? []) : m.material ? [m.material] : [];
+      for (const mat of mats) {
+        if (mat && !seen.has(mat)) {
+          seen.add(mat);
+          paint(mat, skin);
+        }
+      }
+      m.receiveShadows = true;
+      m.metadata = { glow: "eyes" };
+      shadow?.addShadowCaster(m, false);
+    }
+
+    this.root.computeWorldMatrix(true);
+    this.body.computeWorldMatrix(true);
+    for (const n of this.body.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
+    const head = this.nodes.get("mixamorig:Head");
+    const top = this.nodes.get("mixamorig:HeadTop_End");
+    const H = this.height;
+    const topPos = top ? top.getAbsolutePosition().clone() : new Vector3(0, H, 0);
+    const adorn = adornmentFor(actor.fighterId, skin);
+    if (skin === "holy" || adorn.halo) {
+      const halo = MeshBuilder.CreateTorus(`halo:${actor.id}`, { diameter: 0.42, thickness: 0.04, tessellation: 40 }, scene);
+      halo.material = bits.halo;
+      halo.position.copyFrom(topPos.add(new Vector3(0, 0.26, 0)));
+      halo.rotation.x = 0.22;
+      halo.metadata = { glow: true };
+      if (head) halo.setParent(head);
+      else halo.parent = this.root;
+    } else {
+      for (const side of [-1, 1]) {
+        const horn = MeshBuilder.CreateCylinder(`horn:${actor.id}:${side}`, { diameterTop: 0, diameterBottom: 0.1, height: 0.34, tessellation: 10 }, scene);
+        horn.material = bits.horn;
+        horn.position.copyFrom(topPos.add(new Vector3(side * 0.13, 0.02, 0)));
+        horn.rotation.z = -side * 0.55;
+        horn.rotation.x = -0.3;
+        if (head) horn.setParent(head);
+        else horn.parent = this.root;
+      }
+    }
+
+    const ring = MeshBuilder.CreateDisc(`ring:${actor.id}`, { radius: 0.85, tessellation: 40 }, scene);
+    ring.rotation.x = Math.PI / 2;
+    ring.material = bits.ring[skin];
+    ring.parent = this.root;
+    ring.position.y = 0.03;
+    ring.scaling.setAll(0.9);
+    ring.isPickable = false;
+    this.ring = ring;
+
+    this.muzzle = this.nodes.get("muzzle");
+    for (const [name, side] of [["wing.L", 1], ["wing.R", -1]] as const) {
+      const node = this.nodes.get(name);
+      if (node) {
+        node.rotationQuaternion ??= Quaternion.FromEulerVector(node.rotation);
+        this.wings.push({ node, base: node.rotationQuaternion.clone(), side });
+      }
+    }
+
+    // Nothing runs until it is wanted: blend() starts a clip when it gains
+    // weight and stops it when it fades out (thousands of idle channels
+    // otherwise, measured at 2 fps with six fighters).
+    const idle = this.tracks.get("idle_aim") ?? this.tracks.get("idle");
+    if (idle) {
+      idle.group.start(true, 1);
+      idle.weight = idle.target = 1;
+      idle.group.weight = 1;
+    }
+    this.last.hp = actor.hp;
+    this.last.ammo = actor.ammo;
+    this.last.alive = actor.alive;
+    this.last.yaw = actor.yaw;
+    this.last.grounded = actor.grounded;
+    this.last.landAt = actor.landAt;
+    this.last.jumpAt = actor.jumpAt;
+  }
+
+  get wasAlive() {
+    return this.last.alive;
+  }
+
+  hitFlash() {
+    this.hitGlow = 1;
+    const c = this.skin === "holy" ? new Color3(1, 0.9, 0.6) : new Color3(1, 0.25, 0.1);
+    for (const m of this.meshes) {
+      m.overlayColor = c;
+      m.renderOverlay = true;
+    }
+  }
+
+  /** Start a one-shot clip from its first frame. */
+  private fire(name: string, rate = 1, loop = false) {
+    const t = this.tracks.get(name);
+    if (!t) return false;
+    t.group.stop();
+    t.group.start(loop, rate);
+    t.group.weight = t.weight;
+    return true;
+  }
+
+  /** Play a full-body one-shot that owns the whole skeleton until it ends. */
+  private action(name: string, seconds: number | null, hold = false) {
+    const t = this.tracks.get(name);
+    if (!t) return;
+    const rate = seconds ? Math.max(0.4, Math.min(3, t.len / seconds)) : 1;
+    this.fire(name, rate);
+    this.fullAction = { name, until: performance.now() / 1000 + (seconds ?? t.len / rate), hold };
+  }
+
+  update(a: Actor, s: MatchState, dt: number, viewerTeam: number) {
+    const now = performance.now() / 1000;
+    const f = fighter(a.fighterId);
+    const want = new Map<string, number>();
+    const set = (n: string, w: number) => {
+      if (w > 0.001 && this.tracks.has(n)) want.set(n, (want.get(n) ?? 0) + w);
+    };
+
+    // ---- death and respawn ----
+    if (!a.alive) {
+      if (this.last.alive) {
+        this.last.deadAt = now;
+        let h = 0;
+        for (let i = 0; i < a.id.length; i++) h = (h * 31 + a.id.charCodeAt(i)) | 0;
+        const pick = a.crouch ? "death_crouch" : (["death_front", "death_back", "death_right"] as const)[Math.abs(h + a.deaths) % 3];
+        this.action(pick, null, true);
+        this.ring?.setEnabled(false);
+      }
+      this.last.alive = false;
+      const since = now - this.last.deadAt;
+      if (this.fullAction) set(this.fullAction.name, 1);
+      this.root.position.y = a.y - Math.max(0, since - 2.2) * 0.9;
+      this.root.setEnabled(since < 3.6);
+      this.blend(want, dt, 12);
+      return;
+    }
+    if (!this.last.alive) {
+      this.root.setEnabled(true);
+      this.ring?.setEnabled(true);
+      this.fullAction = null;
+      this.last.respawnAt = now;
+      this.last.hp = a.hp;
+    }
+    this.last.alive = true;
+
+    this.root.position.set(a.pos.x, a.y, a.pos.z);
+    this.root.rotation.y = a.yaw;
+
+    // ---- triggers from the sim ----
+    const climbing = s.t < a.mantleUntil && !a.vaulting;
+    if (a.vaulting && !this.last.vaulting) this.action("vault", Math.max(0.3, a.mantleUntil - s.t));
+    if (climbing && !this.last.climbing) this.action("climb", Math.max(0.3, a.mantleUntil - s.t));
+    this.last.vaulting = a.vaulting;
+    this.last.climbing = climbing;
+    if (a.jumpAt > this.last.jumpAt + 0.01) {
+      this.last.airSince = now;
+      this.fire("jump_up", 1.25);
+    }
+    this.last.jumpAt = a.jumpAt;
+    if (!a.grounded && this.last.grounded) this.last.airSince = now;
+    if (a.landAt > this.last.landAt + 0.01 && !a.vaulting) {
+      const air = now - this.last.airSince;
+      if (air > 1.1) this.action("land_hard", 0.55);
+      else if (air > 0.15) this.action("jump_down", 0.32);
+    }
+    this.last.landAt = a.landAt;
+    this.last.grounded = a.grounded;
+
+    this.justFired = a.ammo < this.last.ammo;
+    if (this.justFired) this.last.firedAt = now;
+    this.last.ammo = a.ammo;
+    const reloading = a.reloadAt > 0;
+    if (reloading && !this.last.reloading) this.fire("reload", Math.max(0.6, Math.min(2.5, (this.tracks.get("reload")?.len ?? 2) / Math.max(0.4, f.reload))));
+    this.last.reloading = reloading;
+    if (a.hp < this.last.hp - 0.5) this.fire("hit", 1.4);
+    this.last.hp = a.hp;
+    if (a.abilityUntil > this.last.abilityUntil + 0.01) this.fire("throw", 1.3);
+    this.last.abilityUntil = a.abilityUntil;
+
+    // ---- lower body: what the legs are doing ----
+    const fa = this.fullAction;
+    if (fa && (now > fa.until && !fa.hold)) this.fullAction = null;
+    const airborne = !a.grounded && !a.vaulting && !climbing;
+    if (this.fullAction) {
+      set(this.fullAction.name, 1);
+    } else if (airborne) {
+      const up = now - this.last.airSince < 0.35 && a.vy > 0;
+      set(up ? "jump_up" : "jump_loop", 1);
+    } else {
+      const sx = Math.sin(a.yaw);
+      const cz = Math.cos(a.yaw);
+      const fwd = a.vel.x * sx + a.vel.z * cz;
+      const right = -a.vel.x * cz + a.vel.z * sx;
+      const speed = Math.hypot(a.vel.x, a.vel.z);
+      const size = this.height / 1.8;
+      const moving = clamp01((speed - 0.25) / 1.2);
+      // In a fight everyone stands aim-ready (rifle up, pointing where they
+      // face); the relaxed low-ready idle only comes back after a long quiet.
+      const aiming = now - this.last.firedAt < 12 || s.phase === "live";
+      const idleName = a.crouch ? (aiming ? "crouch_aim" : "crouch_idle") : aiming ? "idle_aim" : "idle";
+
+      // Turning on the spot: feet step round instead of the body spinning on ice.
+      let yawRate = (a.yaw - this.last.yaw) / Math.max(1e-3, dt);
+      if (yawRate > 40 || yawRate < -40) yawRate = 0;
+      const turn = (1 - moving) * clamp01((Math.abs(yawRate) - 0.8) / 2.5) * (a.crouch ? 0 : 0.85);
+      set(idleName, (1 - moving) * (1 - turn));
+      if (turn > 0) set(yawRate > 0 ? "turn_l" : "turn_r", (1 - moving) * turn);
+
+      if (moving > 0) {
+        // Which gaits, and how much of each.
+        const sp = speed / Math.max(0.5, f.speed);
+        const gaits: [Gait, number][] = a.crouch
+          ? [["crouch", 1]]
+          : a.sprint && fwd > 0.3 * speed
+            ? [["sprint", 1]]
+            : [["walk", 1 - clamp01((sp - 0.3) / 0.25)], ["run", clamp01((sp - 0.3) / 0.25)]];
+        // Which directions: the two nearest of eight, by angle.
+        let ang = (Math.atan2(right, fwd) * 180) / Math.PI;
+        if (ang < 0) ang += 360;
+        const i0 = Math.floor(ang / 45) % 8;
+        const i1 = (i0 + 1) % 8;
+        const k = (ang - i0 * 45) / 45;
+        for (const [g, gw] of gaits) {
+          if (gw <= 0) continue;
+          for (const [d, dw] of [[DIRS[i0], 1 - k], [DIRS[i1], k]] as const) {
+            const name = `${g}_${d}`;
+            set(name, moving * gw * dw);
+            const t = this.tracks.get(name);
+            if (t) t.group.speedRatio = Math.max(0.55, Math.min(1.9, speed / (NATURAL[g] * size)));
+          }
+        }
+      }
+    }
+    this.last.yaw = a.yaw;
+
+    // ---- upper body overlays (masked: legs keep doing their thing) ----
+    // The normaliser divides by total weight, so an overlay at 3 takes ~75%
+    // of the arms and spine while the locomotion keeps the rest.
+    const fireW = now - this.last.firedAt < 0.22 ? 3 : 0;
+    if (fireW && !this.fullAction) set("fire", fireW);
+    if (reloading && !this.fullAction) set("reload", 4);
+    const hit = this.tracks.get("hit");
+    if (hit && hit.group.isPlaying && hit.group.animatables[0]?.masterFrame !== undefined) {
+      const fr = hit.group.animatables[0].masterFrame;
+      if (fr < hit.group.to - 2) set("hit", 2.2);
+    }
+    const thr = this.tracks.get("throw");
+    if (thr && thr.group.isPlaying) set("throw", 3);
+
+    this.blend(want, dt, 10);
+
+    // ---- wings: breathe at rest, beat in the air, fold in a sprint ----
+    const beat = airborne ? Math.sin(now * 11) * 0.55 : Math.sin(now * 2.2 + a.pos.x) * 0.07;
+    const fold = a.sprint ? -0.35 : 0;
+    for (const w of this.wings) {
+      const q = Quaternion.RotationAxis(Vector3.Right(), beat + fold);
+      w.node.rotationQuaternion = w.base.multiply(q);
+      void w.side;
+    }
+
+    // ---- muzzle ----
+    if (this.muzzle) {
+      this.muzzle.computeWorldMatrix(true);
+      this.muzzles[0].copyFrom(this.muzzle.getAbsolutePosition());
+    } else {
+      this.muzzles[0].set(a.pos.x + Math.sin(a.yaw) * 0.8, a.y + 1.35, a.pos.z + Math.cos(a.yaw) * 0.8);
+    }
+
+    // ---- cloak, shield, hit flash ----
+    const cloaked = s.t < a.cloakUntil;
+    const ally = a.team === viewerTeam;
+    const vis = cloaked ? (ally ? 0.3 : 0.04) : 1;
+    // Your own wings fade so they never block the over-the-shoulder view.
+    for (const m of this.meshes) m.visibility = /Wing/.test(m.name) && a.you ? vis * 0.35 : vis;
+
+    const shielded = s.t < a.shieldUntil || now - this.last.respawnAt < 1.8;
+    if (shielded && !this.shieldMesh) {
+      const sm = MeshBuilder.CreateSphere(`shield:${a.id}`, { diameter: this.height * 1.25, segments: 16 }, this.root.getScene());
+      sm.material = sharedBits(this.root.getScene()).shield[this.skin];
+      sm.parent = this.root;
+      sm.position.y = this.height * 0.5;
+      sm.isPickable = false;
+      this.shieldMesh = sm;
+    }
+    if (this.shieldMesh) {
+      this.shieldMesh.setEnabled(shielded);
+      if (shielded) this.shieldMesh.scaling.setAll(1 + Math.sin(now * 6) * 0.02);
+    }
+    if (this.hitGlow > 0) {
+      this.hitGlow = Math.max(0, this.hitGlow - dt * 9);
+      for (const m of this.meshes) {
+        m.overlayAlpha = this.hitGlow * 0.65;
+        if (this.hitGlow <= 0) m.renderOverlay = false;
+      }
+    }
+  }
+
+  /** Ease every clip toward its wanted weight; start loops as they gain weight, stop what faded out. */
+  private blend(want: Map<string, number>, dt: number, speed: number) {
+    const k = Math.min(1, dt * speed);
+    for (const [name, t] of this.tracks) {
+      t.target = want.get(name) ?? 0;
+      t.weight += (t.target - t.weight) * k;
+      if (t.target === 0 && t.weight < 0.004) t.weight = 0;
+      const oneShot = (ONE_SHOT as readonly string[]).includes(name);
+      if (t.weight > 0 && !t.group.isStarted && !oneShot) {
+        t.group.start(true, t.group.speedRatio || 1);
+        this.syncPhase(name, t);
+      } else if (t.weight === 0 && t.group.isStarted && !oneShot && t.target === 0) {
+        t.group.stop();
+      }
+      t.group.weight = t.weight;
+    }
+  }
+
+  /** A direction clip joining mid-stride takes the stride phase of its gait's leading clip. */
+  private syncPhase(name: string, t: Track) {
+    const gait = GAITS.find((g) => name.startsWith(`${g}_`));
+    if (!gait) return;
+    let lead: Track | null = null;
+    for (const [n, o] of this.tracks) {
+      if (o === t || !n.startsWith(`${gait}_`) || !o.group.isStarted || o.weight <= 0) continue;
+      if (!lead || o.weight > lead.weight) lead = o;
+    }
+    const a = lead?.group.animatables[0];
+    if (!lead || !a) return;
+    const frac = (a.masterFrame - lead.group.from) / Math.max(1, lead.group.to - lead.group.from);
+    t.group.goToFrame(t.group.from + frac * (t.group.to - t.group.from));
+  }
+
+  dispose() {
+    for (const t of this.tracks.values()) t.group.dispose();
+    this.root.dispose(false, true);
+  }
+
+  /** For tests/QA: the clips with any weight right now. */
+  get playing(): string[] {
+    return [...this.tracks.entries()].filter(([, t]) => t.weight > 0.05).map(([n, t]) => `${n}:${t.weight.toFixed(2)}`);
+  }
+  get scale() {
+    return this.scaleK;
+  }
+}

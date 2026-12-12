@@ -698,13 +698,30 @@ export const AGENT_TOOLS: AgentTool[] = [
     kind: "hub",
     route: "hub/app_builder",
     description:
-      "The owner's App Builder. EVERY request to make a NEW app, website, web tool, plugin or workflow goes here — typed, spoken, or a Camera Autopilot job — and so does any request to recreate or change an app or workflow shown in an attached video or screenshot. It opens the request as an App Builder project: its super agent watches and reverse-engineers attached recordings (video-analyzer + rea), asks what the app is for, proposes features the owner accepts, denies or edits, then hands the build to Claude Code with felix, prompt-enhancer, the design skill, software-factory and claude-security. Pictures and videos attached to this message go with it automatically. Pass the request in the owner's own words, with everything they said about it. Do NOT use this for a small change to an app that already exists — edit that one directly. Calling it opens App Builder on the user's screen inside Jarvis (full screen on a phone), so after calling it just say in one short line that it's open in front of them — don't paste a link.",
+      "The owner's App Builder. EVERY request to make a NEW app, website, web tool, plugin or workflow goes here — typed, spoken, or a Camera Autopilot job — and so does any request to recreate or change an app or workflow shown in an attached video or screenshot. It opens the request as an App Builder project: its super agent watches and reverse-engineers attached recordings (video-analyzer + rea), asks what the app is for, proposes features the owner accepts, denies or edits, then hands the build to Claude Code with felix, prompt-enhancer, the design skill, software-factory and claude-security. Pictures and videos attached to this message go with it automatically. Pass the request in the owner's own words, with everything they said about it. Do NOT use this for a small change to an app that already exists — edit that one directly. Do NOT use it for GAMES — any game goes to game_studio. Calling it opens App Builder on the user's screen inside Jarvis (full screen on a phone), so after calling it just say in one short line that it's open in front of them — don't paste a link.",
     parameters: {
       type: "object",
       properties: {
         idea: str("What they want built (or recreated / changed from the attached recording), in their own words, complete."),
       },
       required: ["idea"],
+    },
+  },
+  {
+    name: "game_studio",
+    kind: "hub",
+    route: "hub/game_studio",
+    description:
+      "The owner's Game Studio. EVERY request to make, rebuild, recreate or improve a GAME goes here — from an idea, from reference videos or screenshots, or about a game that already exists (\"make God's Army better\"). It files the request into the Game Studio project for that game (the same project Claude Code works from, matched by name, so nothing is duplicated), keeps attached pictures and video frames as references, and opens the project on screen: blueprint, characters, assets, playtests, visual QA. Claude Code then builds it through the reference → analysis → blueprint → assets → build → playtest → compare loop. Pass the request in the owner's own words. After calling it, say in one short line that the project is open and what Claude Code will do next.",
+    parameters: {
+      type: "object",
+      properties: {
+        request: str("What game to make or what to change, in the owner's own words, complete."),
+        title: str("The game's name, if they said one."),
+        mode: { type: "string", enum: ["faithful", "creative"], description: "faithful = recreate the references closely; creative = keep the core and improve it. Leave out if they did not say." },
+        for_whom: str("Who it is for, if they said (a client's name)."),
+      },
+      required: ["request"],
     },
   },
   // Video Studio: the same tools its own chat has, over the same records. Running

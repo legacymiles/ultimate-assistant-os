@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { runGameTool } from "@/lib/game-studio/server/connector";
 
 // ---------------------------------------------------------------------------
 // One memory, reachable from everywhere.
@@ -94,6 +95,7 @@ async function runTool(
   if (name.startsWith("queue_")) return runQueueTool(ctx, name, args, origin, client);
   if (name.startsWith("agent_")) return runAgentTool(ctx, name, args, client);
   if (name.startsWith("task_")) return runTaskTool(ctx.userId, name, args, client);
+  if (name.startsWith("game_")) return runGameTool(ctx.userId, name, args);
   switch (name) {
     case "search_memory": {
       const query = str(args.query);

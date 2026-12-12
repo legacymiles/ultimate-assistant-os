@@ -1,0 +1,8 @@
+{
+  "name": "game-qa",
+  "private": true,
+  "type": "module",
+  "description": "Game Studio playtest: launches a game in real Chromium, plays it, captures frames and measures it.",
+  "scripts": { "play": "node playtest.mjs" },
+  "dependencies": { "playwright-core": "^1.49.0" }
+}

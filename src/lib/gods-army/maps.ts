@@ -15,7 +15,7 @@ export interface Block {
   d: number;
   h: number;
   /** Lets the renderer vary materials without the sim caring. */
-  kind?: "wall" | "crate" | "shelf" | "rock" | "tree" | "glass" | "pillar";
+  kind?: "wall" | "crate" | "shelf" | "rock" | "tree" | "glass" | "pillar" | "barrier";
 }
 
 export interface Zone {
@@ -76,6 +76,23 @@ function arenaWalls(size: number, h = 6): Block[] {
   ];
 }
 
+/**
+ * Waist-high cover you can vault: low enough to clear with a jump (the sim
+ * lets feet over it once they are 0.65 m up), high enough to crouch behind.
+ * Every map gets these in mirrored pairs so neither side owns the good ones.
+ * Before them nearly every block was 2.4 m or taller, so jumping had nothing
+ * to jump over and the fights were flat.
+ */
+export const BARRIER_H = 1.1;
+function barriers(...spots: [number, number, number, number][]): Block[] {
+  const out: Block[] = [];
+  for (const [x, z, w, d] of spots) {
+    out.push({ x, z, w, d, h: BARRIER_H, kind: "barrier" });
+    out.push({ x: -x, z: -z, w, d, h: BARRIER_H, kind: "barrier" });
+  }
+  return out;
+}
+
 /** A run of shelving down the z axis. */
 function shelf(x: number, z: number, d: number): Block {
   return { x, z, w: 2.2, d, h: 3.4, kind: "shelf" };
@@ -101,6 +118,7 @@ export const MAPS: GameMap[] = [
     },
     blocks: [
       ...arenaWalls(64, 7),
+      ...barriers([-16.5, 0, 4, 1.2], [-5.5, 20, 3.6, 1.2], [-16.5, -8, 3.6, 1.2]),
       shelf(-22, -14, 22),
       shelf(-22, 14, 22),
       shelf(-11, -14, 22),
@@ -160,6 +178,7 @@ export const MAPS: GameMap[] = [
     },
     blocks: [
       ...arenaWalls(62, 6),
+      ...barriers([-8, 12, 4, 1.2], [12, 4, 1.2, 4], [-4, -10, 4, 1.2]),
       { x: -16, z: -16, w: 14, d: 2, h: 4.2, kind: "wall" },
       { x: -16, z: -9, w: 2, d: 16, h: 4.2, kind: "wall" },
       { x: 16, z: 16, w: 14, d: 2, h: 4.2, kind: "wall" },
@@ -209,6 +228,7 @@ export const MAPS: GameMap[] = [
     },
     blocks: [
       ...arenaWalls(60, 5),
+      ...barriers([-10, 12, 4, 1.2], [-12, -8, 1.2, 4], [10, 24, 4, 1.2]),
       { x: 0, z: 0, w: 14, d: 14, h: 1.2, kind: "rock" },
       { x: -5, z: -5, w: 2, d: 2, h: 5.5, kind: "pillar" },
       { x: 5, z: -5, w: 2, d: 2, h: 5.5, kind: "pillar" },
@@ -259,6 +279,7 @@ export const MAPS: GameMap[] = [
     },
     blocks: [
       ...arenaWalls(64, 8),
+      ...barriers([-16, 8, 4, 1.2], [-10, 0, 1.2, 4], [-20, -16, 4, 1.2]),
       ...Array.from({ length: 26 }, (_, i) => {
         const a = (i / 26) * Math.PI * 2 * 3.1;
         const r = 7 + ((i * 7.3) % 22);
@@ -309,6 +330,7 @@ export const MAPS: GameMap[] = [
     },
     blocks: [
       ...arenaWalls(62, 7),
+      ...barriers([0, 12, 4, 1.2], [-9, 0, 1.2, 4], [-8, -24, 4, 1.2]),
       { x: 0, z: 0, w: 8, d: 8, h: 9, kind: "pillar" },
       { x: -14, z: -14, w: 10, d: 2.4, h: 4, kind: "wall" },
       { x: 14, z: 14, w: 10, d: 2.4, h: 4, kind: "wall" },
@@ -357,6 +379,7 @@ export const MAPS: GameMap[] = [
     },
     blocks: [
       ...arenaWalls(48, 12),
+      ...barriers([-18, -8, 4, 1.2], [0, 8, 1.2, 4], [-19, 14, 1.2, 4]),
       { x: -10, z: -16, w: 10, d: 10, h: 12, kind: "wall" },
       { x: 10, z: 16, w: 10, d: 10, h: 12, kind: "wall" },
       { x: -10, z: 10, w: 10, d: 8, h: 12, kind: "wall" },

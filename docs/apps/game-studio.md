@@ -2,7 +2,7 @@
 
 Route: `/apps/game-studio` · Category: Apps · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-11
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -11,19 +11,54 @@ Record reviewed: never — seeded from the edit log on 2026-11-13
 
 ## What it does
 
+Give it a reference — clips, pictures, a brief — and get a playable game with proof. **Projects**
+(the default section) is that pipeline: REFERENCE → ANALYSIS → BLUEPRINT → ASSETS → CONSTRUCTION →
+PLAYTEST → CAPTURE → COMPARE → IMPROVE, held to six gates that are computed from recorded evidence
+only (no score without a run or a look). Jarvis chat (`game_studio` tool), Claude Code (`game_*`
+connector tools) and the page itself all run the same operations, so a game has one project
+whichever door it came in by. God's Army is the first project.
+
 Every game in one place. Create is Game Creator: describe a game and Unreal Engine on your PC designs it, builds the gameplay, playtests it, takes screenshots from the player's eye and packages it, all in a gallery that updates live. Unfinished games is the shelf of games that play but are not done yet — Slippery Escape and Item Storm Arena today — each playable right there in the list, one tap from full screen, with a Finish it button that hands the rest of the work to Claude Code through your In Queue.
 
 ## Features
 
-_None written yet._
+- **Projects workspace** (`GameProjects.tsx`, `?section=projects&p=<id>&tab=<panel>`) — project list
+  with gate bars; the live game in a frame (Magic UI Border Beam) with preview links (play, quick
+  match, roster sheets, maps); the ten-stage pipeline strip and the next step; a panel rail naming
+  every panel: Pipeline (six gates + requests), References (what was seen per clip), Blueprint
+  (mechanics with their checks, controls, objectives), Characters, Environment, Animation, Assets
+  (counts by status, filter, source + licence per row, stand-ins with what replaces them), Engine
+  (choice, alternatives, budget against the latest real run), Playtests (checks, fps, draw calls,
+  uploaded screenshots), Visual QA, Issues, Versions.
+- **Faithful / Creative mode** switch per project.
+- **New game or change** box with pictures — files a `request`; a game already here gets the request
+  instead of a copy.
+- **Regenerate this section** on design, visual, animation, technical and assets — files a request
+  naming only that section.
+- **Jarvis hands games here** — the chat tool `game_studio` (website lane too) creates or finds the
+  project with the turn's pictures and opens it; App Builder is told games are not its job.
+- **Playtests from the PC** — `node tools/game-qa/playtest.mjs --url <match> --record` plays the game
+  in real Chrome (GPU), checks every mechanic, and saves the run with its screenshots on the project.
+  It clicks the game's "Click to fight" veil and steers under pointer lock (or drag-to-look), and
+  accepts a rig with 8-way clips (`walk_f`) as well as a plain `walk`. Use it for frame rates: the
+  Claude browser pane throttles a hidden pane to ~2 fps, so fps read there mean nothing.
+- **Every game is held to the house standard + jury** (owner, 2026-12-11) — `house-standard` on the
+  lobby and HUD, a blind `jury` critic before and after, the playtest on every map, characters that
+  follow the brief's theme, and third-person movement at the bar of a real shooter.
+- **Unreal builds** (Game Creator) and **Unfinished games** stay as sections.
 
 ## Must keep working
 
-_The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
+- Gates only pass on recorded evidence: a run for Construction/Playable, a QA report that names the
+  images it looked at for Visual. Nothing on the page invents a score.
+- Jarvis, Claude Code and the page reach the same project for the same game (no duplicates).
+- Screenshots on a run are uploaded with it; a capture left on the PC says so instead of breaking.
 
 ## Requested, not built yet
 
-_Nothing waiting._
+- **Reverse Engineer Studio hand-off** — its analyses should land as reference analyses. Blocked: the
+  studio (C:\dev\reverse-engineer-anything-studio, port 4780) has no account yet and its first
+  sign-up becomes the owner, so the owner has to create it before anything can be wired and tested.
 
 <!-- code:start -->
 ## From the code
@@ -33,7 +68,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Where it lives
 
 - Page `/apps/game-studio` — owner's sign-in
+- `src/app/api/game-studio/`
 - `src/components/game-studio/`
+- `src/lib/game-studio/`
 
 ### Sign-in & who can use it
 
@@ -41,11 +78,14 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Server routes
 
-- _None._
+| Methods | Route | Who can call it |
+|---|---|---|
+| GET POST | `/api/game-studio` | owner's sign-in |
+| GET | `/api/game-studio/media` | owner's sign-in |
 
 ### Data & database rules
 
-- _No database, storage or saved data of its own._
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/game-studio/server/store.ts`
 
 ### Keys & outside services
 
@@ -53,5 +93,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Tests
 
-- _None yet._
+- `src/lib/game-studio/fromChat.test.ts`
+- `src/lib/game-studio/game-studio.test.ts`
+- `src/lib/game-studio/workspace.test.ts`
 <!-- code:end -->

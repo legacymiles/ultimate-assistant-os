@@ -892,6 +892,30 @@ export function NewJarvis() {
         };
       }
 
+      if (tool === "game_studio") {
+        // Games have their own home (the owner's rule): one Game Studio project
+        // per game, shared with Claude Code's game_request.
+        const { gameRequestBody, projectUrl } = await import("@/lib/game-studio/fromChat");
+        const body = gameRequestBody(args, turnRef.current.media);
+        const res = await fetch("/api/game-studio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...body, from: "jarvis" }),
+        });
+        const out = (await res.json().catch(() => ({}))) as { error?: string; created?: boolean; project?: { id: string; title: string }; next?: string };
+        if (!res.ok || !out.project) throw new Error(out.error ?? `Game Studio did not take it (${res.status}).`);
+        const url = projectUrl(out.project.id);
+        window.open(url, "_blank", "noopener");
+        return {
+          opened: url,
+          project: out.project.title,
+          created: !!out.created,
+          references: body.images.length,
+          next: out.next,
+          note: `${out.created ? "A new" : "The existing"} Game Studio project is open in a new tab. Say so in one short line, and that Claude Code picks it up from there (it reaches the same project with game_get).`,
+        };
+      }
+
       if (tool === "web_search" || tool === "web_read") {
         // Run by the website, so a lookup never needs the PC.
         const res = await fetch("/api/new-jarvis/web", {

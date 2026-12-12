@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import DeployScreen from "./DeployScreen";
 import MatchHud from "./MatchHud";
 import ResultScreen from "./ResultScreen";
@@ -28,6 +28,7 @@ import { sinkRegistry, useMatch } from "./useMatch";
 import { isMuted, setMuted, unlockAudio } from "./sound";
 import type { Overlay } from "./Arena";
 import { NumberTicker } from "@/components/ui/number-ticker";
+import { useReducedMotion } from "motion/react";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import {
   PROFILE_KEY,
@@ -40,7 +41,7 @@ import {
 import { applyWeapon, SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
 import { CALLSIGNS, ROSTER, fighter } from "@/lib/gods-army/roster";
 import { MAPS } from "@/lib/gods-army/maps";
-import { gameMode, type ModeId } from "@/lib/gods-army/modes";
+import { MODES, gameMode, type ModeId } from "@/lib/gods-army/modes";
 import { outcomeFor, type MatchOptions } from "@/lib/gods-army/engine";
 import {
   joinRoom,
@@ -52,7 +53,17 @@ import {
 } from "@/lib/gods-army/net";
 import "./gods-army.css";
 
-const Arena = dynamic(() => import("./Arena"), { ssr: false });
+// Babylon.js is the renderer (real rigs, PBR, shadows). ?renderer=three keeps the
+// first three.js build reachable for side-by-side comparison in QA.
+const ThreeArena = dynamic(() => import("./Arena"), { ssr: false });
+const BabylonArena = dynamic(() => import("./BabylonArena"), { ssr: false });
+const BabylonLineup = dynamic(() => import("./BabylonLineup"), { ssr: false });
+const Arena = (props: ComponentProps<typeof BabylonArena>) =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("renderer") === "three" ? (
+    <ThreeArena {...props} />
+  ) : (
+    <BabylonArena {...props} />
+  );
 
 type View = "battle" | "roster" | "gear" | "shop" | "crew" | "music" | "profile";
 type Stage = "lobby" | "deploy" | "match" | "result";
@@ -79,6 +90,7 @@ const RAIL_ICON: Record<View, string> = {
 };
 
 export default function GodsArmyApp() {
+  const calm = useReducedMotion() ?? false;
   const [profile, setProfileRaw] = useState<Profile>(() => newProfile());
   const [view, setView] = useState<View>("battle");
   const [stage, setStage] = useState<Stage>("lobby");
@@ -165,6 +177,8 @@ export default function GodsArmyApp() {
   }
 
   // --- starting a match -----------------------------------------------------
+  // Seconds per round from a quick link (?round=), for short playtest rounds.
+  const roundOverride = useRef<number | undefined>(undefined);
   const startMatch = useCallback(
     (fighterId: string, spawn: number) => {
       unlockAudio();
@@ -203,6 +217,7 @@ export default function GodsArmyApp() {
         others,
         youTeam: 0,
         youSpawn: spawn,
+        roundSeconds: roundOverride.current,
       };
       void applyWeapon(fighter(fighterId), weapon);
       match.begin(opts);
@@ -210,6 +225,31 @@ export default function GodsArmyApp() {
     },
     [modeId, mapId, profile, members, roomCode, round, match],
   );
+
+  // A direct link into a match — ?play=<fighter>&map=<map>&mode=<mode>[&round=<seconds>].
+  // Game Studio's playtest (tools/game-qa) opens these; so can a share link.
+  const quick = useRef<{ play: string; map: string; mode: ModeId } | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    const play = q.get("play");
+    if (!play || !ROSTER.some((r) => r.id === play)) return;
+    const m = q.get("map");
+    const md = q.get("mode");
+    const map = m && MAPS.some((x) => x.id === m) ? m : "megamart";
+    const mode = md && MODES.some((x) => x.id === md) ? (md as ModeId) : "t3v3";
+    setMapId(map);
+    setModeId(mode);
+    const secs = Number(q.get("round"));
+    if (Number.isFinite(secs) && secs >= 10 && secs <= 600) roundOverride.current = secs;
+    quick.current = { play, map, mode };
+  }, []);
+  useEffect(() => {
+    const q = quick.current;
+    if (!q || stage !== "lobby" || mapId !== q.map || modeId !== q.mode) return;
+    quick.current = null;
+    startMatch(q.play, 0);
+  }, [mapId, modeId, stage, startMatch]);
 
   // --- ending a match -------------------------------------------------------
   const banked = useRef(0);
@@ -258,6 +298,18 @@ export default function GodsArmyApp() {
     [roomCode, roomStatus, members],
   );
 
+  // The roster sheet Game Studio's visual QA captures: ?lineup=holy | fallen.
+  const lineup = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lineup") : null;
+  if (lineup === "holy" || lineup === "fallen") {
+    return (
+      <div className="ga-root ga-playing">
+        <div className="ga-arena" style={{ background: lineup === "holy" ? "linear-gradient(#e9dcc0,#b9a57c)" : "linear-gradient(#1a0b0e,#050304)" }}>
+          <BabylonLineup skin={lineup} />
+        </div>
+      </div>
+    );
+  }
+
   // --- match + result are full-bleed; everything else sits under the rail ---
   if (stage === "match" && state) {
     return (
@@ -270,6 +322,8 @@ export default function GodsArmyApp() {
             freeForAll={mode.freeForAll}
             overlayRef={overlayRef}
             camYawRef={controls.camYaw}
+            camPitchRef={controls.camPitch}
+            aimRef={controls.aimBlend}
             quality={quality}
           />
         </div>
@@ -330,6 +384,7 @@ export default function GodsArmyApp() {
 
   return (
     <div className="ga-root">
+      <a className="ga-skip" href="#ga-main">Skip to the game</a>
       <header className="ga-head">
         <div className="ga-brand">
           <h1>
@@ -341,7 +396,8 @@ export default function GodsArmyApp() {
           <div className="ga-wallet" data-component="@magicui/number-ticker">
             <span className="ga-eyebrow">Faith</span>
             <strong>
-              <NumberTicker value={profile.coins} />
+              {/* Reduced motion: the number is simply there, no count-up. */}
+              <NumberTicker value={profile.coins} startValue={calm ? profile.coins : 0} />
             </strong>
           </div>
           <button
@@ -389,7 +445,7 @@ export default function GodsArmyApp() {
         ))}
       </nav>
 
-      <main className="ga-main">
+      <main className="ga-main" id="ga-main">
         {view === "battle" && (
           <PlayPanel
             profile={profile}
