@@ -1,5 +1,41 @@
 [
  {
+  "id": "91dfe88c:h3-experiments",
+  "date": "2026-12-11",
+  "slug": "h3-experiments",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "91dfe88c:dashboard",
+  "date": "2026-12-11",
+  "slug": "dashboard",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "91dfe88c:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "91dfe88c:video-knowledge",
+  "date": "2026-12-11",
+  "slug": "video-knowledge",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "766a71f7:h3-experiments",
   "date": "2026-12-11",
   "slug": "h3-experiments",
