@@ -1,5 +1,14 @@
 [
  {
+  "id": "395653c6:projects-timeline",
+  "date": "2026-12-12",
+  "slug": "projects-timeline",
+  "title": "Regenerate the index and edit log after merging main",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "27366b45:onboarding",
   "date": "2026-12-12",
   "slug": "onboarding",
