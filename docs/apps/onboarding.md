@@ -97,6 +97,20 @@ before the write rather than after.
   re-proposes earlier facts in new words with fresh ids, so an id check never sees the repeat.
   `mergePlacements` matches on a shared destination plus a matching label or value, keeps the newer
   wording, and carries the owner's own ticks across so a home they switched off does not flip back.
+- **A model reply is read by `parseEnvelope`, never by `JSON.parse`.** Measured on production,
+  2026-12-12: the model wrote the whole envelope but escaped every quote after the first field, so
+  the object parsed perfectly as one `say` string with the rest inside it and NO `facts` key. Three
+  things the owner had just said - his job, his cat's age, where the cat came from - were dropped in
+  silence. `src/lib/interview/envelope.ts` rebuilds the envelope out of its own `say` and recovers
+  them; a tail that is itself truncated recovers nothing rather than guessing. Both rungs go through
+  it. Trimming the tail off the visible text alone is what made the loss INVISIBLE, which is worse
+  than the raw JSON was: the owner asked a question, answered it, and watched nothing happen.
+- **An offline turn says so, and asks nothing.** When no model read the owner's answer, the fallback
+  used to ask the next scripted question, which read exactly like a reply to what they had just
+  said - they told it the cat was three and a shelter rescue and got back "What do you do for a
+  living?". `offlineSay(ctx, { unread })` now says it did not reach, promises the answer is kept,
+  and offers no question, topic or chips. A question we never earned is worse than a pause, and the
+  thread is re-read whole next turn so nothing is lost.
 - **No machine output ever reaches a bubble.** A model can escape its own JSON inside the `say`
   string, which parses perfectly and puts `","topic":"work","facts":[...]` on screen. `cleanSay`
   cuts the reply at the first field name, and a reply that parsed but carried no words returns none

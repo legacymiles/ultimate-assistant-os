@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_MODEL, aiFetch, aiKey } from "@/lib/ai/provider";
 import { coerceFacts } from "@/lib/capture/detect";
+import { parseEnvelope } from "@/lib/interview/envelope";
 import { scrub } from "@/lib/capture/scrub";
 import { TOPIC_BY_ID, isTopic, type Topic } from "@/lib/interview/topics";
 import { interviewMessages, interviewSystem, offlineSay, type InterviewContext } from "@/lib/interview/prompt";
@@ -103,7 +104,10 @@ export async function POST(req: Request) {
   }
 
   const fallback = () => {
-    const { say, topic, chips } = offlineSay(ctx);
+    // Did the owner just answer something nothing has read? Then say so,
+    // rather than asking the next scripted question as if we had.
+    const unread = turns.length > 0 && turns[turns.length - 1]?.role === "owner";
+    const { say, topic, chips } = offlineSay(ctx, { unread });
     return NextResponse.json({
       status: "offline",
       reply: { say, topic, chips, facts: [], satisfied: !ctx.open.length },
@@ -135,7 +139,11 @@ export async function POST(req: Request) {
     if (!res.ok) throw new Error(`AI ${res.status}: ${await res.text()}`);
 
     const data = await res.json();
-    const parsed = JSON.parse(String(data?.choices?.[0]?.message?.content ?? "{}")) as Record<string, unknown>;
+    // `parseEnvelope`, not `JSON.parse`: a model that escapes its own JSON
+    // inside `say` still parses cleanly, with `facts` undefined, and three
+    // facts the owner had just said were dropped in silence on production.
+    // See `src/lib/interview/envelope.ts`.
+    const parsed = parseEnvelope(String(data?.choices?.[0]?.message?.content ?? "{}"));
 
     const say = str(parsed.say, 1_200);
     // An empty answer is a dead conversation, so the table's question stands in.

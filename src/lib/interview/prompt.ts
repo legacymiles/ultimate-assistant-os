@@ -150,7 +150,23 @@ export function interviewMessages(turns: InterviewTurn[]): { role: "assistant" |
  * gated behind a key. The questions come from the topic table, so the
  * fallback asks the same things in the same order, just without the warmth.
  */
-export function offlineSay(ctx: InterviewContext): { say: string; topic?: string; chips?: string[] } {
+export function offlineSay(
+  ctx: InterviewContext,
+  opts?: { unread?: boolean },
+): { say: string; topic?: string; chips?: string[] } {
+  // The owner answered and no model ever read it. Asking the next scripted
+  // question here is what read as robotic on production: it looked like a
+  // reply to what they had just said, when nothing had been read at all -
+  // they told it the cat was three and a shelter rescue and got back "What do
+  // you do for a living?". So say what happened and ask nothing. A question
+  // we never earned is worse than a pause, and the thread is re-read whole on
+  // the next turn, so nothing they said is lost.
+  if (opts?.unread) {
+    return {
+      say: "That one did not reach me - I am offline for a moment, so I have not read it yet. Nothing is lost: it is still here and I will catch up as soon as I am back.",
+    };
+  }
+
   const topic = ctx.pending ?? ctx.open[0];
   if (!topic) {
     return { say: "That is everything I wanted to ask. Tell me anything else whenever it comes up." };
