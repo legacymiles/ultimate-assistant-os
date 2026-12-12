@@ -177,6 +177,28 @@ export function greeting(o: { name?: string; answered: boolean; next?: string })
  * an error. Facts are dropped in that case rather than guessed at, because a
  * fact invented by a parser is exactly what this app must never write.
  */
+/**
+ * Cut a reply off at the point it stops being words and starts being machine.
+ *
+ * Seen in the wild on 2026-12-11: the model escaped its own JSON INSIDE the
+ * "say" string, so the envelope parsed perfectly and the owner was shown
+ *
+ *   Nights on the road - what's the company called?","topic":"work","facts":[...]}{
+ *
+ * Nothing was broken enough to throw: it is a valid JSON string whose contents
+ * happen to be JSON. So the guard cannot live in the parser - it has to live
+ * here, on the words themselves, right before they reach a bubble. Whatever a
+ * model does, a person never reads a field name.
+ */
+export function cleanSay(say: string): string {
+  const t = String(say ?? "");
+  // The first point where prose turns into a key: `","topic":`, `,"facts":[`,
+  // and friends, with or without the quote that closed the sentence.
+  const m = t.match(/"?\s*,\s*"(?:topic|facts|chips|satisfied)"\s*:/);
+  const cut = m ? t.slice(0, m.index) : t;
+  return cut.replace(/["{\s]+$/, "").trim();
+}
+
 export function parseReply(text: string): { say: string; topic?: string; chips?: string[]; raw?: unknown } {
   const t = String(text ?? "").trim();
   if (!t) return { say: "" };
@@ -187,7 +209,7 @@ export function parseReply(text: string): { say: string; topic?: string; chips?:
   if (body.startsWith("{")) {
     try {
       const parsed = JSON.parse(body) as Record<string, unknown>;
-      const say = typeof parsed.say === "string" ? parsed.say.trim() : "";
+      const say = cleanSay(typeof parsed.say === "string" ? parsed.say : "");
       if (say) {
         const chips = Array.isArray(parsed.chips)
           ? parsed.chips.filter((c): c is string => typeof c === "string" && c.trim().length > 0).slice(0, 6)
@@ -199,9 +221,13 @@ export function parseReply(text: string): { say: string; topic?: string; chips?:
           raw: parsed,
         };
       }
+      // It IS the envelope, it just carried no words. Hand back the facts
+      // and NO words, so the caller says its own line. Printing the raw
+      // object here is what used to put `{"topic":"business"` in a bubble.
+      return { say: "", raw: parsed };
     } catch {
       // Not JSON after all. Fall through and treat it as words.
     }
   }
-  return { say: t };
+  return { say: cleanSay(t) };
 }

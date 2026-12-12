@@ -59,6 +59,7 @@ import {
   isLive,
   placementLine,
   placementsFor,
+  mergePlacements,
   saveCount,
   toggleHome,
   type Placement,
@@ -266,10 +267,11 @@ export function OnboardingApp({ embedded = false }: OnboardingAppProps) {
               for (const f of judged.facts) m.set(f.id, f);
               return m;
             });
-            setPlacements((prev) => {
-              const seen = new Set(prev.map((p) => p.factId));
-              return [...prev, ...placementsFor(judged.facts, liveNames()).filter((p) => !seen.has(p.factId))];
-            });
+            // Merged by MEANING, not by factId. The model re-reads the whole
+            // conversation each turn and re-proposes earlier facts in new
+            // words, with a fresh id every time, so an id check never sees the
+            // repeat and the panel offers to save the same cat twice.
+            setPlacements((prev) => mergePlacements(prev, placementsFor(judged.facts, liveNames())));
           }
         }
       } catch (e) {
@@ -460,7 +462,7 @@ export function OnboardingApp({ embedded = false }: OnboardingAppProps) {
             <AnimatedList className="ob-cards" data-component="@magicui/animated-list" delay={450}>
               {placements.map((p) => (
                 <article
-                  key={p.factId}
+                  key={p.cardId}
                   className={`ob-card${isLive(p) ? "" : " off"}`}
                   ref={(el) => {
                     if (el) cardRefs.current.set(p.factId, el);
@@ -483,7 +485,7 @@ export function OnboardingApp({ embedded = false }: OnboardingAppProps) {
                         <button
                           type="button"
                           className={`ob-home${h.on ? " on" : ""}`}
-                          onClick={() => setPlacements((prev) => prev.map((x) => (x.factId === p.factId ? toggleHome(x, h.id) : x)))}
+                          onClick={() => setPlacements((prev) => prev.map((x) => (x.cardId === p.cardId ? toggleHome(x, h.id) : x)))}
                           aria-pressed={h.on}
                         >
                           <span className="ob-home__tick" aria-hidden="true">
@@ -518,7 +520,7 @@ export function OnboardingApp({ embedded = false }: OnboardingAppProps) {
         <div className="ob-beams" data-component="@magicui/animated-beam" aria-hidden="true">
           {live.map((p, i) => (
             <AnimatedBeam
-              key={p.factId}
+              key={p.cardId}
               containerRef={stage}
               fromRef={anchor}
               toRef={{ current: cardRefs.current.get(p.factId) ?? null }}

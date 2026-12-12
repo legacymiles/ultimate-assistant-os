@@ -119,9 +119,24 @@ describe("coerceFacts — a credential has nowhere to land", () => {
 });
 
 describe("coerceFacts — nothing the model invented survives", () => {
-  it("refuses a root that does not exist", () => {
-    const out = coerceFacts({ facts: [{ surface: "profile", path: ["Spaceships"], label: "A", value: "B" }] });
-    expect(out.facts).toHaveLength(0);
+  it("never creates a root that does not exist, and never loses the fact either", () => {
+    // Changed deliberately on 2026-12-11. This used to drop the fact, which is
+    // how "I told it my cat is called Lucky and it didn't save my cat" happened:
+    // the model proposed a sensible path under a root we do not have, and the
+    // whole answer vanished without a word. Both halves matter now - the
+    // owner's seven roots are still untouchable, AND what they said survives,
+    // as a folder they can see and tick.
+    const out = coerceFacts({ facts: [{ surface: "profile", path: ["Pets"], label: "Cat", value: "Lucky" }] });
+    expect(out.facts).toHaveLength(1);
+    expect(out.facts[0].target).toEqual({ surface: "folder", path: ["Pets"] });
+    expect(out.facts[0].value).toBe("Lucky");
+  });
+
+  it("keeps a deep off-root path as a folder, trimmed to a folder's depth", () => {
+    const out = coerceFacts({
+      facts: [{ surface: "profile", path: ["Spaceships", "Fleet", "Engines", "Spare"], label: "A", value: "B" }],
+    });
+    expect(out.facts[0].target).toEqual({ surface: "folder", path: ["Spaceships", "Fleet", "Engines"] });
   });
 
   it("blanks a pack id that does not exist", () => {

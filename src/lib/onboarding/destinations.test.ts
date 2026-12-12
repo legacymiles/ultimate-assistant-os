@@ -10,6 +10,9 @@ import {
   primaryHome,
   saveCount,
   toggleHome,
+  mergePlacements,
+  sameAnswer,
+  type Placement,
 } from "./destinations";
 import type { CapturedFact, CaptureTarget } from "../capture/types";
 import { emptyRecordNames } from "../interview/coverage";
@@ -201,5 +204,130 @@ describe("saveCount", () => {
     let [pa, pb] = placementsFor([a, b]);
     pa = toggleHome(pa, pa.homes.find((h) => !h.primary)!.id);
     expect(saveCount([pa, pb])).toEqual({ facts: 2, homes: 3 });
+  });
+});
+
+describe("mergePlacements — the model re-proposes the same fact every turn", () => {
+  const place = (factId: string, label: string, value: string, homeId: string, on = true): Placement => ({
+    cardId: factId,
+    factId,
+    label,
+    value,
+    kind: "text",
+    quote: "",
+    homes: [{ id: homeId, kind: "profile", path: ["Home", "Pets"], label: "Your record › Home › Pets", why: "", on, primary: true }],
+  });
+
+  it("does not add the same answer twice when only the wording changed", () => {
+    const first = place("f1", "Pet", "lucky", "h-pets");
+    const second = place("f2", "Cat", "Lucky", "h-pets");
+    const out = mergePlacements([first], [second]);
+    expect(out).toHaveLength(1);
+  });
+
+  it("keeps the newer wording, which is usually the better one", () => {
+    const out = mergePlacements([place("f1", "Pet", "lucky", "h-pets")], [place("f2", "Cat", "Lucky", "h-pets")]);
+    expect(out[0].value).toBe("Lucky");
+    expect(out[0].label).toBe("Cat");
+  });
+
+  it("matches on the label alone when the value was corrected", () => {
+    const out = mergePlacements([place("f1", "Name", "josh", "h-me")], [place("f2", "Name", "Joshua", "h-me")]);
+    expect(out).toHaveLength(1);
+    expect(out[0].value).toBe("Joshua");
+  });
+
+  it("keeps two genuinely different answers apart", () => {
+    const out = mergePlacements([place("f1", "Cat", "Lucky", "h-pets")], [place("f2", "Dog", "Rex", "h-pets")]);
+    expect(out).toHaveLength(2);
+  });
+
+  it("does not merge the same words aimed at different places", () => {
+    const a = place("f1", "Name", "Josh", "h-me");
+    const b = place("f2", "Name", "Josh", "h-work");
+    b.homes[0].id = "h-work";
+    expect(mergePlacements([a], [b])).toHaveLength(2);
+  });
+
+  it("carries the owner's ticks across, both on and off", () => {
+    const old = place("f1", "Pet", "lucky", "h-pets", false); // they unticked it
+    const out = mergePlacements([old], [place("f2", "Cat", "Lucky", "h-pets", true)]);
+    expect(out[0].homes[0].on).toBe(false);
+  });
+
+  it("adds a new proposal when nothing matches", () => {
+    expect(mergePlacements([], [place("f1", "Cat", "Lucky", "h-pets")])).toHaveLength(1);
+  });
+});
+
+describe("mergePlacements through the real placementsFor path", () => {
+  // The unit tests above use hand-made Placements. This one goes through the
+  // same call the app makes, because the merge depends on two facts landing on
+  // the SAME generated home id — and that is the part a hand-made object
+  // cannot prove.
+  const fact = (id: string, label: string, value: string, path: string[]) =>
+    ({
+      id,
+      op: "set" as const,
+      target: { surface: "profile" as const, path, pack: "" },
+      label,
+      value,
+      kind: "text" as const,
+      quote: "",
+      verdict: "new" as const,
+      chosen: true,
+    });
+
+  const names = emptyRecordNames();
+
+  it("treats the same answer from two turns as one card", () => {
+    const turn1 = placementsFor([fact("f1", "Pet", "lucky", ["Home", "Pets"])], names);
+    const turn2 = placementsFor([fact("f2", "Cat", "Lucky", ["Home", "Pets"])], names);
+    expect(turn1[0].homes[0].id).toBe(turn2[0].homes[0].id);
+    expect(mergePlacements(turn1, turn2)).toHaveLength(1);
+  });
+
+  it("merges a re-proposed name and keeps the later capitalisation", () => {
+    const turn1 = placementsFor([fact("f1", "Name", "josh", ["Me", "Basics"])], names);
+    const turn2 = placementsFor([fact("f2", "Name", "Josh", ["Me", "Basics"])], names);
+    const out = mergePlacements(turn1, turn2);
+    expect(out).toHaveLength(1);
+    expect(out[0].value).toBe("Josh");
+  });
+
+  it("still keeps a genuinely new answer from the same turn", () => {
+    const turn1 = placementsFor([fact("f1", "Name", "josh", ["Me", "Basics"])], names);
+    const turn2 = placementsFor(
+      [fact("f2", "Name", "Josh", ["Me", "Basics"]), fact("f3", "Role", "Logistics driver", ["Me", "Work"])],
+      names,
+    );
+    expect(mergePlacements(turn1, turn2)).toHaveLength(2);
+  });
+});
+
+describe("a card keeps its identity across a merge", () => {
+  // This is the bug that put five cards on screen for three answers: React was
+  // keyed on factId, a merge replaces the fact, so the card was torn down and
+  // rebuilt — and inside <AnimatePresence> the outgoing node lingered.
+  const fact = (id: string, label: string, value: string, path: string[]) =>
+    ({ id, op: "set" as const, target: { surface: "profile" as const, path, pack: "" }, label, value, kind: "text" as const, quote: "", verdict: "new" as const, chosen: true });
+  const names = emptyRecordNames();
+
+  it("keeps the original cardId but takes the newer fact", () => {
+    const turn1 = placementsFor([fact("f1", "Pet", "lucky", ["Home", "Pets"])], names);
+    const turn2 = placementsFor([fact("f2", "Cat", "Lucky", ["Home", "Pets"])], names);
+    const out = mergePlacements(turn1, turn2);
+    expect(out).toHaveLength(1);
+    expect(out[0].cardId).toBe(turn1[0].cardId); // the card the owner sees does not move
+    expect(out[0].factId).toBe("f2"); // but what gets written is the newer one
+    expect(out[0].value).toBe("Lucky");
+  });
+
+  it("gives every new card its own id", () => {
+    const out = placementsFor(
+      [fact("f1", "Name", "Josh", ["Me", "Basics"]), fact("f2", "Pet", "Lucky", ["Home", "Pets"])],
+      names,
+    );
+    expect(new Set(out.map((p) => p.cardId)).size).toBe(2);
   });
 });

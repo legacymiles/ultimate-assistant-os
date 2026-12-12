@@ -83,9 +83,15 @@ export function coerceTarget(o: Record<string, unknown>): CaptureTarget | null {
 
   if (surface === "profile") {
     const path = (Array.isArray(o.path) ? o.path : []).map((s) => str(s, 60)).filter(Boolean).slice(0, 5);
+    if (!path.length) return null;
     // A path that does not start at a real root would create an eighth root
-    // tile nobody asked for — silent corruption of the owner's tree.
-    if (!path.length || !ROOTS.includes(path[0])) return null;
+    // tile nobody asked for — silent corruption of the owner's tree. But
+    // DROPPING the fact is the worse of the two failures: the owner told us
+    // something true and watched it disappear, which is what "it didn't save
+    // my cat" looked like. So the fact survives as a folder under the name the
+    // model chose. The tree is left alone, the owner sees a real destination
+    // ("Folders › Pets") and still ticks it before anything is written.
+    if (!ROOTS.includes(path[0])) return { surface: "folder", path: path.slice(0, 3) };
     const pack = PACK_IDS.has(str(o.pack, 40)) ? str(o.pack, 40) : "";
     return { surface: "profile", path, pack };
   }

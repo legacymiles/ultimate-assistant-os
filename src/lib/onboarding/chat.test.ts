@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CORRECTION_LINE, checkSecret, greeting, isCorrection, line, parseReply } from "./chat";
+import { CORRECTION_LINE, checkSecret, cleanSay, greeting, isCorrection, line, parseReply } from "./chat";
 
 describe("isCorrection", () => {
   it("catches the ways somebody says a stored value is wrong", () => {
@@ -150,8 +150,12 @@ describe("parseReply", () => {
     expect(parseReply('{"say":"half a reply').say).toBe('{"say":"half a reply');
   });
 
-  it("falls back to words when the JSON has no say", () => {
-    expect(parseReply('{"topic":"business","facts":[]}').say).toBe('{"topic":"business","facts":[]}');
+  it("gives no words when the envelope parsed but carried none", () => {
+    // Deliberately NOT the raw object: a bubble reading `{"topic":"business"`
+    // is worse than silence, and the caller has its own line for this.
+    const out = parseReply('{"topic":"business","facts":[]}');
+    expect(out.say).toBe("");
+    expect(out.raw).toEqual({ topic: "business", facts: [] });
   });
 
   it("returns an empty say for empty input rather than crashing", () => {
@@ -161,5 +165,39 @@ describe("parseReply", () => {
 
   it("drops a non-string chip instead of rendering undefined", () => {
     expect(parseReply('{"say":"x","chips":["a",null,3,"b"]}').chips).toEqual(["a", "b"]);
+  });
+});
+
+describe("cleanSay — a person never reads a field name", () => {
+  it("cuts the escaped-JSON tail the model put inside its own say string", () => {
+    const leaked =
+      'Nights on the road — what\'s the company called?","topic":"work","facts":[{"op":"set"}],"satisfied":false}{';
+    expect(cleanSay(leaked)).toBe("Nights on the road — what's the company called?");
+  });
+
+  it("cuts at facts, chips and satisfied too", () => {
+    expect(cleanSay('Hello there","facts":[]')).toBe("Hello there");
+    expect(cleanSay('Hello there","chips":["a"]')).toBe("Hello there");
+    expect(cleanSay('Hello there","satisfied":true')).toBe("Hello there");
+  });
+
+  it("leaves an ordinary sentence completely alone", () => {
+    const plain = 'Nice to meet you, Josh. What is Lucky like?';
+    expect(cleanSay(plain)).toBe(plain);
+  });
+
+  it("does not eat a sentence that merely mentions those words", () => {
+    const s = "What topic should we cover, and what are the facts here?";
+    expect(cleanSay(s)).toBe(s);
+  });
+
+  it("keeps quoted speech inside a sentence", () => {
+    const s = 'She said "no thanks", which is fine.';
+    expect(cleanSay(s)).toBe(s);
+  });
+
+  it("survives empty and junk input", () => {
+    expect(cleanSay("")).toBe("");
+    expect(cleanSay('   ","topic":"work"')).toBe("");
   });
 });

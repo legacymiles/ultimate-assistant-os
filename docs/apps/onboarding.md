@@ -79,6 +79,28 @@ before the write rather than after.
   `coerceFacts` and its helpers and imports no `server-only` module, which is what lets a client
   component use it. `detect.ts` re-exports them, so older callers are unaffected. Moving them back
   beside `aiFetch` breaks the page with a `server-only` build error.
+- **The topic list decides what it ASKS, never what it may KEEP.** This was the first thing the
+  owner hit: they said their cat is called Lucky and got back *"I don't have a spot for pets on my list
+  yet, so I didn't save Lucky."* Pets are not one of the 13 topics, and the model read that as
+  permission to drop the fact. The prompt now separates the two in its own section, and
+  "I do not have a spot for that" is called out as a sentence that is never true here.
+- **A fact aimed at a root we do not have becomes a FOLDER, not a deletion.** `coerceTarget` still
+  refuses to invent an eighth root in the owner's tree, but it no longer throws the fact away to do
+  it: an off-root path comes back as `{surface:"folder"}` under the name the model chose. Dropping
+  it is the worse of the two failures - the owner told us something true and watched it vanish.
+- **A card's identity (`cardId`) is NOT the fact it writes (`factId`).** A merge swaps in the newer
+  fact, so keying React on `factId` tore the card down and built a new one; inside
+  `<AnimatePresence>` the outgoing node lingered and the panel showed five cards for three answers.
+  The giveaway was the button reading "Save 3 answers" under five cards - the state was right the
+  whole time, only the keys lied. Key on `cardId` and keep it across merges.
+- **Repeats are merged by MEANING, not by id.** The model re-reads the whole thread every turn and
+  re-proposes earlier facts in new words with fresh ids, so an id check never sees the repeat.
+  `mergePlacements` matches on a shared destination plus a matching label or value, keeps the newer
+  wording, and carries the owner's own ticks across so a home they switched off does not flip back.
+- **No machine output ever reaches a bubble.** A model can escape its own JSON inside the `say`
+  string, which parses perfectly and puts `","topic":"work","facts":[...]` on screen. `cleanSay`
+  cuts the reply at the first field name, and a reply that parsed but carried no words returns none
+  at all rather than printing the object.
 - **A fact whose subject has no name writes nothing.** `primaryHome` returns that home switched off
   with an explanation. Removing that guard creates profiles with blank titles that the owner then has
   to find and fix.

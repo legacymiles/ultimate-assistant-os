@@ -54,6 +54,17 @@ export interface Home {
 }
 
 export interface Placement {
+  /**
+   * The CARD's identity, stable for as long as the card is on screen.
+   *
+   * Deliberately not `factId`. A merge swaps in the newer fact, so `factId`
+   * changes under a card that the owner sees as the same one - and React,
+   * keyed on it, tore the card down and built a new one. Inside
+   * <AnimatePresence> the old node stayed up while it animated out, so the
+   * panel showed BOTH: five cards for three answers. The state was right the
+   * whole time; only the keys lied.
+   */
+  cardId: string;
   factId: string;
   /** "Name" — the field. */
   label: string;
@@ -228,6 +239,9 @@ export function homesFor(fact: Pick<CapturedFact, "label" | "value" | "kind" | "
 /** One card per fact, with every home it could go to. */
 export function placementsFor(facts: CapturedFact[], names?: RecordNames): Placement[] {
   return facts.map((f) => ({
+    // Starts as the fact's id and then stays put, even when a merge swaps the
+    // fact underneath it. See the comment on Placement.cardId.
+    cardId: f.id,
     factId: f.id,
     label: f.label,
     value: f.value,
@@ -300,4 +314,54 @@ export function placementLine(p: Placement): string {
 export function saveCount(placements: Placement[]): { facts: number; homes: number } {
   const live = placements.filter(isLive);
   return { facts: live.length, homes: live.reduce((n, p) => n + p.homes.filter((h) => h.on).length, 0) };
+}
+
+// ---------------------------------------------------------------------------
+// Merging what a new turn proposes into what is already waiting.
+//
+// The model re-reads the WHOLE conversation every turn, so the second turn
+// happily proposes the first turn's facts again, in whatever words it reaches
+// for that time: "Name / josh" comes back as "Name / Josh", and "Pet / lucky"
+// as "Cat / Lucky". Deduping on the generated factId cannot see that - the ids
+// are fresh every time - so the panel filled up with the same answer twice and
+// offered to write Lucky to Home > Pets twice. That is the owner's own "no
+// duplicates" rule, broken in the one app whose entire job is filing.
+//
+// Two placements are the same ANSWER when they would write to a destination
+// they share and either their label or their value matches once case and
+// spacing are taken out. The newer one wins, because later phrasing is usually
+// the better one ("Lucky" rather than "lucky") - but the owner's own ticks are
+// carried across, so a home they switched on or off does not quietly flip back
+// when the model mentions the fact again.
+// ---------------------------------------------------------------------------
+
+function norm(s: string): string {
+  return s.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Do these two proposals say the same thing about the same place? */
+export function sameAnswer(a: Placement, b: Placement): boolean {
+  const homes = new Set(a.homes.map((h) => h.id));
+  if (!b.homes.some((h) => homes.has(h.id))) return false;
+  return norm(a.label) === norm(b.label) || norm(a.value) === norm(b.value);
+}
+
+/** Add this turn's proposals to the ones already on screen, without repeats. */
+export function mergePlacements(prev: Placement[], incoming: Placement[]): Placement[] {
+  const out = [...prev];
+  for (const inc of incoming) {
+    const i = out.findIndex((p) => sameAnswer(p, inc));
+    if (i === -1) {
+      out.push(inc);
+      continue;
+    }
+    const was = new Map(out[i].homes.map((h) => [h.id, h.on]));
+    out[i] = {
+      ...inc,
+      // The card keeps its identity; only what it says is replaced.
+      cardId: out[i].cardId,
+      homes: inc.homes.map((h) => (was.has(h.id) ? { ...h, on: was.get(h.id)! } : h)),
+    };
+  }
+  return out;
 }
