@@ -65,6 +65,10 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 - **Hit feedback** — spread crosshair (opens with speed, sprint, air and recoil, tightens when
   aiming), hit marker, red kill marker + "Eliminated <name>", sparks, scorch decals, muzzle light,
   feathers or embers by side, hit flash.
+- **Lobby that shows the game** — a real in-game angel still behind the title, every map card a
+  16:9 frame from a match on that map (`public/game-studio/assets/maps/`), a gold "Picked" badge on the
+  chosen mode and map, Faith in gold, a Battle bar pinned to the bottom, and a server-rendered loading
+  screen (title, pitch, still) while the 3D bundle downloads. Pinch-zoom allowed on this page.
 - **Roster sheets** — `?lineup=holy` / `?lineup=fallen` put all 13 on one stage; the deploy, roster
   and result screens show the picked fighter's real model (`FighterStage` → `BabylonLineup only`).
 - **Squad Battle** (mode `squad`, from the reference clips) — each player brings a squad of five, one
@@ -122,6 +126,8 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 - The playtest sweep (`tools/game-qa/playtest.mjs`, six maps) passes every check with no console
   errors, and the stand-in bodies stay marked as stand-ins in the manifest until they are replaced.
 
+- `.ga-root` uses `overflow-x: clip`, never `hidden` — `hidden` makes it a scroll container and the
+  pinned Battle bar silently stops sticking.
 - **Your own wings fade to a third** so they never block the over-the-shoulder view.
 - Wall collision: a fighter must never walk up or through a wall (the owner saw it once). Vault and
   climb only from Space at low cover / a ledge.

@@ -18,6 +18,8 @@ export const viewport: Viewport = {
   themeColor: "#05060a",
   width: "device-width",
   initialScale: 1,
+  // Set, not left out: Next merges this over the hub layout's maximumScale: 1.
+  maximumScale: 5,
 };
 
 export default function Page() {

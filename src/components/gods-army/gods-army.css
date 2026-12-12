@@ -460,7 +460,8 @@
   padding: 14px 26px;
   border-radius: 20px;
   overflow: hidden;
-  background: linear-gradient(100deg, rgba(255, 210, 94, 0.95), rgba(255, 123, 46, 0.95));
+  /* Fully opaque: it rides over the cards, and text bled through at 0.95. */
+  background: linear-gradient(100deg, #ffd25e, #ff7b2e);
   color: #170e03;
   transition: transform 0.2s, box-shadow 0.2s;
   box-shadow: 0 20px 60px -24px rgba(255, 170, 60, 0.95);
