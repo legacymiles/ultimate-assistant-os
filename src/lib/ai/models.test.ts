@@ -134,3 +134,39 @@ describe("the pinned readers", () => {
     expect(wantsStrictJson({})).toBe(false);
   });
 });
+
+describe("the default chain spends nothing", () => {
+  it("is free, and leads with the only free model that has a JSON mode", async () => {
+    const { DEFAULT_FALLBACKS, LEGACY_PAID_FALLBACKS, VISION_MODEL, AUDIO_MODEL } = await import("./models");
+    // Every id free, because this is what answers when nobody chose.
+    for (const id of DEFAULT_FALLBACKS) expect(id.endsWith(":free")).toBe(true);
+    // The same two the router free tier uses, not a third opinion, and in the
+    // order that matters: UNPICKED_MODEL is DEFAULT_FALLBACKS[0], and a call
+    // asking for strict JSON can only be served by the first of them.
+    expect(DEFAULT_FALLBACKS).toEqual([VISION_MODEL, AUDIO_MODEL]);
+    for (const id of LEGACY_PAID_FALLBACKS) expect(id.endsWith(":free")).toBe(false);
+  });
+});
+
+describe("the stored fallback chain", () => {
+  it("replaces an untouched copy of the old paid default, and nothing else", async () => {
+    vi.doMock("@/lib/server/docStore", () => ({ readDoc: async () => null, writeDoc: async () => {} }));
+    vi.doMock("@/lib/new-jarvis/chatModels", () => ({ isSubscription: () => false }));
+    const { fallbacksOf } = await import("./settings");
+    const { DEFAULT_FALLBACKS, LEGACY_PAID_FALLBACKS } = await import("./models");
+
+    // Written from the old default, never chosen: migrated.
+    expect(fallbacksOf([...LEGACY_PAID_FALLBACKS])).toEqual(DEFAULT_FALLBACKS);
+    // Nothing stored at all: the current default.
+    expect(fallbacksOf(undefined)).toEqual(DEFAULT_FALLBACKS);
+    // A real choice is a real choice, even when it costs money, and even when
+    // it merely CONTAINS one of the old pair.
+    expect(fallbacksOf(["openai/gpt-5.6-sol"])).toEqual(["openai/gpt-5.6-sol"]);
+    expect(fallbacksOf(["google/gemini-3.8-flash", "openai/gpt-5.6-sol", "anthropic/claude-opus-5"])).toEqual([
+      "google/gemini-3.8-flash",
+      "openai/gpt-5.6-sol",
+      "anthropic/claude-opus-5",
+    ]);
+    expect(fallbacksOf([LEGACY_PAID_FALLBACKS[1], LEGACY_PAID_FALLBACKS[0]])).toEqual([LEGACY_PAID_FALLBACKS[1], LEGACY_PAID_FALLBACKS[0]]);
+  });
+});

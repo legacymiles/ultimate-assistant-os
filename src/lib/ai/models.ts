@@ -23,7 +23,29 @@ export interface ModelInfo {
 }
 
 /** Non-Claude defaults for the fallback chain: vision-capable, JSON-mode, cheap enough. */
-export const DEFAULT_FALLBACKS = ["google/gemini-3.8-flash", "openai/gpt-5.6-sol"];
+/**
+ * What answers when nobody chose: free, both of them.
+ *
+ * The owner's rule (11 Dec 2026): *"we have free models so no reason to be
+ * using my credits unless i know what its for."* So the chain that runs with no
+ * front-page pick, and the chain a failing pick falls back to, spends nothing.
+ * A call still reaches a paid model when the ROUTER decides the work needs one
+ * (router.ts tiers) or when the owner picks one by hand — both are a choice
+ * somebody made, which is the whole distinction they drew.
+ *
+ * These are the same two the router's free tier uses, rather than a third
+ * opinion: Super VL reads text, pictures and video and has a JSON mode (the
+ * only free model here that does, checked against OpenRouter's catalogue), and
+ * Nano Omni adds listening. `npm run check:router` re-reads both.
+ *
+ * It was `google/gemini-3.8-flash` then `openai/gpt-5.6-sol` — both paid, and
+ * the first of them doubled as UNPICKED_MODEL, so the hub's idea of "no
+ * preference" was a bill.
+ */
+export const DEFAULT_FALLBACKS = ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"];
+
+/** The paid pair DEFAULT_FALLBACKS used to be, so a stored copy of it can be recognised. */
+export const LEGACY_PAID_FALLBACKS = ["google/gemini-3.8-flash", "openai/gpt-5.6-sol"];
 
 /**
  * The models only OrcaRouter serves, so the pickers can offer them.

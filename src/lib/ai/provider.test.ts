@@ -291,12 +291,15 @@ describe("aiFetch model choice", () => {
     });
   });
 
-  // Routing is what happens when NOTHING is picked. Turning it off has to
-  // restore the old behaviour exactly, or the switch is a lie.
-  it("router off falls back to the one cheap default", async () => {
+  // Routing is what happens when NOTHING is picked. Turning it off has to fall
+  // back to the single default, and since 11 Dec 2026 that default is FREE:
+  // "no reason to be using my credits unless i know what its for". With the
+  // router off and no pick, nobody has chosen anything, so nothing is billed.
+  it("router off falls back to the one default, which costs nothing", async () => {
     doc = { router: false };
-    const { aiFetch, DEFAULT_MODEL } = await fresh();
-    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "google/gemini-3.8-flash" });
+    const { aiFetch, DEFAULT_MODEL, UNPICKED_MODEL } = await fresh();
+    expect(UNPICKED_MODEL).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: UNPICKED_MODEL });
   });
 
   it("routes a harder request up a rung, and one with audio to the model that listens", async () => {
