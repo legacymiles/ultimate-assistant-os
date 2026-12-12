@@ -3,17 +3,35 @@ import {
   askAgain,
   clearRemoved,
   decide,
+  findItem,
   ingest,
+  matchApp,
   NotesError,
   purgeRemoved,
   pushUrl,
   readIncoming,
   removeNote,
+  setDraft,
   stuck,
   viewNote,
   type Decision,
   type NotesDoc,
 } from "@/lib/iphone-notes/engine";
+import {
+  addFeatures,
+  addOwnFeature,
+  draftFor,
+  failDraft,
+  isBuildable,
+  normalizeDraft,
+  setFeature,
+  undoDraft,
+  withText,
+  type DraftPass,
+  type FeatureState,
+} from "@/lib/iphone-notes/draft";
+import { proposeFeatures, reviseRequest, rewordRequest } from "@/lib/iphone-notes/server/draft";
+import { PROJECTS } from "@/lib/catalog";
 import { trackRecord } from "@/lib/confidence/calibrate";
 import { readNote } from "@/lib/iphone-notes/server/brain";
 import { pushKeyFor, readNotes, updateNotes } from "@/lib/iphone-notes/server/store";
@@ -44,6 +62,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const MAX_POST = 60_000;
+
+/** The apps a note can name, for matching "my baby app" to a real one. */
+const APP_REFS = PROJECTS.map((p) => ({ slug: p.slug, title: p.title }));
 
 function signIn() {
   return NextResponse.json({ error: "Sign in to Jarvis to see your notes." }, { status: 401 });
@@ -163,6 +184,92 @@ export async function POST(req: Request) {
       }
       case "removed.clear": {
         const { doc } = await updateNotes(uid, (doc) => ({ doc: clearRemoved(doc), out: null }));
+        return await view(req, uid, doc);
+      }
+      // --- the draft: the request as it will actually be sent --------------
+      //
+      // Every one of these ends the same way: read the item, change its draft,
+      // store it. The two that need a model (reword, features) do that work
+      // BEFORE the store is touched, so a slow call can't hold a write open,
+      // and a failed one leaves the draft exactly as it was with a line saying
+      // why.
+      case "draft.reword": {
+        const itemId = str(body.itemId, 80);
+        const { note, item } = findItem(await readNotes(uid), noteId, itemId);
+        if (!isBuildable(item.action)) throw new NotesError("There's nothing to build from this one.");
+        const draft = draftFor(item);
+        const out = await rewordRequest(note.title, note.body, draft.text);
+        const next = out.offline && out.value === draft.text
+          ? failDraft(draft, out.why)
+          : { ...withText(draft, out.value, "reworded"), error: out.offline ? out.why : undefined };
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, next), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "draft.revise": {
+        // "Take the login bit out" — the owner arguing with the draft in
+        // words, which is the half a plain text box can't do.
+        const itemId = str(body.itemId, 80);
+        const words = str(body.instruction, 600).trim();
+        if (!words) throw new NotesError("Say what to change about it.");
+        const { item } = findItem(await readNotes(uid), noteId, itemId);
+        if (!isBuildable(item.action)) throw new NotesError("There's nothing to build from this one.");
+        const draft = draftFor(item);
+        const next = withText(draft, await reviseRequest(draft.text, words), "yours");
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, next), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "draft.features": {
+        const itemId = str(body.itemId, 80);
+        const { item } = findItem(await readNotes(uid), noteId, itemId);
+        if (!isBuildable(item.action)) throw new NotesError("There's nothing to build from this one.");
+        const draft = draftFor(item);
+        const app = item.app ? matchApp(item.app, APP_REFS) : null;
+        const out = await proposeFeatures(draft.text, app?.title);
+        const next = { ...addFeatures(draft, out.value), error: out.offline ? out.why : undefined };
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, next), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "draft.set": {
+        // Used by Enhance (the page calls the one shared enhancer and brings
+        // the result here), by editing the text by hand, and by the chat.
+        const itemId = str(body.itemId, 80);
+        const PASSES: DraftPass[] = ["raw", "reworded", "enhanced", "yours"];
+        const pass = PASSES.includes(body.pass as DraftPass) ? (body.pass as DraftPass) : "yours";
+        const wanted = str(body.text, 8_000);
+        if (!wanted.trim()) throw new NotesError("Type what you want built.");
+        const { item } = findItem(await readNotes(uid), noteId, itemId);
+        if (!isBuildable(item.action)) throw new NotesError("There's nothing to build from this one.");
+        const next = withText(draftFor(item), wanted, pass);
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, next), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "draft.undo": {
+        const itemId = str(body.itemId, 80);
+        const { item } = findItem(await readNotes(uid), noteId, itemId);
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, undoDraft(draftFor(item))), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "draft.feature": {
+        const itemId = str(body.itemId, 80);
+        const { item } = findItem(await readNotes(uid), noteId, itemId);
+        const draft = draftFor(item);
+        const title = str(body.add, 120);
+        const state = body.state === "in" || body.state === "out" || body.state === "offered" ? (body.state as FeatureState) : null;
+        const next = title ? addOwnFeature(draft, title) : state ? setFeature(draft, str(body.featureId, 40), state) : draft;
+        if (next === draft) throw new NotesError("Say which feature, and whether it's in or out.");
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, next), out: null }));
+        return await view(req, uid, doc);
+      }
+      case "draft.build": {
+        // The page has ALREADY started the thread (or filed the request), the
+        // same way Approve already ran the action before telling us. This only
+        // writes down what happened, so a reload still finds the build.
+        const itemId = str(body.itemId, 80);
+        const { item } = findItem(await readNotes(uid), noteId, itemId);
+        const build = normalizeDraft({ ...draftFor(item), build: body.build })?.build;
+        if (!build?.startedAt) throw new NotesError("That build didn't say when it started.");
+        const next = { ...draftFor(item), build, error: undefined };
+        const { doc } = await updateNotes(uid, (d) => ({ doc: setDraft(d, noteId, itemId, next), out: null }));
         return await view(req, uid, doc);
       }
       case "key.rotate":

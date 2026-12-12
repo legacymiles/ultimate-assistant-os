@@ -1250,3 +1250,339 @@ textarea.ipn-input {
     flex-direction: column-reverse;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The draft studio — what Jarvis will actually build.
+   
+   The one part of this app where the owner is AUTHORING rather than deciding,
+   so it is the one part given real room: the request is a full-width field at
+   reading size, and the two passes are wide labelled buttons on their own rail
+   rather than icons tucked into a corner. Obvious Features Law — nothing here
+   is hidden behind a menu, and every control says what it does in words.
+   --------------------------------------------------------------------------- */
+.ipn-draft {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--ipn-line-2);
+  /* Glass as a border and a wash — never a blur under the words. */
+  background:
+    linear-gradient(180deg, rgb(59 227 255 / 0.05), transparent 38%),
+    var(--ipn-panel-2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+.ipn-draft-head,
+.ipn-features-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ipn-draft-title {
+  margin: 0;
+  font-family: var(--ipn-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ipn-hud);
+}
+.ipn-pass {
+  font-family: var(--ipn-mono);
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ipn-line-2);
+  background: var(--ipn-panel);
+  color: var(--ipn-ink-soft);
+}
+.ipn-pass[data-pass="reworded"],
+.ipn-pass[data-pass="enhanced"] {
+  border-color: var(--ipn-hud);
+  color: var(--ipn-hud);
+}
+
+/* 16px so iOS never zooms when it is focused. */
+.ipn-draft-text {
+  width: 100%;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ipn-line-2);
+  background: var(--ipn-panel);
+  color: var(--ipn-ink);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.ipn-draft-text:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.ipn-draft-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ipn-btn--big {
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ipn-btn--accent {
+  border-color: var(--ipn-hud);
+  background: color-mix(in oklab, var(--ipn-hud) 12%, var(--ipn-panel));
+}
+.ipn-btn--build {
+  border-color: var(--ipn-high);
+  background: color-mix(in oklab, var(--ipn-high) 20%, var(--ipn-panel));
+  font-weight: 700;
+}
+.ipn-btn.is-out {
+  border-color: var(--ipn-bad);
+  color: var(--ipn-bad);
+}
+
+.ipn-draft-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ipn-ink-faint);
+}
+
+.ipn-features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ipn-line);
+}
+.ipn-feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ipn-feature {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--ipn-line);
+  background: var(--ipn-panel);
+  transition: border-color 160ms var(--ipn-ease), opacity 160ms var(--ipn-ease);
+}
+.ipn-feature[data-state="in"] {
+  border-color: var(--ipn-high);
+  background: color-mix(in oklab, var(--ipn-high) 8%, var(--ipn-panel));
+}
+.ipn-feature[data-state="out"] {
+  opacity: 0.55;
+}
+.ipn-feature-main {
+  min-width: 190px;
+  flex: 1 1 240px;
+}
+.ipn-feature-title {
+  margin: 0 0 3px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ipn-ink);
+}
+.ipn-tag {
+  font-family: var(--ipn-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--ipn-line-2);
+  color: var(--ipn-ink-faint);
+  font-weight: 500;
+}
+.ipn-tag[data-impact="3"] {
+  border-color: var(--ipn-high);
+  color: var(--ipn-high);
+}
+.ipn-feature-actions {
+  display: flex;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.ipn-feature-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ipn-feature-add .ipn-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ipn-build-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ipn-line);
+}
+.ipn-built {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--ipn-high);
+  background: color-mix(in oklab, var(--ipn-high) 10%, var(--ipn-panel));
+}
+.ipn-built[data-where="queue"] {
+  border-color: var(--ipn-low);
+  background: color-mix(in oklab, var(--ipn-low) 10%, var(--ipn-panel));
+}
+.ipn-built-line {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 220px;
+  font-family: var(--ipn-mono);
+  font-size: 12px;
+  color: var(--ipn-ink);
+}
+.ipn-draft-said {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ipn-ink-soft);
+}
+.ipn-draft-said.is-bad {
+  color: var(--ipn-bad);
+}
+
+/* The build button is the loudest thing in the card; a steady pulse while a
+   thread is actually running says "this is live" without a spinner. */
+@media (prefers-reduced-motion: no-preference) {
+  .ipn-built[data-where="pc"] .ipn-built-line svg {
+    animation: ipn-live 2.4s var(--ipn-ease) infinite;
+  }
+}
+@keyframes ipn-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (max-width: 560px) {
+  .ipn-draft {
+    padding: 12px;
+  }
+  .ipn-draft-rail .ipn-btn--big,
+  .ipn-build-row .ipn-btn--build {
+    flex: 1 1 100%;
+  }
+  .ipn-feature-actions {
+    width: 100%;
+  }
+  .ipn-feature-actions .ipn-btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Arguing with the draft in words, right under the two passes. */
+.ipn-draft-say {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ipn-draft-say .ipn-input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .ipn-draft-say .ipn-btn--big {
+    flex: 1 1 100%;
+  }
+}
+
+/* The build, live on the card. */
+.ipn-built {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ipn-built[data-phase="asking"] {
+  border-color: var(--ipn-low);
+  background: color-mix(in oklab, var(--ipn-low) 10%, var(--ipn-panel));
+}
+.ipn-built[data-phase="lost"] {
+  border-color: var(--ipn-bad);
+  background: color-mix(in oklab, var(--ipn-bad) 10%, var(--ipn-panel));
+}
+.ipn-built-sub {
+  margin: 0;
+}
+.ipn-built-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ipn-steps-live {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--ipn-mono);
+  font-size: 11.5px;
+}
+.ipn-steps-live li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--ipn-ink-faint);
+}
+.ipn-steps-live li[data-status="failed"],
+.ipn-steps-live li[data-status="refused"] {
+  color: var(--ipn-low);
+}
+.ipn-step-tool {
+  flex-shrink: 0;
+  color: var(--ipn-hud);
+}
+.ipn-step-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .ipn-built-actions .ipn-btn--big {
+    flex: 1 1 100%;
+  }
+}
+
+/* `.ipn-built-line` carries `flex: 1 1 220px` for the one-row queue state; in
+   the column layout a live build uses, that makes every child grow and leaves
+   the panel full of gaps. */
+.ipn-built > * {
+  flex: 0 0 auto;
+}

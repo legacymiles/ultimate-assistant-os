@@ -24,6 +24,7 @@
 // ---------------------------------------------------------------------------
 
 import { calibrate, clamp01, normalizeOutcomes, recordOutcome, type Confidence, type Outcome } from "../confidence/calibrate";
+import { isBuildable, normalizeDraft, type Draft } from "./draft";
 
 export const ACTIONS = ["todo", "buy", "event", "birthday", "memory", "queue", "edit", "task", "save", "ask", "nothing"] as const;
 export type NoteAction = (typeof ACTIONS)[number];
@@ -82,6 +83,12 @@ export interface NoteItem {
   decidedAt?: string;
   /** The owner edited it before approving — counts as "not right as guessed". */
   changed?: boolean;
+  /**
+   * For the items that send work somewhere (edit, queue, task): the request as
+   * it will actually be sent, its reword/enhance history, and the features the
+   * owner accepted. See draft.ts — a phone note is a reminder, not a brief.
+   */
+  draft?: Draft;
 }
 
 export type NoteStatus = "reading" | "ready" | "failed";
@@ -871,6 +878,35 @@ export function decide(doc: NotesDoc, d: Decision, now = new Date()): NotesDoc {
   };
 }
 
+/**
+ * Put a worked-on draft back on its item.
+ *
+ * Only the items that actually send work somewhere can carry one, and only
+ * while they are still waiting: a draft changed after the owner already
+ * approved would describe something different from what was built.
+ */
+export function setDraft(doc: NotesDoc, noteId: string, itemId: string, draft: Draft): NotesDoc {
+  const note = doc.notes.find((n) => n.id === noteId);
+  const item = note?.items.find((i) => i.id === itemId);
+  if (!note || !item) throw new NotesError("That note isn't here any more.", 404);
+  if (!isBuildable(item.action)) throw new NotesError("There's nothing to build from this one.");
+  if (item.state !== "waiting" && !draft.build) throw new NotesError("That one is already decided.");
+  return {
+    ...doc,
+    notes: doc.notes.map((n) =>
+      n.id !== noteId ? n : { ...n, items: n.items.map((i) => (i.id === itemId ? { ...i, draft } : i)) },
+    ),
+  };
+}
+
+/** The note and item a draft action names, or a clear refusal. */
+export function findItem(doc: NotesDoc, noteId: string, itemId: string): { note: Note; item: NoteItem } {
+  const note = doc.notes.find((n) => n.id === noteId);
+  const item = note?.items.find((i) => i.id === itemId);
+  if (!note || !item) throw new NotesError("That note isn't here any more.", 404);
+  return { note, item };
+}
+
 export function removeNote(doc: NotesDoc, noteId: string): NotesDoc {
   return { ...doc, notes: doc.notes.filter((n) => n.id !== noteId) };
 }
@@ -926,7 +962,14 @@ export function normalizeDoc(raw: unknown): NotesDoc {
   const notes = Array.isArray(r.notes)
     ? r.notes
         .filter((n): n is Note => Boolean(n) && typeof n === "object" && typeof (n as Note).id === "string")
-        .map((n) => ({ ...n, items: Array.isArray(n.items) ? n.items : [], status: n.status ?? "ready" }))
+        .map((n) => ({
+          ...n,
+          items: (Array.isArray(n.items) ? n.items : []).map((i) => {
+            const draft = normalizeDraft((i as NoteItem).draft);
+            return draft ? { ...i, draft } : { ...i, draft: undefined };
+          }),
+          status: n.status ?? "ready",
+        }))
         .slice(0, MAX_NOTES)
     : [];
   return {
