@@ -36,42 +36,6 @@
   "source": "git"
  },
  {
-  "id": "67216c56:jarvis",
-  "date": "2026-12-12",
-  "slug": "jarvis",
-  "title": "Recover the facts a model escapes into its own reply",
-  "detail": "Found on the live site, not in a test. The model wrote the whole envelope but escaped every quote after the first field:",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "67216c56:interview",
-  "date": "2026-12-12",
-  "slug": "interview",
-  "title": "Recover the facts a model escapes into its own reply",
-  "detail": "Found on the live site, not in a test. The model wrote the whole envelope but escaped every quote after the first field:",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "67216c56:onboarding",
-  "date": "2026-12-12",
-  "slug": "onboarding",
-  "title": "Recover the facts a model escapes into its own reply",
-  "detail": "Found on the live site, not in a test. The model wrote the whole envelope but escaped every quote after the first field:",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "67216c56:projects-timeline",
-  "date": "2026-12-12",
-  "slug": "projects-timeline",
-  "title": "Recover the facts a model escapes into its own reply",
-  "detail": "Found on the live site, not in a test. The model wrote the whole envelope but escaped every quote after the first field:",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "395653c6:projects-timeline",
   "date": "2026-12-12",
   "slug": "projects-timeline",
