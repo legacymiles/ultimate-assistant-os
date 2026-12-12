@@ -37,7 +37,19 @@ import { DEFAULT_MODEL, aiEndpoint, aiFetch, type AiEndpoint } from "@/lib/ai/pr
 import type { SocialPost } from "./resolve";
 import { fetchBytes } from "./safeFetch";
 
-export const VIDEO_MODEL = process.env.AI_VIDEO_MODEL || "google/gemini-3.8-flash";
+/**
+ * The one-call route: it takes the video AND returns the JSON in a single
+ * request, so it is the fallback when the watcher-then-writer pair cannot do it.
+ *
+ * Free by default since 11 Dec 2026 (the owner's rule: no credits spent unless
+ * they know what for). `nvidia/nemotron-3.5-super-vl:free` is the one free model
+ * in OpenRouter's catalogue that reads video AND has a JSON mode — the same
+ * model the hub's router already puts in front of every call carrying a
+ * picture, so this is not a new bet. It was `google/gemini-3.8-flash`, which is
+ * better at it and costs about half a cent a clip: set AI_VIDEO_MODEL to go
+ * back to it deliberately.
+ */
+export const VIDEO_MODEL = process.env.AI_VIDEO_MODEL || "nvidia/nemotron-3.5-super-vl:free";
 
 /**
  * The eyes and ears: it watches the video and writes down what happened, and
@@ -118,8 +130,11 @@ export async function understandPost(req: UnderstandRequest): Promise<Understand
       const writer = process.env.AI_MODEL || DEFAULT_MODEL;
 
       let notes = "";
+      let watched = PERCEPTION_MODEL;
       try {
-        notes = await watch(ep, video);
+        const seen = await watch(ep, video);
+        notes = seen.notes;
+        watched = seen.model;
       } catch (err) {
         console.warn("[social-import] the perception model could not watch it:", err);
       }
@@ -130,15 +145,15 @@ export async function understandPost(req: UnderstandRequest): Promise<Understand
             text: `WHAT A MODEL THAT WATCHED THE VIDEO SAW AND HEARD — these are observations of the video itself, so trust them over the caption:\n\n${notes}`,
           };
           const data = await ask(ep, writer, req.system, [text, seen, ...pictures]);
-          return { data, watchedVideo: true, sawImage: pictures.length > 0, model: `${PERCEPTION_MODEL} → ${writer}` };
+          return { data: data.data, watchedVideo: true, sawImage: pictures.length > 0, model: `${watched} → ${data.model}` };
         } catch (err) {
           console.warn("[social-import] writing from the watcher's notes failed:", err);
         }
       }
 
       try {
-        const data = await ask(ep, VIDEO_MODEL, req.system, [text, ...pictures, video]);
-        return { data, watchedVideo: true, sawImage: pictures.length > 0, model: VIDEO_MODEL };
+        const one = await ask(ep, VIDEO_MODEL, req.system, [text, ...pictures, video]);
+        return { data: one.data, watchedVideo: true, sawImage: pictures.length > 0, model: one.model };
       } catch (err) {
         console.warn("[social-import] video pass failed, falling back to text:", err);
         // The free watcher could not answer AND the paid one-call route was
@@ -155,8 +170,8 @@ export async function understandPost(req: UnderstandRequest): Promise<Understand
   const model = process.env.AI_MODEL || DEFAULT_MODEL;
   if (pictures.length) {
     try {
-      const data = await ask(ep, model, req.system, [text, ...pictures]);
-      return { data, watchedVideo: false, sawImage: true, model };
+      const saw = await ask(ep, model, req.system, [text, ...pictures]);
+      return { data: saw.data, watchedVideo: false, sawImage: true, model: saw.model };
     } catch (err) {
       console.warn("[social-import] image pass failed, falling back to caption only:", err);
       // Words-only is a fair answer for a scraped cover, but not for photos
@@ -166,7 +181,8 @@ export async function understandPost(req: UnderstandRequest): Promise<Understand
       if (attached.length) throw err;
     }
   }
-  return { data: await ask(ep, model, req.system, [text]), watchedVideo: false, sawImage: false, model };
+  const read = await ask(ep, model, req.system, [text]);
+  return { data: read.data, watchedVideo: false, sawImage: false, model: read.model };
 }
 
 /** The post's text evidence, labelled so the model knows where each part came from. */
@@ -201,7 +217,7 @@ async function videoPart(req: UnderstandRequest): Promise<Part | null> {
  * a small model spends its attention on the shape of the answer instead of on
  * the video, and every reader here is a model that can read prose.
  */
-async function watch(ep: AiEndpoint, video: Part): Promise<string> {
+async function watch(ep: AiEndpoint, video: Part): Promise<{ notes: string; model: string }> {
   const res = await aiFetch({
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -223,10 +239,26 @@ async function watch(ep: AiEndpoint, video: Part): Promise<string> {
   // A couple of words back is the model failing quietly; treat it as no answer
   // rather than handing the writer a blank page it will fill in from the caption.
   if (notes.length < 120) throw new Error(`the watcher returned ${notes.length} characters`);
-  return notes.slice(0, 24_000);
+  return { notes: notes.slice(0, 24_000), model: answeredBy(json, PERCEPTION_MODEL) };
 }
 
-async function ask(ep: AiEndpoint, model: string, system: string, content: Part[]): Promise<any> {
+/** The model a reply says it came from, falling back to the one that was asked for. */
+export function answeredBy(json: unknown, asked: string): string {
+  const said = (json as { model?: unknown } | null)?.model;
+  return typeof said === "string" && said.trim() ? said.trim() : asked;
+}
+
+/**
+ * One JSON answer, and the name of whatever actually produced it.
+ *
+ * `model` here is only what was ASKED for, and in this hub that is usually a
+ * sentinel the router replaces (provider.ts: every general call arrives asking
+ * for DEFAULT_MODEL, and the router picks from what the request carries).
+ * Reporting the asked-for name is how a Study came to say Claude Opus 5 wrote
+ * it while the spend ledger showed a free Nemotron did, for nothing — so the
+ * reply's own `model` wins and the ask is only the fallback label.
+ */
+async function ask(ep: AiEndpoint, model: string, system: string, content: Part[]): Promise<{ data: any; model: string }> {
   const res = await aiFetch({
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -244,7 +276,7 @@ async function ask(ep: AiEndpoint, model: string, system: string, content: Part[
   if (!res.ok) throw new Error(`${ep.provider} ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const json = await res.json();
   const reply = json?.choices?.[0]?.message?.content;
-  return parseJsonLoose(typeof reply === "string" ? reply : "");
+  return { data: parseJsonLoose(typeof reply === "string" ? reply : ""), model: answeredBy(json, model) };
 }
 
 export function parseJsonLoose(s: string): any {
