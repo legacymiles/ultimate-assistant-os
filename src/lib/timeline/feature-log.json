@@ -1,5 +1,32 @@
 [
  {
+  "id": "6459860b:gods-army",
+  "date": "2026-12-11",
+  "slug": "gods-army",
+  "title": "Opaque Battle bar, real pinch-zoom, record the lobby",
+  "detail": "Second blind jury pass found text showing through the pinned Battle bar and zoom still locked (Next merges the page viewport over the hub's maximumScale: 1, so it has to be set, not left out).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6459860b:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "Opaque Battle bar, real pinch-zoom, record the lobby",
+  "detail": "Second blind jury pass found text showing through the pinned Battle bar and zoom still locked (Next merges the page viewport over the hub's maximumScale: 1, so it has to be set, not left out).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f75ce981:gods-army",
+  "date": "2026-12-11",
+  "slug": "gods-army",
+  "title": "Real map stills, readable Faith, pinned Battle bar, page zoom",
+  "detail": "Fixes from the first blind jury pass: - Map cards show a real frame from a match on each map (16:9), and the picked mode/map gets a solid gold edge and a \"Picked\" badge. - The lobby header shows an in-game angel soldier behind the title. - Faith reads in gold (the ticker hard-coded black text). - Th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c6d826c3:game-studio",
   "date": "2026-12-11",
   "slug": "game-studio",
