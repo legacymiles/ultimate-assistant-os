@@ -386,6 +386,9 @@ export default function GodsArmyApp() {
     <div className="ga-root">
       <a className="ga-skip" href="#ga-main">Skip to the game</a>
       <header className="ga-head">
+        {/* A real frame from a match: an angel soldier, wings and halo, firing. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="ga-head-art" src="/game-studio/assets/gods-army-arena.webp" alt="" width={1280} height={720} />
         <div className="ga-brand">
           <h1>
             God&rsquo;s Army
@@ -397,7 +400,7 @@ export default function GodsArmyApp() {
             <span className="ga-eyebrow">Faith</span>
             <strong>
               {/* Reduced motion: the number is simply there, no count-up. */}
-              <NumberTicker value={profile.coins} startValue={calm ? profile.coins : 0} />
+              <NumberTicker value={profile.coins} startValue={calm ? profile.coins : 0} className="!text-[#ffd25e]" />
             </strong>
           </div>
           <button

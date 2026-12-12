@@ -572,8 +572,10 @@ export default function MatchHud({
             }}
             aria-label={`Ability: ${abilityName(myFighter.ability)}`}
           >
-            <span className="ga-ability-name">{abilityName(myFighter.ability)}</span>
+            <span className="ga-ability-key" aria-hidden>E</span>
           </button>
+          {/* The name sits under the ring, so a long one never spills out of it. */}
+          <span className="ga-ability-name">{abilityName(myFighter.ability)}</span>
         </div>
         <button
           type="button"

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import GodsArmyClient from "./GodsArmyClient";
 
 export const metadata: Metadata = {
@@ -10,6 +10,14 @@ export const metadata: Metadata = {
     description: "Angels vs demons, third-person arena shooter. Your team sees angels; theirs sees demons.",
     images: [{ url: "/game-studio/assets/gods-army-arena.webp", width: 1280, height: 720 }],
   },
+};
+
+// The hub locks pinch-zoom; the lobby lets people zoom (the match itself
+// ignores pinch through touch-action on the canvas).
+export const viewport: Viewport = {
+  themeColor: "#05060a",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function Page() {

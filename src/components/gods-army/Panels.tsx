@@ -586,7 +586,11 @@ export function PlayPanel({
                 } as React.CSSProperties
               }
             >
-              <span className="ga-map-swatch" aria-hidden />
+              <span className="ga-map-swatch" aria-hidden>
+                {/* A real frame from a match on this map, HUD hidden. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/game-studio/assets/maps/${m.id}.webp`} alt="" width={640} height={360} loading="lazy" />
+              </span>
               <strong>{m.name}</strong>
               <em>{m.tagline}</em>
               <p>{m.gimmickLine}</p>

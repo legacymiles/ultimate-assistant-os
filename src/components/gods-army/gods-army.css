@@ -41,7 +41,9 @@
   color: var(--ga-text);
   font-family: var(--font-ga-display), system-ui, sans-serif;
   font-feature-settings: "tnum" 1;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes this a scroll container and kills the
+     sticky Battle button. */
+  overflow-x: clip;
 }
 
 .ga-root *,
@@ -79,12 +81,29 @@
 /* --- header ------------------------------------------------------------- */
 
 .ga-head {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(220px, 34vh, 360px);
   display: flex;
   flex-wrap: wrap;
   gap: 18px;
   align-items: flex-end;
   justify-content: space-between;
   padding: var(--ga-pad) var(--ga-pad) 18px;
+}
+
+.ga-head-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  pointer-events: none;
 }
 
 .ga-brand h1 {
@@ -338,10 +357,33 @@
   transform: translateY(-3px);
 }
 
+.ga-mode:hover,
+.ga-map-card:hover {
+  box-shadow: 0 18px 40px -22px rgba(255, 210, 94, 0.55);
+}
+
+/* The pick is unmistakable: a solid gold edge, a glow and a check. */
 .ga-mode[data-on="1"],
 .ga-map-card[data-on="1"] {
-  border-color: rgba(255, 210, 94, 0.6);
-  background: linear-gradient(180deg, rgba(255, 210, 94, 0.14), rgba(255, 210, 94, 0.03));
+  border: 2px solid #ffd25e;
+  background: linear-gradient(180deg, rgba(255, 210, 94, 0.2), rgba(255, 210, 94, 0.05));
+  box-shadow: 0 0 0 4px rgba(255, 210, 94, 0.14), 0 22px 50px -24px rgba(255, 210, 94, 0.8);
+}
+.ga-mode[data-on="1"]::after,
+.ga-map-card[data-on="1"]::after {
+  content: "✓ Picked";
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffd25e;
+  color: #170e03;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-map-swatch img { transition: none; }
 }
 
 .ga-mode strong,
@@ -380,13 +422,26 @@
 
 .ga-map-swatch {
   display: block;
-  height: 54px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
   margin-bottom: 14px;
   border-radius: 10px;
   background:
     linear-gradient(180deg, var(--map-sky), var(--map-floor)),
     var(--map-floor);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -18px 30px -18px var(--map-accent);
+}
+
+.ga-map-swatch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ga-map-card:hover .ga-map-swatch img,
+.ga-map-card[data-on="1"] .ga-map-swatch img {
+  transform: scale(1.06);
 }
 
 /* --- the big play button -------------------------------------------------- */
@@ -402,7 +457,7 @@
   gap: 4px;
   align-items: center;
   width: 100%;
-  padding: 26px;
+  padding: 14px 26px;
   border-radius: 20px;
   overflow: hidden;
   background: linear-gradient(100deg, rgba(255, 210, 94, 0.95), rgba(255, 123, 46, 0.95));
@@ -1570,6 +1625,11 @@
   display: flex;
   gap: 14px;
   align-items: center;
+  /* A solid backing: on a bright sky the score washed out. */
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(5, 6, 10, 0.72);
+  backdrop-filter: blur(10px);
 }
 
 .ga-scoreline strong {
@@ -2071,8 +2131,23 @@
   transform: scale(0.93);
 }
 
+.ga-ability-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.ga-ability-key {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--ga-holy);
+}
+
 .ga-ability-name {
-  max-width: 74px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(5, 6, 10, 0.72);
+  white-space: nowrap;
   font-size: 0.94rem;
   font-weight: 700;
   line-height: 1.15;
