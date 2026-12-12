@@ -14,9 +14,21 @@
 //     caption + cover image through the hub's default model.
 //
 // Order of attempts, each falling through on failure:
-//   1. video (+ caption) through VIDEO_MODEL
-//   2. cover image + caption through AI_MODEL
-//   3. caption only through AI_MODEL
+//   1. PERCEPTION_MODEL watches the video and writes plain notes, then AI_MODEL
+//      turns those notes (+ caption + pictures) into the JSON the caller asked
+//      for. Two models, because the one that can watch and the one that can
+//      think are not the same model — see below.
+//   2. video (+ caption) straight through VIDEO_MODEL, one call
+//   3. cover image + caption through AI_MODEL
+//   4. caption only through AI_MODEL
+//
+// Why two passes rather than one (2026-12-11): the one-call video route runs on
+// google/gemini-3.8-flash, and OpenRouter will not accept video at all until the
+// account holds at least $1 — which is what stopped every Study here. NVIDIA's
+// Nemotron 3 Nano Omni is free on OpenRouter, reads text, images, audio AND
+// video, and is built for exactly this job: NVIDIA describe it as "a perception
+// and context sub-agent". It is small, so it is asked only for what it can see
+// and hear, in plain words; the writing is left to the model that is good at it.
 // ---------------------------------------------------------------------------
 
 import "server-only";
@@ -26,6 +38,26 @@ import type { SocialPost } from "./resolve";
 import { fetchBytes } from "./safeFetch";
 
 export const VIDEO_MODEL = process.env.AI_VIDEO_MODEL || "google/gemini-3.8-flash";
+
+/**
+ * The eyes and ears: it watches the video and writes down what happened, and
+ * nothing else. Free on OpenRouter, and the only model here that takes audio.
+ */
+export const PERCEPTION_MODEL = process.env.AI_PERCEPTION_MODEL || "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
+
+/** What the perception model is asked for: observations, never conclusions. */
+const WATCH_SYSTEM = `You watch a video and write down what is in it. You are the eyes and ears for someone who cannot see it, and they will do the thinking — so observe, never interpret, and never advise.
+
+Write plain prose under these headings, and nothing else:
+SHOTS — every shot in order, each with its rough timestamp: what is on screen, where the camera is, whether it moves, and what cuts to what.
+PEOPLE — who appears, what they look like, what they wear, what they do with their hands and face.
+PLACE — where this is, what is behind and around them, the light, the time of day.
+SPOKEN — every word said, word for word, with who says it. Write "none" if nobody speaks.
+SOUND — music, effects, room tone, silence; when each starts and stops.
+TEXT ON SCREEN — captions, titles, logos, word for word.
+LOOK — how the picture itself reads: sharp or grainy, bright or flat, colour, how old the footage looks, what it was probably shot on.
+
+Say "not sure" where you are not sure. Never guess a name, a brand or a place you cannot read on screen.`;
 
 /** Base64 inflates this by a third; OpenRouter accepted 6 MB comfortably. */
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
@@ -83,15 +115,38 @@ export async function understandPost(req: UnderstandRequest): Promise<Understand
   if (ep.provider === "openrouter") {
     const video = await videoPart(req);
     if (video) {
+      const writer = process.env.AI_MODEL || DEFAULT_MODEL;
+
+      let notes = "";
+      try {
+        notes = await watch(ep, video);
+      } catch (err) {
+        console.warn("[social-import] the perception model could not watch it:", err);
+      }
+      if (notes) {
+        try {
+          const seen: Part = {
+            type: "text",
+            text: `WHAT A MODEL THAT WATCHED THE VIDEO SAW AND HEARD — these are observations of the video itself, so trust them over the caption:\n\n${notes}`,
+          };
+          const data = await ask(ep, writer, req.system, [text, seen, ...pictures]);
+          return { data, watchedVideo: true, sawImage: pictures.length > 0, model: `${PERCEPTION_MODEL} → ${writer}` };
+        } catch (err) {
+          console.warn("[social-import] writing from the watcher's notes failed:", err);
+        }
+      }
+
       try {
         const data = await ask(ep, VIDEO_MODEL, req.system, [text, ...pictures, video]);
         return { data, watchedVideo: true, sawImage: pictures.length > 0, model: VIDEO_MODEL };
       } catch (err) {
         console.warn("[social-import] video pass failed, falling back to text:", err);
-        // Usually OpenRouter's rule that video needs at least $1 of credit (402);
-        // the gateway fallback then rejects video_url, which is the error seen here.
+        // The free watcher could not answer AND the paid one-call route was
+        // refused. That second refusal is usually OpenRouter's rule that video
+        // needs at least $1 of credit (402); the gateway fallback then rejects
+        // video_url, which is the error seen here.
         req.post.trail.push(
-          "Couldn't watch the video — the AI provider refused it (OpenRouter needs at least $1 of credit for video), so it was read from the caption and cover.",
+          "Couldn't watch the video — the free watcher didn't answer and the paid one was refused (OpenRouter needs at least $1 of credit for video), so it was read from the caption and cover.",
         );
       }
     }
@@ -139,6 +194,36 @@ async function videoPart(req: UnderstandRequest): Promise<Part | null> {
   if (!got) return null;
   const mime = got.type.startsWith("video/") ? got.type : "video/mp4";
   return { type: "video_url", video_url: { url: `data:${mime};base64,${got.bytes.toString("base64")}` } };
+}
+
+/**
+ * The perception pass: one video in, plain notes out. No JSON is asked for —
+ * a small model spends its attention on the shape of the answer instead of on
+ * the video, and every reader here is a model that can read prose.
+ */
+async function watch(ep: AiEndpoint, video: Part): Promise<string> {
+  const res = await aiFetch({
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: PERCEPTION_MODEL,
+      temperature: 0.1,
+      max_tokens: 4000,
+      messages: [
+        { role: "system", content: WATCH_SYSTEM },
+        { role: "user", content: [{ type: "text", text: "Watch this video and write down what is in it, under the headings." }, video] },
+      ],
+    }),
+    signal: AbortSignal.timeout(170_000),
+  });
+  if (!res.ok) throw new Error(`${ep.provider} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const json = await res.json();
+  const reply = json?.choices?.[0]?.message?.content;
+  const notes = typeof reply === "string" ? reply.trim() : "";
+  // A couple of words back is the model failing quietly; treat it as no answer
+  // rather than handing the writer a blank page it will fill in from the caption.
+  if (notes.length < 120) throw new Error(`the watcher returned ${notes.length} characters`);
+  return notes.slice(0, 24_000);
 }
 
 async function ask(ep: AiEndpoint, model: string, system: string, content: Part[]): Promise<any> {

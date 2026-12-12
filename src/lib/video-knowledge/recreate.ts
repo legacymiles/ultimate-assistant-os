@@ -99,6 +99,18 @@ export interface Recreation {
   updatedAt: string;
   /** Set by Keep going: render failures before it no longer count towards a stop. */
   resumedAt?: string;
+  /**
+   * A question put to Claude on the owner's own PC (their subscription, not a
+   * paid API call), waiting for its answer. The loop holds here until the think
+   * job is done, failed or gone.
+   */
+  pending?: { thinkId: string; kind: "write" | "judge"; n: number };
+  /**
+   * Why Claude on the PC is no longer being asked (it refused, or it is not
+   * signed in). Set once, so this recreation finishes on the hub's AI instead
+   * of asking a PC that cannot answer over and over.
+   */
+  pcNote?: string;
 }
 
 export interface RecreationMeta {

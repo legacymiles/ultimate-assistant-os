@@ -55,7 +55,12 @@ export async function POST(req: Request) {
       if (j.state === "claimed" && j.claimedAt && Date.now() - Date.parse(j.claimedAt) > 20 * 60_000) j.state = "queued";
     }
 
-    if (body.canThink && s.agent.brain === "claude-code") {
+    // Whoever queued the job already decided the PC should answer it, so the
+    // brain switch is not checked again here. It used to be, and that silently
+    // stranded every job queued by a caller with its own rule — Reverse
+    // Engineer sends its writing and judging to the PC whenever the model is a
+    // Claude one, because the owner's plan already pays for Claude.
+    if (body.canThink) {
       const job = s.think.find((j) => j.state === "queued");
       if (job) {
         job.state = "claimed";

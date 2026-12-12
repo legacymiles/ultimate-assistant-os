@@ -1,4 +1,4 @@
-import "server-only";
+﻿import "server-only";
 import path from "node:path";
 import { readDoc, readDocStrict, writeDoc } from "@/lib/server/docStore";
 import { getBlob, putBlob } from "@/lib/server/blobStore";
@@ -6,8 +6,8 @@ import { aiConfigured } from "@/lib/ai/provider";
 import { workflowById } from "@/lib/studio/workflows";
 import { loadSkillsFor } from "@/lib/studio/server/skills";
 import { CLIP_BUCKET, loadFrames, loadLab, mutateLab } from "@/lib/h3-lab/server/store";
-import { askHub, brainAvailable } from "@/lib/h3-lab/server/brain";
-import { compileSpec, log, queueSingle, rendersLeft } from "@/lib/h3-lab/state";
+import { askAsText, askHub, brainAvailable, type Ask } from "@/lib/h3-lab/server/brain";
+import { compileSpec, log, newId, queueSingle, rendersLeft } from "@/lib/h3-lab/state";
 import { currentVersion, guideMarkdown, strategyFor } from "@/lib/h3-lab/guide";
 import { flatten } from "@/lib/h3-lab/compile";
 import type { LabState, ShotSpec } from "@/lib/h3-lab/model";
@@ -213,6 +213,79 @@ function genState(lab: LabState, a: Attempt | undefined): GenState {
  * returns at once while a render is in flight, and two overlapping calls on
  * one server never write two attempts.
  */
+// ----- who does the thinking -----------------------------------------------------------
+//
+// Writing a prompt and judging a render are the only two thinking steps in this
+// loop, and both can run as Claude Code on the owner's own PC, signed in with
+// their own Claude plan â€” the same route the Lab's agent already uses. That is
+// the point of the brain switch in H3 Prompt Lab â€º Settings: "Claude Code" means
+// their subscription and no API bill, "hub AI" means a paid cloud call. When
+// they chose the PC and it is not there, the loop waits and says so rather than
+// quietly moving their work onto a paid API.
+
+type Brain = { kind: "pc" | "hub"; why: "" } | { kind: "none"; why: string };
+
+/** Claude Code on the PC, signed in and idle enough to answer. */
+function pcCanThink(lab: LabState): boolean {
+  const online = Boolean(lab.worker.lastSeen) && Date.now() - Date.parse(lab.worker.lastSeen!) < 90_000;
+  return online && Boolean(lab.worker.claude);
+}
+
+function brainFor(lab: LabState, rec?: Recreation): Brain {
+  if (rec?.pcNote) {
+    return aiConfigured()
+      ? { kind: "hub", why: "" }
+      : { kind: "none", why: `${rec.pcNote} And there is no hub AI key to fall back on, so nothing can write or judge.` };
+  }
+  return pickBrain(lab);
+}
+
+function pickBrain(lab: LabState): Brain {
+  // A Claude model never goes to a paid API while the owner's own Claude is
+  // sitting on the PC they already pay for (their rule, 11 Dec 2026). Picking
+  // another house's model â€” a Gemini for its eyes, say â€” is a real choice and
+  // is left alone.
+  const claudeWanted = lab.agent.brain === "claude-code" || /^anthropic\//i.test(lab.agent.model);
+  if (claudeWanted && pcCanThink(lab)) return { kind: "pc", why: "" };
+  if (lab.agent.brain === "claude-code") {
+    const why = brainAvailable(lab).why || "Claude Code on the PC is not available.";
+    // Nothing renders without the PC either, so waiting for it costs nothing.
+    return { kind: "none", why: `${why} Start it, or switch the brain to the hub's AI in H3 Prompt Lab â€º Settings.` };
+  }
+  return aiConfigured() ? { kind: "hub", why: "" } : { kind: "none", why: "No AI is configured, so nothing can write or judge. Add OPENROUTER_API_KEY, or switch the brain to Claude Code on your PC." };
+}
+
+/** Put one question to Claude on the PC. The worker claims it, answers, and the next advance() reads it. */
+async function queueThink(uid: string, step: "recreate-write" | "recreate-judge", ask: Ask, rec: Recreation, n: number): Promise<string> {
+  const id = newId("think");
+  const what = step === "recreate-write" ? `write attempt ${n}'s prompt` : `judge attempt ${n} against the original`;
+  await mutateLab(uid, (s) => {
+    s.think.push({
+      id,
+      step,
+      prompt: askAsText(ask),
+      images: ask.images,
+      state: "queued",
+      createdAt: now(),
+      context: { recreationId: rec.id, attempt: String(n) },
+    });
+    if (s.think.length > 50) s.think.splice(0, s.think.length - 50);
+    log(s, "owner", "queue-render", `Asked Claude Code on the PC to ${what} for "${rec.title}".`, undefined, now());
+  });
+  return id;
+}
+
+type ThinkState = { done: true; text: string } | { done: false; waiting: boolean; why: string };
+
+function thinkState(lab: LabState, thinkId: string): ThinkState {
+  const job = lab.think.find((t) => t.id === thinkId);
+  if (!job) return { done: false, waiting: false, why: "The question to your PC is no longer in the Lab's list; asking again." };
+  if (job.state === "queued") return { done: false, waiting: true, why: "Waiting for your PC to pick the question up." };
+  if (job.state === "claimed") return { done: false, waiting: true, why: "Claude on your PC is thinking." };
+  if (job.state === "failed") return { done: false, waiting: false, why: job.error || "Claude on your PC could not answer." };
+  return { done: true, text: job.result ?? "" };
+}
+
 export async function advance(uid: string, id: string): Promise<Recreation> {
   const lock = `${uid}:${id}`;
   let rec = await loadRecreation(uid, id);
@@ -222,6 +295,37 @@ export async function advance(uid: string, id: string): Promise<Recreation> {
   try {
     for (let step = 0; step < 3 && rec.status === "running"; step++) {
       const lab = await loadLab(uid);
+
+      // A question is out with Claude on the PC: nothing else happens until it
+      // answers. A failed or vanished job clears the hold, and the step is
+      // simply taken again on the next pass.
+      if (rec.pending) {
+        const t = thinkState(lab, rec.pending.thinkId);
+        if (!t.done) {
+          rec.reason = t.why;
+          if (!t.waiting) {
+            // It refused or went missing. Take the step again — but on the
+            // hub's AI from here on, so a PC that cannot answer (not signed
+            // in, say) does not stall the work or get asked in a loop.
+            rec.pending = undefined;
+            rec.pcNote = `Claude on your PC couldn't answer: ${t.why}`;
+            continue;
+          }
+          break;
+        }
+        const { kind, n } = rec.pending;
+        rec.pending = undefined;
+        if (kind === "write") {
+          if (!(await finishWrite(uid, rec, lab, n, t.text))) break;
+        } else {
+          const index = rec.attempts.findIndex((a) => a.n === n);
+          if (index < 0) break;
+          if (!(await finishJudge(rec, index, t.text, "Claude Code on your PC"))) break;
+        }
+        if (rec.status !== "running") await fileLesson(uid, rec);
+        continue;
+      }
+
       const last = rec.attempts[rec.attempts.length - 1];
       const gs = genState(lab, last);
       if (last && gs && last.status !== "compared" && last.status !== "failed") {
@@ -281,23 +385,26 @@ async function compare(uid: string, rec: Recreation, lab: LabState, index: numbe
     applyMatch(rec, index, { error: gs.error || `The render was ${gs.status}.` }, now());
     return true;
   }
-  const brain = brainAvailable(lab);
-  if (!aiConfigured() || !brain.ok || lab.agent.brain !== "hub-ai") {
+  const brain = brainFor(lab, rec);
+  if (brain.kind === "none") {
     rec.status = "blocked";
-    rec.reason = !aiConfigured()
-      ? "Comparing with the original needs the hub's AI (a vision model) — no AI key is configured. Press Keep going once it is."
-      : lab.agent.brain !== "hub-ai"
-        ? "The Lab's brain is set to Claude Code on the PC; comparing two videos needs the hub's vision model. Switch the brain in H3 Prompt Lab › Settings, then press Keep going."
-        : `${brain.why} Press Keep going once it is fixed.`;
+    rec.reason = `${brain.why} Press Keep going once it is fixed.`;
     return false;
   }
   const [original, attempt] = await Promise.all([loadOriginalFrames(uid, rec.id), loadFrames(uid, a.generationId!)]);
   if (!original.length || !attempt.length) {
-    rec.reason = !original.length ? "The original's frames are missing — start this recreation again." : "Waiting for the render's frames from the PC.";
+    rec.reason = !original.length ? "The original's frames are missing â€” start this recreation again." : "Waiting for the render's frames from the PC.";
     if (!original.length) rec.status = "blocked";
     return false;
   }
-  const ask = compareAsk(rec, original, attempt.slice(0, 8));
+  // Claude Code reads the pictures as files the worker writes out, so it gets
+  // the same six-and-six it would have seen in a cloud call.
+  const ask = compareAsk(rec, original, attempt.slice(0, brain.kind === "pc" ? ORIGINAL_FRAMES : 8));
+  if (brain.kind === "pc") {
+    rec.pending = { thinkId: await queueThink(uid, "recreate-judge", ask, rec, a.n), kind: "judge", n: a.n };
+    rec.reason = "Asked Claude on your PC to compare it with the original.";
+    return false;
+  }
   let text = "";
   try {
     text = await askHub(ask, lab.agent.model);
@@ -306,7 +413,12 @@ async function compare(uid: string, rec: Recreation, lab: LabState, index: numbe
     rec.reason = `The judge could not be reached: ${e instanceof Error ? e.message : e}. Press Keep going to try again.`;
     return false;
   }
-  const match = parseMatch(text, lab.agent.model, now());
+  return finishJudge(rec, index, text, lab.agent.model);
+}
+
+/** Read the judge's answer â€” from either brain â€” and settle the attempt. */
+async function finishJudge(rec: Recreation, index: number, text: string, by: string): Promise<boolean> {
+  const match = parseMatch(text, by, now());
   if (!match) {
     rec.status = "blocked";
     rec.reason = "The judge's answer could not be read. Press Keep going to ask again.";
@@ -348,7 +460,38 @@ async function knowledgeFor(uid: string, rec: Recreation, study: Study | null): 
 
 async function writeAndQueue(uid: string, rec: Recreation, lab: LabState, n: number): Promise<boolean> {
   if (rendersLeft(lab, now()) <= 0) {
-    rec.reason = "Today's H3 render budget is spent (H3 Prompt Lab › Settings). The next attempt queues tomorrow, or raise the budget.";
+    rec.reason = "Today's H3 render budget is spent (H3 Prompt Lab â€º Settings). The next attempt queues tomorrow, or raise the budget.";
+    return false;
+  }
+  const study = await loadStudy(uid, rec.studyId);
+  if (!study) {
+    rec.status = "blocked";
+    rec.reason = "The Study this recreation came from is gone.";
+    return false;
+  }
+  const brain = brainFor(lab, rec);
+  if (brain.kind === "pc") {
+    const skill = await resolveSkill(uid, rec, lab);
+    const know = await knowledgeFor(uid, rec, study);
+    const v = currentVersion(lab.guide);
+    const compiled = compileSpec(lab, rec.spec, strategyFor(v, rec.spec.genre)).prompt;
+    const ask = writerAsk({ study, rec, skillText: skill.text, cardName: skill.cardName, knowledge: know.block, compiled });
+    rec.pending = { thinkId: await queueThink(uid, "recreate-write", { ...ask, images: [] }, rec, n), kind: "write", n };
+    rec.reason = `Asked Claude on your PC to write attempt ${n}'s prompt.`;
+    return false;
+  }
+  return finishWrite(uid, rec, lab, n, null);
+}
+
+/**
+ * Turn an answer into attempt `n` and queue its render. `text` is what a brain
+ * wrote â€” Claude on the PC answered a think job, or null to ask the hub's AI
+ * here and now. Either way the prompt, the card it followed and the lessons it
+ * read are kept with the attempt.
+ */
+async function finishWrite(uid: string, rec: Recreation, lab: LabState, n: number, text: string | null): Promise<boolean> {
+  if (rendersLeft(lab, now()) <= 0) {
+    rec.reason = "Today's H3 render budget is spent (H3 Prompt Lab â€º Settings). The next attempt queues tomorrow, or raise the budget.";
     return false;
   }
   const study = await loadStudy(uid, rec.studyId);
@@ -365,7 +508,10 @@ async function writeAndQueue(uid: string, rec: Recreation, lab: LabState, n: num
 
   let written: { prompt: string; changed: string } | null = null;
   let writer = "compiled";
-  if (aiConfigured()) {
+  if (text !== null) {
+    written = parseWriter(text);
+    if (written) writer = "Claude Code on your PC";
+  } else if (aiConfigured()) {
     const ask = writerAsk({ study, rec, skillText: skill.text, cardName: skill.cardName, knowledge: know.block, compiled });
     try {
       written = parseWriter(await askHub({ ...ask, images: [] }, lab.agent.model));
@@ -408,7 +554,7 @@ async function requeue(uid: string, rec: Recreation, lab: LabState, index: numbe
   const failed = rec.attempts[index];
   if (!failed) return false;
   if (rendersLeft(lab, now()) <= 0) {
-    rec.reason = "Today's H3 render budget is spent (H3 Prompt Lab › Settings). The render is retried tomorrow, or raise the budget.";
+    rec.reason = "Today's H3 render budget is spent (H3 Prompt Lab â€º Settings). The render is retried tomorrow, or raise the budget.";
     return false;
   }
   const n = failed.n + 1;
@@ -429,7 +575,7 @@ async function requeue(uid: string, rec: Recreation, lab: LabState, index: numbe
     generationId: g.id,
     prompt: failed.prompt,
     skill: { ...failed.skill, guideVersion: g.guideVersion },
-    changed: `Same prompt as attempt ${failed.n} — its render failed on the PC, so it was rendered again. This does not count as a try.`,
+    changed: `Same prompt as attempt ${failed.n} â€” its render failed on the PC, so it was rendered again. This does not count as a try.`,
     status: "queued",
     createdAt: now(),
   });
