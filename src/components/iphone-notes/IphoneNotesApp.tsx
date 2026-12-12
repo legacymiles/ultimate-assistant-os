@@ -28,6 +28,9 @@ import { Icon } from "../icons";
 import { ACTION_LABEL, splitList, type NoteAction, type NoteItem, type NoteView, type ItemView } from "@/lib/iphone-notes/engine";
 import { sortByConfidence, type ConfidenceSort } from "@/lib/confidence/calibrate";
 import { actionLine, decideItem, editTarget, runItem, useIphoneNotes } from "@/lib/iphone-notes/client";
+import { isBuildable } from "@/lib/iphone-notes/draft";
+import type { NotesView } from "@/lib/iphone-notes/client";
+import { DraftStudio } from "./DraftStudio";
 import { IphoneNotesSetup } from "./IphoneNotesSetup";
 import { NotesChat } from "./NotesChat";
 import "./iphone-notes.css";
@@ -130,6 +133,22 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
       }
     },
     [inJarvis, n.act, say],
+  );
+
+  /**
+   * Record the yes for an item whose work has ALREADY been started by the
+   * draft studio. The build is the action, so running `runItem` here as well
+   * would file the same change into In Queue a second time.
+   */
+  const markApproved = useCallback(
+    async (note: NoteView, item: ItemView) => {
+      try {
+        await decideItem(n.act, { noteId: note.id, itemId: item.id, decision: "approve", changed: Boolean(item.draft && item.draft.pass !== "raw") });
+      } catch (e) {
+        say(e instanceof Error ? e.message : "The build started, but recording your yes didn't.", true);
+      }
+    },
+    [n.act, say],
   );
 
   const decline = useCallback(
@@ -297,6 +316,8 @@ export function IphoneNotesApp({ embedded = false, inJarvis = false }: { embedde
               now={now}
               busy={busy}
               onApprove={approve}
+              onApproved={markApproved}
+              act={n.act}
               onDecline={decline}
               onChange={(instruction) => run(`change:${note.id}`, { action: "change", noteId: note.id, instruction }, "Read it again with your words.")}
               focused={focus?.id === note.id}
@@ -431,6 +452,8 @@ function NoteCard({
   busy,
   focused,
   onApprove,
+  onApproved,
+  act,
   onDecline,
   onChange,
   onFocus,
@@ -443,6 +466,9 @@ function NoteCard({
   /** This is the note the chat beside it is talking about. */
   focused: boolean;
   onApprove: (note: NoteView, item: ItemView, edit?: Edit) => void;
+  /** The draft studio already did the work — just record the yes. */
+  onApproved: (note: NoteView, item: ItemView) => void;
+  act: (body: Record<string, unknown>) => Promise<NotesView>;
   onDecline: (note: NoteView, item: ItemView) => void;
   onChange: (instruction: string) => Promise<boolean>;
   onFocus: () => void;
@@ -503,6 +529,8 @@ function NoteCard({
             item={item}
             busy={busy === item.id}
             onApprove={onApprove}
+            onApproved={onApproved}
+            act={act}
             onDecline={onDecline}
             onAnswer={onChange}
             answering={rereading}
@@ -554,6 +582,8 @@ function ItemRow({
   item,
   busy,
   onApprove,
+  onApproved,
+  act,
   onDecline,
   onAnswer,
   answering,
@@ -562,6 +592,8 @@ function ItemRow({
   item: ItemView;
   busy: boolean;
   onApprove: (note: NoteView, item: ItemView, edit?: Edit) => void;
+  onApproved: (note: NoteView, item: ItemView) => void;
+  act: (body: Record<string, unknown>) => Promise<NotesView>;
   onDecline: (note: NoteView, item: ItemView) => void;
   /** The owner's answer to an "ask" — the same re-read as "Tell Jarvis what this is". */
   onAnswer: (instruction: string) => Promise<boolean>;
@@ -577,6 +609,8 @@ function ItemRow({
   // A question is not a proposal: it has no score to show and nothing to
   // approve, so the row offers an answer box where the buttons would be.
   const asking = item.action === "ask";
+  // An item that sends work somewhere earns a draft (see draft.ts).
+  const buildable = isBuildable(item.action);
   const target = item.action === "edit" ? editTarget(merged) : null;
   // Read off the (possibly edited) text, so the list shown is the list added.
   const buyLines = item.action === "buy" ? splitList(merged.text || merged.label) : [];
@@ -651,17 +685,31 @@ function ItemRow({
           </form>
         )}
 
+        {/*
+          Anything that SENDS WORK somewhere gets the draft studio instead of a
+          bare Approve: the note's words are a reminder, not a brief, and the
+          owner should see — and change — exactly what the builder is told.
+          Everything else (a to-do, a birthday) still approves in one tap,
+          because for those the note's words already are the whole thing.
+        */}
+        {waiting && !asking && buildable && (
+          <DraftStudio note={note} item={merged} act={act} onBuilt={() => onApproved(note, item)} disabled={busy} />
+        )}
+
         {waiting && !asking && (
           <div className="ipn-item-actions">
-            <button type="button" className="ipn-btn ipn-btn--go" disabled={busy} onClick={() => onApprove(note, item, changed ? edit : undefined)}>
-              <Icon.Check width={13} height={13} aria-hidden />
-              {busy ? "Working…" : `Approve · ${actionLine(merged)}`}
-            </button>
+            {!buildable && (
+              <button type="button" className="ipn-btn ipn-btn--go" disabled={busy} onClick={() => onApprove(note, item, changed ? edit : undefined)}>
+                <Icon.Check width={13} height={13} aria-hidden />
+                {busy ? "Working…" : `Approve · ${actionLine(merged)}`}
+              </button>
+            )}
             <button type="button" className="ipn-btn" disabled={busy} onClick={() => setEditing((x) => !x)} aria-expanded={editing}>
-              <Icon.Edit width={13} height={13} aria-hidden /> {editing ? "Done editing" : "Edit"}
+              <Icon.Edit width={13} height={13} aria-hidden />{" "}
+              {editing ? "Done editing" : buildable ? "Name the app" : "Edit"}
             </button>
             <button type="button" className="ipn-btn" disabled={busy} onClick={() => onDecline(note, item)}>
-              <Icon.Close width={12} height={12} aria-hidden /> Decline
+              <Icon.Close width={12} height={12} aria-hidden /> {buildable ? "Not worth doing" : "Decline"}
             </button>
           </div>
         )}

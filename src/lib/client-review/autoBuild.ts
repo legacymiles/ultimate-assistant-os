@@ -36,6 +36,7 @@ import { clientEditProject, editMasterPrompt, quickEditPrompt } from "@/lib/app-
 import type { BuilderProject, Depth } from "@/lib/app-builder/types";
 import { readStore, writeStore } from "@/lib/app-builder/useAppBuilder";
 import { BridgeError, call, knownFolder, probe } from "@/lib/new-jarvis/bridge";
+import { standOnMain } from "@/lib/new-jarvis/harness/worktreeBase";
 import { buildHarness } from "@/lib/new-jarvis/harness/choice";
 import type { Lane } from "@/lib/website-studio/lane";
 import { revertBrief, type UndoPlan } from "@/lib/website-studio/undo";
@@ -228,47 +229,6 @@ export function buildLinks(text: string): { pr?: string; preview?: string } {
     return /^https?:\/\/\S+$/i.test(clean) ? clean : undefined;
   };
   return { pr: pick("PR"), preview: pick("Preview") };
-}
-
-/** One git command in the thread's own worktree, through the PC helper. */
-async function git(where: string, args: string): Promise<{ ok: boolean; said: string }> {
-  const out = await call<{ ok?: boolean; exitCode?: number | null; stdout?: string; stderr?: string }>("shell", {
-    command: `git -C "${where}" ${args}`,
-    timeoutMs: 180_000,
-  });
-  const said = `${out.stdout ?? ""}\n${out.stderr ?? ""}`.trim();
-  return { ok: out.ok === true && (out.exitCode ?? 0) === 0, said };
-}
-
-function firstLine(text: string): string {
-  return text.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
-}
-
-/**
- * Stand the fresh worktree exactly on shipped main, and say which commit.
- *
- * This is the whole reason client edits now land. The bridge cuts a worktree
- * from its own checkout's HEAD, and that checkout lives on a long-running
- * branch hundreds of commits behind `origin/main` with work of its own on top,
- * so every build either refused to start (the brief told it to) or produced
- * a branch that could never be pushed to main. A worktree seconds old has
- * nothing of its own to lose, so resetting it is free and exact.
- *
- * Three separate calls, not one chained line: this bridge runs Windows
- * PowerShell 5, which refuses `&&`, and the owner should be told which step
- * failed rather than "the command failed".
- */
-async function standOnMain(where: string): Promise<string> {
-  const fetched = await git(where, "fetch origin main");
-  if (!fetched.ok) {
-    throw new Error(`The build couldn't fetch main, so it wasn't started: ${firstLine(fetched.said) || "git gave no answer"}`);
-  }
-  const reset = await git(where, "reset --hard FETCH_HEAD");
-  if (!reset.ok) {
-    throw new Error(`The build couldn't stand on main, so it wasn't started: ${firstLine(reset.said) || "git gave no answer"}`);
-  }
-  const at = await git(where, "rev-parse --short HEAD");
-  return at.ok ? firstLine(at.said) : "";
 }
 
 /**

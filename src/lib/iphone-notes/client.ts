@@ -18,6 +18,8 @@ import { INBOX } from "@/lib/new-jarvis/requests";
 import { PROJECTS } from "@/lib/catalog";
 import { matchApp, splitList } from "./engine";
 import type { AppRef, Decision, NoteItem, NoteView } from "./engine";
+import { CannotBuildHere, queueNoteBuild, startNoteBuild, type NoteBuildTarget } from "./build";
+import type { Draft, DraftBuild } from "./draft";
 
 /** The apps a note can name, for matching "the music studio" to a real one. */
 const APP_REFS = PROJECTS.map((p) => ({ slug: p.slug, title: p.title }));
@@ -111,6 +113,80 @@ export function useIphoneNotes() {
 
 export function decideItem(act: (b: Record<string, unknown>) => Promise<NotesView>, d: Decision) {
   return act({ action: "decide", ...d });
+}
+
+// ---------------------------------------------------------------------------
+// The draft: the two passes, the features, and the build
+// ---------------------------------------------------------------------------
+
+/**
+ * Enhance, through the one enhancer the rest of Jarvis uses.
+ *
+ * Deliberately not a second copy on the notes route: ✦ Enhance above the chat,
+ * Goal check, the board and this button should all produce the same prompt
+ * from the same words, and two implementations drift within a month. The
+ * route never fails — with no key it returns the offline Felix draft — so
+ * `notice` is how the card says the answer was the plain one.
+ */
+export async function enhanceRequest(text: string): Promise<{ prompt: string; notice: string }> {
+  const res = await fetch("/api/new-jarvis/enhance", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    brief?: { prompt?: string };
+    notice?: string;
+    error?: string;
+  };
+  if (!res.ok) throw new Error(body.error || "The enhancer didn't answer. Try again in a moment.");
+  const prompt = body.brief?.prompt?.trim();
+  if (!prompt) throw new Error("The enhancer came back empty, so nothing was changed.");
+  return { prompt, notice: body.notice ?? "" };
+}
+
+/** Which app a buildable item is for, as the build and the brief need it. */
+export function buildTargetFor(note: Pick<NoteView, "title">, item: Pick<NoteItem, "app">): NoteBuildTarget {
+  const app = editTarget(item);
+  return {
+    noteTitle: note.title,
+    ...(app ? { app: { slug: app.slug, title: app.title, path: `/apps/${app.slug}` } } : {}),
+  };
+}
+
+export interface BuildOutcome {
+  build: DraftBuild;
+  /** What to tell the owner, in one line. */
+  said: string;
+  /** Why the PC couldn't do it, when it fell back to the queue. */
+  fellBack: string;
+}
+
+/**
+ * Build it. The PC first, In Queue only when the PC genuinely can't — and the
+ * card is told which, so "filed it" is never passed off as "built it".
+ *
+ * Anything other than CannotBuildHere is a real failure (git refused, the
+ * helper broke mid-start) and is thrown: falling back to a queue row there
+ * would hide a bug behind a tidy message.
+ */
+export async function buildFromNote(target: NoteBuildTarget, draft: Draft): Promise<BuildOutcome> {
+  try {
+    const build = await startNoteBuild(target, draft);
+    return {
+      build,
+      said: `Building on your PC${build.base ? ` from main at ${build.base}` : ""}.`,
+      fellBack: "",
+    };
+  } catch (e) {
+    if (!(e instanceof CannotBuildHere)) throw e;
+    const build = await queueNoteBuild(target, draft, INBOX);
+    return {
+      build,
+      said: target.app ? `Filed in ${target.app.title}'s task list.` : "Filed in In Queue's Inbox.",
+      fellBack: e.message,
+    };
+  }
 }
 
 /**
