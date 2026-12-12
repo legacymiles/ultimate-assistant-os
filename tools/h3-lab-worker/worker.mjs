@@ -26,6 +26,7 @@ import { WanGP, prepareSettings } from "./lib/wangp.mjs";
 import { measureClip, hasFfmpeg, ffmpegBin, ffprobeBin } from "./lib/measure.mjs";
 import { findClaude, runThink } from "./lib/claude.mjs";
 import { run } from "./lib/proc.mjs";
+import { memorySnapshot, refusal } from "./lib/memory.mjs";
 
 const VERSION = "1";
 const argv = process.argv.slice(2);
@@ -187,6 +188,8 @@ async function renderJob(gen) {
       if (waited % 30 === 0) void hub.progress(id, "rendering", `Starting WanGP's render server (${mmss(waited)}; the first start loads the model).`);
     });
 
+    await waitForMemory(id, source.video_length);
+
     const start = Date.now();
     const beat = setInterval(() => {
       void hub.progress(id, "rendering", `Rendering on MiniMax H3 — ${mmss((Date.now() - start) / 1000)} elapsed.`);
@@ -241,6 +244,29 @@ async function renderJob(gen) {
     await Promise.all(tempFiles.map((f) => fs.rm(f, { force: true }).catch(() => {})));
     state.current = null;
     state.wangpCache = null;
+  }
+}
+
+/**
+ * A render only starts when Windows has the memory to finish it. Every render
+ * that failed on 2026-12-10 died when the PC ran out of commit (RAM + page
+ * file) partway through. Waits up to H3LAB_MEMORY_WAIT_MIN for other programs
+ * to let go, then refuses with the reason and the biggest users.
+ */
+async function waitForMemory(id, frames) {
+  const deadline = Date.now() + cfg.memoryWaitMin * 60_000;
+  let said = 0;
+  for (;;) {
+    const snap = await memorySnapshot().catch(() => null);
+    const why = refusal(snap, frames, cfg.minFreeGB);
+    if (!why) return;
+    if (Date.now() >= deadline) throw new Error(why);
+    if (Date.now() - said > 60_000) {
+      said = Date.now();
+      log(`Render ${id}: waiting for memory. ${why}`);
+      await hub.progress(id, "rendering", `Waiting for memory before rendering (up to ${cfg.memoryWaitMin} min). ${why}`);
+    }
+    await new Promise((r) => setTimeout(r, 20_000));
   }
 }
 

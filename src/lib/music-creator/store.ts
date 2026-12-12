@@ -18,10 +18,12 @@
 // ---------------------------------------------------------------------------
 
 import { loadLocal, saveLocal, saveSynced } from "@/lib/sync/appState";
+import type { ArtistPersona } from "./persona";
 import type { Project, Render, SongRequest, VoiceProfile } from "./types";
 
 export const PROJECTS_KEY = "music-creator.projects";
 export const VOICES_KEY = "music-creator.voices";
+export const PERSONAS_KEY = "music-creator.personas";
 
 /** Where a voice's clip lives — device-only, deliberately outside the sync. */
 const CLIPS_KEY = "music-creator.voice-clips";
@@ -82,6 +84,22 @@ export function loadVoices(): VoiceProfile[] {
   return voices
     .filter((v) => v && typeof v.id === "string")
     .map((v) => ({ ...v, clipDataUrl: clips.get(v.id) }));
+}
+
+// ----- Artist Personas -----------------------------------------------------
+//
+// A persona syncs whole. It is text, an image URL and model names — no audio.
+// The voice reference is a Voice Library id, and that library already has the
+// rule about what stays on the device, so a persona travels without doubling
+// the base64.
+
+export function loadPersonas(): ArtistPersona[] {
+  const list = loadLocal<ArtistPersona[]>(PERSONAS_KEY, []);
+  return Array.isArray(list) ? list.filter((p) => p && typeof p.id === "string" && typeof p.artist === "string") : [];
+}
+
+export function savePersonas(personas: ArtistPersona[]): void {
+  saveSynced(PERSONAS_KEY, personas);
 }
 
 export function saveVoices(voices: VoiceProfile[]): void {

@@ -17,6 +17,18 @@ Send each website client a private link: their site fills the screen with a drag
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **A client project knows what it was asked for (Dec 9 2026)** — a project now carries
+  `projectBrief` (the ORIGINAL prompt, written once and only appended to; what the site is for;
+  where its code and addresses are) and `references` (the pictures and clips the owner handed over,
+  bytes in the private `client-refs` bucket). Both are OWNER-ONLY — `portalView` is a whitelist and
+  copies neither. They are written by whichever door started the build (Jarvis chat, Website
+  Studio, or Claude Code through the connector's `client_project` tool) and read on the client's
+  folder in Website Studio. See `docs/apps/website-studio.md` and `src/lib/client-projects/`.
+- **`fromBuilder` fills an unshipped version instead of adding one behind it (Dec 9 2026)** — a
+  client project is now opened when a build STARTS, so its v1 is already `building` with no
+  address. A build that lands on it fills that version; only a version that actually shipped causes
+  the next one to be added.
+
 - **The brief menu carries every Claude on both routes (Nov 25 2026)** — Haiku 5.5 and Fable 5.2
   joined Opus 5.5 / Opus 5 / Sonnet 5.5 / Sonnet 5 in both groups of the brief's model menu
   (`src/lib/client-review/models.ts`): "Your Claude plan · on this PC" and "OpenRouter · your key".
@@ -41,6 +53,10 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
+
+- A client never sees `projectBrief` or `references`. `portalView` stays a whitelist.
+- A project with no `sentAt` is still owner-only, including every project opened automatically when
+  a build is recognised as a client's.
 
 ## Requested, not built yet
 

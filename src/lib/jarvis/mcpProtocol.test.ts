@@ -38,6 +38,7 @@ describe("mcp protocol", () => {
       "agent_note",
       "agent_ran",
       "agent_send",
+      "client_project",
       "client_review_preview",
       "delete_memory",
       "get_findings",

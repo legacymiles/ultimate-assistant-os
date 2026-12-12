@@ -1333,6 +1333,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET PATCH | `/api/site-errors` | owner's sign-in |
 | GET | `/api/site-errors/feed` | per-account key (no session) |
 | POST OPTIONS | `/api/site-errors/report` | per-account key (no session) |
+| GET POST | `/api/studio/card-versions` | owner's sign-in |
 | POST | `/api/studio/character` | owner's sign-in |
 | POST | `/api/studio/film3d/plan` | owner's sign-in |
 | POST | `/api/studio/film3d/video` | owner's sign-in |
@@ -1361,6 +1362,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.finance_txns · finance_txns_owner — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `jarvis_memories` (public.jarvis_memories) · RLS on — used in `src/lib/jarvis/server/memory.ts`, `src/lib/jarvis/server/skills.ts`
   - policy public.jarvis_memories · jarvis owner all — for all using (auth.uid() = user_id) with check (auth.uid() = user_id)
+- Table `skills` (public.skills) · RLS on — used in `src/lib/studio/server/skills.ts`
+  - policy public.skills · skills_delete_own — for delete using (auth.uid() = user_id)
+  - policy public.skills · skills_insert_own — for insert with check (auth.uid() = user_id)
+  - policy public.skills · skills_select_own — for select using (auth.uid() = user_id)
+  - policy public.skills · skills_update_own — for update using (auth.uid() = user_id) with check (auth.uid() = user_id)
 - Database function `jarvis_search` — `src/lib/jarvis/server/memory.ts`
 - Saved data `jarvis-avatar:v1` — `src/lib/new-jarvis/avatar/state.ts`, `src/lib/new-jarvis/avatar/store.ts`
 - Saved data `jarvis-bills:v1` — `src/lib/bills/store.ts`
@@ -1377,7 +1383,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Saved data `jarvis-world:v1` — `src/lib/new-jarvis/world/store.ts`
 - Saved data `jarvis:toolkit:v1` — `src/lib/jarvis/toolkit.ts`
 - Saved data `recall:v1` — `src/lib/passwords/usePasswordVault.ts`
-- Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +2 more
+- Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +3 more
 
 ### Keys & outside services
 
@@ -1393,6 +1399,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `COMPOSIO_USER_ID` — `src/lib/jarvis/server/connectors/composio.ts`
 - `FINANCE_ENC_KEY` — `src/lib/finance/crypto.ts`
 - `GITHUB_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
+- `H3LAB_DATA_DIR` — `src/lib/studio/server/cardVersions.ts`
 - `JARVIS_BOARD_PROJECT` — `src/app/api/new-jarvis/board/route.ts`
 - `JARVIS_BOARD_REPO` — `src/app/api/new-jarvis/board/route.ts`, `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_CALL_PROVIDER` — `src/lib/telephony/provider.ts`
@@ -1557,6 +1564,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/site-errors/log.test.ts`
 - `src/lib/studio-home/sections.test.ts`
 - `src/lib/studio-home/wall.test.ts`
+- `src/lib/studio/cardVersions.test.ts`
 - `src/lib/studio/characters.test.ts`
 - `src/lib/studio/cinema.test.ts`
 - `src/lib/studio/composite.test.ts`

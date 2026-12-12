@@ -27,7 +27,8 @@ at all does it start WanGP's MCP server itself.
 
 1. In the lab, open **H3 Connection** and create a worker token (shown once).
 2. Copy `.env.example` to `.env` in this folder and paste the token as `H3LAB_TOKEN`.
-   Set `HUB_URL` to the hub (`http://localhost:3000` for `npm run dev`, or the live site).
+   Set `HUB_URL` to the hub (`http://localhost:3000` for `npm run dev`, or the live site,
+   `https://bighomieai.com` — the old `ultimate-assistant-os.vercel.app` answers 402 since 2026-12-07).
    `.env` is gitignored.
 3. Check everything: `node tools/h3-lab-worker/worker.mjs --doctor`
 4. Run it: double-click `start-worker.cmd`, **or** run `install-autostart.cmd` once
@@ -46,6 +47,8 @@ at all does it start WanGP's MCP server itself.
 | `WANGP_UI_PORT` | `42003` | Pinokio web UI port — only checked when the process list cannot be read |
 | `THINK_TIMEOUT_MIN` | `10` | ceiling on one think job |
 | `CLAUDE_MODEL` | Claude Code's default | model for think jobs |
+| `H3LAB_MIN_FREE_GB` | estimated from the clip length | free commit (RAM + page file) a render must see before it starts |
+| `H3LAB_MEMORY_WAIT_MIN` | `10` | how long a render waits for memory before it is refused |
 
 ## Commands
 
@@ -154,6 +157,29 @@ an off-centre subject also slides the picture; nothing over its bar = `static`.
 - SSIM is on 192 px grayscale, ~0.4 s apart: it sees jumps and morphs, not fine texture.
 - vidstabdetect was not used — its .trf is per-block local motion and parsing it reliably was not worth it.
 
+## When a render fails — setup or prompt?
+
+Every failure message now says which. The worker starts WanGP with
+`--mcp-console-output` (without it WanGP swallows its own console while serving MCP,
+so a failed render left no traceback anywhere) and, on a failure, adds:
+
+1. **WanGP's console** — the last Python exception in `out/wangp.log` from that render.
+2. **Cause** — whether Windows logged *"low virtual memory"* (System log,
+   Resource-Exhaustion-Detector, event 2004) during the render, and who held the memory.
+   If it did, it is a **setup** problem. If it did not, the cause is in the settings or prompt.
+3. **Memory now** — free commit, free RAM, and the biggest other programs.
+
+Before a render starts, the worker checks free **commit** (RAM + page file — not just free
+RAM) against what that clip length needs (`lib/memory.mjs`). Too little: it waits up to
+`H3LAB_MEMORY_WAIT_MIN` and then refuses, naming the biggest users (dev servers,
+`wrangler dev`, `next build`) so you know what to close.
+
+**Why (2026-12-10):** all four H3 renders that failed that day ended within 20 s of a Windows
+low-virtual-memory event, with WanGP holding ~10 GB of commit and other sessions' Next dev
+servers and builds (3–5.6 GB each) holding the rest of the 55.7 GB limit (31.7 GB RAM +
+a fixed 24 GB page file). Nothing in WanGP, its weights or its venv had changed since the
+last good renders on 2026-11-30.
+
 ## Files
 
 ```
@@ -163,6 +189,7 @@ lib/hub.mjs                hub client (claim, progress, upload, result, think, t
 lib/wangp.mjs              WanGP MCP client, status/busy detection, start-on-demand, settings prep
 lib/measure.mjs            ffprobe/ffmpeg measurement → ClipMetrics + frames
 lib/motion.mjs             pure camera-motion maths
+lib/memory.mjs             commit/RAM check before a render, Windows low-memory events, WanGP traceback → plain-English failure
 lib/claude.mjs             think jobs through `claude -p --output-format text --allowedTools Read`
 lib/proc.mjs               spawn helper (never throws) + small pool
 lib/*.test.mjs             unit tests

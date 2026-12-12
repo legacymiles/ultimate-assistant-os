@@ -77,6 +77,7 @@
 | **Item Storm Arena** | `/apps/item-storm-arena` | A storm of living objects circles a floating arena, and your cursor is a gravity well. |
 | **Baby No Scroll** | `/apps/baby-no-scroll` | A child lock for a screen you are about to put in a small pair of hands. |
 | **BuildFlip 2** | `/apps/buildflip-2` | Paste the link to a build you saw — TikTok, Instagram, Pinterest — or just say what you want to make, and about fifty seconds later you have the plan and the money. |
+| **God's Army** | `/apps/gods-army` | An online arena shooter built for a client, around one mechanic nothing else has: a fighter is rendered from the viewer's side. |
 
 ## Utilities (6)
 

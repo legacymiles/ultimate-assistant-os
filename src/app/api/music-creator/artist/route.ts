@@ -17,7 +17,10 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const PREVIEW_HOSTS = /(^|\.)(mzstatic\.com|apple\.com)$/i;
+// Deezer's preview CDN is here for the persona builder, which uses the same
+// "fetch the clip through the server, then decode it in the browser" path the
+// Voice Library already uses for iTunes.
+const PREVIEW_HOSTS = /(^|\.)(mzstatic\.com|apple\.com|dzcdn\.net)$/i;
 
 interface ITunesResult {
   trackId?: number;

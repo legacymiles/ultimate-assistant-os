@@ -70,6 +70,10 @@ interface Props {
   onEditTags?: () => void;
   /** No video to play: the saved video, picked from the phone or computer. */
   onUpload?: (file: File) => void;
+  /** No video to play: download it on this PC, the one route that can be signed in. */
+  onGetFromPc?: () => void;
+  /** Why this PC can't be asked right now, when it can't. */
+  pcWhy?: string;
   /** No video to play because the site wants a sign-in: connect that site once. */
   onConnect?: () => void;
   /** No video to play: ask for the link again. */
@@ -92,6 +96,8 @@ export function ClipTile({
   finding = false,
   onEditTags,
   onUpload,
+  onGetFromPc,
+  pcWhy,
   onConnect,
   onRetry,
   fixing = null,
@@ -347,11 +353,13 @@ export function ClipTile({
           ) : null}
         </div>
         {clip.note && fixing === null && <p className="vsc-tile__note">{clip.note}</p>}
-        {isStuck(clip) && (onUpload || onConnect || onRetry) ? (
+        {isStuck(clip) && (onUpload || onConnect || onRetry || onGetFromPc) ? (
           <StuckFixes
             site={connectSiteFor(clip)}
             fixing={fixing}
             onUpload={onUpload ? () => fileRef.current?.click() : undefined}
+            onGetFromPc={onGetFromPc}
+            pcWhy={pcWhy}
             onConnect={clip.needsLogin || connectSiteFor(clip) ? onConnect : undefined}
             onRetry={onRetry}
           />
@@ -397,19 +405,32 @@ export function PendingTile({ pending, onCancel }: { pending: PendingClip; onCan
   );
 }
 
-/** The ways out for a tile with no video: upload it, connect the site, or ask again. */
+/**
+ * The ways out for a tile with no video.
+ *
+ * "Get it with my PC" leads, because it is the one that actually works on a
+ * gated post: the server is never signed in to Facebook or Instagram, and this
+ * PC can be. Upload stays as the answer when the PC is off. It is shown even
+ * when the PC is unreachable rather than hidden — pressing it then says what to
+ * do, which beats a fix the owner never knew existed.
+ */
 function StuckFixes({
   site,
   fixing,
   onUpload,
   onConnect,
   onRetry,
+  onGetFromPc,
+  pcWhy,
 }: {
   site: keyof typeof SITE_LABEL | null;
   fixing: "retry" | number | null;
   onUpload?: () => void;
   onConnect?: () => void;
   onRetry?: () => void;
+  onGetFromPc?: () => void;
+  /** Why this PC can't be asked right now, when it can't. */
+  pcWhy?: string;
 }) {
   if (typeof fixing === "number") {
     return (
@@ -430,8 +451,21 @@ function StuckFixes({
   }
   return (
     <div className="vsc-fix">
+      {onGetFromPc ? (
+        <button
+          type="button"
+          className={`vsc-fix__btn is-main${pcWhy ? " is-off" : ""}`}
+          onClick={onGetFromPc}
+          title={pcWhy || "Download it on this computer, where Jarvis's browser can be signed in"}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 3.5h11v7h-11zM6 13.5h4M8 10.5v3" />
+          </svg>
+          Get it with my PC
+        </button>
+      ) : null}
       {onUpload ? (
-        <button type="button" className="vsc-fix__btn is-main" onClick={onUpload}>
+        <button type="button" className={`vsc-fix__btn${onGetFromPc ? "" : " is-main"}`} onClick={onUpload}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M8 11V3.5M4.8 6.5 8 3.3l3.2 3.2M3 12.5h10" />
           </svg>

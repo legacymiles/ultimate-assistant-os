@@ -195,10 +195,54 @@ export function isFacebookLoginWall(html: string): boolean {
   return /log ?in(?: ?to)? facebook|you must log in|sign up for facebook/i.test(where);
 }
 
+/**
+ * Facebook's newer wall, which does not announce itself in the title.
+ *
+ * Measured 2026-12-09 against share/r/1MatczN2ou (an 18+ post): every page
+ * shape — story.php, /<profile>/videos/<id>, the embed player, desktop and
+ * crawler alike — answered HTTP 200 with 300-500 KB of app shell, title
+ * "Facebook", NO og:* tags at all and no video data anywhere in it. Four
+ * rounds, identical every time. The only thing on all of them was Facebook's
+ * own login chrome, so that is what is read here.
+ *
+ * It is deliberately NOT asked before a video has been looked for: Facebook
+ * puts that login chrome on pages that serve a video too, so asking first
+ * would throw away videos we had already been handed. See findFacebookVideo.
+ */
+export function isFacebookShellWall(html: string): boolean {
+  if (!/LoginFormController|login_form|loginform/i.test(html)) return false;
+  // A page carrying real post words is a post, not a wall, however much login
+  // chrome Facebook hangs off it.
+  const meta = metaTags(html);
+  return !meta["og:video"] && !meta["og:video:url"] && !meta["og:description"];
+}
+
+/**
+ * The 18+ gate, when the page admits to it. Facebook renders the words
+ * ("Log in to view this 18+ content") on the client, so this fires only
+ * sometimes — it is a bonus on top of isFacebookShellWall, never the test.
+ */
+export function isFacebookAgeGate(html: string): boolean {
+  return /18\+ content|inappropriate for people under|age-appropriate-content/i.test(html);
+}
+
+/** Why a Facebook page gave up no video: its age gate, its login wall, or neither. */
+export type FacebookRefusal = "age" | "login" | null;
+
+export function facebookRefusal(html: string): FacebookRefusal {
+  if (isFacebookAgeGate(html)) return "age";
+  if (isFacebookLoginWall(html) || isFacebookShellWall(html)) return "login";
+  return null;
+}
+
 /** Thrown when Facebook answered with its login wall rather than the post. */
 export class FacebookLoginWallError extends Error {
-  constructor() {
-    super("Facebook answered with its login page.");
+  /** True when Facebook said outright that the post is 18+. */
+  readonly ageGated: boolean;
+
+  constructor(ageGated = false) {
+    super(ageGated ? "Facebook gates this post behind an adult, signed-in account." : "Facebook answered with its login page.");
+    this.ageGated = ageGated;
   }
 }
 
@@ -349,22 +393,26 @@ export async function findFacebookVideo(post: URL, cookies: string | null): Prom
   let caption: Omit<FacebookFind, "videoUrl" | "pageUrl"> = { title: "", caption: "", thumbnailUrl: null };
   let answered = 0;
   let walls = 0;
+  let aged = false;
   for (const page of facebookPagesToTry(post)) {
     const html = await readPage(page, cookies, 6_000_000);
     if (!html) continue;
     answered++;
-    if (isFacebookLoginWall(html)) {
-      walls++;
-      continue;
-    }
     const info = facebookCaption(html);
     if (!caption.caption && info.caption) caption = info;
+    // The video comes FIRST, before any verdict about why a page might not
+    // have one: Facebook hangs its login chrome off pages that do serve a
+    // video, and the old order threw those away as "the login wall".
     const [videoUrl] = extractFacebookVideoUrls(html);
-    if (!videoUrl) continue;
-    const words = caption.caption ? caption : info;
-    const filled = words.caption ? words : ((await findFacebookCaption(post, cookies)) ?? words);
-    return { videoUrl, pageUrl: page.url, ...filled };
+    if (videoUrl) {
+      const words = caption.caption ? caption : info;
+      const filled = words.caption ? words : ((await findFacebookCaption(post, cookies)) ?? words);
+      return { videoUrl, pageUrl: page.url, ...filled };
+    }
+    const refusal = facebookRefusal(html);
+    if (refusal) walls++;
+    if (refusal === "age") aged = true;
   }
-  if (walls > 0 && walls === answered) throw new FacebookLoginWallError();
+  if (walls > 0 && walls === answered) throw new FacebookLoginWallError(aged);
   return null;
 }

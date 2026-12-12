@@ -418,3 +418,16 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
+
+/* The back chip is one word next to an arrow; on a phone the arrow is the
+   whole message and the word costs a third of the row. */
+@media (max-width: 560px) {
+  .jas-back span {
+    display: none;
+  }
+  .jas-back {
+    width: 30px;
+    padding: 7px;
+    justify-content: center;
+  }
+}

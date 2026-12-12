@@ -16,6 +16,12 @@ import { GenreSelect } from "../research/ShotSpecEditor";
 import { DEFAULT_CUT, detectShots, grabKeyframes, sampleDistances, sampleVideo, threshold, timecode, type SampledVideo } from "../research/shotDetect";
 import { audioSummary } from "../research/audioSummary";
 import { QueueRunPanel } from "../research/QueueRunPanel";
+import { BrainStyles } from "../reverse/BrainStyles";
+import { BrainHero, type Studied } from "../reverse/BrainHero";
+import { KnowledgePanel, StudyPanel } from "../reverse/StudyKnowledge";
+import { RecreatePanel, type RecreateRequest } from "../reverse/RecreatePanel";
+import { CardVersionsPanel } from "../reverse/CardVersionsPanel";
+import { useBrain } from "../reverse/useBrain";
 
 const BODY_LIMIT = 3_900_000;
 const PASSES = [
@@ -41,6 +47,20 @@ export default function Reverse({ lab, go, focus }: SectionProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const cancelled = useRef(false);
   const input = useRef<HTMLInputElement>(null);
+  const brain = useBrain();
+  const [studyId, setStudyId] = useState<string | null>(null);
+  const [localVideos, setLocalVideos] = useState<Record<string, string>>({});
+  const [recreate, setRecreate] = useState<RecreateRequest | null>(null);
+  const recreateRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!studyId && brain.studies[0]) setStudyId(brain.studies[0].id);
+  }, [brain.studies, studyId]);
+
+  const onStudied = (s: Studied) => {
+    setLocalVideos((cur) => ({ ...cur, [s.studyId]: s.localUrl }));
+    setStudyId(s.studyId);
+  };
 
   useEffect(() => {
     if (focus) setOpenId(focus);
@@ -150,11 +170,31 @@ export default function Reverse({ lab, go, focus }: SectionProps) {
   return (
     <div className="grid rs-root" style={{ gap: 16 }}>
       <ResearchStyles />
-      <SectionHead
-        eyebrow="Research · Video Reverse Engineering"
-        title="Reverse Engineering"
-        lede="Drop in a reference. The shots are found here in your browser from colour changes between frames; only small keyframes are sent to be described. The result is a blueprint of the structure — shots, blocking, camera, rhythm — that you rebuild with your own cast. It never face-swaps the original footage."
-      />
+      <BrainStyles />
+      <div className="rb">
+        <BrainHero brain={brain} onStudied={onStudied} />
+        {brain.error ? <div className="notice bad">{brain.error}</div> : null}
+        <div className="rb-split">
+          <StudyPanel
+            brain={brain}
+            studyId={studyId}
+            onSelect={setStudyId}
+            onRecreate={(study, scene) => {
+              setRecreate({ study, scene });
+              requestAnimationFrame(() => recreateRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            }}
+          />
+          <KnowledgePanel brain={brain} />
+        </div>
+        <div ref={recreateRef} style={{ scrollMarginTop: 16 }}>
+          <RecreatePanel brain={brain} request={recreate} localVideos={localVideos} onClearRequest={() => setRecreate(null)} />
+        </div>
+        <CardVersionsPanel brain={brain} />
+        <div className="rb-divider"><span className="eyebrow">Shot-by-shot blueprint</span></div>
+      </div>
+      <p className="muted" style={{ margin: "-6px 0 0", maxWidth: 760 }}>
+        Drop in a reference. The shots are found here in your browser from colour changes between frames; only small keyframes are sent to be described. The result is a blueprint of the structure — shots, blocking, camera, rhythm — that you rebuild with your own cast. It never face-swaps the original footage.
+      </p>
 
       <Panel title="Analyse a reference" actions={file ? <button type="button" className="btn ghost sm" onClick={reset}><X size={12} /> Clear</button> : null}>
         <div className="grid" style={{ gap: 14 }}>

@@ -1,0 +1,461 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// God's Army — the shell.
+//
+// A Feature Rail across the top that never hides anything, and four states
+// under it: the lobby, the deploy screen, the match, and the result. The match
+// itself is mounted and unmounted whole, so a finished round leaves no WebGL
+// context running behind a menu.
+// ---------------------------------------------------------------------------
+
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DeployScreen from "./DeployScreen";
+import MatchHud from "./MatchHud";
+import ResultScreen from "./ResultScreen";
+import {
+  FriendsPanel,
+  GearHub,
+  MusicPanel,
+  PlayPanel,
+  ProfilePanel,
+  RosterPanel,
+  Shop,
+} from "./Panels";
+import { useControls } from "./useControls";
+import { sinkRegistry, useMatch } from "./useMatch";
+import { isMuted, setMuted, unlockAudio } from "./sound";
+import type { Overlay } from "./Arena";
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { loadLocal, saveSynced } from "@/lib/sync/appState";
+import {
+  PROFILE_KEY,
+  activeLoadout,
+  newProfile,
+  normalise,
+  recordMatch,
+  type Profile,
+} from "@/lib/gods-army/profile";
+import { applyWeapon, SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
+import { CALLSIGNS, ROSTER, fighter } from "@/lib/gods-army/roster";
+import { MAPS } from "@/lib/gods-army/maps";
+import { gameMode, type ModeId } from "@/lib/gods-army/modes";
+import { outcomeFor, type MatchOptions } from "@/lib/gods-army/engine";
+import {
+  joinRoom,
+  makeRoomCode,
+  netAvailable,
+  roomLink,
+  type Member,
+  type Room,
+} from "@/lib/gods-army/net";
+import "./gods-army.css";
+
+const Arena = dynamic(() => import("./Arena"), { ssr: false });
+
+type View = "battle" | "roster" | "gear" | "shop" | "crew" | "music" | "profile";
+type Stage = "lobby" | "deploy" | "match" | "result";
+
+const RAIL: { id: View; label: string; hint: string }[] = [
+  { id: "battle", label: "Battle", hint: "Pick a mode and a map" },
+  { id: "roster", label: "Roster", hint: "Every fighter, both ways" },
+  { id: "gear", label: "Gear Hub", hint: "Three saved squads" },
+  { id: "shop", label: "Shop", hint: "Spend Faith" },
+  { id: "crew", label: "Crew", hint: "Friends and invites" },
+  { id: "music", label: "Music", hint: "Your own battle track" },
+  { id: "profile", label: "Profile", hint: "Handle, rank, record" },
+];
+
+/** Drawn, not typed: a dingbat font that is missing the glyph shows a box. */
+const RAIL_ICON: Record<View, string> = {
+  battle: "M4 17 17 4M7 4H4v3l10 10h3v-3ZM17 4h3v3L10 17H7v-3Z",
+  roster: "M4 6h7v12H4ZM13 6h7v5h-7ZM13 13h7v5h-7Z",
+  gear: "M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+  shop: "M4 8h16l-1.4 11H5.4ZM9 8a3 3 0 0 1 6 0",
+  crew: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M17 6a3 3 0 0 1 0 6M18 19c0-2.3-.8-3.8-2-4.6",
+  music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
+  profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c0-4 3.6-6 8-6s8 2 8 6",
+};
+
+export default function GodsArmyApp() {
+  const [profile, setProfileRaw] = useState<Profile>(() => newProfile());
+  const [view, setView] = useState<View>("battle");
+  const [stage, setStage] = useState<Stage>("lobby");
+  const [modeId, setModeId] = useState<ModeId>("t3v3");
+  const [mapId, setMapId] = useState<string>("megamart");
+  const [round, setRound] = useState(1);
+  const [payout, setPayout] = useState<Payout>({ total: 0, lines: [] });
+  const [quality, setQuality] = useState<"high" | "low">("high");
+  const [muted, setMutedState] = useState(false);
+
+  // --- room ---
+  const roomRef = useRef<Room | null>(null);
+  const [roomCode, setRoomCode] = useState<string | null>(null);
+  const [roomStatus, setRoomStatus] = useState<
+    "connecting" | "open" | "closed" | "offline" | null
+  >(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const meId = useRef<string>(`u${Math.random().toString(36).slice(2, 9)}`);
+
+  const controls = useControls(stage === "match");
+  const isHost = useCallback(() => {
+    const r = roomRef.current;
+    if (!r) return true;
+    const list = r.members();
+    return list.length === 0 || list[0]?.id === meId.current;
+  }, []);
+  const match = useMatch(controls.input, roomRef, isHost);
+
+  // --- saved profile ---
+  useEffect(() => {
+    setProfileRaw(normalise(loadLocal<unknown>(PROFILE_KEY, newProfile())));
+  }, []);
+
+  const setProfile = useCallback((p: Profile) => {
+    setProfileRaw(p);
+    saveSynced(PROFILE_KEY, p);
+  }, []);
+
+  // A ?room= link drops you straight into somebody's lobby.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const code = new URLSearchParams(window.location.search).get("room");
+    if (code && netAvailable()) openRoom(code.toUpperCase());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Weaker machines drop the shadows and the bloom rather than the frame rate.
+  useEffect(() => {
+    if (typeof navigator === "undefined") return;
+    const cores = navigator.hardwareConcurrency ?? 4;
+    const small = window.matchMedia?.("(pointer: coarse)").matches;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (cores <= 4 || small || reduced) setQuality("low");
+  }, []);
+
+  function openRoom(code: string) {
+    roomRef.current?.leave();
+    const lo = activeLoadout(profile);
+    const r = joinRoom(
+      code,
+      { id: meId.current, name: profile.handle, fighterId: lo.fighterId },
+      {
+        onMembers: setMembers,
+        onStatus: setRoomStatus,
+        onSnapshot: (snap) => sinkRegistry.apply?.(snap),
+        onInput: (id, input) => sinkRegistry.input?.(id, input),
+        onStart: (cfg) => {
+          setModeId(cfg.modeId);
+          setMapId(cfg.mapId);
+          setStage("deploy");
+        },
+      },
+    );
+    roomRef.current = r;
+    setRoomCode(code);
+  }
+
+  function leaveRoom() {
+    roomRef.current?.leave();
+    roomRef.current = null;
+    setRoomCode(null);
+    setMembers([]);
+    setRoomStatus(null);
+  }
+
+  // --- starting a match -----------------------------------------------------
+  const startMatch = useCallback(
+    (fighterId: string, spawn: number) => {
+      unlockAudio();
+      const mode = gameMode(modeId);
+      const lo = activeLoadout(profile);
+      const weapon = lo.weaponId ? SHOP_BY_ID[lo.weaponId] : null;
+
+      // Real people in the room take the first seats; bots fill the rest.
+      const humans = members.filter((m) => m.id !== meId.current);
+      const seats = mode.freeForAll ? 5 : mode.perTeam * 2 - 1;
+      const others: MatchOptions["others"] = [];
+
+      humans.slice(0, seats).forEach((h, i) => {
+        others.push({
+          name: h.name,
+          fighterId: h.fighterId,
+          bot: false,
+          team: mode.freeForAll ? undefined : i % 2 === 0 ? 1 : 0,
+        });
+      });
+
+      const pool = ROSTER.map((r) => r.id);
+      for (let i = others.length; i < seats; i++) {
+        others.push({
+          name: botName(i, roomCode ?? String(round)),
+          fighterId: pool[(i * 5 + round) % pool.length],
+          bot: true,
+        });
+      }
+
+      const opts: MatchOptions = {
+        seed: `${roomCode ?? "solo"}-${round}-${Date.now()}`,
+        modeId,
+        mapId,
+        you: { name: profile.handle || "You", fighterId },
+        others,
+        youTeam: 0,
+        youSpawn: spawn,
+      };
+      void applyWeapon(fighter(fighterId), weapon);
+      match.begin(opts);
+      setStage("match");
+    },
+    [modeId, mapId, profile, members, roomCode, round, match],
+  );
+
+  // --- ending a match -------------------------------------------------------
+  const banked = useRef(0);
+  useEffect(() => {
+    if (match.phase !== "over" || !match.endedAt || banked.current === match.endedAt) return;
+    banked.current = match.endedAt;
+    const s = match.stateRef.current;
+    if (!s) return;
+    const me = s.actors.find((a) => a.id === s.youId);
+    const outcome = outcomeFor(s, me?.team ?? 0);
+    const { profile: next, payout: pay } = recordMatch(
+      profile,
+      {
+        kills: me?.kills ?? 0,
+        deaths: me?.deaths ?? 0,
+        damage: me?.damage ?? 0,
+        won: outcome === "victory",
+        tied: outcome === "tie",
+        mvp: s.mvpId === s.youId,
+        seconds: s.t,
+      },
+      me?.streak ?? 0,
+    );
+    setProfile(next);
+    setPayout(pay);
+    setStage("result");
+  }, [match.phase, match.endedAt, match.stateRef, profile, setProfile]);
+
+  const state = match.stateRef.current;
+  const mode = gameMode(modeId);
+  const overlayRef = match.overlayRef as React.RefObject<Overlay>;
+
+  const lobby = useMemo(
+    () => ({
+      available: netAvailable(),
+      code: roomCode,
+      status: roomStatus,
+      members,
+      isHost: isHost(),
+      create: () => openRoom(makeRoomCode()),
+      join: (c: string) => openRoom(c),
+      leave: leaveRoom,
+      link: roomCode ? roomLink(roomCode) : null,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [roomCode, roomStatus, members],
+  );
+
+  // --- match + result are full-bleed; everything else sits under the rail ---
+  if (stage === "match" && state) {
+    return (
+      <div className="ga-root ga-playing" data-quality={quality}>
+        <div className="ga-surface" {...controls.bind}>
+          <Arena
+            stateRef={match.stateRef}
+            mapId={mapId}
+            viewerTeam={0}
+            freeForAll={mode.freeForAll}
+            overlayRef={overlayRef}
+            camYawRef={controls.camYaw}
+            quality={quality}
+          />
+        </div>
+        <MatchHud
+          stateRef={match.stateRef}
+          overlayRef={overlayRef}
+          controls={controls}
+          viewerTeam={0}
+          onLeave={() => {
+            match.stop();
+            setStage("lobby");
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (stage === "result" && state) {
+    const me = state.actors.find((a) => a.id === state.youId);
+    return (
+      <div className="ga-root">
+        <ResultScreen
+          state={state}
+          outcome={outcomeFor(state, me?.team ?? 0)}
+          viewerTeam={me?.team ?? 0}
+          freeForAll={mode.freeForAll}
+          payout={payout}
+          onAgain={() => {
+            setRound((r) => r + 1);
+            match.stop();
+            setStage("deploy");
+          }}
+          onHome={() => {
+            setRound((r) => r + 1);
+            match.stop();
+            setStage("lobby");
+            setView("battle");
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (stage === "deploy") {
+    return (
+      <div className="ga-root">
+        <DeployScreen
+          profile={profile}
+          modeId={modeId}
+          mapId={mapId}
+          round={round}
+          onDeploy={startMatch}
+          onBack={() => setStage("lobby")}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="ga-root">
+      <header className="ga-head">
+        <div className="ga-brand">
+          <h1>
+            God&rsquo;s Army
+            <span>Son of the Highest</span>
+          </h1>
+        </div>
+        <div className="ga-head-right">
+          <div className="ga-wallet" data-component="@magicui/number-ticker">
+            <span className="ga-eyebrow">Faith</span>
+            <strong>
+              <NumberTicker value={profile.coins} />
+            </strong>
+          </div>
+          <button
+            type="button"
+            className="ga-ghost-btn"
+            aria-pressed={muted}
+            onClick={() => {
+              const next = !isMuted();
+              setMuted(next);
+              setMutedState(next);
+            }}
+          >
+            {muted ? "Sound off" : "Sound on"}
+          </button>
+          <button
+            type="button"
+            className="ga-ghost-btn"
+            onClick={() => setQuality((q) => (q === "high" ? "low" : "high"))}
+          >
+            Graphics: {quality === "high" ? "Full" : "Fast"}
+          </button>
+        </div>
+      </header>
+
+      {/* The Feature Rail: every part of the game, named, on every screen. */}
+      <nav className="ga-rail" aria-label="Sections" data-rail="gods-army">
+        {RAIL.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            className="ga-rail-btn"
+            data-on={view === r.id ? "1" : "0"}
+            aria-current={view === r.id ? "page" : undefined}
+            onClick={() => {
+              unlockAudio();
+              setView(r.id);
+            }}
+          >
+            <svg className="ga-rail-icon" viewBox="0 0 24 24" aria-hidden focusable="false">
+              <path d={RAIL_ICON[r.id]} />
+            </svg>
+            <strong>{r.label}</strong>
+            <small>{r.hint}</small>
+          </button>
+        ))}
+      </nav>
+
+      <main className="ga-main">
+        {view === "battle" && (
+          <PlayPanel
+            profile={profile}
+            modeId={modeId}
+            mapId={mapId}
+            setModeId={setModeId}
+            setMapId={setMapId}
+            onPlay={() => {
+              unlockAudio();
+              if (roomRef.current && isHost()) {
+                roomRef.current.start({ modeId, mapId, seed: String(Date.now()) });
+              }
+              setStage("deploy");
+            }}
+            net={lobby}
+          />
+        )}
+        {view === "roster" && <RosterPanel profile={profile} />}
+        {view === "gear" && <GearHub profile={profile} setProfile={setProfile} />}
+        {view === "shop" && <Shop profile={profile} setProfile={setProfile} />}
+        {view === "crew" && <FriendsPanel profile={profile} setProfile={setProfile} />}
+        {view === "music" && <MusicPanel profile={profile} setProfile={setProfile} />}
+        {view === "profile" && <ProfilePanel profile={profile} setProfile={setProfile} />}
+      </main>
+
+      <footer className="ga-foot">
+        <p>
+          Built for Willie. Free to play — Faith is earned in matches and buys nothing that costs
+          money.
+        </p>
+        <nav aria-label="Legal">
+          <a href="#ga-terms">Terms</a>
+          <a href="#ga-privacy">Privacy</a>
+          <a href="#ga-conduct">Conduct</a>
+        </nav>
+      </footer>
+
+      <section className="ga-legal" id="ga-terms">
+        <h2>Terms</h2>
+        <p>
+          God&rsquo;s Army is free. There is no purchase, no subscription and no prize money.
+          Faith is in-game only, has no cash value and cannot be bought, sold or transferred.
+          Accounts and progress live on your own device unless you sign in to sync them.
+        </p>
+        <h2 id="ga-privacy">Privacy</h2>
+        <p>
+          Your profile, squads and stats are stored on this device and synced to your own account
+          if you are signed in. A music track you add never leaves the device — it is read in the
+          browser and never uploaded. Room codes carry only a display name and the fighter you
+          picked.
+        </p>
+        <h2 id="ga-conduct">Conduct</h2>
+        <p>
+          Handles and crew names are visible to everyone in a match. Keep them clean. Anything
+          that targets a real person gets the account removed from matchmaking.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/** Bots take their names from the client's own callsign list. */
+function botName(i: number, salt: string): string {
+  let h = 0;
+  for (let k = 0; k < salt.length; k++) h = (h * 31 + salt.charCodeAt(k)) >>> 0;
+  return CALLSIGNS[(h + i * 7) % CALLSIGNS.length];
+}
+
+void MAPS;

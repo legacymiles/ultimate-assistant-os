@@ -26,6 +26,37 @@ export const BUCKET = "music-creator";
 /** What a saved file may be called: a render id plus an audio extension. */
 export const SAVED_FILE_RE = /^[A-Za-z0-9_-]{1,80}\.(flac|wav|mp3)$/;
 
+/**
+ * A persona-owned asset: a training sample, a voice test or an ad-lib clip.
+ *
+ * The path is relative to the owner's folder and deliberately narrow — three
+ * known kinds, a safe id, and an audio extension. Nothing else can be read
+ * through the persona-asset route.
+ */
+export const PERSONA_ASSET_RE =
+  /^personas\/[A-Za-z0-9_-]{1,48}\/(samples|tests|adlibs|refs)\/[A-Za-z0-9_.-]{1,80}\.(mp3|wav|flac)$/;
+
+/** Store bytes as a persona asset. Returns the relative path. */
+export async function putPersonaAsset(uid: string, path: string, bytes: Buffer, type?: string): Promise<string> {
+  if (!PERSONA_ASSET_RE.test(path)) throw new Error("Bad persona asset path.");
+  await ensureBucket(BUCKET);
+  const ok = await putBlob(BUCKET, `${uid}/${path}`, libraryDir(), bytes, type ?? contentTypeFor(path));
+  if (!ok) throw new Error("The persona asset could not be stored.");
+  return path;
+}
+
+/** Read a persona asset's bytes, for local playback. */
+export function personaAssetBytes(uid: string, path: string): Promise<Buffer | null> {
+  if (!PERSONA_ASSET_RE.test(path)) return Promise.resolve(null);
+  return getBlob(BUCKET, `${uid}/${path}`, libraryDir());
+}
+
+/** A signed link for a persona asset, or null on the local backend. */
+export async function personaAssetUrl(uid: string, path: string, download = false): Promise<string | null> {
+  if (!PERSONA_ASSET_RE.test(path) || !isRemoteConfigured()) return null;
+  return signedBlobUrl(BUCKET, `${uid}/${path}`, 60 * 60 * 6, download ? path.split("/").pop() : undefined);
+}
+
 const TYPE_BY_EXT: Record<string, string> = { flac: "audio/flac", wav: "audio/wav", mp3: "audio/mpeg" };
 
 export function contentTypeFor(file: string): string {
@@ -38,8 +69,31 @@ function extFor(type: string, bytes: Buffer): "flac" | "wav" | "mp3" {
   return "mp3";
 }
 
-function localDir(): string {
+export function libraryDir(): string {
   return path.resolve(process.env.MUSIC_LIBRARY_DIR || ".data/music-creator");
+}
+
+/** The bytes of a take that is still only on the GPU server. */
+export async function takeBytes(fileId: string): Promise<Buffer> {
+  const base = await musicServerBase();
+  if (!base) throw new Error("No music GPU server is configured, so there is nothing to fetch.");
+  const headers: Record<string, string> = {};
+  if (process.env.MUSIC_TOKEN) headers.authorization = `Bearer ${process.env.MUSIC_TOKEN}`;
+  let res: Response;
+  try {
+    res = await fetch(`${base}/files/${encodeURIComponent(fileId)}`, {
+      headers,
+      cache: "no-store",
+      signal: AbortSignal.timeout(95_000),
+    });
+  } catch {
+    throw new Error("The GPU is asleep, so this take cannot be fetched yet.");
+  }
+  const type = res.headers.get("content-type") ?? "";
+  if (!res.ok || type.includes("json") || type.includes("html")) {
+    throw new Error("The GPU server did not return that take.");
+  }
+  return Buffer.from(await res.arrayBuffer());
 }
 
 /**
@@ -121,7 +175,7 @@ export async function archiveFromServer(uid: string, renderId: string, fileId: s
   if (!SAVED_FILE_RE.test(file)) throw new Error("Bad render id.");
 
   await ensureBucket(BUCKET);
-  const ok = await putBlob(BUCKET, `${uid}/${file}`, localDir(), bytes, TYPE_BY_EXT[ext]);
+  const ok = await putBlob(BUCKET, `${uid}/${file}`, libraryDir(), bytes, TYPE_BY_EXT[ext]);
   if (!ok) {
     throw new Error(
       isRemoteConfigured()
@@ -142,5 +196,5 @@ export async function savedSongUrl(uid: string, file: string, download: boolean)
 
 /** The bytes of a saved song, for the local-disk backend. */
 export function savedSongBytes(uid: string, file: string): Promise<Buffer | null> {
-  return getBlob(BUCKET, `${uid}/${file}`, localDir());
+  return getBlob(BUCKET, `${uid}/${file}`, libraryDir());
 }

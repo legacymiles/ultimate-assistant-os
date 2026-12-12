@@ -18,8 +18,11 @@ import http from "node:http";
 import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, openSync, promises as fs } from "node:fs";
+import { existsSync, mkdirSync, openSync, renameSync, statSync, promises as fs } from "node:fs";
 import { run } from "./proc.mjs";
+import { eventCulprits, lastTraceback, looksLikeMemory, lowMemoryEvents, memorySnapshot, topUsersLine } from "./memory.mjs";
+
+const LOG_ROTATE_BYTES = 20 * 1024 * 1024;
 
 const PROBE_MS = 8000;
 const START_WAIT_MS = 8 * 60_000;
@@ -270,13 +273,20 @@ export class WanGP {
           throw new Error(`WanGP not found at ${app} (set WANGP_DIR in tools/h3-lab-worker/.env).`);
         }
         mkdirSync(this.cfg.outDir, { recursive: true });
-        const logFile = path.join(this.cfg.outDir, "wangp.log");
+        const logFile = this.logFile();
+        try {
+          if (statSync(logFile).size > LOG_ROTATE_BYTES) renameSync(logFile, logFile.replace(/\.log$/, ".old.log"));
+        } catch {
+          /* no log yet */
+        }
         const fd = openSync(logFile, "a");
         this.log(`Starting WanGP's MCP server on port ${this.cfg.mcpPort} (log: ${logFile})…`);
         spawn(
           py,
-          ["wgp.py", "--mcp", "--mcp-transport", "streamable-http", "--mcp-port", String(this.cfg.mcpPort), "--mcp-allow-read-file-system"],
-          { cwd: app, detached: true, stdio: ["ignore", fd, fd], windowsHide: true },
+          // --mcp-console-output: without it WanGP swallows its own console while serving
+          // MCP, so a failed render leaves no traceback anywhere (2026-12-10).
+          ["-X", "faulthandler", "wgp.py", "--mcp", "--mcp-transport", "streamable-http", "--mcp-port", String(this.cfg.mcpPort), "--mcp-allow-read-file-system", "--mcp-console-output"],
+          { cwd: app, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, PYTHONUNBUFFERED: "1" } },
         ).unref();
       } else {
         this.log("A WanGP render server is already loading; waiting for it instead of starting another.");
@@ -304,10 +314,17 @@ export class WanGP {
       this.generateShape === "settings"
         ? { settings: source, wait: true }
         : { action: "generate", arguments: { source } }; // older WanGP MCP (what the studio bridge sends)
-    this.rendering = { id, since: Date.now() };
+    const since = Date.now();
+    const logFrom = this.#logSize();
+    this.rendering = { id, since };
     let out;
     try {
       out = await this.#toolCall("wangp_generate", args, 0);
+    } catch (err) {
+      const m = String(err?.message ?? err);
+      // A dropped connection means WanGP's process went down mid-render; anything else is WanGP refusing the job.
+      const died = /ECONNRESET|ECONNREFUSED|EPIPE|socket hang up|didn't answer/i.test(m);
+      throw new Error(await this.explainFailure(died ? `WanGP stopped answering mid-render — its process probably died (${m}).` : `WanGP refused the job: ${m.replace(/^WanGP wangp_generate: (Error executing tool wangp_generate: )?/, "")}`, since, logFrom));
     } finally {
       this.rendering = null;
     }
@@ -316,12 +333,74 @@ export class WanGP {
     if (!result?.success) {
       const errs = (result?.errors ?? []).map((e) => e?.message ?? e).filter(Boolean);
       if (result?.cancelled) throw new Error("WanGP cancelled the render.");
-      throw new Error(`WanGP failed: ${errs.join("; ").slice(0, 500) || JSON.stringify(result ?? out).slice(0, 400)}`);
+      const base = `WanGP failed: ${errs.join("; ").slice(0, 400) || JSON.stringify(result ?? out).slice(0, 300)}`;
+      throw new Error(await this.explainFailure(base, since, logFrom));
     }
     const files = result.generated_files ?? [];
     const first = files.find((f) => /\.(mp4|mkv|webm|mov)$/i.test(f)) ?? files[0];
     if (!first) throw new Error("WanGP reported success but returned no file.");
     return this.#resolveOutput(first);
+  }
+
+  logFile() {
+    return path.join(this.cfg.outDir, "wangp.log");
+  }
+
+  #logSize() {
+    try {
+      return statSync(this.logFile()).size;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** WanGP's console since byte `from` (the last 4 MB at most). */
+  async #logSince(from) {
+    try {
+      const fh = await fs.open(this.logFile(), "r");
+      try {
+        const size = (await fh.stat()).size;
+        const start = Math.max(from > size ? 0 : from, size - 4 * 1024 * 1024);
+        const buf = Buffer.alloc(size - start);
+        await fh.read(buf, 0, buf.length, start);
+        return buf.toString("utf8");
+      } finally {
+        await fh.close();
+      }
+    } catch {
+      return "";
+    }
+  }
+
+  /**
+   * A failure in words: WanGP's message, then the real exception from its
+   * console, then whether Windows ran out of memory while it rendered — so a
+   * failed render always says why, and a setup problem never reads like a
+   * prompt problem.
+   */
+  async explainFailure(base, since, logFrom, until = Date.now()) {
+    const parts = [base];
+    const tb = lastTraceback(await this.#logSince(logFrom));
+    if (tb) parts.push(`WanGP's console: ${tb.exception}${tb.where ? ` (at ${tb.where.replace(/^File /, "")})` : ""}.`);
+    else parts.push(`WanGP printed no traceback (log: ${this.logFile()}).`);
+    const events = ((await lowMemoryEvents(new Date(since - 60_000)).catch(() => null)) ?? []).filter((e) => e.at.getTime() <= until + 30_000);
+    const snap = await memorySnapshot().catch(() => null);
+    if (events.length) {
+      const last = events[events.length - 1];
+      parts.push(
+        `Cause: this PC ran out of memory during the render — Windows logged "low virtual memory" ${events.length > 1 ? `${events.length} times` : "once"}, last at ${last.at.toLocaleTimeString()}` +
+          `${eventCulprits(last.text) ? ` (biggest users: ${eventCulprits(last.text)})` : ""}. This is a setup problem, not the prompt: close dev servers/builds or render a shorter clip.`,
+      );
+    } else if (looksLikeMemory(base, tb)) {
+      parts.push("Cause: this looks like running out of memory (RAM + page file), not the prompt.");
+    } else {
+      parts.push("Windows logged no memory shortage during the render, so the cause is in the settings or prompt above, not the PC.");
+    }
+    if (snap) parts.push(`Memory now: ${snap.commitFreeGB} GB of ${snap.commitTotalGB} GB free to commit, ${snap.ramFreeGB} GB RAM free${topUsersLine(snap) ? `; biggest users: ${topUsersLine(snap)}` : ""}.`);
+    const msg = parts.join(" ");
+    this.log(msg);
+    if (tb?.tail) this.log(`WanGP traceback tail:\n${tb.tail}`);
+    return msg;
   }
 
   async #resolveOutput(p) {

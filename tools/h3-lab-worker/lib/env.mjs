@@ -62,6 +62,10 @@ export function config() {
     tickEveryMin: num(process.env.TICK_EVERY_MIN, 5),
     pollSeconds: num(process.env.H3LAB_POLL_SECONDS, 5),
     thinkTimeoutMin: num(process.env.THINK_TIMEOUT_MIN, 10),
+    /** Free commit (GB) a render must see before it starts; empty = estimated from the clip length (lib/memory.mjs). */
+    minFreeGB: process.env.H3LAB_MIN_FREE_GB || "",
+    /** Minutes a render waits for memory to free up before it is refused. */
+    memoryWaitMin: num(process.env.H3LAB_MEMORY_WAIT_MIN, 10),
     /** Optional model for `claude -p`. Empty = Claude Code's own default. */
     claudeModel: process.env.CLAUDE_MODEL || "",
     outDir: OUT_DIR,

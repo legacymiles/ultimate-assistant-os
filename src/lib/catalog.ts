@@ -203,7 +203,15 @@ export const PROJECTS: CatalogProject[] = [
       "edits. Staying current is the point, so a daily job reads Hugging Face's trending releases, drops " +
       "quantised copies and other people's fine-tunes, and files what is new in the owner's inbox to " +
       "approve in one click. Paste any link and the page fills itself in. Ships with 115 researched " +
-      "models; category and filters live in the URL, so any view is a link you can share.",
+      "models; category and filters live in the URL, so any view is a link you can share. " +
+      "Alongside the curated board is Cost vs intelligence: every language model OpenRouter serves, " +
+      "read live and stored nowhere, plotted by price per million tokens against the score you pick — " +
+      "Artificial Analysis' intelligence, engineering and subject indices, or Design Arena Elo. Free " +
+      "models are green and sit in a lane of their own at $0, open weights are drawn hollow, anything " +
+      "listed in the last 30 days wears a ring, and a dashed line joins the models nothing beats on " +
+      "both price and score. Click any dot for the date OpenRouter listed it, both raw prices, every " +
+      "published benchmark and its arena placings. No API key, and nothing is ever plotted at a " +
+      "guessed score: a model nobody has benchmarked is named under the graph, not placed on it.",
     status: "live",
     appUrl: "/apps/ai-rankings",
     iconStyle: "rings",
@@ -1189,6 +1197,32 @@ export const PROJECTS: CatalogProject[] = [
     appUrl: "/apps/queue-247",
     iconStyle: "pulse",
     hue: [168, 262],
+  },
+  {
+    slug: "gods-army",
+    title: "God's Army",
+    tag: "Your team sees angels. Their team sees demons.",
+    category: "Apps",
+    overview:
+      "An online arena shooter built for a client, around one mechanic nothing else has: a fighter is "
+      + "rendered from the viewer's side. Your own squad reads as angelic — haloed, gold, lit from above — "
+      + "and the same fighters read as demons to the other team, horned and burning, frame for frame. Pick "
+      + "Jesus and your side sees Him with the two-edged sword; the other side sees Satan. "
+      + "Twelve animal fighters, each with one signature ability — a Matrix time-slow that leaves everybody "
+      + "but you crawling, a charge that flattens whatever it touches, a dive that surfaces behind you, a "
+      + "bat that leaves the floor entirely. Six maps with a gimmick each, including a closed MegaMart "
+      + "where every death in an aisle brings the intercom on: clean up in aisle seven. "
+      + "Five modes, from 3v3 to Offer You Can't Refuse, where nobody respawns. Third-person, twin-stick on "
+      + "a phone and mouse-and-keyboard on a laptop, with a deploy screen, a radar, floating damage, a kill "
+      + "feed and an MVP podium. Bots fight for real, so a shared link is a match in two seconds; rooms over "
+      + "Supabase Realtime put actual people in the same arena. A tie does not say Round Draw, it says "
+      + "Plot Twist. Everything is earned by playing — no prices, no paywall — and a track you drop in plays "
+      + "while you fight without ever leaving your device.",
+    status: "live",
+    appUrl: "/apps/gods-army",
+    iconStyle: "orbit",
+    hue: [45, 352],
+    noPreview: true,
   },
 ];
 

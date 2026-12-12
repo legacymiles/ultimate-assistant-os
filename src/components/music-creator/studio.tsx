@@ -25,21 +25,26 @@ import {
   saveToLibrary,
 } from "@/lib/music-creator/client";
 import {
+  PERSONAS_KEY,
   PROJECTS_KEY,
   VOICES_KEY,
+  loadPersonas,
   loadProjects,
   loadVoices,
   newProject,
+  savePersonas,
   saveProjects,
   saveVoices,
 } from "@/lib/music-creator/store";
+import type { ArtistPersona } from "@/lib/music-creator/persona";
 import type { Job, Project, Render, RenderKind, ServerState, SongRequest, VoiceProfile } from "@/lib/music-creator/types";
 
 export type View =
   | { kind: "home" }
   | { kind: "tool"; toolId: string; projectId: string }
   | { kind: "projects" }
-  | { kind: "voices" };
+  | { kind: "voices" }
+  | { kind: "personas" };
 
 /** A render in flight, keyed by project so two tools can work at once. */
 export interface Running {
@@ -53,6 +58,11 @@ export interface Running {
 interface StudioValue {
   projects: Project[];
   voices: VoiceProfile[];
+  /** Saved artist personas, newest first. */
+  personas: ArtistPersona[];
+  savePersona: (persona: ArtistPersona) => void;
+  deletePersona: (id: string) => void;
+  duplicatePersona: (id: string) => ArtistPersona | null;
   server: ServerState | null;
   checkingServer: boolean;
   refreshServer: () => void;
@@ -131,6 +141,7 @@ function rid(): string {
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
+  const [personas, setPersonas] = useState<ArtistPersona[]>([]);
   const [view, setView] = useState<View>({ kind: "home" });
   const [server, setServer] = useState<ServerState | null>(null);
   const [checkingServer, setChecking] = useState(true);
@@ -147,6 +158,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setProjects(pruned);
   });
   useRemotePull(VOICES_KEY, () => setVoices(loadVoices()));
+  useRemotePull(PERSONAS_KEY, () => setPersonas(loadPersonas()));
 
   const refreshServer = useCallback(() => {
     setChecking(true);
@@ -269,6 +281,44 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  const persistPersonas = useCallback((next: ArtistPersona[]) => {
+    setPersonas(next);
+    savePersonas(next);
+  }, []);
+
+  const savePersona = useCallback((persona: ArtistPersona) => {
+    setPersonas((prev) => {
+      const exists = prev.some((p) => p.id === persona.id);
+      const next = exists ? prev.map((p) => (p.id === persona.id ? { ...persona, updatedAt: Date.now() } : p)) : [persona, ...prev];
+      savePersonas(next);
+      return next;
+    });
+  }, []);
+
+  const deletePersona = useCallback(
+    (id: string) => persistPersonas(personas.filter((p) => p.id !== id)),
+    [personas, persistPersonas],
+  );
+
+  const duplicatePersona = useCallback(
+    (id: string) => {
+      const source = personas.find((p) => p.id === id);
+      if (!source) return null;
+      const now = Date.now();
+      const copy: ArtistPersona = {
+        ...structuredClone(source),
+        id: `${source.id}-copy-${Math.random().toString(36).slice(2, 6)}`,
+        artist: `${source.artist} variation`,
+        source: "edited",
+        createdAt: now,
+        updatedAt: now,
+      };
+      persistPersonas([copy, ...personas]);
+      return copy;
+    },
+    [personas, persistPersonas],
+  );
 
   const patchRender = useCallback((projectId: string, renderId: string, patch: Partial<Render>) => {
     setProjects((prev) => {
@@ -499,6 +549,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     () => ({
       projects,
       voices,
+      personas,
+      savePersona,
+      deletePersona,
+      duplicatePersona,
       server,
       checkingServer,
       refreshServer,
@@ -526,6 +580,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [
       projects,
       voices,
+      personas,
+      savePersona,
+      deletePersona,
+      duplicatePersona,
       server,
       checkingServer,
       refreshServer,

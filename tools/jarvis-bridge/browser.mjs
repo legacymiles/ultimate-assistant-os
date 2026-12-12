@@ -581,4 +581,40 @@ export async function browserStatus() {
   };
 }
 
+/**
+ * The session this profile holds for some sites, as a Netscape cookies.txt.
+ *
+ * Read from the LIVE browser (Playwright's own cookie API), not off disk:
+ * Chromium encrypts its cookie store, and the owner's everyday Chrome is
+ * theirs and is not touched here at all. Only the domains asked for come back,
+ * never the whole profile — so a Facebook download cannot carry away a bank
+ * session that happens to be in the same browser.
+ *
+ * Starting the browser to answer this would pop a window the owner did not
+ * ask for, so a browser that is not running simply has no cookies.
+ */
+export async function cookiesTxtFor({ profileDir, domains } = {}) {
+  const wanted = (domains ?? []).map((d) => String(d).toLowerCase().replace(/^\./, ""));
+  if (!wanted.length) return "";
+  if (!context && !profileDir) return "";
+  const cx = context ?? (await ensureContext(profileDir));
+  const all = await cx.cookies();
+  const lines = ["# Netscape HTTP Cookie File", "# Written by jarvis-bridge from its own browser profile."];
+  for (const c of all) {
+    const domain = String(c.domain ?? "");
+    const bare = domain.toLowerCase().replace(/^\./, "");
+    if (!wanted.some((w) => bare === w || bare.endsWith(`.${w}`))) continue;
+    const includeSub = domain.startsWith(".") ? "TRUE" : "FALSE";
+    const expires = Math.floor(Number(c.expires) > 0 ? Number(c.expires) : 0);
+    lines.push([domain, includeSub, c.path || "/", c.secure ? "TRUE" : "FALSE", expires, c.name, c.value].join("\t"));
+  }
+  return lines.length > 2 ? `${lines.join("\n")}\n` : "";
+}
+
+/** Whether this profile looks signed in to a site — for a panel, not a gate. */
+export async function signedInTo({ profileDir, domains } = {}) {
+  const txt = await cookiesTxtFor({ profileDir, domains }).catch(() => "");
+  return /\bc_user\b|\bsessionid\b|\bSID\b|\bauth_token\b|\bsessionid_ss\b/.test(txt);
+}
+
 export const __test = { normalizeUrl };

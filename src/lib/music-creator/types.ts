@@ -77,6 +77,8 @@ export interface Project {
   renders: Render[];
   /** Voice Library id, when the project's vocal is performed by a saved voice. */
   voiceId?: string;
+  /** Artist Persona id, when the song is being made in a persona's manner. */
+  personaId?: string;
   notes?: string;
   /** Per-tool state. Opaque to the studio; each tool owns its own key space. */
   data?: Record<string, unknown>;

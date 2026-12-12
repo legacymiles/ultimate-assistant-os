@@ -770,6 +770,15 @@
      "file": "src/app/api/site-errors/report/route.ts"
     },
     {
+     "path": "/api/studio/card-versions",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/studio/card-versions/route.ts"
+    },
+    {
      "path": "/api/studio/character",
      "methods": [
       "POST"
@@ -956,6 +965,22 @@
       "src/lib/jarvis/server/memory.ts",
       "src/lib/jarvis/server/skills.ts"
      ]
+    },
+    {
+     "name": "skills",
+     "defined": [
+      "public.skills"
+     ],
+     "rls": true,
+     "policies": [
+      "public.skills · skills_delete_own — for delete using (auth.uid() = user_id)",
+      "public.skills · skills_insert_own — for insert with check (auth.uid() = user_id)",
+      "public.skills · skills_select_own — for select using (auth.uid() = user_id)",
+      "public.skills · skills_update_own — for update using (auth.uid() = user_id) with check (auth.uid() = user_id)"
+     ],
+     "files": [
+      "src/lib/studio/server/skills.ts"
+     ]
     }
    ],
    "buckets": [],
@@ -1065,7 +1090,8 @@
     "src/lib/jarvis/record/inbox.ts",
     "src/lib/new-jarvis/server/agentsStore.ts",
     "src/lib/new-jarvis/server/requestsStore.ts",
-    "src/lib/site-errors/store.ts"
+    "src/lib/site-errors/store.ts",
+    "src/lib/studio/server/cardVersions.ts"
    ],
    "env": [
     {
@@ -1139,6 +1165,12 @@
      "what": "GITHUB_TOKEN",
      "files": [
       "src/app/api/new-jarvis/devops/route.ts"
+     ]
+    },
+    {
+     "what": "H3LAB_DATA_DIR",
+     "files": [
+      "src/lib/studio/server/cardVersions.ts"
      ]
     },
     {
@@ -1517,6 +1549,7 @@
     "src/lib/site-errors/log.test.ts",
     "src/lib/studio-home/sections.test.ts",
     "src/lib/studio-home/wall.test.ts",
+    "src/lib/studio/cardVersions.test.ts",
     "src/lib/studio/characters.test.ts",
     "src/lib/studio/cinema.test.ts",
     "src/lib/studio/composite.test.ts",
@@ -2151,6 +2184,8 @@
   "seeded": null,
   "whatItDoes": "Four boards for the clips worth saving — Viral audio (sounds and songs), Fights, Dances and Motion (surfing, hoops, rap performances and anything else that moves). They all work the same way: paste a link from TikTok, Instagram, YouTube, X, Facebook or anywhere else and it lands in the tab you're on, newest first, with the same video never added twice. Hover a tile and it plays; one tap on the × deletes it, with Undo. Signed in, the video file itself is saved once into your private storage so it plays instantly and survives the post being taken down; when a network won't hand it over, the tile plays through that network's own player instead and says so. Paste several links at once, press Ctrl+V anywhere, or drag a link onto the board. Replaced Dance Vault.",
   "features": [
+   "\"Get it with my PC\" — the download route that can be signed in (2026-12-09) — a stuck tile now leads with it, because it is the only route that works on a gated post. The deployed site is a Cloudflare Worker, so every download it has is plain `fetch` and it is never signed in to anything; the Jarvis browser profile on the owner's PC can be. The helper downloads the file with yt-dlp (`tools/jarvis-bridge/video-grab.mjs`, route `POST /video/grab`), using cookies read live from its OWN browser profile and only for that one site's domains — never from the owner's everyday Chrome, and never the whole jar. The bytes come back over 127.0.0.1 and take the same path as a video picked by hand: the signed upload link and `withUpload`, so it is stored, played and counted identically. Hub side: `src/lib/viral-studio/pcGrab.ts` (pure, tested) and `grabWithPc` in `ViralStudio.tsx`. The button shows even when the PC is off — pressing it then says what to do, rather than hiding a fix the owner never knew existed.",
+   "A gated Facebook post is now told apart from a missing one (2026-12-09) — Facebook's logged-out wall stopped announcing itself: measured against the owner's failing share link, all of story.php, `<profile>/videos/<id>` and the embed player answered HTTP 200 with 300-500 KB of app shell, title \"Facebook\", no `og:*` tags and no video. `isFacebookShellWall` reads that for what it is, `isFacebookAgeGate` catches the 18+ admission when the page makes one, and the video is now extracted BEFORE any page is judged — Facebook hangs login chrome off pages that do serve a video, and the old order threw those away as \"the login wall\".",
    "Dance of the Day finds the trend through the hub's search service (2026-11-22) — the daily pick used to be one call to a model that searched as it answered (`perplexity/sonar`, OpenRouter's `:online`). Now `src/lib/dances/daily.ts` calls `searchNews` with a week's freshness (a month-fresh web search as the floor, since the free providers' news modes are thin), flattens the coverage with `asPrompt`, and a plain cheap model reads it and names the dances. The name is still only a name: every candidate goes through `resolveVideo`, the same gate the seed passed. No coverage, or no key, hands the day to the keyless YouTube trend search, which is unchanged. `DANCES_MODEL` should now be a plain model — a search model is wasted money, and a trailing `:online` on it is stripped.",
    "4 link boards (audio, fights, dances, motion) — New app at /apps/viral-studio-content; /apps/tiktok-dances redirects in - Paste social links (several at once, Ctrl+V anywhere, drag & drop) into the open tab, newest first, no duplicates per tab - H…",
    "Facebook videos that need a sign-in now get Upload the video, Connect Facebook and Try again right on the tile — The tile used to stop at \"Facebook wouldn't hand over this video\". Now: - Upload the video: pick it from the phone or computer; it goes straight to storage (signed upload link, up to 500 MB) and play…",
@@ -2166,6 +2201,9 @@
    "Autopilot works with no key at all. The keyless YouTube trend path is the floor, not a stub.",
    "A dead search service costs the day nothing. The pick falls to the keyless path instead of failing.",
    "A pasted Facebook reel link becomes a clip. Verified 2026-12-09 against the owner's six share links, in Node and in the real `workerd` runtime. The measured list of Facebook pages that still carry a video is in the header of `src/lib/social-import/facebook.ts`; re-measure before reordering it.",
+   "A stuck tile never says \"try again later\" for a post that is gated. The owner hit that line repeatedly on an 18+ Facebook share link where later was never going to come. A login wall now points at the PC route and at upload — the two things that can actually work.",
+   "\"Get it with my PC\" only ever sends ONE site's cookies. `cookiesTxtFor` filters the bridge profile's jar to the domains asked for, so a Facebook download cannot carry away a session for something else in the same browser. It also never starts the browser just to read cookies.",
+   "A download from the PC is checked before it is stored. `grabProblem` refuses anything that is not an MP4, MOV or WebM, is empty, or is over the 500 MB the upload accepts — a login page saved as \"video\" must not reach the owner's storage.",
    "A pasted link that cannot become a file says why, truthfully. On the deployed Worker yt-dlp cannot run at all, so Pinterest pins come from the pin's own video data and YouTube from its own player endpoint. YouTube serves some videos and answers a bot check for most; when it refuses, the trail carries YouTube's own words. Instagram has no keyless route, and its message says so instead of offering a sign-in that would not help."
   ],
   "requested": [],
@@ -2440,6 +2478,7 @@
     "src/lib/dance-studio/dance-studio.test.ts",
     "src/lib/viral-studio/board.test.ts",
     "src/lib/viral-studio/filters.test.ts",
+    "src/lib/viral-studio/pcGrab.test.ts",
     "src/lib/viral-studio/song.test.ts",
     "src/lib/viral-studio/stuck.test.ts",
     "src/lib/viral-studio/trail.test.ts"
@@ -2451,9 +2490,9 @@
   "title": "AI Rankings",
   "route": "/apps/ai-rankings",
   "category": "AI",
-  "reviewed": null,
+  "reviewed": "2026-12-10",
   "seeded": null,
-  "whatItDoes": "A public leaderboard of AI models, one category at a time: LLMs, coding agents, text-to-speech, realtime voice, speech-to-text, image, image editing, text-to-video, image-to-video, lipsync, music, 3D, world models and the platforms that run them. Pick a category and you get two lists side by side — Top ranked, with a score bar for each model, and Just dropped, newest release first — plus one-tap filters for open source, runs locally, free to use and released in the last 7, 30 or 90 days. Every score can be traced: a public arena Elo or benchmark (Artificial Analysis, LMArena, 3D Arena), measured from the category leader, averaged with the curator's own 1–10 rating, with the source and date on each model's sheet. Visitors browse; only the owner edits. Staying current is the point, so a daily job reads Hugging Face's trending releases, drops quantised copies and other people's fine-tunes, and files what is new in the owner's inbox to approve in one click. Paste any link and the page fills itself in. Ships with 115 researched models; category and filters live in the URL, so any view is a link you can share.",
+  "whatItDoes": "A public leaderboard of AI models, one category at a time: LLMs, coding agents, text-to-speech, realtime voice, speech-to-text, image, image editing, text-to-video, image-to-video, lipsync, music, 3D, world models and the platforms that run them. Pick a category and you get two lists side by side — Top ranked, with a score bar for each model, and Just dropped, newest release first — plus one-tap filters for open source, runs locally, free to use and released in the last 7, 30 or 90 days. Every score can be traced: a public arena Elo or benchmark (Artificial Analysis, LMArena, 3D Arena), measured from the category leader, averaged with the curator's own 1–10 rating, with the source and date on each model's sheet. Visitors browse; only the owner edits. Staying current is the point, so a daily job reads Hugging Face's trending releases, drops quantised copies and other people's fine-tunes, and files what is new in the owner's inbox to approve in one click. Paste any link and the page fills itself in. Ships with 115 researched models; category and filters live in the URL, so any view is a link you can share. Alongside the curated board is Cost vs intelligence: every language model OpenRouter serves, read live and stored nowhere, plotted by price per million tokens against the score you pick — Artificial Analysis' intelligence, engineering and subject indices, or Design Arena Elo. Free models are green and sit in a lane of their own at $0, open weights are drawn hollow, anything listed in the last 30 days wears a ring, and a dashed line joins the models nothing beats on both price and score. Click any dot for the date OpenRouter listed it, both raw prices, every published benchmark and its arena placings. No API key, and nothing is ever plotted at a guessed score: a model nobody has benchmarked is named under the graph, not placed on it.",
   "features": [],
   "mustKeep": [],
   "requested": [],
@@ -2494,6 +2533,14 @@
      ],
      "access": "owner",
      "file": "src/app/api/ai-rankings/classify/route.ts"
+    },
+    {
+     "path": "/api/ai-rankings/llm-graph",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/ai-rankings/llm-graph/route.ts"
     },
     {
      "path": "/api/ai-rankings/site-url",
@@ -3562,12 +3609,84 @@
      "file": "src/app/api/music-creator/library/[file]/route.ts"
     },
     {
+     "path": "/api/music-creator/master",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/master/route.ts"
+    },
+    {
+     "path": "/api/music-creator/models",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/models/route.ts"
+    },
+    {
+     "path": "/api/music-creator/persona",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/persona/route.ts"
+    },
+    {
+     "path": "/api/music-creator/persona-asset",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/persona-asset/route.ts"
+    },
+    {
      "path": "/api/music-creator/produce",
      "methods": [
       "POST"
      ],
      "access": "owner",
      "file": "src/app/api/music-creator/produce/route.ts"
+    },
+    {
+     "path": "/api/music-creator/research",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/research/route.ts"
+    },
+    {
+     "path": "/api/music-creator/song",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/song/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/adlibs",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/adlibs/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/model",
+     "methods": [
+      "GET"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/model/route.ts"
+    },
+    {
+     "path": "/api/music-creator/voice/train",
+     "methods": [
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/music-creator/voice/train/route.ts"
     },
     {
      "path": "/api/music-creator/write",
@@ -3604,9 +3723,12 @@
     {
      "what": "AI_MODEL",
      "files": [
+      "src/app/api/music-creator/persona/route.ts",
       "src/app/api/music-creator/produce/route.ts",
+      "src/app/api/music-creator/song/route.ts",
       "src/app/api/music-creator/write/route.ts",
-      "src/lib/music-classified/ai.ts"
+      "src/lib/music-classified/ai.ts",
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3625,6 +3747,37 @@
      "what": "FFMPEG_PATH",
      "files": [
       "src/lib/mp3-download/ytdlp.ts"
+     ]
+    },
+    {
+     "what": "FISH_API_KEY",
+     "files": [
+      "src/lib/music-creator/fish.ts"
+     ]
+    },
+    {
+     "what": "FISH_ASR_ENABLED",
+     "files": [
+      "src/lib/music-creator/fish.ts",
+      "src/lib/music-creator/voiceTraining.ts"
+     ]
+    },
+    {
+     "what": "FISH_MODEL",
+     "files": [
+      "src/lib/music-creator/fish.ts"
+     ]
+    },
+    {
+     "what": "JARVIS_SEARCH_KEY",
+     "files": [
+      "src/lib/music-creator/researchWeb.ts"
+     ]
+    },
+    {
+     "what": "JARVIS_SEARCH_URL",
+     "files": [
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3654,8 +3807,11 @@
     {
      "what": "MUSIC_MODEL",
      "files": [
+      "src/app/api/music-creator/persona/route.ts",
       "src/app/api/music-creator/produce/route.ts",
-      "src/app/api/music-creator/write/route.ts"
+      "src/app/api/music-creator/song/route.ts",
+      "src/app/api/music-creator/write/route.ts",
+      "src/lib/music-creator/researchWeb.ts"
      ]
     },
     {
@@ -3669,7 +3825,9 @@
      "what": "MUSIC_TOKEN",
      "files": [
       "src/app/api/music-creator/[...path]/route.ts",
-      "src/lib/music-creator/library.ts"
+      "src/lib/music-creator/library.ts",
+      "src/lib/music-creator/serverCaps.ts",
+      "src/lib/music-creator/vocalAudio.ts"
      ]
     },
     {
@@ -3687,9 +3845,13 @@
    ],
    "ai": [
     "src/app/api/music-classified/listen/route.ts",
+    "src/app/api/music-creator/persona/route.ts",
     "src/app/api/music-creator/produce/route.ts",
+    "src/app/api/music-creator/song/route.ts",
     "src/app/api/music-creator/write/route.ts",
-    "src/lib/music-classified/ai.ts"
+    "src/lib/music-classified/ai.ts",
+    "src/lib/music-creator/researchWeb.ts",
+    "src/lib/music-creator/serverCaps.ts"
    ],
    "callers": [],
    "tests": [
@@ -3698,9 +3860,11 @@
     "src/lib/music-classified/own-music.test.ts",
     "src/lib/music-classified/style.test.ts",
     "src/lib/music-creator/mashup.test.ts",
+    "src/lib/music-creator/persona.test.ts",
     "src/lib/music-creator/producer.test.ts",
     "src/lib/music-creator/remix.test.ts",
     "src/lib/music-creator/stems.test.ts",
+    "src/lib/music-creator/studio-intelligence.test.ts",
     "src/lib/music-creator/tempo.test.ts",
     "src/lib/music-creator/write.test.ts"
    ]
@@ -3971,6 +4135,8 @@
   "seeded": "2026-11-13",
   "whatItDoes": "Send each website client a private link: their site fills the screen with a draggable Chat Intake on top, where they type as many edit requests as they like, point at the exact spot they mean, and press Send to Jarvis. The batch lands with you to approve, reword or reject; Improve with AI turns it into a build brief (Claude first, an uncensored model when a site's content is off-limits for Claude). Approving opens the next version in the Projects Timeline, and posting its URL notifies the client by push.",
   "features": [
+   "A client project knows what it was asked for (Dec 9 2026) — a project now carries `projectBrief` (the ORIGINAL prompt, written once and only appended to; what the site is for; where its code and addresses are) and `references` (the pictures and clips the owner handed over, bytes in the private `client-refs` bucket). Both are OWNER-ONLY — `portalView` is a whitelist and copies neither. They are written by whichever door started the build (Jarvis chat, Website Studio, or Claude Code through the connector's `client_project` tool) and read on the client's folder in Website Studio. See `docs/apps/website-studio.md` and `src/lib/client-projects/`.",
+   "`fromBuilder` fills an unshipped version instead of adding one behind it (Dec 9 2026) — a client project is now opened when a build STARTS, so its v1 is already `building` with no address. A build that lands on it fills that version; only a version that actually shipped causes the next one to be added.",
    "The brief menu carries every Claude on both routes (Nov 25 2026) — Haiku 5.5 and Fable 5.2 joined Opus 5.5 / Opus 5 / Sonnet 5.5 / Sonnet 5 in both groups of the brief's model menu (`src/lib/client-review/models.ts`): \"Your Claude plan · on this PC\" and \"OpenRouter · your key\". The cloud→plan translation used by builds knows the two new ids as well, so picking Haiku 5.5 on the API still builds on Claude Code with `claude-haiku-5-5` instead of falling back to the default.",
    "Send clients their site, collect edit requests, ship v2 — /review/<code>: private client link (no account). Site fills the screen (desktop/phone preview), with a draggable, resizable Chat Intake that shrinks to an orb (bottom sheet on phones). Clients add m…",
    "Plans now say how you'll know each feature works — Planning was the weak link: a feature was a title, what it does and why, and nothing in it said how anyone would know it works. So every board card got the same generic acceptance criteria, the build…",
@@ -3988,7 +4154,10 @@
    "Watch it build opens the app's own building stage",
    "Capture only the version on screen"
   ],
-  "mustKeep": [],
+  "mustKeep": [
+   "A client never sees `projectBrief` or `references`. `portalView` stays a whitelist.",
+   "A project with no `sentAt` is still owner-only, including every project opened automatically when a build is recognised as a client's."
+  ],
   "requested": [],
   "code": {
    "pages": [
@@ -4503,10 +4672,14 @@
   "title": "H3 Prompt Lab",
   "route": "/apps/h3-experiments",
   "category": "Video",
-  "reviewed": "2026-11-25",
+  "reviewed": "2026-12-10",
   "seeded": null,
   "whatItDoes": "The self-improving MiniMax H3 prompting lab (grown from H3 Experiments on 2026-11-24 — same slug, so old links work). There is ONE Master Prompt Guide and it publishes as ONE skill, `h3-prompt`. Experiments are not rival guides: each one changes a few of the compiler's techniques (knob = value: lead block, camera wording, identity handling, length, shot structure, set description, action writing, dialogue format, closing clause) on top of the guide's settings for a genre. Every test is paired — the same scenario rendered by the master and by the experiment with the same seed on the owner's own H3 in WanGP — and every clip is measured by ffmpeg on the PC (cuts, frame-to-frame SSIM, freezes, exposure, camera motion) before a vision judge scores what it sees with frame-numbered evidence. Credit goes to individual techniques (additive back-fitting, so techniques that travelled together split it), ranked by the lower bound of a 90% interval with shrinkage, so one lucky render cannot win. Techniques that clear the bar are combined per genre into a proposed guide change with its evidence; nothing changes the guide without approval (unless promotion is set to automatic), every version is kept, and rollback makes a new version.\n\nDesign spec: `docs/superpowers/specs/2026-11-24-h3-prompt-lab-design.md`. PC worker: `tools/h3-lab-worker/` (README there).",
   "features": [
+   "Reverse Engineer's brain (Dec 10 2026) — Video Reverse Engineering opens with \"Show it a video. It learns how it was made.\": paste a Facebook, Instagram, TikTok or YouTube link (`/api/video-knowledge/fetch`, the shared social-link downloader) or drop a file, and a Study watches the whole clip with its audio (Gemini on OpenRouter via `understandPost`) — why it works, pacing, audio, dialogue, shots, a rebuild plan per engine, missing capabilities and 3–8 lessons. The original video is kept (bucket `h3-lab`, `reference/<uid>/<study>.mp4`, played by `/api/video-knowledge/original`). A Study the model could not watch says so and files nothing. Beside it, a live pipeline (`@magicui/animated-beam`) shows references → knowledge → Studio cards and video chat.",
+   "Knowledge (Dec 10 2026) — one knowledge base (`src/lib/video-knowledge/`, doc `video-knowledge.<uid>`) of techniques, failure patterns, examples, prompt templates, workflows and missing capabilities, tagged by 13 production types and trusted hypothesis → tested → proven (or retired, kept so it is never re-learned). \"What it knows\" on Reverse and a full Knowledge section: trust bar, type filters, Mark tested / proven, Retire. Studio runs and the video chat are handed the entries for the cards in play.",
+   "Recreate it until it matches (Dec 10 2026) — press Recreate on a studied shot: pick the Studio card whose skill writes the prompts (or the Master Guide only), a match target and a number of tries. Each attempt is written by the hub's AI following that card's live text + the knowledge + every earlier attempt and its judge notes, queued as one H3 render on the PC worker (same queue and daily budget as the Lab's tests), then a vision judge compares its frames with the original's on 7 aspects (subject, setting, camera, motion, light, look, timing) and lists the fixes for the next prompt. It stops at the target or after the last try; a match is filed as a tested example, a give-up as a failure pattern. The panel plays the original beside each attempt (Play both together), with the attempt's exact prompt, the skill that wrote it (card, version, where its text came from, the writer model, Master Guide version, the full text it followed) and the judge's scores. It keeps going with the page closed (the worker's tick advances it). Logic `recreate.ts` (+ tests), server `server/recreation.ts`, route `/api/video-knowledge/recreation`.",
+   "Card versions (Dec 10 2026) — Reverse Engineer writes what it learned into a Video Studio card as a new experimental version (`/api/studio/card-versions`, `src/lib/studio/cardVersions.ts`); the owner validates it (it must pass the same 4 checks as the shipped cards), puts it live, and can roll back to any earlier live version or the card file. Studio runs read owner edit → live version → card file. Never a new card.",
    "Run in 24/7 Queue (Nov 25 2026) — Video Reverse Engineering has a \"Run in 24/7 Queue\" panel (`research/QueueRunPanel.tsx`): upload a video (mp4/mov/webm/m4v/mkv) or paste a social link, say what to change (characters, outfits, locations, style) and how many variations, and it files an `h3-recreate` task. The VPS worker downloads it, finds shots with ffmpeg scene detection, extracts keyframes, runs this lab's own analysis (`server/brain.ts`) and recreate/compile/lint, and leaves a storyboard plus one H3 prompt per shot with variations in the task's Results — the page can be closed meanwhile. A link that cannot be imported asks for an upload instead.",
    "Master Prompt Guide — v1 consolidates `h3-prompt` (everything in it survives), MiniMax's official base/Ref2VA formats, the measured long-video rules from the seesee75 Director paper (rules only; its GPL code is not used) and this PC's WanGP facts: 14 core sections + 43 genre modules across narrative, cinematic, action, gaming and commercial. Read it all, copy as SKILL.md, view any version, roll back.",
    "Genre modules inside the one guide — each genre has its own compiler settings, scoring weights, rules, pacing, camera language and continuity list; the agent researches per genre.",
@@ -4524,6 +4697,8 @@
    "Activity feed — every entry is written by the step that did the work; nothing is synthesised."
   ],
   "mustKeep": [
+   "A Study that could not watch the video files no lessons; a recreation never shows a score its judge did not give, and stops with a plain reason (no AI, judge unreachable, budget spent, worker offline) instead of guessing.",
+   "Every recreation attempt keeps the exact prompt it rendered and the exact card text that wrote it; nothing goes live on a Studio card without the owner's Put live.",
    "The old skill-films ledger (`H3Lab.tsx`, `h3lab:v1`, `/api/h3-lab/films`, `/api/h3-lab/skills`) still opens inside Experiment Comparisons.",
    "Approving a change never edits an existing version; rollback adds a version; rejected changes stay in history.",
    "A paired test renders master and experiment with the same seed; experiment renders only run while the agent is running and within the daily budget; the owner's own renders are never budget-blocked.",
@@ -5323,7 +5498,7 @@
   "title": "Website Studio",
   "route": "/apps/website-studio",
   "category": "Websites",
-  "reviewed": "2026-12-08",
+  "reviewed": "2026-12-09",
   "seeded": null,
   "whatItDoes": "One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel. Every client website also has a **folder** — their business, contacts, domain, hosting, repo, brand, money and the access they handed over, built on the Profile tab's own model — and that folder is where the site is delivered from: the repository, their Cloudflare account, the DNS rows that block a domain, the domain itself, and whether it actually answers.",
   "features": [
@@ -5354,6 +5529,11 @@
    "Push to GitHub reuses the repository path pressing Send already takes (`handover` + `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second door onto one mechanism, not a second mechanism. Connect Cloudflare verifies the token with Cloudflare and reads the account back BEFORE saving, so a connect either ends with a real account id on the record or it fails with Cloudflare's own sentence."
   ],
   "mustKeep": [
+   "A website that reads as the owner's OWN is never filed under a client, and never appears under Client sites. That is the half of this feature that is easiest to break and hardest to notice.",
+   "The original prompt on a client project is never overwritten — later words are appended under a dated rule.",
+   "Recognising a client project never makes it visible to the client: it starts with no `sentAt`, and `portalView` is a whitelist that does not copy `projectBrief` or `references`.",
+   "Reference bytes stay owner-only: they are served by `/api/client-projects/reference`, behind the owner gate, never as a signed Storage URL.",
+   "A client project that cannot be filed (offline, no service key) must not stop the build.",
    "Every existing Client Review website opens with its own id and link secret unchanged. Nothing was copied or migrated.",
    "The client's own address `/apps/client-review?site=<token>` still opens their site — it now mounts this workspace. Their push notifications, their home-screen app and the service worker are all scoped to that address and must stay there. `?classic=1` opens the old screen.",
    "A hub app opened for the first time still gets its project made (`ensureApp`).",
@@ -5385,6 +5565,8 @@
   "requested": [
    "Migration step 7 in `docs/superpowers/specs/website-studio.md` (deleting the old shells). What is still only on them: the full build log, Client Review's brief lane / brief model and invite email.",
    "`harness/preview` refuses a new-app project thread, so a draft has no local preview until it is deployed.",
+   "A reference bigger than 8 MB cannot come in through the connector (base64 in an MCP argument); Claude Code says so and the owner drops it on the client's folder instead.",
+   "Website Studio's start box still does not hand its attached pictures to the App Builder draft itself (it never did) — they are now kept as the client project's references, but a personal build still loses them.",
    "Stage two can be written by a model or by a design engine (`FlowPlan.engine`); today it is the offline planner. Google Stitch was researched for this and left out on purpose — it is a quota-metered Google cloud service, its build half assumes Vite + React Router, and its output is static HTML with `href=\"#\"` stubs."
   ],
   "code": {
@@ -8571,6 +8753,77 @@
    "ai": [],
    "callers": [],
    "tests": []
+  }
+ },
+ {
+  "slug": "gods-army",
+  "title": "God's Army",
+  "route": "/apps/gods-army",
+  "category": "Apps",
+  "reviewed": "2026-12-10",
+  "seeded": null,
+  "whatItDoes": "A browser arena shooter built for the client Willie, from his own design brief and three clips of\nMech Arena he sent as reference — the same deploy card, the same live HUD, animals instead of mechs.\n\nThe mechanic the whole game hangs on is **Faction Vision**: every fighter is drawn from the\n*viewer's* side. Your team is angelic — pale coats, gold trim, a halo. The other team is the same\nanimal rendered demonic — dark coat, horns, lit eyes. The simulation never stores a skin; it stores\na team, and `vision.ts` decides what each player sees. Jesus is the clearest case: your side sees\n**Son Of The Highest**, their side sees **Satan**, same model.\n\nThirteen fighters, each with its own ability (Terrifying, Concentration, Freight Train, Hop Of\nFaith, Scott Free, Chill Pill, The Percolator, Ascend, Judgment…), six maps each with a gimmick\n(MegaMart's intercom calls out the aisle you died in), five modes, bots that actually fight so a\nlink is a match the second someone opens it, and Supabase Realtime rooms when real people join.\n\nThree things in Willie's brief were deliberately changed, and he was told:\n\n- **Real-money tournaments are not in.** Paid-entry prize contests need per-state licensing.\n- **Trademarked names are out.** Walmart became **MegaMart**, Jigsaw became **Puzzlebox**, 2pac's\n  \"Hail Mary\" became the Music panel, where Willie adds his own track.\n- **One callsign was left out** — \"African Booty Scratcher\" is an ethnic slur. The other 25 puns\n  from his list are in, as callsigns on the fighters and as the bot names.",
+  "features": [
+   "Faction Vision — one model, two skins, decided per viewer (`vision.ts`); the Roster panel has a \"Your side / Their side\" switch that shows the same fighter both ways.",
+   "Deploy screen — turntable, stats, ability card, a top-down spawn plan you tap to pick a pad, and the roster strip with locked fighters marked.",
+   "Live match HUD — team pips, clock, score, north-up radar, kill feed, floating damage numbers, nameplates, callouts, the MegaMart intercom, health, ammo, reload, fire and ability rings, a left thumbstick on touch.",
+   "Third-person combat — WASD/arrows camera-relative, drag to look, click to fire, Space for the ability; auto-fire on by default on touch.",
+   "Bots that fight — same `Input` type as a human, cover-aware, lead their shots, strafe, back off when hurt, and slide along cover when they walk into it.",
+   "Online rooms — a 4-character code and a `?room=` link over Supabase Realtime, host-authoritative, presence picks the earliest joiner as host. Falls back to a no-op offline room with no keys set.",
+   "Five modes — Free For All, 3v3, 4v4, Team Up Adventure (the enemy winds up as the clock runs down), Offer You Can't Refuse (one life).",
+   "Six maps — MegaMart, Zoo, Paradise, Woods, Halloween, Alley.",
+   "Plot Twist / Victory / Defeat — a tie reads PLOT TWIST, never \"draw\", and defeat shows the feet, both Willie's asks.",
+   "Gear Hub, Shop, Squad presets — three saved squads, weapons and skins bought with Faith.",
+   "Your own music — load any audio file; it plays over the match, volume per device.",
+   "Profile, Friends, Crew — handle, rank, record, invite toggle."
+  ],
+  "mustKeep": [
+   "The arena renders. Two separate bugs have already made it a black screen: lighting a dark map with its own sky colour (black light), and a camera boom long enough to push the camera outside the arena wall, where back faces are culled.",
+   "Only one live WebGL canvas per screen. A roster strip of live turntables ate the browser's context budget and took the match's canvas down with it. Lists use `FighterCrest` (flat SVG).",
+   "Bots must land shots. `bots.test.ts` runs a real minute of 3v3 and fails if any bot deals zero damage, because that shipped once.",
+   "The match clock must match wall time. The loop is a fixed 60 Hz accumulator, not a capped `dt`.",
+   "Jesus must read as Satan to the other team, and as himself to yours.",
+   "A tie says PLOT TWIST. Defeat shows the feet.",
+   "The app must work with no Supabase keys: solo against bots, no crash, rooms visibly unavailable."
+  ],
+  "requested": [
+   "ElevenLabs support voice. Needs an API key; nothing is wired yet.",
+   "The remaining maps from the brief: Zoo variants, Island, Prison, Closed School, La La Land, Office, House, Submarine, Airplane, Halloween Theme Park day/night.",
+   "The rest of the 37-animal roster — thirteen are built.",
+   "Tournaments. The brackets were skipped at Willie's own pick; the money side stays out."
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/gods-army",
+     "access": "owner"
+    }
+   ],
+   "folders": [
+    "src/components/gods-army/",
+    "src/lib/gods-army/"
+   ],
+   "api": [],
+   "signIn": [],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [
+    {
+     "what": "gods-army:v1",
+     "files": [
+      "src/lib/gods-army/profile.ts"
+     ]
+    }
+   ],
+   "serverDocs": [],
+   "env": [],
+   "ai": [],
+   "callers": [],
+   "tests": [
+    "src/lib/gods-army/bots.test.ts",
+    "src/lib/gods-army/engine.test.ts"
+   ]
   }
  }
 ]
