@@ -1,5 +1,59 @@
 [
  {
+  "id": "383ed09a:onboarding",
+  "date": "2026-12-11",
+  "slug": "onboarding",
+  "title": "A chat you can come back to that shows where every answer gets saved",
+  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "383ed09a:magicui",
+  "date": "2026-12-11",
+  "slug": "magicui",
+  "title": "A chat you can come back to that shows where every answer gets saved",
+  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "383ed09a:capture",
+  "date": "2026-12-11",
+  "slug": "capture",
+  "title": "A chat you can come back to that shows where every answer gets saved",
+  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "383ed09a:jarvis-chat",
+  "date": "2026-12-11",
+  "slug": "jarvis-chat",
+  "title": "A chat you can come back to that shows where every answer gets saved",
+  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "383ed09a:jarvis",
+  "date": "2026-12-11",
+  "slug": "jarvis",
+  "title": "A chat you can come back to that shows where every answer gets saved",
+  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "383ed09a:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "A chat you can come back to that shows where every answer gets saved",
+  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "551f2d52:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",
