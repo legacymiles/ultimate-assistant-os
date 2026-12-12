@@ -592,7 +592,11 @@ export type AgentStepKind =
   | "queue"
   | "design"
   | "research"
-  | "idle";
+  | "idle"
+  // Reverse Engineer's recreation loop, thought through on the PC: writing the
+  // next prompt, and judging the render against the original.
+  | "recreate-write"
+  | "recreate-judge";
 
 // ----- repositories ----------------------------------------------------------
 

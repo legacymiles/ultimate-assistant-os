@@ -1,100 +1,37 @@
 [
  {
-  "id": "395653c6:projects-timeline",
-  "date": "2026-12-12",
-  "slug": "projects-timeline",
-  "title": "Regenerate the index and edit log after merging main",
-  "detail": "",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "27366b45:onboarding",
-  "date": "2026-12-12",
-  "slug": "onboarding",
-  "title": "Keep what you tell it, and talk like a conversation",
-  "detail": "Four things the owner hit on the first real run.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "27366b45:capture",
-  "date": "2026-12-12",
-  "slug": "capture",
-  "title": "Keep what you tell it, and talk like a conversation",
-  "detail": "Four things the owner hit on the first real run.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "27366b45:interview",
-  "date": "2026-12-12",
-  "slug": "interview",
-  "title": "Keep what you tell it, and talk like a conversation",
-  "detail": "Four things the owner hit on the first real run.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "27366b45:projects-timeline",
-  "date": "2026-12-12",
-  "slug": "projects-timeline",
-  "title": "Keep what you tell it, and talk like a conversation",
-  "detail": "Four things the owner hit on the first real run.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "383ed09a:onboarding",
+  "id": "91dfe88c:h3-experiments",
   "date": "2026-12-11",
-  "slug": "onboarding",
-  "title": "A chat you can come back to that shows where every answer gets saved",
-  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
-  "group": "core",
-  "source": "git"
- },
- {
-  "id": "383ed09a:magicui",
-  "date": "2026-12-11",
-  "slug": "magicui",
-  "title": "A chat you can come back to that shows where every answer gets saved",
-  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "slug": "h3-experiments",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "383ed09a:capture",
+  "id": "91dfe88c:dashboard",
   "date": "2026-12-11",
-  "slug": "capture",
-  "title": "A chat you can come back to that shows where every answer gets saved",
-  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "slug": "dashboard",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "383ed09a:jarvis-chat",
-  "date": "2026-12-11",
-  "slug": "jarvis-chat",
-  "title": "A chat you can come back to that shows where every answer gets saved",
-  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "383ed09a:jarvis",
-  "date": "2026-12-11",
-  "slug": "jarvis",
-  "title": "A chat you can come back to that shows where every answer gets saved",
-  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "383ed09a:projects-timeline",
+  "id": "91dfe88c:projects-timeline",
   "date": "2026-12-11",
   "slug": "projects-timeline",
-  "title": "A chat you can come back to that shows where every answer gets saved",
-  "detail": "A new app at /apps/onboarding, on the App plugins shelf. It is the one Jarvis harness with an `onboarding` lane, not a second chat loop: words go out through askBrain, plan rung first, the hub's /api/jarvis/interview behind it, so it works with the PC off.",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "91dfe88c:video-knowledge",
+  "date": "2026-12-11",
+  "slug": "video-knowledge",
+  "title": "Reverse Engineer thinks on your own Claude, and two models watch a video instead of one",
+  "detail": "Writing a recreation's next prompt and judging the render against the original now go to Claude Code on the PC — the owner's own Claude plan, no API bill — through the Lab's existing think queue, whenever the brain is Claude Code or the chosen model is an anthropic/ one and the worker is up with cla",
   "group": "supporting",
   "source": "git"
  },
@@ -347,105 +284,6 @@
   "slug": "projects-timeline",
   "title": "Cost vs intelligence graph of every LLM OpenRouter serves",
   "detail": "The board was curated sites and models the owner had rated by hand. This adds a second view beside it, at ?v=graph, that is read live instead: every language model OpenRouter lists, plotted by blended price per million tokens against a score you choose.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "551f2d52:projects-timeline",
-  "date": "2026-12-09",
-  "slug": "projects-timeline",
-  "title": "Regenerate the record and the edit log after merging main",
-  "detail": "Both files are generated, so the merge conflict in them was resolved by taking main's copy and re-running `npm run apps:records` and `npm run timeline:log` rather than stitching two generated files by hand. The hand-written half of docs/apps/jarvis.md kept both sides' rules — the two branches added ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "00587214:projects-timeline",
-  "date": "2026-12-09",
-  "slug": "projects-timeline",
-  "title": "Drop a page from the record that only exists on this PC",
-  "detail": "`npm run apps:records` run here picks up untracked work in this checkout — /apps/jarvis/sheet-preview is on the owner's machine and in no commit — and writes it into the record, which then fails check:records on a clean clone. Regenerated from a worktree of HEAD instead, which is what CI sees.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "49d47db0:jarvis",
-  "date": "2026-12-09",
-  "slug": "jarvis",
-  "title": "Claude Code can read your record, and AutoFill says how sure it is",
-  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "49d47db0:profiles",
-  "date": "2026-12-09",
-  "slug": "profiles",
-  "title": "Claude Code can read your record, and AutoFill says how sure it is",
-  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "49d47db0:projects-timeline",
-  "date": "2026-12-09",
-  "slug": "projects-timeline",
-  "title": "Claude Code can read your record, and AutoFill says how sure it is",
-  "detail": "Claude Code could already offer facts to the record and could not read it, so every session started by asking things you had already answered. A `get_profile` tool closes that: it returns the same web Jarvis sees, with rows you marked \"not for AI\" left out entirely and private values replaced by \"[h",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dd5097da:profiles",
-  "date": "2026-12-09",
-  "slug": "profiles",
-  "title": "Your voice and writing, and a spotlight on every card",
-  "detail": "Each person and business gets two empty slots beside the photo: a voice recording and something you wrote. Fill either and it is read back as a plain description of how you sound or write — sentence length, contractions, exclamation marks, how directly you put things. That reading rides in every Jar",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:jarvis",
-  "date": "2026-12-09",
-  "slug": "jarvis",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:capture",
-  "date": "2026-12-09",
-  "slug": "capture",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:interview",
-  "date": "2026-12-09",
-  "slug": "interview",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:identity",
-  "date": "2026-12-09",
-  "slug": "identity",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "dbecc3b9:profile",
-  "date": "2026-12-09",
-  "slug": "profile",
-  "title": "Get to know you in conversation instead of a setup form",
-  "detail": "The setup banner and the Setup button are gone. A first visit opens a conversation that asks one question at a time across thirteen areas — name, work, business, contact, address, family, vehicles, websites, accounts, dates, interests, goals, how you like to be worked with — and you can skip any of ",
   "group": "supporting",
   "source": "git"
  },
