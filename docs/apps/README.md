@@ -2,7 +2,7 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-49 projects — 49 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+50 projects — 50 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
 ## AI (15)
 
@@ -61,7 +61,7 @@
 | **APEX/01 Kart Teardown** | `/apps/kart-showcase` | A cinematic, interactive 3D racing-kart teardown. |
 | **Website Studio** | `/apps/website-studio` | One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have alre… |
 
-## Apps (11)
+## Apps (12)
 
 | App | Route | What it is |
 |---|---|---|
@@ -69,6 +69,7 @@
 | **Friends Night Out** | `/apps/friends-night-out` | An event finder built around the events you never hear about. |
 | **Cook Connect** | `/apps/cook-connect` | A cookbook and a card table in one social app. |
 | **God's Eye View** | `/apps/gods-eye-view` | A spy-satellite simulator in the browser, where the data turns out to be real. |
+| **Onboarding** | `/apps/onboarding` | The chat that gets your record right, and keeps it right. |
 | **Game Creator** | `/apps/game-creator` | Type an idea for a video game and Unreal Engine 5.8 on your own PC builds it. |
 | **Reverse Engineer Anything Studio** | `/apps/reverse-engineer-studio` | Drop in screenshots, a screen recording, a web address or a source ZIP, say what you want, and six agents rebuild it as a working app on your own PC. |
 | **DTF Studio** | `/apps/dtf-studio` | A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. |

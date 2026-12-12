@@ -1,5 +1,14 @@
 [
  {
+  "id": "551f2d52:projects-timeline",
+  "date": "2026-12-09",
+  "slug": "projects-timeline",
+  "title": "Regenerate the record and the edit log after merging main",
+  "detail": "Both files are generated, so the merge conflict in them was resolved by taking main's copy and re-running `npm run apps:records` and `npm run timeline:log` rather than stitching two generated files by hand. The hand-written half of docs/apps/jarvis.md kept both sides' rules — the two branches added ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "00587214:projects-timeline",
   "date": "2026-12-09",
   "slug": "projects-timeline",

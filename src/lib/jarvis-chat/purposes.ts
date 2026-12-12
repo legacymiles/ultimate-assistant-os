@@ -21,7 +21,7 @@
 
 import type { Mode } from "@/lib/new-jarvis/types";
 
-export type PurposeId = "main" | "video" | "website" | "library" | "notes" | "bills";
+export type PurposeId = "main" | "video" | "website" | "library" | "notes" | "bills" | "onboarding";
 
 export interface Purpose {
   id: PurposeId;
@@ -172,6 +172,23 @@ export const PURPOSES: Purpose[] = [
       "bill_set_payee",
       "dashboard_add_event",
     ],
+  },
+  {
+    id: "onboarding",
+    title: "Onboarding",
+    tagline: "Tell me about you. I'll show you where it lands before it's saved.",
+    placeholder: "\"I run Honey Suite Studios out of Ohio\"\u2026",
+    mode: "do",
+    specialty:
+      "getting the owner's own record right \u2014 interviewing them about their name, work, businesses, family, vehicles, addresses, websites, accounts and the way they like to be worked with, asking the follow-up question rather than moving on, correcting entries that are already wrong, and showing exactly which profile and which folder each answer is heading into before anything is written",
+    lane: [
+      "tell me about you",
+      "fix something that's wrong",
+      "add a business or a person",
+      "where will this be saved",
+      "what's still blank",
+    ],
+    tools: [...COMMON, "record_capture", "record_set", "folders_ask", "dashboard_add_note"],
   },
   {
     id: "notes",

@@ -11,7 +11,7 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
-    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "library", "main", "notes", "video", "website"]);
+    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "library", "main", "notes", "onboarding", "video", "website"]);
   });
 
   it("keeps the library lane and the website lane apart", () => {

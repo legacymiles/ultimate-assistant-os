@@ -46,6 +46,32 @@ const LABELLED_LOOSE =
 
 const LABELLED_TIGHT = /\b(pin|cvv|cvc|otp)\b\s*[:=]\s*("[^"]+"|'[^']+'|\S+)/gi;
 
+/**
+ * The SPOKEN form: "my password is hunter2", "the pin is 4821".
+ *
+ * The two matchers above only see `name: value` and `name=value`, which is how
+ * a secret appears in a config file or a terminal paste — the material this
+ * scrubber was originally written for. It is not how anyone says it out loud,
+ * and the Onboarding app's whole input is someone talking, so without this a
+ * conversational password reached the model untouched.
+ *
+ * The stop-word guard is what keeps it honest. "my password is in 1Password"
+ * and "the api key is not set yet" contain no secret, and eating the word
+ * after "is" would turn a sentence about WHERE a secret lives into nonsense.
+ * Over-removal is the safe direction for a secret and the wrong direction for
+ * meaning, so the cases that are plainly not values are listed and skipped.
+ */
+const NOT_A_VALUE =
+  "in|on|at|under|inside|within|saved|stored|kept|set|unset|blank|empty|the|a|my|our|his|her|their|its|not|never|still|already|same|different|wrong|right|correct|changed|fine|ok|okay|there|here|somewhere|elsewhere|missing|gone|rotated|expired";
+
+const SPOKEN_SECRET = new RegExp(
+  "\\b((?:[A-Za-z0-9_-]*(?:password|passwd|pwd|passcode|pass[ _-]?phrase|api[ _-]?key|apikey|access[ _-]?token|auth[ _-]?token|private[ _-]?key|client[ _-]?secret|seed[ _-]?phrase|secret)[A-Za-z0-9_-]*|pin|cvv|cvc|otp))" +
+    "\\s+(?:is|was|=)\\s+" +
+    `(?!(?:${NOT_A_VALUE})\\b)` +
+    "(\"[^\"]+\"|'[^']+'|\\S+)",
+  "gi",
+);
+
 /** A long run of digits is a card or account number whatever introduced it. */
 const LONG_NUMBER = /\b\d(?:[\d -]{11,})\d\b/g;
 
@@ -62,6 +88,7 @@ export function scrub(text: string): string {
   let out = String(text ?? "");
   out = out.replace(LABELLED_LOOSE, (_m, name: string) => `${name}: ${REMOVED}`);
   out = out.replace(LABELLED_TIGHT, (_m, name: string) => `${name}: ${REMOVED}`);
+  out = out.replace(SPOKEN_SECRET, (_m, name: string) => `${name} is ${REMOVED}`);
   out = out.replace(BEARER, (_m, name: string) => `${name} ${REMOVED}`);
   for (const re of KEY_SHAPES) out = out.replace(re, REMOVED);
   out = out.replace(LONG_NUMBER, REMOVED);
