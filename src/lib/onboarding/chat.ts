@@ -26,6 +26,10 @@
 // ---------------------------------------------------------------------------
 
 import { hadSecrets, scrub } from "../capture/scrub";
+import { cleanSay, parseEnvelope } from "../interview/envelope";
+
+/** Re-exported so callers and tests keep one import site for it. */
+export { cleanSay };
 
 export type Role = "jarvis" | "you";
 
@@ -190,44 +194,24 @@ export function greeting(o: { name?: string; answered: boolean; next?: string })
  * here, on the words themselves, right before they reach a bubble. Whatever a
  * model does, a person never reads a field name.
  */
-export function cleanSay(say: string): string {
-  const t = String(say ?? "");
-  // The first point where prose turns into a key: `","topic":`, `,"facts":[`,
-  // and friends, with or without the quote that closed the sentence.
-  const m = t.match(/"?\s*,\s*"(?:topic|facts|chips|satisfied)"\s*:/);
-  const cut = m ? t.slice(0, m.index) : t;
-  return cut.replace(/["{\s]+$/, "").trim();
-}
+
 
 export function parseReply(text: string): { say: string; topic?: string; chips?: string[]; raw?: unknown } {
+  // One reader for both rungs. The cloud rung hands back an already-read
+  // envelope; the PC rung hands back the model's raw JSON - including the
+  // version where the model escaped the whole envelope inside `say`, which
+  // silently cost the owner three facts on production. `parseEnvelope`
+  // recovers those; see `src/lib/interview/envelope.ts`.
   const t = String(text ?? "").trim();
   if (!t) return { say: "" };
 
-  const fenced = t.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const body = (fenced ? fenced[1] : t).trim();
-
-  if (body.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(body) as Record<string, unknown>;
-      const say = cleanSay(typeof parsed.say === "string" ? parsed.say : "");
-      if (say) {
-        const chips = Array.isArray(parsed.chips)
-          ? parsed.chips.filter((c): c is string => typeof c === "string" && c.trim().length > 0).slice(0, 6)
-          : undefined;
-        return {
-          say,
-          ...(typeof parsed.topic === "string" && parsed.topic ? { topic: parsed.topic } : {}),
-          ...(chips && chips.length ? { chips } : {}),
-          raw: parsed,
-        };
-      }
-      // It IS the envelope, it just carried no words. Hand back the facts
-      // and NO words, so the caller says its own line. Printing the raw
-      // object here is what used to put `{"topic":"business"` in a bubble.
-      return { say: "", raw: parsed };
-    } catch {
-      // Not JSON after all. Fall through and treat it as words.
-    }
-  }
-  return { say: cleanSay(t) };
+  const env = parseEnvelope(t);
+  const structured = env.topic !== undefined || env.facts !== undefined || env.chips !== undefined;
+  return {
+    say: env.say,
+    ...(env.topic ? { topic: env.topic } : {}),
+    ...(env.chips && env.chips.length ? { chips: env.chips } : {}),
+    ...(structured || env.say ? { raw: env } : {}),
+  };
 }
+

@@ -155,7 +155,10 @@ describe("parseReply", () => {
     // is worse than silence, and the caller has its own line for this.
     const out = parseReply('{"topic":"business","facts":[]}');
     expect(out.say).toBe("");
-    expect(out.raw).toEqual({ topic: "business", facts: [] });
+    // `raw` is the read envelope now, so check what the caller actually
+    // takes off it rather than the object's exact shape.
+    expect((out.raw as { topic?: string }).topic).toBe("business");
+    expect((out.raw as { facts?: unknown }).facts).toEqual([]);
   });
 
   it("returns an empty say for empty input rather than crashing", () => {

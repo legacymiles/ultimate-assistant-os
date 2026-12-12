@@ -303,3 +303,34 @@ describe("offline", () => {
     expect(out.topic).toBeUndefined();
   });
 });
+
+describe("offlineSay when nothing read the owner's answer", () => {
+  const ctx = () => ({
+    open: [TOPIC_BY_ID.vehicle],
+    known: { people: [], profilePaths: [], folders: [] },
+    firstRun: false,
+  });
+
+  it("says it did not read it, and asks nothing", () => {
+    const out = offlineSay(ctx(), { unread: true });
+    expect(out.say).toContain("did not reach me");
+    // The whole point: no scripted question pretending to be a reply.
+    expect(out.topic).toBeUndefined();
+    expect(out.chips).toBeUndefined();
+    expect(out.say).not.toContain("?");
+  });
+
+  it("promises the answer is kept, because the thread is re-read next turn", () => {
+    expect(offlineSay(ctx(), { unread: true }).say).toMatch(/nothing is lost/i);
+  });
+
+  it("still asks the next question when there is nothing unread", () => {
+    const out = offlineSay(ctx());
+    expect(out.topic).toBe(TOPIC_BY_ID.vehicle.id);
+    expect(out.say).toContain("?");
+  });
+
+  it("asks normally when unread is explicitly false", () => {
+    expect(offlineSay(ctx(), { unread: false }).topic).toBe(TOPIC_BY_ID.vehicle.id);
+  });
+});
