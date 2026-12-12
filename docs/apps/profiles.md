@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-04 — auto-enrolment of profile photos + the back-catalogue sweep (Dec 2026) written by hand
+Record reviewed: 2026-12-09 — voice and writing samples, and the record Claude Code can read, written by hand
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -24,6 +24,12 @@ manage anything. Not a dashboard, not a CRM, not a file manager — no charts, s
 tab bars.
 
 ## Features
+
+- **Each profile card has its own spotlight (Dec 9 2026)** — the bento cards are wrapped in
+  Magic UI's Magic Card in orb mode (`data-component="@magicui/magic-card"`), a spring-tracked
+  glow in that profile's own hue, behind the glass. It REPLACES the card's hand-rolled `::after`
+  spotlight rather than sitting on top of it: two spotlights on one card is mud, and the CSS one
+  could not be sprung, blurred, or stilled under reduced motion. The 3D tilt stays.
 
 - **Talk to it** — the hub's voice ("Jarvis, …") goes to the Profiles chat on any Profiles page,
   opens the answer in the peek card and reads it back, saying when changes are waiting for Save.
@@ -185,16 +191,47 @@ tab bars.
 - **Dictation** in the chat where the browser supports it.
 - **Examples** — a first visit opens on a clearly marked example world, cleared in one tap
   (anything the owner added is kept).
+- **Voice and writing (Dec 2026)** — the other half of a profile's identity, next to the photo,
+  in Person › Settings › *Voice and writing* (`src/components/profiles/style.tsx`, engine
+  `src/lib/profiles/style.ts`). Two slots that start **empty on purpose**, because neither can be
+  guessed from anything else on the page: a **recording** of them talking (MediaRecorder, with the
+  browser's own speech recognition writing down what was said — free, on-device, the same engine
+  as talk-to-type; a browser without it keeps the audio and says plainly there is nothing to read)
+  and **something they wrote**. Each gets a **read**: the arithmetic (sentence length, pace,
+  contractions, exclamations, emoji, hedges, first person — always, no key needed) plus prose from
+  a model on top (`/api/profiles/style`). The read's one line goes into every Jarvis chat turn
+  (`styleDigest` in the context) and into `get_profile`, so anything drafted for them sounds like
+  them in Jarvis and in Claude Code both. Replacing a sample makes its old read stale on sight.
+- **Voice cloning is off, and says who would get the audio** — one switch per person, naming the
+  provider, with a confirm step. It is the only thing that lets a recording leave the device, it
+  is tied to that exact recording (a new one switches it off and says so), and `patch_node` is
+  not a `PUBLIC_OP`, so **no brain can grant it** (`style.test.ts` guards that).
+- **Claude Code can read the record (Dec 2026)** — the memory connector's `get_profile` tool
+  (`src/lib/profiles/forAgent.ts` + `server/read.ts`) hands an outside agent the same web the
+  owner sees, stricter: `noAi` rows are left out entirely and `secret` values are **masked**, so
+  it learns a door code exists and never the digits. Read-only; to add something it proposes and
+  the owner confirms in Jarvis. Together with the capture hook (Claude Code → Jarvis) that is
+  both directions of one record.
 - **Syncs across devices** via the hub's app_state blob sync when Supabase is configured; local
   only otherwise.
 
 ## Must keep working
+
+- **One spotlight per card, in that profile's hue.** Both ends of the glow AND the rim gradient
+  (`gradientFrom`/`gradientTo`, which colour the rim in orb mode too) stay inside the profile's
+  own hue family. Left at the component's defaults they washed every card purple-and-pink
+  whatever its hue.
 
 - Jarvis › Profile shows only Profiles, and Profiles › Settings shows Connections and the Backend
   checklist working.
 - Profiles never writes the Dashboard store on a device that has no Dashboard copy (it would
   overwrite the account's real folders); it reconciles first (`recallBridge.ts` `syncToRecall`).
 - Life record sensitive values and imported passwords never reach a prompt (`noAi`).
+- A voice recording never leaves the device unless cloning is authorized for **that** recording:
+  `canClone` wants a recording, a granted consent, a named provider and a matching fingerprint.
+- Nothing a model returns can set a voice sample, a writing sample or clone consent: those ride
+  on `patch_node`, which `sanitizeChanges` drops.
+- `get_profile` never carries a credential: `noAi` out, `secret` masked, audio never serialised.
 - **One-way images**: a Profile upload is copied into the Images library; a library picture
   never appears in the profile, never becomes its picture or a face reference unless the owner
   picks it in from the profile (`patch_media` refuses `fromRecall`; `libraryMediaFor` is only
@@ -243,18 +280,23 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 |---|---|---|
 | POST | `/api/profiles/agent` | owner's sign-in |
 | POST | `/api/profiles/research` | owner's sign-in |
+| POST | `/api/profiles/style` | owner's sign-in |
 
 ### Data & database rules
 
-- Saved data `profiles:v1` — `src/lib/profiles/useProfiles.ts`
+- Table `app_state` (public.app_state) · RLS on — used in `src/lib/profiles/server/read.ts`
+  - policy public.app_state · app_state_all — for all using (user_id = auth.uid()) with check (user_id = auth.uid())
+- Saved data `profiles:v1` — `src/lib/profiles/server/read.ts`, `src/lib/profiles/useProfiles.ts`
 
 ### Keys & outside services
 
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/profiles/agent/route.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/profiles/agent/route.ts`, `src/app/api/profiles/style/route.ts`
 
 ### Tests
 
+- `src/lib/profiles/forAgent.test.ts`
 - `src/lib/profiles/integrations.test.ts`
 - `src/lib/profiles/profiles.test.ts`
 - `src/lib/profiles/research.test.ts`
+- `src/lib/profiles/style.test.ts`
 <!-- code:end -->

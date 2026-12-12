@@ -33,7 +33,8 @@ import type { DueReminder } from "@/lib/recall/calendar/reminders";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
 import { QueueBoard } from "./QueueBoard";
 import { Deck } from "./Deck";
-import { FinishSetup, resumeStep, type OnboardingBridge, type OnboardingStep } from "./Onboarding";
+import { resumeStep, type OnboardingBridge, type OnboardingStep } from "./Onboarding";
+import { InterviewCard } from "../interview/InterviewCard";
 import { Connections, OPEN_CONNECTIONS, takePendingConnections } from "./Connections";
 import type { SetupStatus } from "@/lib/new-jarvis/useSetup";
 import { getOnboarding } from "@/lib/new-jarvis/onboarding";
@@ -293,12 +294,16 @@ export function DashboardPanel({
                 render: () => <BackendChecklist api={jarvisProfile} />,
               },
               {
-                id: "setup",
-                title: "Finish setup",
-                blurb: "What Jarvis still needs from you.",
+                // Was "Finish setup" — a checklist of chores. It is now the
+                // way back into the conversation, because what Profile is
+                // missing is never a step somebody forgot to click; it is
+                // something about them nobody has asked about yet.
+                id: "interview",
+                title: "Tell me about you",
+                blurb: "Pick the conversation back up, and see what I still have not asked.",
                 render: () => (
                   <div className="p-3">
-                    <FinishSetup setup={setup} onOpen={onOpenSetup} go={go} />
+                    <InterviewCard />
                   </div>
                 ),
               },

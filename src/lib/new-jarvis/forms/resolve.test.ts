@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyRecord, type LifeRecord } from "@/lib/jarvis/record/types";
 import type { Node } from "@/lib/profile/types";
-import { filledKeys, fitOption, formatFor, fromProfile, fromRecord, offerList, resolve } from "./resolve";
+import { filledKeys, fitOption, formatFor, fromProfile, fromProfilesBoard, fromRecord, offerList, resolve, sureness } from "./resolve";
+import type { Item, ProfileNode, ProfilesData } from "@/lib/profiles/types";
 import { applyVerification, landed, mayFill, plan, stepFor, summarise } from "./fill";
 import { changedSince, emptyForms, learnFromRun, rememberedFor, type RunLog } from "./memory";
 import { applyToRecord, asDraft, offersFrom, standingConflicts } from "./learn";
@@ -447,5 +448,213 @@ describe("the offer list handed to the matcher", () => {
     expect(keys.has("ssn")).toBe(false);
     expect(keys.has("county")).toBe(false);
     expect(JSON.stringify(offerList(record()))).not.toContain("Carter");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The Profiles board — where a business's own details actually live.
+//
+// The tree is the owner's record; the board is the web of people and
+// businesses around them, and `capture` files anything belonging to a named
+// business there. Before this pass a business registration form could reach
+// the owner's personal details and none of the company's, which is the exact
+// mix-up the owner asked never to happen.
+// ---------------------------------------------------------------------------
+
+describe("fromProfilesBoard", () => {
+  const board = (over: Partial<ProfilesData> = {}): ProfilesData => ({
+    version: 1,
+    nodes: {},
+    memory: [],
+    log: [],
+    examples: false,
+    settings: { mask: true, brain: "auto" },
+    ...over,
+  });
+
+  const node = (
+    id: string,
+    name: string,
+    kind: "person" | "thing",
+    items: Partial<Item>[],
+    over: Partial<ProfileNode> = {},
+  ): ProfileNode => ({
+    id,
+    name,
+    kind,
+    label: kind === "person" ? "Person" : "Business",
+    sub: "",
+    children: [],
+    links: [],
+    media: [],
+    sections: [
+      {
+        id: `${id}-s`,
+        title: "Details",
+        items: items.map((it, i) => ({ id: `${id}-i${i}`, k: "", v: "", ...it })) as Item[],
+      },
+    ],
+    ...over,
+  });
+
+  const control = (label: string): FormControl => ({
+    ref: "r1",
+    key: label.toLowerCase().replace(/\s+/g, "_"),
+    label,
+    kind: "text",
+    filled: false,
+    preview: "",
+    secret: false,
+  });
+
+  const withNode = (n: ProfileNode) => board({ nodes: { [n.id]: n } });
+
+  it("finds a business detail the Life Record has no key for", () => {
+    const data = withNode(node("b1", "Honey Suite Studios", "thing", [{ k: "EIN", v: "88-1234567" }]));
+    const found = fromProfilesBoard(control("EIN"), data);
+    expect(found).toHaveLength(1);
+    expect(found[0].value).toBe("88-1234567");
+  });
+
+  it("says whose profile it came from, and that it is a business", () => {
+    const data = withNode(node("b1", "Honey Suite Studios", "thing", [{ k: "Trading name", v: "Honey Suite" }]));
+    const origin = fromProfilesBoard(control("Trading name"), data)[0].origin;
+    expect(origin.kind).toBe("profiles");
+    if (origin.kind !== "profiles") throw new Error("wrong origin");
+    expect(origin.profileName).toBe("Honey Suite Studios");
+    expect(origin.profileKind).toBe("business");
+    expect(origin.path).toBe("Honey Suite Studios › Details");
+  });
+
+  it("never hands over a secret row", () => {
+    const data = withNode(node("b1", "Acme", "thing", [{ k: "Gate code", v: "4821", secret: true }]));
+    expect(fromProfilesBoard(control("Gate code"), data)).toEqual([]);
+  });
+
+  it("never hands over a row marked never-to-a-prompt", () => {
+    // `noAi` is the board's own "never put this in any prompt" marker, set on
+    // imported passwords and anything the Life record called sensitive.
+    const data = withNode(node("p1", "Osh", "person", [{ k: "Member ID", v: "A123456", noAi: true }]));
+    expect(fromProfilesBoard(control("Member ID"), data)).toEqual([]);
+  });
+
+  it("ignores a profile the owner hid, which Jarvis must never search", () => {
+    const data = withNode(node("p1", "Someone", "person", [{ k: "Phone", v: "555-0100" }], { hidden: true }));
+    expect(fromProfilesBoard(control("Phone"), data)).toEqual([]);
+  });
+
+  it("ignores an archived profile", () => {
+    const data = withNode(node("b1", "Old Co", "thing", [{ k: "EIN", v: "11-1111111" }], { archived: true }));
+    expect(fromProfilesBoard(control("EIN"), data)).toEqual([]);
+  });
+
+  it("will not loosely match a different label", () => {
+    // "School" on a child's profile must never answer "Old school name".
+    const data = withNode(node("p1", "My son", "person", [{ k: "School", v: "Lincoln Elementary" }]));
+    expect(fromProfilesBoard(control("Old school name"), data)).toEqual([]);
+  });
+
+  it("skips an empty value rather than filling a box with nothing", () => {
+    const data = withNode(node("b1", "Acme", "thing", [{ k: "EIN", v: "   " }]));
+    expect(fromProfilesBoard(control("EIN"), data)).toEqual([]);
+  });
+
+  it("holds nothing when there is no board at all", () => {
+    expect(fromProfilesBoard(control("EIN"), null)).toEqual([]);
+    expect(fromProfilesBoard(control("EIN"), board())).toEqual([]);
+  });
+});
+
+describe("resolve reaches the board when nothing else placed the box", () => {
+  it("answers a business box from the business's own profile", () => {
+    const data: ProfilesData = {
+      version: 1,
+      nodes: {
+        b1: {
+          id: "b1",
+          name: "Honey Suite Studios",
+          kind: "thing",
+          label: "Business",
+          sub: "",
+          children: [],
+          links: [],
+          media: [],
+          sections: [{ id: "s", title: "Details", items: [{ id: "i", k: "Registered address", v: "12 Mill St, Dayton OH" }] }],
+        },
+      },
+      memory: [],
+      log: [],
+      examples: false,
+      settings: { mask: true, brain: "auto" },
+    };
+
+    const out = resolve({
+      control: { ref: "r1", key: "registered_address", label: "Registered address", kind: "text", filled: false, preview: "", secret: false },
+      match: { ref: "r1", controlKey: "registered_address", key: null, confidence: 0, how: "none", why: "no catalogue key" },
+      record: null,
+      nodes: [],
+      board: data,
+    });
+
+    expect(out.value).toBe("12 Mill St, Dayton OH");
+    expect(out.status).not.toBe("unknown");
+    expect(out.origin?.kind).toBe("profiles");
+  });
+
+  it("still says it does not know, rather than guessing, with an empty board", () => {
+    const out = resolve({
+      control: { ref: "r1", key: "registered_address", label: "Registered address", kind: "text", filled: false, preview: "", secret: false },
+      match: { ref: "r1", controlKey: "registered_address", key: null, confidence: 0, how: "none", why: "no catalogue key" },
+      record: null,
+      nodes: [],
+      board: null,
+    });
+    expect(out.status).toBe("unknown");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// How sure, in words
+//
+// The number was computed on every row from the start and shown on none of
+// them. These hold the words to the bands `statusFrom` already uses, so a row
+// can never say "confirmed" beside a badge that says Jarvis is guessing.
+// ---------------------------------------------------------------------------
+
+describe("sureness", () => {
+  it("calls an exact match to a confirmed value certain", () => {
+    const s = sureness(1);
+    expect(s.label).toBe("Certain");
+    expect(s.pct).toBe(100);
+  });
+
+  it("matches statusFrom's bands, so the badge and the pill never disagree", () => {
+    // statusFrom: >= 0.9 confirmed, >= 0.7 likely, below that confirm.
+    expect(sureness(0.9).label).toBe("Certain");
+    expect(sureness(0.89).label).toBe("Fairly sure");
+    expect(sureness(0.7).label).toBe("Fairly sure");
+    expect(sureness(0.69).label).toBe("A guess");
+    expect(sureness(0.5).label).toBe("A guess");
+    expect(sureness(0.49).label).toBe("Barely a guess");
+  });
+
+  it("says a value Jarvis has not had confirmed needs a look, however well it matched", () => {
+    const s = sureness(1, false);
+    expect(s.label).toBe("Needs a look");
+    // The number still reflects the match, so it is not misreported as weak.
+    expect(s.pct).toBe(100);
+    expect(s.why).toMatch(/not confirmed/);
+  });
+
+  it("never reports a percentage outside 0-100, whatever it is handed", () => {
+    expect(sureness(4).pct).toBe(100);
+    expect(sureness(-2).pct).toBe(0);
+    expect(sureness(Number.NaN).pct).toBe(0);
+  });
+
+  it("always gives a reason, so the badge can explain itself on hover", () => {
+    for (const c of [0, 0.3, 0.55, 0.75, 0.95, 1]) {
+      expect(sureness(c).why.length).toBeGreaterThan(20);
+    }
   });
 });

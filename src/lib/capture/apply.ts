@@ -18,7 +18,7 @@
 //     belongs in, not just the row they typed it into.
 // ---------------------------------------------------------------------------
 
-import type { Draft } from "@/lib/profile/types";
+import type { Draft, Source } from "@/lib/profile/types";
 import type { AgentAction, Profile, ProfileKind } from "@/lib/recall/types";
 import { normaliseText } from "@/lib/jarvis/record/diff";
 import type { CapturedFact, CaptureTarget } from "./types";
@@ -72,7 +72,7 @@ export function foldIntoAccount(spec: AccountSpec, fact: CapturedFact): AccountS
  * Grouped by path+pack so three facts about one folder are one draft; a draft
  * per field would walk and re-create the same path three times.
  */
-export function planDrafts(facts: CapturedFact[]): Draft[] {
+export function planDrafts(facts: CapturedFact[], source: Source = "ai"): Draft[] {
   const byNode = new Map<string, Draft>();
 
   for (const fact of facts) {
@@ -84,7 +84,7 @@ export function planDrafts(facts: CapturedFact[]): Draft[] {
     // An ended fact is recorded as its own dated field. The original value
     // stays exactly where it was: the owner still needs to know what they had.
     const label = fact.op === "end" ? `${fact.label} ended` : fact.label;
-    draft.fields.push({ label, kind: fact.kind, value: fact.value, source: "ai" });
+    draft.fields.push({ label, kind: fact.kind, value: fact.value, source });
     byNode.set(id, draft);
   }
 

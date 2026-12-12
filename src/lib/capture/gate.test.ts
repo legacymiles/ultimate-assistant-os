@@ -85,3 +85,46 @@ describe("gateTurns — the window carries the other half of the fact", () => {
     expect(gateTurns([]).pass).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Standing instructions — the owner asked for preferences to be remembered.
+//
+// This is the hardest line on the list, because a preference and a one-off
+// instruction share their grammar. These tests exist to pin the line in both
+// directions: a rule meant to outlast the task gets through, and a rule about
+// the task in front of us does not.
+// ---------------------------------------------------------------------------
+
+describe("gate — standing instructions", () => {
+  it("passes a preference about how to work", () => {
+    for (const t of [
+      "always keep your answers short and skip the preamble",
+      "never send an email on my behalf without asking me first",
+      "from now on ask before you commit anything",
+      "I prefer you explain your reasoning before the code",
+      "stop offering to open a pull request every time",
+      "remember that I work Eastern time and hate early calls",
+      "whenever you finish a build, screenshot it for me",
+    ]) {
+      expect(gate(t).pass, t).toBe(true);
+    }
+  });
+
+  it("stays quiet on a one-off instruction about the task in front of us", () => {
+    for (const t of [
+      "make the hero dark and move the reviews up",
+      "from now on make this hero dark",
+      "fix the build and run the tests again",
+      "change the button colour on that component",
+      "update the route so it returns a 200",
+    ]) {
+      expect(gate(t).pass, t).toBe(false);
+    }
+  });
+
+  it("still stays quiet on an acknowledgement, however emphatic", () => {
+    for (const t of ["yes always do that", "ok never mind then", "sure, do it"]) {
+      expect(gate(t).pass, t).toBe(false);
+    }
+  });
+});

@@ -1,0 +1,765 @@
+/* ---------------------------------------------------------------------------
+   The interview popup.
+
+   House standard: large, minimal, glass, futuristic, and the Obvious Features
+   Law. On a popup that means:
+
+     - Nothing under 15px. Not the provenance line, not the rail's reasons.
+     - Every tap target 44px or more, including the ticks on the proposal cards.
+     - ONE primary action, and it moves: while there is something to save, the
+       save button is the primary and Send steps back. Two filled buttons on
+       one surface means neither is the one to press.
+     - The rail is a labelled button that says what it opens and how far in you
+       are — not an icon, not a hover.
+
+   The accent (#6ee7ff) marks exactly three things: the progress ring, the
+   primary button, and a value that disagrees with what is on file. Everything
+   else is ink on glass.
+
+   Mono on every proposed VALUE, matching the capture sheet: it is what makes
+   this read as a record being written rather than a chat, and it makes a wrong
+   digit visible at a glance.
+   --------------------------------------------------------------------------- */
+
+.iv-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, #06080c 72%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: iv-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.iv-sheet {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: min(900px, 92vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  color: var(--color-ink);
+  /* Glass, with the light coming from the top edge. */
+  background: color-mix(in oklab, var(--color-panel) 80%, transparent);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid var(--color-line);
+  border-top-color: color-mix(in oklab, var(--color-line) 55%, #8ab4ff 45%);
+  box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  overflow: hidden;
+  animation: iv-rise 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The grain that stops the gradient reading as cheap. */
+.iv-sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes iv-in { from { opacity: 0; } }
+@keyframes iv-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iv-scrim, .iv-sheet { animation: none; }
+}
+
+/* ----- head --------------------------------------------------------------- */
+
+.iv-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 20px 18px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.iv-ring { flex: none; width: 64px; height: 64px; }
+.iv-ring .iv-gauge { width: 64px; height: 64px; font-size: 17px; }
+
+.iv-head-words { min-width: 0; flex: 1; }
+
+.iv-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 4.2vw, 2.25rem);
+  font-weight: 350;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.iv-sub {
+  margin: 6px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.iv-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-ink-muted);
+  transition: background 180ms, color 180ms;
+}
+.iv-x:hover { background: rgb(255 255 255 / 0.08); color: var(--color-ink); }
+
+/* ----- the Feature Rail --------------------------------------------------- */
+
+.iv-rail-wrap {
+  flex: none;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.iv-rail-toggle {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  font-size: 15px;
+  color: var(--color-ink);
+  background: none;
+  text-align: left;
+}
+.iv-rail-toggle:hover { background: rgb(255 255 255 / 0.03); }
+
+.iv-rail-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--color-ink-muted);
+}
+
+.iv-chev { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.iv-flip { transform: rotate(90deg); }
+
+.iv-rail {
+  list-style: none;
+  margin: 0;
+  padding: 4px 12px 14px;
+  display: grid;
+  gap: 6px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.iv-rail-item {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label state" "why why";
+  align-items: center;
+  gap: 2px 12px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line-soft);
+  background: rgb(255 255 255 / 0.025);
+  text-align: left;
+  transition: background 180ms, border-color 180ms, transform 180ms;
+}
+.iv-rail-item:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+  border-color: var(--color-line);
+  transform: translateY(-1px);
+}
+.iv-rail-item:disabled { opacity: 0.5; }
+
+.iv-rail-label { grid-area: label; font-size: 16px; }
+.iv-rail-why {
+  grid-area: why;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+
+.iv-rail-state {
+  grid-area: state;
+  font-size: 15px;
+  font-family: var(--font-mono);
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+.iv-rail-item[data-state="answered"] .iv-rail-state { color: #6ee7ff; }
+.iv-rail-item[data-state="answered"] { border-color: color-mix(in oklab, var(--color-line) 60%, #6ee7ff 40%); }
+
+/* ----- the conversation --------------------------------------------------- */
+
+.iv-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.iv-empty {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+  max-width: 48ch;
+}
+
+.iv-turn { display: flex; }
+.iv-turn[data-who="owner"] { justify-content: flex-end; }
+
+.iv-said {
+  margin: 0;
+  max-width: 46ch;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.iv-turn[data-who="jarvis"] .iv-said {
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--color-line-soft);
+  border-top-left-radius: 6px;
+}
+
+.iv-turn[data-who="owner"] .iv-said {
+  background: color-mix(in oklab, #6ee7ff 14%, transparent);
+  border: 1px solid color-mix(in oklab, #6ee7ff 26%, transparent);
+  border-top-right-radius: 6px;
+}
+
+.iv-typing { display: inline-flex; gap: 5px; align-items: center; min-height: 28px; }
+.iv-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-ink-muted);
+  animation: iv-bob 1.1s ease-in-out infinite;
+}
+.iv-typing i:nth-child(2) { animation-delay: 0.14s; }
+.iv-typing i:nth-child(3) { animation-delay: 0.28s; }
+@keyframes iv-bob {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .iv-typing i { animation: none; } }
+
+/* ----- proposals ---------------------------------------------------------- */
+
+.iv-props {
+  border-radius: 18px;
+  border: 1px solid color-mix(in oklab, var(--color-line) 50%, #6ee7ff 50%);
+  background: rgb(255 255 255 / 0.035);
+  padding: 16px;
+}
+
+.iv-props-head {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.iv-props-note {
+  flex-basis: 100%;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+
+.iv-prop-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+
+.iv-prop {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line-soft);
+  background: rgb(255 255 255 / 0.025);
+}
+.iv-prop[data-verdict="conflict"] {
+  border-color: color-mix(in oklab, var(--color-line) 45%, #ffb86e 55%);
+}
+.iv-prop[data-verdict="same"] { opacity: 0.68; }
+
+.iv-prop-tick { flex: none; }
+.iv-prop-tick input { position: absolute; opacity: 0; width: 44px; height: 44px; margin: 0; cursor: pointer; }
+.iv-box {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.04);
+  color: transparent;
+  transition: background 160ms, color 160ms, border-color 160ms;
+}
+.iv-prop-tick input:checked + .iv-box {
+  background: color-mix(in oklab, #6ee7ff 22%, transparent);
+  border-color: #6ee7ff;
+  color: #6ee7ff;
+}
+.iv-prop-tick input:focus-visible + .iv-box { outline: 2px solid #6ee7ff; outline-offset: 2px; }
+
+.iv-prop-main { min-width: 0; flex: 1; }
+
+.iv-prop-label {
+  margin: 0 0 6px;
+  font-size: 16px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iv-prop-flag {
+  font-size: 15px;
+  color: #ffb86e;
+}
+
+.iv-prop-value {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--color-line);
+  background: rgb(0 0 0 / 0.28);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 16px;
+}
+.iv-prop-value:focus-visible { outline: 2px solid #6ee7ff; outline-offset: 1px; }
+
+.iv-prop-was { margin: 6px 0 0; font-size: 15px; color: var(--color-ink-muted); }
+
+.iv-prop-where {
+  margin: 8px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 15px;
+  color: var(--color-ink-muted);
+}
+
+.iv-prop-surface {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-soft);
+  font-size: 15px;
+}
+
+.iv-props-foot {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* ----- buttons ------------------------------------------------------------ */
+
+.iv-save,
+.iv-send {
+  min-height: 56px;
+  min-width: 180px;
+  padding: 0 26px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: 17px;
+  font-weight: 500;
+  color: #04121a;
+  background: linear-gradient(180deg, #8cf0ff, #45d6f5);
+  box-shadow: 0 10px 30px -12px rgb(110 231 255 / 0.6);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms;
+}
+.iv-save:hover:not(:disabled),
+.iv-send:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+.iv-save:disabled,
+.iv-send:disabled {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-ink-muted);
+  border-color: var(--color-line);
+  box-shadow: none;
+}
+
+/* Send steps back while there is something to save, so there is only ever
+   one filled accent button on this surface. */
+.iv-send:not([data-primary]) {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+  box-shadow: none;
+}
+
+.iv-ghost {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-ink-muted);
+  font-size: 15px;
+  transition: color 180ms, background 180ms;
+}
+.iv-ghost:hover:not(:disabled) { color: var(--color-ink); background: rgb(255 255 255 / 0.05); }
+
+.iv-saved {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #6ee7ff;
+}
+.iv-saved-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.iv-saved-keeps {
+  color: var(--color-ink-dim, rgba(255, 255, 255, 0.62));
+}
+.iv-undo {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 231, 255, 0.35);
+  background: rgba(110, 231, 255, 0.08);
+  color: #6ee7ff;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, transform 0.18s;
+}
+.iv-undo:hover {
+  background: rgba(110, 231, 255, 0.16);
+  border-color: rgba(110, 231, 255, 0.55);
+}
+.iv-undo:active {
+  transform: scale(0.97);
+}
+
+/* ----- answering ---------------------------------------------------------- */
+
+.iv-foot {
+  flex: none;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--color-line-soft);
+  display: grid;
+  gap: 12px;
+}
+
+.iv-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.iv-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-ink);
+  font-size: 15px;
+  transition: background 180ms, border-color 180ms, transform 180ms;
+}
+.iv-chip:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.09);
+  border-color: color-mix(in oklab, var(--color-line) 50%, #6ee7ff 50%);
+  transform: translateY(-1px);
+}
+
+.iv-compose { display: flex; gap: 10px; align-items: flex-end; }
+
+.iv-input {
+  flex: 1;
+  min-height: 56px;
+  max-height: 180px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: rgb(0 0 0 / 0.3);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.iv-input::placeholder { color: var(--color-ink-muted); }
+.iv-input:focus-visible {
+  outline: none;
+  border-color: #6ee7ff;
+  box-shadow: 0 0 0 3px color-mix(in oklab, #6ee7ff 22%, transparent);
+}
+
+.iv-outs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.iv-sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ----- phone -------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .iv-scrim { padding: 0; place-items: end stretch; }
+  .iv-sheet {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+  }
+  .iv-head { padding: 16px 16px 14px; gap: 12px; }
+  .iv-ring, .iv-ring .iv-gauge { width: 54px; height: 54px; }
+  .iv-ring .iv-gauge { font-size: 15px; }
+  .iv-thread { padding: 16px; }
+  .iv-rail-toggle, .iv-foot { padding-left: 16px; padding-right: 16px; }
+  .iv-said { max-width: 100%; }
+  .iv-compose { flex-direction: column; align-items: stretch; }
+  .iv-send, .iv-save { min-height: 52px; width: 100%; }
+  .iv-props-foot { justify-content: stretch; }
+  .iv-props-foot .iv-ghost { flex: 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   The Profile card — the way back in.
+
+   Same bar as the popup: 15px floor, 44px targets, one primary. The list is
+   dense because it is a record view and that is the owner's taste, but dense
+   never means small — 56px rows, 16px labels, 15px reasons.
+   --------------------------------------------------------------------------- */
+
+.ivc {
+  border-radius: 18px;
+  border: 1px solid var(--color-line);
+  background: color-mix(in oklab, var(--color-panel) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  padding: 18px;
+}
+
+.ivc-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.ivc-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-weight: 350;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  max-width: 36ch;
+}
+
+.ivc-sub {
+  margin: 7px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.ivc-start {
+  flex: none;
+  min-height: 56px;
+  min-width: 180px;
+  padding: 0 24px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  font-size: 17px;
+  font-weight: 500;
+  color: #04121a;
+  background: linear-gradient(180deg, #8cf0ff, #45d6f5);
+  box-shadow: 0 10px 30px -12px rgb(110 231 255 / 0.55);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms;
+}
+.ivc-start:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+.ivc-rail {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+.ivc-item {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  gap: 3px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--color-line-soft);
+  background: rgb(255 255 255 / 0.025);
+  text-align: left;
+  transition: background 180ms, border-color 180ms, transform 180ms;
+}
+.ivc-item:hover {
+  background: rgb(255 255 255 / 0.06);
+  border-color: var(--color-line);
+  transform: translateY(-1px);
+}
+
+.ivc-item-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.ivc-item-label { font-size: 16px; }
+
+.ivc-item-state {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.ivc-item-why {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+
+.ivc-item[data-state="answered"] { border-color: color-mix(in oklab, var(--color-line) 58%, #6ee7ff 42%); }
+.ivc-item[data-state="answered"] .ivc-item-state { color: #6ee7ff; }
+
+@media (max-width: 640px) {
+  .ivc { padding: 14px; }
+  .ivc-start { width: 100%; }
+  .ivc-rail { grid-template-columns: 1fr; }
+}
+
+/* ----- clearing what nobody confirmed -------------------------------------
+   A destructive action states its consequence beside the button and names
+   every entry before it removes one. "Clear what I guessed" with a count is
+   the difference between a feature and a thing nobody dares press.
+   ------------------------------------------------------------------------- */
+
+.ivc-reset {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.ivc-reset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.ivc-reset-head {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+  max-width: 62ch;
+}
+
+.ivc-reset-none,
+.ivc-reset-done {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+.ivc-reset-done { color: #6ee7ff; }
+
+.ivc-reset-sure {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--color-line) 45%, #ff8c8c 55%);
+  background: color-mix(in oklab, #ff8c8c 6%, transparent);
+}
+
+.ivc-doomed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+
+.ivc-doomed li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.22);
+  font-size: 15px;
+}
+
+.ivc-doomed-where { color: var(--color-ink-muted); }
+.ivc-doomed-value {
+  font-family: var(--font-mono);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.ivc-doomed-why {
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+.ivc-doomed-more { color: var(--color-ink-muted); background: none; }
+
+.ivc-danger {
+  min-height: 56px;
+  min-width: 180px;
+  padding: 0 24px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--color-line) 35%, #ff8c8c 65%);
+  background: color-mix(in oklab, #ff8c8c 16%, transparent);
+  color: #ffd9d9;
+  font-size: 17px;
+  font-weight: 500;
+  transition: background 180ms, transform 180ms;
+}
+.ivc-danger:hover { background: color-mix(in oklab, #ff8c8c 26%, transparent); transform: translateY(-1px); }
+
+@media (max-width: 640px) {
+  .ivc-reset-row { flex-direction: column; align-items: stretch; }
+  .ivc-danger, .ivc-reset-row .ivc-ghost { width: 100%; }
+}

@@ -48,16 +48,22 @@ export function emptyStore(): ProfileStore {
 // Nodes
 // ---------------------------------------------------------------------------
 
-export function newField(label: string, kind: FieldKind = "text", value = "", source: Source = "you"): Field {
+export function newField(label: string, kind: FieldKind = "text", value = "", source: Source = "you", via?: string): Field {
+  // Anything the owner typed is true by definition; an AI draft has to be agreed to.
+  const confirmed = source !== "ai";
   return {
     id: uid(),
     label,
     kind,
     value,
     source,
-    // Anything the owner typed is true by definition; an AI draft has to be agreed to.
-    confirmed: source !== "ai",
+    confirmed,
     updatedAt: today(),
+    via: via || undefined,
+    // Only a confirmed value has been verified. Stamping an AI draft here
+    // would make the record claim the owner had checked something they have
+    // not even seen yet.
+    verifiedAt: confirmed ? today() : undefined,
   };
 }
 
@@ -209,8 +215,13 @@ export function ensurePath(nodes: Node[], path: string[], pack: string): { nodes
  * Write drafts into the tree. Every value lands `source: "ai"` and therefore
  * unconfirmed, which is what makes the owner's first run a review rather than a
  * typing session. Returns the write marks so each one can be undone.
+ *
+ * `via` is the provenance stamped on each value: "Interview, 9 Dec 2026",
+ * "Claude Code session". It answers "where did this come from?" months later,
+ * which `source: "ai"` cannot. Optional, so every existing caller is
+ * unchanged and a field with no `via` reads as "not recorded".
  */
-export function applyDrafts(store: ProfileStore, drafts: Draft[]): { store: ProfileStore; marks: WriteMark[] } {
+export function applyDrafts(store: ProfileStore, drafts: Draft[], via?: string): { store: ProfileStore; marks: WriteMark[] } {
   let nodes = store.nodes;
   const marks: WriteMark[] = [];
 
@@ -241,11 +252,22 @@ export function applyDrafts(store: ProfileStore, drafts: Draft[]): { store: Prof
         });
         fields = fields.map((e) =>
           e.id === existing.id
-            ? { ...e, value, source: src, confirmed: src !== "ai", updatedAt: today() }
+            ? {
+                ...e,
+                value,
+                source: src,
+                confirmed: src !== "ai",
+                updatedAt: today(),
+                via: via || e.via,
+                // A new value supersedes the old confirmation. Carrying the
+                // old `verifiedAt` across a changed value would say the owner
+                // had checked a figure they have never seen.
+                verifiedAt: src !== "ai" ? today() : undefined,
+              }
             : e,
         );
       } else {
-        const made = newField(f.label.trim(), f.kind ?? "text", value, src);
+        const made = newField(f.label.trim(), f.kind ?? "text", value, src, via);
         marks.push({
           id: uid(),
           at: today(),
@@ -377,7 +399,17 @@ export function confirmField(store: ProfileStore, nodeId: string, fieldId: strin
             fields: n.fields.map((f) =>
               f.id !== fieldId
                 ? f
-                : { ...f, value: value ?? f.value, source: "you" as Source, confirmed: true, updatedAt: today() },
+                : {
+                    ...f,
+                    value: value ?? f.value,
+                    source: "you" as Source,
+                    confirmed: true,
+                    updatedAt: today(),
+                    // This IS the moment of verification — the owner looked at
+                    // the value and said yes. It is the only place that should
+                    // ever set this.
+                    verifiedAt: today(),
+                  },
             ),
           },
     ),

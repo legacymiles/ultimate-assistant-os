@@ -24,6 +24,7 @@
 import { useState } from "react";
 import { Icon } from "../icons";
 import { MODE_BLURB, MODE_LABEL, type AnswerStatus, type FillMode, type Origin, type Proposal } from "@/lib/new-jarvis/forms/types";
+import { sureness } from "@/lib/new-jarvis/forms/resolve";
 import type { UseFormAssistant } from "@/lib/new-jarvis/forms/useFormAssistant";
 import type { LearnOffer } from "@/lib/new-jarvis/forms/learn";
 import { describeTarget } from "@/lib/new-jarvis/forms/learn";
@@ -247,6 +248,30 @@ function SectionHead({ title, count, action }: { title: string; count: number; a
   );
 }
 
+/** How sure Jarvis is about this row, as a word and a number you can see. */
+function Sureness({ p }: { p: Proposal }) {
+  // Grounded comes from the origin, not from the status: `statusFrom` folds
+  // "not confirmed" and "only roughly matches" into the same "confirm", and
+  // those two deserve different words.
+  const grounded = p.origin?.kind === "profile" ? p.origin.confirmed : true;
+  const sure = sureness(p.confidence, grounded);
+  return (
+    <span
+      title={sure.why}
+      aria-label={`${sure.label} \u2014 ${sure.pct} out of 100. ${sure.why}`}
+      className="flex items-center gap-1 text-[10px] text-ink-muted"
+    >
+      <span className="font-medium text-ink">{sure.label}</span>
+      {/* A bar as well as the number: the length is readable at a glance,
+          which the digits are not at this size. */}
+      <span aria-hidden className="relative block h-1 w-10 overflow-hidden rounded-full bg-line">
+        <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${sure.pct}%` }} />
+      </span>
+      <span aria-hidden>{sure.pct}</span>
+    </span>
+  );
+}
+
 /** One field: the question, the answer, where it came from, and your options. */
 function Row({ p, a }: { p: Proposal; a: UseFormAssistant }) {
   const [open, setOpen] = useState(false);
@@ -305,6 +330,10 @@ function Row({ p, a }: { p: Proposal; a: UseFormAssistant }) {
 
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${status.tone}`}>{status.label}</span>
+          {/* How sure, in words. The number was computed on every row and shown
+              on none of them, so deciding whether to approve meant opening
+              "Why this answer" first. */}
+          {p.status !== "sensitive" && p.value ? <Sureness p={p} /> : null}
           {p.reused && <span className="text-[10px] text-ink-faint">reused mapping</span>}
           {p.verified === true && <span className="text-[10px] text-emerald-400">checked on the page</span>}
         </div>

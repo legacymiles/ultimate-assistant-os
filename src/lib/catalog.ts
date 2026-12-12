@@ -748,6 +748,29 @@ export const PROJECTS: CatalogProject[] = [
     hue: [26, 36],
   },
   {
+    slug: "onboarding",
+    title: "Onboarding",
+    tag: "Tell me about you \u2014 and see where every answer lands",
+    category: "Apps",
+    overview:
+      "The chat that gets your record right, and keeps it right. Not a one-time setup form \u2014 a page you come " +
+      "back to whenever something changes. Say anything about yourself in your own words (your work, your " +
+      "businesses, family, vehicles, addresses, websites, accounts, the way you like to be worked with) and it " +
+      "asks the follow-up question instead of moving on. Every piece it picks up appears beside the " +
+      "conversation on its own card, naming the exact profile AND the exact folder it would be written to, with " +
+      "a beam drawn from the words that produced it. One answer can land in several places at once \u2014 a " +
+      "business address belongs to the business profile and the Business folder \u2014 and you tick which. " +
+      "Nothing is written until you press Save; then an Undo bar puts those exact entries back. It can also " +
+      "correct what is already wrong, so a bad entry is replaced rather than left sitting beside the new one, " +
+      "and every field is stamped with the date and this conversation as its source. Say a password and it " +
+      "notes that the account exists and refuses the secret. Runs on the one Jarvis harness, so it uses Claude " +
+      "on your PC when it is paired and the hub's own brain when it is not. Also a card in Jarvis \u203a App plugins.",
+    status: "live",
+    appUrl: "/apps/onboarding",
+    iconStyle: "rings",
+    hue: [186, 258],
+  },
+  {
     slug: "workflow-maker",
     title: "Workflow Maker",
     tag: "Show it any process — it builds the working tool",

@@ -13,6 +13,7 @@ import { sanitizeChanges } from "./changes";
 import { intakePromptBlock } from "./intake";
 import { ROOT } from "./seed";
 import { childrenOf, linksOf, pathTo } from "./tree";
+import { hasStyle } from "./style";
 import type { AgentActions, ProfilesData } from "./types";
 
 export const FENCE = "profiles-actions";
@@ -33,6 +34,12 @@ export function outline(data: ProfilesData): string {
         lines.push(`${pad}  [${s.title}] ${rows}`);
       }
       if (n.media.length) lines.push(`${pad}  [Photos] ${n.media.length}`);
+      // How they write and speak, when they have given a sample. The read's
+      // one line only — never the sample, never the recording.
+      if (hasStyle(n)) {
+        const how = [n.writing?.read?.line && `writes: ${n.writing.read.line}`, n.voice?.read?.line && `speaks: ${n.voice.read.line}`].filter(Boolean).join(" | ");
+        lines.push(`${pad}  [Voice and writing] ${how}`);
+      }
       const links = linksOf(data, n.id);
       if (links.length) lines.push(`${pad}  [Linked here] ${links.map((l) => `#${l.id}`).join(" ")}`);
       walk(n.id, depth + 1);

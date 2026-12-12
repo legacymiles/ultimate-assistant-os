@@ -1,0 +1,647 @@
+/* ---------------------------------------------------------------------------
+   Onboarding — the house look, held to its floors.
+
+   Large, minimal, glass, futuristic, and the Obvious Features Law: nothing
+   under 15px, nothing tappable under 44px, the primary action 56px, a visible
+   Feature Rail, and no unlabelled icon anywhere (the mic and send both carry
+   a word beside the glyph).
+
+   The accent is Jarvis's own cyan, used on the primary action and on live
+   state only. The one continuous motion is the beam, and it is drawn only
+   while something is actually waiting to be saved — so the light means work,
+   not decoration.
+   --------------------------------------------------------------------------- */
+
+.ob {
+  --ob-field: #06080c;
+  --ob-glass: rgba(255, 255, 255, 0.045);
+  --ob-glass-hi: rgba(255, 255, 255, 0.075);
+  --ob-edge-top: rgba(255, 255, 255, 0.1);
+  --ob-edge: rgba(255, 255, 255, 0.06);
+  --ob-ink: rgba(255, 255, 255, 0.94);
+  --ob-ink-2: rgba(255, 255, 255, 0.64);
+  --ob-accent: #47e8ff;
+  --ob-accent-2: #7c5cff;
+
+  position: relative;
+  min-height: 100dvh;
+  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 48px) 96px;
+  color: var(--ob-ink);
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(71, 232, 255, 0.11), transparent 62%),
+    radial-gradient(900px 520px at 92% 8%, rgba(124, 92, 255, 0.1), transparent 60%),
+    var(--ob-field);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.ob--embed {
+  min-height: 0;
+  padding: 20px 0 32px;
+  background: transparent;
+}
+
+/* 2–3% grain is what stops the gradient banding reading as cheap. */
+.ob-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* --- head ---------------------------------------------------------------- */
+
+.ob-head {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto clamp(24px, 3vw, 40px);
+}
+
+.ob-eyebrow {
+  margin: 0 0 10px;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ob-ink-2);
+}
+
+.ob-title {
+  margin: 0 0 14px;
+  font-size: clamp(3.25rem, 7vw, 6rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+.ob-sub {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 18px;
+  color: var(--ob-ink-2);
+}
+
+.ob-cov {
+  color: var(--ob-accent);
+}
+
+/* --- the Feature Rail ---------------------------------------------------- */
+
+.ob-rail {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto clamp(24px, 3vw, 40px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ob-rail__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid var(--ob-edge);
+  border-top-color: var(--ob-edge-top);
+  border-radius: 18px;
+  background: var(--ob-glass);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.ob-rail__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(71, 232, 255, 0.1);
+  color: var(--ob-accent);
+}
+
+.ob-rail__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ob-rail__label {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ob-rail__line {
+  font-size: 15px;
+  color: var(--ob-ink-2);
+  line-height: 1.35;
+}
+
+/* --- stage --------------------------------------------------------------- */
+
+.ob-stage {
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(16px, 2.4vw, 32px);
+  align-items: start;
+}
+
+.ob-beams {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ob-chat,
+.ob-dest {
+  position: relative;
+  z-index: 1;
+  border: 1px solid var(--ob-edge);
+  border-top-color: var(--ob-edge-top);
+  border-radius: 24px;
+  background: var(--ob-glass);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+.ob-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+}
+
+.ob-scroll {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 58vh;
+  padding: 24px 24px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ob-anchor {
+  height: 1px;
+}
+
+.ob-line {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 88%;
+}
+
+.ob-line--you {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.ob-bubble {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--ob-edge);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 17px;
+}
+
+.ob-line--you .ob-bubble {
+  border-color: rgba(71, 232, 255, 0.28);
+  background: rgba(71, 232, 255, 0.07);
+}
+
+.ob-line--secret .ob-bubble {
+  border-color: rgba(255, 196, 92, 0.34);
+  background: rgba(255, 196, 92, 0.07);
+}
+
+.ob-line--correction .ob-bubble,
+.ob-line--saved .ob-bubble,
+.ob-line--undone .ob-bubble {
+  border-color: rgba(124, 92, 255, 0.3);
+  background: rgba(124, 92, 255, 0.07);
+}
+
+.ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ob-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ob-edge);
+  border-radius: 999px;
+  background: var(--ob-glass);
+  color: var(--ob-ink);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 200ms, border-color 200ms;
+}
+
+.ob-chip:hover:not(:disabled) {
+  background: var(--ob-glass-hi);
+  border-color: rgba(71, 232, 255, 0.4);
+}
+
+.ob-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ob-thinking,
+.ob-note,
+.ob-err {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ob-ink-2);
+}
+
+.ob-note {
+  color: var(--ob-accent);
+}
+
+.ob-err {
+  color: #ffb4b4;
+}
+
+/* --- composer ------------------------------------------------------------ */
+
+.ob-composer {
+  padding: 16px 24px 24px;
+  border-top: 1px solid var(--ob-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ob-box {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid var(--ob-edge);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ob-ink);
+  font: inherit;
+  font-size: 17px;
+}
+
+.ob-box::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.ob-box:focus {
+  outline: none;
+  border-color: rgba(71, 232, 255, 0.55);
+  box-shadow: 0 0 0 4px rgba(71, 232, 255, 0.12);
+}
+
+.ob-composer__row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ob-mic,
+.ob-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ob-edge);
+  border-radius: 999px;
+  background: var(--ob-glass);
+  color: var(--ob-ink);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 200ms, border-color 200ms;
+}
+
+.ob-mic.on {
+  border-color: rgba(255, 92, 122, 0.5);
+  background: rgba(255, 92, 122, 0.12);
+}
+
+.ob-send {
+  margin-left: auto;
+}
+
+.ob-send[data-primary] {
+  min-height: 56px;
+  min-width: 180px;
+  justify-content: center;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--ob-accent), var(--ob-accent-2));
+  color: #03070e;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.ob-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* --- destinations -------------------------------------------------------- */
+
+.ob-dest {
+  padding: 24px;
+}
+
+.ob-dest__title {
+  margin: 0 0 16px;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 350;
+  letter-spacing: -0.02em;
+}
+
+.ob-empty {
+  display: block;
+  padding: 20px;
+  border-radius: 20px;
+  overflow: visible;
+}
+
+.ob-empty__lead {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.ob-empty__line {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ob-ink-2);
+  max-width: 48ch;
+}
+
+.ob-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ob-card {
+  padding: 18px;
+  border: 1px solid var(--ob-edge);
+  border-top-color: var(--ob-edge-top);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ob-card.off {
+  opacity: 0.55;
+}
+
+.ob-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ob-card__label {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ob-ink-2);
+}
+
+.ob-card__value {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ob-card__was,
+.ob-card__quote,
+.ob-card__sum {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--ob-ink-2);
+}
+
+.ob-card__quote {
+  font-style: italic;
+}
+
+.ob-card__sum {
+  margin: 12px 0 0;
+  color: var(--ob-accent);
+}
+
+.ob-homes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-home {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--ob-edge);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--ob-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 200ms, border-color 200ms;
+}
+
+.ob-home.on {
+  border-color: rgba(71, 232, 255, 0.45);
+  background: rgba(71, 232, 255, 0.08);
+}
+
+.ob-home__tick {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 7px;
+  color: #03070e;
+}
+
+.ob-home.on .ob-home__tick {
+  border-color: transparent;
+  background: var(--ob-accent);
+}
+
+.ob-home__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ob-home__label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ob-home__why {
+  font-size: 15px;
+  color: var(--ob-ink-2);
+  line-height: 1.35;
+}
+
+.ob-save {
+  margin-top: 20px;
+}
+
+.ob-save__btn {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--ob-accent), var(--ob-accent-2));
+  color: #03070e;
+  font-size: 17px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ob-save__line {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--ob-ink-2);
+}
+
+/* --- the undo bar -------------------------------------------------------- */
+
+.ob-saved {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  max-width: min(680px, calc(100vw - 32px));
+  padding: 14px 18px;
+  border: 1px solid rgba(71, 232, 255, 0.35);
+  border-radius: 18px;
+  background: rgba(6, 8, 12, 0.92);
+  backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.ob-saved__text {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ob-saved__keeps {
+  font-size: 15px;
+  color: var(--ob-ink-2);
+}
+
+.ob-undo {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(71, 232, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(71, 232, 255, 0.1);
+  color: var(--ob-ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- phone --------------------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .ob-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ob-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No beam on one column: it would cross the whole page and mean nothing. */
+  .ob-beams {
+    display: none;
+  }
+
+  .ob-scroll {
+    max-height: 46vh;
+  }
+
+  .ob-chat {
+    min-height: 420px;
+  }
+}
+
+@media (max-width: 560px) {
+  /* Stacked, the five rail cards filled the whole first screen and pushed the
+     conversation below the fold — the rail has to be VISIBLE, not the only
+     thing visible. One swipeable row keeps every feature on screen and the
+     chat in reach. */
+  .ob-rail {
+    display: flex;
+    grid-template-columns: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    margin-inline: calc(clamp(16px, 4vw, 48px) * -1);
+    padding-inline: clamp(16px, 4vw, 48px);
+    scrollbar-width: none;
+  }
+
+  .ob-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ob-rail__item {
+    flex: 0 0 76%;
+    scroll-snap-align: start;
+  }
+
+  .ob-line {
+    max-width: 100%;
+  }
+
+  .ob-send[data-primary] {
+    min-height: 52px;
+  }
+
+  .ob-save__btn {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-chip,
+  .ob-mic,
+  .ob-send,
+  .ob-home {
+    transition: none;
+  }
+}

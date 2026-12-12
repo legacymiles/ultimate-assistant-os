@@ -324,21 +324,10 @@
   background: radial-gradient(320px 200px at 0% 0%, hsl(var(--h) 80% 60% / 0.16), transparent 65%);
   pointer-events: none;
 }
-.pf-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(300px circle at var(--mx) var(--my), hsl(var(--h) 90% 70% / 0.16), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.35s;
-  pointer-events: none;
-}
+
 .pf-card:hover {
   border-color: hsl(var(--h) 70% 70% / 0.3);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 40px 70px -30px rgba(0, 0, 0, 0.95), 0 0 60px -20px hsl(var(--h) 80% 55% / 0.45);
-}
-.pf-card:hover::after {
-  opacity: 1;
 }
 .pf-card.wide {
   grid-column: span 2;
@@ -2455,4 +2444,193 @@
   .pf-fr-row .pf-status {
     display: none;
   }
+}
+
+/* --- Voice and writing -----------------------------------------------------
+   This section is held to the house floor: nothing under 15px, nothing
+   tappable under 44px. The rest of this app predates that floor; these rules
+   are scoped under .pf-st so fixing one does not restyle the other. */
+.pf-st-intro {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--pf-ink-2);
+  margin: 0 0 14px;
+  max-width: 62ch;
+}
+.pf-st-slot {
+  border: 1px solid var(--pf-line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.022);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.pf-st-slot.pf-st-empty {
+  /* An empty slot is the prompt that fills it, so it reads as waiting, not broken. */
+  border-style: dashed;
+  border-color: var(--pf-line-2);
+}
+.pf-st-slot-h {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.pf-st-slot-h > svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+.pf-st-slot-h > div {
+  flex: 1;
+  min-width: 0;
+}
+.pf-st-slot-h b {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--pf-ink);
+}
+.pf-st-slot-h small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--pf-ink-2);
+  margin-top: 3px;
+}
+.pf-st-area,
+.pf-st-in {
+  width: 100%;
+  background: rgba(5, 6, 10, 0.6);
+  border: 1px solid var(--pf-line-2);
+  color: var(--pf-ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pf-st-in {
+  min-height: 48px;
+  resize: none;
+}
+.pf-st-area:focus,
+.pf-st-in:focus {
+  border-color: hsl(var(--pf-jarvis) 80% 70% / 0.5);
+  box-shadow: 0 0 0 4px hsl(var(--pf-jarvis) 80% 60% / 0.08);
+}
+.pf-st-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+.pf-st-row .pf-st-in {
+  flex: 1 1 220px;
+}
+.pf-st-hint {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--pf-ink-2);
+  margin: 10px 0 0;
+}
+.pf-st-quote {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-left: 2px solid hsl(var(--pf-jarvis) 70% 60% / 0.4);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0 12px 12px 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--pf-ink-2);
+}
+.pf-st-audio {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.pf-st-read {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+}
+.pf-st-line {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  color: var(--pf-ink);
+}
+.pf-st-says {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--pf-ink-2);
+  max-width: 68ch;
+}
+.pf-st-measured {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.pf-st-measured > div {
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.pf-st-measured b {
+  display: block;
+  font-size: 17px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-ink);
+}
+.pf-st-measured span {
+  display: block;
+  font-size: 15px;
+  color: var(--pf-ink-2);
+  margin-top: 2px;
+}
+@media (max-width: 520px) {
+  .pf-st-slot {
+    padding: 14px;
+  }
+  .pf-st-slot-h {
+    flex-wrap: wrap;
+  }
+}
+
+/* ----- the spotlight wrapper --------------------------------------------- *
+ * Magic UI's Magic Card sits around each profile card and owns the glow that
+ * follows the pointer (the card's own `::after` version was removed with it).
+ * It must take the card's place in the bento grid exactly, and it must not
+ * clip the card's tilt — hence `overflow: visible` over the component's own
+ * clipping, and the same radius so the glow is rounded like the card.        */
+
+.pf-spot {
+  border-radius: 26px;
+  overflow: visible;
+  min-width: 0;
+}
+.pf-spot.wide {
+  grid-column: span 2;
+}
+/* The card inside stretches to the wrapper, so a row of cards still lines up. */
+.pf-spot > div {
+  height: 100%;
+}
+.pf-spot .pf-card {
+  width: 100%;
+  height: 100%;
+}
+.pf-spot .pf-card.wide {
+  grid-column: auto;
 }

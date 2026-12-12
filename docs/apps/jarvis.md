@@ -7,7 +7,10 @@ Record, shows where every answer came from, leaves what it does not know blank, 
 nothing. Same day, capture added: Jarvis now reads a conversation for durable facts
 and asks once, in one popup, before anything is written to the Profile tree, the Profiles board
 or a folder. A Claude Code session can queue facts the same way, but can never write. The avatar
-now lives in a 3D world built from the conversation.
+now lives in a 3D world built from the conversation. Same day, conversational onboarding replaced
+the setup banner and the Setup button: a first visit opens a conversation instead of a form, it
+can be picked up again any time from Profile, and Claude Code can now READ the record as well as
+write to it (`get_profile`).
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -21,6 +24,25 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Undo after a save (Dec 9 2026)** — the interview and the capture sheet both leave a bar
+  saying what was kept, with an Undo beside it. It is built on the profile tree's own write
+  marks (`undoWrite`), so it puts those fields back and leaves anything written since alone; a
+  snapshot would have thrown that away. Anything that landed somewhere with no inverse (a
+  person, a folder) is named on the bar as staying. A bar, not a toast: realising you ticked the
+  wrong card takes longer than a toast lasts.
+- **How sure Jarvis is, on every AutoFill row (Dec 9 2026)** — the confidence was computed on
+  every row from the start and shown on none of them, so deciding whether to approve meant
+  opening "Why this answer" first. Each row now carries a word ("Certain", "Fairly sure", "A
+  guess", "Needs a look"), a bar and the number (`sureness` in `src/lib/new-jarvis/forms/
+  resolve.ts`, pure and tested). The bands match `statusFrom`, so the badge and the status pill
+  can never disagree.
+- **Who the conversation is about (Dec 9 2026)** — an "About" picker in the chat composer
+  (`src/lib/capture/focus.ts`, pure and tested). It is a DEFAULT, never an override: a fact the
+  detector attached to a named person still goes to that person, and the focus only fills in the
+  blank — a fact aimed at nobody. It also moves that profile to the top of the capture sheet's
+  destination list. Per device, because the phone in your pocket is having a different
+  conversation.
 
 - **Jarvis fills in forms (Dec 9 2026)** — a "Fill a form" chip in the chat composer, a
   `form_fill` tool the chat can call itself, and a review panel down the right of the surface
@@ -917,6 +939,32 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Undo puts back that save, not the record as it was.** It replays the write marks from the
+  one save it belongs to. Never swap it for a snapshot restore: that would also discard anything
+  written between the save and the undo, which turns an undo button into a data-loss button.
+- **Undo says what it cannot take back.** A person or a folder written in the same batch has no
+  inverse, and the bar names it rather than implying everything was reversed.
+- **The About picker never overrides a named person.** Focused on a business and talking about
+  your son, the school goes to your son. `focusFact` only fills a target with nobody on it, and
+  the tests in `src/lib/capture/focus.test.ts` hold it there.
+- **Every AutoFill row says how sure it is before you approve it.** The number is not allowed
+  back behind a click.
+
+- **Nothing is written to the record without the owner ticking it.** True of capture, and true of
+  the interview: `/api/jarvis/interview` never writes, it returns proposals, and they go through
+  the same judge and the same write path as a mid-conversation capture (`lib/capture/live.ts` —
+  one write path, not two).
+- **The interview never goes silent.** With no key, on an empty answer, or on any model failure
+  it asks the topic table's own question (`offlineSay`). A conversation that stops answering is
+  worse than a form.
+- **An answer the owner typed and ticked is theirs, not a guess.** It is written with
+  `source: "you"`, so it is not sent back round the confirm queue and AutoFill will actually fill
+  it (`grounded` in `forms/resolve.ts` is false for an unconfirmed AI value).
+- **Skip, stop and "not applicable" are read before the model sees the answer**, and a settled
+  topic is never demoted back to unasked — otherwise the same question returns every session.
+- **"Clear what I guessed" clears guesses only**: `source: "ai" && !confirmed`. An AI draft the
+  owner confirmed is their own answer and survives.
+
 - **A box's name is the question, never its contents.** A label that wraps a dropdown or a big
   text box also holds the choices or the typed text, so `browser/fields` strips them before
   reading the name. Without that "State" read as "State ChooseMichiganOhio", and since the name
@@ -1241,6 +1289,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/jarvis/connectors` | owner's sign-in |
 | POST | `/api/jarvis/forms/match` | owner's sign-in |
 | GET | `/api/jarvis/inbox` | owner's sign-in |
+| POST | `/api/jarvis/interview` | owner's sign-in |
 | POST | `/api/jarvis/memory/delete` | owner's sign-in |
 | GET | `/api/jarvis/memory/list` | owner's sign-in |
 | GET POST | `/api/jarvis/memory/mcp` | per-account key (no session) |
@@ -1388,7 +1437,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VERCEL_TEAM_ID` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TEAM_SLUG` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +16 more
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +17 more
 
 ### Tests
 

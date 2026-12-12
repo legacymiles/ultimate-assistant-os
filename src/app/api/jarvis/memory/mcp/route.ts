@@ -66,6 +66,9 @@ import { ReviewError } from "@/lib/client-review/logic";
 import { shipPreviewNow } from "@/lib/client-review/ship";
 import { addFinding, addLog, agentDeleteRefusal, agentSource, findingsBlock, findRouter, routerIndex, routerMarkdown } from "@/lib/memory-rules/rules";
 import { readRules, routersFor, updateRules } from "@/lib/memory-rules/server/store";
+import { readBoard, readRecord } from "@/lib/profiles/server/read";
+import { agentView } from "@/lib/profiles/forAgent";
+import { descendants, resolveNode } from "@/lib/profiles/tree";
 
 export const runtime = "nodejs";
 // Embedding plus a Supabase round trip can outrun the default on a cold start.
@@ -218,6 +221,18 @@ async function runTool(
       if (refusal) return refusal;
       await deleteMemory(ctx, id);
       return `Deleted ${id}.`;
+    }
+
+    case "get_profile": {
+      // Read only, and already redacted by the two functions that own that job
+      // (agentView masks the board, redactForAi drops the tree's secrets).
+      const about = str(args.about);
+      const full = await readRecord(ctx);
+      if (!about) return full;
+      const board = await readBoard(ctx);
+      const hit = board ? resolveNode(board, about) : null;
+      if (!hit) return `Nothing on file called "${about}".\n\n${full}`;
+      return agentView({ ...board!, nodes: Object.fromEntries(descendants(board!, hit.id).concat(hit).map((n) => [n.id, n])) });
     }
 
     case "get_router": {

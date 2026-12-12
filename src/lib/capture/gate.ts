@@ -49,6 +49,30 @@ const ASSERTS: [RegExp, number, string][] = [
   [/\bsubscription\b/i, 1, "subscription"],
 ];
 
+/**
+ * A STANDING instruction — how they want to be worked with, from now on.
+ *
+ * This table was added when the owner asked for "preferences and recurring
+ * instructions" to be remembered. It is the hardest thing on this list to get
+ * right, because a preference and a task instruction are the same grammar:
+ * "make it shorter" and "always make them shorter" differ by one word.
+ *
+ * That one word is the whole signal. What earns points here is the mark of
+ * something meant to OUTLAST this task — always, never, from now on, by
+ * default, I prefer, stop asking me. A bare instruction scores nothing here
+ * and still takes the `BUILD` penalty below, so "from now on make the hero
+ * dark" lands under the bar while "always keep your answers short" clears it.
+ */
+const STANDING: [RegExp, number, string][] = [
+  [/\b(always|never|from now on|going forward|by default|in future|from here on)\b/i, 3, "standing"],
+  [/\b(whenever|every time|each time) (you|i|we)\b/i, 3, "standing"],
+  [/\bi (prefer|usually|generally|always|never|hate it when|don'?t like it when)\b/i, 3, "preference"],
+  [/\bi (want|need|'?d like) you to (always|never|stop|keep)\b/i, 3, "preference"],
+  [/\b(remember|keep in mind) (that|this|to|i|my)\b/i, 3, "remember"],
+  [/\bstop (asking|telling|reminding|suggesting|offering)\b/i, 3, "stop-doing"],
+  [/\bdon'?t (ask|tell|remind|offer|suggest) me\b/i, 3, "stop-doing"],
+];
+
 /** Shapes that carry a fact's payload. A date or a price is what makes it durable. */
 const PAYLOAD: [RegExp, number, string][] = [
   [/(\$|usd|eur|£|€)\s?\d[\d,.]*\b/i, 2, "money"],
@@ -74,7 +98,11 @@ const BUILD: [RegExp, number, string][] = [
   [/\b(component|function|route|endpoint|prop|css|tailwind|typescript|repo|branch|commit|pull request|build fails?|stack trace|lint)\b/i, -2, "code-talk"],
   [/\b(looks? (basic|lame|bad|generic)|make it better|that'?s wrong|try again)\b/i, -2, "feedback"],
   [/```|\bsrc\/|\.tsx?\b|\.mjs\b|[A-Za-z]:\u005C/, -3, "code-block"],
-  [/^\s*(ok|okay|yes|no|yep|nope|thanks|ty|cool|nice|great|sure|do it|go|stop|wait)\b/i, -3, "ack"],
+  // "stop" was in this list and is not any more. A bare "stop" is under the
+  // 12-character floor and never reaches the gate anyway, so all it ever did
+  // was read "stop offering to open a pull request" — a standing instruction
+  // about how to work — as somebody saying "stop talking".
+  [/^\s*(ok|okay|yes|no|yep|nope|thanks|ty|cool|nice|great|sure|do it|go|wait)\b/i, -3, "ack"],
 ];
 
 /** A question asks for something; it rarely states a durable fact. */
@@ -94,18 +122,44 @@ export function gate(text: string): GateResult {
 
   let score = 0;
   const hits: string[] = [];
-  const add = (table: [RegExp, number, string][]) => {
+  /** Returns how many patterns in the table fired, so a caller can branch. */
+  const add = (table: [RegExp, number, string][]): number => {
+    let fired = 0;
     for (const [re, weight, name] of table) {
       if (re.test(t)) {
         score += weight;
         hits.push(name);
+        fired += 1;
       }
     }
+    return fired;
   };
 
   add(ASSERTS);
+  const standing = add(STANDING) > 0;
   add(PAYLOAD);
-  add(BUILD);
+
+  /**
+   * `code-talk` is dropped when a standing signal fired.
+   *
+   * That penalty exists to spot somebody talking about the work rather than
+   * their life. But "from now on, ask before you commit anything" is a rule
+   * about how to work with them FOREVER that merely happens to be about
+   * committing — the code word describes the rule's subject, not its
+   * durability, and subtracting for it threw away exactly the recurring
+   * instructions the owner asked to stop repeating.
+   *
+   * The penalties that really do mean "this is about the task in front of us"
+   * — a bare instruction, an acknowledgement, a pasted code block — all still
+   * apply, which is what keeps "from now on make this hero dark" under the bar.
+   */
+  for (const [re, weight, name] of BUILD) {
+    if (standing && name === "code-talk") continue;
+    if (re.test(t)) {
+      score += weight;
+      hits.push(name);
+    }
+  }
 
   // A question that still asserts something ("I pay $15/yr for this, right?")
   // keeps its payload but loses its lead, rather than being discarded.

@@ -4,6 +4,7 @@ import { judge, judgeAll, sameBy } from "./verdict";
 import { foldIntoAccount, planActions, planDrafts } from "./apply";
 import { closeBatch, mergeInbox, nextBatch, queueBatch } from "./store";
 import { emptyCaptureStore, type CaptureBatch, type CapturedFact } from "./types";
+import { applyDrafts, emptyStore } from "@/lib/profile/model";
 import type { Node } from "@/lib/profile/types";
 import type { Profile, ProfileAccount } from "@/lib/recall/types";
 
@@ -118,9 +119,24 @@ describe("coerceFacts — a credential has nowhere to land", () => {
 });
 
 describe("coerceFacts — nothing the model invented survives", () => {
-  it("refuses a root that does not exist", () => {
-    const out = coerceFacts({ facts: [{ surface: "profile", path: ["Spaceships"], label: "A", value: "B" }] });
-    expect(out.facts).toHaveLength(0);
+  it("never creates a root that does not exist, and never loses the fact either", () => {
+    // Changed deliberately on 2026-12-11. This used to drop the fact, which is
+    // how "I told it my cat is called Lucky and it didn't save my cat" happened:
+    // the model proposed a sensible path under a root we do not have, and the
+    // whole answer vanished without a word. Both halves matter now - the
+    // owner's seven roots are still untouchable, AND what they said survives,
+    // as a folder they can see and tick.
+    const out = coerceFacts({ facts: [{ surface: "profile", path: ["Pets"], label: "Cat", value: "Lucky" }] });
+    expect(out.facts).toHaveLength(1);
+    expect(out.facts[0].target).toEqual({ surface: "folder", path: ["Pets"] });
+    expect(out.facts[0].value).toBe("Lucky");
+  });
+
+  it("keeps a deep off-root path as a folder, trimmed to a folder's depth", () => {
+    const out = coerceFacts({
+      facts: [{ surface: "profile", path: ["Spaceships", "Fleet", "Engines", "Spare"], label: "A", value: "B" }],
+    });
+    expect(out.facts[0].target).toEqual({ surface: "folder", path: ["Spaceships", "Fleet", "Engines"] });
   });
 
   it("blanks a pack id that does not exist", () => {
@@ -377,5 +393,72 @@ describe("the pending queue", () => {
 
   it("takes an inbox batch it has not seen", () => {
     expect(mergeInbox(emptyCaptureStore(), [batch()]).pending).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Who a saved value belongs to.
+//
+// A fact NOTICED in passing is a guess until the owner agrees — it lands
+// "ai", unconfirmed, and waits in the confirm queue. A fact the owner typed
+// as an interview answer and then ticked on a card is theirs, and treating it
+// as a guess costs twice: it goes back round the confirm queue, and AutoFill
+// reads `source: "ai" && !confirmed` as ungrounded and refuses to fill it.
+// ---------------------------------------------------------------------------
+
+describe("the source a confirmed fact is written under", () => {
+  const fact: CapturedFact = {
+    id: "f1",
+    op: "set",
+    target: { surface: "profile", path: ["Me", "Vehicles"], pack: "" },
+    label: "Vehicle",
+    value: "2019 Ford Transit van",
+    kind: "text",
+    quote: "i drive a 2019 transit",
+    verdict: "new",
+    chosen: true,
+  };
+
+  it("defaults to a guess, so a passing mention still gets reviewed", () => {
+    expect(planDrafts([fact])[0].fields[0].source).toBe("ai");
+  });
+
+  it("is the owner's own when they answered and ticked it", () => {
+    expect(planDrafts([fact], "you")[0].fields[0].source).toBe("you");
+  });
+});
+
+describe("provenance reaches the written field", () => {
+  const fact: CapturedFact = {
+    id: "f2",
+    op: "set",
+    target: { surface: "profile", path: ["Me", "Vehicles"], pack: "" },
+    label: "Vehicle",
+    value: "2019 Ford Transit van",
+    kind: "text",
+    quote: "",
+    verdict: "new",
+    chosen: true,
+  };
+
+  const write = (source: "ai" | "you") =>
+    applyDrafts(emptyStore(), planDrafts([fact], source), "Interview, 9 Dec 2026")
+      .store.nodes.flatMap((n) => n.fields)
+      .find((f) => f.value.includes("Transit"));
+
+  it("records WHERE a value came from, which `source` alone cannot say", () => {
+    expect(write("you")?.via).toBe("Interview, 9 Dec 2026");
+  });
+
+  it("stamps verifiedAt only on a value the owner stood behind", () => {
+    expect(write("you")?.confirmed).toBe(true);
+    expect(write("you")?.verifiedAt).toBeTruthy();
+  });
+
+  it("never claims an AI guess was verified", () => {
+    expect(write("ai")?.confirmed).toBe(false);
+    expect(write("ai")?.verifiedAt).toBeUndefined();
+    // It still records where it came from — that is the point of `via`.
+    expect(write("ai")?.via).toBe("Interview, 9 Dec 2026");
   });
 });

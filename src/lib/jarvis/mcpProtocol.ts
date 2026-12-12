@@ -19,6 +19,10 @@ export const SERVER_INFO = { name: "jarvis-memory", version: "1.0.0" };
 export const INSTRUCTIONS =
   "The owner's long-term memory, shared across Jarvis, claude.ai and Claude Code. " +
   "Call search_memory at the start of a task and whenever the owner refers to something from earlier. " +
+  "Call get_profile before you ask the owner anything personal, before you write anything in their voice, and before you fill in a form, a letter or an application for them: " +
+  "who they are, their family, their businesses, their vehicles and how they write are all already on file, and asking again for something they have confirmed is the thing they most dislike. " +
+  "It is read-only and private values are masked — never guess a masked value, ask them for it. " +
+  "When they tell you something about themselves that is NOT on file, say so in one line and it is offered to them to save in Jarvis; never assume it is saved. " +
   "Call save_memory when they state a durable fact, preference, decision or project detail — one short fact per memory. " +
   "Never save passwords, API keys or card numbers. " +
   "Skills live here too, so every device has the same ones: when the owner asks you to create or change a skill, " +
@@ -255,6 +259,17 @@ export const TOOLS: ToolDef[] = [
       type: "object",
       properties: { id: { type: "string", description: "The memory's id, as returned by search or list." } },
       required: ["id"],
+    },
+  },
+  {
+    name: "get_profile",
+    description:
+      "Who the owner is: their profiles (themselves, their family, their businesses, their vehicles) and the confirmed facts in each, plus how they write and speak. Read it BEFORE asking them anything personal, before writing anything in their voice, and before filling in a form or a letter for them \u2014 the answer is usually already here. Private values are masked and credentials are left out; never guess one, ask them. You cannot write here: tell them what you learned and Jarvis will offer to save it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        about: { type: "string", description: "A name, to get one profile instead of all of them (e.g. \"my van\", \"Northside Prints\"). Leave out for the whole record." },
+      },
     },
   },
   {
