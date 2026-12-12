@@ -1,7 +1,7 @@
-import "server-only";
+﻿import "server-only";
 import path from "node:path";
 import { readDoc, writeDoc } from "@/lib/server/docStore";
-import { DEFAULT_FALLBACKS } from "./models";
+import { DEFAULT_FALLBACKS, LEGACY_PAID_FALLBACKS } from "./models";
 import { isSubscription } from "@/lib/new-jarvis/chatModels";
 
 // ---------------------------------------------------------------------------
@@ -46,11 +46,11 @@ export interface AiSettings {
    *
    * Only consulted when `model` is null: picking a model by hand IS the way to
    * turn the router off for a single model, and this switch is for the owner who
-   * wants neither — the old behaviour of one cheap default for everything.
+   * wants neither â€” the old behaviour of one cheap default for everything.
    */
   router: boolean;
   builder: BuilderRoute;
-  /** Claude plan failed (limit, credit, login) → retry that build through OpenRouter. */
+  /** Claude plan failed (limit, credit, login) â†’ retry that build through OpenRouter. */
   builderFallback: boolean;
   lastError: Partial<Record<ProviderId, ProviderEvent>>;
   lastOk: Partial<Record<ProviderId, string>>;
@@ -81,12 +81,12 @@ let loading: Promise<AiSettings> | null = null;
 
 /**
  * "vendor/model[:variant]" or null. OpenRouter's rolling aliases start with
- * "~" ("~openai/gpt-sol-latest") — those are valid picks too.
+ * "~" ("~openai/gpt-sol-latest") â€” those are valid picks too.
  *
  * And "claude-subscription[:model]", which is not a provider's id at all but
  * the owner's own Claude plan (new-jarvis/chatModels.ts). It belongs here
  * because it is a thing they can PICK, and this function is what decides
- * whether a pick may be saved — the hub's model menu offered the plan and the
+ * whether a pick may be saved â€” the hub's model menu offered the plan and the
  * settings route answered 400, so the one choice that costs nothing was the
  * one choice that would not stick. provider.ts is where it is honoured: never
  * sent to a provider, and never billed.
@@ -98,15 +98,30 @@ export function modelId(v: unknown): string | null {
   return id.length <= 160 && /^~?[\w.-]+\/[\w.:+~@-]+$/.test(id) ? id : null;
 }
 
+/**
+ * The stored fallback chain, with one migration.
+ *
+ * A saved list that is EXACTLY the old paid pair was never chosen by anybody â€”
+ * it is the old DEFAULT_FALLBACKS written into the document the first time the
+ * settings were saved. Keeping it would mean the switch to free defaults
+ * (11 Dec 2026) changed nothing on the hub that is actually running, which is
+ * the one place it matters. Any other list, including one that merely contains
+ * a paid model, is a real choice and is left exactly as it is.
+ */
+export function fallbacksOf(stored: unknown): string[] {
+  if (!Array.isArray(stored)) return DEFAULT_FALLBACKS;
+  const ids = stored.map(modelId).filter((m): m is string => Boolean(m)).slice(0, 3);
+  const untouchedOldDefault = ids.length === LEGACY_PAID_FALLBACKS.length && ids.every((id, i) => id === LEGACY_PAID_FALLBACKS[i]);
+  return untouchedOldDefault ? DEFAULT_FALLBACKS : ids;
+}
+
 function normalise(raw: Partial<AiSettings> | null): AiSettings {
   const r = raw ?? {};
   return {
     choice: r.choice === "openrouter" || r.choice === "vercel-gateway" || r.choice === "orcarouter" ? r.choice : "auto",
     fallback: r.fallback !== false,
     model: modelId(r.model),
-    fallbackModels: Array.isArray(r.fallbackModels)
-      ? r.fallbackModels.map(modelId).filter((m): m is string => Boolean(m)).slice(0, 3)
-      : DEFAULT_FALLBACKS,
+    fallbackModels: fallbacksOf(r.fallbackModels),
     router: r.router !== false,
     builder: r.builder === "openrouter" ? "openrouter" : "plan",
     builderFallback: r.builderFallback !== false,
