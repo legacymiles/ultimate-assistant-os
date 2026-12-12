@@ -1,5 +1,95 @@
 [
  {
+  "id": "c6d826c3:game-studio",
+  "date": "2026-12-11",
+  "slug": "game-studio",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:jarvis",
+  "date": "2026-12-11",
+  "slug": "jarvis",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:gods-army",
+  "date": "2026-12-11",
+  "slug": "gods-army",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:jarvis-chat",
+  "date": "2026-12-11",
+  "slug": "jarvis-chat",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "60acff8a:projects-timeline",
+  "date": "2026-12-10",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the God's Army build",
+  "detail": "`1c2810ff` added the God's Army catalog entry without regenerating src/lib/timeline/app-records.json, so `npm run check:records` — and with it the whole verify gate — failed on that commit for everyone working in this checkout.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1c2810ff:gods-army",
+  "date": "2026-12-10",
+  "slug": "gods-army",
+  "title": "First playable build (checkpoint before the Game Studio rebuild)",
+  "detail": "Procedural R3F version: 13 fighters, 6 maps, 5 modes, bots, Supabase Realtime rooms, Faction Vision, shop/profile. Kept as the baseline the Babylon.js rebuild is compared against.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "1c2810ff:fonts",
+  "date": "2026-12-10",
+  "slug": "fonts",
+  "title": "First playable build (checkpoint before the Game Studio rebuild)",
+  "detail": "Procedural R3F version: 13 fighters, 6 maps, 5 modes, bots, Supabase Realtime rooms, Faction Vision, shop/profile. Kept as the baseline the Babylon.js rebuild is compared against.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2324120:ai-rankings",
+  "date": "2026-12-10",
+  "slug": "ai-rankings",
+  "title": "One money unit per ruler on the cost axis",
+  "detail": "The agent ruler read 0.5c then $0.01 between two neighbouring ticks, because the formatter picked its unit per value. That is right for a tooltip and wrong for an axis, where the reader compares tick to tick.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2324120:llm-graph",
+  "date": "2026-12-10",
+  "slug": "llm-graph",
+  "title": "One money unit per ruler on the cost axis",
+  "detail": "The agent ruler read 0.5c then $0.01 between two neighbouring ticks, because the formatter picked its unit per value. That is right for a tooltip and wrong for an axis, where the reader compares tick to tick.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f93caf51:ai-rankings",
   "date": "2026-12-10",
   "slug": "ai-rankings",
