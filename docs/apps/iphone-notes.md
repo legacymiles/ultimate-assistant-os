@@ -2,7 +2,7 @@
 
 Route: `/apps/iphone-notes` · Category: AI · Live
 
-Record reviewed: 2026-12-04
+Record reviewed: 2026-12-12
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -11,7 +11,7 @@ Record reviewed: 2026-12-04
 
 ## What it does
 
-Two panes: your notes on the left, Jarvis on the right. An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: shopping onto the family **To-Buy** list, a to-do, a calendar event, a birthday, something to remember, a change to one of your existing apps filed under **that app's own task list**, a brand-new app idea for In Queue, a job for the chat agent, or just keep it in Folders. When a note could mean two quite different things, Jarvis **asks you what you meant** instead of guessing. Every proposal shows a confidence score that teaches itself — it follows what you actually approve, so a kind of guess you keep declining drops even when the AI is sure. Nothing runs until you tap Approve; edit it first, decline it, or tell Jarvis what the note really is. Your note itself is never changed, moved or deleted. Beside the list sits the real Jarvis agent — the same one with the browser, your PC, your files and the app builder — so you can tell it exactly what to do with the note you are reading ("only add the tent and the water filter", "file this under the music studio", "build it instead") instead of only taking or leaving its guess. Delete a note on your phone and it stops showing here too, with a line saying which ones went. Sort by most or least sure, drag the Confidence Rail to filter, search everything. Re-sending a note never makes a duplicate. Also a widget on the Jarvis Dashboard.
+Two panes: your notes on the left, Jarvis on the right. An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: shopping onto the family **To-Buy** list, a to-do, a calendar event, a birthday, something to remember, a change to one of your existing apps filed under **that app's own task list**, a brand-new app idea for In Queue, a job for the chat agent, or just keep it in Folders. When a note could mean two quite different things, Jarvis **asks you what you meant** instead of guessing. Every proposal shows a confidence score that teaches itself — it follows what you actually approve, so a kind of guess you keep declining drops even when the AI is sure. Nothing runs until you tap Approve; edit it first, decline it, or tell Jarvis what the note really is. A note that asks for WORK — an app change, a new idea, a job — opens a **draft studio** instead of a bare Approve: the request as it will actually be sent, two buttons that improve it (**Reword & clarify** keeps your meaning and adds nothing; **Prompt enhancer** turns it into a full brief), a list of **features Jarvis proposes for that request** which you put in or leave out one by one, and **Build it**, which starts a real Claude Code thread in a git worktree on your PC rather than filing a row nobody works. Your note itself is never changed, moved or deleted. Beside the list sits the real Jarvis agent — the same one with the browser, your PC, your files and the app builder — so you can tell it exactly what to do with the note you are reading ("only add the tent and the water filter", "file this under the music studio", "build it instead") instead of only taking or leaving its guess. Delete a note on your phone and it stops showing here too, with a line saying which ones went. Sort by most or least sure, drag the Confidence Rail to filter, search everything. Re-sending a note never makes a duplicate. Also a widget on the Jarvis Dashboard.
 
 ## Features
 
@@ -20,6 +20,10 @@ Two panes: your notes on the left, Jarvis on the right. An iPhone Shortcut sends
 - **Jarvis beside the notes, not behind them.** The pane on the right is the ONE Jarvis agent, borrowed rather than copied: what you type goes out through the same door Camera Autopilot uses and runs in Do mode with the browser, shell, files and App Builder tools, and its steps, its answer and any "needs your yes" come back in the pane without moving you off the note. Do / Ask / Browse under the box; the note's own words ride along unless you turn that off. On the app's own page, where no agent is mounted, it says so and files what you type in In Queue instead.
 - **Notes you delete on your phone stop showing here.** The Shortcut can post the list of notes it still has; anything missing from that list is taken off this page and named in an amber line for a day. Nothing an approved item already did is undone. The guards are the point: an empty or one-name list removes nothing, a list that matches nothing here removes nothing, and only notes newer than the deepest match are judged — the phone sends its newest ten, not all of them.
 - **A redesign that leaves room to talk.** Glass panels with a hairline top light, scores as rings, pill buttons, and the Confidence Rail folded into the toolbar instead of taking a band of its own. On a phone the Jarvis pane docks to the bottom of the screen and opens over the notes.
+- **A half-written note becomes a request worth building.** Anything that sends work somewhere (`edit`, `queue`, `task`) carries a *draft*: the exact text the builder will be given, in a box you can type in. `Reword & clarify` tidies the same meaning into clear sentences and adds nothing; `Prompt enhancer` runs the one enhancer the rest of Jarvis uses (`/api/new-jarvis/enhance`) for a full brief with a goal and how it is judged; `Undo` steps back one version and your note's own words are always the floor. Both passes fall back to an offline version — the button is never dead with no key, a failed call or a slow one.
+- **Features to accept or deny, for this request.** `Suggest features` proposes 5–8 things that belong in THIS change, knowing every other app in the catalog, each with how much it matters and roughly how long. Put one in, leave one out, add your own, ask for more. Accepted ones go into the brief as `<build_these>`; **declined ones go in as `<do_not_build>`**, because a model handed three good ideas will cheerfully add back the two you just turned down.
+- **The build runs on the card.** Once a thread starts, the card follows it: what it is doing in one line, the last four tool steps, a permission gate if it stops to ask, and the `PR:` / `Preview:` links the moment it ends — written back onto the note so a reload still has them. It polls every 4s through the same reader the chat's workbench uses (`checkWork` + `digest`), and stops the moment the thread ends. A thread the PC has forgotten says so rather than sitting on "building" for days.
+- **Build it means build it.** Approve on an app change starts a Claude Code thread on your PC in its own git worktree, reset onto shipped `origin/main` before the agent is told anything, with the brief, your accepted features, the owner's build checklist and the house look — then it commits, opens a pull request, merges it and ends with `PR:` and `Preview:` lines. In Queue is the fallback only when the PC genuinely cannot do it, and the card says which of the three reasons it was.
 - **One note, several things.** Up to 6 proposals per note across eleven destinations, read on their own merits — a note can hold a date *and* a shopping list *and* an idea at once.
 - **Shopping goes to To-Buy, as one card.** "Eggs, relish, water, crackers, tuna" — one line of commas or a column of lines — becomes a single card holding every thing, approved once, written to the family board's To-Buy list. Things already on that list are not added again.
 - **A change to an app reaches that app's task list.** "Add dark mode to the music studio" is matched against the hub's own catalog and filed under `app:<slug>` in In Queue. A project it cannot recognise is never guessed at: the card says so and the change waits in the Inbox instead.
@@ -44,6 +48,16 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **The link is pasted into a separate `URL` action, placed before `Get Contents of URL`** — both inside the Repeat (owner, 2026-12-03, from building it on his phone). Inside a Repeat, Get Contents of URL's own field is a variable slot, so "tap the blue URL and paste your link" leaves nowhere to paste. The `body` field's **Value** box takes the **Repeat Item** bubble, never typed text.
 - **Find Notes is set by Sort by, not by a date filter** (owner, 2026-12-03). On the phone "Last Modified Date" is behind **Sort by**; telling someone to find it under Add Filter sends them hunting for something that isn't there.
 - **The chat pane must never become a second agent.** It speaks through `askJarvis` and listens through `src/lib/new-jarvis/liveChat.ts`; the agent loop stays in `NewJarvis.tsx` because the tools run on the owner's PC through a bridge only that page holds. A second loop would mean a second set of gates and two agents racing for the same desk.
+- **A build must never start from the wrong base.** `startNoteBuild` resets the fresh worktree onto `origin/main` (`standOnMain` in `src/lib/new-jarvis/harness/worktreeBase.ts`, shared with Client Review) BEFORE the agent is told anything. The PC's checkout sits on a long-running branch; a worktree cut from it produces a branch that can never reach main, which is the bug that made client edits run and change nothing.
+- **In Queue must never be passed off as a build.** `buildFromNote` falls back to a queue row only on `CannotBuildHere` (PC off, not paired, browser blocking it, no checkout) and the card names which; any other failure is thrown, so a real bug is not hidden behind a tidy message.
+- **The owner's own words survive every pass.** `draft.original` is never overwritten, `briefText` always carries it in `<where_this_came_from>`, and Undo falls back to it.
+- **Asking for features twice must not undo decisions.** `addFeatures` matches on the normalised title, so what you put in stays in and what you left out is never offered back as new.
+- **A pass must stay bounded.** `PASS_TIMEOUT_MS` is 20s — measured at 50s on the owner's own machine before it was capped, which is a button that looks broken. The offline list is instant and good.
+- **Feature toggles must not lock the list.** Each row is pending on its own (`pending` in `DraftStudio.tsx`); locking all fourteen buttons for every round trip made seven decisions feel like wading.
+- **`ipn-rail` belongs to the Confidence Rail.** The draft's button row is `ipn-draft-rail`; reusing the name inherited absolute positioning and stacked the buttons on top of the text below them.
+- **A finished build must stop polling, and must write its links once.** `stillRunning` ends the loop on `ended`/`lost`, and the `saved` ref in `useBuild.ts` posts the PR and preview exactly once — a card left open would otherwise re-post them every four seconds for as long as the sheet is up.
+- **A thread that ended with no link must not claim it shipped.** `readProgress` says so in words; `Preview: none — <why>` is correctly read as no preview, because its first word is not a link.
+- **Every busy label must reset.** `alive` is set true in the effect BODY, not only cleared in its cleanup: React's dev double-invoke runs mount → cleanup → mount, and a ref only cleared in cleanup leaves every button stuck on "Changing…" while the work behind it has already finished.
 - **An empty roster must never reconcile.** A Shortcut action that fails returns one empty value; a roster under `MIN_ROSTER` names, or one that matches no note here, removes nothing (`reconcile` in the engine, with tests). Only notes above the deepest match are judged, because the phone sends its newest ten and everything older is simply out of view.
 - **Removing a note never undoes what was approved.** The to-do, the event and the shopping line stay where they were written; only the note leaves this page.
 - **The roster steps are optional.** A Shortcut set up before 2026-12-04 has no `names` field and must keep working exactly as it did — notes just never disappear on their own.
@@ -51,6 +65,8 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 
 ## Requested, not built yet
 
+- **The live steps are the last four, not a log.** Enough to see it moving; `Watch it work` is still where the full thread lives.
+- **The draft studio has no chat of its own.** The pane beside the notes can talk about the note, but telling it "drop the paywall bit from the draft" does not edit the draft — you edit the box by hand.
 - **One tap to approve a whole note.** Each proposal is approved on its own today; a note holding five things is five taps.
 - **A thread per note.** The chat is one running conversation; reopening a note does not pick up what you said about it last time.
 - **The chat pane has no picture or file drop.** Camera Autopilot can hand the agent a photo; this pane can only hand it the note's words.
@@ -87,9 +103,12 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Keys & outside services
 
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/iphone-notes/route.ts`, `src/lib/iphone-notes/server/brain.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/iphone-notes/route.ts`, `src/lib/iphone-notes/server/brain.ts`, `src/lib/iphone-notes/server/draft.ts`
 
 ### Tests
 
+- `src/lib/iphone-notes/build.test.ts`
+- `src/lib/iphone-notes/draft.test.ts`
 - `src/lib/iphone-notes/engine.test.ts`
+- `src/lib/iphone-notes/progress.test.ts`
 <!-- code:end -->
