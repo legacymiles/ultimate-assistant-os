@@ -10,6 +10,7 @@ import "server-only";
 import { setStatus, upsertAsset } from "../assets";
 import { pinEngine } from "../engine";
 import { computeGates } from "../gates";
+import type { Scorecard } from "../scorecard";
 import {
   addReference,
   addVersion,
@@ -18,6 +19,7 @@ import {
   nextStep,
   projectBrief,
   recordQa,
+  recordScorecard,
   recordRun,
   setAnalysis,
   setSection,
@@ -68,6 +70,7 @@ export type GameOp =
       images?: { label: string; dataUrl: string }[];
     }
   | { op: "record_qa"; id: string; qa: QaReport }
+  | { op: "record_scorecard"; id: string; card: Scorecard }
   | { op: "close_issue"; id: string; issueId: string; status: "fixed" | "wont-fix"; fixedIn?: string }
   | { op: "add_version"; id: string; version: Omit<Version, "id" | "at"> }
   | { op: "set_mode"; id: string; mode: RecreationMode }
@@ -170,6 +173,8 @@ export async function runOp(uid: string, from: Origin, o: GameOp): Promise<unkno
     }
     case "record_qa":
       return view(await updateProject(uid, o.id, (x) => recordQa(x, { ...o.qa, at: o.qa.at || now })));
+    case "record_scorecard":
+      return view(await updateProject(uid, o.id, (x) => recordScorecard(x, { ...o.card, at: o.card.at || now })));
     case "close_issue":
       return view(await updateProject(uid, o.id, (x) => closeIssue(x, o.issueId, o.status, now, o.fixedIn)));
     case "add_version":

@@ -7311,7 +7311,7 @@
   "title": "Game Studio",
   "route": "/apps/game-studio",
   "category": "Apps",
-  "reviewed": "2026-12-11",
+  "reviewed": "2026-12-13",
   "seeded": null,
   "whatItDoes": "Give it a reference — clips, pictures, a brief — and get a playable game with proof. **Projects**\n(the default section) is that pipeline: REFERENCE → ANALYSIS → BLUEPRINT → ASSETS → CONSTRUCTION →\nPLAYTEST → CAPTURE → COMPARE → IMPROVE, held to six gates that are computed from recorded evidence\nonly (no score without a run or a look). Jarvis chat (`game_studio` tool), Claude Code (`game_*`\nconnector tools) and the page itself all run the same operations, so a game has one project\nwhichever door it came in by. God's Army is the first project.\n\nEvery game in one place. Create is Game Creator: describe a game and Unreal Engine on your PC designs it, builds the gameplay, playtests it, takes screenshots from the player's eye and packages it, all in a gallery that updates live. Unfinished games is the shelf of games that play but are not done yet — Slippery Escape and Item Storm Arena today — each playable right there in the list, one tap from full screen, with a Finish it button that hands the rest of the work to Claude Code through your In Queue.",
   "features": [
@@ -7322,12 +7322,15 @@
    "Jarvis hands games here — the chat tool `game_studio` (website lane too) creates or finds the project with the turn's pictures and opens it; App Builder is told games are not its job.",
    "Playtests from the PC — `node tools/game-qa/playtest.mjs --url <match> --record` plays the game in real Chrome (GPU), checks every mechanic, and saves the run with its screenshots on the project. It clicks the game's \"Click to fight\" veil and steers under pointer lock (or drag-to-look), and accepts a rig with 8-way clips (`walk_f`) as well as a plain `walk`. Use it for frame rates: the Claude browser pane throttles a hidden pane to ~2 fps, so fps read there mean nothing.",
    "Every game is held to the house standard + jury (owner, 2026-12-11) — `house-standard` on the lobby and HUD, a blind `jury` critic before and after, the playtest on every map, characters that follow the brief's theme, and third-person movement at the bar of a real shooter.",
+   "100-point release scorecard (owner, 2026-12-12) — `src/lib/game-studio/scorecard.ts`: eight categories (gameplay 15, characters 15, environment 15, graphics 10, audio 10, UI 10, multiplayer 15, performance 10) and critical tests (launch, move, turn all the way round, jump, fire, reload, damage, eliminations, match end, rigged, no missing assets, no walking through walls, fps floor 50/30, no console errors, no stand-ins, nothing faked, and two-client sync for multiplayer). Release-ready = 90+ AND every critical test passing on its own evidence AND no category under 60% AND every score citing evidence. `testsFromRun` fills what a playtest proves; the rest stay \"not tested\". Recorded with op `record_scorecard` (connector `game_update` too); the Pipeline panel shows it under the gates; the Final gate fails until it is release-ready. Theme-free, so every shooter is held to it — the skill is `shooter-quality-standard`.",
+   "Playtest proves turning round — a deliberate 360° mouse turn mid-run, checked as `turned`.",
    "Unreal builds (Game Creator) and Unfinished games stay as sections."
   ],
   "mustKeep": [
    "Gates only pass on recorded evidence: a run for Construction/Playable, a QA report that names the images it looked at for Visual. Nothing on the page invents a score.",
    "Jarvis, Claude Code and the page reach the same project for the same game (no duplicates).",
-   "Screenshots on a run are uploaded with it; a capture left on the PC says so instead of breaking."
+   "Screenshots on a run are uploaded with it; a capture left on the PC says so instead of breaking.",
+   "A high scorecard total never hides a failing or untested critical test; a category score with no evidence counts as zero."
   ],
   "requested": [
    "Reverse Engineer Studio hand-off — its analyses should land as reference analyses. Blocked: the studio (C:\\dev\\reverse-engineer-anything-studio, port 4780) has no account yet and its first sign-up becomes the owner, so the owner has to create it before anything can be wired and tested."
@@ -7377,6 +7380,7 @@
    "tests": [
     "src/lib/game-studio/fromChat.test.ts",
     "src/lib/game-studio/game-studio.test.ts",
+    "src/lib/game-studio/scorecard.test.ts",
     "src/lib/game-studio/workspace.test.ts"
    ]
   }

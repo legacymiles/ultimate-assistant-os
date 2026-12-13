@@ -425,6 +425,8 @@ export interface GameProject {
   blueprint: Blueprint;
   runs: PlaytestRun[];
   qa: QaReport[];
+  /** 100-point scorecards (scorecard.ts), newest last. Optional so older projects still load. */
+  scorecards?: import("./scorecard").Scorecard[];
   issues: Issue[];
   versions: Version[];
   /** Requests that arrived for this project from Jarvis or Claude Code. */

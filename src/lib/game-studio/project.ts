@@ -223,6 +223,10 @@ export function recordQa(p: GameProject, qa: QaReport): GameProject {
   return { ...p, qa: [...p.qa.filter((q) => q.id !== qa.id), qa].slice(-20), issues, updatedAt: qa.at };
 }
 
+export function recordScorecard(p: GameProject, card: import("./scorecard").Scorecard): GameProject {
+  return { ...p, scorecards: [...(p.scorecards ?? []).filter((c) => c.id !== card.id), card].slice(-20), updatedAt: card.at };
+}
+
 export function closeIssue(p: GameProject, id: string, status: "fixed" | "wont-fix", now: string, fixedIn?: string): GameProject {
   return { ...p, issues: p.issues.map((i) => (i.id === id ? { ...i, status, fixedIn } : i)), updatedAt: now };
 }

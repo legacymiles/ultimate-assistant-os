@@ -19,6 +19,7 @@ const UPDATE_OPS = new Set([
   "set_analysis",
   "record_run",
   "record_qa",
+  "record_scorecard",
   "close_issue",
   "add_version",
   "set_mode",

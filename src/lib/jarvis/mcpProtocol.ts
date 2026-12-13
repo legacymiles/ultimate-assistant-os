@@ -423,7 +423,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "game_update",
     description:
-      "Change a Game Studio project. op is one of: set_section {section: design|visual|animation|technical|assets, value} (replaces ONE blueprint section), upsert_asset {asset}, asset_status {assetId, status: missing|placeholder|sourced|generated|approved}, add_reference {reference}, set_analysis {refId, analysis}, record_run {run} (a real playtest from tools/game-qa), record_qa {qa} (a comparison of a run's captures against the references — must list the images looked at), close_issue {issueId, status, fixedIn}, add_version {version}, set_mode {mode}, pin_engine {engine, reason}. Gates are computed from what you record; there is no way to mark one passed.",
+      "Change a Game Studio project. op is one of: set_section {section: design|visual|animation|technical|assets, value} (replaces ONE blueprint section), upsert_asset {asset}, asset_status {assetId, status: missing|placeholder|sourced|generated|approved}, add_reference {reference}, set_analysis {refId, analysis}, record_run {run} (a real playtest from tools/game-qa), record_qa {qa} (a comparison of a run's captures against the references — must list the images looked at), record_scorecard {card} (the 100-point scorecard from src/lib/game-studio/scorecard.ts: every category score needs evidence, critical tests are pass/fail/not-run on their own evidence, release-ready needs 90+ AND every critical test passing), close_issue {issueId, status, fixedIn}, add_version {version}, set_mode {mode}, pin_engine {engine, reason}. Gates are computed from what you record; there is no way to mark one passed.",
     inputSchema: {
       type: "object",
       properties: {

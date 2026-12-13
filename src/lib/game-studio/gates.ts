@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { rigCoverage, summarize } from "./assets";
+import { evaluate, type Scorecard } from "./scorecard";
 import type { GameProject, PlaytestRun, QaAxis, QaReport } from "./types";
 
 export type GateId = "reference" | "asset" | "construction" | "playable" | "visual" | "final";
@@ -35,6 +36,10 @@ export const VISUAL_FLOOR = 7;
 
 export function latestRun(p: GameProject): PlaytestRun | undefined {
   return p.runs.reduce<PlaytestRun | undefined>((a, r) => (!a || r.at > a.at ? r : a), undefined);
+}
+
+export function latestScorecard(p: GameProject): Scorecard | undefined {
+  return (p.scorecards ?? []).reduce<Scorecard | undefined>((a, c) => (!a || c.at > a.at ? c : a), undefined);
 }
 
 export function latestQa(p: GameProject): QaReport | undefined {
@@ -136,6 +141,11 @@ export function computeGates(p: GameProject): Gate[] {
   for (const x of g) if (x.status !== "pass") reasons.push(`${x.label}: ${x.status === "not-run" ? "not run" : "failing"}.`);
   const s = summarize(p.blueprint.assets);
   for (const ph of s.placeholders) reasons.push(`Stand-in still in use: ${ph.name}${ph.placeholder?.replaceWith ? ` (replace with ${ph.placeholder.replaceWith})` : ""}.`);
+  const card = latestScorecard(p);
+  if (card) {
+    const v = evaluate(card);
+    if (!v.releaseReady) reasons.push(`Scorecard ${v.total}/100: ${v.blockers[0]}`);
+  }
   const crit = p.issues.filter((i) => i.status === "open" && i.severity === "critical");
   for (const c of crit) reasons.push(`Critical: ${c.what}`);
   g.push({

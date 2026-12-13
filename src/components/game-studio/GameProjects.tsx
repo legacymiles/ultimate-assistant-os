@@ -18,7 +18,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { NumberTicker } from "@/components/ui/number-ticker";
-import { GATE_LABEL, type Gate } from "@/lib/game-studio/gates";
+import { GATE_LABEL, latestScorecard, type Gate } from "@/lib/game-studio/gates";
+import { CATEGORY_FLOOR, evaluate } from "@/lib/game-studio/scorecard";
 import type { AssetEntry, GameProject, RecreationMode, SectionId, Stage } from "@/lib/game-studio/types";
 import {
   STATUS_LABEL,
@@ -365,6 +366,53 @@ function Updated({ p, s }: { p: GameProject; s: SectionId }) {
   ) : null;
 }
 
+/** The 100-point scorecard — the release bar every game is held to (scorecard.ts). */
+function ScorecardView({ p }: { p: GameProject }) {
+  const card = latestScorecard(p);
+  if (!card) {
+    return (
+      <section className="gp-score" aria-label="Release scorecard">
+        <h3 className="gp-h">Release scorecard</h3>
+        <p className="gp-small">Not scored yet. Claude Code scores it after a playtest: 100 points over eight categories, every critical test on its own evidence, release at 90+ with nothing critical failing.</p>
+      </section>
+    );
+  }
+  const v = evaluate(card);
+  return (
+    <section className="gp-score" aria-label="Release scorecard" data-ready={v.releaseReady ? "1" : undefined}>
+      <h3 className="gp-h">Release scorecard</h3>
+      <p className="gp-score-total">
+        <strong>{v.total}</strong>/100 · {v.releaseReady ? "Release-ready" : "Not release-ready"} <span className="gp-small">· {card.judge}, {new Date(card.at).toLocaleDateString()}</span>
+      </p>
+      <ul className="gp-score-bars">
+        {v.byCategory.map((c) => (
+          <li key={c.id} data-low={c.pct < CATEGORY_FLOOR ? "1" : undefined}>
+            <span>{c.label}</span>
+            <span className="gp-score-bar" aria-hidden>
+              <i style={{ width: `${Math.round(c.pct * 100)}%` }} />
+            </span>
+            <span>
+              {c.score}/{c.max}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ul className="gp-score-tests">
+        {v.tests.map((t) => (
+          <li key={t.id} data-status={t.status} title={t.evidence}>
+            {t.status === "pass" ? "Pass" : t.status === "fail" ? "Fail" : "Not tested"} · {t.label}
+          </li>
+        ))}
+      </ul>
+      {v.blockers.slice(0, 4).map((b) => (
+        <p key={b} className="gp-small">
+          {b}
+        </p>
+      ))}
+    </section>
+  );
+}
+
 function Panel({ tab, view, onRegenerate, onRefresh }: { tab: TabId; view: View; onRegenerate: (s: SectionId, note: string) => Promise<void>; onRefresh: () => Promise<void> }) {
   const p = view.project;
   const bp = p.blueprint;
@@ -391,6 +439,7 @@ function Panel({ tab, view, onRegenerate, onRefresh }: { tab: TabId; view: View;
               </article>
             ))}
           </div>
+          <ScorecardView p={p} />
           <h3 className="gp-h">Requests</h3>
           <table className="gp-table">
             <thead>

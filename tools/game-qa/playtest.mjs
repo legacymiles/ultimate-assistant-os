@@ -40,24 +40,32 @@ const runId = `run-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 const out = join(here, "projects", project, "runs", runId);
 mkdirSync(out, { recursive: true });
 
-/** The Chromium Playwright already downloaded on this PC. */
-function findChrome() {
-  if (process.env.GAME_QA_CHROME) return process.env.GAME_QA_CHROME;
+/** Every Chromium Playwright has downloaded on this PC, newest first. */
+function chromes() {
+  if (process.env.GAME_QA_CHROME) return [process.env.GAME_QA_CHROME];
   const base = join(os.homedir(), "AppData", "Local", "ms-playwright");
-  if (!existsSync(base)) return undefined;
+  if (!existsSync(base)) return [undefined];
   const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]));
-  for (const d of dirs) {
-    const p = join(base, d, "chrome-win64", "chrome.exe");
-    if (existsSync(p)) return p;
-  }
-  return undefined;
+  const found = dirs.map((d) => join(base, d, "chrome-win64", "chrome.exe")).filter((p) => existsSync(p));
+  return found.length ? found : [undefined];
 }
 
-const browser = await chromium.launch({
-  executablePath: findChrome(),
-  headless: !flag("headed"),
-  args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--autoplay-policy=no-user-gesture-required"],
-});
+// A half-installed download fails to start ("side-by-side configuration is
+// incorrect" on Windows), so try each one and use the first that launches.
+let browser;
+for (const executablePath of chromes()) {
+  try {
+    browser = await chromium.launch({
+      executablePath,
+      headless: !flag("headed"),
+      args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--autoplay-policy=no-user-gesture-required"],
+    });
+    break;
+  } catch (e) {
+    console.error(`chromium at ${executablePath} would not start: ${String(e.message).split("\n")[0]}`);
+  }
+}
+if (!browser) throw new Error("No Chromium would start. Run: npx playwright install chromium");
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
 const consoleErrors = [];
 page.on("console", (m) => {
@@ -164,6 +172,15 @@ try {
         if (me.reloadAt > 0) w.reloaded = true;
         if (s.phase === "live" && me.shieldUntil > s.t) w.spawnShield = true;
         w.maxY = Math.max(w.maxY, me.y);
+        // Total turn swept by the camera, either way round: proves the player can turn around.
+        if (w.lastYaw !== undefined) {
+          let dy = me.yaw - w.lastYaw;
+          while (dy > Math.PI) dy -= 2 * Math.PI;
+          while (dy < -Math.PI) dy += 2 * Math.PI;
+          w.turn = (w.turn ?? 0) + dy;
+          w.maxTurn = Math.max(w.maxTurn ?? 0, Math.abs(w.turn));
+        }
+        w.lastYaw = me.yaw;
         // A cooldown starting is the proof: instant abilities have no duration.
         if (w.readyAt !== null && me.abilityReadyAt > w.readyAt + 0.01) w.abilityOn = true;
         w.readyAt = me.abilityReadyAt;
@@ -220,6 +237,21 @@ try {
       await page.mouse.down();
     }
   };
+  // One full turn on the spot, the way a player checks behind them.
+  const spin = async () => {
+    // 1.4 turns asked for: the camera eases toward the mouse, so ~80% of it lands.
+    const total = (2 * Math.PI * 1.4) / lookSens;
+    for (let i = 0; i < 16; i++) {
+      if (pointerLocked) {
+        await page.evaluate((dx) => document.dispatchEvent(new MouseEvent("mousemove", { movementX: dx, movementY: 0, bubbles: true })), total / 16);
+      } else {
+        mouseX += total / 16;
+        if (mouseX > width - 10) { await page.mouse.up(); mouseX = 10; await page.mouse.move(mouseX, box.y); await page.mouse.down(); }
+        await page.mouse.move(mouseX, box.y);
+      }
+      await page.waitForTimeout(30);
+    }
+  };
   const plan = [
     { at: 0.5, do: async () => page.keyboard.down("w") },
     { at: 2.5, do: async () => shot("walk") },
@@ -232,6 +264,7 @@ try {
     { at: 6.95, do: async () => shot("jump") },
     { at: 7.2, do: async () => { await page.keyboard.up("w"); await page.keyboard.down("a"); } },
     { at: 8.5, do: async () => { await aim(); await shot("strafe"); } },
+    { at: 9.0, do: spin },
     { at: 9.5, do: async () => { await page.keyboard.up("a"); await page.keyboard.down("w"); } },
     ...Array.from({ length: Math.max(0, Math.floor((seconds - 10) / 1.2)) }, (_, i) => ({ at: 10 + i * 1.2, do: aim })),
     { at: seconds * 0.7, do: async () => shot("fight") },
@@ -262,6 +295,7 @@ const lastQa = samples.map((s) => s.qa).filter(Boolean).pop() ?? null;
 const sims = samples.map((s) => s.sim).filter(Boolean);
 const first = sims.find((s) => s.me);
 const lastSim = sims[sims.length - 1];
+const maxFeed = sims.reduce((m, x) => Math.max(m, x?.feed ?? 0), 0);
 const moved = watch?.path ?? (first && lastSim?.me ? Math.hypot(lastSim.me.x - first.me.x, lastSim.me.z - first.me.z) : 0);
 const fired = sims.some((s, i) => i > 0 && s.me && sims[i - 1].me && s.me.ammo < sims[i - 1].me.ammo);
 const ability = !!watch?.abilityOn || sims.some((s) => s.me && s.me.abilityUntil > (first?.me?.abilityUntil ?? 0));
@@ -286,9 +320,11 @@ const checks = [
   { id: "moved", label: "Player moved", pass: moved > 2, detail: `${moved.toFixed(1)} m` },
   { id: "fired", label: "Weapons fired", pass: fired, detail: fired ? "ammo dropped while firing" : "no ammo change seen" },
   { id: "ability", label: "Ability triggered", pass: ability, detail: ability ? "abilityUntil advanced" : "no ability seen" },
+  { id: "turned", label: "Turned all the way round", pass: (watch?.maxTurn ?? 0) >= 2 * Math.PI * 0.95, detail: `swept ${Math.round(((watch?.maxTurn ?? 0) * 180) / Math.PI)}°` },
   { id: "jumped", label: "Boost jump", pass: jumped, detail: jumped ? `left the floor (${(watch?.maxY ?? 0).toFixed(2)} m)` : "never left the floor" },
   { id: "bots-damage", label: "Bots fight back", pass: (lastSim?.botDamage ?? 0) > 0, detail: `${Math.round(lastSim?.botDamage ?? 0)} damage by bots` },
-  { id: "killfeed", label: "Kill feed fills", pass: (lastSim?.feed ?? 0) > 0, detail: `${lastSim?.feed ?? 0} entries` },
+  // Entries expire after a few seconds, so count the most seen at any point, not the last sample.
+  { id: "killfeed", label: "Kill feed fills", pass: maxFeed > 0, detail: `${maxFeed} entries at most` },
   {
     id: "you-on-screen",
     label: "You can see your own fighter",

@@ -468,6 +468,71 @@
   font-weight: 700;
 }
 
+/* Release scorecard: 100 points, critical tests on their own. */
+.gp-score {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--gp-line);
+  display: grid;
+  gap: 10px;
+}
+.gp-score[data-ready] {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+.gp-score-total {
+  font-size: 1.1rem;
+}
+.gp-score-total strong {
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.gp-score-bars,
+.gp-score-tests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.gp-score-bars li {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.2fr) 2fr 56px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.98rem;
+}
+.gp-score-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.gp-score-bar i {
+  display: block;
+  height: 100%;
+  background: #4ade80;
+}
+.gp-score-bars li[data-low] .gp-score-bar i {
+  background: #f87171;
+}
+.gp-score-tests {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.gp-score-tests li {
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--gp-line);
+  font-size: 0.95rem;
+}
+.gp-score-tests li[data-status="pass"] {
+  border-color: rgba(74, 222, 128, 0.4);
+}
+.gp-score-tests li[data-status="fail"] {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fca5a5;
+}
+
 .gp-refs,
 .gp-runs {
   display: grid;

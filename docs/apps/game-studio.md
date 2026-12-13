@@ -2,7 +2,7 @@
 
 Route: `/apps/game-studio` · Category: Apps · Live
 
-Record reviewed: 2026-12-11
+Record reviewed: 2026-12-13
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -45,6 +45,17 @@ Every game in one place. Create is Game Creator: describe a game and Unreal Engi
 - **Every game is held to the house standard + jury** (owner, 2026-12-11) — `house-standard` on the
   lobby and HUD, a blind `jury` critic before and after, the playtest on every map, characters that
   follow the brief's theme, and third-person movement at the bar of a real shooter.
+- **100-point release scorecard** (owner, 2026-12-12) — `src/lib/game-studio/scorecard.ts`: eight
+  categories (gameplay 15, characters 15, environment 15, graphics 10, audio 10, UI 10, multiplayer
+  15, performance 10) and critical tests (launch, move, turn all the way round, jump, fire, reload,
+  damage, eliminations, match end, rigged, no missing assets, no walking through walls, fps floor
+  50/30, no console errors, no stand-ins, nothing faked, and two-client sync for multiplayer).
+  Release-ready = 90+ AND every critical test passing on its own evidence AND no category under 60%
+  AND every score citing evidence. `testsFromRun` fills what a playtest proves; the rest stay
+  "not tested". Recorded with op `record_scorecard` (connector `game_update` too); the Pipeline panel
+  shows it under the gates; the Final gate fails until it is release-ready. Theme-free, so every
+  shooter is held to it — the skill is `shooter-quality-standard`.
+- **Playtest proves turning round** — a deliberate 360° mouse turn mid-run, checked as `turned`.
 - **Unreal builds** (Game Creator) and **Unfinished games** stay as sections.
 
 ## Must keep working
@@ -53,6 +64,8 @@ Every game in one place. Create is Game Creator: describe a game and Unreal Engi
   images it looked at for Visual. Nothing on the page invents a score.
 - Jarvis, Claude Code and the page reach the same project for the same game (no duplicates).
 - Screenshots on a run are uploaded with it; a capture left on the PC says so instead of breaking.
+- A high scorecard total never hides a failing or untested critical test; a category score with no
+  evidence counts as zero.
 
 ## Requested, not built yet
 
@@ -95,5 +108,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/game-studio/fromChat.test.ts`
 - `src/lib/game-studio/game-studio.test.ts`
+- `src/lib/game-studio/scorecard.test.ts`
 - `src/lib/game-studio/workspace.test.ts`
 <!-- code:end -->
