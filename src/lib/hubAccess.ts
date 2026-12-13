@@ -129,6 +129,21 @@ export const DTF_PUBLIC = ["/apps/dtf-studio", "/api/dtf/me", "/api/dtf/assets",
  */
 export const INSPIRE_PUBLIC = ["/apps/image-studio/inspire", "/api/image-studio/inspire"];
 
+/**
+ * God's Army is a public game run for the client Willie: anyone may open it and
+ * play against bots with no account, and signing in (any account) keeps their
+ * Faith and unlocks on every device. Every route under /api/gods-army resolves
+ * the caller itself (src/lib/gods-army/server/access.ts) and touches only the
+ * caller's own row — including /api/gods-army/admin, which refuses anyone who
+ * is not the game's owner IN THE ROUTE. It cannot be owner-gated here, because
+ * the game's owner (a player promoted on its dashboard) need not be the hub's.
+ *
+ * /game-studio/assets is static game art (CC0 models, textures, skies, map
+ * stills) — no data. The middleware matcher skips images but not .gltf/.glb/
+ * .hdr/.bin, so without this a signed-out player loads a game with no models.
+ */
+export const GODS_ARMY_PUBLIC = ["/apps/gods-army", "/api/gods-army", "/game-studio/assets"];
+
 const PUBLIC_PREFIXES = [
   PUBLIC_HOME,
   "/api/fno",
@@ -138,6 +153,7 @@ const PUBLIC_PREFIXES = [
   ...FAMILY_LISTS_PUBLIC,
   ...DTF_PUBLIC,
   ...INSPIRE_PUBLIC,
+  ...GODS_ARMY_PUBLIC,
 ];
 
 /**

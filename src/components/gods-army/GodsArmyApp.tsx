@@ -29,7 +29,8 @@ import { isMuted, setMuted, unlockAudio } from "./sound";
 import type { Overlay } from "./Arena";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { useReducedMotion } from "motion/react";
-import { loadLocal, saveSynced } from "@/lib/sync/appState";
+import { loadLocal, saveLocal } from "@/lib/sync/appState";
+import { useAccount } from "./useAccount";
 import {
   PROFILE_KEY,
   activeLoadout,
@@ -58,6 +59,7 @@ import "./gods-army.css";
 const ThreeArena = dynamic(() => import("./Arena"), { ssr: false });
 const BabylonArena = dynamic(() => import("./BabylonArena"), { ssr: false });
 const BabylonLineup = dynamic(() => import("./BabylonLineup"), { ssr: false });
+const AdminPanel = dynamic(() => import("./AdminPanel"), { ssr: false });
 const Arena = (props: ComponentProps<typeof BabylonArena>) =>
   typeof window !== "undefined" && new URLSearchParams(window.location.search).get("renderer") === "three" ? (
     <ThreeArena {...props} />
@@ -65,7 +67,7 @@ const Arena = (props: ComponentProps<typeof BabylonArena>) =>
     <BabylonArena {...props} />
   );
 
-type View = "battle" | "roster" | "gear" | "shop" | "crew" | "music" | "profile";
+type View = "battle" | "roster" | "gear" | "shop" | "crew" | "music" | "profile" | "admin";
 type Stage = "lobby" | "deploy" | "match" | "result";
 
 const RAIL: { id: View; label: string; hint: string }[] = [
@@ -75,8 +77,11 @@ const RAIL: { id: View; label: string; hint: string }[] = [
   { id: "shop", label: "Shop", hint: "Spend Faith" },
   { id: "crew", label: "Crew", hint: "Friends and invites" },
   { id: "music", label: "Music", hint: "Your own battle track" },
-  { id: "profile", label: "Profile", hint: "Handle, rank, record" },
+  { id: "profile", label: "Profile", hint: "Handle, rank, account" },
 ];
+
+/** Only on the rail for owners. The server refuses everyone else regardless. */
+const ADMIN_RAIL = { id: "admin" as const, label: "Admin", hint: "Players, matches, Faith" };
 
 /** Drawn, not typed: a dingbat font that is missing the glyph shows a box. */
 const RAIL_ICON: Record<View, string> = {
@@ -87,6 +92,7 @@ const RAIL_ICON: Record<View, string> = {
   crew: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M17 6a3 3 0 0 1 0 6M18 19c0-2.3-.8-3.8-2-4.6",
   music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c0-4 3.6-6 8-6s8 2 8 6",
+  admin: "M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6ZM9 12l2 2 4-4",
 };
 
 export default function GodsArmyApp() {
@@ -120,14 +126,32 @@ export default function GodsArmyApp() {
   const match = useMatch(controls.input, roomRef, isHost);
 
   // --- saved profile ---
+  // Local first: this device's copy loads at once and every change lands here.
+  // Signed in, the account's copy (gods_army_players) wins on load and every
+  // change is also saved to it — so Faith and unlocks follow the player.
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+  const { account, save: saveToAccount, logEvent, invite } = useAccount(
+    () => profileRef.current,
+    (p) => {
+      const n = normalise(p);
+      setProfileRaw(n);
+      saveLocal(PROFILE_KEY, n);
+    },
+  );
   useEffect(() => {
     setProfileRaw(normalise(loadLocal<unknown>(PROFILE_KEY, newProfile())));
   }, []);
 
-  const setProfile = useCallback((p: Profile) => {
-    setProfileRaw(p);
-    saveSynced(PROFILE_KEY, p);
-  }, []);
+  const setProfile = useCallback(
+    (p: Profile) => {
+      setProfileRaw(p);
+      saveLocal(PROFILE_KEY, p);
+      saveToAccount(p);
+    },
+    [saveToAccount],
+  );
+  const rail = account.role === "owner" ? [...RAIL, ADMIN_RAIL] : RAIL;
 
   // A ?room= link drops you straight into somebody's lobby.
   useEffect(() => {
@@ -276,7 +300,8 @@ export default function GodsArmyApp() {
     setProfile(next);
     setPayout(pay);
     setStage("result");
-  }, [match.phase, match.endedAt, match.stateRef, profile, setProfile]);
+    logEvent("match", { mode: modeId, map: mapId });
+  }, [match.phase, match.endedAt, match.stateRef, profile, setProfile, logEvent, modeId, mapId]);
 
   const state = match.stateRef.current;
   const mode = gameMode(modeId);
@@ -289,13 +314,16 @@ export default function GodsArmyApp() {
       status: roomStatus,
       members,
       isHost: isHost(),
-      create: () => openRoom(makeRoomCode()),
+      create: () => {
+        openRoom(makeRoomCode());
+        logEvent("room_opened", { mode: modeId, map: mapId });
+      },
       join: (c: string) => openRoom(c),
       leave: leaveRoom,
       link: roomCode ? roomLink(roomCode) : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roomCode, roomStatus, members],
+    [roomCode, roomStatus, members, modeId, mapId],
   );
 
   // The roster sheet Game Studio's visual QA captures: ?lineup=holy | fallen.
@@ -427,7 +455,7 @@ export default function GodsArmyApp() {
 
       {/* The Feature Rail: every part of the game, named, on every screen. */}
       <nav className="ga-rail" aria-label="Sections" data-rail="gods-army">
-        {RAIL.map((r) => (
+        {rail.map((r) => (
           <button
             key={r.id}
             type="button"
@@ -469,9 +497,12 @@ export default function GodsArmyApp() {
         {view === "roster" && <RosterPanel profile={profile} />}
         {view === "gear" && <GearHub profile={profile} setProfile={setProfile} />}
         {view === "shop" && <Shop profile={profile} setProfile={setProfile} />}
-        {view === "crew" && <FriendsPanel profile={profile} setProfile={setProfile} />}
+        {view === "crew" && (
+          <FriendsPanel profile={profile} setProfile={setProfile} account={account} invite={invite} roomCode={roomCode} />
+        )}
         {view === "music" && <MusicPanel profile={profile} setProfile={setProfile} />}
-        {view === "profile" && <ProfilePanel profile={profile} setProfile={setProfile} />}
+        {view === "profile" && <ProfilePanel profile={profile} setProfile={setProfile} account={account} />}
+        {view === "admin" && account.role === "owner" && <AdminPanel calm={calm} myEmail={account.email} />}
       </main>
 
       <footer className="ga-foot">
@@ -495,8 +526,9 @@ export default function GodsArmyApp() {
         </p>
         <h2 id="ga-privacy">Privacy</h2>
         <p>
-          Your profile, squads and stats are stored on this device and synced to your own account
-          if you are signed in. A music track you add never leaves the device — it is read in the
+          Your profile, squads and stats are stored on this device, and on your own account if you
+          sign in — only you and the game&rsquo;s owner can see that record. Signing in sends one
+          welcome email to your address. A crew invite you send emails the address you type, once. A music track you add never leaves the device — it is read in the
           browser and never uploaded. Room codes carry only a display name and the fighter you
           picked.
         </p>

@@ -2,7 +2,7 @@
 
 Route: `/apps/gods-army` · Category: Apps · Live
 
-Record reviewed: 2026-12-11
+Record reviewed: 2026-12-13
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -38,6 +38,33 @@ references, blueprint, asset manifest, real playtest runs with their screenshots
 issues live there, and every check below is proven by `tools/game-qa/playtest.mjs` in a real browser.
 
 ## Features
+
+- **Player accounts** (2026-12-13) — the game is public (`GODS_ARMY_PUBLIC` in `src/lib/hubAccess.ts`:
+  the page, `/api/gods-army/*` and the static `/game-studio/assets`), so anyone plays with no account.
+  Signing in (the hub's Google sign-in, any account) moves the record onto the player's own row in
+  `gods_army_players` — handle, callsign, Faith, owned fighters/weapons/skins, squads, crew, stats,
+  rank — and it follows them to any device. Row-level security: a player reads and writes only their
+  own row, and column privileges keep `role` and `plan` out of the player's reach. Local-first: the
+  device copy loads at once and is written on every change; signed in, the account's copy wins on load
+  and every change is also saved to it (debounced, retried when back online). The first sign-in starts
+  the account from the copy with the most progress (this device's guest record or the old `app_state`
+  copy) and then clears the guest copy. Profile shows where the record lives and a "Sign in to keep
+  your progress" button. Code: `src/lib/gods-army/account.ts` (pure rules), `server/{access,store}.ts`,
+  `/api/gods-army/me`, `src/components/gods-army/useAccount.ts`.
+- **Roles: player and owner** — owner = `HUB_OWNER_EMAILS` or `GODS_ARMY_OWNER_EMAILS` on the server,
+  or a player an owner promoted on the dashboard (stored `role`). Never decided by the browser.
+- **Owner dashboard** — an **Admin** tab on the Feature Rail, shown only to owners, and refused by
+  `/api/gods-army/admin` to anyone else (401 signed out, 403 player — `route.test.ts`). Totals (players,
+  new/active this week, matches, rooms opened, crew invites, Faith held / earned / spent), a searchable
+  table of every player, and one player's whole record with **Reset record** (two presses, keeps the
+  handle) and **Make an owner / Make a player**. Needs `SUPABASE_SERVICE_ROLE_KEY`.
+- **Account emails** — a welcome mail on the first sign-in, and "your crew invited you" from Crew ›
+  Invite your crew by email (with the room code when a room is open; ten a day; never to someone who
+  turned invites off; never yourself). Through Resend (`RESEND_API_KEY`, from `GODS_ARMY_EMAIL_FROM`);
+  with no key nothing is sent, the server logs "[would send]" and the player is told it did not go out.
+- **Billing wired, switched off** — a `plan` on every account and one server-side entitlement check
+  (`src/lib/gods-army/plan.ts` `entitled`) that the save and invite routes ask. `BILLING_ENABLED` is
+  false, so every plan gets everything. No prices, no checkout, no paywall anywhere.
 
 - **Babylon.js renderer** (default; `?renderer=three` keeps the old R3F one) — `babylon/` holds the
   world (PBR Poly Haven materials per map, HDR skies, 33 CC0 prop GLBs, static props merged by
@@ -105,6 +132,18 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Must keep working
 
+- **The game works signed out and with no Supabase keys** — the record stays on the device, Profile
+  says "Accounts are off on this server", the admin API answers 503 with a plain sentence, events are
+  quietly not logged. Nothing about a match may wait on `/api/gods-army/me`.
+- **The admin API refuses non-owners on the server** — middleware lets `/api/gods-army` through (the
+  game's owner need not be the hub's), so `requireOwner()` in the route is the lock. Keep
+  `src/app/api/gods-army/admin/route.test.ts` passing.
+- A player must never be able to set their own `role` or `plan`: the migration's column grants leave
+  them out of `authenticated`'s insert/update. Don't add a blanket `grant update` on the table.
+- The server stores `sanitizeProfile(...)` of what the browser sent, never the raw body.
+- The first sign-in must not lose a guest's grind (`pickSeed`), and must clear the guest copy so the
+  next person on a shared computer does not inherit it.
+
 - The arena renders. Two separate bugs have already made it a black screen: lighting a dark map with
   its own **sky** colour (black light), and a camera boom long enough to push the camera **outside**
   the arena wall, where back faces are culled.
@@ -138,6 +177,14 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Requested, not built yet
 
+- **Run the accounts migration** on the live Supabase:
+  `supabase/migrations/20261213000000_gods_army_accounts.sql`. Until then a signed-in player sees
+  "accounts are not set up yet" and keeps playing on the device. Set `GODS_ARMY_OWNER_EMAILS` to
+  Willie's address to give him the dashboard (or promote him from it).
+- **Real friends list.** Crew still shows the seeded demo friends; real friends/follows between
+  accounts are not built. Faith is still earned in the browser (the match runs there), so a modified
+  client can inflate its own Faith — the server only clamps and validates it.
+
 - **MotionBricks moves.** Installed and runs on the 3050, but it outputs its own 30-joint skeleton
   with no exporter to Mixamo bones yet; the vault and climb use Mixamo clips until that retarget exists.
 
@@ -158,28 +205,51 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Where it lives
 
-- Page `/apps/gods-army` — owner's sign-in
+- Page `/apps/gods-army` — public
+- `src/app/api/gods-army/`
 - `src/components/gods-army/`
 - `src/lib/gods-army/`
 
 ### Sign-in & who can use it
 
-- _No sign-in code of its own; the hub middleware decides access (see routes below)._
+- Needs a signed-in user (requireUser / auth.getUser) — `src/lib/gods-army/server/access.ts`
+- Owner-only check (requireOwner / isOwner) — `src/app/api/gods-army/admin/route.ts`, `src/lib/gods-army/server/access.ts`, `src/lib/gods-army/server/store.ts`
 
 ### Server routes
 
-- _None._
+| Methods | Route | Who can call it |
+|---|---|---|
+| GET POST | `/api/gods-army/admin` | public |
+| POST | `/api/gods-army/events` | public |
+| POST | `/api/gods-army/invite` | public |
+| GET PUT | `/api/gods-army/me` | public |
 
 ### Data & database rules
 
+- Table `app_state` (public.app_state) · RLS on — used in `src/lib/gods-army/server/store.ts`
+  - policy public.app_state · app_state_all — for all using (user_id = auth.uid()) with check (user_id = auth.uid())
+- Table `gods_army_players` (public.gods_army_players) · RLS on — used in `src/lib/gods-army/server/access.ts`
+  - policy public.gods_army_players · gods_army_players_own_insert — for insert to authenticated with check (user_id = auth.uid())
+  - policy public.gods_army_players · gods_army_players_own_read — for select to authenticated using (user_id = auth.uid())
+  - policy public.gods_army_players · gods_army_players_own_update — for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Saved data `gods-army:v1` — `src/lib/gods-army/profile.ts`
 
 ### Keys & outside services
 
-- _None._
+- `EMAIL_FROM` — `src/lib/gods-army/server/mail.ts`
+- `GODS_ARMY_EMAIL_FROM` — `src/lib/gods-army/server/mail.ts`
+- `GODS_ARMY_OWNER_EMAILS` — `src/lib/gods-army/server/access.ts`
+- `HUB_OWNER_EMAILS` — `src/lib/gods-army/server/access.ts`
+- `NEXT_PUBLIC_SITE_URL` — `src/lib/gods-army/server/mail.ts`
+- `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/gods-army/server/store.ts`
+- `OPENROUTER_SITE_URL` — `src/lib/gods-army/server/mail.ts`
+- `RESEND_API_KEY` — `src/lib/gods-army/server/mail.ts`
+- `SUPABASE_SERVICE_ROLE_KEY` — `src/lib/gods-army/server/store.ts`
 
 ### Tests
 
+- `src/app/api/gods-army/admin/route.test.ts`
+- `src/lib/gods-army/account.test.ts`
 - `src/lib/gods-army/bots.test.ts`
 - `src/lib/gods-army/engine.test.ts`
 <!-- code:end -->

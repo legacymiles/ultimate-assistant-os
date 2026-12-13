@@ -4,6 +4,18 @@ import { isOwner, parseOwnerEmails, routeAccess, PUBLIC_HOME } from "./hubAccess
 const TOKEN = new Set(["/api/dashboard/inbox/push"]);
 
 describe("routeAccess", () => {
+  it("opens God's Army, its API and its static game art to players, and nothing beside them", () => {
+    expect(routeAccess("/apps/gods-army", TOKEN)).toBe("public");
+    expect(routeAccess("/api/gods-army/me", TOKEN)).toBe("public");
+    // Public in middleware; the route itself refuses anyone who is not the game's owner.
+    expect(routeAccess("/api/gods-army/admin", TOKEN)).toBe("public");
+    expect(routeAccess("/game-studio/assets/soldiers/bear.gltf", TOKEN)).toBe("public");
+    expect(routeAccess("/apps/gods-army-private", TOKEN)).toBe("owner");
+    expect(routeAccess("/apps/game-studio", TOKEN)).toBe("owner");
+    expect(routeAccess("/api/game-studio/projects", TOKEN)).toBe("owner");
+    expect(routeAccess("/game-studio/other", TOKEN)).toBe("owner");
+  });
+
   it("makes the FNO page and its API public", () => {
     expect(routeAccess("/apps/friends-night-out", TOKEN)).toBe("public");
     expect(routeAccess("/apps/friends-night-out/anything", TOKEN)).toBe("public");

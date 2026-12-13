@@ -27,10 +27,122 @@ import {
   type Profile,
 } from "@/lib/gods-army/profile";
 import type { Member } from "@/lib/gods-army/net";
+import { SIGN_IN_HREF, type Account } from "./useAccount";
 
 export interface PanelProps {
   profile: Profile;
   setProfile: (p: Profile) => void;
+}
+
+export type InviteFn = (email: string, room: string | null) => Promise<{ ok: boolean; message: string }>;
+
+/** Where this record lives, said plainly, with the one thing to do about it. */
+function AccountCard({ account }: { account: Account }) {
+  const signed = account.signedIn;
+  const state =
+    account.mode === "loading"
+      ? "Checking your account…"
+      : account.mode === "setup"
+        ? "Accounts aren't set up on this server yet — your record is on this device."
+        : !account.configured
+          ? "Accounts are off on this server — your record lives on this device."
+          : !signed
+            ? "Playing as a guest — this record lives on this device only."
+            : account.mode === "saving"
+              ? "Saving to your account…"
+              : account.mode === "offline"
+                ? "Saved on this device — your account will catch up."
+                : "Saved to your account. It follows you to any device you sign in on.";
+  return (
+    <div className="ga-account" data-mode={account.mode} aria-live="polite">
+      <div className="ga-account-text">
+        <span className="ga-eyebrow">Account</span>
+        <strong>{signed ? account.email : "Guest"}</strong>
+        <p>{state}</p>
+        {account.message && <p className="ga-account-msg">{account.message}</p>}
+      </div>
+      <div className="ga-account-side">
+        {signed ? (
+          <>
+            <span className="ga-chip" data-on={account.role === "owner" ? "1" : "0"}>
+              {account.role === "owner" ? "Owner — the Admin tab is yours" : "Player"}
+            </span>
+            <span className="ga-chip">Plan: Free</span>
+          </>
+        ) : account.configured && account.mode !== "setup" ? (
+          <>
+            <a className="ga-primary ga-account-cta" href={SIGN_IN_HREF} data-primary>
+              Sign in to keep your progress
+            </a>
+            <small>Your Faith, fighters and stats move to your account and follow you to any device.</small>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** "Your crew invited you" — one email with a link, and the room code if a room is open. */
+function InviteForm({ account, invite, roomCode }: { account: Account; invite: InviteFn; roomCode: string | null }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  if (!account.signedIn) {
+    return (
+      <div className="ga-invite">
+        <div>
+          <strong>Invite your crew by email</strong>
+          <p>
+            Signed-in players can email a friend an invite.{" "}
+            {account.configured ? <a href={SIGN_IN_HREF}>Sign in</a> : "Accounts are off on this server"} — or share
+            your room link from Battle.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="ga-invite"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setResult(await invite(email, roomCode));
+        setBusy(false);
+      }}
+    >
+      <div>
+        <strong>Invite your crew by email</strong>
+        <p>
+          Sends one email from God&rsquo;s Army with a link to the game{roomCode ? ` and your room code ${roomCode}` : ""}. Ten a
+          day; never to someone who turned invites off.
+        </p>
+      </div>
+      <div className="ga-invite-row">
+        <label className="ga-sr" htmlFor="ga-invite-email">
+          Friend&rsquo;s email
+        </label>
+        <input
+          id="ga-invite-email"
+          type="email"
+          name="email"
+          autoComplete="off"
+          placeholder="friend@example.com"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button type="submit" className="ga-ghost-btn" disabled={busy || !email}>
+          {busy ? "Sending…" : "Send invite"}
+        </button>
+      </div>
+      {result && (
+        <p className={result.ok ? "ga-account-msg" : "ga-warn"} role="status">
+          {result.message}
+        </p>
+      )}
+    </form>
+  );
 }
 
 // --- Gear Hub ---------------------------------------------------------------
@@ -242,12 +354,14 @@ export function Shop({ profile, setProfile }: PanelProps) {
 
 // --- Profile ----------------------------------------------------------------
 
-export function ProfilePanel({ profile, setProfile }: PanelProps) {
+export function ProfilePanel({ profile, setProfile, account }: PanelProps & { account: Account }) {
   const s = profile.stats;
   const rank = rankFor(s.kills);
   return (
     <div className="ga-panel" data-standout>
       <PanelHead title="Profile" sub="Who you are in the lobby, and what you have done in it." />
+
+      <AccountCard account={account} />
 
       <div className="ga-profile-grid">
         <div className="ga-field">
@@ -353,7 +467,13 @@ function StatRow({ label, value }: { label: string; value: string | number }) {
 
 // --- Friends and Crew -------------------------------------------------------
 
-export function FriendsPanel({ profile, setProfile }: PanelProps) {
+export function FriendsPanel({
+  profile,
+  setProfile,
+  account,
+  invite,
+  roomCode,
+}: PanelProps & { account: Account; invite: InviteFn; roomCode: string | null }) {
   const online = profile.friends.filter((f) => f.online);
   const offline = profile.friends.filter((f) => !f.online);
   const toggleCrew = (id: string) =>
@@ -384,6 +504,8 @@ export function FriendsPanel({ profile, setProfile }: PanelProps) {
           <BorderBeam size={80} duration={10} colorFrom="#4fd3ff" colorTo="#ffd25e" />
         </div>
       )}
+
+      <InviteForm account={account} invite={invite} roomCode={roomCode} />
 
       <table className="ga-table">
         <thead>

@@ -2971,3 +2971,241 @@
     padding: 3px 7px;
   }
 }
+
+/* --- Accounts: where the record lives, crew invites, the owner's dashboard --- */
+
+.ga-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ga-account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 28px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  padding: 20px 22px;
+  border: 1px solid var(--ga-line);
+  border-top-color: var(--ga-line-2);
+  border-radius: 18px;
+  background: var(--ga-glass);
+}
+.ga-account[data-mode="synced"] {
+  border-left: 3px solid var(--ga-hp);
+}
+.ga-account[data-mode="offline"],
+.ga-account[data-mode="setup"] {
+  border-left: 3px solid var(--ga-ember);
+}
+.ga-account-text strong {
+  display: block;
+  margin: 4px 0 6px;
+  font-size: 1.25rem;
+  word-break: break-all;
+}
+.ga-account-text p {
+  margin: 0;
+  color: var(--ga-dim);
+  font-size: 1rem;
+}
+.ga-account-msg {
+  margin: 8px 0 0;
+  color: var(--ga-holy-soft);
+  font-size: 0.94rem;
+}
+.ga-account-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  max-width: 420px;
+}
+.ga-account-side small {
+  color: var(--ga-faint);
+  font-size: 0.94rem;
+}
+.ga-account-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  min-width: 200px;
+  text-decoration: none;
+  font-size: 1.06rem;
+}
+.ga-account-side .ga-chip,
+.ga-admin-switches .ga-chip {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ga-invite {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--ga-line);
+  border-radius: 16px;
+  background: var(--ga-glass);
+}
+.ga-invite strong {
+  font-size: 1.1rem;
+}
+.ga-invite p {
+  margin: 4px 0 0;
+  color: var(--ga-dim);
+  font-size: 0.94rem;
+}
+.ga-invite a {
+  color: var(--ga-holy);
+}
+.ga-invite-row,
+.ga-admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ga-invite-row input,
+.ga-admin-bar input {
+  flex: 1 1 240px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--ga-line);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ga-text);
+  font: inherit;
+  font-size: 1rem;
+}
+.ga-invite-row input:focus-visible,
+.ga-admin-bar input:focus-visible {
+  outline: 2px solid var(--ga-holy);
+  outline-offset: 1px;
+}
+.ga-invite-row .ga-ghost-btn,
+.ga-admin-bar .ga-ghost-btn,
+.ga-admin-actions .ga-ghost-btn {
+  min-height: 48px;
+}
+
+.ga-admin-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 22px;
+}
+.ga-admin-switches .ga-chip[data-on="0"]:first-child {
+  border-color: rgba(255, 122, 46, 0.5);
+}
+.ga-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.ga-kpi {
+  padding: 16px 18px;
+  border: 1px solid var(--ga-line);
+  border-top-color: var(--ga-line-2);
+  border-radius: 16px;
+  background: var(--ga-glass);
+}
+.ga-kpi strong {
+  display: block;
+  margin: 6px 0 2px;
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  color: var(--ga-text);
+}
+.ga-kpi small {
+  color: var(--ga-faint);
+  font-size: 0.94rem;
+}
+.ga-admin-bar {
+  margin-bottom: 8px;
+}
+.ga-table-wrap {
+  overflow-x: auto;
+}
+.ga-admin-table th,
+.ga-admin-table td {
+  padding: 10px 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+.ga-admin-table td.ga-num,
+.ga-admin-table th.ga-num {
+  text-align: right;
+}
+.ga-admin-table .ga-chip {
+  min-height: 44px;
+  min-width: 72px;
+}
+.ga-admin-table tr[data-open="1"] td {
+  background: rgba(255, 210, 94, 0.07);
+}
+
+.ga-admin-record {
+  margin-top: 26px;
+  padding: 22px;
+  border: 1px solid var(--ga-line-2);
+  border-radius: 18px;
+  background: var(--ga-glass-2);
+}
+.ga-admin-record h3 {
+  margin: 4px 0 6px;
+  font-size: 1.6rem;
+}
+.ga-admin-record h3 small {
+  font-size: 1rem;
+  color: var(--ga-faint);
+  font-weight: 600;
+}
+.ga-admin-record header p,
+.ga-admin-record-grid p {
+  margin: 0 0 14px;
+  color: var(--ga-dim);
+  font-size: 1rem;
+}
+.ga-admin-record-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 24px;
+  margin-top: 16px;
+}
+.ga-admin-record-grid th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ga-dim);
+}
+.ga-admin-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.ga-admin-actions small {
+  display: block;
+  margin-top: 8px;
+  color: var(--ga-faint);
+  font-size: 0.94rem;
+}
+.ga-danger {
+  border-color: rgba(255, 59, 77, 0.55);
+  color: #ffb3ba;
+}
+.ga-danger:hover:not(:disabled) {
+  background: rgba(255, 59, 77, 0.14);
+}
+
+@media (max-width: 880px) {
+  .ga-admin-record-grid {
+    grid-template-columns: 1fr;
+  }
+}
