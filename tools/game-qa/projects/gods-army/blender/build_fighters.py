@@ -98,6 +98,12 @@ def import_any(path):
     before = set(bpy.data.objects)
     if path.lower().endswith(".fbx"):
         bpy.ops.wm.fbx_import(filepath=path)
+    elif path.lower().endswith(".blend"):
+        with bpy.data.libraries.load(path) as (src, dst):
+            dst.objects = list(src.objects)
+        for o in dst.objects:
+            if o is not None:
+                bpy.context.scene.collection.objects.link(o)
     else:
         bpy.ops.import_scene.gltf(filepath=path)
     return [o for o in bpy.data.objects if o not in before]

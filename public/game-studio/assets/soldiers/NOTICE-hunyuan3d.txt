@@ -1,0 +1,20 @@
+God's Army — the Angel and Demon warriors
+
+warrior-angel.gltf, warrior-demon.gltf (with their .bin and textures/Warrior*, Wing*,
+RifleBody* images) were made on the game studio's own PC:
+
+  concept sheets   Flux 2 (FLUX.2 [klein] 4B) in WanGP
+  shapes           Tencent Hunyuan3D-2 (mini turbo), image to mesh
+  textures, rig    projected from the concept sheets and rigged in Blender on the
+                   Mixamo skeleton; animations are Mixamo clips (moves-warrior-*.glb)
+
+Notice:
+Tencent Hunyuan 3D 2.0 is licensed under the Tencent Hunyuan 3D 2.0 Community License
+Agreement, Copyright © 2025 Tencent. All Rights Reserved. The trademark rights of
+"Tencent Hunyuan" are owned by Tencent or its affiliate.
+
+The Tencent Hunyuan 3D 2.0 Community License Agreement does not apply in the European
+Union, the United Kingdom or South Korea. These warriors are not shown to visitors from
+those places (src/lib/gods-army/territory.ts); they see the game's other soldiers instead.
+Use of these models is subject to the Agreement's Acceptable Use Policy:
+https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE

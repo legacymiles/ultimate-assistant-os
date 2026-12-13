@@ -35,7 +35,7 @@ import {
   type Scene,
   type ShadowGenerator,
 } from "./bjs";
-import { ASSET_ROOT, SOLDIER_BODIES, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
+import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
 import { fighter } from "@/lib/gods-army/roster";
 import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
 import type { Actor, MatchState } from "@/lib/gods-army/engine";
@@ -58,10 +58,38 @@ function loadOnce(scene: Scene, file: string): Promise<AssetContainer> {
 export interface SoldierFiles {
   body: AssetContainer;
   moves: AssetContainer;
+  /** Set when these are the v2 warrior files: they carry their own paint, horns and wings. */
+  warrior?: Skin;
 }
 
 export function hasSoldier(fighterId: string) {
   return !!soldierAsset(fighterId);
+}
+
+let allowed: Promise<boolean> | null = null;
+
+/**
+ * May this visitor see the warriors? Asked once per page. They were shaped by
+ * Hunyuan3D-2, whose licence excludes the EU, the UK and South Korea
+ * (src/lib/gods-army/territory.ts). An answer that can't be read counts as no.
+ */
+export function warriorsAllowed(): Promise<boolean> {
+  allowed ??= fetch("/api/gods-army/region", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : { warriors: false }))
+    .then((j: { warriors?: unknown }) => j.warriors === true)
+    .catch(() => false);
+  return allowed;
+}
+
+/**
+ * The v2 warrior for a side: the Angel for your team, the Demon for theirs.
+ * Null where they may not be shown; the caller then uses the older soldier.
+ */
+export async function loadWarrior(scene: Scene, skin: Skin): Promise<SoldierFiles | null> {
+  if (!(await warriorsAllowed())) return null;
+  const w = WARRIORS[skin];
+  const [body, moves] = await Promise.all([loadOnce(scene, w.file), loadOnce(scene, w.moves)]);
+  return { body, moves, warrior: skin };
 }
 
 export async function loadSoldier(scene: Scene, fighterId: string): Promise<SoldierFiles> {
@@ -283,7 +311,8 @@ export class SoldierView {
     };
     let { min, max } = bounds();
     const h0 = max.y - min.y;
-    const target = this.asset.height * Math.max(0.9, Math.min(1.12, f.build.bulk));
+    const baseHeight = files.warrior ? WARRIORS[files.warrior].height : this.asset.height;
+    const target = baseHeight * Math.max(0.94, Math.min(1.08, f.build.bulk));
     const k = h0 > 0.01 && Number.isFinite(h0) ? target / h0 : 1;
     this.scaleK = k;
     this.body.scaling.scaleInPlace(k);
@@ -303,7 +332,8 @@ export class SoldierView {
       for (const mat of mats) {
         if (mat && !seen.has(mat)) {
           seen.add(mat);
-          paint(mat, skin);
+          // The warriors are textured as drawn; only the older soldiers are repainted per side.
+          if (!files.warrior) paint(mat, skin);
         }
       }
       m.receiveShadows = true;
@@ -319,10 +349,13 @@ export class SoldierView {
     const H = this.height;
     const topPos = top ? top.getAbsolutePosition().clone() : new Vector3(0, H, 0);
     const adorn = adornmentFor(actor.fighterId, skin);
-    if (skin === "holy" || adorn.halo) {
-      const halo = MeshBuilder.CreateTorus(`halo:${actor.id}`, { diameter: 0.42, thickness: 0.04, tessellation: 40 }, scene);
+    if (files.warrior === "fallen") {
+      // The Demon's horns are part of its model.
+    } else if (skin === "holy" || adorn.halo) {
+      const big = files.warrior === "holy";
+      const halo = MeshBuilder.CreateTorus(`halo:${actor.id}`, { diameter: big ? 0.6 : 0.42, thickness: big ? 0.035 : 0.04, tessellation: 48 }, scene);
       halo.material = bits.halo;
-      halo.position.copyFrom(topPos.add(new Vector3(0, 0.26, 0)));
+      halo.position.copyFrom(topPos.add(new Vector3(0, big ? 0.16 : 0.26, 0)));
       halo.rotation.x = 0.22;
       halo.metadata = { glow: true };
       if (head) halo.setParent(head);

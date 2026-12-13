@@ -109,6 +109,22 @@ export const SOLDIERS: SoldierAsset[] = [
   soldier("jesus", "knight", null, 2.15),
 ];
 
+/**
+ * v2 (2026-12-12): the two warriors every fighter is drawn as. Faction Vision
+ * picks one: your side sees the Angel, the other side the Demon. Concept
+ * sheets drawn locally with Flux 2, shaped by Hunyuan3D-2 on the PC, rigged on
+ * the Knight's skeleton with the Knight's exact rest pose — built by
+ * tools/game-qa/projects/gods-army/blender/build_warriors.py. The per-fighter
+ * soldiers above stay as the fallback if a warrior fails to load.
+ *
+ * Hunyuan3D-2 is used under the Tencent Hunyuan 3D 2.0 Community License; its
+ * outputs may not be used or displayed in the EU, the UK or South Korea.
+ */
+export const WARRIORS: Record<"holy" | "fallen", { title: string; file: string; moves: string; height: number }> = {
+  holy: { title: "Seraph Lion", file: "soldiers/warrior-angel.gltf", moves: "soldiers/moves-warrior-angel.glb", height: 2.6 },
+  fallen: { title: "Hellbear", file: "soldiers/warrior-demon.gltf", moves: "soldiers/moves-warrior-demon.glb", height: 2.6 },
+};
+
 export function soldierAsset(fighterId: string): SoldierAsset | undefined {
   return SOLDIERS.find((c) => c.fighterId === fighterId);
 }

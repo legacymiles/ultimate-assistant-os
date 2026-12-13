@@ -28,7 +28,7 @@ import {
 } from "./babylon/bjs";
 import { buildWorld, type World } from "./babylon/world";
 import { FighterView, loadFighter } from "./babylon/fighters";
-import { SoldierView, hasSoldier, loadSoldier } from "./babylon/soldier";
+import { SoldierView, hasSoldier, loadSoldier, loadWarrior } from "./babylon/soldier";
 import { Fx } from "./babylon/fx";
 import { framing, newRig, projectOverlay, updateCamera, youOnScreen } from "./babylon/rig";
 import type { ArenaProps } from "./Arena";
@@ -180,16 +180,24 @@ export default function BabylonArena(props: ArenaProps) {
       if (pending.has(key)) return;
       pending.add(key);
       const skin = a.you ? "holy" : skinFor(viewerTeam, a.team, freeForAll);
-      // The angel/demon soldiers; the older animal models only if a soldier
-      // was never built for this fighter or its files fail to load.
-      const make = hasSoldier(a.fighterId)
-        ? loadSoldier(scene, a.fighterId)
-            .then((files) => new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView)
-            .catch((e) => {
-              errors.push(`soldier ${a.fighterId}: ${e instanceof Error ? e.message : e}`);
-              return loadFighter(scene, a.fighterId).then((c) => new FighterView(scene, c, a, skin, world?.shadow ?? null, glow));
-            })
-        : loadFighter(scene, a.fighterId).then((c) => new FighterView(scene, c, a, skin, world?.shadow ?? null, glow));
+      // The v2 Angel / Demon warrior for the side this viewer sees; the older
+      // per-fighter soldier, then the animal model, only if those fail to load.
+      const animal = () => loadFighter(scene, a.fighterId).then((c) => new FighterView(scene, c, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView);
+      const soldier = () =>
+        hasSoldier(a.fighterId)
+          ? loadSoldier(scene, a.fighterId)
+              .then((files) => new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView)
+              .catch((e) => {
+                errors.push(`soldier ${a.fighterId}: ${e instanceof Error ? e.message : e}`);
+                return animal();
+              })
+          : animal();
+      const make = loadWarrior(scene, skin)
+        .then((files) => (files ? (new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView) : soldier()))
+        .catch((e) => {
+          errors.push(`warrior ${skin}: ${e instanceof Error ? e.message : e}`);
+          return soldier();
+        });
       make
         .then((v) => {
           if (disposed) {

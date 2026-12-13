@@ -28,7 +28,7 @@ import {
   Vector3,
 } from "./babylon/bjs";
 import { FighterView, loadFighter } from "./babylon/fighters";
-import { SoldierView, hasSoldier, loadSoldier } from "./babylon/soldier";
+import { SoldierView, hasSoldier, loadSoldier, loadWarrior } from "./babylon/soldier";
 import { ASSET_ROOT, HDRIS } from "@/lib/gods-army/assets";
 import { ROSTER, fighter } from "@/lib/gods-army/roster";
 import type { Actor } from "@/lib/gods-army/engine";
@@ -157,7 +157,11 @@ export default function BabylonLineup({
         try {
           const a = standIn(id, i);
           let v: FighterView | SoldierView;
-          if (hasSoldier(id)) {
+          const warrior = await loadWarrior(scene, skin).catch(() => null);
+          if (warrior) {
+            if (disposed) return;
+            v = new SoldierView(scene, warrior, a, skin, shadow, glow);
+          } else if (hasSoldier(id)) {
             const files = await loadSoldier(scene, id);
             if (disposed) return;
             v = new SoldierView(scene, files, a, skin, shadow, glow);

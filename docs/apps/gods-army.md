@@ -39,6 +39,23 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Features
 
+- **The Angel and Demon warriors** (v2, 2026-12-13) — every fighter is drawn as one of two massive
+  2.6 m armoured warriors, picked by Faction Vision: your side sees the **Seraph Lion** (lion-headed,
+  white-and-gold plate, blue-glowing seams, feathered wings), the other side the **Hellbear** (horned
+  black bear in spiked plate, red-glowing cracks, bat wings). Each holds its own rifle in both hands.
+  Made free on the PC: Flux 2 concept sheets (front + back) → Hunyuan3D-2 mini-turbo image-to-mesh
+  (~30 s each on the RTX 3050) → Blender (`tools/game-qa/projects/gods-army/blender/`:
+  `clean_meshes.py` drops floaters and the floor/shadow slabs the generator adds, `render_sil.py` +
+  `sheet_bbox.py` place each sheet by matching the mesh's own silhouette, `build_warriors.py`
+  projects front + back sheets into the texture only where each sheet shows the subject, fits the
+  Knight's Mixamo skeleton, skins it, and bakes the Knight's exact rest pose so every Mixamo move
+  retargets with zero rotation error). Files: `public/game-studio/assets/soldiers/warrior-*.gltf`,
+  `moves-warrior-*.glb` (53 clips each). `WARRIORS` in `src/lib/gods-army/assets.ts`,
+  `loadWarrior` in `babylon/soldier.ts`. The older per-fighter soldiers stay as the fallback.
+- **Warriors only where their licence allows** — Hunyuan3D-2's licence excludes the EU, the UK and
+  South Korea, so `/api/gods-army/region` (Cloudflare's country header, `src/lib/gods-army/territory.ts`)
+  says whether this visitor may see them; elsewhere, and when the answer can't be read, the game
+  shows the older soldiers. Notice text: `public/game-studio/assets/soldiers/NOTICE-hunyuan3d.txt`.
 - **Player accounts** (2026-12-13) — the game is public (`GODS_ARMY_PUBLIC` in `src/lib/hubAccess.ts`:
   the page, `/api/gods-army/*` and the static `/game-studio/assets`), so anyone plays with no account.
   Signing in (the hub's Google sign-in, any account) moves the record onto the player's own row in
@@ -132,6 +149,10 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Must keep working
 
+- Visitors from the EU, the UK and South Korea must never be shown the Hunyuan3D-made warriors
+  (`territory.test.ts`); a failed region check means no warriors, never an error on screen.
+- A warrior that fails to load falls back to the fighter's soldier, then its animal model — the match
+  never waits on it.
 - **The game works signed out and with no Supabase keys** — the record stays on the device, Profile
   says "Accounts are off on this server", the admin API answers 503 with a plain sentence, events are
   quietly not logged. Nothing about a match may wait on `/api/gods-army/me`.
@@ -223,6 +244,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/gods-army/events` | public |
 | POST | `/api/gods-army/invite` | public |
 | GET PUT | `/api/gods-army/me` | public |
+| GET | `/api/gods-army/region` | public |
 
 ### Data & database rules
 
@@ -252,4 +274,5 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/gods-army/account.test.ts`
 - `src/lib/gods-army/bots.test.ts`
 - `src/lib/gods-army/engine.test.ts`
+- `src/lib/gods-army/territory.test.ts`
 <!-- code:end -->
