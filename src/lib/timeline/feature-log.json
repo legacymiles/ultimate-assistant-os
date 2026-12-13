@@ -1,5 +1,59 @@
 [
  {
+  "id": "313fd9a7:gods-army",
+  "date": "2026-12-13",
+  "slug": "gods-army",
+  "title": "Player accounts, owner dashboard, account emails",
+  "detail": "Signed-in players' records move off app_state into their own table (gods_army_players) with row-level security and column grants, so a player reads and writes only their own row and can never set their own role or plan. Guests keep playing on the device exactly as before, with no keys needed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "313fd9a7:projects-timeline",
+  "date": "2026-12-13",
+  "slug": "projects-timeline",
+  "title": "Player accounts, owner dashboard, account emails",
+  "detail": "Signed-in players' records move off app_state into their own table (gods_army_players) with row-level security and column grants, so a player reads and writes only their own row and can never set their own role or plan. Guests keep playing on the device exactly as before, with no keys needed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:iphone-notes",
+  "date": "2026-12-12",
+  "slug": "iphone-notes",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:client-review",
+  "date": "2026-12-12",
+  "slug": "client-review",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:jarvis",
+  "date": "2026-12-12",
+  "slug": "jarvis",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:projects-timeline",
+  "date": "2026-12-12",
+  "slug": "projects-timeline",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6459860b:gods-army",
   "date": "2026-12-11",
   "slug": "gods-army",
