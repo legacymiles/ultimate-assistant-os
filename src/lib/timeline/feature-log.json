@@ -1,5 +1,50 @@
 [
  {
+  "id": "796f4e51:gods-army",
+  "date": "2026-12-13",
+  "slug": "gods-army",
+  "title": "Seraph Lion and Hellbear warriors replace the costumed soldiers",
+  "detail": "Every fighter is now drawn as one of two 2.6 m armoured warriors, picked by Faction Vision: a lion-headed angel in white-and-gold plate with blue-glowing seams and feathered wings, and a horned bear demon in black spiked plate with red cracks and bat wings, each holding its own rifle two-handed. Mad",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "796f4e51:projects-timeline",
+  "date": "2026-12-13",
+  "slug": "projects-timeline",
+  "title": "Seraph Lion and Hellbear warriors replace the costumed soldiers",
+  "detail": "Every fighter is now drawn as one of two 2.6 m armoured warriors, picked by Faction Vision: a lion-headed angel in white-and-gold plate with blue-glowing seams and feathered wings, and a horned bear demon in black spiked plate with red cracks and bat wings, each holding its own rifle two-handed. Mad",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5e0a88c:game-studio",
+  "date": "2026-12-13",
+  "slug": "game-studio",
+  "title": "100-point shooter scorecard that blocks release on any failed critical test",
+  "detail": "Eight weighted categories (gameplay, characters, environment, graphics, audio, UI, multiplayer, performance), a 90 release bar, a 60% floor per category, and critical tests that pass or fail on their own evidence so a high average cannot hide a broken feature. Recorded with game_update record_scorec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5e0a88c:jarvis",
+  "date": "2026-12-13",
+  "slug": "jarvis",
+  "title": "100-point shooter scorecard that blocks release on any failed critical test",
+  "detail": "Eight weighted categories (gameplay, characters, environment, graphics, audio, UI, multiplayer, performance), a 90 release bar, a 60% floor per category, and critical tests that pass or fail on their own evidence so a high average cannot hide a broken feature. Recorded with game_update record_scorec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5e0a88c:projects-timeline",
+  "date": "2026-12-13",
+  "slug": "projects-timeline",
+  "title": "100-point shooter scorecard that blocks release on any failed critical test",
+  "detail": "Eight weighted categories (gameplay, characters, environment, graphics, audio, UI, multiplayer, performance), a 90 release bar, a 60% floor per category, and critical tests that pass or fail on their own evidence so a high average cannot hide a broken feature. Recorded with game_update record_scorec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "313fd9a7:gods-army",
   "date": "2026-12-13",
   "slug": "gods-army",
