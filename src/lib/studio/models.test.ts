@@ -20,8 +20,14 @@ const LEGACY_DEFAULT = [
 ];
 
 describe("the Studio's brains", () => {
-  it("lead with the uncensored DeepSeek, then the five the owner named, then the heavy one", () => {
-    expect(DEFAULT_STUDIO_CHAIN).toEqual(["orca/orcacyber-flash-1.0", ...LEGACY_DEFAULT, "orca/orcacyber-k3.1-pro"]);
+  it("lead with the uncensored DeepSeek, then the free pair, then the rest the owner named, then the heavy one", () => {
+    const [qwenFree, ...paid] = LEGACY_DEFAULT;
+    expect(DEFAULT_STUDIO_CHAIN).toEqual(["orca/orcacyber-flash-1.0", qwenFree, "z-ai/glm-5.3:free", ...paid, "orca/orcacyber-k3.1-pro"]);
+  });
+
+  it("upgrades an untouched save of the default from before GLM 5.3 joined", () => {
+    const beforeGlm = ["orca/orcacyber-flash-1.0", ...LEGACY_DEFAULT, "orca/orcacyber-k3.1-pro"];
+    expect(upgradeStudioChain(beforeGlm)).toEqual(DEFAULT_STUDIO_CHAIN);
   });
 
   // The owner's cost rule does not disappear because a new model arrived: the

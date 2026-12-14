@@ -71,6 +71,7 @@ export const BRIEF_MODELS: BriefModelOption[] = [
     why: "The heavier uncensored one — better writing, and it watches clips. $4/$20 per M.",
     group: "cloud",
   },
+  { value: "z-ai/glm-5.3:free", label: "GLM 5.3 · free", why: "Costs nothing. Long briefs, 1M window, text only.", group: "cloud" },
   { value: "deepseek/deepseek-v4.1-flash-1017", label: "DeepSeek 4.1 Flash 1017", why: "Pennies per brief, fast, sees pictures.", group: "cloud" },
   { value: "deepseek/deepseek-v4.1-flash", label: "DeepSeek 4.1 Flash", why: "The same model, without the October build.", group: "cloud" },
   { value: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", why: "Claude's writing, on the hub's key.", group: "cloud" },

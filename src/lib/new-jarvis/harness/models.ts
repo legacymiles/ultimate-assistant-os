@@ -58,6 +58,14 @@ export const HARNESS_MODELS: HarnessModel[] = [
   api("anthropic/claude-sonnet-5.5", "Sonnet 5.5", "Cheaper per token than Opus, still strong at code."),
   api("anthropic/claude-sonnet-5", "Sonnet 5", "The cheapest Claude for long-running agents."),
   {
+    // Claude Code driving a non-Claude brain through OpenRouter's Anthropic API. Free.
+    value: OPENROUTER_PREFIX + "z-ai/glm-5.3:free",
+    short: "GLM 5.3 · free",
+    label: "GLM 5.3 (free) — API via OpenRouter",
+    route: "openrouter",
+    why: "Costs nothing. Z.ai's long-horizon agent model running the same Claude Code harness.",
+  },
+  {
     value: "deepseek",
     short: "DeepSeek",
     label: "DeepSeek harness",
@@ -75,7 +83,7 @@ const BY_VALUE = new Map(HARNESS_MODELS.map((m) => [m.value, m]));
 
 export const ROUTE_TITLE: Record<PickRoute, string> = {
   subscription: "Claude subscription · your plan",
-  openrouter: "Claude API · OpenRouter",
+  openrouter: "API · OpenRouter",
   deepseek: "DeepSeek",
 };
 

@@ -82,6 +82,9 @@ const api = (id: string, name: string, why: string): ChatModel => ({
   route: "claude-api",
 });
 
+/** Z.ai's GLM 5.3 on OpenRouter's free tier — the owner's pick for long build chats at no cost. */
+export const GLM_FREE = "z-ai/glm-5.3:free";
+
 /** The owner's own plan: no per-token cost, needs the PC agent running. */
 export const SUBSCRIPTION_MODELS: ChatModel[] = [
   SUBSCRIPTION_MODEL,
@@ -106,6 +109,8 @@ export const CLAUDE_API_MODELS: ChatModel[] = [
 
 /** Everything that is not Claude. */
 export const OTHER_MODELS: ChatModel[] = [
+  // Free on OpenRouter (checked 14 Dec 2026): 1M context, tool calls, JSON mode, text only.
+  { id: GLM_FREE, label: "GLM 5.3 · free", why: "Free. Strong long-horizon builder with a 1M window.", reads: ["text"], route: "other" },
   {
     id: "orca/orcacyber-flash-1.0",
     label: "DeepSeek 4.1 Flash Abliterated",

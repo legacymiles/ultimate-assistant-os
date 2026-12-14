@@ -216,6 +216,7 @@ export const BUILD_MODELS: BuildModel[] = [
   },
   { id: "x-ai/grok-4.6", label: "Grok 4.6", via: "openrouter", blurb: "xAI, via OpenRouter." },
   { id: "moonshotai/kimi-k2.7-code", label: "Kimi K2.7 Code", via: "openrouter", blurb: "Coding-focused, via OpenRouter." },
+  { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (free)", via: "openrouter", blurb: "The same GLM 5.3 on OpenRouter's free tier." },
   { id: "z-ai/glm-5.3", label: "GLM 5.3", via: "openrouter", blurb: "Long-horizon agent model, via OpenRouter." },
   { id: "deepseek/deepseek-v4-pro-0813", label: "DeepSeek V4 Pro", via: "openrouter", blurb: "Cheapest capable option, via OpenRouter." },
 ];

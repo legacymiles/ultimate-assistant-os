@@ -15,7 +15,7 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isSubscription, SUBSCRIPTION_MODELS } from "@/lib/new-jarvis/chatModels";
+import { GLM_FREE, isSubscription, SUBSCRIPTION_MODELS } from "@/lib/new-jarvis/chatModels";
 import { Popover } from "../Popover";
 
 export interface ModelOption {
@@ -60,6 +60,11 @@ const PLAN_OPTIONS: ModelOption[] = SUBSCRIPTION_MODELS.map((m) => ({
   json: true,
 }));
 
+/** Free picks the owner wants on top, whatever the live list's order. */
+const FREE_PINS: ModelOption[] = [
+  { id: GLM_FREE, name: "Z.ai: GLM 5.3 (free)", input: [], promptPrice: 0, completionPrice: 0, context: 1_048_576, json: true },
+];
+
 export function ModelPicker({
   label,
   value,
@@ -91,9 +96,11 @@ export function ModelPicker({
     const match = (m: ModelOption, extra = "") => words.every((w) => `${m.id} ${m.name} ${extra}`.toLowerCase().includes(w));
     // Searchable by what the owner would actually type, not only by model id.
     const plan = PLAN_OPTIONS.filter((m) => match(m, "my plan subscription claude code free"));
-    return [...plan, ...models.filter((m) => match(m)).slice(0, 150)];
+    const pins = FREE_PINS.filter((m) => match(m, "free"));
+    const rest = models.filter((m) => !FREE_PINS.some((p) => p.id === m.id) && match(m));
+    return [...plan, ...pins, ...rest.slice(0, 150)];
   }, [models, q]);
-  const current = [...PLAN_OPTIONS, ...models].find((m) => m.id === value);
+  const current = [...PLAN_OPTIONS, ...FREE_PINS, ...models].find((m) => m.id === value);
 
   return (
     <div>

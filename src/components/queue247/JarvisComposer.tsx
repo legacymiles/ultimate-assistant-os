@@ -29,6 +29,7 @@ export const QUICK_MODELS: { id: string; label: string }[] = [
   { id: "", label: "Auto router" },
   { id: "anthropic/claude-opus-5.5", label: "Opus 5.5" },
   { id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1" },
+  { id: "z-ai/glm-5.3:free", label: "GLM 5.3 free" },
 ];
 
 const MODEL_KEY = "q247.model:v1";

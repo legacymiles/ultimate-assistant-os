@@ -120,8 +120,9 @@ export function resolvePick(pick, { key } = {}) {
         ANTHROPIC_API_KEY: "",
         // Claude Code also calls a small model for titles and summaries; on
         // OpenRouter it must be an OpenRouter id or every background call fails.
-        ANTHROPIC_DEFAULT_HAIKU_MODEL: "anthropic/claude-haiku-5.5",
-        ANTHROPIC_SMALL_FAST_MODEL: "anthropic/claude-haiku-5.5",
+        // A free pick keeps those calls free too, on the same model.
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: model.endsWith(":free") ? model : "anthropic/claude-haiku-5.5",
+        ANTHROPIC_SMALL_FAST_MODEL: model.endsWith(":free") ? model : "anthropic/claude-haiku-5.5",
       },
     };
   }

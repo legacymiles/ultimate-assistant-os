@@ -72,6 +72,15 @@ export const STUDIO_MODELS: StudioModel[] = [
     note: "Free. Writes the plan and reads reference stills and clips at no cost.",
   },
   {
+    id: "z-ai/glm-5.3:free",
+    label: "GLM 5.3 free",
+    reads: [],
+    price: [0, 0],
+    json: true,
+    context: 1_048_576,
+    note: "Free. Z.ai's long-horizon agent model: takes tool calls and JSON, reads text only.",
+  },
+  {
     id: "deepseek/deepseek-v4.1-flash",
     label: "DeepSeek V4.1 Flash",
     reads: ["image"],
@@ -148,14 +157,17 @@ const LEGACY_DEFAULT_CHAIN = [
   "xiaomi/mimo-v2.6-flash",
 ];
 
-/** The saved chain, upgraded from the old default when that is all it is. */
+/** The default between the uncensored model joining and GLM 5.3 free joining (14 Dec 2026). */
+const PRE_GLM_DEFAULT_CHAIN = ["orca/orcacyber-flash-1.0", ...LEGACY_DEFAULT_CHAIN, "orca/orcacyber-k3.1-pro"];
+
+/** The saved chain, upgraded from an old default when that is all it is. */
 export function upgradeStudioChain(chain: string[]): string[] {
-  const untouched = chain.length === LEGACY_DEFAULT_CHAIN.length && chain.every((id, i) => id === LEGACY_DEFAULT_CHAIN[i]);
-  return untouched ? DEFAULT_STUDIO_CHAIN : chain;
+  const same = (old: string[]) => chain.length === old.length && chain.every((id, i) => id === old[i]);
+  return same(LEGACY_DEFAULT_CHAIN) || same(PRE_GLM_DEFAULT_CHAIN) ? DEFAULT_STUDIO_CHAIN : chain;
 }
 
-/** How many the provider will walk before giving up. All seven of them. */
-export const MAX_CHAIN = 7;
+/** How many the provider will walk before giving up. All eight of them. */
+export const MAX_CHAIN = 8;
 
 /**
  * A chain this code will act on: known ids, no duplicates, at most MAX_CHAIN.
