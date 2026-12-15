@@ -1,5 +1,32 @@
 [
  {
+  "id": "4b018394:timeline-lab",
+  "date": "2026-12-14",
+  "slug": "timeline-lab",
+  "title": "Build Lab can start from any existing app and take references",
+  "detail": "- Start from an app: a searchable list of every hub app with a record. Picking one brings its features in as Approved and fills only empty sections (what it does, what must keep working, routes and tables). Nothing written is overwritten, rejected features stay out, and it saves a prompt version onl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4b018394:jarvis",
+  "date": "2026-12-14",
+  "slug": "jarvis",
+  "title": "Build Lab can start from any existing app and take references",
+  "detail": "- Start from an app: a searchable list of every hub app with a record. Picking one brings its features in as Approved and fills only empty sections (what it does, what must keep working, routes and tables). Nothing written is overwritten, rejected features stay out, and it saves a prompt version onl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4b018394:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Build Lab can start from any existing app and take references",
+  "detail": "- Start from an app: a searchable list of every hub app with a record. Picking one brings its features in as Approved and fills only empty sections (what it does, what must keep working, routes and tables). Nothing written is overwritten, rejected features stay out, and it saves a prompt version onl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2c9d0651:timeline-lab",
   "date": "2026-12-14",
   "slug": "timeline-lab",
