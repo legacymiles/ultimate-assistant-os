@@ -6,9 +6,11 @@
 // Finding the binary, in order:
 //   1. YTDLP_PATH                 an explicit path you installed yourself
 //   2. `yt-dlp` on PATH           pip / winget / brew installs
-//   3. the official standalone    downloaded once from the pinned GitHub release
+//   3. the official standalone    the CURRENT GitHub release, downloaded once
 //      release binary             into the temp dir, SHA-256 checked against the
-//                                 release's own SHA2-256SUMS before it is ever run
+//                                 release's own SHA2-256SUMS before it is ever
+//                                 run. Also used in place of (1) or (2) when the
+//                                 installed copy is over a fortnight behind
 //
 // (3) is what made this work on Vercel: a ~40 MB Linux build dropped in /tmp.
 // Cloudflare Workers runs no binaries, so this is PC-only now. Set
@@ -27,8 +29,12 @@ import path from "node:path";
 
 import type { Platform } from "./platform";
 
-const RELEASE = process.env.YTDLP_VERSION || "2026.08.19";
-const RELEASE_BASE = `https://github.com/yt-dlp/yt-dlp/releases/download/${RELEASE}`;
+// The version is deliberately NOT pinned: these sites break yt-dlp's
+// extractors most weeks and yt-dlp fixes them days later, so a pin goes stale
+// as a matter of course. YTDLP_VERSION pins it anyway, for reproducing a
+// failure on an exact build. See ytDlpBinary().
+/** A local copy this many days behind the release is replaced by the release. */
+const STALE_DAYS = 14;
 
 export class YtDlpError extends Error {
   constructor(
@@ -56,14 +62,6 @@ function run(file: string, args: string[], timeoutMs: number): Promise<{ stdout:
   });
 }
 
-async function works(file: string): Promise<boolean> {
-  try {
-    await run(file, ["--version"], 30_000);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 let spawning: Promise<boolean> | null = null;
 
@@ -94,8 +92,35 @@ export async function canRunPrograms(): Promise<boolean> {
   return spawning;
 }
 
-async function downloadRelease(asset: string): Promise<string> {
-  const dir = process.env.YTDLP_CACHE_DIR || path.join(os.tmpdir(), "yt-dlp", RELEASE);
+/**
+ * The newest release tag, asked of GitHub at most once a day per process.
+ * Null when GitHub can't be reached — a download must never fail because the
+ * version check did.
+ */
+let latestAsked = 0;
+let latestTag: string | null = null;
+async function latestRelease(): Promise<string | null> {
+  if (process.env.YTDLP_VERSION) return process.env.YTDLP_VERSION;
+  if (latestTag && Date.now() - latestAsked < 24 * 60 * 60 * 1000) return latestTag;
+  try {
+    const res = await fetch("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest", {
+      headers: { accept: "application/vnd.github+json", "user-agent": "ultimate-assistant-os" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) return null;
+    const tag = String(((await res.json()) as { tag_name?: string })?.tag_name ?? "").trim();
+    if (!/^\d{4}\.\d{1,2}\.\d{1,2}/.test(tag)) return null;
+    latestTag = tag;
+    latestAsked = Date.now();
+    return tag;
+  } catch {
+    return null;
+  }
+}
+
+async function downloadRelease(tag: string, asset: string): Promise<string> {
+  const base = `https://github.com/yt-dlp/yt-dlp/releases/download/${tag}`;
+  const dir = process.env.YTDLP_CACHE_DIR || path.join(os.tmpdir(), "yt-dlp", tag);
   const target = path.join(dir, asset);
   try {
     await fs.access(target);
@@ -104,15 +129,15 @@ async function downloadRelease(asset: string): Promise<string> {
     // Not cached yet.
   }
 
-  const sums = await fetch(`${RELEASE_BASE}/SHA2-256SUMS`, { signal: AbortSignal.timeout(30_000) });
+  const sums = await fetch(`${base}/SHA2-256SUMS`, { signal: AbortSignal.timeout(30_000) });
   if (!sums.ok) throw new YtDlpError(`Couldn't read yt-dlp's checksums (${sums.status}).`);
   const expected = (await sums.text())
     .split("\n")
     .map((l) => l.trim().split(/\s+/))
     .find(([, name]) => name === asset)?.[0];
-  if (!expected) throw new YtDlpError(`yt-dlp ${RELEASE} has no checksum for ${asset}.`);
+  if (!expected) throw new YtDlpError(`yt-dlp ${tag} has no checksum for ${asset}.`);
 
-  const res = await fetch(`${RELEASE_BASE}/${asset}`, { signal: AbortSignal.timeout(120_000) });
+  const res = await fetch(`${base}/${asset}`, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new YtDlpError(`Couldn't download yt-dlp (${res.status}).`);
   const bytes = Buffer.from(await res.arrayBuffer());
   const actual = createHash("sha256").update(bytes).digest("hex");
@@ -128,9 +153,68 @@ async function downloadRelease(asset: string): Promise<string> {
   return target;
 }
 
+/**
+ * Releases are date-stamped (2026.12.12, nightlies 2026.12.12.232934), so they
+ * order by their numbers. Returns -1, 0 or 1, and 0 for anything unparseable so
+ * an odd build is never called stale.
+ */
+export function compareVersions(a: string | null, b: string | null): number {
+  const parse = (v: string | null) => String(v ?? "").trim().match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.(\d+))?/);
+  const x = parse(a);
+  const y = parse(b);
+  if (!x || !y) return 0;
+  for (let i = 1; i <= 4; i++) {
+    const d = Number(x[i] ?? 0) - Number(y[i] ?? 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Days between two date-stamped versions, or 0 when either can't be read. */
+export function versionAgeDays(local: string | null, latest: string | null): number {
+  const day = (v: string | null) => {
+    const m = String(v ?? "").trim().match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})/);
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  const a = day(local);
+  const b = day(latest);
+  if (a === null || b === null || b <= a) return 0;
+  return Math.round((b - a) / 86_400_000);
+}
+
+/**
+ * Whether a local copy is too far behind to trust with these sites. Not "any
+ * version behind": a two-day-old build is fine and a 40 MB download to replace
+ * it is waste. A fortnight is where measured extractor breakage starts to bite.
+ */
+export function isStale(local: string | null, latest: string | null, staleDays = STALE_DAYS): boolean {
+  if (!local || !latest) return false;
+  if (compareVersions(local, latest) >= 0) return false;
+  return versionAgeDays(local, latest) >= staleDays;
+}
+
+/** What `yt-dlp --version` says, or null when it doesn't run at all. */
+async function versionOf(file: string): Promise<string | null> {
+  try {
+    const { stdout } = await run(file, ["--version"], 30_000);
+    return stdout.trim().split("\n").pop()?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 let resolving: Promise<string> | null = null;
 
-/** The yt-dlp executable to run, fetching the pinned release if nothing is installed. */
+/**
+ * The yt-dlp executable to run, newest-wins.
+ *
+ * An installed copy is used while it is current; when it is more than a
+ * fortnight behind the published release it is left alone and the current
+ * release is fetched alongside it. Measured 2026-12-15: the owner's pip copy
+ * was 2026.08.19 against a 2026.12.12 release, and four months of extractor
+ * fixes is most of the difference between a link that downloads and one that
+ * does not. Re-resolved every six hours so a long-lived process keeps up.
+ */
 export function ytDlpBinary(): Promise<string> {
   if (!resolving) {
     resolving = (async () => {
@@ -138,18 +222,34 @@ export function ytDlpBinary(): Promise<string> {
         throw new YtDlpError("this server can't run programs, so yt-dlp isn't available here — only the keyless routes are.");
       }
       const explicit = process.env.YTDLP_PATH;
-      if (explicit) {
-        if (await works(explicit)) return explicit;
-        throw new YtDlpError(`YTDLP_PATH is set to ${explicit}, but that doesn't run.`);
-      }
-      if (await works("yt-dlp")) return "yt-dlp";
-      if (process.env.YTDLP_AUTO_DOWNLOAD === "0") throw new YtDlpError("yt-dlp isn't installed and auto-download is off.");
+      const local = explicit ?? "yt-dlp";
+      const localVersion = await versionOf(local);
+      if (explicit && !localVersion) throw new YtDlpError(`YTDLP_PATH is set to ${explicit}, but that doesn't run.`);
+
+      const noDownload = process.env.YTDLP_AUTO_DOWNLOAD === "0";
+      const latest = noDownload ? null : await latestRelease();
+      if (localVersion && (!latest || !isStale(localVersion, latest))) return local;
+      if (!localVersion && noDownload) throw new YtDlpError("yt-dlp isn't installed and auto-download is off.");
+      if (noDownload) return local;
+
       const asset = assetName();
-      if (!asset) throw new YtDlpError(`No yt-dlp build for ${process.platform}/${process.arch}.`);
-      return downloadRelease(asset);
+      if (!asset) {
+        if (localVersion) return local;
+        throw new YtDlpError(`No yt-dlp build for ${process.platform}/${process.arch}.`);
+      }
+      const tag = latest ?? localVersion;
+      if (!tag) throw new YtDlpError("yt-dlp isn't installed here and GitHub couldn't be reached to fetch it.");
+      try {
+        return await downloadRelease(tag, asset);
+      } catch (err) {
+        // A newer build would have been better; a working older one beats none.
+        if (localVersion) return local;
+        throw err;
+      }
     })();
     // A failure isn't cached; the next request tries again.
     resolving.catch(() => (resolving = null));
+    setTimeout(() => (resolving = null), 6 * 60 * 60 * 1000).unref?.();
   }
   return resolving;
 }

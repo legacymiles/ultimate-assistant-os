@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SITE_COOKIES, __test } from "./video-grab.mjs";
 
-const { siteOf, explainFailure, FORMAT } = __test;
+const { siteOf, explainFailure, FORMAT, compareVersions, versionAgeDays, isStale } = __test;
 
 describe("which site a link belongs to", () => {
   it("covers every shape the share sheets hand out", () => {
@@ -67,5 +67,37 @@ describe("the format ladder", () => {
     // clip comes back silent, which is worse than a clear failure.
     expect(FORMAT.startsWith("b[ext=mp4][vcodec^=avc1][height<=1080]")).toBe(true);
     expect(FORMAT).toMatch(/\+ba/);
+  });
+});
+
+// The helper on the owner's PC pinned yt-dlp to 2026.08.19 while the current
+// release was 2026.12.12 — four months of extractor fixes missing, which was
+// the single biggest cause of "it works one time in five". The pin is gone and
+// an installed copy is now kept only while it is current, so "current" has to
+// be exact. Mirrors src/lib/social-import/ytdlpVersion.test.ts; a change here
+// belongs there too.
+describe("choosing which yt-dlp to run", () => {
+  it("orders date-stamped releases, including across a year", () => {
+    expect(compareVersions("2026.08.19", "2026.12.12")).toBe(-1);
+    expect(compareVersions("2026.12.12", "2027.01.02")).toBe(-1);
+    expect(compareVersions("2026.12.12", "2026.12.12")).toBe(0);
+  });
+
+  it("reads a nightly as newer than its release", () => {
+    expect(compareVersions("2026.12.12", "2026.12.12.232934")).toBe(-1);
+  });
+
+  it("counts how far behind a copy is", () => {
+    expect(versionAgeDays("2026.08.19", "2026.12.12")).toBe(115);
+    expect(versionAgeDays("2026.12.12", "2026.08.19")).toBe(0);
+  });
+
+  it("replaces the four-month-old copy and leaves a days-old one alone", () => {
+    expect(isStale("2026.08.19", "2026.12.12")).toBe(true);
+    expect(isStale("2026.12.08", "2026.12.12")).toBe(false);
+  });
+
+  it("never replaces anything when GitHub couldn't be reached", () => {
+    expect(isStale("2026.08.19", null)).toBe(false);
   });
 });

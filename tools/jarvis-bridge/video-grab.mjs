@@ -41,11 +41,21 @@ import path from "node:path";
 
 import { cookiesTxtFor } from "./browser.mjs";
 
-/** Pinned to the same release the hub's own ytdlp.ts uses. */
-const RELEASE = process.env.YTDLP_VERSION || "2026.08.19";
-const RELEASE_BASE = `https://github.com/yt-dlp/yt-dlp/releases/download/${RELEASE}`;
+// yt-dlp is a maintained arms race: these sites break their extractors most
+// weeks and yt-dlp fixes them days later. So the version is NOT pinned — a pin
+// is the bug. Measured 2026-12-15: this machine's pip copy was 2026.08.19 while
+// the current release was 2026.12.12, and four months of extractor fixes is
+// most of the difference between "works" and "works one time in five".
+//
+// YTDLP_VERSION still pins it, for reproducing a failure on an exact build.
+const PINNED = process.env.YTDLP_VERSION || null;
+const releaseBase = (tag) => `https://github.com/yt-dlp/yt-dlp/releases/download/${tag}`;
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 const CACHE = path.join(HERE, "out", "yt-dlp");
+/** How long the "what is the newest release" answer is trusted. */
+const LATEST_TTL_MS = 24 * 60 * 60 * 1000;
+/** A local copy older than this many days is replaced by the current release. */
+const STALE_DAYS = 14;
 
 /** 500 MB — the same ceiling the hub's upload accepts (stuck.ts UPLOAD_MAX_BYTES). */
 export const MAX_BYTES = 500 * 1024 * 1024;
@@ -87,14 +97,6 @@ function run(file, args, timeoutMs) {
   });
 }
 
-async function works(file) {
-  try {
-    await run(file, ["--version"], 30_000);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function assetName() {
   if (process.platform === "win32") return "yt-dlp.exe";
@@ -103,27 +105,110 @@ function assetName() {
   return null;
 }
 
+/** What `yt-dlp --version` says, or null when it doesn't run at all. */
+async function versionOf(file) {
+  try {
+    const { stdout } = await run(file, ["--version"], 30_000);
+    return stdout.trim().split("\n").pop()?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The pinned release, downloaded once into out/ and SHA-256 checked against
- * the release's own SHA2-256SUMS before it is ever run. A 40 MB binary off the
- * internet that nobody checksummed is not something to hand a shell.
+ * Releases are date-stamped (2026.12.12, nightlies 2026.12.12.232934), so they
+ * order by their numbers. Returns -1, 0 or 1 like any comparator, and 0 for
+ * anything unparseable so an odd build is never called stale.
  */
-async function downloadRelease(asset) {
-  const target = path.join(CACHE, RELEASE, asset);
+export function compareVersions(a, b) {
+  const parse = (v) => String(v ?? "").trim().match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:\.(\d+))?/);
+  const x = parse(a);
+  const y = parse(b);
+  if (!x || !y) return 0;
+  for (let i = 1; i <= 4; i++) {
+    const d = Number(x[i] ?? 0) - Number(y[i] ?? 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/** Days between two date-stamped versions, or 0 when either can't be read. */
+export function versionAgeDays(local, latest) {
+  const day = (v) => {
+    const m = String(v ?? "").trim().match(/^(\d{4})\.(\d{1,2})\.(\d{1,2})/);
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  const a = day(local);
+  const b = day(latest);
+  if (a === null || b === null || b <= a) return 0;
+  return Math.round((b - a) / 86_400_000);
+}
+
+/**
+ * Whether a local copy is too far behind to trust with these sites.
+ *
+ * Not "any version behind": a two-day-old build is fine and a 40 MB download to
+ * replace it is waste. Two weeks is where measured extractor breakage starts to
+ * matter.
+ */
+export function isStale(local, latest, staleDays = STALE_DAYS) {
+  if (!local || !latest) return false;
+  if (compareVersions(local, latest) >= 0) return false;
+  return versionAgeDays(local, latest) >= staleDays;
+}
+
+/**
+ * The newest release tag, asked of GitHub at most once a day and remembered on
+ * disk. Returns null when GitHub can't be reached — a download must never fail
+ * because the version check did.
+ */
+async function latestRelease() {
+  if (PINNED) return PINNED;
+  const file = path.join(CACHE, "latest.json");
+  try {
+    const cached = JSON.parse(await fs.readFile(file, "utf8"));
+    if (cached?.tag && Date.now() - Number(cached.at ?? 0) < LATEST_TTL_MS) return String(cached.tag);
+  } catch {
+    // No answer cached yet, or it has gone stale.
+  }
+  try {
+    const res = await fetch("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest", {
+      headers: { accept: "application/vnd.github+json", "user-agent": "jarvis-bridge" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) return null;
+    const tag = String((await res.json())?.tag_name ?? "").trim();
+    if (!/^\d{4}\.\d{1,2}\.\d{1,2}/.test(tag)) return null;
+    await fs.mkdir(CACHE, { recursive: true });
+    await fs.writeFile(file, JSON.stringify({ tag, at: Date.now() }), "utf8");
+    return tag;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One release's standalone build, downloaded once into out/ and SHA-256 checked
+ * against the release's own SHA2-256SUMS before it is ever run. A 40 MB binary
+ * off the internet that nobody checksummed is not something to hand a shell.
+ */
+async function downloadRelease(tag, asset) {
+  const base = releaseBase(tag);
+  const target = path.join(CACHE, tag, asset);
   try {
     await fs.access(target);
     return target;
   } catch {
     // Not cached yet.
   }
-  const sums = await fetch(`${RELEASE_BASE}/SHA2-256SUMS`, { signal: AbortSignal.timeout(30_000) });
+  const sums = await fetch(`${base}/SHA2-256SUMS`, { signal: AbortSignal.timeout(30_000) });
   if (!sums.ok) throw new Error(`Couldn't read yt-dlp's checksums (${sums.status}).`);
   const expected = (await sums.text())
     .split("\n")
     .map((l) => l.trim().split(/\s+/))
     .find(([, name]) => name === asset)?.[0];
-  if (!expected) throw new Error(`yt-dlp ${RELEASE} has no checksum for ${asset}.`);
-  const res = await fetch(`${RELEASE_BASE}/${asset}`, { signal: AbortSignal.timeout(180_000) });
+  if (!expected) throw new Error(`yt-dlp ${tag} has no checksum for ${asset}.`);
+  const res = await fetch(`${base}/${asset}`, { signal: AbortSignal.timeout(180_000) });
   if (!res.ok) throw new Error(`Couldn't download yt-dlp (${res.status}).`);
   const bytes = Buffer.from(await res.arrayBuffer());
   if (createHash("sha256").update(bytes).digest("hex") !== expected) {
@@ -138,21 +223,61 @@ async function downloadRelease(asset) {
 
 let resolving = null;
 
-/** The yt-dlp to run: YTDLP_PATH, one on PATH, else the pinned release. */
+/** The version of the binary last chosen, for /health to report. */
+export let currentVersion = null;
+
+/**
+ * The yt-dlp to run, newest-wins.
+ *
+ * YTDLP_PATH or a copy on PATH is used when it is current. When it is more than
+ * a fortnight behind the published release — this machine's pip copy was four
+ * months behind — the current release is downloaded alongside it and used
+ * instead. The owner's Python install is never touched, because pip installs
+ * can't self-update anyway (`yt-dlp -U` refuses them).
+ *
+ * Re-resolved every six hours, so a long-running helper picks up new releases
+ * without being restarted.
+ */
 export function ytDlpBinary() {
   if (!resolving) {
     resolving = (async () => {
       const explicit = process.env.YTDLP_PATH;
-      if (explicit) {
-        if (await works(explicit)) return explicit;
-        throw new Error(`YTDLP_PATH is set to ${explicit}, but that doesn't run.`);
+      const local = explicit ?? "yt-dlp";
+      const localVersion = await versionOf(local);
+      if (explicit && !localVersion) throw new Error(`YTDLP_PATH is set to ${explicit}, but that doesn't run.`);
+
+      const latest = await latestRelease();
+      if (localVersion && (!latest || !isStale(localVersion, latest))) {
+        currentVersion = localVersion;
+        return local;
       }
-      if (await works("yt-dlp")) return "yt-dlp";
+
       const asset = assetName();
-      if (!asset) throw new Error(`No yt-dlp build for ${process.platform}/${process.arch}.`);
-      return downloadRelease(asset);
+      if (!asset) {
+        if (localVersion) {
+          currentVersion = localVersion;
+          return local;
+        }
+        throw new Error(`No yt-dlp build for ${process.platform}/${process.arch}.`);
+      }
+      const tag = latest ?? localVersion;
+      if (!tag) throw new Error("yt-dlp isn't installed here and GitHub couldn't be reached to fetch it.");
+      try {
+        const got = await downloadRelease(tag, asset);
+        currentVersion = (await versionOf(got)) ?? tag;
+        return got;
+      } catch (err) {
+        // A newer build would have been better, but a working older one beats
+        // no download at all.
+        if (localVersion) {
+          currentVersion = localVersion;
+          return local;
+        }
+        throw err;
+      }
     })();
     resolving.catch(() => (resolving = null));
+    setTimeout(() => (resolving = null), 6 * 60 * 60 * 1000).unref?.();
   }
   return resolving;
 }
@@ -290,4 +415,4 @@ export async function grabVideo({ url, profileDir, maxBytes = MAX_BYTES, timeout
   }
 }
 
-export const __test = { siteOf, explainFailure, FORMAT };
+export const __test = { siteOf, explainFailure, FORMAT, compareVersions, versionAgeDays, isStale };

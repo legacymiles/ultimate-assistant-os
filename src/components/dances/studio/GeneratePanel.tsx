@@ -30,6 +30,7 @@ import {
 } from "@/lib/dance-studio/limits";
 import type { Generation, ImportedSource, ReferenceDance, Resolution, StudioState } from "@/lib/dance-studio/types";
 import { PLATFORM_LABEL, parseLink } from "@/lib/social-import/platform";
+import { usePcVideo } from "@/lib/social-import/usePcVideo";
 
 import type { GenerateIntent } from "./DanceStudio";
 import { GenerationTile } from "./GenerationTile";
@@ -90,6 +91,8 @@ export function GeneratePanel({ state, intent, onIntentUsed, onChanged, latestId
   const [error, setError] = useState("");
   const [trail, setTrail] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  /** This PC, which can download the videos a Cloudflare Worker cannot. */
+  const pc = usePcVideo();
   const fileInput = useRef<HTMLInputElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
 
@@ -171,10 +174,42 @@ export function GeneratePanel({ state, intent, onIntentUsed, onChanged, latestId
     }
   }
 
+  /**
+   * The dance video, downloaded on this PC rather than by the server.
+   *
+   * The server is a Cloudflare Worker and runs no programs, so its downloads
+   * are plain `fetch` — which Facebook and Instagram now answer with an app
+   * shell containing no video. The helper here runs yt-dlp and gets them.
+   * A PC download lands as an "upload" source, the same shape as a file the
+   * owner picked, so nothing downstream has to know where it came from.
+   * Measurements: src/lib/social-import/pcVideo.ts.
+   */
+  async function importWithPc(url: string, name: string | undefined, say: string): Promise<boolean> {
+    setTrail([say]);
+    const got = await pc.grab(url, { maxBytes: REF_MAX_BYTES });
+    if (!got.ok) {
+      setTrail([]);
+      return false;
+    }
+    if (name || got.answer.title) setDanceName(name || got.answer.title);
+    await takeFile(got.file);
+    setTrail([got.answer.signedIn ? "Got it with your PC, signed in to that site." : "Got it with your PC."]);
+    return true;
+  }
+
   async function importLink(link: string, name?: string) {
+    const parsed = parseLink(link);
     setBusy("importing");
     setError("");
     setTrail([]);
+    // Facebook and Instagram go to this PC before the server, rather than
+    // spending a minute failing through dead page routes to earn the right.
+    if (parsed && pc.first(parsed.platform)) {
+      if (await importWithPc(parsed.url.href, name, "Getting the video with your PC…")) {
+        setBusy("");
+        return;
+      }
+    }
     try {
       const res = await fetch("/api/dance-studio/import", {
         method: "POST",
@@ -183,6 +218,11 @@ export function GeneratePanel({ state, intent, onIntentUsed, onChanged, latestId
       });
       const json = (await res.json().catch(() => ({}))) as ImportedSource & { error?: string; trail?: string[] };
       if (!res.ok) {
+        // The server couldn't get it and this PC can be asked: ask it, so
+        // "get it with your PC" is something that happens rather than advice.
+        if (parsed && pc.ready) {
+          if (await importWithPc(parsed.url.href, name, "That site wouldn't hand it over — asking your PC…")) return;
+        }
         setTrail(json.trail ?? []);
         throw new Error(json.error ?? `Import failed (${res.status}).`);
       }

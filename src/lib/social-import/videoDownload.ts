@@ -204,17 +204,34 @@ async function viaFxTwitter(url: URL, maxBytes: number): Promise<Found | null> {
   };
 }
 
+/**
+ * Cobalt that answered nothing is not asked again this process.
+ *
+ * COBALT_API_URL has been set to http://localhost:42030/ on the owner's laptop
+ * since October while nothing has been listening on that port — so every single
+ * failed link queued another doomed attempt and another line of trail saying so.
+ * One honest line is enough.
+ */
+let cobaltDown = false;
+
 async function viaCobalt(url: URL, maxBytes: number): Promise<Found | null> {
   const api = process.env.COBALT_API_URL;
   if (!api) throw new Error("not configured (set COBALT_API_URL to your own cobalt instance)");
+  if (cobaltDown) throw new Error(`isn't running at ${api}`);
   const headers: Record<string, string> = { accept: "application/json", "content-type": "application/json" };
   if (process.env.COBALT_API_KEY) headers.authorization = `Api-Key ${process.env.COBALT_API_KEY}`;
-  const res = await fetch(api, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ url: url.href, videoQuality: "1080", youtubeVideoCodec: "h264", youtubeVideoContainer: "mp4", downloadMode: "auto" }),
-    signal: AbortSignal.timeout(60_000),
-  });
+  let res: Response;
+  try {
+    res = await fetch(api, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ url: url.href, videoQuality: "1080", youtubeVideoCodec: "h264", youtubeVideoContainer: "mp4", downloadMode: "auto" }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (err) {
+    cobaltDown = true;
+    throw new Error(`isn't running at ${api} (${err instanceof Error ? err.message : "no answer"})`);
+  }
   const json = (await res.json().catch(() => ({}))) as any;
   if (json.status === "error") throw new Error(String(json.error?.code ?? "error"));
   const link = json.status === "tunnel" || json.status === "redirect" ? json.url : json.status === "picker" ? json.picker?.find((p: any) => p.type === "video")?.url : null;
@@ -381,15 +398,32 @@ export async function downloadVideo(input: URL, platform: Platform, { maxBytes }
  * worse than useless on Cloudflare: the saved session only ever reaches
  * Instagram through yt-dlp, which cannot run there.
  */
+/**
+ * The one next step, named as a thing on screen.
+ *
+ * "Get it with your PC" was shown for a week on screens that had no such
+ * button — including the one the owner hit on 2026-12-15 — which makes a fixable
+ * failure read like a dead end. Say what to press.
+ */
+const PC_ROUTE =
+  "with Jarvis's helper running on your PC it downloads by itself (press Connect to my PC), or save the video to your phone and upload it.";
+
 export function unavailableMessage(platform: Platform, needsLogin: boolean, haveCookies: boolean): string {
   const site = PLATFORM_LABEL[platform];
   if (needsLogin) {
     return haveCookies
-      ? `${site} still wouldn't show this video, even signed in. It may be private, deleted, or only for the poster's friends — get it with your PC, or save it to your phone and upload it.`
-      : `${site} only shows this video to a signed-in account, and a server is never signed in. Get it with your PC (Jarvis's browser there can be), or save the video to your phone and upload it.`;
+      ? `${site} still wouldn't show this video, even signed in. It may be private, deleted, or only for the poster's friends — ${PC_ROUTE}`
+      : `${site} only shows this video to a signed-in account, and a server is never signed in. ${PC_ROUTE}`;
   }
-  if (platform === "instagram") {
-    return "Instagram shows a signed-out visitor nothing about a post — no caption, no video — on its post page or either of its embed addresses. Save the video to your phone and upload it instead.";
+  if (platform === "facebook" || platform === "instagram") {
+    // Measured 2026-12-15, and the reason the pages ask their PC first now: all
+    // of Facebook's keyless routes answered with an app shell and no video —
+    // including the three that WERE serving it on 2026-12-09 — while the PC
+    // helper downloaded the same public reel in 6.7 seconds, signed in to
+    // nothing. So this is not "that post is gone": it is "the server can't,
+    // your PC can", and the sentence has to say which.
+    return `${site} hands a server no video at all any more, signed in or not — it only answers a real browser. Start Jarvis's helper on your PC and this downloads by itself; otherwise save the video to your phone and upload it.`;
   }
-  return `Couldn't download a video from that ${site} link. Get it with your PC, or save the video to your phone and upload it.`;
+  return `Couldn't download a video from that ${site} link. ${PC_ROUTE}`;
 }
+

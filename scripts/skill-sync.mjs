@@ -58,7 +58,12 @@ const HOME_SKILLS = path.join(CLAUDE_HOME, "skills");
 const CONFIG_FILE = path.join(CLAUDE_HOME, "jarvis-skill-sync.json");
 /** What this machine last pushed/pulled, so an idle Stop hook makes no network call. */
 const STATE_FILE = path.join(CLAUDE_HOME, "jarvis-skill-sync.state.json");
-const DEFAULT_HUB = "https://ultimate-assistant-os.vercel.app";
+// bighomieai.com, because the hub moved off Vercel to Cloudflare Workers. The
+// old Vercel project is not merely stale — it is disabled and answers every
+// request with HTTP 402, which is what `push` reported on 2026-12-15 while
+// silently syncing nothing. A wrong default here is invisible: the script looks
+// like it ran.
+const DEFAULT_HUB = "https://bighomieai.com";
 
 const argv = process.argv.slice(2);
 const args = new Set(argv);
@@ -143,14 +148,26 @@ function hubFrom(cfg) {
   return raw.replace(/\/+$/, "");
 }
 const EXPLICIT_TOKEN = flagValue("--token") || process.env.JARVIS_MCP_TOKEN || CONFIG.token || "";
-const FOUND = EXPLICIT_TOKEN ? null : findConnector();
+// The connector is read for its ORIGIN even when the token came from somewhere
+// else. It used to be skipped entirely in that case, so a token in the
+// environment sent every request to DEFAULT_HUB — which was the dead Vercel
+// deployment. The one place that always knows where the hub lives is the
+// connector URL the owner is already using.
+const FOUND = findConnector();
 const TOKEN = EXPLICIT_TOKEN || FOUND?.token || "";
+// The connector's origin beats a stored one, because the stored one is a copy
+// made at setup and the connector is what the owner is using TODAY. On
+// 2026-12-15 this machine's config still said ultimate-assistant-os.vercel.app
+// — a deployment that has been disabled for weeks and answers 402 — so every
+// push and pull since the move to Cloudflare had been going nowhere, in
+// silence. An explicit --hub or JARVIS_HUB_URL still wins, for pointing a
+// session at a preview deployment on purpose.
 const HUB = (
   flagValue("--hub") ||
   process.env.JARVIS_HUB_URL ||
+  FOUND?.hub ||
   CONFIG.hub ||
   (CONFIG.memoryUrl ? String(CONFIG.memoryUrl).replace(/\/api\/.*$/, "") : "") ||
-  FOUND?.hub ||
   hubFrom(CONFIG)
 ).replace(/\/+$/, "");
 
