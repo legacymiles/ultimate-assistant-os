@@ -1,5 +1,50 @@
 [
  {
+  "id": "88d137d6:video-director",
+  "date": "2026-12-15",
+  "slug": "video-director",
+  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
+  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "88d137d6:aceternity",
+  "date": "2026-12-15",
+  "slug": "aceternity",
+  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
+  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "88d137d6:fonts",
+  "date": "2026-12-15",
+  "slug": "fonts",
+  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
+  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "88d137d6:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
+  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "88d137d6:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
+  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4b018394:timeline-lab",
   "date": "2026-12-14",
   "slug": "timeline-lab",
