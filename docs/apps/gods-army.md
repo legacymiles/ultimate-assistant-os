@@ -201,13 +201,14 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Requested, not built yet
 
-- **Turn the account emails on.** The accounts migration is live (run 2026-12-14, checked against the
-  real database: a player can only read and write their own row, and cannot make themself an owner).
-  What is still missing is mail: `RESEND_API_KEY` is empty on the laptop and absent from the live
-  Worker, and bighomieai.com is not verified as a Resend sending domain, so no welcome and no crew
-  invite can go out. The game says so plainly rather than failing. Also set `GODS_ARMY_OWNER_EMAILS`
-  on the Worker to Willie's address to give him the dashboard (or promote him from it once he signs in
-  — only `HUB_OWNER_EMAILS` is set there today).
+- **Put `RESEND_API_KEY` on the live Worker** — `npx wrangler secret put RESEND_API_KEY`. Everything
+  else about mail is done (2026-12-14): bighomieai.com is a **verified** Resend sending domain, and the
+  key is in the laptop's `.env.local`, so welcome and crew-invite mail sends from a local run. The
+  Worker has `GODS_ARMY_OWNER_EMAILS` but not the Resend key, so live still logs "[would send]".
+  DNS (Cloudflare): CNAME `send` → send.forge.rmta.net and `rsend` → rsend.forge.rmta.net, both DNS
+  only, plus TXT `resend._domainkey`. The domain's **Zoho Mail** records — three MX, the SPF and
+  `zmail._domainkey` — were left alone, and Resend's optional receiving MX was deliberately NOT added,
+  because it would take over inbound mail for the domain.
 - **Real friends list.** Crew still shows the seeded demo friends; real friends/follows between
   accounts are not built. Faith is still earned in the browser (the match runs there), so a modified
   client can inflate its own Faith — the server only clamps and validates it.
@@ -282,4 +283,5 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/gods-army/bots.test.ts`
 - `src/lib/gods-army/engine.test.ts`
 - `src/lib/gods-army/territory.test.ts`
+- `src/lib/gods-army/weapons.test.ts`
 <!-- code:end -->
