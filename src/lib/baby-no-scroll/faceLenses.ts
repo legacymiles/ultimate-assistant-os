@@ -28,7 +28,13 @@ export type LensId =
   | "unicorn"
   | "googly"
   | "party"
-  | "wizard";
+  | "wizard"
+  | "dragon"
+  | "robot"
+  | "astronaut"
+  | "shark"
+  | "butterfly"
+  | "dino";
 
 export interface Lens {
   id: LensId;
@@ -55,6 +61,14 @@ export const LENSES: readonly Lens[] = [
   { id: "alien", hue: 140 },
   { id: "lion", hue: 35 },
   { id: "rainbow", hue: 200 },
+  // Added Dec 2026 — the owner asked for cooler filters. Each one does
+  // something when the mouth opens, so pulling a face is the point of it.
+  { id: "dragon", hue: 10 },
+  { id: "robot", hue: 195 },
+  { id: "astronaut", hue: 210 },
+  { id: "shark", hue: 205 },
+  { id: "butterfly", hue: 285 },
+  { id: "dino", hue: 95 },
 ];
 
 // --- what the game says out loud -------------------------------------------
@@ -83,6 +97,12 @@ export const LENS_NAME: Record<LensId, string> = {
   alien: "Alien antennas",
   lion: "A lion mane",
   rainbow: "A rainbow",
+  dragon: "A fire dragon",
+  robot: "A robot",
+  astronaut: "A space helmet",
+  shark: "A shark",
+  butterfly: "Butterfly wings",
+  dino: "A dinosaur",
 };
 
 const PRAISE: readonly string[] = [

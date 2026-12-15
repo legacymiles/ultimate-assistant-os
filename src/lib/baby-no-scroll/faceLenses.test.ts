@@ -100,3 +100,53 @@ describe("what the game says out loud", () => {
     for (let i = 0; i < 24; i++) expect(praiseLine(i, "Mia")).not.toContain("{");
   });
 });
+
+describe("the lens list", () => {
+  it("has no duplicate lens, so the carousel never shows the same one twice", () => {
+    const ids = LENSES.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("still carries every lens that has ever shipped", () => {
+    const ids = new Set(LENSES.map((l) => l.id));
+    for (const id of ["puppy", "crown", "googly", "bunny", "kitty", "unicorn", "lion", "rainbow"] as const) {
+      expect(ids.has(id)).toBe(true);
+    }
+  });
+
+  it("includes the six added Dec 2026", () => {
+    const ids = new Set(LENSES.map((l) => l.id));
+    for (const id of ["dragon", "robot", "astronaut", "shark", "butterfly", "dino"] as const) {
+      expect(ids.has(id)).toBe(true);
+    }
+    expect(LENSES.length).toBeGreaterThanOrEqual(23);
+  });
+
+  it("gives every lens a hue on the colour wheel for its carousel bubble", () => {
+    for (const l of LENSES) {
+      expect(l.hue).toBeGreaterThanOrEqual(0);
+      expect(l.hue).toBeLessThan(360);
+    }
+  });
+
+  it("names every lens in plain words, with no baby talk and nothing left blank", () => {
+    for (const l of LENSES) {
+      const name = LENS_NAME[l.id];
+      expect(name, l.id).toBeTruthy();
+      expect(name.trim()).toBe(name);
+      expect(name.length).toBeGreaterThan(2);
+      expect(name).not.toMatch(/[{}]/);
+    }
+  });
+
+  it("steps through every lens exactly once before coming back", () => {
+    const seen = new Set<number>();
+    let i = 0;
+    for (let k = 0; k < LENSES.length; k++) {
+      seen.add(i);
+      i = stepLens(i, 1);
+    }
+    expect(seen.size).toBe(LENSES.length);
+    expect(i).toBe(0);
+  });
+});

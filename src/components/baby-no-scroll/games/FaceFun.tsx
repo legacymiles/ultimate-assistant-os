@@ -41,7 +41,16 @@ import { GameCanvas, type CanvasGame, type GameEnv } from "./GameCanvas";
 import { LENSES, LENS_NAME, gestureOf, praiseLine, stepLens, type LensId } from "@/lib/baby-no-scroll/faceLenses";
 import { drawCharacter } from "@/lib/baby-no-scroll/character";
 import { getKid, getPhoto } from "@/lib/baby-no-scroll/kidStore";
-import { DEFAULT_GEO, FaceTracks, faceAt, poseFromLandmarks, type FaceGeo, type RawPose, type Track } from "@/lib/baby-no-scroll/faceTrack";
+import {
+  DEFAULT_GEO,
+  FaceTracks,
+  faceAt,
+  poseFromLandmarks,
+  predictPose,
+  type FaceGeo,
+  type RawPose,
+  type Track,
+} from "@/lib/baby-no-scroll/faceTrack";
 import { faceEngine } from "@/lib/baby-no-scroll/faceEngine";
 import { Particles, TAU, easeOutBack, heart, hsl, rand, spring, star, type ParticleShape } from "@/lib/baby-no-scroll/fx";
 import { audio, noise, note, say, tone } from "@/lib/baby-no-scroll/audio";
@@ -139,6 +148,28 @@ function voice(id: LensId) {
       break;
     case "wizard":
       for (let i = 0; i < 6; i++) sweep("sine", 1200 - i * 80, 1600 - i * 60, 0.12, 0.06, i * 0.06);
+      break;
+    case "dragon":
+      sweep("sawtooth", 180, 70, 0.4, 0.1);
+      noise(0.45, 900, 0.1);
+      break;
+    case "robot":
+      for (let i = 0; i < 4; i++) sweep("square", 300 + i * 220, 320 + i * 220, 0.07, 0.05, i * 0.07);
+      break;
+    case "astronaut":
+      sweep("sine", 300, 900, 0.5, 0.07);
+      for (let i = 0; i < 5; i++) note(i * 2 + 4, { type: "sine", duration: 0.5, gain: 0.05, reverb: 0.9, delay: i * 0.07 });
+      break;
+    case "shark":
+      sweep("sine", 150, 60, 0.35, 0.1);
+      noise(0.2, 400, 0.08);
+      break;
+    case "butterfly":
+      for (let i = 0; i < 7; i++) note(i + 7, { type: "triangle", duration: 0.3, gain: 0.05, reverb: 0.5, delay: i * 0.05 });
+      break;
+    case "dino":
+      sweep("sawtooth", 260, 90, 0.45, 0.11);
+      sweep("square", 120, 60, 0.4, 0.06, 0.08);
       break;
   }
 }
@@ -669,6 +700,412 @@ function drawLens(ctx: CanvasRenderingContext2D, id: LensId, t: number, mouth: n
       }
       break;
     }
+    // --- Added Dec 2026: the "cooler filters" the owner asked for. Each one
+    // --- answers an open mouth, so pulling a face is the whole game.
+    case "dragon": {
+      // Horns, a scaly brow, and real fire when the mouth opens.
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 0.3, -0.42);
+        ctx.rotate(side * 0.5);
+        const horn = ctx.createLinearGradient(0, 0.1, 0, -0.34);
+        horn.addColorStop(0, "#f7d9a0");
+        horn.addColorStop(1, "#b8853f");
+        ctx.fillStyle = horn;
+        ctx.beginPath();
+        ctx.moveTo(-0.075, 0.1);
+        ctx.quadraticCurveTo(-0.055, -0.2, 0.02, -0.34);
+        ctx.quadraticCurveTo(0.055, -0.14, 0.075, 0.1);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(120,80,30,0.45)";
+        ctx.lineWidth = 0.012;
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(-0.06 + i * 0.004, 0.05 - i * 0.09);
+          ctx.lineTo(0.06 - i * 0.012, 0.03 - i * 0.09);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // A ridge of scales over the brow.
+      ctx.fillStyle = "#3f8c57";
+      ctx.beginPath();
+      ctx.moveTo(-0.44, -0.2);
+      ctx.quadraticCurveTo(0, -0.46, 0.44, -0.2);
+      ctx.quadraticCurveTo(0, -0.3, -0.44, -0.2);
+      ctx.fill();
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#57b474" : "#2f7046";
+        ctx.beginPath();
+        ctx.arc(i * 0.13, -0.26 + Math.abs(i) * 0.035, 0.055, 0, TAU);
+        ctx.fill();
+      }
+      // Snout scales on the nose.
+      ctx.fillStyle = "#57b474";
+      ctx.beginPath();
+      ctx.ellipse(noseAt.x, noseAt.y + 0.01, 0.12, 0.08, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#1d4430";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(noseAt.x + side * 0.045, noseAt.y, 0.022, 0.03, side * 0.3, 0, TAU);
+        ctx.fill();
+      }
+      if (mouth > 0.12) {
+        const reach = 0.3 + mouth * 0.95;
+        for (let i = 0; i < 9; i++) {
+          const f = i / 8;
+          const flick = Math.sin(t * 22 + i * 1.3) * 0.05 * (0.3 + f);
+          const hue = 50 - f * 42;
+          ctx.fillStyle = hsl(hue, 100, 62 - f * 14, (1 - f * 0.65) * mouth);
+          ctx.beginPath();
+          ctx.ellipse(
+            mouthAt.x + flick,
+            mouthAt.y + 0.07 + f * reach,
+            (0.12 - f * 0.085) * (0.6 + mouth * 0.7),
+            (0.14 - f * 0.09) * (0.6 + mouth * 0.9),
+            flick,
+            0,
+            TAU,
+          );
+          ctx.fill();
+        }
+        ctx.fillStyle = hsl(55, 100, 85, mouth * 0.8);
+        ctx.beginPath();
+        ctx.ellipse(mouthAt.x, mouthAt.y + 0.1, 0.07 * mouth, 0.09 * mouth, 0, 0, TAU);
+        ctx.fill();
+      }
+      break;
+    }
+    case "robot": {
+      // A visor with a light that scans across it, an antenna, and bolts.
+      ctx.save();
+      ctx.translate(0, (eyeL.y + eyeR.y) / 2);
+      const metal = ctx.createLinearGradient(0, -0.16, 0, 0.16);
+      metal.addColorStop(0, "#d9e4ee");
+      metal.addColorStop(0.5, "#93a6ba");
+      metal.addColorStop(1, "#63768b");
+      ctx.fillStyle = metal;
+      ctx.beginPath();
+      ctx.roundRect(-0.42, -0.17, 0.84, 0.34, 0.11);
+      ctx.fill();
+      ctx.fillStyle = "#101a26";
+      ctx.beginPath();
+      ctx.roundRect(-0.35, -0.11, 0.7, 0.22, 0.08);
+      ctx.fill();
+      // The scan line: the thing that makes it read as switched on.
+      const scan = Math.sin(t * 2.2) * 0.26;
+      const glow = ctx.createRadialGradient(scan, 0, 0.005, scan, 0, 0.17);
+      glow.addColorStop(0, "rgba(120,255,235,0.95)");
+      glow.addColorStop(1, "rgba(120,255,235,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.roundRect(-0.35, -0.11, 0.7, 0.22, 0.08);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120,255,235,0.5)";
+      ctx.lineWidth = 0.006;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-0.33, i * 0.045);
+        ctx.lineTo(0.33, i * 0.045);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#4f6070";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(side * 0.37, 0, 0.035, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+      // Antenna with a blinking bulb.
+      ctx.strokeStyle = "#8ea2b6";
+      ctx.lineWidth = 0.022;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0.05, -0.4);
+      ctx.quadraticCurveTo(0.12, -0.6, 0.06, -0.72);
+      ctx.stroke();
+      const blink = 0.55 + 0.45 * Math.sin(t * 7);
+      ctx.fillStyle = hsl(0, 90, 45 + blink * 30);
+      ctx.beginPath();
+      ctx.arc(0.06, -0.74, 0.055, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,120,120,${blink * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(0.06, -0.74, 0.1, 0, TAU);
+      ctx.fill();
+      // A speaker grille that opens into a mouth.
+      ctx.fillStyle = "#63768b";
+      ctx.beginPath();
+      ctx.roundRect(mouthAt.x - 0.17, mouthAt.y - 0.06, 0.34, 0.12 + mouth * 0.24, 0.05);
+      ctx.fill();
+      ctx.fillStyle = "#1a2531";
+      const rows = 3;
+      for (let r = 0; r < rows; r++) {
+        for (let c = -2; c <= 2; c++) {
+          ctx.beginPath();
+          ctx.arc(mouthAt.x + c * 0.06, mouthAt.y - 0.01 + r * (0.045 + mouth * 0.07), 0.016, 0, TAU);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+    case "astronaut": {
+      // A glass dome: the face stays visible, the reflection sells the glass.
+      // The helmet is a RING, drawn as one path with the inside cut out by the
+      // even-odd rule. Erasing the middle instead would take the child's face
+      // with it — it did, the first time.
+      ctx.fillStyle = "#cfd7e2";
+      ctx.beginPath();
+      ctx.ellipse(0, -0.02, 0.78, 0.8, 0, 0, TAU);
+      ctx.ellipse(0, 0, 0.62, 0.66, 0, 0, TAU);
+      ctx.fill("evenodd");
+      const rim = ctx.createLinearGradient(0, -0.8, 0, 0.8);
+      rim.addColorStop(0, "rgba(255,255,255,0.85)");
+      rim.addColorStop(1, "rgba(120,140,170,0.5)");
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 0.03;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 0.63, 0.67, 0, 0, TAU);
+      ctx.stroke();
+      // Glass: one long highlight, one short one, and tiny stars in it.
+      ctx.fillStyle = "rgba(190,225,255,0.17)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 0.62, 0.66, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      ctx.beginPath();
+      ctx.ellipse(-0.3, -0.26, 0.1, 0.3, 0.5, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-0.14, -0.4, 0.05, 0.13, 0.5, 0, TAU);
+      ctx.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = i * 1.7 + t * 0.4;
+        const rr = 0.3 + ((i * 37) % 23) / 90;
+        ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.45 * Math.abs(Math.sin(t * 2 + i))})`;
+        star(ctx, Math.cos(a) * rr * 0.9, Math.sin(a) * rr * 0.75 - 0.05, 0.022, 4);
+      }
+      // Oxygen hose along one side.
+      ctx.strokeStyle = "#b9c4d1";
+      ctx.lineWidth = 0.05;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-0.6, 0.3);
+      ctx.quadraticCurveTo(-0.84, 0.52, -0.62, 0.72);
+      ctx.stroke();
+      if (mouth > 0.2) {
+        // Fog on the glass when they breathe out.
+        ctx.fillStyle = `rgba(255,255,255,${mouth * 0.3})`;
+        ctx.beginPath();
+        ctx.ellipse(mouthAt.x, mouthAt.y + 0.04, 0.26 * mouth + 0.1, 0.18 * mouth + 0.07, 0, 0, TAU);
+        ctx.fill();
+      }
+      break;
+    }
+    case "shark": {
+      // A fin on top and a jaw that really opens with the mouth.
+      ctx.fillStyle = "#56708a";
+      ctx.beginPath();
+      ctx.moveTo(-0.2, -0.46);
+      ctx.quadraticCurveTo(0.02, -0.95, 0.26, -0.44);
+      ctx.quadraticCurveTo(0.02, -0.56, -0.2, -0.46);
+      ctx.fill();
+      ctx.fillStyle = "#89a3bc";
+      ctx.beginPath();
+      ctx.moveTo(-0.12, -0.47);
+      ctx.quadraticCurveTo(0.01, -0.78, 0.14, -0.48);
+      ctx.quadraticCurveTo(0.01, -0.55, -0.12, -0.47);
+      ctx.fill();
+      // Gills.
+      ctx.strokeStyle = "rgba(40,70,100,0.55)";
+      ctx.lineWidth = 0.014;
+      ctx.lineCap = "round";
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(side * (0.4 + i * 0.05), 0.02);
+          ctx.quadraticCurveTo(side * (0.45 + i * 0.05), 0.12, side * (0.4 + i * 0.05), 0.22);
+          ctx.stroke();
+        }
+      }
+      // The jaw. The teeth are blunt triangles — this is a toy shark.
+      const open = 0.1 + mouth * 0.42;
+      ctx.save();
+      ctx.translate(mouthAt.x, mouthAt.y - 0.02);
+      ctx.fillStyle = "#6b86a1";
+      ctx.beginPath();
+      ctx.moveTo(-0.42, -0.06);
+      ctx.quadraticCurveTo(0, -0.2, 0.42, -0.06);
+      ctx.quadraticCurveTo(0.34, open + 0.16, 0, open + 0.22);
+      ctx.quadraticCurveTo(-0.34, open + 0.16, -0.42, -0.06);
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-0.42, -0.06);
+      ctx.quadraticCurveTo(0, -0.2, 0.42, -0.06);
+      ctx.quadraticCurveTo(0.34, open + 0.16, 0, open + 0.22);
+      ctx.quadraticCurveTo(-0.34, open + 0.16, -0.42, -0.06);
+      ctx.clip();
+      ctx.fillStyle = "#3a1d28";
+      ctx.beginPath();
+      ctx.ellipse(0, open * 0.5 + 0.02, 0.34, open * 0.55 + 0.04, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#fdfdfb";
+      for (let i = -4; i <= 4; i++) {
+        const x = i * 0.085;
+        ctx.beginPath();
+        ctx.moveTo(x - 0.038, -0.07);
+        ctx.lineTo(x + 0.038, -0.07);
+        ctx.lineTo(x, 0.05);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x - 0.036, open + 0.19);
+        ctx.lineTo(x + 0.036, open + 0.19);
+        ctx.lineTo(x, open + 0.08);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.restore();
+      break;
+    }
+    case "butterfly": {
+      // Wings that spread out past the head and flap on their own.
+      const flap = 0.78 + Math.sin(t * 4.5) * 0.22;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * 0.3, -0.12);
+        ctx.scale(side * flap, 1);
+        for (const [rx, ry, oy, hue, al] of [
+          [0.52, 0.42, -0.2, 288, 0.9],
+          [0.36, 0.3, 0.26, 318, 0.85],
+        ] as const) {
+          const g = ctx.createRadialGradient(0.1, oy, 0.02, 0.2, oy, rx);
+          g.addColorStop(0, hsl(hue + 25, 95, 78, al));
+          g.addColorStop(1, hsl(hue, 85, 52, al));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(rx * 0.55, oy, rx, ry, -0.25 * (oy < 0 ? 1 : -1), 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(40,10,50,0.4)";
+          ctx.lineWidth = 0.012;
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.6)";
+          ctx.beginPath();
+          ctx.ellipse(rx * 0.75, oy - ry * 0.12, rx * 0.16, ry * 0.18, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = hsl(50, 100, 65, 0.85);
+          ctx.beginPath();
+          ctx.ellipse(rx * 0.42, oy + ry * 0.3, rx * 0.1, ry * 0.11, 0, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      // Antennae.
+      ctx.strokeStyle = "#3a2440";
+      ctx.lineWidth = 0.014;
+      ctx.lineCap = "round";
+      for (const side of [-1, 1]) {
+        const sway = Math.sin(t * 3 + side) * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(side * 0.09, -0.4);
+        ctx.quadraticCurveTo(side * (0.24 + sway), -0.62, side * (0.3 + sway), -0.78);
+        ctx.stroke();
+        ctx.fillStyle = hsl(318, 85, 62);
+        ctx.beginPath();
+        ctx.arc(side * (0.3 + sway), -0.79, 0.04, 0, TAU);
+        ctx.fill();
+      }
+      if (mouth > 0.2) {
+        for (let i = 0; i < 5; i++) {
+          const a = t * 1.6 + i * 1.26;
+          butterfly(
+            ctx,
+            Math.cos(a) * (0.5 + i * 0.07),
+            0.35 + Math.sin(a * 1.3) * 0.2 + i * 0.07,
+            0.07 * mouth,
+            Math.sin(t * 9 + i),
+            280 + i * 16,
+          );
+        }
+      }
+      break;
+    }
+    case "dino": {
+      // A frill of plates round the head and spikes down the brow.
+      ctx.fillStyle = "#4e9a52";
+      ctx.beginPath();
+      ctx.ellipse(0, -0.12, 0.66, 0.6, 0, Math.PI * 1.03, Math.PI * 1.97);
+      ctx.fill();
+      for (let i = -3; i <= 3; i++) {
+        const a = Math.PI * 1.5 + i * 0.3;
+        const px = Math.cos(a) * 0.63;
+        const py = Math.sin(a) * 0.58 - 0.12;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a + Math.PI / 2 + Math.sin(t * 2 + i) * 0.04);
+        const g = ctx.createLinearGradient(0, 0.06, 0, -0.22);
+        g.addColorStop(0, "#2f6b3a");
+        g.addColorStop(1, "#9ede86");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-0.09, 0.06);
+        ctx.quadraticCurveTo(0, -0.26, 0.09, 0.06);
+        ctx.fill();
+        ctx.restore();
+      }
+      // Scaly brow.
+      ctx.fillStyle = "#6bbf6f";
+      ctx.beginPath();
+      ctx.moveTo(-0.46, -0.16);
+      ctx.quadraticCurveTo(0, -0.38, 0.46, -0.16);
+      ctx.quadraticCurveTo(0, -0.22, -0.46, -0.16);
+      ctx.fill();
+      ctx.fillStyle = "rgba(30,80,40,0.35)";
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.arc(i * 0.12, -0.2 + Math.abs(i) * 0.02, 0.035, 0, TAU);
+        ctx.fill();
+      }
+      // Snout over the nose, nostrils and all.
+      ctx.fillStyle = "#6bbf6f";
+      ctx.beginPath();
+      ctx.ellipse(noseAt.x, noseAt.y + 0.02, 0.15, 0.1, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#24502c";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(noseAt.x + side * 0.055, noseAt.y, 0.022, 0.028, 0, 0, TAU);
+        ctx.fill();
+      }
+      // A roar: the jaw drops and little rocks jump.
+      if (mouth > 0.15) {
+        const open = mouth * 0.4;
+        ctx.fillStyle = "#3f8c57";
+        ctx.beginPath();
+        ctx.moveTo(mouthAt.x - 0.3, mouthAt.y);
+        ctx.quadraticCurveTo(mouthAt.x, mouthAt.y + open + 0.34, mouthAt.x + 0.3, mouthAt.y);
+        ctx.quadraticCurveTo(mouthAt.x, mouthAt.y + 0.08, mouthAt.x - 0.3, mouthAt.y);
+        ctx.fill();
+        ctx.fillStyle = "#fdfaf2";
+        for (let i = -2; i <= 2; i++) {
+          const x = mouthAt.x + i * 0.1;
+          ctx.beginPath();
+          ctx.moveTo(x - 0.03, mouthAt.y + 0.01);
+          ctx.lineTo(x + 0.03, mouthAt.y + 0.01);
+          ctx.lineTo(x, mouthAt.y + 0.09);
+          ctx.fill();
+        }
+        for (let i = 0; i < 4; i++) {
+          const a = t * 3 + i * 1.57;
+          ctx.fillStyle = `rgba(150,170,140,${mouth * 0.6})`;
+          ctx.beginPath();
+          ctx.arc(mouthAt.x + Math.cos(a) * 0.4, mouthAt.y + 0.3 + Math.sin(a * 2) * 0.14, 0.03, 0, TAU);
+          ctx.fill();
+        }
+      }
+      break;
+    }
   }
   ctx.restore();
 }
@@ -923,11 +1360,15 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
 
       if (shared.mode === "on") {
         // --- every face wears its own lens ---
+        const nowMs = performance.now();
         for (const tr of shared.tracks) {
           if (tr.seen <= 0.01) continue;
           const li = lensOf(tr.slot);
-          const p = tr.pose;
-          const fp = Math.min(1, (facePop.get(tr.id) ?? 0) + dt * 4);
+          // Draw where the face IS at this instant, not where the last camera
+          // frame found it — the difference is what makes a lens look stuck on
+          // rather than dragged along behind.
+          const p = predictPose(tr, nowMs);
+          const fp = Math.min(1, (facePop.get(tr.id) ?? 0) + dt * 10);
           facePop.set(tr.id, fp);
           if (p.mouth > 0.55 && t - (lastMouthBurst.get(tr.id) ?? -9) > 0.6) {
             lastMouthBurst.set(tr.id, t);
@@ -1013,7 +1454,7 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
           return;
         }
         // Tap a face: THAT person's lens changes, nobody else's.
-        const hit = shared.mode === "on" ? faceAt(shared.tracks, p.x, p.y) : null;
+        const hit = shared.mode === "on" ? faceAt(shared.tracks, p.x, p.y, performance.now()) : null;
         if (hit) {
           shared.bump(hit.id);
           facePop.set(hit.id, 0);
