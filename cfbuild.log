@@ -1,0 +1,19 @@
+
+> ultimate-assistant-os@0.1.0 cf:build
+> node scripts/build-lock.mjs node scripts/cf-build.mjs
+
+(node:20964) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:3968) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Logged 0 new app edit(s); 2170 in the timeline.
+(node:25448) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+   ▲ Next.js 15.5.29
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.6min
+   Linting and checking validity of types ...
+   Collecting page data ...
+ ⨯ Next.js build worker exited with code: 3221225794 and signal: null
