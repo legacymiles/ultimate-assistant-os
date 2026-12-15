@@ -3,10 +3,10 @@
 // ---------------------------------------------------------------------------
 // Small shared pieces of the Kids Arcade: the living backdrop, the icon set,
 // a canvas that paints a poster, a canvas that paints the child's character,
-// and the hold-to-go-home bubble.
+// and the badge that puts the child's own face over every game.
 // ---------------------------------------------------------------------------
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { TAU, hsl, star } from "@/lib/baby-no-scroll/fx";
 import { drawCharacter, type Expression } from "@/lib/baby-no-scroll/character";
 import type { Look } from "@/lib/baby-no-scroll/kid";
@@ -208,69 +208,56 @@ export function Icon({ name, size = 26 }: { name: IconName; size?: number }) {
   }
 }
 
-// --- hold to go home ----------------------------------------------------------------------
+// --- the child, over every game -----------------------------------------------------------
 
 /**
- * A child must HOLD this for a full second to leave a game for the library.
- * A slapping hand never holds still that long, and leaving a game is all it
- * does — the app itself stays locked behind the parent's key.
+ * The child's own face, in a bubble at the top of EVERY game.
+ *
+ * The owner's rule (Dec 2026): "none of the games show the image of the kid
+ * uploaded". Four games put the child right into the play — they drive the
+ * car, they catch the stars, their photo is the puzzle — but a child should
+ * see themselves in the game they happen to be in, whichever one that is. So
+ * this rides over all of them, in the slot the hold-to-go-home bubble used to
+ * take.
+ *
+ * It is DECORATION, not a control: `pointer-events: none`, nothing to press,
+ * nothing a slapping hand can set off. It bobs, and it cheers when the game
+ * says something good happened.
  */
-export function HomeBubble({ onHome, label = "Hold for games" }: { onHome: () => void; label?: string }) {
-  const [held, setHeld] = useState(0);
-  const timer = useRef<number | null>(null);
-  const done = useRef<number | null>(null);
-  const start = useRef(0);
-  const HOLD = 1000;
-
-  // The ring is drawn on animation frames, but the hold itself is a plain
-  // timer: a busy or throttled page drops frames, and that must not make the
-  // way home longer than a second.
-  const stop = () => {
-    if (timer.current) cancelAnimationFrame(timer.current);
-    if (done.current) window.clearTimeout(done.current);
-    timer.current = null;
-    done.current = null;
-    setHeld(0);
-  };
-  const tick = () => {
-    setHeld(Math.min(1, (performance.now() - start.current) / HOLD));
-    timer.current = requestAnimationFrame(tick);
-  };
-  const begin = () => {
-    stop();
-    start.current = performance.now();
-    timer.current = requestAnimationFrame(tick);
-    done.current = window.setTimeout(() => {
-      stop();
-      onHome();
-    }, HOLD);
-  };
-  useEffect(() => stop, []);
-
-  const C = 2 * Math.PI * 22;
+export function KidBadge({
+  look,
+  photo,
+  name,
+  cheer = 0,
+}: {
+  look: Look;
+  photo?: CanvasImageSource | null;
+  name: string;
+  /** Bumped by the game on a win: the face laughs and wears a crown for a moment. */
+  cheer?: number;
+}) {
+  const happy = cheer > 0;
+  const ref = useCanvas((ctx, w, h, t) => {
+    ctx.clearRect(0, 0, w, h);
+    const size = Math.min(w, h) * 1.62;
+    const bob = Math.sin(t * 2.2) * h * 0.035;
+    drawCharacter(ctx, {
+      x: w / 2,
+      y: h / 2 + size * 0.02 + bob,
+      size,
+      t,
+      look,
+      photo,
+      expression: happy ? "laugh" : "happy",
+      crown: happy,
+      headOnly: true,
+    });
+  }, true);
   return (
-    <button
-      type="button"
-      className="ka-home"
-      aria-label="Hold to go back to the games"
-      onPointerDown={(e) => {
-        e.preventDefault();
-        try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch {}
-        begin();
-      }}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      onPointerLeave={stop}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <svg className="ring" width="48" height="48" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r="22" fill="none" stroke="#ffd23a" strokeWidth="4" strokeDasharray={C} strokeDashoffset={C * (1 - held)} transform="rotate(-90 24 24)" strokeLinecap="round" />
-      </svg>
-      <span className="ka-home-icon">
-        <Icon name="home" />
-      </span>
-      {label}
-    </button>
+    <div className="ka-badge" data-cheer={happy ? "yes" : undefined} aria-hidden>
+      <canvas ref={ref} className="ka-badge-face" />
+      {!!name.trim() && <span className="ka-badge-name">{name.trim()}</span>}
+    </div>
   );
 }
 

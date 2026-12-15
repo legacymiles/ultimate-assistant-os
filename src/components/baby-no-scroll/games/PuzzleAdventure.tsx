@@ -4,6 +4,8 @@
 // Puzzle Adventure — real jigsaws of six painted worlds, for 3 to 6.
 //
 // What makes it feel like a toy and not a worksheet:
+//   - The child stands in every picture, with their own photo for a face, so
+//     the puzzle they finish is a picture of them somewhere wonderful.
 //   - The pictures are rich scenes (a reef, a dinosaur valley, a castle at
 //     sunset, a space station, a farm, a pirate cove), painted once into an
 //     offscreen canvas and cut with real tab-and-blank jigsaw edges. Each
@@ -53,6 +55,8 @@ import {
   type WorldId,
 } from "@/lib/baby-no-scroll/games/puzzle";
 import { WORLD_HUE, drawWorldIcon, paintWorld, tracePiece } from "@/lib/baby-no-scroll/posters/puzzle";
+import { drawCharacter } from "@/lib/baby-no-scroll/character";
+import { getKid, getPhoto } from "@/lib/baby-no-scroll/kidStore";
 
 interface Live {
   onWin: ArcadeGameProps["onWin"];
@@ -296,6 +300,21 @@ function createPuzzle(env: GameEnv, level: number, live: { current: Live }): Can
     if (sg) {
       sg.scale((dpr * frame.w) / 400, (dpr * frame.h) / 300);
       paintWorld(sg, world, 0, 0);
+      // The child is IN the picture they are building (owner, Dec 2026): they
+      // stand in the reef, the dino valley, the castle — so the last piece
+      // that clicks in is usually their own face. paintWorld draws into a
+      // 400x300 space, so this is placed in those units.
+      const kid = getKid();
+      drawCharacter(sg, {
+        x: 312,
+        y: 272,
+        size: 132,
+        t: 0,
+        look: kid.look,
+        photo: getPhoto(),
+        expression: "laugh",
+        dance: 0,
+      });
     }
 
     cutLines = new Path2D();

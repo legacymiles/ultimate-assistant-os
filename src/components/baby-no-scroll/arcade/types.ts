@@ -4,12 +4,15 @@
 // A game is a React component that fills its parent (position:absolute,
 // inset:0 — usually a <div className="bns-game"> holding a <GameCanvas/>).
 // The arcade owns everything around it: the celebration, stars, levels, the
-// hold-to-go-home bubble and the parent's lock. A game only plays, and says
-// when the child has done something worth celebrating.
+// child's face badge and the parent's lock. A game only plays, and says when
+// the child has done something worth celebrating.
 //
 // Screen real estate a game must leave free for the arcade:
 //   - every corner, 110 x 110 px: the parent's lock key lives in one of them
-//   - the top centre, 180 x 96 px: the hold-to-go-home bubble
+//   - the top centre, 320 x 96 px: the child's own face badge (decoration, not
+//     a control — the hold-to-go-home button that used to sit here was removed
+//     at the owner's request in Dec 2026, so the lock is the only control on a
+//     locked screen)
 // Decorations may pass under those areas; nothing the child must touch may.
 // ---------------------------------------------------------------------------
 

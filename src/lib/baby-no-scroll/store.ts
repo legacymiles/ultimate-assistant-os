@@ -24,7 +24,13 @@ export function loadSettings(): Settings {
     age: raw.age === "baby" || raw.age === "toddler" || raw.age === "kid" ? raw.age : null,
     difficulty: raw.difficulty === "easier" || raw.difficulty === "harder" ? raw.difficulty : "auto",
     volume: typeof raw.volume === "number" && raw.volume >= 0 && raw.volume <= 1 ? raw.volume : DEFAULT_SETTINGS.volume,
-    unlock: raw.unlock === "drag" ? "drag" : "password",
+    // A password lock with no password is not a lock, it is an unfinished
+    // setup — and the arcade used to switch devices into that state without
+    // asking, which took the swipe lock away (owner, Dec 2026: "the lock is no
+    // longer there and now it's asking for a password"). So "password" only
+    // survives a reload once a password actually exists; otherwise the swipe
+    // comes back.
+    unlock: raw.unlock === "password" && typeof raw.passHash === "string" && raw.passHash ? "password" : "drag",
     passHash: typeof raw.passHash === "string" ? raw.passHash : "",
     passSalt: typeof raw.passSalt === "string" ? raw.passSalt : "",
     passLength: typeof raw.passLength === "number" ? raw.passLength : 0,

@@ -50,7 +50,13 @@ export type NewGameId =
   | "puzzle"
   | "colorlab"
   | "city"
-  | "musicmaker";
+  | "musicmaker"
+  | "blast"
+  | "dash"
+  | "fishing"
+  | "sort"
+  | "tower"
+  | "popup";
 
 export type ArcadeId = GameId | NewGameId;
 
@@ -79,6 +85,8 @@ export const ARCADE: readonly ArcadeGame[] = [
   { id: "shapes", name: "Shape Builder", tagline: "Fit the shapes in place", ages: ["toddler", "kid"], hue: 265, scored: true, ribbon: "New" },
   { id: "memory", name: "Memory Adventure", tagline: "Find the matching pairs", ages: ["toddler", "kid"], hue: 300, scored: true, ribbon: "New" },
   { id: "count", name: "Hungry Monster", tagline: "Count the snacks, feed the monster", ages: ["toddler"], hue: 95, character: false, scored: true, ribbon: "New" },
+  { id: "sort", name: "Tidy Time", tagline: "Put every toy in the right bin", ages: ["toddler", "kid"], hue: 25, scored: true, ribbon: "New" },
+  { id: "tower", name: "Block Tower", tagline: "Tap to drop, reach the clouds", ages: ["toddler", "kid"], hue: 210, character: true, scored: true, ribbon: "New" },
   // --- kids ----------------------------------------------------------------
   { id: "turbo", name: "Turbo Track", tagline: "Steer, collect stars, beat the level", ages: ["kid"], hue: 200, character: true, ribbon: "Star game", scored: true },
   { id: "puzzle", name: "Puzzle Adventure", tagline: "Solve a puzzle, open a new world", ages: ["kid"], hue: 175, scored: true, ribbon: "New" },
@@ -86,9 +94,13 @@ export const ARCADE: readonly ArcadeGame[] = [
   { id: "catcher", name: "Star Catcher", tagline: "Catch the falling stars", ages: ["kid"], hue: 230, character: true, scored: true, ribbon: "New" },
   { id: "colorlab", name: "Color Lab", tagline: "Mix colours, paint the world", ages: ["toddler", "kid"], hue: 320, scored: false, ribbon: "New" },
   { id: "musicmaker", name: "Music Maker", tagline: "Make a song that loops", ages: ["kid"], hue: 280, scored: false, ribbon: "New" },
+  { id: "blast", name: "Space Blasters", tagline: "Pop the bubbles, fill the row", ages: ["kid"], hue: 260, character: true, scored: true, ribbon: "New" },
+  { id: "dash", name: "Dino Dash", tagline: "Tap to jump, ride to the flag", ages: ["toddler", "kid"], hue: 150, character: true, scored: true, ribbon: "New" },
   // --- every age -----------------------------------------------------------
   { id: "messages", name: "Message Friends", tagline: "Send a message to a friend", ages: ["baby", "toddler", "kid"], hue: 190, scored: false, ribbon: "New" },
   { id: "faces", name: "Silly Faces", tagline: "Magic mirror filters", ages: ["baby", "toddler", "kid"], hue: 28, scored: false },
+  { id: "fishing", name: "Fishing Friends", tagline: "Drop the line, the fish come to you", ages: ["baby", "toddler"], hue: 198, character: true, scored: true, ribbon: "New" },
+  { id: "popup", name: "Pop-Up Pals", tagline: "Tap the animals popping up", ages: ["baby", "toddler"], hue: 110, scored: true, ribbon: "New" },
   // --- the original baby games -------------------------------------------
   { id: "balloons", name: "Balloon Pop", tagline: "Pop the glossy balloons", ages: ["baby", "toddler"], hue: 330, scored: false },
   { id: "music", name: "Musical Playroom", tagline: "Six toy instruments", ages: ["baby", "toddler"], hue: 265, scored: false },

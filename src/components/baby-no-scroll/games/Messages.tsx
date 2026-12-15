@@ -25,7 +25,10 @@
 //             answers with the matching sound and sticker. From level 4 the
 //             friend asks for a card; from 7 by its word only. Every five
 //             messages is a small cheer.
-//   Kids      a big ABC keyboard with Space, Delete and Send. One free-chat
+//   Kids      a real QWERTY keyboard — the layout they will meet on every
+//             phone and laptop — with Space, Delete, Send and a page key that
+//             flips to a whole page of emoji they can send (the friend answers
+//             each one with its own noise). One free-chat
 //             turn (the friend answers by keyword, never echoing what was
 //             typed), then spelling challenges: the friend sends a picture and
 //             a word to type over a faint ghost; from level 5 every other word
@@ -43,9 +46,12 @@ import type { ArcadeGameProps } from "../arcade/types";
 import { GameCanvas, type CanvasGame, type GameEnv, type GamePointer } from "./GameCanvas";
 import { CANDY, Particles, TAU, clamp, easeOutBack, glow, heart, hsl, lerp, rand, spring, star } from "@/lib/baby-no-scroll/fx";
 import { audio, cheer, noise, note, pop, say, tone } from "@/lib/baby-no-scroll/audio";
+import { drawCharacter } from "@/lib/baby-no-scroll/character";
+import { getKid, getPhoto } from "@/lib/baby-no-scroll/kidStore";
 import {
   FREE_CHAT_WAIT,
   FRIENDS,
+  PICTURE_WORDS,
   STRUGGLE_WRONG,
   acceptLetter,
   babyLetters,
@@ -1028,7 +1034,7 @@ interface Rect {
   h: number;
 }
 
-type KeyKind = "letter" | "card" | "space" | "del" | "send" | "friends" | "tile" | "pick";
+type KeyKind = "letter" | "card" | "space" | "del" | "send" | "friends" | "tile" | "pick" | "mode" | "emoji";
 
 interface Key extends Rect {
   kind: KeyKind;
@@ -1092,9 +1098,28 @@ interface Bokeh {
 
 const CORNER = 110;
 const TOP_SAFE = 112;
+// The chat starts below the child's face badge: a bubble that slid under it
+// was a message the child could not read.
+const CHAT_TOP = TOP_SAFE + 4;
 const FONT = "ui-rounded, 'SF Pro Rounded', 'Nunito', 'Varela Round', 'Arial Rounded MT Bold', system-ui, sans-serif";
 const font = (px: number) => `800 ${Math.round(px)}px ${FONT}`;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+/**
+ * The kids' keyboard is a REAL one (owner, Dec 2026: "make the texting game
+ * more cool, a full keyboard"). Three QWERTY rows, exactly where they sit on a
+ * phone, so a child who learns to type here can type anywhere. The bottom row
+ * carries the page key, the way a phone's does.
+ */
+const QWERTY: readonly string[] = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+
+/** The emoji page: the game's own drawn pictures, as keys that send themselves. */
+const EMOJI_KEYS: readonly PicId[] = [
+  "heart", "star", "rainbow", "sun", "moon", "cloud",
+  "cat", "dog", "duck", "frog", "fish", "bee",
+  "cake", "apple", "balloon", "flower", "hand", "house",
+  "car", "bus", "train", "boat", "pig", "cow",
+];
 
 function chunk<T>(xs: readonly T[], n: number): T[][] {
   const out: T[][] = [];
@@ -1154,6 +1179,8 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
   // kids
   type KidStage = "intro" | "free" | "wait" | "challenge" | "done";
   let kidStage: KidStage = "intro";
+  /** Which keyboard page is showing: the QWERTY letters, or the emoji. */
+  let kidPage: "abc" | "emoji" = "abc";
   const challenges: Challenge[] = makeChallenges(level, seed);
   let ci = 0;
   let typed = "";
@@ -1314,7 +1341,9 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
   }
 
   function bubbleX(b: Bubble): number {
-    return b.side === "me" ? chat.x + chat.w - 10 - b.w : chat.x + 10 + avatarR() * 2 + 8;
+    return b.side === "me"
+      ? chat.x + chat.w - 10 - avatarR() * 2 - 8 - b.w
+      : chat.x + 10 + avatarR() * 2 + 8;
   }
 
   // --- layout --------------------------------------------------------------------
@@ -1393,7 +1422,7 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
       );
       const top = area.y + (area.h - (rows * cell + (rows - 1) * gap)) / 2;
       grid(specs, top, cell, area.x, area.x + area.w, cell);
-      chat = { x: pad, y: 60, w: w - pad * 2, h: 10 };
+      chat = { x: pad, y: CHAT_TOP, w: w - pad * 2, h: 10 };
       panel = { x: 0, y: h, w, h: 0 };
     } else if (age === "baby") {
       const letters = babyLetters(level, babyRot);
@@ -1402,13 +1431,13 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         panel = { x: leftW, y: TOP_SAFE + 2, w: w - leftW - pad, h: h - TOP_SAFE - 2 - pad };
         const rowH = Math.min(200, (panel.h - gap) / 2);
         grid(chunk(specs, 3), panel.y + (panel.h - (rowH * 2 + gap)) / 2, rowH, panel.x, panel.x + panel.w, rowH * 1.05);
-        chat = { x: pad, y: 40, w: leftW - pad * 2, h: h - 40 - pad };
+        chat = { x: pad, y: CHAT_TOP, w: leftW - pad * 2, h: h - CHAT_TOP - pad };
       } else {
         const bsz = clamp(Math.min((w - pad * 2 - gap * 2) / 3, h * 0.16), 90, 200);
         const top = h - CORNER - 6 - bsz * 2 - gap;
         grid(chunk(specs, 3), top, bsz, pad, w - pad, bsz * 1.1);
         panel = { x: 0, y: top - 16, w, h: h - top + 16 };
-        chat = { x: pad, y: 60, w: w - pad * 2, h: top - 16 - 60 - 6 };
+        chat = { x: pad, y: CHAT_TOP, w: w - pad * 2, h: top - 16 - CHAT_TOP - 6 };
       }
     } else if (age === "toddler") {
       const n = cards.length;
@@ -1423,7 +1452,7 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         grid(chunk(cardSpecs, cols), panel.y, rowH, panel.x, panel.x + panel.w, rowH * 1.15);
         const letters = lettersForCards(cards, 3).map((L, i): Spec => ({ kind: "letter", value: L, hue: CANDY[(i * 2 + 5) % CANDY.length], weight: 1 }));
         grid([[...letters, friendsSpec]], panel.y + cardRows * (rowH + gap), rowH, panel.x, panel.x + panel.w, rowH);
-        chat = { x: pad, y: 40, w: leftW - pad * 2, h: h - 40 - pad };
+        chat = { x: pad, y: CHAT_TOP, w: leftW - pad * 2, h: h - CHAT_TOP - pad };
       } else {
         const bandY = h - CORNER + 8;
         grid([[{ ...friendsSpec, weight: 1 }]], bandY, CORNER - 8 - pad, pad, w - pad, 230);
@@ -1438,13 +1467,27 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         const top = lettersY - gap - rows * (ch + gap) + gap;
         grid(chunk(cardSpecs, cols), top, ch, pad, w - pad, Math.min(cw, ch * 1.15));
         panel = { x: 0, y: top - 14, w, h: h - top + 14 };
-        chat = { x: pad, y: 60, w: w - pad * 2, h: top - 14 - 60 - 6 };
+        chat = { x: pad, y: CHAT_TOP, w: w - pad * 2, h: top - 14 - CHAT_TOP - 6 };
       }
     } else {
       const c = current();
       const build = !!c && c.mode === "build";
       const composerH = clamp(h * 0.075, 52, 80);
-      const letterSpecs: Spec[] = ALPHABET.map((L, i): Spec => ({ kind: "letter", value: L, hue: CANDY[i % CANDY.length], weight: 1 }));
+      // A real phone keyboard: QWERTY where a child will meet it everywhere
+      // else, with the page key at the left of the bottom row like a phone's.
+      const hueOf = (L: string) => CANDY[ALPHABET.indexOf(L) % CANDY.length];
+      const modeSpec: Spec = { kind: "mode", value: kidPage === "abc" ? "emoji" : "abc", hue: 280, weight: 1.15 };
+      const letterRows: Spec[][] = QWERTY.map((row, ri) => {
+        const line: Spec[] = row.split("").map((L): Spec => ({ kind: "letter", value: L, hue: hueOf(L), weight: 1 }));
+        return ri === 2 ? [modeSpec, ...line] : line;
+      });
+      const emojiRows: Spec[][] = chunk(
+        EMOJI_KEYS.map((pic, i): Spec => ({ kind: "emoji", value: pic, pic, hue: CANDY[(i * 3) % CANDY.length], weight: 1 })),
+        6,
+      );
+      emojiRows.push([modeSpec]);
+      const rowsL: Spec[][] = kidPage === "emoji" ? emojiRows : letterRows;
+      const widestRow = rowsL.reduce((m, r) => Math.max(m, r.length), 1);
       const spaceSpec: Spec = { kind: "space", value: " ", hue: 220, weight: land ? 3.2 : 1 };
       const tileSpecs: Spec[] = build && c ? c.tiles.map((L, i): Spec => ({ kind: "tile", value: L, hue: 38, weight: 1, index: i })) : [];
       let compRect: Rect;
@@ -1452,13 +1495,11 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         // Above the bottom band, so it can use the column's full width.
         const cy = h - CORNER - 4 - composerH;
         compRect = { x: pad, y: cy, w: leftW - pad * 2, h: composerH };
-        chat = { x: pad, y: 40, w: leftW - pad * 2, h: cy - 10 - 40 };
+        chat = { x: pad, y: CHAT_TOP, w: leftW - pad * 2, h: cy - 10 - CHAT_TOP };
         panel = { x: leftW, y: TOP_SAFE + 2, w: w - leftW - pad, h: h - TOP_SAFE - 2 - pad };
-        const cols = panel.w < 460 ? 7 : 9;
-        const rowsL = chunk(letterSpecs, cols);
         const nRows = rowsL.length + 1;
         const kh = Math.min(84, (panel.h - gap * (nRows - 1)) / nRows);
-        const unit = Math.min((panel.w - gap * (cols - 1)) / cols, kh * 1.25);
+        const unit = Math.min((panel.w - gap * (widestRow - 1)) / widestRow, kh * 1.25);
         if (build) {
           const per = Math.min(4, tileSpecs.length);
           const tr = chunk(tileSpecs, per);
@@ -1468,12 +1509,12 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
           grid([...rowsL, [spaceSpec]], panel.y, kh, panel.x, panel.x + panel.w, unit);
         }
       } else {
-        const cols = w < 500 ? 7 : w < 760 ? 8 : 9;
-        const rowsL = chunk(letterSpecs, cols);
         const nRows = rowsL.length;
-        const avail = (w - pad * 2 - gap * (cols - 1)) / cols;
-        let kh = clamp(avail * 1.05, 46, 84);
-        kh = Math.max(40, Math.min(kh, (h * 0.52 - CORNER - composerH) / nRows - gap));
+        const avail = (w - pad * 2 - gap * (widestRow - 1)) / widestRow;
+        // Three QWERTY rows need more height than two alphabetical ones, so the
+        // keyboard may take a bit more of the screen; the chat shrinks to suit.
+        let kh = clamp(avail * 1.35, 46, 88);
+        kh = Math.max(40, Math.min(kh, (h * 0.58 - CORNER - composerH) / nRows - gap));
         const bottom = h - CORNER - 6;
         const top = bottom - nRows * kh - (nRows - 1) * gap;
         if (build) {
@@ -1487,7 +1528,7 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         }
         compRect = { x: pad, y: top - gap - composerH, w: w - pad * 2, h: composerH };
         panel = { x: 0, y: compRect.y - 12, w, h: h - compRect.y + 12 };
-        chat = { x: pad, y: 60, w: w - pad * 2, h: compRect.y - 12 - 60 - 4 };
+        chat = { x: pad, y: CHAT_TOP, w: w - pad * 2, h: compRect.y - 12 - CHAT_TOP - 4 };
       }
       composer = compRect;
       const d = compRect.h - 10;
@@ -1759,6 +1800,18 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
       }
       return;
     }
+    // The page key and the emoji always work, whatever the chat is doing — a
+    // child should never press a key that does nothing.
+    if (k.kind === "mode") {
+      kidPage = kidPage === "abc" ? "emoji" : "abc";
+      keyClick(6);
+      layout(true);
+      return;
+    }
+    if (k.kind === "emoji") {
+      sendEmoji(k);
+      return;
+    }
     if (kidStage !== "challenge" || !c) {
       // Waiting for the friend: the key still answers, it just types nothing.
       keyClick(3);
@@ -1803,6 +1856,27 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
   }
 
   // --- hints --------------------------------------------------------------------------
+
+  /**
+   * An emoji key: the child sends that picture and the friend answers it with
+   * its own noise and a sticker back — the same warm loop the toddler cards
+   * use, so nothing new can be got wrong. It never touches the spelling word
+   * being typed, so a child can be silly mid-challenge and carry on after.
+   */
+  function sendEmoji(k: Key): void {
+    if (!k.pic) return;
+    const from = { x: k.x + k.w / 2, y: k.y + k.h / 2 };
+    sentCount++;
+    lastProgress = clock;
+    whoosh();
+    addMine("sticker", "", k.pic, from, { picScale: 1.1 });
+    const pw = PICTURE_WORDS.find((p) => p.sticker === k.pic || p.pic === k.pic);
+    if (pw) say(pw.word.toLowerCase(), { pitch: 1.3, rate: 0.9 });
+    const r: Reply = pw
+      ? { text: pw.reply, sticker: pw.sticker, sound: pw.sound }
+      : { text: "I love it!", sticker: "heart", sound: "giggle" };
+    typingThen(friend, 0.6, () => friendReply(friend, r, true));
+  }
 
   function keyFor(kind: KeyKind, value: string): Key | null {
     for (const k of keys) if (k.kind === kind && k.value === value && !k.used) return k;
@@ -2002,6 +2076,33 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
     }
   }
 
+  /** The child's own round avatar — their photo when they have one. */
+  function meAvatar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, t: number): void {
+    const kid = getKid();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, r * 0.12);
+    ctx.strokeStyle = "rgba(255,255,255,0.75)";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.94, 0, TAU);
+    ctx.clip();
+    drawCharacter(ctx, {
+      x,
+      y,
+      size: r * 3.9,
+      t,
+      look: { ...kid.look, hat: "none" },
+      photo: getPhoto(),
+      expression: "happy",
+      headOnly: true,
+    });
+    ctx.restore();
+  }
+
   function drawBubble(ctx: CanvasRenderingContext2D, b: Bubble, t: number, newestFriend: Map<string, number>): void {
     const sx = bubbleX(b);
     const sy = b.y;
@@ -2034,6 +2135,10 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
       const latest = newestFriend.get(b.friend.id) === b.id;
       if (latest) avatar(ctx, b.friend, -8 - ar, b.h - ar, ar, t);
       else drawFriend(ctx, b.friend, -8 - ar, b.h - ar, ar, 0, 0, 1);
+    } else {
+      // The child's own face beside their own messages, like a real messenger
+      // (owner, Dec 2026: the games must show the photo they uploaded).
+      meAvatar(ctx, b.w + 8 + avatarR(), b.h - avatarR(), avatarR(), t);
     }
 
     if (b.style === "sticker") {
@@ -2145,6 +2250,42 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         }
         ctx.fillStyle = hsl(k.hue, 60, 28);
         ctx.fillText(k.value, 0, y + k.h * 0.84);
+        break;
+      }
+      case "emoji": {
+        keyBody(ctx, x, y, k.w, k.h, r * 0.8, "#ffffff", hsl(k.hue, 85, 90), hsl(k.hue, 60, 45));
+        if (k.pic) blit(ctx, k.pic, 0, 0, Math.min(k.w, k.h) * 0.74);
+        break;
+      }
+      case "mode": {
+        // The phone's "123 / emoji" key: a smiley to go to the pictures, ABC
+        // to come back. Drawn, never an unlabelled icon.
+        const toEmoji = k.value === "emoji";
+        keyBody(ctx, x, y, k.w, k.h, r, hsl(282, 85, 76), hsl(276, 70, 56), hsl(272, 60, 32));
+        if (toEmoji) {
+          const f = m * 0.3;
+          ctx.fillStyle = "#fff07a";
+          ctx.beginPath();
+          ctx.arc(0, -m * 0.04, f, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = "#4a2a0a";
+          ctx.beginPath();
+          ctx.arc(-f * 0.36, -m * 0.04 - f * 0.22, f * 0.14, 0, TAU);
+          ctx.arc(f * 0.36, -m * 0.04 - f * 0.22, f * 0.14, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = "#4a2a0a";
+          ctx.lineWidth = Math.max(2, f * 0.17);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.arc(0, -m * 0.04 + f * 0.05, f * 0.5, 0.35, Math.PI - 0.35);
+          ctx.stroke();
+        } else {
+          ctx.font = font(m * 0.36);
+          ctx.fillStyle = "rgba(30,10,60,0.35)";
+          ctx.fillText("ABC", 1.5, 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText("ABC", 0, 1);
+        }
         break;
       }
       case "space": {
@@ -2435,7 +2576,7 @@ function createMessages(env: GameEnv, live: { current: ArcadeGameProps }): Canva
         for (const b of bubbles) if (b.side === "friend") newest.set(b.friend.id, b.id);
         ctx.save();
         ctx.beginPath();
-        ctx.rect(0, 0, land ? w * 0.47 : w, chat.y + chat.h + 6);
+        ctx.rect(0, chat.y - 4, land ? w * 0.47 : w, chat.h + 10);
         ctx.clip();
         for (const b of bubbles) drawBubble(ctx, b, t, newest);
         ctx.restore();

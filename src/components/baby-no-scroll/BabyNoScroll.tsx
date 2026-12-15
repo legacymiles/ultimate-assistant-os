@@ -121,8 +121,11 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
   // The arcade is a whole library a child moves around in for a long time, so
   // it always takes the password: the drag lock is a gesture an older sibling
   // can learn by watching, and the spec for the arcade rules that out.
-  const needsPasswordFor = (mode: Mode) =>
-    (mode === "arcade" || settings.unlock === "password") && !settings.passHash;
+  // Only when a parent has actually CHOSEN the password. The arcade used to
+  // force one, which took the drag lock away from the owner without asking
+  // (owner, Dec 2026: "the lock is no longer there and now it's asking for a
+  // password") — the swipe is the way out again, everywhere.
+  const needsPasswordFor = (_mode: Mode) => settings.unlock === "password" && !settings.passHash;
   const canLockFor = (mode: Mode) =>
     !needsPasswordFor(mode)
     && (mode === "games" || (mode === "arcade" && !!settings.age) || (mode === "youtube" && !!target));
@@ -215,7 +218,7 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
           <GameStage game={settings.game} />
         )}
 
-        {(settings.unlock === "password" || arcade) && settings.passHash ? (
+        {settings.unlock === "password" && settings.passHash ? (
           <PasswordGate
             corner={settings.corner}
             size={settings.lockSize}

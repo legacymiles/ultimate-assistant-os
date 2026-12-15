@@ -8,11 +8,12 @@
 //
 // Three decisions are worth the words:
 //
-//   The way out is an ANGLE, not a line (owner, Nov 2026). Two legs: a swipe
-//   along the short edge of the screen, a ninety degree turn at the corner,
-//   then the long edge to the opposite corner. A baby's thumb travels one way,
-//   lands anywhere, and does not turn a corner on purpose; an adult doing it
-//   deliberately does it in a second.
+//   The way out is an ANGLE, not a line (owner, Nov 2026). Two legs: UP the
+//   long edge of the screen, a ninety degree turn at the corner, then across
+//   the short edge to the opposite corner — "swipe up and then to the side"
+//   (owner, Dec 2026). A baby's thumb travels one way, lands anywhere, and
+//   does not turn a corner on purpose; an adult doing it deliberately does it
+//   in a second.
 //
 //   Both legs hug an EDGE, and the two of them sit on opposite sides of the
 //   screen — far apart, so nothing is ever drawn across the thing the baby is
@@ -43,7 +44,7 @@ export interface Leg {
 
 /** The whole way out: short edge, corner, long edge. */
 export interface UnlockPath {
-  /** [the short edge, the long edge] — always in that order. */
+  /** [the long edge, the short edge] — always in that order: up, then across. */
   legs: readonly [Leg, Leg];
   /** The corner the swipe turns at. */
   elbow: Corner;
@@ -143,22 +144,24 @@ function legBetween(from: Vec, to: Vec, axis: "x" | "y"): Leg {
 }
 
 /**
- * The two legs the puck travels: the short edge of the screen first, then the
- * long one. Short first on purpose — the gesture starts easily and commits,
- * and the long leg (the one a stray thumb might manage by luck) can only be
- * reached by someone who has already turned a corner.
+ * The two legs the puck travels: the LONG edge of the screen first, then the
+ * short one — on a portrait phone that is a swipe up the side, a turn at the
+ * top corner, and a swipe across the top (owner, Dec 2026: "swipe up and then
+ * to the side"). Long first on purpose: the long leg is the one a stray thumb
+ * could never finish by luck, so the gesture is committed to before the easy
+ * half of it is even reachable.
  */
 export function pathFor(corner: Corner, w: number, h: number, inset: number): UnlockPath {
-  // On a portrait phone the short edge runs across (x); in landscape, down (y).
-  const shortAxis: "x" | "y" = w >= h ? "y" : "x";
-  const longAxis: "x" | "y" = shortAxis === "x" ? "y" : "x";
-  const elbow = flip(corner, shortAxis);
-  const end = flip(elbow, longAxis);
+  // On a portrait phone the long edge runs down (y); in landscape, across (x).
+  const longAxis: "x" | "y" = w >= h ? "x" : "y";
+  const shortAxis: "x" | "y" = longAxis === "x" ? "y" : "x";
+  const elbow = flip(corner, longAxis);
+  const end = flip(elbow, shortAxis);
   const a = lockAnchor(corner, w, h, inset);
   const b = lockAnchor(elbow, w, h, inset);
   const c = lockAnchor(end, w, h, inset);
   return {
-    legs: [legBetween(a, b, shortAxis), legBetween(b, c, longAxis)] as const,
+    legs: [legBetween(a, b, longAxis), legBetween(b, c, shortAxis)] as const,
     elbow,
     end,
   };

@@ -40,29 +40,39 @@ describe("corners", () => {
 describe("the angled path", () => {
   // The rule that makes a baby's straight-line thumb useless: the way out
   // turns a corner, and the two legs travel different axes.
-  it("takes the short edge first, then the long one", () => {
+  // Owner, Dec 2026: "swipe up and then to the side". On a portrait phone that
+  // is the long edge first (up the side), then the short one (across the top).
+  it("takes the long edge first, then the short one", () => {
     const p = pathFor("br", PHONE.w, PHONE.h, INSET);
-    expect(p.legs[0].axis).toBe("x");
-    expect(p.legs[1].axis).toBe("y");
-    expect(p.legs[0].length).toBeLessThan(p.legs[1].length);
+    expect(p.legs[0].axis).toBe("y");
+    expect(p.legs[1].axis).toBe("x");
+    expect(p.legs[0].length).toBeGreaterThan(p.legs[1].length);
 
     const t = pathFor("br", TABLET.w, TABLET.h, INSET);
-    expect(t.legs[0].axis).toBe("y");
-    expect(t.legs[1].axis).toBe("x");
-    expect(t.legs[0].length).toBeLessThan(t.legs[1].length);
+    expect(t.legs[0].axis).toBe("x");
+    expect(t.legs[1].axis).toBe("y");
+    expect(t.legs[0].length).toBeGreaterThan(t.legs[1].length);
+  });
+
+  // The first thing a hand does must be the vertical one, or it is not the
+  // gesture the owner asked for.
+  it("starts by travelling away from the lock's own edge, upwards", () => {
+    const p = pathFor("br", PHONE.w, PHONE.h, INSET);
+    expect(p.legs[0].from.y).toBe(PHONE.h - INSET);
+    expect(p.legs[0].to.y).toBe(INSET);
   });
 
   it("turns at the next corner and ends at the opposite one", () => {
     const p = pathFor("br", PHONE.w, PHONE.h, INSET);
-    expect(p.elbow).toBe("bl");
+    expect(p.elbow).toBe("tr");
     expect(p.end).toBe("tl");
 
     const q = pathFor("tl", PHONE.w, PHONE.h, INSET);
-    expect(q.elbow).toBe("tr");
+    expect(q.elbow).toBe("bl");
     expect(q.end).toBe("br");
 
     const t = pathFor("br", TABLET.w, TABLET.h, INSET);
-    expect(t.elbow).toBe("tr");
+    expect(t.elbow).toBe("bl");
     expect(t.end).toBe("tl");
   });
 
@@ -75,21 +85,21 @@ describe("the angled path", () => {
   // picture the baby is watching — and the two sit on opposite sides.
   it("keeps both legs on edges, far apart", () => {
     const p = pathFor("br", PHONE.w, PHONE.h, INSET);
-    expect(p.legs[0].from.y).toBe(p.legs[0].to.y);
-    expect(p.legs[0].from.y).toBe(PHONE.h - INSET);
-    expect(p.legs[1].from.x).toBe(p.legs[1].to.x);
-    expect(p.legs[1].from.x).toBe(INSET);
+    expect(p.legs[0].from.x).toBe(p.legs[0].to.x);
+    expect(p.legs[0].from.x).toBe(PHONE.w - INSET);
+    expect(p.legs[1].from.y).toBe(p.legs[1].to.y);
+    expect(p.legs[1].from.y).toBe(INSET);
 
     // Far apart: the legs are a whole screen's width and height away from the
     // edges they do not touch.
-    expect(Math.abs(p.legs[0].from.y - INSET)).toBe(PHONE.h - INSET * 2);
-    expect(Math.abs(p.legs[1].from.x - (PHONE.w - INSET))).toBe(PHONE.w - INSET * 2);
+    expect(Math.abs(p.legs[0].from.x - INSET)).toBe(PHONE.w - INSET * 2);
+    expect(Math.abs(p.legs[1].from.y - (PHONE.h - INSET))).toBe(PHONE.h - INSET * 2);
   });
 
   it("spans each edge less the two insets", () => {
     const p = pathFor("br", PHONE.w, PHONE.h, INSET);
-    expect(p.legs[0].length).toBe(PHONE.w - INSET * 2);
-    expect(p.legs[1].length).toBe(PHONE.h - INSET * 2);
+    expect(p.legs[0].length).toBe(PHONE.h - INSET * 2);
+    expect(p.legs[1].length).toBe(PHONE.w - INSET * 2);
   });
 
   it("is longer than the single traverse it replaced", () => {
@@ -105,24 +115,25 @@ describe("progress along a leg", () => {
     expect(legProgress(right, right.to)).toBe(1);
 
     // A leg travelling the other way must not read backwards — the sign of
-    // the direction is the thing most easily got wrong.
-    const left = pathFor("bl", PHONE.w, PHONE.h, INSET).legs[0];
-    expect(legProgress(left, left.from)).toBe(0);
-    expect(legProgress(left, left.to)).toBe(1);
-    expect(legProgress(left, { x: PHONE.w / 2, y: PHONE.h - INSET })).toBeCloseTo(0.5, 1);
+    // the direction is the thing most easily got wrong. From a TOP corner the
+    // first leg runs downwards.
+    const down = pathFor("tr", PHONE.w, PHONE.h, INSET).legs[0];
+    expect(legProgress(down, down.from)).toBe(0);
+    expect(legProgress(down, down.to)).toBe(1);
+    expect(legProgress(down, { x: PHONE.w - INSET, y: PHONE.h / 2 })).toBeCloseTo(0.5, 1);
   });
 
   it("clamps rather than going negative or past the end", () => {
     const leg = pathFor("br", PHONE.w, PHONE.h, INSET).legs[0];
-    expect(legProgress(leg, { x: 5000, y: 0 })).toBe(0);
-    expect(legProgress(leg, { x: -5000, y: 0 })).toBe(1);
+    expect(legProgress(leg, { x: 0, y: 5000 })).toBe(0);
+    expect(legProgress(leg, { x: 0, y: -5000 })).toBe(1);
   });
 
   it("ignores how far off the leg the finger has wandered", () => {
     // An adult's drag in the dark is not straight either. Only travel along
     // the axis counts; perpendicular drift is forgiven.
     const leg = pathFor("br", PHONE.w, PHONE.h, INSET).legs[0];
-    expect(legProgress(leg, { x: PHONE.w / 2, y: 20 })).toBeCloseTo(0.5, 1);
+    expect(legProgress(leg, { x: 20, y: PHONE.h / 2 })).toBeCloseTo(0.5, 1);
   });
 
   it("survives a zero-length leg instead of dividing by it", () => {
@@ -134,14 +145,10 @@ describe("progress along a leg", () => {
 
 describe("taking the turn", () => {
   const path = pathFor("br", PHONE.w, PHONE.h, INSET);
-  const onLegOne = (t: number) => ({
-    x: path.legs[0].from.x + (path.legs[0].to.x - path.legs[0].from.x) * t,
-    y: path.legs[0].from.y,
-  });
-  const onLegTwo = (t: number) => ({
-    x: path.legs[1].from.x,
-    y: path.legs[1].from.y + (path.legs[1].to.y - path.legs[1].from.y) * t,
-  });
+  // Read off the path itself, so these stay right whichever way round the two
+  // legs are.
+  const onLegOne = (t: number) => pointAt(path, { leg: 0, t });
+  const onLegTwo = (t: number) => pointAt(path, { leg: 1, t });
 
   it("stays on leg one until the corner is reached", () => {
     const half = advance(path, START, onLegOne(0.5));
@@ -168,7 +175,7 @@ describe("taking the turn", () => {
   // not a pause any more — the drag is thrown away and the lock goes home.
   it("sends the lock home when the finger leaves the dots", () => {
     const half = advance(path, START, onLegOne(0.5));
-    const strayed = advance(path, half, { x: onLegOne(0.6).x, y: PHONE.h / 2 });
+    const strayed = advance(path, half, { x: PHONE.w / 2, y: onLegOne(0.6).y });
     expect(strayed).toEqual(START);
     // Coming back does not restore what was travelled; it starts again.
     const back = advance(path, strayed, onLegOne(0.7));
@@ -177,14 +184,14 @@ describe("taking the turn", () => {
 
   it("throws away a drag that has already turned the corner", () => {
     const turned = advance(path, START, onLegOne(1));
-    const strayed = advance(path, turned, { x: PHONE.w / 2, y: onLegTwo(0.5).y });
+    const strayed = advance(path, turned, { x: onLegTwo(0.5).x, y: PHONE.h / 2 });
     expect(strayed).toEqual(START);
   });
 
   it("forgives only a fingertip of wobble", () => {
-    const inside = advance(path, START, { x: onLegOne(0.5).x, y: PHONE.h - INSET - 40 });
+    const inside = advance(path, START, { x: PHONE.w - INSET - 40, y: onLegOne(0.5).y });
     expect(inside.t).toBeCloseTo(0.5, 1);
-    const outside = advance(path, START, { x: onLegOne(0.5).x, y: PHONE.h - INSET - 60 });
+    const outside = advance(path, START, { x: PHONE.w - INSET - 60, y: onLegOne(0.5).y });
     expect(outside).toEqual(START);
   });
 

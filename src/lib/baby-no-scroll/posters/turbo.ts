@@ -461,8 +461,12 @@ export const paint: PosterPainter = (ctx, w, h, t) => {
     const f1 = (i + 1) / rows;
     const y0 = hz + (h - hz) * Math.pow(f0, 1.8);
     const y1 = hz + (h - hz) * Math.pow(f1, 1.8);
-    const bend = (f: number) => w * 0.5 + w * 0.32 * Math.pow(1 - f, 2.2) - w * 0.04 * f;
-    const half = (f: number) => w * 0.04 + w * 0.62 * Math.pow(f, 1.2);
+    // f1 runs to just past 1 on the nearest strip, and Math.pow of a negative
+    // base with a fractional exponent is NaN — which silently dropped the
+    // biggest strip of road, the one closest to the camera. Clamp first.
+    const k = (f: number) => Math.min(1, Math.max(0, f));
+    const bend = (f: number) => w * 0.5 + w * 0.32 * Math.pow(1 - k(f), 2.2) - w * 0.04 * k(f);
+    const half = (f: number) => w * 0.04 + w * 0.62 * Math.pow(k(f), 1.2);
     const stripe = Math.floor(i * 1.3 + t * 8) % 2 === 0;
     ctx.fillStyle = stripe ? "#ff4a4a" : "#ffffff";
     ctx.beginPath();
