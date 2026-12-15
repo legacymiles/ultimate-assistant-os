@@ -48,6 +48,13 @@ import { YouTubeStage } from "./YouTubeStage";
 import { EscapeProof } from "./EscapeProof";
 import { InstallFirst } from "./InstallFirst";
 import { detectPlatform, type Platform } from "@/lib/baby-no-scroll/device";
+import { setVolume } from "@/lib/baby-no-scroll/audio";
+import { AGE_GROUPS } from "@/lib/baby-no-scroll/ages";
+import { prewarmFaces } from "@/lib/baby-no-scroll/faceEngine";
+import { EMPTY_PROGRESS } from "@/lib/baby-no-scroll/progress";
+import { setProgress, useKid } from "@/lib/baby-no-scroll/kidStore";
+import { AgeSelect } from "./arcade/AgeSelect";
+import { Arcade } from "./arcade/Arcade";
 import "./baby-no-scroll.css";
 
 export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
@@ -63,6 +70,14 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
   // On a phone in a browser tab, Hand it over first offers the installed app.
   const [platform, setPlatform] = useState<Platform>("desktop");
   const [askInstall, setAskInstall] = useState(false);
+  // The welcome screen (who is playing, which age) comes first; the parent's
+  // console is one button away. A `?mode=youtube|games` link goes straight to
+  // the console, because that is where those modes are set up.
+  const [stage, setStage] = useState<"welcome" | "console">(
+    initialMode === "youtube" || initialMode === "games" ? "console" : "welcome",
+  );
+  const [confirmReset, setConfirmReset] = useState(false);
+  const { progress } = useKid();
 
   // localStorage is only there after mount, so the first paint is the defaults
   // and this is the correction. Same shape as every other app in the hub.
@@ -78,6 +93,8 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
       setLocked(true);
     }
   }, [initialMode]);
+
+  useEffect(() => setVolume(settings.volume), [settings.volume]);
 
   useRemotePull(KEY, () => {
     if (!locked) setSettings(loadSettings());
@@ -100,8 +117,17 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
   const target: Target | null = typed ?? pickedShow?.target ?? null;
   // With the password chosen, nothing locks until there is a password — a
   // locked screen with no way to open it is the one failure that matters.
-  const needsPassword = settings.unlock === "password" && !settings.passHash;
-  const canLock = (settings.mode === "games" || !!target) && !needsPassword;
+  //
+  // The arcade is a whole library a child moves around in for a long time, so
+  // it always takes the password: the drag lock is a gesture an older sibling
+  // can learn by watching, and the spec for the arcade rules that out.
+  const needsPasswordFor = (mode: Mode) =>
+    (mode === "arcade" || settings.unlock === "password") && !settings.passHash;
+  const canLockFor = (mode: Mode) =>
+    !needsPasswordFor(mode)
+    && (mode === "games" || (mode === "arcade" && !!settings.age) || (mode === "youtube" && !!target));
+  const needsPassword = needsPasswordFor(settings.mode);
+  const canLock = canLockFor(settings.mode);
 
   const lockState = useScreenLock({
     active: locked,
@@ -112,19 +138,20 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
   // A phone in a tab cannot be locked properly (see InstallFirst.tsx), so the
   // hand-over stops there and offers the app. The installed app, a computer,
   // or a parent who has switched fullscreen off goes straight through.
-  const handOver = () => {
-    if (!canLock) return;
+  const handOver = (mode: Mode = settings.mode) => {
+    if (!canLockFor(mode)) return;
+    if (mode !== settings.mode) patch({ mode });
     if (settings.fullscreen && platform !== "desktop" && !lockState.installed) {
       setAskInstall(true);
       return;
     }
-    lockNow();
+    lockNow(mode);
   };
 
-  const lockNow = () => {
-    if (!canLock) return;
+  const lockNow = (mode: Mode = settings.mode) => {
+    if (!canLockFor(mode)) return;
     setAskInstall(false);
-    if (settings.mode === "youtube" && target) {
+    if (mode === "youtube" && target) {
       // Putting something on is also how it gets remembered, so a parent never
       // has to think about saving.
       const label = name.trim() || pickedShow?.name || describeTarget(target);
@@ -134,7 +161,7 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
       patch({ shows: nextShows });
       setName("");
     }
-    const onScreen = settings.mode === "youtube" ? target : null;
+    const onScreen = mode === "youtube" ? target : null;
     setLockedTarget(onScreen);
     rememberLock({ target: onScreen });
     setLocked(true);
@@ -162,7 +189,8 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
     // What is on comes from the hand-over, not from the console's tab, which a
     // synced edit on another device could have flipped since.
     const showVideo = lockedTarget;
-    const hue = showVideo ? 330 : gameHue(settings.game);
+    const arcade = !showVideo && settings.mode === "arcade" && !!settings.age;
+    const hue = showVideo ? 330 : arcade ? 330 : gameHue(settings.game);
     return (
       <div
         className={`bns-nursery ${showVideo ? "is-video" : ""}`}
@@ -181,11 +209,13 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
             // the right half of the tap; the shield only has to keep playing.
             onShieldTap={() => {}}
           />
+        ) : arcade && settings.age ? (
+          <Arcade age={settings.age} difficulty={settings.difficulty} />
         ) : (
           <GameStage game={settings.game} />
         )}
 
-        {settings.unlock === "password" && settings.passHash ? (
+        {(settings.unlock === "password" || arcade) && settings.passHash ? (
           <PasswordGate
             corner={settings.corner}
             size={settings.lockSize}
@@ -209,6 +239,25 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
     );
   }
 
+  // --- the welcome screen ----------------------------------------------------
+  if (stage === "welcome") {
+    return (
+      <>
+        <AgeSelect
+          age={settings.age}
+          onAge={(age) => patch({ age })}
+          needsPassword={needsPasswordFor("arcade")}
+          passwordSet={!!settings.passHash}
+          passLength={settings.passLength}
+          onPassword={(p) => patch(p)}
+          onPlay={() => handOver("arcade")}
+          onParent={() => setStage("console")}
+        />
+        {askInstall && <InstallFirst platform={platform} onLockAnyway={() => lockNow("arcade")} onClose={closeInstall} />}
+      </>
+    );
+  }
+
   // --- the console --------------------------------------------------------
   return (
     <main className="bns-console min-h-screen px-4 py-7 text-ink sm:px-6 sm:py-9 lg:px-8">
@@ -227,12 +276,21 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
               number pad only you know the answer to.
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setStage("welcome")}
+            className="min-h-[44px] rounded-lg border border-sky-400/40 bg-sky-400/10 px-4 text-[15px] font-medium text-sky-200 transition hover:bg-sky-400/20"
+          >
+            ← Kids Arcade welcome screen
+          </button>
           <a
             href="/apps/jarvis?tab=plugins"
             className="rounded-lg border border-line px-3 py-1.5 text-[11px] text-ink-muted transition hover:border-ink-faint hover:text-ink"
           >
             ← Jarvis
           </a>
+          </div>
         </header>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -241,8 +299,9 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
             <div className="flex border-b border-line" role="tablist" aria-label="What to lock onto">
               {(
                 [
+                  ["arcade", "Kids Arcade", "Every game for their age"],
                   ["youtube", "YouTube", "A video or a playlist"],
-                  ["games", "Games", `${GAMES.length} things to touch`],
+                  ["games", "One game", `${GAMES.length} things to touch`],
                 ] as const
               ).map(([id, label, sub]) => (
                 <button
@@ -267,7 +326,99 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
               ))}
             </div>
 
-            {settings.mode === "youtube" ? (
+            {settings.mode === "arcade" ? (
+              <div className="space-y-5 p-4">
+                <p className="text-[15px] leading-relaxed text-ink-muted">
+                  The whole arcade for one age, locked. Your child moves between games with a one-second
+                  hold on the Games bubble; only your password leaves the arcade. It always uses the
+                  password, even if the drag lock is picked below — a gesture can be learned by
+                  watching.
+                </p>
+                <Choice
+                  label="Age group"
+                  hint="Changes which games are on the shelf and how they play."
+                  value={settings.age ?? ""}
+                  options={AGE_GROUPS.map((a) => [a.id, `${a.label} ${a.range.replace(" years", "")}`] as const)}
+                  onChange={(v) => patch({ age: v as Settings["age"] })}
+                />
+                <Choice
+                  label="Difficulty"
+                  hint="Auto moves up after two wins in a row and back down after three struggles. Easier holds it one level lower; harder starts two higher."
+                  value={settings.difficulty}
+                  options={[
+                    ["easier", "Easier"],
+                    ["auto", "Auto"],
+                    ["harder", "Harder"],
+                  ]}
+                  onChange={(v) => patch({ difficulty: v as Settings["difficulty"] })}
+                />
+                <div>
+                  <label className="flex items-center justify-between gap-3 text-[15px] font-medium text-ink" htmlFor="bns-volume">
+                    Volume
+                    <span className="font-mono text-[15px] text-ink-muted">{Math.round(settings.volume * 100)}%</span>
+                  </label>
+                  <input
+                    id="bns-volume"
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={settings.volume}
+                    onChange={(e) => patch({ volume: Number(e.target.value) })}
+                    className="mt-2 h-11 w-full accent-sky-400"
+                  />
+                  <p className="text-[15px] leading-snug text-ink-faint">Every sound and the cheering voice. 0 is silent.</p>
+                </div>
+                <div>
+                  <h3 className="text-[15px] font-medium text-ink">Camera for Silly Faces</h3>
+                  <p className="mt-0.5 text-[15px] leading-snug text-ink-faint">
+                    Answer the browser&rsquo;s camera question here, so it never pops up on the locked screen.
+                    Faces are found on this device; no picture is sent anywhere.
+                  </p>
+                  <CameraCheck onGranted={prewarmFaces} />
+                </div>
+                <div className="rounded-lg border border-line bg-panel-2/40 p-3">
+                  <h3 className="text-[15px] font-medium text-ink">Progress</h3>
+                  <p className="mt-0.5 text-[15px] text-ink-muted">
+                    {progress.stars} stars · {progress.stickers.length} stickers · {Object.keys(progress.games).length} games played.
+                    Kept on this device only.
+                  </p>
+                  {confirmReset ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="text-[15px] text-amber-300">Clears every star, sticker, level and unlock. Cannot be undone.</span>
+                      <button
+                        type="button"
+                        className="min-h-[44px] rounded-lg border border-amber-400/50 px-4 text-[15px] text-amber-200 hover:bg-amber-400/10"
+                        onClick={() => {
+                          setProgress(EMPTY_PROGRESS);
+                          setConfirmReset(false);
+                        }}
+                      >
+                        Yes, reset progress
+                      </button>
+                      <button type="button" className="min-h-[44px] rounded-lg border border-line px-4 text-[15px] text-ink-muted" onClick={() => setConfirmReset(false)}>
+                        Keep it
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="mt-2 min-h-[44px] rounded-lg border border-line px-4 text-[15px] text-ink-muted hover:text-ink"
+                      onClick={() => setConfirmReset(true)}
+                    >
+                      Reset progress…
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStage("welcome")}
+                  className="min-h-[44px] rounded-lg border border-line px-4 text-[15px] text-ink-muted hover:text-ink"
+                >
+                  Name, photo and age → welcome screen
+                </button>
+              </div>
+            ) : settings.mode === "youtube" ? (
               <div className="p-4">
                 <label className="block text-[11px] font-medium uppercase tracking-wide text-ink-faint">
                   Paste a link
@@ -558,12 +709,14 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
 
             <button
               type="button"
-              onClick={handOver}
+              onClick={() => handOver()}
               disabled={!canLock || !ready}
               className="bns-handover w-full rounded-xl px-4 py-3.5 text-sm font-semibold disabled:cursor-not-allowed"
             >
               {needsPassword
                 ? "Set a password first"
+                : settings.mode === "arcade" && !settings.age
+                  ? "Pick an age first"
                 : settings.mode === "youtube" && !target
                   ? "Paste a link first"
                   : "Hand it over"}
@@ -573,7 +726,7 @@ export function BabyNoScroll({ initialMode }: { initialMode?: Mode }) {
             {askInstall && (
               <InstallFirst
                 platform={platform}
-                onLockAnyway={lockNow}
+                onLockAnyway={() => lockNow()}
                 onClose={closeInstall}
               />
             )}

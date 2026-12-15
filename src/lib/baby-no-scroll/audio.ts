@@ -47,7 +47,7 @@ export function audio(): AudioBus | null {
     }
     master = ctx.createGain();
     // Headroom: ten balloons popping at once must not clip or startle.
-    master.gain.value = 0.32;
+    master.gain.value = 0.32 * volume;
     // A gentle limiter after the master, so a palm on the drum kit is loud
     // but never a crack in the speaker.
     const limiter = ctx.createDynamicsCompressor();
@@ -76,6 +76,34 @@ export function audio(): AudioBus | null {
   }
   if (ctx.state === "suspended") void ctx.resume();
   return master && room ? { ctx, out: master, room } : null;
+}
+
+let volume = 1;
+
+/**
+ * The parent's volume, 0 (silent) to 1 (the old fixed level, which is already
+ * headroomed for a room with a baby in it). Safe to call before any sound.
+ */
+export function setVolume(v: number): void {
+  volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+  if (ctx && master) master.gain.setTargetAtTime(0.32 * volume, ctx.currentTime, 0.05);
+}
+
+/**
+ * Say something in the device's own voice (Web Speech, offline on phones).
+ * For the arcade's spoken encouragement and counting: non-readers get the
+ * word without any text. Quiet when the parent's volume is at zero.
+ */
+export function say(text: string, opts: { rate?: number; pitch?: number } = {}): void {
+  if (typeof window === "undefined" || !("speechSynthesis" in window) || volume === 0) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = opts.rate ?? 0.95;
+    u.pitch = opts.pitch ?? 1.25;
+    u.volume = Math.min(1, volume);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  } catch {}
 }
 
 /** Called from the first tap on a locked screen so the first note is not late. */

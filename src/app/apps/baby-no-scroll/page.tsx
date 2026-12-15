@@ -32,5 +32,5 @@ export default async function Page({
   // `?mode=` lets a link — from Jarvis, or a home-screen shortcut — open the
   // console already on the right tab. Anything else just resumes last time.
   const { mode } = await searchParams;
-  return <BabyNoScroll initialMode={mode === "games" || mode === "youtube" ? mode : undefined} />;
+  return <BabyNoScroll initialMode={mode === "games" || mode === "youtube" || mode === "arcade" ? mode : undefined} />;
 }
