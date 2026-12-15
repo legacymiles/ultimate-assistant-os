@@ -36,7 +36,7 @@ import {
   type ShadowGenerator,
 } from "./bjs";
 import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
-import { fighter, sizeOf } from "@/lib/gods-army/roster";
+import { SIGNATURE, fighter, sizeOf } from "@/lib/gods-army/roster";
 import { warriorsAllowed } from "../warriorsAllowed";
 import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
 import { weaponOf, type Actor, type MatchState } from "@/lib/gods-army/engine";
@@ -106,24 +106,9 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 // ---- who is who ----------------------------------------------------------------
 //
-// Every fighter wears the same two warrior bodies, so each one gets its own
-// colour through the armour and its own glow: a glance tells a tiger from a
-// tarantula even before the nameplate does. Matches the key art.
-export const SIGNATURE: Record<string, string> = {
-  werewolf: "#b9c4d6",
-  bigfoot: "#9a6b45",
-  shark: "#5f8fb8",
-  bear: "#c98a3a",
-  mantis: "#5fbf4a",
-  rhino: "#8d97a3",
-  tiger: "#ff8a1f",
-  kangaroo: "#c8553a",
-  tarantula: "#9b5cff",
-  penguin: "#5ee0ff",
-  demonbat: "#d8325a",
-  gnome: "#2fd08a",
-  jesus: "#fff1c2",
-};
+// One colour per fighter, kept in the roster so the name plates and the kill
+// feed read from the same place the armour does.
+export { SIGNATURE };
 
 // ---- shared bits ---------------------------------------------------------------
 
@@ -188,15 +173,22 @@ function signature(mat: Material, fighterId: string, skin: Skin) {
   if (mat.emissiveTexture) mat.emissiveColor = sig.scale(skin === "holy" ? 1.1 : 1.4);
 }
 
-function paint(mat: Material, skin: Skin) {
+function paint(mat: Material, skin: Skin, fighterId?: string) {
   if (!(mat instanceof PBRMaterial)) return;
   const n = mat.name;
   const holy = skin === "holy";
   if (/HelmMetal/.test(n)) {
-    mat.albedoColor = holy ? new Color3(1, 0.78, 0.36) : new Color3(0.07, 0.05, 0.06);
-    mat.metallic = holy ? 1 : 0.85;
-    mat.roughness = holy ? 0.24 : 0.3;
-    mat.emissiveColor = holy ? new Color3(0.22, 0.15, 0.04) : new Color3(0.16, 0.01, 0.0);
+    // The helm IS the fighter's own head — the shark's snout, the mantis's
+    // wedge, the rhino's horn, built onto the warrior's shoulders. Painting
+    // all thirteen the same gold turned every head into one brass bucket, and
+    // that is what made the pick feel ignored. Each wears its own colour: a
+    // glance says shark, and it still reads as armour.
+    const sig = fighterId ? Color3.FromHexString(SIGNATURE[fighterId] ?? "#c8b48a") : null;
+    const base = sig ?? (holy ? new Color3(1, 0.78, 0.36) : new Color3(0.07, 0.05, 0.06));
+    mat.albedoColor = holy ? base.scale(1.05) : base.scale(0.42);
+    mat.metallic = holy ? 0.72 : 0.62;
+    mat.roughness = holy ? 0.33 : 0.4;
+    mat.emissiveColor = base.scale(holy ? 0.16 : 0.1);
     return;
   }
   if (/HelmEyes/.test(n)) {
@@ -212,9 +204,14 @@ function paint(mat: Material, skin: Skin) {
     return;
   }
   if (/RifleBody|Wing/.test(n)) return;
-  // The body's own texture, pulled toward ivory-and-gold light or toward soot and blood.
-  mat.albedoColor = holy ? new Color3(1.12, 1.03, 0.9) : new Color3(0.62, 0.34, 0.32);
-  mat.emissiveColor = holy ? new Color3(0.05, 0.04, 0.02) : new Color3(0.04, 0.0, 0.0);
+  // The armour, pulled toward ivory-and-gold light or toward soot and blood,
+  // with a breath of the fighter's own colour so a line of thirteen is not one
+  // brown figure thirteen times. Brightened: the Drake's leather is dark, and
+  // multiplied by the old ivory it still came out mud.
+  const sig = fighterId ? Color3.FromHexString(SIGNATURE[fighterId] ?? "#ffffff") : null;
+  const side = holy ? new Color3(1.5, 1.4, 1.22) : new Color3(0.86, 0.5, 0.46);
+  mat.albedoColor = sig ? Color3.Lerp(side, sig.scale(holy ? 1.5 : 0.9), 0.3) : side;
+  mat.emissiveColor = holy ? new Color3(0.07, 0.06, 0.04) : new Color3(0.05, 0.0, 0.0);
 }
 
 // ---- one soldier on screen -----------------------------------------------------
@@ -361,7 +358,7 @@ export class SoldierView {
           seen.add(mat);
           // The warriors keep their drawn texture with the fighter's colour
           // worked through the armour; the older soldiers are repainted per side.
-          if (!files.warrior) paint(mat, skin);
+          if (!files.warrior) paint(mat, skin, actor.fighterId);
           else signature(mat, actor.fighterId, skin);
         }
       }

@@ -1479,17 +1479,68 @@
   will-change: transform;
 }
 
+/* Pick screen: how big this fighter is, in the fighter's own colour. */
+.ga-pick-size {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.7rem;
+  margin: 0 0 0.6rem;
+}
+
+.ga-pick-size-tag {
+  padding: 0.22rem 0.62rem;
+  border: 1px solid color-mix(in srgb, var(--ga-sig, #c8b48a) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ga-sig, #c8b48a) 16%, transparent);
+  color: var(--ga-sig, #c8b48a);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ga-pick-size-m {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ga-pick-size-hint {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--ga-faint);
+}
+
 .ga-plate-name {
   font-size: 0.94rem;
   font-weight: 700;
   color: #fff;
 }
 
+/* The fighter's name in the fighter's own colour, with a pip of it in front:
+   a glance down a corridor says WHICH soldier, not just that there is one. */
 .ga-plate-sub {
   font-size: 0.94rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ga-faint);
+  color: var(--ga-sig, var(--ga-faint));
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.ga-plate-sub::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 2px;
+  vertical-align: 0;
+  background: var(--ga-sig, currentColor);
+  box-shadow: 0 0 6px var(--ga-sig, transparent);
 }
 
 /* Far away, the fighter's name is clutter: the player's name and the health
@@ -1670,10 +1721,37 @@
   text-align: right;
 }
 
+/* The killer's and the victim's own faces in the feed, each ringed in its
+   fighter's colour: a kill is read as a picture, not parsed as two names. */
+.ga-feed-face {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border: 1px solid color-mix(in srgb, var(--ga-sig, #c8b48a) 75%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ga-sig, #c8b48a) 35%, transparent);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.ga-feed-face-out {
+  opacity: 0.58;
+  filter: grayscale(0.55);
+}
+
+@media (max-width: 760px) {
+  .ga-feed-face {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+}
+
 .ga-feed-row {
   display: flex;
   gap: 7px;
-  align-items: baseline;
+  align-items: center;
   padding: 4px 10px;
   border-radius: 7px;
   background: rgba(6, 8, 14, 0.55);

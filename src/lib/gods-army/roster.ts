@@ -560,9 +560,49 @@ export function fighter(id: string): Fighter {
  * this size and the engine's body, head and muzzle heights follow it, so a
  * small fighter really is harder to hit and a big one's head is where it looks.
  */
+/**
+ * One colour per fighter, the same one everywhere: the head and armour the
+ * renderer paints, the name plate over them, the kill feed. A player learns
+ * "green is the mantis" once and then reads the whole screen with it.
+ */
+export const SIGNATURE: Record<string, string> = {
+  werewolf: "#b9c4d6",
+  bigfoot: "#9a6b45",
+  shark: "#5f8fb8",
+  bear: "#c98a3a",
+  mantis: "#5fbf4a",
+  rhino: "#8d97a3",
+  tiger: "#ff8a1f",
+  kangaroo: "#c8553a",
+  tarantula: "#9b5cff",
+  penguin: "#5ee0ff",
+  demonbat: "#d8325a",
+  gnome: "#2fd08a",
+  jesus: "#fff1c2",
+};
+
+export function signatureOf(id: string): string {
+  return SIGNATURE[id] ?? "#c8b48a";
+}
+
 export function sizeOf(id: string): number {
   const bulk = fighter(id).build.bulk;
   return Math.max(0.68, Math.min(1.2, 1 + (bulk - 1.12) * 0.9));
+}
+
+/**
+ * What a fighter's size means when you are picking one: how tall it stands and
+ * how big a target it is. Size decides your eye line, how far a bullet has to
+ * travel to find your head, and whether you fit under a walkway — the pick
+ * screen used to leave the player to guess it from the artwork.
+ */
+export function sizeBadge(id: string): { label: string; metres: number; hint: string } {
+  const k = sizeOf(id);
+  const metres = Math.round(2.8 * k * 10) / 10;
+  if (k >= 1.1) return { label: "Heavy", metres, hint: "Tall and wide. Seen first, hit first — carry the health." };
+  if (k >= 0.98) return { label: "Standard", metres, hint: "Built like the rest of the line. No surprises." };
+  if (k >= 0.86) return { label: "Light", metres, hint: "Shorter than most. Low cover actually covers you." };
+  return { label: "Tiny", metres, hint: "Hard to see and hard to hit. Crates and railings hide you whole." };
 }
 
 /** Free from the start. */

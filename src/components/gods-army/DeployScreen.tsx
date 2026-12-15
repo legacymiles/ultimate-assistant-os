@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import FighterCrest from "./FighterCrest";
 import { WeaponGlyph } from "./WeaponGlyph";
-import { ROSTER, fighter } from "@/lib/gods-army/roster";
+import { ROSTER, fighter, signatureOf, sizeBadge } from "@/lib/gods-army/roster";
 import { gameMap } from "@/lib/gods-army/maps";
 import { gameMode, type ModeId } from "@/lib/gods-army/modes";
 import { applyWeapon, SHOP_BY_ID } from "@/lib/gods-army/economy";
@@ -74,6 +74,7 @@ export default function DeployScreen({
   const f = useMemo(() => applyWeapon(base, weapon), [base, weapon]);
   const gun = useMemo(() => weaponWith(primaryFor(picked), weapon?.mods ?? null), [picked, weapon]);
   const locked = !hasFighter(profile, picked);
+  const size = sizeBadge(picked);
   const shownName = nameFor(picked, side);
 
   const pads = map.spawns[0];
@@ -106,9 +107,16 @@ export default function DeployScreen({
         </div>
       </header>
 
-      <div className="ga-pick-info">
+      <div className="ga-pick-info" style={{ ["--ga-sig" as string]: signatureOf(picked) }}>
         <span className="ga-pick-alias">{f.alias}</span>
         <h1 className="ga-pick-name">{shownName}</h1>
+        {/* How big you are decides your eye line, how easily you are seen and
+            what you fit behind. It used to be guesswork from the artwork. */}
+        <p className="ga-pick-size" title={size.hint}>
+          <span className="ga-pick-size-tag">{size.label}</span>
+          <span className="ga-pick-size-m">{size.metres} m tall</span>
+          <span className="ga-pick-size-hint">{size.hint}</span>
+        </p>
         <p className="ga-pick-blurb">{f.blurb}</p>
 
         <div className="ga-pick-flip" role="radiogroup" aria-label="Which side to look at">
