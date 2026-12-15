@@ -1,5 +1,32 @@
 [
  {
+  "id": "67671105:jarvis",
+  "date": "2026-12-14",
+  "slug": "jarvis",
+  "title": "Account emails link to the real site, and the Resend key is set up by clicking",
+  "detail": "Verifying the live accounts layer turned up two things that would have bitten the first real player.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "67671105:gods-army",
+  "date": "2026-12-14",
+  "slug": "gods-army",
+  "title": "Account emails link to the real site, and the Resend key is set up by clicking",
+  "detail": "Verifying the live accounts layer turned up two things that would have bitten the first real player.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "67671105:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Account emails link to the real site, and the Resend key is set up by clicking",
+  "detail": "Verifying the live accounts layer turned up two things that would have bitten the first real player.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "796f4e51:gods-army",
   "date": "2026-12-13",
   "slug": "gods-army",
