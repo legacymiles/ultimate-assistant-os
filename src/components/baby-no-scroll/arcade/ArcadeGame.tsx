@@ -28,6 +28,12 @@ const NEW: Partial<Record<ArcadeId, ComponentType<ArcadeGameProps>>> = {
   colorlab: load(() => import("../games/ColorLab").then((m) => m.ColorLab)),
   city: load(() => import("../games/CityBuilder").then((m) => m.CityBuilder)),
   musicmaker: load(() => import("../games/MusicMaker").then((m) => m.MusicMaker)),
+  blast: load(() => import("../games/SpaceBlasters").then((m) => m.SpaceBlasters)),
+  dash: load(() => import("../games/DinoDash").then((m) => m.DinoDash)),
+  fishing: load(() => import("../games/FishingFriends").then((m) => m.FishingFriends)),
+  sort: load(() => import("../games/TidyTime").then((m) => m.TidyTime)),
+  tower: load(() => import("../games/BlockTower").then((m) => m.BlockTower)),
+  popup: load(() => import("../games/PopUpPals").then((m) => m.PopUpPals)),
 };
 
 export function ArcadeGame({ id, ...props }: ArcadeGameProps & { id: ArcadeId }) {

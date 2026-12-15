@@ -98,7 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   difficulty: "auto",
   volume: 0.8,
   game: "balloons",
-  unlock: "password",
+  unlock: "drag",
   passHash: "",
   passSalt: "",
   passLength: 0,

@@ -72,8 +72,8 @@ export function AgeSelect({
               <p className="ka-kicker">Baby No Scroll · Kids Arcade</p>
               <h1 className="ka-display ka-h1">Who&rsquo;s playing today?</h1>
               <p className="ka-lead">
-                Pick an age and the arcade fills with games made for it. The screen locks while they play — only
-                your password opens it.
+                Pick an age and the arcade fills with games made for it. The screen locks while they play, and the
+                only way out is the padlock in the corner: swipe up the edge, turn the corner, then across.
               </p>
             </div>
             <button type="button" className="ka-btn is-glass" onClick={onParent}>
@@ -195,8 +195,8 @@ export function AgeSelect({
             <section className="ka-parent-box" aria-label="Parent password">
               <h2 className="ka-display ka-h2">First, a parent password</h2>
               <p className="ka-small" style={{ marginTop: 6 }}>
-                It is the only way out of the arcade: hold the key in the corner, then type it. A toddler cannot
-                stumble on it the way they can learn a gesture.
+                You turned the password on in Parent settings, so the arcade needs one before it locks. Prefer
+                the padlock swipe? Switch back in Parent settings — the swipe is the default.
               </p>
               <div className="ka-parent-form">
                 <PasswordSetup isSet={passwordSet} length={passLength} onSave={onPassword} />

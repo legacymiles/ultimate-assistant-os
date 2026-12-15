@@ -10,7 +10,9 @@
 //            with a huge START button, then a shelf of posters, each one a
 //            real game that launches
 //   ready    for games that star the child: dress up, pick the car — GO!
-//   play     the game, full screen, with a hold-to-go-home bubble
+//   play     the game, full screen, with NOTHING on it but the parent's lock
+//            (owner, Dec 2026: "remove that button that hold to return to
+//            home screen, it should only be the lock")
 //
 // The arcade owns progress: a win records stars and maybe a level, a sticker
 // or an unlock, plays the celebration, then remounts the game at its next
@@ -32,7 +34,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { ArcadeGame } from "./ArcadeGame";
 import { Celebration } from "./Celebration";
 import { DressUp } from "./DressUp";
-import { Backdrop, CharacterCanvas, HomeBubble, Icon, PosterCanvas, Sheet } from "./bits";
+import { Backdrop, CharacterCanvas, Icon, KidBadge, PosterCanvas, Sheet } from "./bits";
 import "./arcade.css";
 
 type View = "library" | "ready" | "play";
@@ -117,7 +119,8 @@ export function Arcade({ age, difficulty }: { age: AgeGroup; difficulty: Difficu
     return (
       <div className="ka" data-age={age}>
         <ArcadeGame key={`${game}-${round}`} id={game} age={age} level={level} onWin={onWin} onStruggle={onStruggle} paused={!!party} />
-        <HomeBubble onHome={() => { setParty(null); setView("library"); }} />
+        {/* The child's own face over every game — see KidBadge in bits.tsx. */}
+        <KidBadge look={kid.look} photo={photo} name={callName(kid)} cheer={party ? 1 : 0} />
         {party && <Celebration kind={party.kind} stars={party.stars} tags={party.tags} onDone={partyDone} />}
       </div>
     );

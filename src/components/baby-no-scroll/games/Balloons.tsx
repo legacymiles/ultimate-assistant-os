@@ -26,8 +26,10 @@
 import { GameCanvas, type CanvasGame, type GameEnv, type GamePointer } from "./GameCanvas";
 import { Particles, TAU, clamp, drawTwinkles, easeOutBack, glow, hsl, makeTwinkles, pick, rand, star, type Twinkle } from "@/lib/baby-no-scroll/fx";
 import { audio, noise, note, tone } from "@/lib/baby-no-scroll/audio";
+import { drawCharacter } from "@/lib/baby-no-scroll/character";
+import { getKid, getPhoto } from "@/lib/baby-no-scroll/kidStore";
 
-type Kind = "plain" | "gold" | "rainbow" | "heart";
+type Kind = "plain" | "gold" | "rainbow" | "heart" | "me";
 
 interface Balloon {
   x: number;
@@ -85,7 +87,10 @@ function createBalloons(env: GameEnv): CanvasGame {
 
   function make(below: boolean, at?: { x: number; y: number }): Balloon {
     const roll = Math.random();
-    const kind: Kind = roll < 0.11 ? "gold" : roll < 0.2 ? "rainbow" : roll < 0.27 ? "heart" : "plain";
+    // "me" is the child's own face floating up in a balloon (owner, Dec 2026):
+    // about one in six, so it is a treat to spot rather than the whole sky.
+    const kind: Kind =
+      roll < 0.11 ? "gold" : roll < 0.2 ? "rainbow" : roll < 0.27 ? "heart" : roll < 0.43 ? "me" : "plain";
     const r = baseR() * rand(0.85, 1.25);
     return {
       x: at?.x ?? rand(r, w - r),
@@ -336,6 +341,25 @@ function createBalloons(env: GameEnv): CanvasGame {
         const a = t * 2.2 + (i / 3) * TAU;
         glow(ctx, Math.cos(a) * rx * 1.25, Math.sin(a) * ry * 1.15, r * 0.22, "rgba(255,240,170,0.9)", 0.8);
       }
+    }
+
+    if (b.kind === "me") {
+      // The child's face inside the balloon, clipped to the body so it reads
+      // as printed on it. drawCharacter's head is 0.25 of the height given.
+      ctx.save();
+      ctx.clip();
+      const kid = getKid();
+      drawCharacter(ctx, {
+        x: 0,
+        y: -ry * 0.1,
+        size: r * 3.1,
+        t,
+        look: { ...kid.look, hat: "none" },
+        photo: getPhoto(),
+        expression: "laugh",
+        headOnly: true,
+      });
+      ctx.restore();
     }
 
     // Specular highlight: a sharp window and a soft streak.

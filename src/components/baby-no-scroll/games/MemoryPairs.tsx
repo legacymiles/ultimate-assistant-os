@@ -32,6 +32,8 @@ import { GameCanvas, type CanvasGame, type GameEnv, type GamePointer } from "./G
 import type { ArcadeGameProps } from "../arcade/types";
 import { Particles, TAU, clamp, easeOutBack, glow, lerp, rand, makeTwinkles, drawTwinkles, type Twinkle } from "@/lib/baby-no-scroll/fx";
 import { noise, note, say, tone } from "@/lib/baby-no-scroll/audio";
+import { drawCharacter } from "@/lib/baby-no-scroll/character";
+import { getKid, getPhoto } from "@/lib/baby-no-scroll/kidStore";
 import {
   PICTURE_WORD,
   chestMouth,
@@ -469,8 +471,49 @@ function createMemory(env: GameEnv, live: Live): CanvasGame {
       for (const c of cards) {
         if (!faces.has(c.pic)) faces.set(c.pic, sprite(dpr, (g) => drawCardFace(g, c.pic, lay.cardW, lay.cardH)));
       }
-      back = sprite(dpr, (g) => drawCardBack(g, L.band, lay.cardW, lay.cardH));
+      back = sprite(dpr, (g) => {
+        drawCardBack(g, L.band, lay.cardW, lay.cardH);
+        drawMeOnBack(g, lay.cardW, lay.cardH);
+      });
     }
+  }
+
+  /**
+   * The child's own face on the BACK of every card (owner, Dec 2026: the games
+   * must show the photo they uploaded). Face down, the whole table is them;
+   * every card they turn over is their own face flipping into a picture. The
+   * back is painted once into a sprite, so this costs nothing per frame.
+   */
+  function drawMeOnBack(g: CanvasRenderingContext2D, cw: number, ch: number): void {
+    const kid = getKid();
+    const photo = getPhoto();
+    const r = Math.min(cw, ch) * 0.3;
+    const cx = cw / 2;
+    const cy = ch / 2;
+    g.save();
+    // A white medallion, so the face reads on any card back.
+    g.beginPath();
+    g.arc(cx, cy, r * 1.12, 0, TAU);
+    g.fillStyle = "rgba(255,255,255,0.94)";
+    g.fill();
+    g.lineWidth = Math.max(2, r * 0.1);
+    g.strokeStyle = "rgba(255,255,255,0.7)";
+    g.stroke();
+    g.beginPath();
+    g.arc(cx, cy, r * 1.04, 0, TAU);
+    g.clip();
+    drawCharacter(g, {
+      x: cx,
+      y: cy,
+      // drawCharacter's head is 0.25 of the height it is given.
+      size: r * 4.1,
+      t: 0,
+      look: { ...kid.look, hat: "none" },
+      photo,
+      expression: "happy",
+      headOnly: true,
+    });
+    g.restore();
   }
 
   function makeAmbient() {
