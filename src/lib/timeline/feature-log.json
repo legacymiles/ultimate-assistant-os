@@ -1,5 +1,23 @@
 [
  {
+  "id": "69654f08:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "A sky you can look at, outlines on every fighter, and respawns next to the fight",
+  "detail": "The game read as a washed-out grey box, and the cause was a bug, not a palette: the skybox was drawn from the lighting copy of the HDRI, which is deliberately blurred and prefiltered for reflections, so every horizon came out a flat white smear and took the scene's contrast and colour with it. The s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "69654f08:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "A sky you can look at, outlines on every fighter, and respawns next to the fight",
+  "detail": "The game read as a washed-out grey box, and the cause was a bug, not a palette: the skybox was drawn from the lighting copy of the HDRI, which is deliberately blurred and prefiltered for reflections, so every horizon came out a flat white smear and took the scene's contrast and colour with it. The s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ee90b51b:baby-no-scroll",
   "date": "2026-12-15",
   "slug": "baby-no-scroll",
