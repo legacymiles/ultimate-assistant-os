@@ -239,11 +239,20 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 - **Gear Hub, Shop, Squad presets** — three saved squads, weapons and skins bought with Faith.
 - **Your own music** — load any audio file; it plays over the match, volume per device.
 - **Profile, Friends, Crew** — handle, rank, record, invite toggle.
+- **Pick your host** — Angel or Demon on the deploy screen is a real choice, not a preview of how
+  the other side sees you. Enlist with the fallen and you deploy as the demon: horns, membrane
+  wings, ember motes, your squad demonic beside you and the enemy drawn as the angels.
+- **Crests** — the antennae, dorsal fin, nose horn, tusks, ears and lit eyes that make each
+  fighter its own animal in silhouette at range, in its own colour.
 
 ## Must keep working
 
 - Visitors from the EU, the UK and South Korea must never be shown the Hunyuan3D-made warriors
   (`territory.test.ts`); a failed region check means no warriors, never an error on screen.
+- **The host you pick is the host you deploy in.** `skinFor` takes `state.youSide`; nothing may
+  hard-code `"holy"` for your own fighter again. It did, and the Angel / Demon switch was a lie.
+- Both sides stay opposite whichever host you join, and the enemy is never drawn as your own
+  side (`spawn.test.ts`).
 - **Your pick is the body you play.** The per-fighter soldier loads first; the two warriors are only
   the fallback when a fighter has no soldier or its soldier fails, and the animal model the fallback
   after that. Loading the warriors first is what made all thirteen the same figure once already.

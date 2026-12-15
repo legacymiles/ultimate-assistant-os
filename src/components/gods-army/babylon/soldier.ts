@@ -36,7 +36,7 @@ import {
   type ShadowGenerator,
 } from "./bjs";
 import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
-import { SIGNATURE, fighter, sizeOf } from "@/lib/gods-army/roster";
+import { CREST, SIGNATURE, fighter, sizeOf, type CrestKind } from "@/lib/gods-army/roster";
 import { warriorsAllowed } from "../warriorsAllowed";
 import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
 import { weaponOf, type Actor, type MatchState } from "@/lib/gods-army/engine";
@@ -420,6 +420,12 @@ export class SoldierView {
     const H = this.height;
     const topPos = top ? top.getAbsolutePosition().clone() : new Vector3(0, H, 0);
     const adorn = adornmentFor(actor.fighterId, skin);
+    // Which way this fighter faces, in world space, whatever the scene's
+    // handedness: everything hung on the head is placed against it.
+    const fwd = Vector3.TransformNormal(
+      Vector3.Forward(scene.useRightHandedSystem),
+      this.root.getWorldMatrix(),
+    ).normalize();
     if (files.warrior === "fallen") {
       // The Demon's horns are part of its model.
     } else if (skin === "holy" || adorn.halo) {
@@ -442,6 +448,12 @@ export class SoldierView {
         else horn.parent = this.root;
       }
     }
+
+    // The crest: the few spikes that make this fighter its own animal in
+    // silhouette. A shooter is read at range, as a shape — the mantis's
+    // antennae and the rhino's horn do more for "that is a mantis" than any
+    // amount of detail on a head nobody gets close enough to see.
+    buildCrest(scene, CREST[actor.fighterId] ?? "none", actor.id, actor.fighterId, topPos, fwd, this.scaleK, head ?? this.root);
 
     const ring = MeshBuilder.CreateDisc(`ring:${actor.id}`, { radius: 0.85, tessellation: 40 }, scene);
     ring.rotation.x = Math.PI / 2;
@@ -745,4 +757,203 @@ export class SoldierView {
   get scale() {
     return this.scaleK;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Crests
+//
+// Everything is built inside one pivot whose +Z points the way the fighter
+// faces, so the shapes below are written in plain local metres — x right,
+// y up, z forward — and work in either handedness. The pivot is then parented
+// to the head bone, so a crest turns and nods with the head.
+// ---------------------------------------------------------------------------
+
+function crestMaterial(scene: Scene, id: string, hex: string): PBRMaterial {
+  const m = new PBRMaterial(`crest:${id}`, scene);
+  const c = Color3.FromHexString(hex);
+  // Darker than the head it sits on, so the shape reads as a shape and not as
+  // more of the same colour — a bright horn on a bright head is invisible.
+  m.albedoColor = c.scale(0.45);
+  m.emissiveColor = c.scale(0.14);
+  m.metallic = 0.3;
+  m.roughness = 0.5;
+  return m;
+}
+
+/** Eyes. Two of these turn a flat-shaded lump into something looking at you. */
+function eyeMaterial(scene: Scene, id: string, hex: string): PBRMaterial {
+  const m = new PBRMaterial(`eye:${id}`, scene);
+  const c = Color3.FromHexString(hex);
+  m.albedoColor = new Color3(0.02, 0.02, 0.03);
+  m.emissiveColor = c.scale(1.5);
+  m.metallic = 0.1;
+  m.roughness = 0.12;
+  return m;
+}
+
+/** A cone with its point along +Y, ready to be rotated into place. */
+function spike(scene: Scene, name: string, len: number, wide: number): Mesh {
+  return MeshBuilder.CreateCylinder(name, { diameterTop: 0, diameterBottom: wide, height: len, tessellation: 8 }, scene);
+}
+
+export function buildCrest(
+  scene: Scene,
+  kind: CrestKind,
+  actorId: string,
+  fighterId: string,
+  topPos: Vector3,
+  fwd: Vector3,
+  k: number,
+  attachTo: TransformNode,
+): TransformNode | null {
+  if (kind === "none") return null;
+  const pivot = new TransformNode(`crest:${actorId}`, scene);
+  pivot.position.copyFrom(topPos);
+  pivot.lookAt(topPos.add(fwd));
+  const mat = crestMaterial(scene, actorId, SIGNATURE[fighterId] ?? "#c8b48a");
+  const parts: Mesh[] = [];
+  const add = (m: Mesh) => {
+    m.material = mat;
+    m.isPickable = false;
+    m.parent = pivot;
+    parts.push(m);
+    return m;
+  };
+
+  // Eyes first, on every fighter including the ones with no crest: at
+  // gameplay distance a head is a silhouette plus two lights, and the lights
+  // are what make it a creature rather than a painted helmet.
+  const eyeMat = eyeMaterial(scene, actorId, SIGNATURE[fighterId] ?? "#ffd25e");
+  for (const s of [-1, 1]) {
+    const e = MeshBuilder.CreateSphere(`crest:${actorId}:eye${s}`, { diameter: 0.075 * k, segments: 8 }, scene);
+    e.material = eyeMat;
+    e.isPickable = false;
+    e.metadata = { glow: true };
+    e.position.set(s * 0.062 * k, -0.095 * k, 0.115 * k);
+    e.parent = pivot;
+  }
+
+  switch (kind) {
+    case "antennae": {
+      // Two long feelers swept up and forward — the one line that says mantis.
+      for (const s of [-1, 1]) {
+        const a = add(spike(scene, `crest:${actorId}:ant${s}`, 0.7 * k, 0.0455 * k));
+        a.position.set(s * 0.0963 * k, 0.2975 * k, 0.0525 * k);
+        a.rotation.z = -s * 0.3;
+        a.rotation.x = -0.55;
+      }
+      break;
+    }
+    case "tusks": {
+      // Jaw tusks under a heavy brow: a sasquatch, not a man in fur.
+      for (const s of [-1, 1]) {
+        const a = add(spike(scene, `crest:${actorId}:tusk${s}`, 0.36 * k, 0.09 * k));
+        a.position.set(s * 0.13 * k, -0.3 * k, 0.2 * k);
+        a.rotation.x = -0.35;
+        a.rotation.z = -s * 0.3;
+        // A brow ridge over the eyes: the other half of a sasquatch's face.
+        const b = add(spike(scene, `crest:${actorId}:brow${s}`, 0.2 * k, 0.1 * k));
+        b.scaling.z = 0.5;
+        b.position.set(s * 0.1 * k, 0.02 * k, 0.12 * k);
+        b.rotation.x = 1.2;
+        b.rotation.z = -s * 0.3;
+      }
+      break;
+    }
+    case "fin": {
+      // A dorsal fin down the back of the skull.
+      const f = add(spike(scene, `crest:${actorId}:fin`, 0.52 * k, 0.34 * k));
+      f.scaling.z = 0.22;
+      f.position.set(0, 0.14 * k, -0.16 * k);
+      f.rotation.x = 0.55;
+      break;
+    }
+    case "earsRound": {
+      for (const s of [-1, 1]) {
+        const e = add(MeshBuilder.CreateSphere(`crest:${actorId}:ear${s}`, { diameter: 0.2625 * k, segments: 8 }, scene));
+        e.scaling.z = 0.45;
+        e.position.set(s * 0.21 * k, 0.1225 * k, -0.0175 * k);
+      }
+      break;
+    }
+    case "hornNose": {
+      const h = add(spike(scene, `crest:${actorId}:horn`, 0.56 * k, 0.1925 * k));
+      h.position.set(0, -0.14 * k, 0.28 * k);
+      h.rotation.x = 0.75;
+      const b = add(spike(scene, `crest:${actorId}:horn2`, 0.2275 * k, 0.14 * k));
+      b.position.set(0, 0.105 * k, 0.0875 * k);
+      b.rotation.x = 0.4;
+      break;
+    }
+    case "earsCat": {
+      for (const s of [-1, 1]) {
+        const e = add(spike(scene, `crest:${actorId}:ear${s}`, 0.3325 * k, 0.21 * k));
+        e.scaling.z = 0.4;
+        e.position.set(s * 0.175 * k, 0.1575 * k, 0);
+        e.rotation.z = -s * 0.22;
+      }
+      break;
+    }
+    case "earsLong": {
+      for (const s of [-1, 1]) {
+        const e = add(spike(scene, `crest:${actorId}:ear${s}`, 0.595 * k, 0.175 * k));
+        e.scaling.z = 0.35;
+        e.position.set(s * 0.1488 * k, 0.245 * k, -0.0175 * k);
+        e.rotation.z = -s * 0.18;
+      }
+      break;
+    }
+    case "fangs": {
+      // Chelicerae and two raised front legs.
+      for (const s of [-1, 1]) {
+        const f = add(spike(scene, `crest:${actorId}:fang${s}`, 0.2275 * k, 0.0788 * k));
+        f.position.set(s * 0.0875 * k, -0.3325 * k, 0.21 * k);
+        f.rotation.x = 2.5;
+        const l = add(spike(scene, `crest:${actorId}:leg${s}`, 0.525 * k, 0.07 * k));
+        l.position.set(s * 0.21 * k, 0.07 * k, 0.1225 * k);
+        l.rotation.z = -s * 0.9;
+        l.rotation.x = -0.5;
+      }
+      break;
+    }
+    case "beak": {
+      const b = add(spike(scene, `crest:${actorId}:beak`, 0.385 * k, 0.175 * k));
+      b.position.set(0, -0.1575 * k, 0.245 * k);
+      b.rotation.x = 1.45;
+      break;
+    }
+    case "earsBat": {
+      for (const s of [-1, 1]) {
+        const e = add(spike(scene, `crest:${actorId}:ear${s}`, 0.63 * k, 0.1925 * k));
+        e.scaling.z = 0.22;
+        e.position.set(s * 0.175 * k, 0.2275 * k, -0.035 * k);
+        e.rotation.z = -s * 0.42;
+      }
+      break;
+    }
+    case "hood": {
+      const h = add(spike(scene, `crest:${actorId}:hat`, 0.63 * k, 0.455 * k));
+      h.position.set(0, 0.28 * k, -0.0175 * k);
+      h.rotation.x = -0.18;
+      break;
+    }
+    case "mane": {
+      // Swept-back ears and a ruff: a wolf's head read from behind as well.
+      for (const s of [-1, 1]) {
+        const e = add(spike(scene, `crest:${actorId}:ear${s}`, 0.35 * k, 0.175 * k));
+        e.scaling.z = 0.38;
+        e.position.set(s * 0.175 * k, 0.14 * k, -0.035 * k);
+        e.rotation.z = -s * 0.3;
+        e.rotation.x = 0.35;
+      }
+      const r = add(spike(scene, `crest:${actorId}:ruff`, 0.35 * k, 0.35 * k));
+      r.scaling.z = 0.3;
+      r.position.set(0, 0.07 * k, -0.1925 * k);
+      r.rotation.x = 0.9;
+      break;
+    }
+  }
+
+  pivot.setParent(attachTo);
+  return pivot;
 }

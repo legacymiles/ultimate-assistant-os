@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 import { createMatch, spawnPad, type Actor, type MatchState } from "./engine";
 import { MAPS, gameMap } from "./maps";
 import { navPath } from "./nav";
+import { nameFor, skinFor } from "./vision";
+import { CREST, ROSTER, crestOf } from "./roster";
 
 function match(mapId: string): MatchState {
   return createMatch({
@@ -99,5 +101,76 @@ describe("respawn pads", () => {
       const alt = Math.min(...foes.map((f) => Math.hypot(p.x - f.pos.x, p.z - f.pos.z)));
       expect(near).toBeGreaterThanOrEqual(alt - 1e-6);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The host you enlist in — the deploy screen's Angel / Demon switch used to be
+// a preview, so picking Demon still spawned you as an angel.
+// ---------------------------------------------------------------------------
+
+describe("the host you enlist in", () => {
+  it("defaults to the holy host", () => {
+    const s = createMatch({ modeId: "t3v3", mapId: "megamart", you: { name: "You", fighterId: "shark" }, others: [] });
+    expect(s.youSide).toBe("holy");
+    expect(skinFor(0, 0, false, s.youSide)).toBe("holy");
+    expect(skinFor(0, 1, false, s.youSide)).toBe("fallen");
+  });
+
+  it("draws your own squad as demons and the enemy as angels when you enlist with the fallen", () => {
+    const s = createMatch({
+      modeId: "t3v3",
+      mapId: "megamart",
+      you: { name: "You", fighterId: "shark" },
+      others: [],
+      youSide: "fallen",
+    });
+    expect(s.youSide).toBe("fallen");
+    const you = s.actors.find((a) => a.you)!;
+    expect(skinFor(you.team, you.team, false, s.youSide)).toBe("fallen");
+    expect(skinFor(you.team, 1 - you.team, false, s.youSide)).toBe("holy");
+  });
+
+  it("keeps the two sides opposite whichever host you join", () => {
+    for (const side of ["holy", "fallen"] as const) {
+      expect(skinFor(0, 0, false, side)).not.toBe(skinFor(0, 1, false, side));
+      expect(skinFor(0, 1, false, side)).toBe(skinFor(1, 0, false, side));
+    }
+  });
+
+  it("renames the Son of the Highest only to the side that sees Him as fallen", () => {
+    expect(nameFor("jesus", skinFor(0, 0, false, "holy"))).toBe("Jesus");
+    expect(nameFor("jesus", skinFor(0, 0, false, "fallen"))).not.toBe("Jesus");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Crests — the owner's "the praying mantis does not look like it is shown".
+// ---------------------------------------------------------------------------
+
+describe("crests", () => {
+  it("gives every fighter on the roster a crest decision", () => {
+    for (const r of ROSTER) expect(CREST).toHaveProperty(r.id);
+  });
+
+  it("gives the Son of the Highest no animal crest — He has the halo", () => {
+    expect(crestOf("jesus")).toBe("none");
+  });
+
+  it("names the crest that makes each animal readable", () => {
+    expect(crestOf("mantis")).toBe("antennae");
+    expect(crestOf("shark")).toBe("fin");
+    expect(crestOf("rhino")).toBe("hornNose");
+    expect(crestOf("bigfoot")).toBe("tusks");
+  });
+
+  it("falls back to none for a fighter nobody has filled in", () => {
+    expect(crestOf("not-a-fighter")).toBe("none");
+  });
+
+  it("gives every fighter but one a crest, so no two share a silhouette by default", () => {
+    const kinds = ROSTER.map((r) => crestOf(r.id)).filter((k) => k !== "none");
+    expect(kinds.length).toBe(ROSTER.length - 1);
+    expect(new Set(kinds).size).toBe(kinds.length);
   });
 });

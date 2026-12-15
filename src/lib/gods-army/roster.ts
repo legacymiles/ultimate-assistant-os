@@ -638,3 +638,54 @@ export const CALLSIGNS = [
   "The Purvinator",
   "Concentration",
 ] as const;
+
+// ---------------------------------------------------------------------------
+// Crests — what makes a fighter its own animal from thirty metres.
+//
+// The posters promise a praying mantis, a sasquatch, a great white. The bodies
+// are Mixamo frames with a borrowed animal head grafted on, and two of those
+// heads are honest stand-ins (no rigged CC0 mantis exists, so the mantis wears
+// a raptor's). Up close that gap shows, and the owner saw it at once.
+//
+// A shooter is not read up close. It is read in silhouette, at range, in one
+// glance — which is why Overwatch's heroes are readable as black shapes. So
+// each fighter gets the few spikes, horns, ears or antennae that make its
+// outline unmistakable, built in code on the head bone, painted in the
+// fighter's own colour. Antennae and scythe-green say mantis long before a
+// face would.
+// ---------------------------------------------------------------------------
+
+export type CrestKind =
+  | "antennae"
+  | "tusks"
+  | "fin"
+  | "earsRound"
+  | "hornNose"
+  | "earsCat"
+  | "earsLong"
+  | "fangs"
+  | "beak"
+  | "earsBat"
+  | "hood"
+  | "mane"
+  | "none";
+
+export const CREST: Record<string, CrestKind> = {
+  werewolf: "mane",
+  bigfoot: "tusks",
+  shark: "fin",
+  bear: "earsRound",
+  mantis: "antennae",
+  rhino: "hornNose",
+  tiger: "earsCat",
+  kangaroo: "earsLong",
+  tarantula: "fangs",
+  penguin: "beak",
+  demonbat: "earsBat",
+  gnome: "hood",
+  jesus: "none",
+};
+
+export function crestOf(id: string): CrestKind {
+  return CREST[id] ?? "none";
+}

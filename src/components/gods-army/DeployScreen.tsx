@@ -19,7 +19,7 @@ import { gameMode, type ModeId } from "@/lib/gods-army/modes";
 import { applyWeapon, SHOP_BY_ID } from "@/lib/gods-army/economy";
 import { primaryFor, weaponWith } from "@/lib/gods-army/weapons";
 import { promoArt } from "@/lib/gods-army/assets";
-import { nameFor } from "@/lib/gods-army/vision";
+import { nameFor, sideBlurb } from "@/lib/gods-army/vision";
 import { activeLoadout, hasFighter, type Profile } from "@/lib/gods-army/profile";
 
 export interface DeployScreenProps {
@@ -27,7 +27,7 @@ export interface DeployScreenProps {
   modeId: ModeId;
   mapId: string;
   round: number;
-  onDeploy: (fighterId: string, spawn: number) => void;
+  onDeploy: (fighterId: string, spawn: number, side: "holy" | "fallen") => void;
   onBack: () => void;
 }
 
@@ -119,16 +119,21 @@ export default function DeployScreen({
         </p>
         <p className="ga-pick-blurb">{f.blurb}</p>
 
-        <div className="ga-pick-flip" role="radiogroup" aria-label="Which side to look at">
+        {/* The host you enlist in, and it is a real choice: it decides the
+            body you deploy in, not just the picture on this screen. It used
+            to be a preview — you could look at the demon and still spawn as
+            the angel, which read as the pick being ignored. */}
+        <div className="ga-pick-flip" role="radiogroup" aria-label="Which host to fight for">
           <button type="button" role="radio" aria-checked={side === "holy"} data-on={side === "holy" ? "1" : "0"} onClick={() => setSide("holy")}>
             <b>Angel</b>
-            <small>how your team sees you</small>
+            <small>fight for the host of heaven</small>
           </button>
           <button type="button" role="radio" aria-checked={side === "fallen"} data-on={side === "fallen" ? "1" : "0"} onClick={() => setSide("fallen")}>
             <b>Demon</b>
-            <small>how the enemy sees you</small>
+            <small>fight for the fallen</small>
           </button>
         </div>
+        <p className="ga-pick-side-note">{sideBlurb(side)}</p>
 
         <div className="ga-pick-cards">
           <div className="ga-pick-gun" data-component="weapon-card">
@@ -196,9 +201,9 @@ export default function DeployScreen({
           className="ga-deploy-go"
           data-component="@magicui/border-beam"
           disabled={locked}
-          onClick={() => onDeploy(picked, spawn)}
+          onClick={() => onDeploy(picked, spawn, side)}
         >
-          {locked ? `Locked — ${base.unlock} Faith` : `Deploy as ${base.name}`}
+          {locked ? `Locked — ${base.unlock} Faith` : `Deploy as ${shownName}`}
           {!locked && <BorderBeam size={90} duration={7} colorFrom="#ffd25e" colorTo="#4fd3ff" />}
         </button>
       </aside>

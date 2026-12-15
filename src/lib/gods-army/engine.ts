@@ -14,6 +14,7 @@ import { createObjectives, stepObjectives, type Objectives } from "./objectives"
 import { hash01, intercomLine, phraseFor, streakFor } from "./killfeed";
 import { primaryFor, spreadOf, weaponWith, type Weapon, type WeaponId, type WeaponMods } from "./weapons";
 import { clearLine, navSnap } from "./nav";
+import type { Skin } from "./vision";
 
 export interface Vec {
   x: number;
@@ -281,6 +282,8 @@ export interface MatchState {
   nextId: number;
   /** The local player's actor id. */
   youId: string;
+  /** The host you enlisted in. Every surface draws from this, never from a hard-coded holy. */
+  youSide: Skin;
   mvpId: string | null;
   /** Squad Battle rounds. round is 1-based; roundWins is per team; 0 rounds = a single match. */
   round: number;
@@ -303,6 +306,8 @@ export interface MatchOptions {
   others: { name: string; fighterId: string; bot?: boolean; team?: number }[];
   /** Which side you deploy on. */
   youTeam?: number;
+  /** The host you enlisted in: your squad is drawn in it, the enemy in its opposite. */
+  youSide?: Skin;
   /** Spawn pad index you picked on the deploy screen. */
   youSpawn?: number;
   /** Squad Battle: your five, in deploy order (defaults to your pick plus four others). */
@@ -524,6 +529,7 @@ export function createMatch(opts: MatchOptions): MatchState {
     slowOwner: null,
     nextId: 1,
     youId: "you",
+    youSide: opts.youSide ?? "holy",
     mvpId: null,
     round: 1,
     rounds: mode.rounds ?? 0,
