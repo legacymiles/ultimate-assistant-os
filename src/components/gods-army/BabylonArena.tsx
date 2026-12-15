@@ -192,7 +192,10 @@ export default function BabylonArena(props: ArenaProps) {
       const key = a.id;
       if (pending.has(key)) return;
       pending.add(key);
-      const skin = a.you ? "holy" : skinFor(viewerTeam, a.team, freeForAll);
+      // Your own body is drawn in the host you enlisted in on the deploy
+      // screen, not a hard-coded holy. Choose the fallen and you deploy as the
+      // demon the enemy already saw — horns, membrane wings, ember motes.
+      const skin = skinFor(viewerTeam, a.team, freeForAll, stateRef.current?.youSide);
       // THE FIGHTER YOU PICKED IS THE BODY YOU PLAY. Each of the thirteen has
       // its own soldier — its own head, build and height on an armoured,
       // winged frame, painted holy or fallen by Faction Vision. The two v2

@@ -41,7 +41,7 @@ export default function ResultScreen({
   const rows = standings(state);
   const mvp = state.actors.find((a) => a.id === state.mvpId) ?? rows[0];
   const me = state.actors.find((a) => a.id === state.youId);
-  const mvpSkin = skinFor(viewerTeam, mvp.team, freeForAll);
+  const mvpSkin = skinFor(viewerTeam, mvp.team, freeForAll, state.youSide);
 
   useEffect(() => {
     if (outcome === "victory") sfx.victory();
@@ -106,7 +106,7 @@ export default function ResultScreen({
             </thead>
             <tbody>
               {rows.map((a) => {
-                const skin = skinFor(viewerTeam, a.team, freeForAll);
+                const skin = skinFor(viewerTeam, a.team, freeForAll, state.youSide);
                 return (
                   <tr key={a.id} data-side={skin} data-you={a.you ? "1" : "0"}>
                     <td>

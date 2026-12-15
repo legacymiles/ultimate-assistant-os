@@ -343,7 +343,7 @@ export default function MatchHud({
             if (!a) continue;
             node = document.createElement("div");
             node.className = "ga-plate";
-            const skin = skinFor(viewerTeam, a.team, mode.freeForAll);
+            const skin = skinFor(viewerTeam, a.team, mode.freeForAll, s.youSide);
             node.dataset.skin = skin;
             node.dataset.f = a.fighterId;
             // The fighter's own colour, the same one on its armour: you learn
@@ -567,7 +567,7 @@ export default function MatchHud({
                   glance mid-fight instead of two names you have to parse. */}
               <img
                 className="ga-feed-face"
-                src={promoArt(f.killerFighter, skinFor(viewerTeam, f.killerTeam, mode.freeForAll), "thumb")}
+                src={promoArt(f.killerFighter, skinFor(viewerTeam, f.killerTeam, mode.freeForAll, stateRef.current?.youSide), "thumb")}
                 alt=""
                 width={34}
                 height={34}
@@ -584,7 +584,7 @@ export default function MatchHud({
               </span>
               <img
                 className="ga-feed-face ga-feed-face-out"
-                src={promoArt(f.victimFighter, skinFor(viewerTeam, f.victimTeam, mode.freeForAll), "thumb")}
+                src={promoArt(f.victimFighter, skinFor(viewerTeam, f.victimTeam, mode.freeForAll, stateRef.current?.youSide), "thumb")}
                 alt=""
                 width={34}
                 height={34}
@@ -865,7 +865,7 @@ export default function MatchHud({
             </thead>
             <tbody>
               {(stateRef.current ? standings(stateRef.current) : []).map((a) => {
-                const skin = skinFor(viewerTeam, a.team, mode.freeForAll);
+                const skin = skinFor(viewerTeam, a.team, mode.freeForAll, stateRef.current?.youSide);
                 return (
                   <tr key={a.id} data-side={skin} data-you={a.you ? "1" : "0"}>
                     <td>{a.name}</td>

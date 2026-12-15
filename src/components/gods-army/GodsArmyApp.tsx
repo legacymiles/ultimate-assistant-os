@@ -221,7 +221,7 @@ export default function GodsArmyApp() {
   // Seconds per round from a quick link (?round=), for short playtest rounds.
   const roundOverride = useRef<number | undefined>(undefined);
   const startMatch = useCallback(
-    (fighterId: string, spawn: number) => {
+    (fighterId: string, spawn: number, side: "holy" | "fallen" = "holy") => {
       unlockAudio();
       const mode = gameMode(modeId);
       const lo = activeLoadout(profile);
@@ -258,6 +258,7 @@ export default function GodsArmyApp() {
         others,
         youTeam: 0,
         youSpawn: spawn,
+        youSide: side,
         roundSeconds: roundOverride.current,
         // The Shop's weapon mods ride on your primary gun.
         youMods: weapon?.mods ?? null,
@@ -270,7 +271,7 @@ export default function GodsArmyApp() {
 
   // A direct link into a match — ?play=<fighter>&map=<map>&mode=<mode>[&round=<seconds>].
   // Game Studio's playtest (tools/game-qa) opens these; so can a share link.
-  const quick = useRef<{ play: string; map: string; mode: ModeId } | null>(null);
+  const quick = useRef<{ play: string; map: string; mode: ModeId; side: "holy" | "fallen" } | null>(null);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search);
@@ -284,13 +285,13 @@ export default function GodsArmyApp() {
     setModeId(mode);
     const secs = Number(q.get("round"));
     if (Number.isFinite(secs) && secs >= 10 && secs <= 600) roundOverride.current = secs;
-    quick.current = { play, map, mode };
+    quick.current = { play, map, mode, side: q.get("side") === "fallen" ? "fallen" : "holy" };
   }, []);
   useEffect(() => {
     const q = quick.current;
     if (!q || stage !== "lobby" || mapId !== q.map || modeId !== q.mode) return;
     quick.current = null;
-    startMatch(q.play, 0);
+    startMatch(q.play, 0, q.side);
   }, [mapId, modeId, stage, startMatch]);
 
   // --- ending a match -------------------------------------------------------

@@ -14,19 +14,28 @@ import { fighter, type Fighter, type Palette } from "./roster";
 
 export type Skin = "holy" | "fallen";
 
+export const otherSide = (s: Skin): Skin => (s === "holy" ? "fallen" : "holy");
+
 /**
  * How `subjectTeam` looks to `viewerTeam`.
  *
- * Free for all has no allies, so everyone but you is fallen — and you are
- * still holy to yourself, which is the joke.
+ * `youSide` is the host the viewer enlisted in on the deploy screen: their own
+ * side is drawn in it and the other side in its opposite. Choose the fallen
+ * host and your squad are demons and the enemy are the angels — the mechanic
+ * is unchanged, you are just looking down the other end of it. It used to be
+ * pinned to holy, which made the deploy screen's Angel / Demon switch a
+ * preview of something you could not actually be.
+ *
+ * Free for all has no allies, so everyone but you is the other thing.
  */
 export function skinFor(
   viewerTeam: number,
   subjectTeam: number,
   freeForAll = false,
+  youSide: Skin = "holy",
 ): Skin {
-  if (freeForAll) return viewerTeam === subjectTeam ? "holy" : "fallen";
-  return viewerTeam === subjectTeam ? "holy" : "fallen";
+  void freeForAll; // free for all gives each fighter its own team, so this already holds
+  return viewerTeam === subjectTeam ? youSide : otherSide(youSide);
 }
 
 /** The palette to draw a fighter in, from the viewer's side. */
@@ -89,4 +98,11 @@ export function visionHint(skin: Skin): string {
   return skin === "holy"
     ? "Your side. They see you the same way."
     : "Their side. To them, you are the demon.";
+}
+
+/** What enlisting in a host means, for the deploy screen. */
+export function sideBlurb(side: Skin): string {
+  return side === "holy"
+    ? "Fight for the host of heaven. Your squad are angels; the enemy are demons."
+    : "Fight for the fallen. Your squad are demons; the enemy are the angels.";
 }

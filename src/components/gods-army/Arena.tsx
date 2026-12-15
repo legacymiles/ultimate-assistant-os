@@ -169,7 +169,7 @@ function ActorView({
   const lastAmmo = useRef<number>(-1);
 
   const actor = stateRef.current?.actors.find((a) => a.id === actorId);
-  const skin = skinFor(viewerTeam, actor?.team ?? 0, freeForAll);
+  const skin = skinFor(viewerTeam, actor?.team ?? 0, freeForAll, stateRef.current?.youSide);
   const fighterId = actor?.fighterId ?? "werewolf";
 
   useFrame((three) => {
