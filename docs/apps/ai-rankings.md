@@ -2,7 +2,7 @@
 
 Route: **`/apps/ai-rankings`** · Category: AI · **public**: visitors browse, only the owner edits.
 
-Record reviewed: 2026-12-10
+Record reviewed: 2026-12-15
 
 A category-first leaderboard of AI models. A visitor picks a category (text-to-speech, realtime
 voice, image-to-video…) and sees two lists for it: **Top ranked** and **Just dropped**. One-tap
@@ -254,6 +254,36 @@ moderation and the Hugging Face repo.
   everything past the filters, and name the unscored remainder in the note. A number that
   disagrees with the picture it labels is worse than no number.
 
+## Performance lab — intelligence vs measured speed (2026-12-15)
+
+A third view beside the board and the graph: **⚡ Performance lab** in the category rail (`?view=perf`),
+for the question *"which model is smartest, fastest, cheapest — and best value?"*. Where Cost vs
+intelligence plots every OpenRouter model by price, the lab plots a selected field (~50 LLMs) by
+**measured** intelligence against **measured** output speed, with task cost as bubble size and a
+second chart of cost vs speed — every model labelled on the chart, zoom/pan, search, free/paid/
+open-weight filters, rankings, a free-vs-paid panel and a 2–5 model comparison table.
+
+**It re-reads its sources on a clock** (`src/lib/ai-rankings/perf.ts`, pure parsers tested in
+`perf.test.ts`): the Artificial Analysis leaderboard (Intelligence Index at the model's stated
+effort, TTFA, AA task economics), each selected model's AA page for output tok/s, and OpenRouter's
+models API for $/1M prices. The dataset is rebuilt at most every 6 hours behind
+`GET /api/ai-rankings/perf` (public, GET-only), and the daily sweep workflow warms it. Selection is
+automatic — top 34 by Intelligence Index plus 10 fastest by AA task time, with hand-verified seed
+models keeping their slots — so a model AA lists tomorrow is charted tomorrow. When a source can't
+be read, the route serves the dated seed snapshot (`perfSeed.ts`, read 2026-12-15) labelled
+`source: "seed"`; an unreadable number is N/A, never estimated. Standard task = 10,000 in +
+2,000 out, named on the page. Free means a $0 OpenRouter `:free` endpoint today; open-weight means
+downloadable weights on paid hosting (family list in `perf.ts`, seed verdicts override).
+
+**Must keep working**
+
+- The lab and the graph are different answers (measured speed + TTFA here, every OpenRouter model
+  there) — switching views must not repaint or drop either one's URL state (`?v=graph`, `?view=perf`).
+- Positional AA parsing: an unscored row's first bare number is its TTFA, not its Intelligence
+  Index. The 2026-12-15 smoke test caught TTFA 117.32 being read as the top score.
+- A wrong OpenRouter price match is worse than N/A: matching stays exact-or-unique (`matchOpenRouter`).
+- Seed fallback is labelled stale on the page; the lab never shows a blank chart for a failed read.
+
 ## Where things are
 
 | | |
@@ -268,7 +298,8 @@ moderation and the Hugging Face repo.
 | Sweep | `src/lib/ai-rankings/sweep.ts` (pure parts tested against recorded HF responses) |
 | Score refresh | `src/lib/ai-rankings/scores.ts` (pure, tested; `AA_BOARDS` is the list of free AA boards) |
 | Storage + who may edit | `src/lib/ai-rankings/boardServer.ts`: one `server_docs` row (`ai-rankings-public-board`), or `.data/ai-rankings/` locally |
-| Routes | `GET/POST /api/ai-rankings/board` (GET is public; POST is owner-only, checked in the route) · `POST /api/ai-rankings/sweep` (token or owner) |
+| Routes | `GET/POST /api/ai-rankings/board` (GET is public; POST is owner-only, checked in the route) · `POST /api/ai-rankings/sweep` (token or owner) · `GET /api/ai-rankings/perf` (public, GET-only) |
+| Performance lab | `PerfLab.tsx` (?view=perf) + `src/lib/ai-rankings/perf.ts` (pure, tested) + `perfSeed.ts` snapshot — see its section above |
 | Access rules | `AI_RANKINGS_PUBLIC` in `src/lib/hubAccess.ts`; the sweep is in `TOKEN_AUTH_PATHS` in `src/middleware.ts` |
 | Seed | `src/lib/ai-rankings/seedModels.ts`: 115 models researched 2026-11-08. It is only used until the first save |
 | Cost vs intelligence | `src/lib/llm-graph/` + `LlmGraph.tsx` — see the section above |
@@ -337,6 +368,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET POST | `/api/ai-rankings/board` | public |
 | POST | `/api/ai-rankings/classify` | owner's sign-in |
 | GET | `/api/ai-rankings/llm-graph` | public |
+| GET | `/api/ai-rankings/perf` | public |
 | POST | `/api/ai-rankings/site-url` | owner's sign-in |
 | POST | `/api/ai-rankings/sweep` | per-account key (no session) |
 
@@ -355,7 +387,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Called on a schedule
 
-- .github/workflows/ai-rankings-sweep.yml calls /api/ai-rankings/sweep
+- .github/workflows/ai-rankings-sweep.yml calls /api/ai-rankings/perf, /api/ai-rankings/sweep
 
 ### Tests
 
@@ -368,6 +400,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/ai-rankings/leaderboard.test.ts`
 - `src/lib/ai-rankings/metrics.test.ts`
 - `src/lib/ai-rankings/nulkey.test.ts`
+- `src/lib/ai-rankings/perf.test.ts`
 - `src/lib/ai-rankings/scores.test.ts`
 - `src/lib/ai-rankings/seedModels.test.ts`
 - `src/lib/ai-rankings/siteUrl.test.ts`

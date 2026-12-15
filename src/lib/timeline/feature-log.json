@@ -1,46 +1,46 @@
 [
  {
-  "id": "88d137d6:video-director",
+  "id": "d6b25615:baby-no-scroll",
   "date": "2026-12-15",
-  "slug": "video-director",
-  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
-  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
-  "group": "core",
-  "source": "git"
- },
- {
-  "id": "88d137d6:aceternity",
-  "date": "2026-12-15",
-  "slug": "aceternity",
-  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
-  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "slug": "baby-no-scroll",
+  "title": "An age-picked kids arcade, new games, and a camera game that talks",
+  "detail": "Pick an age first — babies 0-1, toddlers 1-3 or kids 3-6 — and optionally add the child's photo. The arcade is a poster shelf with one star game per age and a START GAME button nobody can miss; getting into it, and back out of it, needs the parent's password, never the drag lock a toddler can find b",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "88d137d6:fonts",
-  "date": "2026-12-15",
-  "slug": "fonts",
-  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
-  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "88d137d6:jarvis",
-  "date": "2026-12-15",
-  "slug": "jarvis",
-  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
-  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "88d137d6:projects-timeline",
+  "id": "44c3ab54:projects-timeline",
   "date": "2026-12-15",
   "slug": "projects-timeline",
-  "title": "New app with specialist workflows, Skill Lab and a Reverse Engineer tab",
-  "detail": "- 22 specialist video workflows on a Quick Starts grid, each with its own director, brief sheet, H3 strategy and 8-part scorecard; productions saved per user. - Skill Lab: numbered H3 test attempts scored by a vision judge, test-until-it-passes within a render budget, revised skill versions with a d",
+  "title": "Record the Performance lab and log the edit in the timeline",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "743eb854:ai-rankings",
+  "date": "2026-12-15",
+  "slug": "ai-rankings",
+  "title": "Add live Performance lab — intelligence vs speed charts that re-read Artificial Analysis and OpenRouter every six hours, so new LLMs chart t",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "eb0c4250:iphone-notes",
+  "date": "2026-12-14",
+  "slug": "iphone-notes",
+  "title": "Keep every word of a long note",
+  "detail": "A note came back with everything past character 2,000 gone, cut mid-word. The note itself was never cut (the body is stored whole), but the request built from it was, and that is the text you copy and the builder reads.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "eb0c4250:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Keep every word of a long note",
+  "detail": "A note came back with everything past character 2,000 gone, cut mid-word. The note itself was never cut (the body is stored whole), but the request built from it was, and that is the text you copy and the builder reads.",
   "group": "supporting",
   "source": "git"
  },

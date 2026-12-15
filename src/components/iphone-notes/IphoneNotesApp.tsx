@@ -29,6 +29,7 @@ import { ACTION_LABEL, splitList, type NoteAction, type NoteItem, type NoteView,
 import { sortByConfidence, type ConfidenceSort } from "@/lib/confidence/calibrate";
 import { actionLine, decideItem, editTarget, runItem, useIphoneNotes } from "@/lib/iphone-notes/client";
 import { isBuildable } from "@/lib/iphone-notes/draft";
+import { copyWhole, type CopyResult } from "@/lib/iphone-notes/copy";
 import type { NotesView } from "@/lib/iphone-notes/client";
 import { DraftStudio } from "./DraftStudio";
 import { IphoneNotesSetup } from "./IphoneNotesSetup";
@@ -478,9 +479,17 @@ function NoteCard({
   const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [words, setWords] = useState("");
+  const [copiedBody, setCopiedBody] = useState<CopyResult | null>(null);
   const rereading = busy === `change:${note.id}`;
   const body = note.body.trim();
   const long = body.length > 220;
+
+  /** The whole note on the clipboard, open or collapsed. Never the preview. */
+  const copyBody = async () => {
+    const how = await copyWhole(body);
+    setCopiedBody(how);
+    window.setTimeout(() => setCopiedBody(null), 2_400);
+  };
   return (
     <li
       id={`ipn-${note.id}`}
@@ -504,10 +513,22 @@ function NoteCard({
       </header>
 
       {body && body !== note.title && (
-        <button type="button" className="ipn-body" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {open || !long ? body : `${body.slice(0, 220)}…`}
-          {long && <span className="ipn-link">{open ? " less" : " more"}</span>}
-        </button>
+        <div className="ipn-body-wrap">
+          <button type="button" className="ipn-body" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {open || !long ? body : `${body.slice(0, 220)}…`}
+            {long && <span className="ipn-link">{open ? " less" : " more"}</span>}
+          </button>
+          {/* The note word for word, however much of it is on screen — the
+              text above sits inside a toggle, so dragging to select it fights
+              the open/close. */}
+          <div className="ipn-body-tools">
+            <span className="ipn-faint ipn-mono">{body.length.toLocaleString()} characters</span>
+            <button type="button" className="ipn-btn ipn-btn--copy" onClick={() => void copyBody()}>
+              <Icon.Copy width={13} height={13} aria-hidden />
+              {copiedBody === "copied" ? "Copied in full" : copiedBody === "selected" ? "Selected — press copy" : copiedBody === "failed" ? "Couldn't copy" : "Copy note"}
+            </button>
+          </div>
+        </div>
       )}
 
       {note.status === "reading" || rereading ? (

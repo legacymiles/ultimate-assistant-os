@@ -48,6 +48,16 @@ export interface PassResult<T> {
  */
 const PASS_TIMEOUT_MS = 20_000;
 
+/**
+ * Room for a pass that hands back a whole rewritten request. Both reword and
+ * revise return the request in full, so a flat budget silently cut long notes:
+ * the JSON came back unterminated and the pass read as "came back empty".
+ * ~1 token per 2 characters, which is generous for English, over a floor.
+ */
+function passBudget(request: string, floor: number): number {
+  return Math.min(8_000, floor + Math.ceil(request.length / 2));
+}
+
 async function askJson(system: string, user: string, maxTokens: number): Promise<{ data: unknown; why: string }> {
   if (!aiEndpoint()) return { data: null, why: "No AI key is set up, so this is the plain version." };
   try {
@@ -86,7 +96,7 @@ export async function rewordRequest(
   request: string,
 ): Promise<PassResult<string>> {
   const fallback = offlineReword(request);
-  const { data, why } = await askJson(REWORD_SYSTEM, rewordUser(noteTitle, noteBody, request), 1_200);
+  const { data, why } = await askJson(REWORD_SYSTEM, rewordUser(noteTitle, noteBody, request), passBudget(request, 1_200));
   const said = data && typeof data === "object" ? (data as { text?: unknown }).text : null;
   if (typeof said !== "string" || said.trim().length < 2) {
     return { value: fallback, offline: true, why: why || "The reword came back empty, so this is the plain tidy-up." };
@@ -106,7 +116,7 @@ export async function reviseRequest(request: string, instruction: string): Promi
   if (!aiEndpoint()) {
     throw new Error("No AI key is set up, so Jarvis can't rewrite it — change the box above by hand.");
   }
-  const { data, why } = await askJson(REVISE_SYSTEM, reviseUser(request, instruction), 1_800);
+  const { data, why } = await askJson(REVISE_SYSTEM, reviseUser(request, instruction), passBudget(request, 1_800));
   const said = data && typeof data === "object" ? (data as { text?: unknown }).text : null;
   if (typeof said !== "string" || said.trim().length < 2) {
     throw new Error(why || "That came back empty, so nothing was changed. Try saying it another way.");

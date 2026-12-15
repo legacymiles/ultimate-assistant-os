@@ -12,45 +12,52 @@
 //   tap                  a burst of the lens's own sparkles and a giggle
 //   open your mouth      the lens's party trick (tongue, rainbow, hearts…)
 //
-// Two layers, so the stickers can never drift off the face:
+//   tap a face           THAT person's lens changes — nobody else's
 //
-//   1. jeeliz FaceFilter (npm "facefilter", Apache-2.0) owns the camera, runs
-//      the face tracker on the GPU, and draws the camera picture into its own
-//      WebGL canvas with its own crop — mirrored with CSS.
-//   2. A transparent GameCanvas above it draws the stickers in the SAME
-//      viewport, from the tracker's numbers (see lib/baby-no-scroll/faceLenses).
+// It talks. Every lens that lands is named out loud ("Puppy ears!"), which is
+// how a child who cannot read the carousel learns the word, and pulling a face
+// earns praise by name ("Wow, Mia!") — at most once every 9 seconds, because
+// praise on tap stops meaning anything.
+//
+// Up to four faces at once, each with its own lens that stays on it as
+// people move, arrive and leave (lib/baby-no-scroll/faceTrack.ts explains
+// why v1 could not, and how v2 does). Two layers:
+//
+//   1. A mirrored <video> of the front camera (object-fit: cover), tracked by
+//      MediaPipe FaceLandmarker — built once per page (faceEngine.ts) and run
+//      once per new camera frame.
+//   2. A transparent GameCanvas above it draws every face's lens through the
+//      same cover crop, from 478 landmarks, so glasses sit on the real eyes.
 //
 // The picture never leaves the device: nothing is recorded, saved or sent.
 //
 // No camera — blocked, missing, or a browser without WebGL — is not a dead
-// end: a cartoon buddy wears the lenses instead, and every gesture still works.
+// end: the child's OWN bobblehead wears the lenses instead (their photo, or the
+// character they dressed up), and every gesture still works.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef } from "react";
 import { GameCanvas, type CanvasGame, type GameEnv } from "./GameCanvas";
-import {
-  LENSES,
-  SEEN_AT,
-  gestureOf,
-  smooth,
-  stepLens,
-  toScreen,
-  type Detect,
-  type FacePose,
-  type LensId,
-} from "@/lib/baby-no-scroll/faceLenses";
+import { LENSES, LENS_NAME, gestureOf, praiseLine, stepLens, type LensId } from "@/lib/baby-no-scroll/faceLenses";
+import { drawCharacter } from "@/lib/baby-no-scroll/character";
+import { getKid, getPhoto } from "@/lib/baby-no-scroll/kidStore";
+import { DEFAULT_GEO, FaceTracks, faceAt, poseFromLandmarks, type FaceGeo, type RawPose, type Track } from "@/lib/baby-no-scroll/faceTrack";
+import { faceEngine } from "@/lib/baby-no-scroll/faceEngine";
 import { Particles, TAU, easeOutBack, heart, hsl, rand, spring, star, type ParticleShape } from "@/lib/baby-no-scroll/fx";
-import { audio, noise, note, tone } from "@/lib/baby-no-scroll/audio";
-import type { JeelizFaceFilter } from "facefilter/dist/jeelizFaceFilter.moduleES6.js";
+import { audio, noise, note, say, tone } from "@/lib/baby-no-scroll/audio";
 
 type CameraMode = "starting" | "on" | "off";
 
 interface Shared {
   mode: CameraMode;
-  detect: Detect | null;
+  /** Every face in view, each with its own identity and lens slot. */
+  tracks: Track[];
+  /** The canvas size in CSS px, so landmarks map onto the same box. */
+  view: { w: number; h: number };
+  /** Move one face to its next lens. */
+  bump: (id: number) => void;
 }
 
-const CAM_ID = "bns-face-cam";
 const LENS_KEY = "baby-no-scroll:lens";
 
 // --- sound ---------------------------------------------------------------------
@@ -108,6 +115,31 @@ function voice(id: LensId) {
     case "rainbow":
       for (let i = 0; i < 8; i++) note(i, { type: "triangle", duration: 0.5, gain: 0.12, reverb: 0.5, delay: i * 0.05 });
       break;
+    case "googly":
+      sweep("sine", 200, 800, 0.12, 0.16);
+      sweep("sine", 800, 300, 0.18, 0.12, 0.12);
+      break;
+    case "hero":
+      [0, 4, 7, 12].forEach((s, i) => note(s, { type: "sawtooth", duration: 0.35, gain: 0.08, reverb: 0.4, delay: i * 0.1 }));
+      break;
+    case "disguise":
+      sweep("triangle", 220, 160, 0.3, 0.18);
+      sweep("triangle", 180, 240, 0.25, 0.14, 0.3);
+      break;
+    case "pirate":
+      sweep("sawtooth", 180, 120, 0.5, 0.12);
+      noise(0.3, 500, 0.12);
+      break;
+    case "unicorn":
+      for (let i = 0; i < 10; i++) note(i + 3, { type: "sine", duration: 0.4, gain: 0.08, reverb: 0.7, delay: i * 0.04 });
+      break;
+    case "party":
+      sweep("square", 440, 520, 0.25, 0.06);
+      sweep("square", 520, 440, 0.25, 0.06, 0.25);
+      break;
+    case "wizard":
+      for (let i = 0; i < 6; i++) sweep("sine", 1200 - i * 80, 1600 - i * 60, 0.12, 0.06, i * 0.06);
+      break;
   }
 }
 
@@ -124,8 +156,9 @@ function giggle() {
 const PEACH = "#f6c7a1";
 
 /** Every lens is drawn in face units: 1 = the tracker's face square, origin at its centre. */
-function drawLens(ctx: CanvasRenderingContext2D, id: LensId, t: number, mouth: number, pop: number) {
+function drawLens(ctx: CanvasRenderingContext2D, id: LensId, t: number, mouth: number, pop: number, geo: FaceGeo = DEFAULT_GEO) {
   ctx.save();
+  const { eyeL, eyeR, nose: noseAt, mouth: mouthAt } = geo;
   const s = 0.9 + 0.1 * pop;
   ctx.scale(s, s);
   switch (id) {
@@ -147,17 +180,17 @@ function drawLens(ctx: CanvasRenderingContext2D, id: LensId, t: number, mouth: n
       // nose
       ctx.fillStyle = "#2a1a14";
       ctx.beginPath();
-      ctx.ellipse(0, 0.05, 0.085, 0.06, 0, 0, TAU);
+      ctx.ellipse(noseAt.x, noseAt.y, 0.085, 0.06, 0, 0, TAU);
       ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.7)";
       ctx.beginPath();
-      ctx.ellipse(-0.03, 0.03, 0.025, 0.014, -0.4, 0, TAU);
+      ctx.ellipse(noseAt.x - 0.03, noseAt.y - 0.02, 0.025, 0.014, -0.4, 0, TAU);
       ctx.fill();
       // tongue
       const tl = 0.06 + mouth * 0.26;
       if (mouth > 0.15) {
         ctx.save();
-        ctx.translate(0, 0.27);
+        ctx.translate(mouthAt.x, mouthAt.y + 0.02);
         ctx.rotate(Math.sin(t * 9) * 0.15 * mouth);
         ctx.fillStyle = "#ff6f8e";
         ctx.beginPath();
@@ -330,20 +363,20 @@ function drawLens(ctx: CanvasRenderingContext2D, id: LensId, t: number, mouth: n
       break;
     }
     case "hearts": {
-      for (const side of [-1, 1]) {
+      for (const e of [eyeL, eyeR]) {
         ctx.fillStyle = "rgba(230,30,80,0.85)";
-        heart(ctx, side * 0.19, -0.1, 0.24);
+        heart(ctx, e.x, e.y - 0.02, 0.24);
         ctx.fill();
         ctx.fillStyle = "rgba(255,255,255,0.55)";
         ctx.beginPath();
-        ctx.ellipse(side * 0.19 - 0.05, -0.15, 0.03, 0.015, -0.6, 0, TAU);
+        ctx.ellipse(e.x - 0.05, e.y - 0.07, 0.03, 0.015, -0.6, 0, TAU);
         ctx.fill();
       }
       ctx.strokeStyle = "#c0154a";
       ctx.lineWidth = 0.02;
       ctx.beginPath();
-      ctx.moveTo(-0.07, -0.12);
-      ctx.quadraticCurveTo(0, -0.16, 0.07, -0.12);
+      ctx.moveTo(eyeL.x + 0.1, eyeL.y - 0.04);
+      ctx.quadraticCurveTo((eyeL.x + eyeR.x) / 2, eyeL.y - 0.08, eyeR.x - 0.1, eyeR.y - 0.04);
       ctx.stroke();
       for (let i = 0; i < 5; i++) {
         const k = (t * 0.35 + i / 5) % 1;
@@ -391,6 +424,226 @@ function drawLens(ctx: CanvasRenderingContext2D, id: LensId, t: number, mouth: n
         ctx.fill();
       }
       blush(ctx, "rgba(120,255,120,0.25)");
+      break;
+    }
+    case "googly": {
+      for (const [i, e] of [eyeL, eyeR].entries()) {
+        const r = 0.12;
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#1a1a1a";
+        ctx.lineWidth = 0.012;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, r, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        // Pupils roll around inside like real googly eyes.
+        const a = t * (3.1 + i * 0.7) + Math.sin(t * 5 + i) * 2;
+        const k = 0.45 + 0.25 * Math.sin(t * 2.3 + i);
+        ctx.fillStyle = "#111";
+        ctx.beginPath();
+        ctx.arc(e.x + Math.cos(a) * r * k, e.y + Math.abs(Math.sin(a)) * r * k, r * 0.45, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.arc(e.x - r * 0.35, e.y - r * 0.4, r * 0.18, 0, TAU);
+        ctx.fill();
+      }
+      break;
+    }
+    case "hero": {
+      const mid = (eyeL.y + eyeR.y) / 2;
+      ctx.fillStyle = "#2f5bff";
+      ctx.beginPath();
+      ctx.moveTo(eyeL.x - 0.24, mid - 0.06);
+      ctx.quadraticCurveTo(0, mid - 0.16, eyeR.x + 0.24, mid - 0.06);
+      ctx.lineTo(eyeR.x + 0.2, mid + 0.1);
+      ctx.quadraticCurveTo(0, mid + 0.04, eyeL.x - 0.2, mid + 0.1);
+      ctx.closePath();
+      ctx.fill();
+      // eye holes
+      ctx.globalCompositeOperation = "destination-out";
+      for (const e of [eyeL, eyeR]) {
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y, 0.075, 0.05, 0, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      // the tails of the mask, flapping
+      ctx.fillStyle = "#2448d8";
+      ctx.beginPath();
+      ctx.moveTo(eyeR.x + 0.22, mid - 0.02);
+      ctx.quadraticCurveTo(eyeR.x + 0.42, mid + Math.sin(t * 6) * 0.06, eyeR.x + 0.5, mid + 0.12);
+      ctx.lineTo(eyeR.x + 0.2, mid + 0.06);
+      ctx.fill();
+      // forehead emblem
+      ctx.fillStyle = "#ffd23a";
+      star(ctx, 0, -0.38, 0.1, 0.045, 5);
+      ctx.fill();
+      ctx.fillStyle = "#ff3b30";
+      star(ctx, 0, -0.38, 0.05, 0.022, 5);
+      ctx.fill();
+      break;
+    }
+    case "disguise": {
+      // big nose
+      ctx.fillStyle = "#f2a08a";
+      ctx.beginPath();
+      ctx.ellipse(noseAt.x, noseAt.y, 0.09, 0.11, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.beginPath();
+      ctx.ellipse(noseAt.x - 0.03, noseAt.y - 0.04, 0.025, 0.035, -0.3, 0, TAU);
+      ctx.fill();
+      // mustache, wiggling
+      ctx.fillStyle = "#2a1a12";
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(noseAt.x, (noseAt.y + mouthAt.y) / 2 + 0.03);
+        ctx.rotate(side * (0.08 + Math.sin(t * 7) * 0.06));
+        ctx.beginPath();
+        ctx.ellipse(side * 0.1, 0, 0.11, 0.045, side * 0.25, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      // thick glasses + brows
+      ctx.strokeStyle = "#141414";
+      ctx.lineWidth = 0.03;
+      for (const e of [eyeL, eyeR]) {
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, 0.1, 0, TAU);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(e.x - 0.11, e.y - 0.15 - Math.abs(Math.sin(t * 3)) * 0.03);
+        ctx.lineTo(e.x + 0.11, e.y - 0.17 - Math.abs(Math.sin(t * 3)) * 0.03);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(eyeL.x + 0.1, eyeL.y);
+      ctx.lineTo(eyeR.x - 0.1, eyeR.y);
+      ctx.stroke();
+      break;
+    }
+    case "pirate": {
+      ctx.save();
+      ctx.translate(0, -0.6);
+      ctx.fillStyle = "#1d1d26";
+      ctx.beginPath();
+      ctx.moveTo(-0.55, 0.12);
+      ctx.quadraticCurveTo(-0.3, -0.3, 0, -0.28);
+      ctx.quadraticCurveTo(0.3, -0.3, 0.55, 0.12);
+      ctx.quadraticCurveTo(0, -0.02, -0.55, 0.12);
+      ctx.fill();
+      ctx.fillStyle = "#f4f1e8";
+      ctx.beginPath();
+      ctx.arc(0, -0.1, 0.07, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#1d1d26";
+      ctx.fillRect(-0.035, -0.08, 0.025, 0.02);
+      ctx.fillRect(0.01, -0.08, 0.025, 0.02);
+      ctx.restore();
+      // eye patch on one eye
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 0.018;
+      ctx.beginPath();
+      ctx.moveTo(-0.45, -0.32);
+      ctx.lineTo(eyeR.x, eyeR.y);
+      ctx.lineTo(0.48, -0.05);
+      ctx.stroke();
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.ellipse(eyeR.x, eyeR.y, 0.1, 0.085, 0, 0, TAU);
+      ctx.fill();
+      break;
+    }
+    case "unicorn": {
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = hsl(300 + i * 25, 85, 70);
+        ctx.beginPath();
+        ctx.arc(-0.48 + Math.sin(t * 2 + i) * 0.015, -0.42 + i * 0.12, 0.09, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0.48 - Math.sin(t * 2 + i) * 0.015, -0.42 + i * 0.12, 0.09, 0, TAU);
+        ctx.fill();
+      }
+      const g = ctx.createLinearGradient(0, -0.95, 0, -0.5);
+      g.addColorStop(0, "#fff7c2");
+      g.addColorStop(1, "#ffb84a");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-0.08, -0.5);
+      ctx.lineTo(0, -1.0);
+      ctx.lineTo(0.08, -0.5);
+      ctx.closePath();
+      ctx.fill();
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(t * 5 + i)})`;
+        star(ctx, Math.sin(t + i * 2) * 0.35, -0.8 + i * 0.08, 0.04, 0.016, 4);
+        ctx.fill();
+      }
+      blush(ctx, "rgba(255,140,200,0.4)");
+      break;
+    }
+    case "party": {
+      ctx.save();
+      ctx.translate(0.12, -0.58);
+      ctx.rotate(0.25);
+      ctx.fillStyle = "#ff4fa3";
+      ctx.beginPath();
+      ctx.moveTo(-0.17, 0.05);
+      ctx.lineTo(0, -0.42);
+      ctx.lineTo(0.17, 0.05);
+      ctx.fill();
+      ctx.fillStyle = "#ffe14a";
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(-0.05 + i * 0.04, -0.03 - i * 0.12, 0.025, 0, TAU);
+        ctx.fill();
+      }
+      ctx.fillStyle = hsl((t * 120) % 360, 90, 65);
+      ctx.beginPath();
+      ctx.arc(0, -0.44, 0.05, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      // party blower from the mouth unrolls as the mouth opens
+      const len = 0.08 + mouth * 0.5;
+      ctx.save();
+      ctx.translate(mouthAt.x, mouthAt.y);
+      ctx.fillStyle = "#2fb7ff";
+      ctx.fillRect(0, -0.025, len, 0.05);
+      ctx.fillStyle = "#ffe14a";
+      for (let x = 0.05; x < len; x += 0.08) ctx.fillRect(x, -0.025, 0.03, 0.05);
+      ctx.restore();
+      break;
+    }
+    case "wizard": {
+      ctx.save();
+      ctx.translate(0, -0.55);
+      ctx.fillStyle = "#5b3fd1";
+      ctx.beginPath();
+      ctx.moveTo(-0.42, 0.06);
+      ctx.quadraticCurveTo(0, -0.2, 0.12, -0.7 + Math.sin(t * 2) * 0.03);
+      ctx.quadraticCurveTo(0.2, -0.2, 0.42, 0.06);
+      ctx.fill();
+      ctx.fillStyle = "#3a27a0";
+      ctx.beginPath();
+      ctx.ellipse(0, 0.06, 0.55, 0.08, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#ffe066";
+      star(ctx, 0.02, -0.25, 0.07, 0.03, 5);
+      ctx.fill();
+      ctx.restore();
+      // beard hanging from the mouth
+      ctx.fillStyle = "rgba(250,250,255,0.95)";
+      ctx.beginPath();
+      ctx.moveTo(mouthAt.x - 0.28, mouthAt.y - 0.06);
+      ctx.quadraticCurveTo(mouthAt.x, mouthAt.y + 0.1, mouthAt.x + 0.28, mouthAt.y - 0.06);
+      ctx.quadraticCurveTo(mouthAt.x + 0.2, mouthAt.y + 0.4, mouthAt.x + Math.sin(t * 2) * 0.03, mouthAt.y + 0.55);
+      ctx.quadraticCurveTo(mouthAt.x - 0.2, mouthAt.y + 0.4, mouthAt.x - 0.28, mouthAt.y - 0.06);
+      ctx.fill();
+      ctx.fillStyle = "rgba(60,40,60,0.5)";
+      ctx.beginPath();
+      ctx.ellipse(mouthAt.x, mouthAt.y + 0.02, 0.07, 0.02 + mouth * 0.07, 0, 0, TAU);
+      ctx.fill();
       break;
     }
     case "rainbow": {
@@ -477,39 +730,30 @@ function butterfly(ctx: CanvasRenderingContext2D, x: number, y: number, r: numbe
   ctx.restore();
 }
 
-/** The cartoon buddy who wears the lenses when there is no camera. */
-function drawBuddy(ctx: CanvasRenderingContext2D, t: number, mouth: number, look: number) {
-  // face
-  const g = ctx.createRadialGradient(-0.15, -0.2, 0.05, 0, 0, 0.62);
-  g.addColorStop(0, "#ffe2c8");
-  g.addColorStop(1, "#f0b48a");
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 0.5, 0.56, 0, 0, TAU);
-  ctx.fill();
-  // eyes, blinking
-  const blink = Math.sin(t * 0.9) > 0.985 ? 0.15 : 1;
-  for (const side of [-1, 1]) {
-    ctx.fillStyle = "#2b1f2a";
-    ctx.beginPath();
-    ctx.ellipse(side * 0.18 + look * 0.03, -0.1, 0.065, 0.085 * blink, 0, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(side * 0.18 + look * 0.03 - 0.02, -0.13, 0.022 * blink, 0, TAU);
-    ctx.fill();
-  }
-  blush(ctx, "rgba(255,120,140,0.35)");
-  // mouth
-  ctx.fillStyle = "#7a2a3a";
-  ctx.beginPath();
-  if (mouth > 0.1) {
-    ctx.ellipse(0, 0.27, 0.09, 0.03 + mouth * 0.09, 0, 0, TAU);
-  } else {
-    ctx.arc(0, 0.2, 0.11, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.lineTo(0, 0.25);
-  }
-  ctx.fill();
+/**
+ * Who wears the lenses when there is no camera: the child's OWN bobblehead —
+ * their photo if they added one, otherwise the character they dressed up, with
+ * the same squash-and-stretch every other game gives it.
+ *
+ * Their hat and glasses come off for this, because the lens brings its own: two
+ * crowns on one head is a mess, and the lens is the thing being chosen.
+ *
+ * Drawn in the same unit box as a tracked face (a head of radius 0.5 at the
+ * origin), so the lens painter does not know the difference.
+ */
+function drawStandIn(ctx: CanvasRenderingContext2D, t: number, mouth: number) {
+  const kid = getKid();
+  drawCharacter(ctx, {
+    x: 0,
+    y: 0,
+    // drawCharacter's head is radius 0.25 of its height; 2 makes it 0.5 here.
+    size: 2,
+    t,
+    look: { ...kid.look, hat: "none", accessory: "none" },
+    photo: getPhoto(),
+    expression: mouth > 0.1 ? "laugh" : "happy",
+    headOnly: true,
+  });
 }
 
 // --- the game ----------------------------------------------------------------------
@@ -517,25 +761,51 @@ function drawBuddy(ctx: CanvasRenderingContext2D, t: number, mouth: number, look
 function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
   let w = 0;
   let h = 0;
-  let pose: FacePose | null = null;
   let lens = 0;
   try {
     const saved = Number(localStorage.getItem(LENS_KEY));
     if (Number.isInteger(saved) && saved >= 0 && saved < LENSES.length) lens = saved;
   } catch {}
-  let pop = 1; // 0→1 entrance of a freshly picked lens
-  let carousel = lens; // the strip's position in lens units, sprung toward `lens`
+  let pop = 1; // 0→1 entrance of a freshly picked lens (all faces)
+  let carousel = lens;
   let carouselV = 0;
   let dragDx = 0;
   let flash = 0;
   let buddyMouth = 0;
-  let lastMouthBurst = 0;
+  const lastMouthBurst = new Map<number, number>();
+  const facePop = new Map<number, number>();
   const parts = new Particles(500);
   const starts = new Map<number, { x: number; y: number }>();
   let clock = 0;
 
+  let greeted = false;
+  let spokeAt = -9; // seconds of the last spoken line, so lines never pile up
+  let praisedAt = -9;
+  let praises = 0;
+
   const short = () => Math.min(w, h);
-  const iconR = () => Math.max(24, Math.min(34, short() * 0.06));
+  const iconR = () => Math.max(26, Math.min(36, short() * 0.065));
+  const lensOf = (slot: number) => stepLens(lens + slot, 0);
+
+  function speak(text: string, pitch = 1.3) {
+    say(text, { pitch, rate: 0.95 });
+    spokeAt = clock;
+  }
+
+  /** Name the lens that just landed — this is how the words get learned. */
+  function announce(li: number) {
+    speak(`${LENS_NAME[LENSES[li].id]}!`);
+  }
+
+  /**
+   * Praise, at most once every 9 s and never on top of another line. Constant
+   * praise stops meaning anything, and a toddler talks over it anyway.
+   */
+  function praise() {
+    if (clock - spokeAt < 1.6 || clock - praisedAt < 9) return;
+    praisedAt = clock;
+    speak(praiseLine(praises++, getKid().name), 1.25);
+  }
 
   function pick(by: number) {
     lens = stepLens(lens, by);
@@ -543,17 +813,18 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
     flash = 1;
     whoosh();
     voice(LENSES[lens].id);
+    announce(lens);
     try {
       localStorage.setItem(LENS_KEY, String(lens));
     } catch {}
   }
 
-  function sparkleAt(x: number, y: number, count = 18) {
-    const hue = LENSES[lens].hue;
-    const shapes: ParticleShape[] =
-      LENSES[lens].id === "hearts" ? ["heart"] : LENSES[lens].id === "flowers" ? ["dot", "heart"] : ["star", "dot"];
+  function sparkleAt(x: number, y: number, li: number, count = 18) {
+    const hue = LENSES[li].hue;
+    const id = LENSES[li].id;
+    const shapes: ParticleShape[] = id === "hearts" ? ["heart"] : id === "flowers" ? ["dot", "heart"] : ["star", "dot"];
     parts.burst(x, y, {
-      count,
+      count: env.reduced ? Math.ceil(count / 2) : count,
       speed: [80, 360],
       size: [3, 8],
       life: [0.6, 1.3],
@@ -563,27 +834,10 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
     });
   }
 
-  /** Where the stickers hang: the tracked face, or the buddy in the middle. */
-  function anchor(): { cx: number; cy: number; size: number; roll: number; alpha: number; mouth: number } {
-    if (shared.mode === "on" && pose && pose.seen > 0.02) {
-      return { cx: pose.cx + pose.yaw * pose.size * 0.08, cy: pose.cy, size: pose.size, roll: pose.roll, alpha: pose.seen, mouth: pose.mouth };
-    }
-    const size = short() * 0.5;
-    return {
-      cx: w / 2,
-      cy: h * 0.44 + Math.sin(clock * 1.6) * size * 0.03,
-      size,
-      roll: Math.sin(clock * 0.9) * 0.08,
-      alpha: 1,
-      mouth: buddyMouth,
-    };
-  }
-
   /**
    * Where the lens strip sits. The four corners belong to the parent's lock,
    * so on a wide screen the strip runs along the bottom BETWEEN the corners;
-   * on a phone that gap holds one bubble, so the strip lifts just above the
-   * corner band and uses the whole width instead.
+   * on a phone it lifts just above the corner band and uses the whole width.
    */
   function strip() {
     const r = iconR();
@@ -607,7 +861,6 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
       const rr = r * (0.8 + 0.45 * near);
       const fade = Math.max(0, 1 - (Math.abs(d) * gap) / (half + gap * 0.5));
       ctx.globalAlpha = 0.35 + 0.65 * fade;
-      // bubble
       const g = ctx.createRadialGradient(x - rr * 0.3, cy - rr * 0.4, rr * 0.1, x, cy, rr);
       g.addColorStop(0, hsl(LENSES[li].hue, 90, 80));
       g.addColorStop(1, hsl(LENSES[li].hue, 75, 45));
@@ -615,7 +868,6 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
       ctx.beginPath();
       ctx.arc(x, cy, rr, 0, TAU);
       ctx.fill();
-      // a tiny buddy wearing the lens
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, cy, rr, 0, TAU);
@@ -644,24 +896,13 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
     resize(nw, nh) {
       w = nw;
       h = nh;
+      shared.view = { w, h };
     },
 
     frame(ctx, dt, t) {
       clock = t;
       ctx.clearRect(0, 0, w, h);
 
-      // --- follow the face ---
-      const d = shared.detect;
-      if (shared.mode === "on" && d) {
-        const seen = d.detected > SEEN_AT;
-        pose = smooth(pose, toScreen(d, w, h, true), seen, dt);
-        if (seen && pose.mouth > 0.55 && t - lastMouthBurst > 0.6) {
-          lastMouthBurst = t;
-          sparkleAt(pose.cx, pose.cy + pose.size * 0.3, 10);
-        }
-      }
-
-      // --- no camera: the buddy's own world ---
       if (shared.mode !== "on") {
         const bg = ctx.createLinearGradient(0, 0, 0, h);
         bg.addColorStop(0, hsl(LENSES[lens].hue, 60, 30));
@@ -671,34 +912,66 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
         buddyMouth = Math.max(0, buddyMouth - dt * 1.6);
       }
 
+      if (!greeted && clock > 1) {
+        greeted = true;
+        announce(lens); // name the lens already on screen, so arriving teaches a word
+      }
+
       pop = Math.min(1, pop + dt * 3);
       [carousel, carouselV] = spring(carousel, carouselV, lens, dt, 160, 18);
-      // Keep the strip's number from drifting a lap away from the lens it shows.
       if (Math.abs(carousel - lens) > LENSES.length / 2) carousel += Math.sign(lens - carousel) * LENSES.length;
 
-      // --- the stickers ---
-      const a = anchor();
-      ctx.save();
-      ctx.globalAlpha = a.alpha;
-      ctx.translate(a.cx, a.cy);
-      ctx.rotate(a.roll);
-      ctx.scale(a.size, a.size);
-      if (shared.mode !== "on") drawBuddy(ctx, t, a.mouth, Math.sin(t * 0.7));
-      const ent = easeOutBack(pop);
-      ctx.scale(ent, ent);
-      drawLens(ctx, LENSES[lens].id, t, a.mouth, pop);
-      ctx.restore();
-
-      // --- no face in view: a soft pulsing ring where a face goes ---
-      if (shared.mode === "on" && (!pose || pose.seen < 0.5)) {
-        const r = short() * 0.28 * (1 + Math.sin(t * 2.4) * 0.03);
-        ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - (pose?.seen ?? 0))})`;
-        ctx.setLineDash([10, 12]);
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(w / 2, h * 0.44, r * 0.82, r, 0, 0, TAU);
-        ctx.stroke();
-        ctx.setLineDash([]);
+      if (shared.mode === "on") {
+        // --- every face wears its own lens ---
+        for (const tr of shared.tracks) {
+          if (tr.seen <= 0.01) continue;
+          const li = lensOf(tr.slot);
+          const p = tr.pose;
+          const fp = Math.min(1, (facePop.get(tr.id) ?? 0) + dt * 4);
+          facePop.set(tr.id, fp);
+          if (p.mouth > 0.55 && t - (lastMouthBurst.get(tr.id) ?? -9) > 0.6) {
+            lastMouthBurst.set(tr.id, t);
+            sparkleAt(p.cx, p.cy + p.size * 0.3, li, 10);
+            praise(); // they pulled a face on purpose — that earns a word
+          }
+          ctx.save();
+          ctx.globalAlpha = tr.seen;
+          ctx.translate(p.cx + p.yaw * p.size * 0.04, p.cy);
+          ctx.rotate(p.roll);
+          ctx.scale(p.size, p.size);
+          const ent = easeOutBack(Math.min(fp, pop));
+          ctx.scale(ent, ent);
+          drawLens(ctx, LENSES[li].id, t, p.mouth, Math.min(fp, pop), p.geo);
+          ctx.restore();
+        }
+        // Clean up per-face state for faces that have gone.
+        if (facePop.size > shared.tracks.length + 4) {
+          const live = new Set(shared.tracks.map((x) => x.id));
+          for (const id of facePop.keys()) if (!live.has(id)) facePop.delete(id);
+        }
+        // --- nobody in view yet: a soft ring that says "faces go here" ---
+        if (!shared.tracks.some((x) => x.seen > 0.5)) {
+          const r = short() * 0.28 * (1 + Math.sin(t * 2.4) * 0.03);
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.setLineDash([10, 12]);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(w / 2, h * 0.44, r * 0.82, r, 0, 0, TAU);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else {
+        // --- no camera: the buddy wears the lens ---
+        const size = short() * 0.5;
+        ctx.save();
+        ctx.translate(w / 2, h * 0.44 + Math.sin(clock * 1.6) * size * 0.03);
+        ctx.rotate(Math.sin(clock * 0.9) * 0.08);
+        ctx.scale(size, size);
+        drawStandIn(ctx, t, buddyMouth);
+        const ent = easeOutBack(pop);
+        ctx.scale(ent, ent);
+        drawLens(ctx, LENSES[lens].id, t, buddyMouth, pop);
+        ctx.restore();
       }
 
       parts.update(dt);
@@ -722,7 +995,6 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
     move(p) {
       const s = starts.get(p.id);
       if (!s) return;
-      // The strip follows a sideways drag, like a real lens carousel.
       dragDx = Math.max(-iconR() * 4, Math.min(iconR() * 4, p.x - s.x));
     },
 
@@ -731,21 +1003,30 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
       starts.delete(p.id);
       dragDx = 0;
       if (!s) return;
-      // p.held is wall-clock time since the finger went down. The frame clock
-      // is not: on a phone busy tracking a face it lags, and a quick swipe
-      // would read as a slow one and be ignored.
       const g = gestureOf(p.x - s.x, p.y - s.y, p.held, short());
       if (g === "next") pick(1);
       else if (g === "prev") pick(-1);
       else if (g === "tap") {
-        // A tap on a carousel bubble picks that lens directly.
         const { r, gap, cy } = strip();
         if (Math.abs(p.y - cy) < r * 1.4 && Math.abs(p.x - w / 2) > r * 1.4) {
           pick(Math.round((p.x - w / 2) / gap));
           return;
         }
-        sparkleAt(p.x, p.y);
+        // Tap a face: THAT person's lens changes, nobody else's.
+        const hit = shared.mode === "on" ? faceAt(shared.tracks, p.x, p.y) : null;
+        if (hit) {
+          shared.bump(hit.id);
+          facePop.set(hit.id, 0);
+          const li = lensOf(hit.slot + 1);
+          whoosh();
+          voice(LENSES[li].id);
+          announce(li);
+          sparkleAt(p.x, p.y, li, 22);
+          return;
+        }
+        sparkleAt(p.x, p.y, lens);
         giggle();
+        praise();
         pop = Math.min(pop, 0.55);
         if (shared.mode !== "on") buddyMouth = 1;
       }
@@ -756,25 +1037,19 @@ function createFaceFun(env: GameEnv, shared: Shared): CanvasGame {
 // --- the camera layer ---------------------------------------------------------------
 
 export function FaceFun() {
-  const shared = useRef<Shared>({ mode: "starting", detect: null });
-  const cam = useRef<HTMLCanvasElement | null>(null);
+  const shared = useRef<Shared>({ mode: "starting", tracks: [], view: { w: 0, h: 0 }, bump: () => {} });
+  const video = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
-    const el = cam.current;
+    const el = video.current;
     if (!el) return;
     let cancelled = false;
-    let jee: JeelizFaceFilter | null = null;
+    let stream: MediaStream | null = null;
+    let raf = 0;
+    let vfc = 0;
     const state = shared.current;
-
-    const size = () => {
-      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      el.width = Math.round(el.clientWidth * dpr);
-      el.height = Math.round(el.clientHeight * dpr);
-    };
-    const onResize = () => {
-      size();
-      jee?.resize();
-    };
+    const tracks = new FaceTracks();
+    state.bump = (id) => tracks.bump(id, 1);
 
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -782,116 +1057,85 @@ export function FaceFun() {
         return;
       }
       try {
-        // The tracker is its own chunk and its 3.7 MB network a static file
-        // (public/baby-no-scroll/face/), so neither downloads until this game
-        // is the one on — and the browser caches the network after that.
-        const lib = await import("facefilter/dist/jeelizFaceFilter.moduleES6.js");
-        if (cancelled) return;
-        jee = lib.default.create_new();
-        size();
-        let draw: (() => void) | null = null;
-        jee.init({
-          canvasId: CAM_ID,
-          NNCPath: "/baby-no-scroll/face/NN_DEFAULT.json",
-          maxFacesDetected: 1,
-          followZRot: true,
-          animateDelay: 2,
-          videoSettings: { facingMode: "user" },
-          callbackReady(err, spec) {
-            if (err || cancelled) {
-              state.mode = "off";
-              return;
+        // Camera and tracker start TOGETHER, so neither waits for the other.
+        // 640×480 is plenty for faces at arm's length and twice as fast to
+        // track as 720p on a phone.
+        const [s, landmarker] = await Promise.all([
+          navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+            audio: false,
+          }),
+          faceEngine(),
+        ]);
+        if (cancelled) {
+          s.getTracks().forEach((x) => x.stop());
+          return;
+        }
+        stream = s;
+        el.srcObject = s;
+        el.muted = true;
+        el.playsInline = true;
+        await el.play().catch(() => {});
+        state.mode = "on";
+        el.dataset.on = "1";
+
+        let lastVideoTime = -1;
+        const step = () => {
+          if (cancelled) return;
+          const vw = el.videoWidth;
+          const vh = el.videoHeight;
+          if (vw && vh && el.currentTime !== lastVideoTime) {
+            lastVideoTime = el.currentTime;
+            const now = performance.now();
+            try {
+              const res = landmarker.detectForVideo(el, now);
+              const { w, h } = state.view;
+              const poses: RawPose[] = [];
+              for (const lm of res.faceLandmarks ?? []) {
+                const p = poseFromLandmarks(lm, vw, vh, w || el.clientWidth, h || el.clientHeight, true);
+                if (p) poses.push(p);
+              }
+              state.tracks = tracks.update(poses, now);
+            } catch (err) {
+              console.warn("[baby-no-scroll] face tracking frame", err);
             }
-            draw = videoPainter(spec);
-            state.mode = "on";
-            el.dataset.on = "1";
-          },
-          callbackTrack(ds) {
-            draw?.();
-            const ex = ds.expressions;
-            state.detect = {
-              detected: ds.detected,
-              x: ds.x,
-              y: ds.y,
-              s: ds.s,
-              rx: ds.rx,
-              ry: ds.ry,
-              rz: ds.rz,
-              mouth: ex && ex.length ? Number(ex[0]) : undefined,
-            };
-          },
-        });
+          }
+          schedule();
+        };
+        // Run once per NEW camera frame where the browser can tell us; that
+        // is the lowest-latency moment and never repeats work on a stale frame.
+        const rvfc = (el as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number })
+          .requestVideoFrameCallback;
+        const schedule = () => {
+          if (rvfc) vfc = rvfc.call(el, step);
+          else raf = requestAnimationFrame(step);
+        };
+        schedule();
       } catch (err) {
         console.warn("[baby-no-scroll] face filter unavailable", err);
-        state.mode = "off";
+        if (!cancelled) state.mode = "off";
       }
     };
 
     void start();
-    window.addEventListener("resize", onResize);
     return () => {
       cancelled = true;
-      window.removeEventListener("resize", onResize);
       state.mode = "off";
-      // Turn the camera light off, then free the GPU.
-      const j = jee;
-      if (j) void j.toggle_pause(true, true).catch(() => {}).finally(() => void j.destroy().catch(() => {}));
+      cancelAnimationFrame(raf);
+      const cancelVfc = (el as HTMLVideoElement & { cancelVideoFrameCallback?: (h: number) => void })
+        .cancelVideoFrameCallback;
+      if (vfc && cancelVfc) cancelVfc.call(el, vfc);
+      // Turn the camera light off. The tracker itself stays warm for next time.
+      stream?.getTracks().forEach((x) => x.stop());
+      el.srcObject = null;
+      tracks.clear();
     };
   }, []);
 
   return (
     <div className="bns-game">
-      <canvas id={CAM_ID} ref={cam} className="bns-face-cam" aria-hidden />
+      <video ref={video} className="bns-face-cam" aria-hidden muted playsInline style={{ objectFit: "cover" }} />
       <GameCanvas create={(env) => createFaceFun(env, shared.current)} />
     </div>
   );
-}
-
-/**
- * Draw the camera picture the way jeeliz's own Canvas2D helper does: its
- * full-screen triangle is still bound, so one draw call with its video texture
- * and crop matrix paints the picture in exactly the viewport the tracker used.
- */
-function videoPainter(spec: {
-  GL: WebGLRenderingContext;
-  canvasElement: HTMLCanvasElement;
-  videoTexture: WebGLTexture;
-  videoTransformMat2: Float32Array | number[];
-}): () => void {
-  const gl = spec.GL;
-  const compile = (src: string, type: number) => {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    return sh;
-  };
-  const prog = gl.createProgram()!;
-  gl.attachShader(
-    prog,
-    compile(
-      "attribute vec2 position;uniform mat2 M;varying vec2 vUV;void main(void){gl_Position=vec4(position,0.,1.);vUV=vec2(.5,.5)+M*position;}",
-      gl.VERTEX_SHADER,
-    ),
-  );
-  gl.attachShader(
-    prog,
-    compile(
-      "precision lowp float;uniform sampler2D S;varying vec2 vUV;void main(void){gl_FragColor=texture2D(S,vUV);}",
-      gl.FRAGMENT_SHADER,
-    ),
-  );
-  gl.bindAttribLocation(prog, 0, "position");
-  gl.linkProgram(prog);
-  const uM = gl.getUniformLocation(prog, "M");
-  const uS = gl.getUniformLocation(prog, "S");
-  return () => {
-    const cv = spec.canvasElement;
-    gl.viewport(0, 0, cv.width, cv.height);
-    gl.useProgram(prog);
-    gl.uniform1i(uS, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, spec.videoTexture);
-    gl.uniformMatrix2fv(uM, false, spec.videoTransformMat2);
-    gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
-  };
 }

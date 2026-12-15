@@ -610,7 +610,10 @@ export function parseItems(raw: unknown, engine: NoteItem["engine"] = "ai"): Not
     const r = a as Record<string, unknown>;
     const action = ACTIONS.find((x) => x === r.action);
     if (!action) continue;
-    const text = str(r.text, 2000);
+    // A proposal's text can be the owner's whole request verbatim ("queue" and
+    // "edit" ask for exactly that), so it is capped at the note it came from,
+    // never shorter: a 2,000-char cap here cut a long note mid-word.
+    const text = str(r.text, MAX_BODY);
     const label = str(r.label, 140) || text.split("\n")[0].slice(0, 140);
     const item: NoteItem = {
       id: rid("it"),
@@ -730,9 +733,25 @@ export function systemPrompt(today: string, examples: Example[], ownerName = "th
 export function userPrompt(note: Pick<Note, "title" | "body" | "folder" | "instruction">): string {
   return (
     `NOTE${note.folder ? ` (folder: ${note.folder})` : ""}:\n` +
-    `Title: ${note.title}\n${note.body.slice(0, 6000)}` +
+    `Title: ${note.title}\n${note.body.slice(0, MAX_BODY)}` +
     (note.instruction ? `\n\nTHE OWNER SAID ABOUT THIS NOTE (follow it): ${note.instruction}` : "")
   );
+}
+
+export const READ_FLOOR = 900;
+export const READ_CEILING = 8_000;
+
+/**
+ * How much room the read gets. "queue" and "edit" ask the model for the owner's
+ * request in their OWN WORDS, so a long note has to be able to echo itself: at a
+ * flat 900 a 2,600-character note could not fit inside the JSON, the reply came
+ * back cut, JSON.parse threw, and the note quietly fell to simple mode — which
+ * is how a note lost everything past 2,000 characters. Budgeted at ~1 token per
+ * 2 characters, which is generous for English, plus the floor for the scaffolding
+ * and up to six items.
+ */
+export function readBudget(body: string): number {
+  return Math.min(READ_CEILING, READ_FLOOR + Math.ceil(body.length / 2));
 }
 
 const MONTH = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)\.?\s+\d{1,2}(st|nd|rd|th)?\b|\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/i;

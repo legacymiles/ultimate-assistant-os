@@ -43,7 +43,7 @@ export const LEGAL_PAGES = "/legal";
 
 /**
  * AI Rankings is a public leaderboard the owner curates. Only the page and the
- * two read routes open up: the board route checks the owner itself before any
+ * the board route and two read-only data routes open up: the board route checks the owner itself before any
  * write, and the analyzer and classify routes stay owner-only because each
  * call spends the owner's AI credits.
  *
@@ -53,11 +53,16 @@ export const LEGAL_PAGES = "/legal";
  * it. Left off this list the page stayed public while its data did not, and
  * every signed-out visitor got an empty graph reading "couldn't reach
  * OpenRouter", which is both wrong and unexplainable from the outside.
+ * nothing, and falls back to a dated seed snapshot when those reads fail.
+ * public Artificial Analysis pages and OpenRouter's public model list, stores
+ * `perf` is the same shape of risk for the Performance lab: GET-only, reads
+ *
  */
 export const AI_RANKINGS_PUBLIC = [
   "/apps/ai-rankings",
   "/api/ai-rankings/board",
   "/api/ai-rankings/llm-graph",
+  "/api/ai-rankings/perf",
 ];
 
 /**

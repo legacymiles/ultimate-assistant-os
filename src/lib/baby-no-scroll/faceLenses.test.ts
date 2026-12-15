@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LENSES, gestureOf, smooth, stepLens, toScreen, type Detect } from "./faceLenses";
+import { LENSES, LENS_NAME, gestureOf, praiseLine, smooth, stepLens, toScreen, type Detect } from "./faceLenses";
 
 const face = (over: Partial<Detect> = {}): Detect => ({
   detected: 1, x: 0, y: 0, s: 0.4, rx: 0, ry: 0, rz: 0, ...over,
@@ -67,5 +67,36 @@ describe("stepLens", () => {
   it("wraps both ways, so the carousel never runs out", () => {
     expect(stepLens(LENSES.length - 1, 1)).toBe(0);
     expect(stepLens(0, -1)).toBe(LENSES.length - 1);
+  });
+});
+
+describe("what the game says out loud", () => {
+  it("has a spoken name for every lens, so none lands in silence", () => {
+    for (const l of LENSES) {
+      expect(LENS_NAME[l.id], l.id).toBeTruthy();
+      expect(LENS_NAME[l.id].length, l.id).toBeLessThan(20);
+    }
+  });
+
+  it("uses the child's name every other time", () => {
+    expect(praiseLine(0, "Mia")).not.toContain("Mia");
+    expect(praiseLine(1, "Mia")).toContain("Mia");
+    expect(praiseLine(3, "Mia")).toContain("Mia");
+  });
+
+  it("never says the same line twice running", () => {
+    const said = Array.from({ length: 12 }, (_, i) => praiseLine(i, "Mia"));
+    for (let i = 1; i < said.length; i++) expect(said[i]).not.toBe(said[i - 1]);
+  });
+
+  it("falls back to praise with no name when there is none on file", () => {
+    for (const n of [0, 1, 2, 3, 7]) {
+      expect(praiseLine(n, "   ")).toBeTruthy();
+      expect(praiseLine(n, "")).not.toContain("{name}");
+    }
+  });
+
+  it("leaves no placeholder in any line", () => {
+    for (let i = 0; i < 24; i++) expect(praiseLine(i, "Mia")).not.toContain("{");
   });
 });
