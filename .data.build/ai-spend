@@ -1,0 +1,108 @@
+{
+  "recent": [
+    {
+      "at": "2026-11-01T17:09:32.919Z",
+      "model": "typesafe/jev-1.14-20261014",
+      "provider": "openrouter",
+      "cost": 0.00002037,
+      "promptTokens": 485,
+      "completionTokens": 0,
+      "app": "jarvis-triage"
+    },
+    {
+      "at": "2026-11-01T17:09:36.045Z",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "provider": "openrouter",
+      "cost": 0.00079828,
+      "promptTokens": 5165,
+      "completionTokens": 179,
+      "tier": "free",
+      "skipped": [
+        {
+          "model": "qwen/qwen3.8-27b:free",
+          "status": 404,
+          "why": "404 This model is unavailable for free. The paid version is available now - use this slug instead: qwen/qwen3.8-27b"
+        },
+        {
+          "model": "thinkingmachines/inkling:free",
+          "status": 403,
+          "why": "403 thinkingmachines/inkling:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps"
+        },
+        {
+          "model": "thinkingmachines/inkling:free",
+          "status": 404,
+          "why": "404 Model 'thinkingmachines/inkling:free' not found"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-01T17:09:53.428Z",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "provider": "openrouter",
+      "cost": 0.00102856,
+      "promptTokens": 7842,
+      "completionTokens": 14,
+      "tier": "free",
+      "skipped": [
+        {
+          "model": "qwen/qwen3.8-27b:free",
+          "status": 404,
+          "why": "404 This model is unavailable for free. The paid version is available now - use this slug instead: qwen/qwen3.8-27b"
+        },
+        {
+          "model": "thinkingmachines/inkling:free",
+          "status": 403,
+          "why": "403 thinkingmachines/inkling:free is only available on agentic harnesses. Try plugging it into a coding agent or productivity app listed on https://openrouter.ai/apps"
+        },
+        {
+          "model": "thinkingmachines/inkling:free",
+          "status": 404,
+          "why": "404 Model 'thinkingmachines/inkling:free' not found"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-01T17:10:02.856Z",
+      "model": "typesafe/jev-1.14-20261014",
+      "provider": "openrouter",
+      "cost": 0.000021336,
+      "promptTokens": 508,
+      "completionTokens": 0,
+      "app": "jarvis-triage"
+    },
+    {
+      "at": "2026-11-01T17:10:03.904Z",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "provider": "openrouter",
+      "cost": 0.0006098008,
+      "promptTokens": 5193,
+      "completionTokens": 52,
+      "tier": "free",
+      "skipped": [
+        {
+          "model": "qwen/qwen3.8-27b:free",
+          "status": 404,
+          "why": "404 This model is unavailable for free. The paid version is available now - use this slug instead: qwen/qwen3.8-27b"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-01T17:10:05.588Z",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "provider": "openrouter",
+      "cost": 0.0007774368,
+      "promptTokens": 7743,
+      "completionTokens": 15,
+      "tier": "free",
+      "skipped": [
+        {
+          "model": "qwen/qwen3.8-27b:free",
+          "status": 404,
+          "why": "404 This model is unavailable for free. The paid version is available now - use this slug instead: qwen/qwen3.8-27b"
+        }
+      ]
+    }
+  ],
+  "days": [],
+  "countedEver": 0.0032557836
+}

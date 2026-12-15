@@ -35,6 +35,7 @@
     ".next-build-jarvis/types/**/*.ts",
     ".next-buildcheck/types/**/*.ts",
     ".next-deploycheck/types/**/*.ts",
+    ".next-dev/types/**/*.ts",
     ".next-preview-3210/types/**/*.ts",
     ".next-preview-3211/types/**/*.ts",
     ".next-preview-3212/types/**/*.ts",
@@ -73,6 +74,7 @@
     ".next-preview-3264/types/**/*.ts",
     ".next-preview-3270/types/**/*.ts",
     ".next-preview-3277/types/**/*.ts",
+    ".next-preview-3311/types/**/*.ts",
     ".next-ssbuild/types/**/*.ts",
     ".next-verify-cx/types/**/*.ts",
     ".next-verify-nj/types/**/*.ts",
@@ -82,7 +84,7 @@
     ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-preview-3311/types/**/*.ts"
+    ".next-dev-preview/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

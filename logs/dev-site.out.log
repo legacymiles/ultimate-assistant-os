@@ -1,0 +1,279 @@
+   ▲ Next.js 15.5.19 (Turbopack)
+   - Local:        http://127.0.0.1:3000
+   - Network:      http://127.0.0.1:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Compiled middleware in 317ms
+ ✓ Ready in 2.4s
+ ○ Compiling /login ...
+ ✓ Compiled /login in 14s
+ GET /login 200 in 14797ms
+ GET /login 200 in 358ms
+ ✓ Compiled middleware in 16ms
+ ✓ Compiled middleware in 10ms
+ ✓ Compiled in 12.2s
+ GET /login 200 in 365ms
+ GET /login 200 in 900ms
+ GET /login 200 in 305ms
+ ✓ Compiled /_not-found/page in 446ms
+ GET /login/wp-includes/wlwmanifest.xml 404 in 677ms
+ GET /login/xmlrpc.php?rsd 404 in 201ms
+ GET /login 200 in 325ms
+ GET /login/blog/wp-includes/wlwmanifest.xml 404 in 202ms
+ GET /login/web/wp-includes/wlwmanifest.xml 404 in 215ms
+ GET /login/wordpress/wp-includes/wlwmanifest.xml 404 in 226ms
+ GET /login/website/wp-includes/wlwmanifest.xml 404 in 215ms
+ GET /login/wp/wp-includes/wlwmanifest.xml 404 in 197ms
+ GET /login/news/wp-includes/wlwmanifest.xml 404 in 202ms
+ GET /login/2018/wp-includes/wlwmanifest.xml 404 in 203ms
+ GET /login/2019/wp-includes/wlwmanifest.xml 404 in 201ms
+ GET /login/shop/wp-includes/wlwmanifest.xml 404 in 226ms
+ GET /login/wp1/wp-includes/wlwmanifest.xml 404 in 192ms
+ GET /login/test/wp-includes/wlwmanifest.xml 404 in 193ms
+ GET /login/media/wp-includes/wlwmanifest.xml 404 in 208ms
+ GET /login/wp2/wp-includes/wlwmanifest.xml 404 in 215ms
+ GET /login/site/wp-includes/wlwmanifest.xml 404 in 211ms
+ GET /login/cms/wp-includes/wlwmanifest.xml 404 in 196ms
+ GET /login/sito/wp-includes/wlwmanifest.xml 404 in 198ms
+ GET /login 200 in 328ms
+ ⚠ Cross origin request detected from bighomieai.com to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ ○ Compiling /icon.svg ...
+ ✓ Compiled /icon.svg in 825ms
+ GET /login 200 in 572ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 1462ms
+ ○ Compiling /apps/friends-night-out ...
+ ✓ Compiled /apps/friends-night-out in 833ms
+ GET /apps/friends-night-out 200 in 1232ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 513ms
+ GET /apps/friends-night-out 200 in 751ms
+ GET /login 200 in 367ms
+ GET /login 200 in 371ms
+ GET /login 200 in 361ms
+ GET /login 200 in 242ms
+ GET /login 200 in 346ms
+ GET /login 200 in 410ms
+ GET /login 200 in 318ms
+ GET /login 200 in 303ms
+ GET /login/wp-includes/wlwmanifest.xml 404 in 207ms
+ GET /login/xmlrpc.php?rsd 404 in 260ms
+ GET /login 200 in 327ms
+ GET /login/blog/wp-includes/wlwmanifest.xml 404 in 209ms
+ GET /login/web/wp-includes/wlwmanifest.xml 404 in 235ms
+ GET /login/wordpress/wp-includes/wlwmanifest.xml 404 in 218ms
+ GET /login/website/wp-includes/wlwmanifest.xml 404 in 198ms
+ GET /login/wp/wp-includes/wlwmanifest.xml 404 in 226ms
+ GET /login/news/wp-includes/wlwmanifest.xml 404 in 228ms
+ GET /login/2020/wp-includes/wlwmanifest.xml 404 in 215ms
+ GET /login/2019/wp-includes/wlwmanifest.xml 404 in 191ms
+ GET /login/shop/wp-includes/wlwmanifest.xml 404 in 229ms
+ GET /login/wp1/wp-includes/wlwmanifest.xml 404 in 195ms
+ GET /login/test/wp-includes/wlwmanifest.xml 404 in 232ms
+ GET /login/wp2/wp-includes/wlwmanifest.xml 404 in 219ms
+ GET /login/site/wp-includes/wlwmanifest.xml 404 in 208ms
+ GET /login/cms/wp-includes/wlwmanifest.xml 404 in 224ms
+ GET /login/sito/wp-includes/wlwmanifest.xml 404 in 209ms
+ GET /login 200 in 987ms
+ GET /login 200 in 350ms
+ GET /login/wp-includes/wlwmanifest.xml 404 in 203ms
+ GET /login/xmlrpc.php?rsd 404 in 221ms
+ GET /login 200 in 318ms
+ GET /login/blog/wp-includes/wlwmanifest.xml 404 in 221ms
+ GET /login/web/wp-includes/wlwmanifest.xml 404 in 219ms
+ GET /login/wordpress/wp-includes/wlwmanifest.xml 404 in 202ms
+ GET /login/website/wp-includes/wlwmanifest.xml 404 in 191ms
+ GET /login/wp/wp-includes/wlwmanifest.xml 404 in 228ms
+ GET /login/news/wp-includes/wlwmanifest.xml 404 in 234ms
+ GET /login/2018/wp-includes/wlwmanifest.xml 404 in 214ms
+ GET /login/2019/wp-includes/wlwmanifest.xml 404 in 215ms
+ GET /login/shop/wp-includes/wlwmanifest.xml 404 in 218ms
+ GET /login/wp1/wp-includes/wlwmanifest.xml 404 in 209ms
+ GET /login/test/wp-includes/wlwmanifest.xml 404 in 231ms
+ GET /login/media/wp-includes/wlwmanifest.xml 404 in 241ms
+ GET /login/wp2/wp-includes/wlwmanifest.xml 404 in 212ms
+ GET /login/site/wp-includes/wlwmanifest.xml 404 in 224ms
+ GET /login/cms/wp-includes/wlwmanifest.xml 404 in 198ms
+ GET /login/sito/wp-includes/wlwmanifest.xml 404 in 219ms
+ GET /login 200 in 322ms
+ GET /login 200 in 371ms
+ GET /login 200 in 340ms
+ GET /login 200 in 331ms
+ GET /login 200 in 344ms
+ GET /login 200 in 798ms
+ GET /login 200 in 345ms
+ GET /login 200 in 326ms
+ GET /login 200 in 321ms
+ GET /login 200 in 307ms
+ GET /login 200 in 309ms
+ GET /login 200 in 327ms
+ GET /login 200 in 298ms
+ GET /login/wp-includes/wlwmanifest.xml 404 in 233ms
+ GET /login/xmlrpc.php?rsd 404 in 228ms
+ GET /login 200 in 305ms
+ GET /login/blog/wp-includes/wlwmanifest.xml 404 in 212ms
+ GET /login/web/wp-includes/wlwmanifest.xml 404 in 206ms
+ GET /login/wordpress/wp-includes/wlwmanifest.xml 404 in 207ms
+ GET /login/website/wp-includes/wlwmanifest.xml 404 in 212ms
+ GET /login/wp/wp-includes/wlwmanifest.xml 404 in 221ms
+ GET /login/news/wp-includes/wlwmanifest.xml 404 in 247ms
+ GET /login/2020/wp-includes/wlwmanifest.xml 404 in 220ms
+ GET /login/2019/wp-includes/wlwmanifest.xml 404 in 198ms
+ GET /login/shop/wp-includes/wlwmanifest.xml 404 in 203ms
+ GET /login/wp1/wp-includes/wlwmanifest.xml 404 in 242ms
+ GET /login/test/wp-includes/wlwmanifest.xml 404 in 201ms
+ GET /login/wp2/wp-includes/wlwmanifest.xml 404 in 205ms
+ GET /login/site/wp-includes/wlwmanifest.xml 404 in 245ms
+ GET /login/cms/wp-includes/wlwmanifest.xml 404 in 372ms
+ GET /login/sito/wp-includes/wlwmanifest.xml 404 in 195ms
+ GET /login 200 in 423ms
+ GET /login 200 in 1089ms
+ HEAD /login 200 in 386ms
+ GET /login 200 in 379ms
+ GET /login 200 in 315ms
+ GET /login 200 in 339ms
+ GET /login 200 in 336ms
+ GET /login 200 in 335ms
+ HEAD /login 200 in 636ms
+ POST /login 200 in 702ms
+ GET /login 200 in 705ms
+ GET /login 200 in 1009ms
+ GET /login 200 in 996ms
+ GET /login 200 in 1013ms
+ GET /login 200 in 1012ms
+ GET /login 200 in 980ms
+ GET /login 200 in 1045ms
+ GET /login 200 in 992ms
+ GET /login 200 in 993ms
+ GET /login 200 in 751ms
+ GET /login 200 in 987ms
+ GET /login 200 in 937ms
+ GET /login 200 in 955ms
+ GET /login 200 in 945ms
+ GET /login 200 in 892ms
+ GET /login 200 in 965ms
+ GET /login 200 in 950ms
+ GET /login 200 in 814ms
+ GET /login 200 in 788ms
+ GET /login 200 in 822ms
+ GET /login 200 in 654ms
+ GET /login 200 in 614ms
+ GET /login 200 in 618ms
+ GET /login 200 in 596ms
+ GET /login 200 in 746ms
+ GET /login 200 in 1049ms
+ GET /login 200 in 1055ms
+ GET /login 200 in 789ms
+ GET /login 200 in 668ms
+ GET /login 200 in 902ms
+ GET /login 200 in 903ms
+ GET /login 200 in 875ms
+ GET /login 200 in 680ms
+ GET /login 200 in 715ms
+ GET /login 200 in 719ms
+ GET /login 200 in 680ms
+ GET /login 200 in 754ms
+ GET /login 200 in 770ms
+ GET /login 200 in 726ms
+ GET /login 200 in 785ms
+ GET /login 200 in 376ms
+ GET /login 200 in 355ms
+ GET /login 200 in 326ms
+ GET /login 200 in 347ms
+ GET /login/wp-includes/wlwmanifest.xml 404 in 203ms
+ GET /login/xmlrpc.php?rsd 404 in 197ms
+ GET /login 200 in 350ms
+ GET /login/blog/wp-includes/wlwmanifest.xml 404 in 199ms
+ GET /login/web/wp-includes/wlwmanifest.xml 404 in 240ms
+ GET /login/wordpress/wp-includes/wlwmanifest.xml 404 in 243ms
+ GET /login/website/wp-includes/wlwmanifest.xml 404 in 192ms
+ GET /login/wp/wp-includes/wlwmanifest.xml 404 in 226ms
+ GET /login/news/wp-includes/wlwmanifest.xml 404 in 201ms
+ GET /login/2020/wp-includes/wlwmanifest.xml 404 in 207ms
+ GET /login/2019/wp-includes/wlwmanifest.xml 404 in 224ms
+ GET /login/shop/wp-includes/wlwmanifest.xml 404 in 199ms
+ GET /login/wp1/wp-includes/wlwmanifest.xml 404 in 239ms
+ GET /login/test/wp-includes/wlwmanifest.xml 404 in 237ms
+ GET /login/wp2/wp-includes/wlwmanifest.xml 404 in 200ms
+ GET /login/site/wp-includes/wlwmanifest.xml 404 in 214ms
+ GET /login/cms/wp-includes/wlwmanifest.xml 404 in 237ms
+ GET /login/sito/wp-includes/wlwmanifest.xml 404 in 197ms
+ GET /login 200 in 303ms
+ GET /login 200 in 392ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 465ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 439ms
+ HEAD /login/sitemap.xml 404 in 189ms
+ GET /login 200 in 381ms
+ GET /login 200 in 839ms
+ GET /login 200 in 312ms
+ ○ Compiling /apps/client-review ...
+ ✓ Compiled /apps/client-review in 1017ms
+ GET /apps/client-review 200 in 1324ms
+ GET /apps/client-review 200 in 998ms
+ ✓ Compiled middleware in 4ms
+ ✓ Compiled /apps/client-review/preview in 496ms
+ GET /apps/client-review/preview 200 in 1055ms
+ GET /apps/client-review/preview 200 in 447ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 539ms
+ GET /apps/client-review/preview 200 in 776ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 467ms
+ ✓ Compiled middleware in 13ms
+ GET /apps/client-review 200 in 706ms
+ GET /apps/client-review/preview 404 in 263ms
+ GET /apps/client-review 200 in 462ms
+ ✓ Compiled middleware in 60ms
+ ○ Compiling /apps/client-review/widgets-preview ...
+ ✓ Compiled /apps/client-review/widgets-preview in 1592ms
+ GET /apps/client-review/widgets-preview 200 in 2844ms
+ GET /apps/client-review/widgets-preview 200 in 1173ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 507ms
+ ✓ Compiled middleware in 18ms
+ GET /login 200 in 469ms
+ GET /apps/client-review 200 in 468ms
+ GET /login 200 in 413ms
+ GET /apps/client-review 200 in 480ms
+   Reload env: .env.local
+ GET /apps/client-review 200 in 515ms
+ ✓ Compiled middleware in 3ms
+ ○ Compiling /apps/client-review/verify-preview ...
+ ✓ Compiled /apps/client-review/verify-preview in 594ms
+ GET /apps/client-review/verify-preview 200 in 1194ms
+ GET /apps/client-review/verify-preview 200 in 362ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 507ms
+ ✓ Compiled middleware in 12ms
+   Reload env: .env.local
+ GET /apps/client-review 200 in 481ms
+ GET /apps/client-review 200 in 1112ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 704ms
+ ○ Compiling /api/client-review/portal/me ...
+ ✓ Compiled /api/client-review/portal/me in 767ms
+ GET /api/client-review/portal/me 200 in 1313ms
+ GET /apps/client-review 200 in 371ms
+ GET /icon.svg?icon.d6dfba88.svg 200 in 708ms
+ GET /api/client-review/portal/me 200 in 647ms
+ GET /login 200 in 409ms
+ GET /apps/client-review/zz-preview 404 in 248ms
+ GET /apps/client-review/zz-preview 404 in 238ms
+   ▲ Next.js 15.5.19 (Turbopack)
+   - Local:        http://127.0.0.1:3000
+   - Network:      http://127.0.0.1:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ○ Compiling middleware ...
+ ✓ Compiled middleware in 1100ms
+ ✓ Ready in 9s
+ ○ Compiling /login ...
+ ✓ Compiled /login in 16.2s
+ GET /login 200 in 1200ms
+   ▲ Next.js 15.5.19 (Turbopack)
+   - Local:        http://127.0.0.1:3000
+   - Network:      http://127.0.0.1:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ○ Compiling middleware ...
+ ✓ Compiled middleware in 1401ms
+ ✓ Ready in 8.8s
+ ○ Compiling /login ...
+ ✓ Compiled /login in 25s
