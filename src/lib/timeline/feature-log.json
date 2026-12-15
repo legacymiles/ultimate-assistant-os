@@ -1,5 +1,59 @@
 [
  {
+  "id": "0eaddf8f:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Domination and Capture the Flag, guns with real feel, promo posters on every screen, Fort Zion",
+  "detail": "- Two objective modes. Domination: zones A/B/C, 6 s to take, a point a second per zone held. Capture the Flag: flags in each base, drop on death, return by touch or after 20 s, first to 3. Drawn in the world (lit rings, light columns, flags with beams), on the HUD (zone tiles, flag chips, side-colou",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0eaddf8f:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Domination and Capture the Flag, guns with real feel, promo posters on every screen, Fort Zion",
+  "detail": "- Two objective modes. Domination: zones A/B/C, 6 s to take, a point a second per zone held. Capture the Flag: flags in each base, drop on death, return by touch or after 20 s, first to 3. Drawn in the world (lit rings, light columns, flags with beams), on the HUD (zone tiles, flag chips, side-colou",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "daaeb06d:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records for the long-note fix",
+  "detail": "The commit before this added copy.ts and copy.test.ts without regenerating src/lib/timeline/app-records.json, so check:records went red on the branch.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e4666b36:iphone-notes",
+  "date": "2026-12-14",
+  "slug": "iphone-notes",
+  "title": "Keep every word of a long note",
+  "detail": "A note came back with everything past character 2,000 gone, cut mid-word. The note itself was never cut (the body is stored whole), but the request built from it was, and that is the text you copy and the builder reads.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "22186604:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "The record described a file that is not committed",
+  "detail": "check:records passes in this working tree and fails on a clean checkout. The generated \"From the code\" block listed src/lib/gods-army/weapons.test.ts, which another session is still writing and has not committed, so the record described code that HEAD does not contain. Regenerated against a clean ch",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b0848fa2:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Record the verified Resend sending domain",
+  "detail": "bighomieai.com is verified at Resend and ready to send. Three records were added at Cloudflare: CNAME send and rsend (both DNS only) and the DKIM TXT at resend._domainkey.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "67671105:jarvis",
   "date": "2026-12-14",
   "slug": "jarvis",
