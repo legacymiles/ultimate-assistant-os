@@ -19,11 +19,12 @@ import type { Actor, MatchState } from "@/lib/gods-army/engine";
 import { lockTarget, standings, weaponOf } from "@/lib/gods-army/engine";
 import { spreadOf, weaponWith, type WeaponId } from "@/lib/gods-army/weapons";
 import { WeaponGlyph } from "./WeaponGlyph";
-import { fighter } from "@/lib/gods-army/roster";
+import { fighter, signatureOf } from "@/lib/gods-army/roster";
 import { objectiveLine } from "@/lib/gods-army/objectives";
 import { gameMap } from "@/lib/gods-army/maps";
 import { gameMode } from "@/lib/gods-army/modes";
 import { nameFor, skinFor } from "@/lib/gods-army/vision";
+import { promoArt } from "@/lib/gods-army/assets";
 
 export interface MatchHudProps {
   stateRef: React.RefObject<MatchState | null>;
@@ -345,6 +346,9 @@ export default function MatchHud({
             const skin = skinFor(viewerTeam, a.team, mode.freeForAll);
             node.dataset.skin = skin;
             node.dataset.f = a.fighterId;
+            // The fighter's own colour, the same one on its armour: you learn
+            // "green is the mantis" once and then read the plate without reading it.
+            node.style.setProperty("--ga-sig", signatureOf(a.fighterId));
             node.innerHTML =
               `<span class="ga-plate-name"></span>` +
               `<span class="ga-plate-sub">${escapeHtml(nameFor(a.fighterId, skin))}</span>` +
@@ -365,7 +369,10 @@ export default function MatchHud({
           const shrink = 1 - Math.min(0.8, p.depth) * 0.5;
           node.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) scale(${shrink.toFixed(3)})`;
           node.style.opacity = String(Math.max(0.35, 1 - p.depth * 0.6));
-          const far = p.depth > 0.3 ? "1" : undefined;
+          // The sub-line is not decoration any more: it carries the fighter and
+          // its colour, which is how you tell a tiger from a tarantula at range.
+          // Hide it only when the plate is genuinely small.
+          const far = p.depth > 0.45 ? "1" : undefined;
           if (node.dataset.far !== far) {
             if (far) node.dataset.far = far;
             else delete node.dataset.far;
@@ -555,6 +562,19 @@ export default function MatchHud({
         <div className="ga-feed" aria-live="polite">
           {slow.feed.slice(0, 5).map((f) => (
             <div key={f.id} className="ga-feed-row">
+              {/* The killer's own face, as it looked on the pick screen, and
+                  their colour down the edge: who killed whom, read at a
+                  glance mid-fight instead of two names you have to parse. */}
+              <img
+                className="ga-feed-face"
+                src={promoArt(f.killerFighter, skinFor(viewerTeam, f.killerTeam, mode.freeForAll), "thumb")}
+                alt=""
+                width={34}
+                height={34}
+                loading="lazy"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+                style={{ ["--ga-sig" as string]: signatureOf(f.killerFighter) }}
+              />
               <span className="ga-feed-name" data-mine={f.killerTeam === viewerTeam ? "1" : "0"}>
                 {f.killer}
               </span>
@@ -562,6 +582,16 @@ export default function MatchHud({
               <span className="ga-feed-name" data-mine={f.victimTeam === viewerTeam ? "1" : "0"}>
                 {f.victim}
               </span>
+              <img
+                className="ga-feed-face ga-feed-face-out"
+                src={promoArt(f.victimFighter, skinFor(viewerTeam, f.victimTeam, mode.freeForAll), "thumb")}
+                alt=""
+                width={34}
+                height={34}
+                loading="lazy"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+                style={{ ["--ga-sig" as string]: signatureOf(f.victimFighter) }}
+              />
             </div>
           ))}
         </div>

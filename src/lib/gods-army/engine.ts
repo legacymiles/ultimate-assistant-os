@@ -230,8 +230,11 @@ export interface FeedEntry {
   id: number;
   killer: string;
   killerTeam: number;
+  /** Which fighter did it, so the feed can show its face and its colour. */
+  killerFighter: string;
   victim: string;
   victimTeam: number;
+  victimFighter: string;
   phrase: string;
   at: number;
 }
@@ -1386,8 +1389,10 @@ function kill(state: MatchState, killer: Actor, victim: Actor): void {
     id: state.nextId++,
     killer: killer.name,
     killerTeam: killer.team,
+    killerFighter: killer.fighterId,
     victim: victim.name,
     victimTeam: victim.team,
+    victimFighter: victim.fighterId,
     phrase: phraseFor(`${state.seed}${killer.id}${victim.id}${killer.kills}`),
     at: state.t,
   });

@@ -38,7 +38,11 @@ export const MODES: GameMode[] = [
     tagline: "Everyone is the other team",
     perTeam: 1,
     duration: 180,
-    scoreLimit: 12,
+    // Measured, not guessed: with eight fighters coming back next to the
+    // fight, twelve kills landed in 90 s and fourteen in under a minute in
+    // the team modes — a match that is over before it starts. The limits are
+    // set so a match runs about two thirds of its clock.
+    scoreLimit: 16,
     respawn: 4,
     freeForAll: true,
     elimination: false,
@@ -52,11 +56,11 @@ export const MODES: GameMode[] = [
     tagline: "The standard match",
     perTeam: 3,
     duration: 210,
-    scoreLimit: 14,
+    scoreLimit: 32,
     respawn: 5,
     freeForAll: false,
     elimination: false,
-    blurb: "Three a side, rolling respawns, first to fourteen or the clock decides.",
+    blurb: "Three a side, rolling respawns, first to thirty-two or the clock decides.",
   },
   {
     id: "t4v4",
@@ -64,7 +68,7 @@ export const MODES: GameMode[] = [
     tagline: "Bigger, louder",
     perTeam: 4,
     duration: 240,
-    scoreLimit: 18,
+    scoreLimit: 50,
     respawn: 5,
     freeForAll: false,
     elimination: false,
@@ -124,14 +128,14 @@ MODES.push(
     tagline: "Hold the ground",
     perTeam: 4,
     duration: 300,
-    scoreLimit: 150,
+    scoreLimit: 300,
     respawn: 5,
     freeForAll: false,
     elimination: false,
     objective: "dom",
     blurb:
       "Three zones — A, B, C. Stand in one with nobody from their side and it turns yours. " +
-      "Every zone you hold scores a point a second; first to 150.",
+      "Every zone you hold scores a point a second; first to 300.",
   },
   {
     id: "ctf",

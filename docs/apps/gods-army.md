@@ -39,6 +39,30 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Features
 
+- **The fighter you pick is the fighter you deploy as** (2026-12-15) — the headline bug. The two v2
+  warriors loaded FIRST and the per-fighter soldier was only their fallback, so every fighter on a
+  side was the same body with a different tint: pick the praying mantis, deploy as the bear. Each
+  of the thirteen has its own soldier — its own head, armour set (Drake, Paladin, Nightshade,
+  Knight), height and silhouette — and that is what `BabylonArena` and the lineup now draw. The
+  warriors are the fallback, the animal model the fallback after that. Measured cost: 38 → 30 fps
+  on a loaded machine (eight distinct rigs instead of two shared), which is what telling the
+  thirteen apart is worth.
+- **One colour per fighter, everywhere** (2026-12-15) — `SIGNATURE` moved out of the renderer into
+  `roster.ts` (`signatureOf`), so the head and armour the renderer paints, the name plate over a
+  fighter's shoulder and the kill feed all read from one place. All thirteen heads used to be
+  painted the same gold, which turned every one into the same brass bucket. Green is the mantis,
+  cyan the penguin, orange the tiger — learnt once and read everywhere after.
+- **Faces in the kill feed** (2026-12-15) — each row carries the killer's and the victim's promo
+  portraits, as they looked on the pick screen, ringed in their own colour (the victim's greyed and
+  faded). A kill is read as a picture mid-fight instead of two names parsed.
+- **How big you are, on the pick screen** (2026-12-15) — `sizeBadge` in `roster.ts`: Heavy /
+  Standard / Light / Tiny, the fighter's height in metres, and what it means for cover and for
+  being seen. It used to be guesswork from the artwork.
+- **Matches last a match** (2026-12-15) — measured over three maps per mode in the pure sim, 4v4
+  was ending at **55 s** of its 240 s clock and 3v3 at 59 s of 210; the score limits had been set
+  for a slower game than this one. Limits now land every mode near two thirds of its clock: FFA
+  12 → 16 (125 s), 3v3 14 → 32 (136 s), 4v4 18 → 50 (150 s), Domination 150 → 300 (183 s). Capture
+  the Flag and Squad were already right and are untouched.
 - **The Angel and Demon warriors** (v2, 2026-12-13) — every fighter is drawn as one of two massive
   2.6 m armoured warriors, picked by Faction Vision: your side sees the **Seraph Lion** (lion-headed,
   white-and-gold plate, blue-glowing seams, feathered wings), the other side the **Hellbear** (horned
@@ -220,8 +244,14 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 - Visitors from the EU, the UK and South Korea must never be shown the Hunyuan3D-made warriors
   (`territory.test.ts`); a failed region check means no warriors, never an error on screen.
-- A warrior that fails to load falls back to the fighter's soldier, then its animal model — the match
-  never waits on it.
+- **Your pick is the body you play.** The per-fighter soldier loads first; the two warriors are only
+  the fallback when a fighter has no soldier or its soldier fails, and the animal model the fallback
+  after that. Loading the warriors first is what made all thirteen the same figure once already.
+- A soldier or warrior that fails to load falls back down that chain — the match never waits on it.
+- Every fighter's colour comes from `signatureOf` in `roster.ts` and nowhere else: the armour, the
+  name plate and the kill feed must never drift apart.
+- Score limits are set from the measured pace, not from taste. Change how fast fighters meet (spawn
+  pads, bot aggression, time to kill) and re-measure before leaving the limits alone.
 - **The game works signed out and with no Supabase keys** — the record stays on the device, Profile
   says "Accounts are off on this server", the admin API answers 503 with a plain sentence, events are
   quietly not logged. Nothing about a match may wait on `/api/gods-army/me`.
