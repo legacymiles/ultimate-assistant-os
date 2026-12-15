@@ -2,7 +2,10 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-15 — the 3D agent and its world are gone (slow, and never convincing),
+Record reviewed: 2026-12-15 — Forms is a tab (More › Toolbox › Forms): the browser extension can
+be installed again, the answers it saves out of the applications you fill in have somewhere to be
+kept, and a site you press "Watch this site" on saves what you type without you pressing anything.
+Also: the 3D agent and its world are gone (slow, and never convincing),
 so the real face is the only one; and anything waiting for a yes — a harness gate, a proposed
 memory — now comes to you as a popup over the conversation instead of a button to go and find,
 with the ones behind it stacked above, a pulse, a chime and thumb-height answers on a phone.
@@ -24,6 +27,38 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Forms has a tab, and the extension can watch a site (Dec 15 2026)** — the capability was
+  finished and reachable from nowhere: the only screen that ever carried the extension's install
+  button was the old Record tab, which was removed when the Life Record became the Profile, so the
+  extension could not be put into a browser and the facts it captured had nowhere to be confirmed.
+  Now: **More › Toolbox › Forms** (`src/components/new-jarvis/FormsTab.tsx`, tab `forms` in
+  `NewJarvis.tsx`).
+  - **It is not the Record tab coming back.** The Life Record is still the Profile. What lives on
+    this tab is the ACT of filling something in: the extension and whether this browser has it
+    (`RecordSetupPanel`, "Set up in one click"), what it has captured waiting to be kept or dropped
+    (`RecordCaptures`), and a button that runs the Form Assistant over the page on the PC.
+  - **It publishes the fill snapshot on open.** The extension types from a server-side snapshot of
+    the non-sensitive half of the record, and the only code that ever published it went with the
+    Record tab — so the extension was filling forms from whatever was true the last time that tab
+    was used.
+  - **"Watch this site" (extension 1.3.0)** — an application is rarely one page and nobody
+    remembers to press Save on each of them. Pressing it once on a site asks Chrome for that one
+    origin and registers `watch.js` for `https://<that host>/*` and nothing else
+    (`extension/jarvis-record/background.js`); every answer typed there is then saved as you go,
+    on the pages that follow too, until it is switched off. There is no wildcard in it: the
+    watched list lives in that browser, and a message claiming to come from a watched page is
+    checked against the list before anything is sent.
+  - **Watching changes who presses Save, not what is allowed.** `watch.js` reads fields through
+    `content.js`'s own readers, so passwords, hidden inputs, file pickers and CAPTCHAs stay
+    invisible to it; the matcher still runs first, so a value with no Record field — a card
+    number in an unlabelled box — is dropped in the service worker rather than posted; nothing
+    enters the record without the owner keeping it, and watched captures say `watched` on the row
+    so a fact that arrived unasked cannot look like one they sent; and it submits nothing, because
+    there is no code in it that presses anything.
+  - **A watched site's repeat saves replace each other.** `receive()` in `inbox.ts` already
+    replaced a site's waiting capture rather than stacking, which is what makes typing, tabbing
+    back and correcting an answer end as one capture holding the finished form.
 
 - **Jarvis fills in forms (Dec 9 2026)** — a "Fill a form" chip in the chat composer, a
   `form_fill` tool the chat can call itself, and a review panel down the right of the surface
@@ -57,7 +92,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     and a "Use this one" button — and fills nothing until the owner picks. Showing only where
     the rival came from, which is what it did first, names the disagreement without showing it.
   - **It is listed where capabilities are listed.** A "Filling in forms" tile in Toolbox ›
-    Armory says what it lets you do and what is lost without the PC, and the Jev decision point
+    Armory says what it lets you do and what is lost without the PC (since Dec 15: that the
+    extension still does it in your own browser), and the Jev decision point
     is registered as wired in `src/lib/new-jarvis/decisionPoints.ts`, so the self-audit stops
     proposing it as missing.
   - **It offers to keep what you type.** An answer the owner supplies in the panel becomes an
@@ -896,6 +932,24 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Forms stays reachable, and so does the install button inside it.** The whole capability was
+  built and then stranded once — the extension's "Set up in one click" lived only on a tab that was
+  removed. If the Forms tab goes, that button and the capture-confirm list have to go somewhere
+  that exists, in the same commit.
+- **The fill snapshot is published by something that is actually mounted.** The extension types
+  from `/api/jarvis/record/snapshot`, and it was published only by the removed Record tab. The
+  Forms tab publishes on open; if that `useEffect` goes, "Fill this form" silently types stale
+  answers, which is worse than typing none.
+- **Watching never gains a power the button does not have.** `watch.js` reads fields through
+  `content.js`'s readers (so no passwords, hidden inputs, file pickers or CAPTCHAs), `background.js`
+  sends only values the matcher placed in the Record (so an unrecognised box holding a card number
+  never leaves the page), and nothing in either file submits. A capture that arrived from watching
+  is marked `watched` so it cannot be mistaken for one the owner pressed Save for. Breaking any of
+  those turns a recorder into a keylogger.
+- **A watched site is one host, by name.** Registration is per host with a Chrome permission the
+  owner granted for that host, and `background.js` checks the sender's host against the stored list
+  before posting. A pattern here — `https://*/*` as a registration match rather than only as
+  something that may be ASKED for — would mean the extension reading every site they visit.
 - **A box's name is the question, never its contents.** A label that wraps a dropdown or a big
   text box also holds the choices or the typed text, so `browser/fields` strips them before
   reading the name. Without that "State" read as "State ChooseMichiganOhio", and since the name
@@ -1162,6 +1216,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Where it lives
 
 - Page `/apps/jarvis` — owner's sign-in
+- Page `/apps/jarvis/sheet-preview` — owner's sign-in
 - Page `/apps/new-dashboard` — owner's sign-in
 - Page `/apps/new-jarvis` — owner's sign-in
 - `src/app/api/bills/`
@@ -1505,3 +1560,4 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/telephony/decide.test.ts`
 - `src/lib/telephony/script.test.ts`
 <!-- code:end -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
