@@ -17,6 +17,13 @@
   bottom: calc(var(--nj-dock-h, 30px) + 1.1rem);
   width: min(560px, calc(100vw - 1.5rem));
   pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The card paints over the peeking ones tucked behind its top edge. */
+.njap__card {
+  z-index: 3;
 }
 
 .njap__card {
@@ -34,7 +41,9 @@
     0 24px 60px -20px rgb(0 0 0 / 0.75),
     0 0 0 1px color-mix(in oklab, var(--njap-key) 18%, transparent),
     0 0 46px -18px color-mix(in oklab, var(--njap-key) 70%, transparent);
-  animation: njap-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation:
+    njap-in 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    njap-pulse 2.8s ease-in-out 240ms infinite;
 }
 
 .njap {
@@ -54,10 +63,66 @@
   }
 }
 
+/* It breathes, so an unanswered question keeps catching the eye without moving
+   anything on the page or pulling the layout about. */
+@keyframes njap-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 24px 60px -20px rgb(0 0 0 / 0.75),
+      0 0 0 1px color-mix(in oklab, var(--njap-key) 18%, transparent),
+      0 0 46px -18px color-mix(in oklab, var(--njap-key) 70%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 24px 60px -20px rgb(0 0 0 / 0.75),
+      0 0 0 1px color-mix(in oklab, var(--njap-key) 42%, transparent),
+      0 0 74px -14px color-mix(in oklab, var(--njap-key) 95%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .njap__card {
     animation: none;
+    /* Still lit, just not breathing. */
+    border-color: color-mix(in oklab, var(--njap-key) 70%, transparent);
   }
+
+  .njap__peek {
+    animation: none;
+  }
+}
+
+/* The questions waiting behind this one, stacked above it like a deck. Each
+   shows its own first line, so a queue reads as a queue and not as a number on
+   a badge. They are not buttons: answer the top one and the next comes forward. */
+.njap__peek {
+  margin: 0 auto -0.75rem;
+  width: calc(100% - 2 * var(--njap-peek-in, 14px));
+  padding: 0.42rem 0.85rem 1.1rem;
+  border-radius: 16px 16px 6px 6px;
+  border: 1px solid color-mix(in oklab, var(--njap-key) 28%, transparent);
+  border-bottom: 0;
+  background: color-mix(in oklab, var(--color-panel, #0d1117) 80%, transparent);
+  backdrop-filter: blur(10px);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-ink-muted, #9fb0c3);
+  animation: njap-in 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.njap__peek[data-depth="1"] {
+  --njap-peek-in: 14px;
+  z-index: 2;
+}
+
+.njap__peek[data-depth="2"] {
+  --njap-peek-in: 30px;
+  opacity: 0.66;
+  z-index: 1;
 }
 
 .njap__head {
@@ -177,14 +242,22 @@
     width: auto;
     transform: none;
     /* Above the phone's bottom rail, so the card never sits under it. */
-    bottom: calc(var(--nj-dock-h, 44px) + var(--nj-rail-row, 64px) + 0.7rem);
+    bottom: calc(var(--nj-dock-h, 44px) + var(--nj-rail-row, 64px) + 0.7rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Thumb-height: a thumb lands on about 58px comfortably, and each answer gets
+     a whole row of its own so none of them is a near-miss for another. */
   .njap__yes,
   .njap__always,
   .njap__no {
     flex: 1 1 100%;
-    min-height: 52px;
+    min-height: 58px;
+    font-size: 1rem;
+    border-radius: 15px;
+  }
+
+  .njap__peek {
+    font-size: 0.74rem;
   }
 
   .njap__keys {

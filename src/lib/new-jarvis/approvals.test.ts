@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { approvalHeading, approvalTone, memoryFromProposal, pendingApprovals, withoutProposal } from "./approvals";
+import {
+  approvalHeading,
+  approvalTone,
+  chimeToneFor,
+  memoryFromProposal,
+  pendingApprovals,
+  stackBehind,
+  withoutProposal,
+} from "./approvals";
 import { newBlock, type Block, type Gate } from "./types";
 import type { JarvisStore, MemoryProposal } from "@/lib/jarvis/types";
 
@@ -98,5 +106,38 @@ describe("answering a memory proposal", () => {
   it("leaves the store alone when the id is not there", () => {
     const s = store([proposal("p1", "2026-12-15T10:00:00.000Z")]);
     expect(withoutProposal(s, "nope")).toBe(s);
+  });
+});
+
+describe("the deck behind the top card", () => {
+  const four = () =>
+    pendingApprovals(
+      [block("a", { stepId: "1", summary: "First" }), block("b", { stepId: "2", summary: "Second" })],
+      [proposal("p2", "2026-12-15T11:00:00.000Z", "Newer"), proposal("p1", "2026-12-15T10:00:00.000Z", "Older")],
+    );
+
+  it("peeks at the two behind the one being asked, never the one on top", () => {
+    const all = four();
+    const peeks = stackBehind(all);
+    expect(peeks.map((a) => a.title)).toEqual(["Second", "Newer"]);
+    expect(peeks).not.toContain(all[0]);
+  });
+
+  it("shows nothing behind when only one thing is waiting", () => {
+    expect(stackBehind(pendingApprovals([block("a", {})], []))).toEqual([]);
+  });
+
+  it("never grows past the deck it is given", () => {
+    expect(stackBehind(four(), 10)).toHaveLength(3);
+    expect(stackBehind(four(), 0)).toEqual([]);
+    expect(stackBehind(four(), -1)).toEqual([]);
+  });
+});
+
+describe("chimeToneFor", () => {
+  it("sounds a memory, an ordinary ask and an undoable act differently", () => {
+    expect(chimeToneFor(pendingApprovals([], [proposal("p1", "2026-12-15T10:00:00.000Z")])[0])).toBe("memory");
+    expect(chimeToneFor(pendingApprovals([block("a", { risk: "act" })], [])[0])).toBe("ask");
+    expect(chimeToneFor(pendingApprovals([block("a", { risk: "grave" })], [])[0])).toBe("grave");
   });
 });

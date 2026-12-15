@@ -4,7 +4,8 @@ Route: `/apps/jarvis` · Category: AI · Live
 
 Record reviewed: 2026-12-15 — the 3D agent and its world are gone (slow, and never convincing),
 so the real face is the only one; and anything waiting for a yes — a harness gate, a proposed
-memory — now comes to you as a popup over the conversation instead of a button to go and find.
+memory — now comes to you as a popup over the conversation instead of a button to go and find,
+with the ones behind it stacked above, a pulse, a chime and thumb-height answers on a phone.
 Before that (Dec 9): Jarvis fills in forms on a page from the Profile and the Life Record, shows
 where every answer came from, leaves what it does not know blank, and submits nothing; and it
 reads a conversation for durable facts, asking once, in one popup, before anything is written to
@@ -791,6 +792,17 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   allow". Answering says what happened for a couple of seconds — "Saved to memory and indexed",
   "Allowed — carrying on", "Saved on this device — the memory database wasn't reachable" — so a
   yes is never silent. Full width above the bottom rail on a phone.
+- **The deck, the pulse and the chime (Dec 15 2026)** — his picks from the Features panel for
+  that same card. It **breathes** (a slow glow on the card's own shadow, `njap-pulse`; nothing on
+  the page moves, and reduced motion gets a steady lit border instead), the **questions behind it
+  peek out of the top of the deck** — up to two, each showing its own first line, narrower and
+  dimmer going back (`stackBehind`), so a queue reads as a queue and not as a number on a badge —
+  and a **chime** plays when a question reaches the top: two soft notes under a fifth of a second,
+  synthesised in the browser (`lib/new-jarvis/chime.ts`, tested), rising for an ordinary ask,
+  falling and lower for one that cannot be undone, gentler for a memory. One chime per question
+  ever; skipped rather than queued when the page has not been touched yet; and
+  `jarvis:approval-chime = "off"` in localStorage silences it on that device. On a phone the
+  answers are **thumb-height** — 58px, one per row, clear of the home bar.
 - **The real face talks with real lip sync (Nov 24 2026)** — when LiveTalking runs on this PC
   (`C:\dev\livetalking`, :8010, started with `--avatar_id alex_live --customvideo_config data/alex_moves.json`, see `tools/alex-moves`), the real face is Alex's
   live LiveTalking video and every spoken answer is said by him, lips moving: `useWakeVoice`'s
@@ -961,6 +973,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   memory both reach the "Needs your yes" popup (`lib/new-jarvis/approvals.ts`, pinned in
   `approvals.test.ts`), the refusal holds the focus, and a memory that is kept is really saved —
   to the memory database, or to this device with the reason said out loud.
+- **The chime never plays twice for the same question**, and never fires on a page the owner has
+  not touched yet — a browser holds the audio context shut until then, and a queued-up chime
+  going off later would be worse than silence.
 - **A SimpleFIN amount is inverted exactly once.** SimpleFIN sends spending as a negative number;
   `Txn.amount` here means "positive = money out". `mapTxn` negates, and
   `src/lib/finance/providers/simplefin/map.test.ts` pins both directions. Pass the sign through and
@@ -1423,6 +1438,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/capture.test.ts`
 - `src/lib/new-jarvis/chatMedia.test.ts`
 - `src/lib/new-jarvis/chatModels.test.ts`
+- `src/lib/new-jarvis/chime.test.ts`
 - `src/lib/new-jarvis/devops.test.ts`
 - `src/lib/new-jarvis/dictation.test.ts`
 - `src/lib/new-jarvis/errorFix.test.ts`

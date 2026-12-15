@@ -19,6 +19,7 @@
 import type { Block } from "./types";
 import type { JarvisStore, MemoryProposal } from "@/lib/jarvis/types";
 import type { NewMemory } from "@/lib/jarvis/memoryClient";
+import type { ChimeTone } from "./chime";
 
 export interface GateApproval {
   id: string;
@@ -122,4 +123,19 @@ export function memoryFromProposal(p: MemoryProposal): NewMemory {
 export function withoutProposal(store: JarvisStore, id: string): JarvisStore {
   const proposals = store.proposals.filter((p) => p.id !== id);
   return proposals.length === store.proposals.length ? store : { ...store, proposals };
+}
+
+/**
+ * The questions that peek out from behind the top one, so a queue of them looks like a queue
+ * instead of a number. At most `max`, because a deck any deeper is a wall.
+ */
+export function stackBehind(approvals: Approval[], max = 2): Approval[] {
+  if (max <= 0) return [];
+  return approvals.slice(1, 1 + max);
+}
+
+/** Which of the chimes a question arrives on. */
+export function chimeToneFor(a: Approval): ChimeTone {
+  if (a.kind === "memory") return "memory";
+  return approvalTone(a) === "grave" ? "grave" : "ask";
 }

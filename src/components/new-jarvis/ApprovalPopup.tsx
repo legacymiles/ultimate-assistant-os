@@ -15,13 +15,19 @@
 // Y answers yes, N answers no, Escape says no: a gate reached mid-sentence
 // should not need the mouse. The card never answers anything by itself and
 // never times out — an unanswered question stays a question.
+//
+// His picks from the Features panel, the same day: the card breathes instead
+// of sitting there, the questions behind it peek out of the top of the deck
+// so a queue looks like a queue, a chime says one landed while he was reading
+// something else, and on a phone the buttons are thumb-height.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Shield, Brain, AlertTriangle } from "lucide-react";
 import { BorderBeam } from "../magicui/border-beam";
-import { approvalHeading, approvalTone, type Approval } from "@/lib/new-jarvis/approvals";
+import { approvalHeading, approvalTone, chimeToneFor, stackBehind, type Approval } from "@/lib/new-jarvis/approvals";
+import { playChime } from "@/lib/new-jarvis/chime";
 import { describeKind } from "@/lib/new-jarvis/trust";
 import "./approval-popup.css";
 
@@ -38,6 +44,7 @@ export function ApprovalPopup({
 }) {
   const top = approvals[0];
   const waiting = approvals.length;
+  const behind = stackBehind(approvals);
   const no = useRef<HTMLButtonElement>(null);
   // What just happened, said for a moment — because "idk if this stuff is even
   // saving correctly" is what a silent yes leaves you thinking.
@@ -57,6 +64,15 @@ export function ApprovalPopup({
     const t = window.setTimeout(() => setFlash(""), 2600);
     return () => window.clearTimeout(t);
   }, [flash]);
+
+  // One chime per question, the first time it reaches the top of the deck — never again for
+  // the same one, however often this re-renders.
+  const heard = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!top || heard.current.has(top.id)) return;
+    heard.current.add(top.id);
+    playChime(chimeToneFor(top));
+  }, [top]);
 
   // The refusal takes the focus, not the approval: on a card that can delete
   // something, the key you hit by reflex must be the one that changes nothing.
@@ -101,6 +117,15 @@ export function ApprovalPopup({
 
   return createPortal(
     <div className="njap" role="dialog" aria-modal="false" aria-label="Needs your yes" data-tone={tone}>
+      {/* Deepest first, so the deck reads top-to-bottom and the card lands on top of it. */}
+      {behind
+        .map((a, i) => ({ a, depth: i + 1 }))
+        .reverse()
+        .map(({ a, depth }) => (
+          <p key={a.id} className="njap__peek" data-depth={depth} aria-hidden>
+            {approvalHeading(a)} — {a.title}
+          </p>
+        ))}
       <div className="njap__card" data-component="@magicui/border-beam">
         {flash && <p className="njap__flash">{flash}</p>}
         <header className="njap__head">
