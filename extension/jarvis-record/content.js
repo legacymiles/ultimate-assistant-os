@@ -21,6 +21,13 @@
 // ---------------------------------------------------------------------------
 
 (() => {
+  // Loaded twice in one page the moment watching is on and the owner also
+  // presses Save: the watcher's registration put this file here already, and
+  // the popup injects it again. Two copies means two message listeners both
+  // answering one "scan", so the second copy stands down. The readers it would
+  // have installed are identical to the ones already there.
+  if (window.__jarvisRecord) return;
+
   const SKIP_TYPES = new Set([
     "password", "hidden", "submit", "button", "image", "reset", "file", "search",
   ]);

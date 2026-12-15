@@ -253,6 +253,29 @@ export function NewJarvis() {
   const galaxyOff = tab === "studio" || tab === "plugins";
   /** The More sheet — every section that is not on the rail. */
   const [moreOpen, setMoreOpen] = useState(false);
+  /**
+   * How many applications the extension has saved answers from, waiting to be
+   * kept. Shown as a number on Forms in the More sheet, because that is the
+   * only reason to open the tab and nothing else on screen would say so. Read
+   * when the sheet opens rather than on a timer: the count is wanted at the
+   * moment it is looked at, and it is a drain of a buffer, not a feed.
+   */
+  const [formsWaiting, setFormsWaiting] = useState(0);
+  useEffect(() => {
+    if (!moreOpen) return;
+    let alive = true;
+    void fetch("/api/jarvis/record/capture")
+      .then((r) => r.json())
+      .then((d: { captures?: unknown[] }) => {
+        if (alive) setFormsWaiting(Array.isArray(d.captures) ? d.captures.length : 0);
+      })
+      .catch(() => {
+        if (alive) setFormsWaiting(0);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [moreOpen]);
   /** App Builder opened over Jarvis by the app_builder tool (shrunk = a pill, still working). */
   const [builder, setBuilder] = useState<BuilderView | null>(null);
   const [builderMin, setBuilderMin] = useState(false);
@@ -1724,6 +1747,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
           <MoreSheet
             current={tab}
             queued={queue.counts.wip}
+            forms={formsWaiting}
             onPick={(id) => go(id)}
             onClose={() => setMoreOpen(false)}
           />
@@ -2129,11 +2153,14 @@ function RailButton({
 function MoreSheet({
   current,
   queued,
+  forms,
   onPick,
   onClose,
 }: {
   current: TabId;
   queued: number;
+  /** Applications whose answers are waiting to be kept, from the extension. */
+  forms: number;
   onPick: (id: TabId) => void;
   onClose: () => void;
 }) {
@@ -2193,6 +2220,7 @@ function MoreSheet({
                     <I width={18} height={18} />
                     <span>{t.label}</span>
                     {t.id === "queue" && queued > 0 && <em data-num>{queued}</em>}
+                    {t.id === "forms" && forms > 0 && <em data-num>{forms}</em>}
                   </button>
                 );
               })}
