@@ -125,6 +125,45 @@ export const WARRIORS: Record<"holy" | "fallen", { title: string; file: string; 
   fallen: { title: "Hellbear", file: "soldiers/warrior-demon.gltf", moves: "soldiers/moves-warrior-demon.glb", height: 2.6 },
 };
 
+/**
+ * Real animal heads, made from each fighter's own poster.
+ *
+ * The soldier bodies wear borrowed heads — the mantis was given a velociraptor's,
+ * because no rigged CC0 praying mantis exists anywhere — and flat-shaded at
+ * gameplay distance all thirteen read as coloured lumps. These are built from
+ * the poster the fighter is picked from: the head is cut out of the artwork,
+ * Hunyuan3D-2mini turbo makes a mesh of it on the owner's own card, and it is
+ * welded, de-floated and decimated to about 3,500 faces. It hangs rigidly on
+ * `mixamorig:Head`, so nothing has to be re-skinned, and it replaces both the
+ * borrowed head and the code-built crest for that fighter.
+ *
+ * Same licence as the warriors (Tencent Hunyuan 3D 2.0 Community): not valid in
+ * the EU, the UK or South Korea, so these load behind the same region gate.
+ *
+ * Placement, all measured by eye against the body it sits on. The mesh is one
+ * unit tall and stands on its own origin, so `tall` is its height as a fraction
+ * of the fighter's; `rise` moves it in head-heights from the top of the skull,
+ * so -1 drops it exactly one head so its crown meets the skull's; `depth`
+ * pushes it forward the same way; and `turn` is degrees about the spine, since
+ * which way a generated mesh faces depends on the picture it was made from.
+ */
+export interface HeadAsset {
+  file: string;
+  tall: number;
+  rise: number;
+  depth: number;
+  turn: number;
+}
+
+export const HEADS: Record<string, HeadAsset> = {
+  mantis: { file: "heads/mantis.glb", tall: 0.22, rise: -0.5, depth: 0.03, turn: 180 },
+};
+
+/** `file` stays relative: the loader prefixes `ASSET_ROOT` itself. */
+export function headAsset(fighterId: string): HeadAsset | undefined {
+  return HEADS[fighterId];
+}
+
 export function soldierAsset(fighterId: string): SoldierAsset | undefined {
   return SOLDIERS.find((c) => c.fighterId === fighterId);
 }

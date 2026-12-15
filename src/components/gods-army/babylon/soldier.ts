@@ -35,7 +35,7 @@ import {
   type Scene,
   type ShadowGenerator,
 } from "./bjs";
-import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
+import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, headAsset, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
 import { CREST, SIGNATURE, fighter, sizeOf, type CrestKind } from "@/lib/gods-army/roster";
 import { warriorsAllowed } from "../warriorsAllowed";
 import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
@@ -78,6 +78,18 @@ export async function loadWarrior(scene: Scene, skin: Skin): Promise<SoldierFile
   const w = WARRIORS[skin];
   const [body, moves] = await Promise.all([loadOnce(scene, w.file), loadOnce(scene, w.moves)]);
   return { body, moves, warrior: skin };
+}
+
+/**
+ * The fighter's real head, made from its own poster. Null when there is none
+ * built yet, or where the licence does not reach — a borrowed head and a crest
+ * is the fallback, which is what every fighter had before.
+ */
+export async function loadHead(scene: Scene, fighterId: string): Promise<AssetContainer | null> {
+  const a = headAsset(fighterId);
+  if (!a) return null;
+  if (!(await warriorsAllowed())) return null;
+  return loadOnce(scene, a.file).catch(() => null);
 }
 
 export async function loadSoldier(scene: Scene, fighterId: string): Promise<SoldierFiles> {
@@ -245,6 +257,8 @@ export class SoldierView {
   private shieldMesh: Mesh | null = null;
   private asset: SoldierAsset;
   private scaleK = 1;
+  /** Set on dispose, so a head that lands after the fighter is gone is dropped. */
+  private gone = false;
   private hitGlow = 0;
   private fullAction: { name: string; until: number; hold: boolean } | null = null;
   private last = {
@@ -453,7 +467,63 @@ export class SoldierView {
     // silhouette. A shooter is read at range, as a shape — the mantis's
     // antennae and the rhino's horn do more for "that is a mantis" than any
     // amount of detail on a head nobody gets close enough to see.
-    buildCrest(scene, CREST[actor.fighterId] ?? "none", actor.id, actor.fighterId, topPos, fwd, this.scaleK, head ?? this.root);
+    const crest = buildCrest(scene, CREST[actor.fighterId] ?? "none", actor.id, actor.fighterId, topPos, fwd, this.scaleK, head ?? this.root);
+
+    // The fighter's real head, made from its own poster, if one is built and
+    // the licence reaches here. It arrives a moment after the body, so the
+    // crest goes on first and is thrown away when the head lands: a fighter is
+    // never seen bare-necked, and a head that never loads is simply the fighter
+    // as it was. Hanging it on the head bone means nothing is re-skinned.
+    const headAsset_ = headAsset(actor.fighterId);
+    if (headAsset_) {
+      void loadHead(scene, actor.fighterId).then((c) => {
+        if (!c || this.gone) return;
+        const inst = c.instantiateModelsToScene((n) => `head:${actor.id}:${n}`, true, { doNotInstantiate: true });
+        const parts = inst.rootNodes.flatMap((n) => [n, ...n.getDescendants(false)]).filter((n): n is Mesh => n instanceof Mesh);
+        if (!parts.length) { inst.dispose(); return; }
+        // Where the skull is NOW, not where it was when the body loaded. The
+        // head arrives a second later, by which time the fighter has been
+        // placed, scaled and posed; using the construction-time position left
+        // a head hanging in the air several metres off its own shoulders.
+        this.root.computeWorldMatrix(true);
+        this.body.computeWorldMatrix(true);
+        for (const n of this.body.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
+        const topNow = (this.nodes.get("mixamorig:HeadTop_End") ?? head)?.getAbsolutePosition().clone() ?? topPos;
+        const fwdNow = Vector3.TransformNormal(
+          Vector3.Forward(scene.useRightHandedSystem),
+          this.root.getWorldMatrix(),
+        ).normalize();
+        const pivot = new TransformNode(`headPivot:${actor.id}`, scene);
+        pivot.position.copyFrom(topNow);
+        // Which way the head looks: the body's forward, spun about the spine by
+        // the asset's own `turn`, because a mesh made from a picture faces
+        // whichever way that picture did.
+        const a = (headAsset_.turn * Math.PI) / 180;
+        const face = new Vector3(
+          fwdNow.x * Math.cos(a) + fwdNow.z * Math.sin(a),
+          0,
+          fwdNow.z * Math.cos(a) - fwdNow.x * Math.sin(a),
+        ).normalize();
+        pivot.lookAt(topNow.add(face));
+        for (const n of inst.rootNodes) n.parent = pivot;
+        // The mesh is one unit tall and stands on its own origin, so the whole
+        // placement is three numbers measured against the body it sits on.
+        const tall = this.height * headAsset_.tall;
+        pivot.scaling.setAll(tall);
+        pivot.position.addInPlace(fwdNow.scale(headAsset_.depth * tall)).addInPlace(new Vector3(0, headAsset_.rise * tall, 0));
+        for (const m of parts) {
+          m.isPickable = false;
+          m.receiveShadows = true;
+          m.metadata = { glow: "eyes" };
+          m.material = headMaterial(scene, actor.id, SIGNATURE[actor.fighterId] ?? "#c8b48a", skin);
+          shadow?.addShadowCaster(m, false);
+        }
+        pivot.setParent(head ?? this.root);
+        // The borrowed head and the stand-in crest are what this replaces.
+        for (const m of this.meshes) if (/Helm/.test(m.name)) m.setEnabled(false);
+        crest?.dispose(false, true);
+      });
+    }
 
     const ring = MeshBuilder.CreateDisc(`ring:${actor.id}`, { radius: 0.85, tessellation: 40 }, scene);
     ring.rotation.x = Math.PI / 2;
@@ -746,6 +816,7 @@ export class SoldierView {
   }
 
   dispose() {
+    this.gone = true;
     for (const t of this.tracks.values()) t.group.dispose();
     this.root.dispose(false, true);
   }
@@ -777,6 +848,23 @@ function crestMaterial(scene: Scene, id: string, hex: string): PBRMaterial {
   m.emissiveColor = c.scale(0.14);
   m.metallic = 0.3;
   m.roughness = 0.5;
+  return m;
+}
+
+/**
+ * A generated head's own material. It arrives with the glTF loader's default —
+ * metallic, roughness 0, no texture — which renders black. This is the
+ * fighter's colour in a chitin-like finish, darkened on the fallen side so a
+ * demon's head is not a bright green beacon on a black body.
+ */
+function headMaterial(scene: Scene, id: string, hex: string, skin: Skin): PBRMaterial {
+  const m = new PBRMaterial(`head:${id}`, scene);
+  const c = Color3.FromHexString(hex);
+  const holy = skin === "holy";
+  m.albedoColor = holy ? c.scale(0.95) : c.scale(0.38);
+  m.emissiveColor = c.scale(holy ? 0.1 : 0.16);
+  m.metallic = 0.18;
+  m.roughness = 0.52;
   return m;
 }
 
