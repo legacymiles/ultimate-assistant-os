@@ -4325,7 +4325,7 @@
   "title": "Projects Timeline",
   "route": "/apps/projects-timeline",
   "category": "AI",
-  "reviewed": null,
+  "reviewed": "2026-12-14",
   "seeded": null,
   "whatItDoes": "A project intelligence system that becomes the single source of truth for every one of your projects. Capture features, versions, files and a Knowledge Inbox (notes, ideas, AI chats, PDFs and images), then let the AI Project Analyst keep the documentation, summaries and feature lists current as the project evolves. Built for makers who run a lot of projects in parallel and need them to stay organised.",
   "features": [
@@ -4335,9 +4335,17 @@
    "Version timeline — versions in chronological order; click to expand summary, date, and files.",
    "Per-version file storage — files belong to a *version*, not the project. Supports PDF, images, video, documents, ZIP, source code, `.mq4`, `.ex4`, and more, with typed badges.",
    "Project Knowledge Inbox — the project's permanent memory. Save notes, ideas, feature requests, Claude/ChatGPT/AI conversations, dev updates, documentation, bug reports, and brain dumps. Entries stay attached forever and are shown chronologically.",
-   "AI Project Analyst — *not a chatbot*. One Regenerate Project button analyzes the Knowledge Inbox, versions, files, and existing features, then proposes an updated one-liner, overview, core/supporting features, and version summaries — plus a Change Detection breakdown (new features, feature changes, improvements, bug fixes, missing documentation). You review the diff and Apply."
+   "AI Project Analyst — *not a chatbot*. One Regenerate Project button analyzes the Knowledge Inbox, versions, files, and existing features, then proposes an updated one-liner, overview, core/supporting features, and version summaries — plus a Change Detection breakdown (new features, feature changes, improvements, bug fixes, missing documentation). You review the diff and Apply.",
+   "Build Lab (the default view of every project, 14 Dec 2026) — the App Design & Build Lab: design a product with Jarvis *before* any code is written, then hand a coding agent one complete prompt."
   ],
-  "mustKeep": [],
+  "mustKeep": [
+   "Opening a project lands in its Build Lab; Overview, Features, Versions, Knowledge, Edit project, Delete project and Super Prompt are buttons in its header.",
+   "A lab turn with the PC's Claude signed out still gets answered by a cloud model, with one line saying which.",
+   "The prototype never reaches the network or the hub's origin (sandbox without `allow-same-origin`, CSP first in `<head>`); full screen is an in-page overlay, never a blob: URL.",
+   "Rejected features are never proposed again; approving one marks it \"not yet written into the prompt\" until the prompt is rewritten.",
+   "Every prompt-changing step records a version, and old versions can be read and compared.",
+   "Hand off is blocked while the audit has must-fix items, unless \"Send it anyway\" is ticked."
+  ],
   "requested": [],
   "code": {
    "pages": [
@@ -4470,6 +4478,12 @@
      "files": [
       "src/lib/repo/local.ts"
      ]
+    },
+    {
+     "what": "timeline-lab:model:v1",
+     "files": [
+      "src/lib/timeline/lab/useLab.ts"
+     ]
     }
    ],
    "serverDocs": [
@@ -4495,6 +4509,7 @@
    "callers": [],
    "tests": [
     "src/lib/timeline/appEdits.test.ts",
+    "src/lib/timeline/lab/engine.test.ts",
     "src/lib/timeline/records.test.ts"
    ]
   }

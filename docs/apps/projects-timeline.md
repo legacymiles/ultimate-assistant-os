@@ -28,6 +28,27 @@ your browser via `localStorage`) and ships with seed projects, including the
 - **Project Knowledge Inbox** — the project's permanent **memory**. Save notes, ideas, feature requests, Claude/ChatGPT/AI conversations, dev updates, documentation, bug reports, and brain dumps. Entries stay attached forever and are shown chronologically.
   - **Upload & auto-summarise files** — drop in a **PDF, Word doc, text file, or image**; the AI reads it (PDF/DOCX text extraction, OCR + vision for images) and writes an editable summary that becomes the entry. The source file is kept as an attachment. Falls back to a built-in extractive summariser when no AI key is set (text/PDF/DOCX still read locally; images need a key for vision).
 - **AI Project Analyst** — *not a chatbot*. One **Regenerate Project** button analyzes the Knowledge Inbox, versions, files, and existing features, then proposes an updated one-liner, overview, core/supporting features, and version summaries — plus a **Change Detection** breakdown (new features, feature changes, improvements, bug fixes, missing documentation). You review the diff and **Apply**.
+- **Build Lab** (the default view of every project, 14 Dec 2026) — the App Design & Build Lab: design a product with Jarvis *before* any code is written, then hand a coding agent one complete prompt.
+  - **Feature Rail**: Chat · Prototype · Master prompt · Inventory · Audit · Hand off, each one click away; a count chip for each of the 9 feature statuses (Proposed, Approved, Designed, Prompted, Implemented, Verified, Needs correction, Deferred, Removed) opens the inventory filtered to it.
+  - **Jarvis chat** on the `build-lab` lane through the one harness (`askBrain`): suggests features (approve / reject — a rejected one is never suggested again), builds a clickable HTML prototype, and rewrites the Master Remake Prompt after every confirmed change. Its own model pick, **GLM 5.3 free** by default; the owner's Claude plan and every OpenRouter model are in the same menu.
+  - **Prototype**: the model's HTML runs in a sandboxed frame with no network (scripts on, opaque origin, CSP `connect-src 'none'`); Desktop / Phone, in-page full screen, download, earlier versions to bring back.
+  - **Master Remake Prompt**: an opening sentence ("Create an app that…") plus 12 sections, written as normal sentences; every prompt-changing step records a version; read any version, see what changed between two (line diff), edit any section by hand, copy, or "Rewrite it all with Jarvis".
+  - **Inventory**: every feature with purpose, what it does, where it appears, interactions, backend, dependencies, integrations, tests, status and priority.
+  - **Audit**: must-fix and warning items (thin sections, approved features with no detail or tests, pending proposals, features that vanished since the last version, no prototype…), each with "Go to it" and "Ask Jarvis to fix all".
+  - **Hand off**: Send to In Queue (`app:<slug>`, or `app:app-builder` for a new product), Build it with Jarvis now (when the Jarvis agent is in the tab), Copy or Download the prompt with the approved prototype attached; marks approved features Prompted. Blocked while the audit has must-fix items unless "Send it anyway" is ticked.
+  - **Inspect a build**: paste the agent's report; Jarvis compares it with the prototype, prompt and inventory and moves features to Verified or Needs correction only on evidence.
+  - A catalog app's lab is seeded from its record (`docs/apps/<slug>.md`): its features arrive as Implemented, Must keep working fills "Existing functionality", routes and tables fill "System architecture". Saved per project under `timeline-lab:v1:<projectId>` (syncs across devices).
+
+## Must keep working
+
+- Opening a project lands in its Build Lab; Overview, Features, Versions, Knowledge, Edit project, Delete project and Super Prompt are buttons in its header.
+- A lab turn with the PC's Claude signed out still gets answered by a cloud model, with one line saying which.
+- The prototype never reaches the network or the hub's origin (sandbox without `allow-same-origin`, CSP first in `<head>`); full screen is an in-page overlay, never a blob: URL.
+- Rejected features are never proposed again; approving one marks it "not yet written into the prompt" until the prompt is rewritten.
+- Every prompt-changing step records a version, and old versions can be read and compared.
+- Hand off is blocked while the audit has must-fix items, unless "Send it anyway" is ticked.
+
+Record reviewed: 2026-12-14
 
 ---
 
@@ -66,6 +87,9 @@ src/lib/store.ts                          Zustand store + selectors
 src/lib/analyst.ts                        offline heuristic analyzer
 src/lib/repo/                             Repo interface + local + supabase impls
 src/app/api/regenerate/route.ts           AI Project Analyst endpoint
+src/components/timeline-lab/              Build Lab UI (BuildLab, LabChat, LabViews, build-lab.css)
+src/lib/timeline/lab/                     Build Lab engine + tests, operating prompt, turn prompt, useLab
+src/app/api/timeline-lab/turn/route.ts    one Build Lab turn on the cloud (long answers, GLM 5.3 free default)
 ```
 
 Auth and session gating are shared with the rest of the hub (`src/middleware.ts`,
@@ -118,6 +142,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Table `versions` (public.versions) · RLS on — used in `src/lib/repo/supabase.ts`
   - policy public.versions · versions_owner — for all using (public.owns_project(project_id)) with check (public.owns_project(project_id))
 - Saved data `projects-timeline:v1` — `src/lib/repo/local.ts`
+- Saved data `timeline-lab:model:v1` — `src/lib/timeline/lab/useLab.ts`
 - Server docs (server_docs via readDoc/writeDoc) — `src/lib/timeline/records.ts`
 
 ### Keys & outside services
@@ -129,5 +154,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Tests
 
 - `src/lib/timeline/appEdits.test.ts`
+- `src/lib/timeline/lab/engine.test.ts`
 - `src/lib/timeline/records.test.ts`
 <!-- code:end -->

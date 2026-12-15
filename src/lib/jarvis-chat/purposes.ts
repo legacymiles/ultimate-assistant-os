@@ -21,7 +21,7 @@
 
 import type { Mode } from "@/lib/new-jarvis/types";
 
-export type PurposeId = "main" | "video" | "website" | "library" | "notes" | "bills" | "onboarding";
+export type PurposeId = "main" | "video" | "website" | "library" | "notes" | "bills" | "onboarding" | "build-lab";
 
 export interface Purpose {
   id: PurposeId;
@@ -190,6 +190,36 @@ export const PURPOSES: Purpose[] = [
       "what's still blank",
     ],
     tools: [...COMMON, "record_capture", "record_set", "folders_ask", "dashboard_add_note"],
+  },
+  {
+    // Projects Timeline's App Design & Build Lab. Its own turns go through
+    // askBrain (useLab.ts) and change the project's spec; this lane is what the
+    // borrowed agent gets when the lab hands a finished Master Remake Prompt to
+    // Jarvis to build — so it keeps the website lane's full building kit.
+    id: "build-lab",
+    title: "Build Lab",
+    tagline: "Design it here. Hand it off when it's complete.",
+    placeholder: "Describe the app, a change, or what the last build got wrong…",
+    mode: "do",
+    specialty:
+      "turning an idea into a fully specified product before any code is written — feature discovery, clickable HTML prototypes, a feature inventory with statuses, and one Master Remake Prompt rewritten whole after every approved change — then building exactly that prompt: inspecting the codebase first, keeping what works, testing every feature and reporting what is verified",
+    lane: ["suggest features", "change the prototype", "rewrite the master prompt", "audit before hand-off", "build the prompt", "inspect a build"],
+    tools: [
+      ...COMMON,
+      "app_builder",
+      "github",
+      "vercel",
+      "cloudflare",
+      "client_project",
+      "supabase",
+      "cli",
+      "files_list",
+      "files_read",
+      "files_write",
+      "shell_run",
+      "browser_open",
+      "browser_read",
+    ],
   },
   {
     id: "notes",

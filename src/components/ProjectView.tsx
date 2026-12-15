@@ -14,12 +14,13 @@ import { SuperPromptModal, type SuperPromptMode } from "./modals/SuperPromptModa
 import { Markdown } from "./Markdown";
 import { AppEditsSection } from "./AppEditsSection";
 import { AppRecordSection } from "./AppRecordSection";
+import { BuildLab } from "./timeline-lab/BuildLab";
 
-type Tab = "overview" | "features" | "versions" | "knowledge";
+type Tab = "lab" | "overview" | "features" | "versions" | "knowledge";
 
 export function ProjectView({ project }: { project: Project }) {
   const deleteProject = useStore((s) => s.deleteProject);
-  const [tab, setTab] = useState<Tab>("features");
+  const [tab, setTab] = useState<Tab>("lab");
   const [editing, setEditing] = useState(false);
   const [superPrompt, setSuperPrompt] = useState(false);
   const [promptMode, setPromptMode] = useState<SuperPromptMode>("change");
@@ -28,17 +29,65 @@ export function ProjectView({ project }: { project: Project }) {
     setSuperPrompt(true);
   };
 
-  // Reset to the default (Features) tab whenever a different project is opened.
+  // Every project opens in its Build Lab (the owner's pick, 14 Dec 2026).
   useEffect(() => {
-    setTab("features");
+    setTab("lab");
   }, [project.id]);
 
   const tabs: { id: Tab; label: string; icon: keyof typeof Icon; count?: number }[] = [
+    { id: "lab", label: "Build Lab", icon: "Bulb" },
     { id: "overview", label: "Overview", icon: "Sparkles" },
     { id: "features", label: "Features", icon: "Layers", count: project.features.length + (project.edits?.length ?? 0) },
     { id: "versions", label: "Versions", icon: "Clock", count: project.versions.length },
     { id: "knowledge", label: "Knowledge", icon: "Inbox", count: project.knowledge.length },
   ];
+
+  const modals = (
+    <>
+      <EditProjectModal project={project} open={editing} onClose={() => setEditing(false)} />
+      <SuperPromptModal project={project} open={superPrompt} initialMode={promptMode} onClose={() => setSuperPrompt(false)} />
+    </>
+  );
+
+  if (tab === "lab") {
+    // The rest of the project is one click away, as labelled buttons — nothing hidden.
+    const actions = (
+      <>
+        {tabs
+          .filter((t) => t.id !== "lab")
+          .map((t) => (
+            <button key={t.id} type="button" className="blab-btn" onClick={() => setTab(t.id)}>
+              {t.label}
+              {t.count !== undefined ? ` ${t.count}` : ""}
+            </button>
+          ))}
+        <button type="button" className="blab-btn" onClick={() => setEditing(true)}>
+          <Icon.Edit width={16} height={16} /> Edit project
+        </button>
+        {!project.virtual && (
+          <button
+            type="button"
+            className="blab-btn is-bad"
+            title="Deletes this project and its versions for good"
+            onClick={() => {
+              if (confirm(`Delete "${project.name}"? This cannot be undone.`)) deleteProject(project.id);
+            }}
+          >
+            <Icon.Trash width={16} height={16} /> Delete project
+          </button>
+        )}
+        <button type="button" className="blab-btn is-accent" onClick={() => openPrompt("change")} title="Super Prompt — Change it (edit the app) or Rebuild (from scratch)">
+          <Icon.Sparkles width={16} height={16} /> Super Prompt
+        </button>
+      </>
+    );
+    return (
+      <>
+        <BuildLab project={project} actions={actions} />
+        {modals}
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-5 sm:px-6 sm:py-7">
@@ -181,13 +230,7 @@ export function ProjectView({ project }: { project: Project }) {
         {tab === "knowledge" && <KnowledgeInbox project={project} />}
       </div>
 
-      <EditProjectModal project={project} open={editing} onClose={() => setEditing(false)} />
-      <SuperPromptModal
-        project={project}
-        open={superPrompt}
-        initialMode={promptMode}
-        onClose={() => setSuperPrompt(false)}
-      />
+      {modals}
     </div>
   );
 }
