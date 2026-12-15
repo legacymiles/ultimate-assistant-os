@@ -4325,7 +4325,7 @@
   "title": "Projects Timeline",
   "route": "/apps/projects-timeline",
   "category": "AI",
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-15",
   "seeded": null,
   "whatItDoes": "A project intelligence system that becomes the single source of truth for every one of your projects. Capture features, versions, files and a Knowledge Inbox (notes, ideas, AI chats, PDFs and images), then let the AI Project Analyst keep the documentation, summaries and feature lists current as the project evolves. Built for makers who run a lot of projects in parallel and need them to stay organised.",
   "features": [
@@ -4344,7 +4344,9 @@
    "The prototype never reaches the network or the hub's origin (sandbox without `allow-same-origin`, CSP first in `<head>`); full screen is an in-page overlay, never a blob: URL.",
    "Rejected features are never proposed again; approving one marks it \"not yet written into the prompt\" until the prompt is rewritten.",
    "Every prompt-changing step records a version, and old versions can be read and compared.",
-   "Hand off is blocked while the audit has must-fix items, unless \"Send it anyway\" is ticked."
+   "Hand off is blocked while the audit has must-fix items, unless \"Send it anyway\" is ticked.",
+   "Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.",
+   "Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read."
   ],
   "requested": [],
   "code": {

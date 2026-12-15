@@ -9,6 +9,7 @@ import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { GLM_FREE, modelLabel } from "@/lib/new-jarvis/chatModels";
 import { purposeById } from "@/lib/jarvis-chat/purposes";
 import { findFeature, plainReply } from "@/lib/timeline/lab/engine";
+import type { LabView } from "./LabViews";
 import type { LabApi } from "@/lib/timeline/lab/useLab";
 
 const LANE = purposeById("build-lab");
@@ -19,7 +20,7 @@ const STARTERS = [
   { label: "Fill in the prompt", text: "Write every empty or thin section of the Master Remake Prompt from what you know about this product, and tell me what you still need from me." },
 ];
 
-export function LabChat({ api, onShowRules }: { api: LabApi; onShowRules: () => void }) {
+export function LabChat({ api, onShowRules, onOpen }: { api: LabApi; onShowRules: () => void; onOpen: (view: LabView) => void }) {
   const { lab, busy, stepNote, model, setModel, send, stop } = api;
   const [draft, setDraft] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -78,6 +79,12 @@ export function LabChat({ api, onShowRules }: { api: LabApi; onShowRules: () => 
                   {s.label}
                 </button>
               ))}
+              <button type="button" className="blab-btn" onClick={() => onOpen("start")}>
+                Start from an existing app
+              </button>
+              <button type="button" className="blab-btn" onClick={() => onOpen("references")}>
+                Add references
+              </button>
             </div>
           </div>
         )}

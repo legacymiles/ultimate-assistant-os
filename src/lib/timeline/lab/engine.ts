@@ -137,6 +137,25 @@ export interface PrototypeShot {
   summary: string;
 }
 
+/** Something the owner showed the lab: a picture, a link or a note, and what to take from it. */
+export interface LabReference {
+  id: string;
+  kind: "image" | "link" | "note";
+  /** File name, page address or a few words. */
+  name: string;
+  url?: string;
+  /** A downscaled JPEG data URL (image references only). */
+  image?: string;
+  /** What to take from it — the owner's words. */
+  take: string;
+  at: string;
+}
+
+export const MAX_REFERENCES = 12;
+export const MAX_REFERENCE_IMAGES = 6;
+/** ~600 KB of base64 per picture; the browser downscales well under it. */
+export const MAX_REFERENCE_IMAGE_CHARS = 600_000;
+
 export interface Lab {
   v: 1;
   projectId: string;
@@ -157,6 +176,10 @@ export interface Lab {
   rejected: { name: string; at: string }[];
   /** Approvals made by button that the prompt's prose has not been rewritten for yet. */
   unfolded: string[];
+  /** Pictures, links and notes the owner showed the lab (rule 5). */
+  references?: LabReference[];
+  /** Existing apps this product was started from. */
+  basedOn?: { slug: string; title: string; at: string }[];
   updatedAt: string;
 }
 
@@ -360,6 +383,19 @@ export function renderMasterPrompt(lab: Lab, at?: { version: number; date: strin
     }
     out.push(body || NOT_YET);
   });
+
+  const refs = lab.references ?? [];
+  if (refs.length || lab.basedOn?.length) {
+    out.push("## Reference material");
+    if (lab.basedOn?.length) out.push(`Started from the existing ${lab.basedOn.length === 1 ? "app" : "apps"} ${lab.basedOn.map((b) => `${b.title} (${b.slug})`).join(", ")} in the Ultimate Assistant OS hub. Read ${lab.basedOn.length === 1 ? "its" : "their"} code and docs/apps record before building; reuse what fits.`);
+    let pic = 0;
+    for (const r of refs) {
+      const what = r.take.trim() ? ` — take from it: ${r.take.trim()}` : "";
+      if (r.kind === "image") out.push(`- Picture ${++pic}, "${r.name}"${what}`);
+      else if (r.kind === "link") out.push(`- Link ${r.url ?? r.name}${what}`);
+      else out.push(`- Note: ${r.name}${what}`);
+    }
+  }
 
   if (lab.decisions.length) {
     out.push("## Open decisions");
@@ -860,3 +896,108 @@ export function markPrompted(lab: Lab, at: string): Lab {
   const features = lab.features.map((f) => (moving.includes(f) ? { ...f, status: "prompted" as const, updatedAt: at } : f));
   return commitVersion({ ...lab, features, updatedAt: at }, at, `Handed off — ${moving.length} feature${moving.length === 1 ? "" : "s"} now Prompted`, [], moving.map((f) => f.name));
 }
+
+// --- start from an existing app ------------------------------------------------
+
+export interface AppBase {
+  slug: string;
+  title: string;
+  category: string;
+  route: string;
+  whatItDoes: string;
+  features: string[];
+  mustKeep: string[];
+  routes: string[];
+  tables: string[];
+}
+
+const thin = (t: string | undefined) => (t ?? "").trim().length < 40;
+
+/**
+ * Uses an existing app as the starting point. Adds what the app does and its
+ * features, and fills only what is still empty — nothing the owner or Jarvis
+ * wrote is overwritten, and a feature already in the lab is left as it is.
+ * When the lab IS that app, its features count as built (Implemented);
+ * otherwise they are Approved for the new product, to keep or drop.
+ */
+export function startFromApp(lab: Lab, app: AppBase, at: string, sameApp = false): { lab: Lab; added: string[]; filled: string[] } {
+  const status: FeatureStatus = sameApp ? "implemented" : "approved";
+  const features = [...lab.features];
+  const added: string[] = [];
+  for (const line of app.features) {
+    const name = (line.split(/ — | - /)[0] ?? line).replace(/\s*\(.*?\)\s*$/, "").trim().slice(0, 90);
+    if (!name || features.some((f) => sameName(f.name, name)) || lab.rejected.some((r) => sameName(r.name, name))) continue;
+    features.push(blankFeature(name, status, at, { detail: line.slice(0, 1200), ...(sameApp ? {} : { why: `Carried over from ${app.title}.` }) }));
+    added.push(name);
+  }
+  const sections = { ...lab.sections };
+  const filled: string[] = [];
+  const fill = (id: SectionId, text: string) => {
+    if (!text.trim() || !thin(sections[id])) return;
+    sections[id] = [sections[id]?.trim(), text.trim()].filter(Boolean).join("\n\n");
+    filled.push(SECTIONS.find((x) => x.id === id)?.title ?? id);
+  };
+  fill("overview", sameApp ? app.whatItDoes : `Starts from ${app.title} (${app.route}): ${app.whatItDoes}`);
+  fill(
+    "existing",
+    [
+      sameApp ? `This is an existing app in the Ultimate Assistant OS hub at ${app.route}. Everything below must keep working after any change.` : `Carried over from ${app.title} — keep these working unless this prompt says otherwise:`,
+      ...app.mustKeep.map((m) => `- ${m}`),
+    ].join("\n"),
+  );
+  const arch: string[] = [];
+  if (app.routes.length) arch.push(`${sameApp ? "Server routes today" : `${app.title}'s server routes, to reuse where they fit`}: ${app.routes.slice(0, 12).join(", ")}.`);
+  if (app.tables.length) arch.push(`${sameApp ? "Database tables today" : `${app.title}'s tables`}: ${app.tables.slice(0, 12).join(", ")}.`);
+  fill("architecture", arch.join("\n"));
+  const category = app.category.toLowerCase();
+  const kind: LabKind = lab.features.length || lab.versions.length ? lab.kind : /^websites?$/.test(category) ? "website" : /\bgames?\b/.test(category) ? "game" : lab.kind;
+  const opening = lab.opening.trim() ? lab.opening : openingFor(kind, sameApp ? app.whatItDoes : `works like ${app.title}: ${app.whatItDoes}`);
+  const basedOn = [...(lab.basedOn ?? []).filter((b) => b.slug !== app.slug), { slug: app.slug, title: app.title, at }];
+  const next: Lab = { ...lab, kind, opening, sections, features, basedOn, updatedAt: at };
+  // Nothing new: remember the app as a source, but no empty prompt version.
+  if (!added.length && !filled.length && opening === lab.opening) return { lab: next, added, filled };
+  return {
+    lab: commitVersion(next, at, `Started from ${app.title}: ${added.length} feature${added.length === 1 ? "" : "s"} added${filled.length ? `, filled ${filled.join(", ")}` : ""}`, added),
+    added,
+    filled,
+  };
+}
+
+// --- references (rule 5) ---------------------------------------------------------
+
+export type NewReference = Omit<LabReference, "id" | "at">;
+
+/** Why a reference can't be added, or null when it can. */
+export function referenceRefusal(lab: Lab, r: NewReference): string | null {
+  const refs = lab.references ?? [];
+  if (refs.length >= MAX_REFERENCES) return `The lab holds ${MAX_REFERENCES} references. Remove one first.`;
+  if (r.kind === "image") {
+    if (!r.image?.startsWith("data:image/")) return "That file isn't a picture.";
+    if (r.image.length > MAX_REFERENCE_IMAGE_CHARS) return "That picture is too big even after shrinking it.";
+    if (refs.filter((x) => x.kind === "image").length >= MAX_REFERENCE_IMAGES) return `Up to ${MAX_REFERENCE_IMAGES} pictures. Remove one first.`;
+  }
+  if (r.kind === "link" && !/^https?:\/\/\S+$/i.test(r.url ?? "")) return "That doesn't look like a web address. It should start with https://";
+  if (r.kind === "note" && !r.name.trim()) return "Type the note first.";
+  if (r.kind === "link" && refs.some((x) => x.kind === "link" && x.url === r.url)) return "That link is already a reference.";
+  return null;
+}
+
+export function addReference(lab: Lab, r: NewReference, at: string): Lab {
+  if (referenceRefusal(lab, r)) return lab;
+  const ref: LabReference = { ...r, id: uid("r"), name: r.name.trim().slice(0, 200), take: r.take.trim().slice(0, 600), at };
+  return { ...lab, references: [...(lab.references ?? []), ref], updatedAt: at };
+}
+
+export function editReference(lab: Lab, id: string, take: string, at: string): Lab {
+  return { ...lab, references: (lab.references ?? []).map((r) => (r.id === id ? { ...r, take: take.trim().slice(0, 600) } : r)), updatedAt: at };
+}
+
+export function removeReference(lab: Lab, id: string, at: string): Lab {
+  return { ...lab, references: (lab.references ?? []).filter((r) => r.id !== id), updatedAt: at };
+}
+
+/** The pictures, in the order the prompt numbers them. */
+export function referenceImages(lab: Lab): string[] {
+  return (lab.references ?? []).filter((r) => r.kind === "image" && r.image).map((r) => r.image as string);
+}
+

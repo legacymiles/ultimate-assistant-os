@@ -29,7 +29,7 @@ your browser via `localStorage`) and ships with seed projects, including the
   - **Upload & auto-summarise files** — drop in a **PDF, Word doc, text file, or image**; the AI reads it (PDF/DOCX text extraction, OCR + vision for images) and writes an editable summary that becomes the entry. The source file is kept as an attachment. Falls back to a built-in extractive summariser when no AI key is set (text/PDF/DOCX still read locally; images need a key for vision).
 - **AI Project Analyst** — *not a chatbot*. One **Regenerate Project** button analyzes the Knowledge Inbox, versions, files, and existing features, then proposes an updated one-liner, overview, core/supporting features, and version summaries — plus a **Change Detection** breakdown (new features, feature changes, improvements, bug fixes, missing documentation). You review the diff and **Apply**.
 - **Build Lab** (the default view of every project, 14 Dec 2026) — the App Design & Build Lab: design a product with Jarvis *before* any code is written, then hand a coding agent one complete prompt.
-  - **Feature Rail**: Chat · Prototype · Master prompt · Inventory · Audit · Hand off, each one click away; a count chip for each of the 9 feature statuses (Proposed, Approved, Designed, Prompted, Implemented, Verified, Needs correction, Deferred, Removed) opens the inventory filtered to it.
+  - **Feature Rail**: Chat · Start from an app · References · Prototype · Master prompt · Inventory · Audit · Hand off, each one click away; a count chip for each of the 9 feature statuses (Proposed, Approved, Designed, Prompted, Implemented, Verified, Needs correction, Deferred, Removed) opens the inventory filtered to it.
   - **Jarvis chat** on the `build-lab` lane through the one harness (`askBrain`): suggests features (approve / reject — a rejected one is never suggested again), builds a clickable HTML prototype, and rewrites the Master Remake Prompt after every confirmed change. Its own model pick, **GLM 5.3 free** by default; the owner's Claude plan and every OpenRouter model are in the same menu.
   - **Prototype**: the model's HTML runs in a sandboxed frame with no network (scripts on, opaque origin, CSP `connect-src 'none'`); Desktop / Phone, in-page full screen, download, earlier versions to bring back.
   - **Master Remake Prompt**: an opening sentence ("Create an app that…") plus 12 sections, written as normal sentences; every prompt-changing step records a version; read any version, see what changed between two (line diff), edit any section by hand, copy, or "Rewrite it all with Jarvis".
@@ -37,6 +37,8 @@ your browser via `localStorage`) and ships with seed projects, including the
   - **Audit**: must-fix and warning items (thin sections, approved features with no detail or tests, pending proposals, features that vanished since the last version, no prototype…), each with "Go to it" and "Ask Jarvis to fix all".
   - **Hand off**: Send to In Queue (`app:<slug>`, or `app:app-builder` for a new product), Build it with Jarvis now (when the Jarvis agent is in the tab), Copy or Download the prompt with the approved prototype attached; marks approved features Prompted. Blocked while the audit has must-fix items unless "Send it anyway" is ticked.
   - **Inspect a build**: paste the agent's report; Jarvis compares it with the prototype, prompt and inventory and moves features to Verified or Needs correction only on evidence.
+  - **Start from an app** (15 Dec 2026): a searchable list of every hub app with a record; picking one brings its features in as Approved (Implemented when the lab is that app), and fills only empty sections with what it does, what must keep working and its routes and tables — nothing written is overwritten, rejected features never come back, and it is saved as a prompt version (none when nothing changed). The prompt's "Reference material" names the apps it started from.
+  - **References** (15 Dec 2026): a drop zone for screenshots and designs (drop, choose or paste; shrunk to a 1,024 px JPEG), plus links and notes, each with "what to take from it" — up to 12, 6 of them pictures. They are listed in the prompt's "Reference material", described to the model in every turn, attached as pictures to models that can see (`seesPictures` in `chatModels.ts`; GLM 5.3 reads text only and works from the notes), and the first 4 pictures go with the hand-off to In Queue or the Jarvis agent.
   - A catalog app's lab is seeded from its record (`docs/apps/<slug>.md`): its features arrive as Implemented, Must keep working fills "Existing functionality", routes and tables fill "System architecture". Saved per project under `timeline-lab:v1:<projectId>` (syncs across devices).
 
 ## Must keep working
@@ -47,8 +49,10 @@ your browser via `localStorage`) and ships with seed projects, including the
 - Rejected features are never proposed again; approving one marks it "not yet written into the prompt" until the prompt is rewritten.
 - Every prompt-changing step records a version, and old versions can be read and compared.
 - Hand off is blocked while the audit has must-fix items, unless "Send it anyway" is ticked.
+- Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.
+- Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read.
 
-Record reviewed: 2026-12-14
+Record reviewed: 2026-12-15
 
 ---
 

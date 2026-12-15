@@ -11,14 +11,16 @@ import "./build-lab.css";
 import { useState, type ReactNode } from "react";
 import { Icon } from "../icons";
 import { LabChat } from "./LabChat";
-import { AuditView, HandoffView, InventoryView, PromptSummary, PromptView, PrototypeView, RulesDialog, type LabView } from "./LabViews";
+import { AuditView, HandoffView, InventoryView, PromptSummary, PromptView, PrototypeView, ReferencesView, RulesDialog, StartFromView, type LabView } from "./LabViews";
 import { audit, STATUS_LABEL, STATUSES, statusCounts, type AuditItem, type FeatureStatus } from "@/lib/timeline/lab/engine";
 import { OPERATING_PROMPT } from "@/lib/timeline/lab/operatingPrompt";
-import { useLab } from "@/lib/timeline/lab/useLab";
+import { STARTABLE_APPS, useLab } from "@/lib/timeline/lab/useLab";
 import type { Project } from "@/lib/types";
 
 const RAIL: { id: LabView; label: string; line: string; icon: keyof typeof Icon }[] = [
   { id: "studio", label: "Chat", line: "Jarvis builds it with you", icon: "Chat" },
+  { id: "start", label: "Start from an app", line: "Any app you already have", icon: "Copy" },
+  { id: "references", label: "References", line: "Drop screenshots, links, notes", icon: "Image" },
   { id: "prototype", label: "Prototype", line: "Click through it live", icon: "Frame" },
   { id: "prompt", label: "Master prompt", line: "12 sections, versioned", icon: "File" },
   { id: "inventory", label: "Inventory", line: "Every feature + status", icon: "ListChecks" },
@@ -45,6 +47,10 @@ export function BuildLab({ project, actions }: { project: Project; actions: Reac
 
   const right = (() => {
     switch (view) {
+      case "start":
+        return <StartFromView api={api} ownSlug={project.catalog_slug ?? undefined} onDone={() => setView("studio")} />;
+      case "references":
+        return <ReferencesView api={api} />;
       case "prototype":
         return <PrototypeView api={api} big />;
       case "prompt":
@@ -80,6 +86,8 @@ export function BuildLab({ project, actions }: { project: Project; actions: Reac
         {RAIL.map((r) => {
           const RailIcon = Icon[r.icon];
           const line =
+            r.id === "start" ? (lab.basedOn?.length ? `From ${lab.basedOn.map((b) => b.title).join(", ")}`.slice(0, 40) : `Any of your ${STARTABLE_APPS.length} apps`) :
+            r.id === "references" ? ((lab.references ?? []).length ? `${(lab.references ?? []).length} saved · drop more` : r.line) :
             r.id === "inventory" ? `${lab.features.length} features` : r.id === "prompt" ? (version ? `v${version} · 12 sections` : r.line) : r.id === "audit" ? (blocks ? `${blocks} to fix first` : "Ready to hand off") : r.line;
           return (
             <button key={r.id} type="button" className={`blab-tile${view === r.id ? " is-on" : ""}`} onClick={() => setView(r.id)} aria-pressed={view === r.id}>
@@ -114,7 +122,7 @@ export function BuildLab({ project, actions }: { project: Project; actions: Reac
       </div>
 
       <div className="blab-grid">
-        <LabChat api={api} onShowRules={() => setRules(true)} />
+        <LabChat api={api} onShowRules={() => setRules(true)} onOpen={setView} />
         <div className="blab-col">{right}</div>
       </div>
 

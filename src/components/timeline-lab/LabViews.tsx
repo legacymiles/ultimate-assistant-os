@@ -3,12 +3,14 @@
 // The Build Lab's right-hand views: Prototype, Master prompt, Inventory,
 // Audit and Hand off. Each one is reached in one click from the Feature Rail.
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { BorderBeam } from "../magicui/border-beam";
 import { Markdown } from "../Markdown";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
 import { live } from "@/lib/new-jarvis/liveChat";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
+import { seesPictures } from "@/lib/new-jarvis/chatModels";
+import { shrinkImage } from "@/lib/new-jarvis/useRequests";
 import {
   audit,
   diffLines,
@@ -17,7 +19,10 @@ import {
   PRIORITY_LABEL,
   prototypeDoc,
   readyToHandOff,
+  referenceImages,
   renderMasterPrompt,
+  MAX_REFERENCE_IMAGES,
+  MAX_REFERENCES,
   SECTIONS,
   STATUS_LABEL,
   STATUSES,
@@ -27,10 +32,10 @@ import {
   type LabFeature,
   type SectionId,
 } from "@/lib/timeline/lab/engine";
-import { handOffText } from "@/lib/timeline/lab/labPrompt";
-import type { LabApi } from "@/lib/timeline/lab/useLab";
+import { HANDOFF_PICTURES, handOffText } from "@/lib/timeline/lab/labPrompt";
+import { STARTABLE_APPS, type LabApi } from "@/lib/timeline/lab/useLab";
 
-export type LabView = "studio" | "prototype" | "prompt" | "inventory" | "audit" | "handoff";
+export type LabView = "studio" | "start" | "references" | "prototype" | "prompt" | "inventory" | "audit" | "handoff";
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -566,7 +571,7 @@ export function HandoffView({ api, folder, onAudit }: { api: LabApi; folder: str
           </span>
         </div>
         <p className="blab-muted" style={{ marginBottom: 12 }}>
-          Sends the whole Master Remake Prompt — with the approved prototype as its visual reference — and marks every approved feature Prompted, as a new version.
+          Sends the whole Master Remake Prompt — with the approved prototype as its visual reference{referenceImages(lab).length ? ` and the first ${Math.min(HANDOFF_PICTURES, referenceImages(lab).length)} reference picture${referenceImages(lab).length === 1 ? "" : "s"}` : ""} — and marks every approved feature Prompted, as a new version.
         </p>
         {!ready && (
           <div className="blab-row" style={{ marginBottom: 12 }}>
@@ -586,8 +591,10 @@ export function HandoffView({ api, folder, onAudit }: { api: LabApi; folder: str
               className="blab-btn is-accent"
               disabled={!allowed || busy}
               onClick={() => {
-                askJarvis({ purpose: "build-lab", mode: "do", send: true, text: `Build this exactly as specified.\n\n${handOffText(lab)}` });
-                finish("Sent to the Jarvis agent in this tab — its steps show in Jarvis's chat.");
+                void picturesAsFiles(lab.references ?? []).then((files) => {
+                  askJarvis({ purpose: "build-lab", mode: "do", send: true, files, text: `Build this exactly as specified.\n\n${handOffText(lab)}` });
+                  finish("Sent to the Jarvis agent in this tab — its steps show in Jarvis's chat.");
+                });
               }}
             >
               Build it with Jarvis now
@@ -599,7 +606,7 @@ export function HandoffView({ api, folder, onAudit }: { api: LabApi; folder: str
             disabled={!allowed || busy}
             onClick={() => {
               setState("Filing…");
-              fileRequest(folder, handOffText(lab)).then(
+              fileRequest(folder, handOffText(lab), referenceImages(lab).slice(0, HANDOFF_PICTURES)).then(
                 (r) => finish(r === "filed" ? `Filed in In Queue (${folder}) — Claude Code builds it from there.` : `Already in In Queue (${folder}).`),
                 (e: Error) => setState(e.message),
               );
@@ -664,6 +671,296 @@ export function RulesDialog({ text, onClose }: { text: string; onClose: () => vo
       <div className="blab-panel blab-glass blab-doc" style={{ maxHeight: "none", flex: 1 }}>
         <Markdown source={text} />
       </div>
+    </div>
+  );
+}
+
+// --- Start from an existing app ---------------------------------------------------
+
+export function StartFromView({ api, ownSlug, onDone }: { api: LabApi; ownSlug?: string; onDone: () => void }) {
+  const { lab } = api;
+  const [q, setQ] = useState("");
+  const [result, setResult] = useState("");
+  const words = q.trim().toLowerCase();
+  const apps = STARTABLE_APPS.filter((a) => !words || `${a.title} ${a.slug} ${a.category} ${a.whatItDoes}`.toLowerCase().includes(words));
+  const based = new Set((lab.basedOn ?? []).map((b) => b.slug));
+
+  return (
+    <section className="blab-panel blab-glass" aria-label="Start from an existing app">
+      <div className="blab-ph">
+        <h2>Start from an existing app · {STARTABLE_APPS.length}</h2>
+        <input className="blab-input" style={{ minHeight: 44, width: 280 }} placeholder="Search apps by name or what they do" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search apps" />
+      </div>
+      <p className="blab-muted" style={{ marginBottom: 12 }}>
+        Picks up the app&apos;s features (as Approved, ready to keep or drop), what must keep working and its routes and tables. Only empty sections are filled — nothing you or Jarvis wrote is changed — and it is saved as a new prompt version.
+      </p>
+      {result && <p className="blab-done" style={{ marginBottom: 12 }}>{result}</p>}
+      {apps.length === 0 ? (
+        <div className="blab-empty" style={{ minHeight: 160, justifyContent: "center" }}>
+          <h3>No app matches “{q}”</h3>
+          <p className="blab-muted">Try a shorter word, or describe the new product in the chat instead.</p>
+        </div>
+      ) : (
+        <div style={{ overflowX: "auto" }}>
+          <table className="blab-table">
+            <thead>
+              <tr>
+                <th>App</th>
+                <th>What it does</th>
+                <th>Features</th>
+                <th aria-label="Action" />
+              </tr>
+            </thead>
+            <tbody>
+              {apps.map((a) => {
+                const own = a.slug === ownSlug;
+                return (
+                  <tr key={a.slug}>
+                    <td>
+                      <b>{a.title}</b>
+                      <div className="blab-muted">{a.category}{own ? " · this project" : ""}</div>
+                    </td>
+                    <td className="blab-muted">{a.whatItDoes.slice(0, 160) || "—"}</td>
+                    <td>{a.features.length}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="blab-btn"
+                        onClick={() => {
+                          const r = api.startFrom(a.slug);
+                          if (!r) return;
+                          setResult(
+                            `Started from ${r.title}: ${
+                              r.added.length
+                                ? `${r.added.length} feature${r.added.length === 1 ? "" : "s"} added`
+                                : r.listed
+                                  ? "no new features (every one was already here or rejected)"
+                                  : "its record lists no features yet"
+                            }${r.filled.length ? `; filled ${r.filled.join(", ")}` : r.added.length ? "" : "; every section already had words, so nothing changed"}.`,
+                          );
+                        }}
+                      >
+                        {based.has(a.slug) ? "Add it again" : own ? "Reload its record" : "Start from this"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {result && (
+        <div className="blab-row" style={{ marginTop: 12 }}>
+          <button type="button" className="blab-btn is-accent" onClick={onDone}>
+            Back to the chat
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// --- References ---------------------------------------------------------------------
+
+/** A dropped picture, small enough to keep: a JPEG up to 1,024 px on its long side. */
+async function toReferencePicture(file: File): Promise<string> {
+  // Typed as JPEG so the shrinker never keeps a heavy PNG — a reference needs no transparency.
+  return shrinkImage(file.slice(0, file.size, "image/jpeg"), 1024, 0.78);
+}
+
+async function picturesAsFiles(refs: { kind: string; name: string; image?: string }[]): Promise<File[]> {
+  const pics = refs.filter((r) => r.kind === "image" && r.image).slice(0, 6);
+  return Promise.all(pics.map(async (r, i) => new File([await (await fetch(r.image as string)).blob()], r.name || `reference-${i + 1}.jpg`, { type: "image/jpeg" })));
+}
+
+export function ReferencesView({ api }: { api: LabApi }) {
+  const { lab, model } = api;
+  const refs = lab.references ?? [];
+  const pics = refs.filter((r) => r.kind === "image").length;
+  const [over, setOver] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [url, setUrl] = useState("");
+  const [take, setTake] = useState("");
+  const [note, setNote] = useState("");
+  const pick = useRef<HTMLInputElement>(null);
+  const sees = seesPictures(model);
+
+  const addFiles = async (files: File[]) => {
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    if (!images.length) {
+      setMsg(files.length ? "Only pictures can be dropped here — paste a link or write a note for anything else." : "");
+      return;
+    }
+    const problems: string[] = [];
+    let added = 0;
+    for (const f of images) {
+      try {
+        const image = await toReferencePicture(f);
+        const why = api.addReference({ kind: "image", name: f.name || "pasted picture", image, take: "" });
+        if (why) problems.push(`${f.name || "picture"}: ${why}`);
+        else added += 1;
+      } catch (e) {
+        problems.push(`${f.name || "picture"}: ${(e as Error).message}`);
+      }
+    }
+    setMsg([added ? `Added ${added} picture${added === 1 ? "" : "s"}. Say what to take from each below.` : "", ...problems].filter(Boolean).join(" "));
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    const files = [...e.dataTransfer.files];
+    if (files.length) return void addFiles(files);
+    const link = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain")).trim().split(/\s+/)[0];
+    if (link) {
+      const why = api.addReference({ kind: "link", name: link.replace(/^https?:\/\//, "").slice(0, 80), url: link, take: "" });
+      setMsg(why ?? "Added the link. Say what to take from it below.");
+    }
+  };
+
+  const onPaste = (e: ClipboardEvent) => {
+    const files = [...e.clipboardData.files];
+    if (files.length) {
+      e.preventDefault();
+      void addFiles(files);
+    }
+  };
+
+  return (
+    <div className="blab-col">
+      <section className="blab-panel blab-glass" aria-label="References">
+        <div className="blab-ph">
+          <h2>
+            References · {refs.length} of {MAX_REFERENCES}
+          </h2>
+          <span className="blab-muted">
+            {pics} of {MAX_REFERENCE_IMAGES} pictures
+          </span>
+        </div>
+        <div
+          className={`blab-drop${over ? " is-over" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={onDrop}
+          onPaste={onPaste}
+          tabIndex={0}
+          aria-label="Drop pictures or links here, or paste a screenshot"
+        >
+          <b>Drop screenshots, designs or links here</b>
+          <span className="blab-muted">or paste a screenshot (Ctrl+V) while this box is selected</span>
+          <button type="button" className="blab-btn is-accent" onClick={() => pick.current?.click()}>
+            Choose pictures
+          </button>
+          <input
+            ref={pick}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              void addFiles([...(e.target.files ?? [])]);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        {msg && <p className="blab-note" style={{ marginTop: 10 }}>{msg}</p>}
+        <p className="blab-muted" style={{ marginTop: 10 }}>
+          {sees
+            ? "The model you picked can see pictures — they go with every message you send."
+            : "The model you picked reads text only, so it works from what you write under each picture. The pictures still go to the coding agent at hand-off; pick a model that can see (Gemini, GPT or Claude) to have Jarvis look at them."}
+        </p>
+
+        <div className="blab-refadd">
+          <div className="blab-field">
+            <label htmlFor="blab-ref-url">A link — a site, an app, a video</label>
+            <input id="blab-ref-url" className="blab-input" style={{ minHeight: 44 }} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <input className="blab-input" style={{ minHeight: 44 }} placeholder="What to take from it — e.g. the onboarding flow" value={take} onChange={(e) => setTake(e.target.value)} aria-label="What to take from the link" />
+            <button
+              type="button"
+              className="blab-btn"
+              disabled={!url.trim()}
+              onClick={() => {
+                const link = url.trim();
+                const why = api.addReference({ kind: "link", name: link.replace(/^https?:\/\//, "").slice(0, 80), url: link, take });
+                setMsg(why ?? "Added the link.");
+                if (!why) {
+                  setUrl("");
+                  setTake("");
+                }
+              }}
+            >
+              Add link
+            </button>
+          </div>
+          <div className="blab-field">
+            <label htmlFor="blab-ref-note">A note — something to remember while designing</label>
+            <textarea id="blab-ref-note" className="blab-input" rows={3} placeholder="e.g. Clients hate signing in twice" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button
+              type="button"
+              className="blab-btn"
+              disabled={!note.trim()}
+              onClick={() => {
+                const why = api.addReference({ kind: "note", name: note, take: "" });
+                setMsg(why ?? "Added the note.");
+                if (!why) setNote("");
+              }}
+            >
+              Add note
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {refs.length > 0 ? (
+        <section className="blab-panel blab-glass" aria-label="Your references">
+          <div className="blab-refs">
+            {refs.map((r, i) => (
+              <article key={r.id} className="blab-ref">
+                {r.kind === "image" && r.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- a local data URL the owner dropped
+                  <img src={r.image} alt={r.name} />
+                ) : (
+                  <div className="blab-ref-kind">{r.kind === "link" ? "Link" : "Note"}</div>
+                )}
+                <div className="blab-ref-body">
+                  <b>
+                    {r.kind === "image" ? `Picture ${refs.slice(0, i + 1).filter((x) => x.kind === "image").length} · ` : ""}
+                    {r.kind === "link" ? (
+                      <a href={r.url} target="_blank" rel="noreferrer noopener">
+                        {r.name}
+                      </a>
+                    ) : (
+                      r.name
+                    )}
+                  </b>
+                  <textarea
+                    className="blab-input"
+                    rows={2}
+                    defaultValue={r.take}
+                    placeholder="What to take from it"
+                    aria-label={`What to take from ${r.name}`}
+                    onBlur={(e) => {
+                      if (e.target.value !== r.take) api.editReference(r.id, e.target.value);
+                    }}
+                  />
+                  <button type="button" className="blab-btn" onClick={() => api.removeReference(r.id)}>
+                    Remove from the lab
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className="blab-panel blab-glass blab-empty" style={{ minHeight: 160, justifyContent: "center" }}>
+          <h3>No references yet</h3>
+          <p className="blab-muted">Show Jarvis what you like — a competitor&apos;s screen, a site whose feel you want, a sketch. Each one is listed in the Master Remake Prompt with what to take from it, so the coding agent sees it too.</p>
+        </section>
+      )}
     </div>
   );
 }

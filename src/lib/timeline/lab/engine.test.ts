@@ -10,6 +10,11 @@ import {
   openingFor,
   parseTurn,
   plainReply,
+  addReference,
+  referenceImages,
+  referenceRefusal,
+  removeReference,
+  startFromApp,
   repairJson,
   prototypeDoc,
   readyToHandOff,
@@ -293,6 +298,91 @@ describe("strings a model wrote by hand", () => {
   it("closes an answer cut off right after a backslash", () => {
     const t = parseTurn('{"reply":"Half a quote \\');
     expect(t.reply).toBe("Half a quote");
+  });
+});
+
+const KART = {
+  slug: "kart-showcase",
+  title: "APEX/01 Kart Teardown",
+  category: "Websites",
+  route: "/apps/kart-showcase",
+  whatItDoes: "A 3D kart you take apart by scrolling.",
+  features: ["Exploded view — parts fly apart on scroll", "Part labels"],
+  mustKeep: ["Scroll never janks on a phone"],
+  routes: ["/api/kart"],
+  tables: [],
+};
+
+describe("starting from an existing app", () => {
+  const blank = () =>
+    seedLab({ projectId: "n1", name: "Bike Teardown", oneLiner: "", overview: "", projectFeatures: [], now: NOW });
+
+  it("brings the app's features in as Approved and fills only empty sections", () => {
+    const start = { ...blank(), sections: { ...blank().sections, overview: "A bicycle you take apart, written by me and long enough to keep." } };
+    const { lab: l, added } = startFromApp(start, KART, LATER);
+    expect(added).toEqual(["Exploded view", "Part labels"]);
+    expect(l.features.every((f) => f.status === "approved")).toBe(true);
+    expect(l.sections.overview).toBe("A bicycle you take apart, written by me and long enough to keep.");
+    expect(l.sections.existing).toContain("Scroll never janks on a phone");
+    expect(l.sections.architecture).toContain("/api/kart");
+    expect(l.kind).toBe("website");
+    expect(l.opening.startsWith("Create a website that works like APEX/01 Kart Teardown")).toBe(true);
+    expect(l.basedOn?.map((b) => b.slug)).toEqual(["kart-showcase"]);
+    expect(l.versions.at(-1)?.summary).toContain("Started from APEX/01 Kart Teardown");
+    expect(renderMasterPrompt(l)).toContain("Started from the existing app APEX/01 Kart Teardown (kart-showcase)");
+  });
+
+  it("never duplicates a feature or brings back a rejected one", () => {
+    let l = addFeatureByHand(blank(), "Part labels", NOW);
+    l = { ...l, rejected: [{ name: "Exploded view", at: NOW }] };
+    expect(startFromApp(l, KART, LATER).added).toEqual([]);
+  });
+
+  it("counts the features as built when the lab is that app", () => {
+    const { lab: l } = startFromApp(blank(), KART, LATER, true);
+    expect(l.features.every((f) => f.status === "implemented")).toBe(true);
+  });
+});
+
+describe("references", () => {
+  const PIC = "data:image/jpeg;base64,AAAA";
+
+  it("adds pictures, links and notes and numbers the pictures in the prompt", () => {
+    let l = addReference(lab(), { kind: "image", name: "hero.png", image: PIC, take: "the glass header" }, NOW);
+    l = addReference(l, { kind: "link", name: "linear.app", url: "https://linear.app", take: "the keyboard-first feel" }, NOW);
+    l = addReference(l, { kind: "note", name: "Clients hate logging in twice", take: "" }, NOW);
+    const text = renderMasterPrompt(l);
+    expect(text).toContain('- Picture 1, "hero.png" — take from it: the glass header');
+    expect(text).toContain("- Link https://linear.app — take from it: the keyboard-first feel");
+    expect(text).toContain("- Note: Clients hate logging in twice");
+    expect(referenceImages(l)).toEqual([PIC]);
+    expect(labSystem(l)).toContain("attached to my latest message");
+    expect(handOffText(l)).toContain("Picture 1 of the reference material is attached to this request.");
+  });
+
+  it("refuses what it can't use, in plain words", () => {
+    const l = lab();
+    expect(referenceRefusal(l, { kind: "link", name: "x", url: "linear.app", take: "" })).toMatch(/https:/);
+    expect(referenceRefusal(l, { kind: "image", name: "a.pdf", image: "data:application/pdf;base64,AA", take: "" })).toMatch(/isn't a picture/);
+    let full = l;
+    for (let i = 0; i < 6; i++) full = addReference(full, { kind: "image", name: `p${i}`, image: PIC, take: "" }, NOW);
+    expect(referenceRefusal(full, { kind: "image", name: "p7", image: PIC, take: "" })).toMatch(/Up to 6 pictures/);
+  });
+
+  it("removes a reference", () => {
+    const l = addReference(lab(), { kind: "note", name: "n", take: "" }, NOW);
+    expect(removeReference(l, l.references![0].id, LATER).references).toEqual([]);
+  });
+});
+
+describe("starting from an app that adds nothing", () => {
+  it("records the source but no empty version", () => {
+    const full = { ...lab(), opening: "Create an app that reviews sites." };
+    for (const id of Object.keys(full.sections)) (full.sections as Record<string, string>)[id] = "Already written, and long enough to be kept as it is.";
+    const out = startFromApp(full, { ...KART, features: [] }, LATER);
+    expect(out.added).toEqual([]);
+    expect(out.lab.versions.length).toBe(full.versions.length);
+    expect(out.lab.basedOn?.[0].slug).toBe("kart-showcase");
   });
 });
 

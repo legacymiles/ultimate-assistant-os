@@ -18,10 +18,19 @@ import { GLM_FREE } from "@/lib/new-jarvis/chatModels";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 import type { Project } from "@/lib/types";
-import { recordFor } from "@/lib/timeline/appRecords";
+import { APP_RECORDS, recordFor } from "@/lib/timeline/appRecords";
+import type { AppRecord } from "@/lib/timeline/records";
 import {
   addFeatureByHand,
   addMessage,
+  addReference,
+  editReference,
+  referenceImages,
+  referenceRefusal,
+  removeReference,
+  startFromApp,
+  type AppBase,
+  type NewReference,
   applyTurn,
   editFeature,
   editSection,
@@ -42,6 +51,24 @@ import { foldInRequest, inspectRequest, labMessages, labSystem, REWRITE_ALL } fr
 export const labKey = (projectId: string) => `timeline-lab:v1:${projectId}`;
 const MODEL_KEY = "timeline-lab:model:v1";
 const now = () => new Date().toISOString();
+
+/** An app record as the lab's starting point. */
+export function appBase(r: AppRecord): AppBase {
+  return {
+    slug: r.slug,
+    title: r.title,
+    category: r.category,
+    route: r.route,
+    whatItDoes: r.whatItDoes,
+    features: r.features,
+    mustKeep: r.mustKeep,
+    routes: r.code.api.map((a) => a.path),
+    tables: r.code.tables.map((t) => t.name),
+  };
+}
+
+/** Every existing app the lab can start from, A–Z. */
+export const STARTABLE_APPS = [...APP_RECORDS].filter((r) => r.whatItDoes || r.features.length).sort((a, b) => a.title.localeCompare(b.title));
 
 function seedFor(project: Project): Lab {
   const r = recordFor(project);
@@ -134,7 +161,7 @@ export function useLab(project: Project) {
             setStepNote(n);
           },
           plan: planBrain({ system, messages, raw: true, signal: ctrl.signal, timeoutMs: 290_000 }),
-          cloud: cloudBrain({ url: "/api/timeline-lab/turn", body: { system }, messages, signal: ctrl.signal, timeoutMs: 290_000 }),
+          cloud: cloudBrain({ url: "/api/timeline-lab/turn", body: { system, images: referenceImages(before) }, messages, signal: ctrl.signal, timeoutMs: 290_000 }),
         });
         const raw = String(answer.text ?? "");
         // Development only: the last raw answer, so a parse miss can be read exactly.
@@ -199,6 +226,22 @@ export function useLab(project: Project) {
     markPrompted: () => act((l, at) => markPrompted(l, at)),
     clearChat: () => act((l, at) => ({ ...l, messages: [], updatedAt: at })),
     reseed: () => commit(seedFor(project)),
+    /** Starts from an existing app; returns what it added, for the one-line result. */
+    startFrom: (slug: string) => {
+      const r = APP_RECORDS.find((x) => x.slug === slug);
+      if (!r) return null;
+      const out = startFromApp(ref.current, appBase(r), now(), project.catalog_slug === slug);
+      commit(out.lab);
+      return { title: r.title, listed: r.features.length, added: out.added, filled: out.filled };
+    },
+    /** Adds a reference; returns why it couldn't, or null. */
+    addReference: (r: NewReference) => {
+      const why = referenceRefusal(ref.current, r);
+      if (!why) act((l, at) => addReference(l, r, at));
+      return why;
+    },
+    editReference: (id: string, take: string) => act((l, at) => editReference(l, id, take, at)),
+    removeReference: (id: string) => act((l, at) => removeReference(l, id, at)),
     foldIn: () => void send(foldInRequest(ref.current.unfolded)),
     rewriteAll: () => void send(REWRITE_ALL),
     inspect: (report: string) => void send(inspectRequest(report)),

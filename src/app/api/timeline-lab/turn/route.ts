@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
-import { GLM_FREE, isModelId } from "@/lib/new-jarvis/chatModels";
+import { GLM_FREE, isModelId, seesPictures } from "@/lib/new-jarvis/chatModels";
 import { plainCloudError } from "@/lib/new-jarvis/plainErrors";
 
 // ---------------------------------------------------------------------------
@@ -20,11 +20,14 @@ interface Body {
   system?: string;
   messages?: { role?: string; content?: unknown }[];
   model?: string;
+  /** The lab's reference pictures (data URLs), for models that can see. */
+  images?: unknown[];
 }
 
 const MAX_SYSTEM = 600_000;
 const MAX_MESSAGES = 40;
 const MAX_OUTPUT = 24_000;
+const MAX_IMAGES = 6;
 
 export async function POST(req: Request) {
   let body: Body;
@@ -43,6 +46,17 @@ export async function POST(req: Request) {
   // The lab's own default is the free GLM 5.3; "" (Auto) means the hub default.
   const model = isModelId(body.model) ? body.model : body.model === "" ? DEFAULT_MODEL : GLM_FREE;
 
+  // Reference pictures ride on the latest message, and only to a model that can see them.
+  const images = (Array.isArray(body.images) ? body.images : [])
+    .filter((i): i is string => typeof i === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(i) && i.length < 900_000)
+    .slice(0, MAX_IMAGES);
+  type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+  const sent: { role: "user" | "assistant"; content: string | Part[] }[] = messages.map((m, i) =>
+    i === messages.length - 1 && m.role === "user" && images.length && seesPictures(model)
+      ? { role: m.role, content: [{ type: "text", text: m.content }, ...images.map((url): Part => ({ type: "image_url", image_url: { url } }))] }
+      : m,
+  );
+
   const ask = () =>
     aiFetch({
       method: "POST",
@@ -51,7 +65,7 @@ export async function POST(req: Request) {
         model,
         temperature: 0.4,
         max_tokens: MAX_OUTPUT,
-        messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
+        messages: [...(system ? [{ role: "system", content: system }] : []), ...sent],
       }),
       signal: AbortSignal.timeout(280_000),
     });

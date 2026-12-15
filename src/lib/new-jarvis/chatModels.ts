@@ -133,6 +133,17 @@ export const OTHER_MODELS: ChatModel[] = [
 
 export const CHAT_MODELS: ChatModel[] = [...SUBSCRIPTION_MODELS, ...CLAUDE_API_MODELS, ...OTHER_MODELS];
 
+/**
+ * Whether a model can look at pictures: the menu's own word for the models it
+ * lists, the model's name for any other OpenRouter id (…-vl, vision, Gemini,
+ * GPT-4o/5, Claude). Unsure means no — a picture a model can't see is noise.
+ */
+export function seesPictures(id: string): boolean {
+  const known = CHAT_MODELS.find((m) => m.id === id);
+  if (known) return known.reads.includes("image");
+  return /(-vl\b|-vl[:-]|vision|gemini|gpt-4o|gpt-5|anthropic\/claude|pixtral|llama-4|grok-4)/i.test(id);
+}
+
 export const ROUTE_TITLE: Record<ChatRoute, string> = {
   subscription: "Your Claude plan · on your PC",
   "claude-api": "Claude API · OpenRouter",

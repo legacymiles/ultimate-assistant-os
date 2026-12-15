@@ -121,7 +121,7 @@
 .blab-primary[disabled] { opacity: 0.5; cursor: not-allowed; }
 
 /* --- the Feature Rail ------------------------------------------------- */
-.blab-rail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+.blab-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 8px; }
 .blab-tile {
   min-height: 64px;
   border-radius: 14px;
@@ -253,7 +253,7 @@
 
 /* --- phones ------------------------------------------------------------- */
 @media (max-width: 1100px) {
-  .blab-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .blab-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .blab-grid { grid-template-columns: 1fr; }
   .blab-chat { position: static; height: 620px; }
 }
@@ -263,4 +263,25 @@
   .blab-secs, .blab-edit { grid-template-columns: 1fr 1fr; }
   .blab-edit { grid-template-columns: 1fr; }
   .blab-chat { height: 560px; }
+}
+
+/* References: the drop zone and the cards */
+.blab-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  min-height: 190px; padding: 22px; text-align: center;
+  border: 1.5px dashed rgba(255,255,255,0.18); border-radius: 18px;
+  background: rgba(255,255,255,0.025);
+  transition: border-color 200ms, background 200ms;
+}
+.blab-drop b { font-size: 19px; }
+.blab-drop:focus-visible, .blab-drop.is-over { outline: none; border-color: var(--accent); background: rgba(99,102,241,0.08); }
+.blab-refadd { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.blab-refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.blab-ref { border: 1px solid var(--edge); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.03); display: flex; flex-direction: column; }
+.blab-ref img { width: 100%; height: 160px; object-fit: cover; display: block; background: #0b0e14; }
+.blab-ref-kind { height: 72px; display: grid; place-items: center; font-size: 17px; color: var(--ink-2); background: rgba(255,255,255,0.04); }
+.blab-ref-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.blab-ref-body a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
+@media (max-width: 640px) {
+  .blab-refadd { grid-template-columns: 1fr; }
 }

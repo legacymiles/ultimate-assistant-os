@@ -69,6 +69,10 @@ export function labSystem(lab: Lab): string {
   const unfolded = lab.unfolded.length
     ? `\n\nI approved these with a button since the prose was last rewritten. Fold them into every section they touch on your next answer: ${lab.unfolded.join(", ")}.`
     : "";
+  const pics = (lab.references ?? []).filter((r) => r.kind === "image").length;
+  const references = (lab.references ?? []).length
+    ? `\n\nI showed you the references listed under "Reference material" in the prompt. Follow what each note says to take from it.${pics ? ` ${pics === 1 ? "The picture is" : `The ${pics} pictures are`} attached to my latest message, in the same order, when you can see pictures; if you can't, work from my notes and never pretend you saw them.` : ""}`
+    : "";
   return [
     OPERATING_PROMPT,
     `# Where you are working
@@ -86,7 +90,7 @@ ${renderMasterPrompt(lab)}
 
 ## The feature inventory, every feature with its status
 
-${inventoryText(lab)}${rejected}${unfolded}`,
+${inventoryText(lab)}${rejected}${unfolded}${references}`,
     proto,
   ].join("\n\n---\n\n");
 }
@@ -123,10 +127,18 @@ export function inspectRequest(report: string): string {
 }
 
 /** Everything a coding agent gets: the whole prompt, then the approved prototype as its visual reference. */
+/** In Queue takes 4 pictures per request. */
+export const HANDOFF_PICTURES = 4;
+
 export function handOffText(lab: Lab, limit = 95_000): string {
   const prompt = renderMasterPrompt(lab);
-  if (!lab.prototype) return prompt.slice(0, limit);
-  const head = `${prompt}\n\n## The approved prototype\n\nThis is the clickable prototype the owner approved in the Build Lab. Treat it as the visual and behavioural reference for every screen it shows; the prompt above wins wherever they differ.\n\n\`\`\`html\n`;
+  const pics = (lab.references ?? []).filter((r) => r.kind === "image").length;
+  const sent = Math.min(pics, HANDOFF_PICTURES);
+  const picLine = pics
+    ? `\n\n(${[`Picture${sent === 1 ? " 1 of the reference material is" : `s 1–${sent} of the reference material are`} attached to this request.`, pics > sent ? `Pictures ${sent + 1}–${pics} are in the project's Build Lab › References.` : ""].filter(Boolean).join(" ")})`
+    : "";
+  if (!lab.prototype) return (prompt + picLine).slice(0, limit);
+  const head = `${prompt}${picLine}\n\n## The approved prototype\n\nThis is the clickable prototype the owner approved in the Build Lab. Treat it as the visual and behavioural reference for every screen it shows; the prompt above wins wherever they differ.\n\n\`\`\`html\n`;
   const room = limit - head.length - 8;
   if (room < 2000) return prompt.slice(0, limit);
   const html = lab.prototype.html.length > room ? `${lab.prototype.html.slice(0, room)}\n<!-- prototype cut short to fit -->` : lab.prototype.html;
