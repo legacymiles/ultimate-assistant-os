@@ -1,5 +1,185 @@
 [
  {
+  "id": "4e368ba7:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Drop the empty api/dances folder from the record",
+  "detail": "The folder held no files, so it was never in git and the record listed a route that a clean checkout does not have. check:records failed at HEAD because of it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "749a5a38:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "A Forms tab, and the extension watches a site and saves what you type",
+  "detail": "The rest of the Forms work (the tab itself, watch.js, the record) went in with 44021047, which swept up this folder mid-change. This is what was still open:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c5be2b08:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the EA World snapshot",
+  "detail": "Clears check:records, which the verify gate reported stale at HEAD.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "88aa6e05:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "Save the app record edits written during the consolidation",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44021047:dumpimages",
+  "date": "2026-12-15",
+  "slug": "dumpimages",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44021047:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44021047:ea-world",
+  "date": "2026-12-15",
+  "slug": "ea-world",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "44021047:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9a56da96:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "The approval card stacks, pulses and chimes",
+  "detail": "His picks from the Features panel for the \"Needs your yes\" card.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9a56da96:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "The approval card stacks, pulses and chimes",
+  "detail": "His picks from the Features panel for the \"Needs your yes\" card.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "69654f08:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "A sky you can look at, outlines on every fighter, and respawns next to the fight",
+  "detail": "The game read as a washed-out grey box, and the cause was a bug, not a palette: the skybox was drawn from the lighting copy of the HDRI, which is deliberately blurred and prefiltered for reflections, so every horizon came out a flat white smear and took the scene's contrast and colour with it. The s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "69654f08:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "A sky you can look at, outlines on every fighter, and respawns next to the fight",
+  "detail": "The game read as a washed-out grey box, and the cause was a bug, not a palette: the skybox was drawn from the lighting copy of the HDRI, which is deliberately blurred and prefiltered for reflections, so every horizon came out a flat white smear and took the scene's contrast and colour with it. The s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ee90b51b:baby-no-scroll",
+  "date": "2026-12-15",
+  "slug": "baby-no-scroll",
+  "title": "An age-picked kids arcade, new games, and a camera game that talks",
+  "detail": "Pick an age first — babies 0-1, toddlers 1-3 or kids 3-6 — and optionally add the child's photo. The arcade is a poster shelf with one star game per age and a START GAME button nobody can miss; getting into it, and back out of it, needs the parent's password, never the drag lock a toddler can find b",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:realtime-agent",
+  "date": "2026-12-15",
+  "slug": "realtime-agent",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:voice",
+  "date": "2026-12-15",
+  "slug": "voice",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:jarvis-chat",
+  "date": "2026-12-15",
+  "slug": "jarvis-chat",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0eaddf8f:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Domination and Capture the Flag, guns with real feel, promo posters on every screen, Fort Zion",
+  "detail": "- Two objective modes. Domination: zones A/B/C, 6 s to take, a point a second per zone held. Capture the Flag: flags in each base, drop on death, return by touch or after 20 s, first to 3. Drawn in the world (lit rings, light columns, flags with beams), on the HUD (zone tiles, flag chips, side-colou",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0eaddf8f:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Domination and Capture the Flag, guns with real feel, promo posters on every screen, Fort Zion",
+  "detail": "- Two objective modes. Domination: zones A/B/C, 6 s to take, a point a second per zone held. Capture the Flag: flags in each base, drop on death, return by touch or after 20 s, first to 3. Drawn in the world (lit rings, light columns, flags with beams), on the HUD (zone tiles, flag chips, side-colou",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2a403908:baby-no-scroll",
   "date": "2026-12-15",
   "slug": "baby-no-scroll",
@@ -135,6 +315,69 @@
   "source": "git"
  },
  {
+  "id": "daaeb06d:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records for the long-note fix",
+  "detail": "The commit before this added copy.ts and copy.test.ts without regenerating src/lib/timeline/app-records.json, so check:records went red on the branch.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e4666b36:iphone-notes",
+  "date": "2026-12-14",
+  "slug": "iphone-notes",
+  "title": "Keep every word of a long note",
+  "detail": "A note came back with everything past character 2,000 gone, cut mid-word. The note itself was never cut (the body is stored whole), but the request built from it was, and that is the text you copy and the builder reads.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "22186604:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "The record described a file that is not committed",
+  "detail": "check:records passes in this working tree and fails on a clean checkout. The generated \"From the code\" block listed src/lib/gods-army/weapons.test.ts, which another session is still writing and has not committed, so the record described code that HEAD does not contain. Regenerated against a clean ch",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b0848fa2:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Record the verified Resend sending domain",
+  "detail": "bighomieai.com is verified at Resend and ready to send. Three records were added at Cloudflare: CNAME send and rsend (both DNS only) and the DKIM TXT at resend._domainkey.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "67671105:jarvis",
+  "date": "2026-12-14",
+  "slug": "jarvis",
+  "title": "Account emails link to the real site, and the Resend key is set up by clicking",
+  "detail": "Verifying the live accounts layer turned up two things that would have bitten the first real player.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "67671105:gods-army",
+  "date": "2026-12-14",
+  "slug": "gods-army",
+  "title": "Account emails link to the real site, and the Resend key is set up by clicking",
+  "detail": "Verifying the live accounts layer turned up two things that would have bitten the first real player.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "67671105:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Account emails link to the real site, and the Resend key is set up by clicking",
+  "detail": "Verifying the live accounts layer turned up two things that would have bitten the first real player.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "eb0c4250:iphone-notes",
   "date": "2026-12-14",
   "slug": "iphone-notes",
@@ -239,6 +482,105 @@
   "slug": "game-creator",
   "title": "GLM 5.3 free in every model picker",
   "detail": "z-ai/glm-5.3:free (OpenRouter, $0, 1M context, tools + JSON, text only) added to the shared chat list (Jarvis chat, App Builder, Website Studio, Redesigner, Recall), the Studio chain, Client Review briefs, 24/7 Queue quick picks, Game Creator, the harness Powered-by menu, and pinned on top of the hu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "796f4e51:gods-army",
+  "date": "2026-12-13",
+  "slug": "gods-army",
+  "title": "Seraph Lion and Hellbear warriors replace the costumed soldiers",
+  "detail": "Every fighter is now drawn as one of two 2.6 m armoured warriors, picked by Faction Vision: a lion-headed angel in white-and-gold plate with blue-glowing seams and feathered wings, and a horned bear demon in black spiked plate with red cracks and bat wings, each holding its own rifle two-handed. Mad",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "796f4e51:projects-timeline",
+  "date": "2026-12-13",
+  "slug": "projects-timeline",
+  "title": "Seraph Lion and Hellbear warriors replace the costumed soldiers",
+  "detail": "Every fighter is now drawn as one of two 2.6 m armoured warriors, picked by Faction Vision: a lion-headed angel in white-and-gold plate with blue-glowing seams and feathered wings, and a horned bear demon in black spiked plate with red cracks and bat wings, each holding its own rifle two-handed. Mad",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5e0a88c:game-studio",
+  "date": "2026-12-13",
+  "slug": "game-studio",
+  "title": "100-point shooter scorecard that blocks release on any failed critical test",
+  "detail": "Eight weighted categories (gameplay, characters, environment, graphics, audio, UI, multiplayer, performance), a 90 release bar, a 60% floor per category, and critical tests that pass or fail on their own evidence so a high average cannot hide a broken feature. Recorded with game_update record_scorec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5e0a88c:jarvis",
+  "date": "2026-12-13",
+  "slug": "jarvis",
+  "title": "100-point shooter scorecard that blocks release on any failed critical test",
+  "detail": "Eight weighted categories (gameplay, characters, environment, graphics, audio, UI, multiplayer, performance), a 90 release bar, a 60% floor per category, and critical tests that pass or fail on their own evidence so a high average cannot hide a broken feature. Recorded with game_update record_scorec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f5e0a88c:projects-timeline",
+  "date": "2026-12-13",
+  "slug": "projects-timeline",
+  "title": "100-point shooter scorecard that blocks release on any failed critical test",
+  "detail": "Eight weighted categories (gameplay, characters, environment, graphics, audio, UI, multiplayer, performance), a 90 release bar, a 60% floor per category, and critical tests that pass or fail on their own evidence so a high average cannot hide a broken feature. Recorded with game_update record_scorec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "313fd9a7:gods-army",
+  "date": "2026-12-13",
+  "slug": "gods-army",
+  "title": "Player accounts, owner dashboard, account emails",
+  "detail": "Signed-in players' records move off app_state into their own table (gods_army_players) with row-level security and column grants, so a player reads and writes only their own row and can never set their own role or plan. Guests keep playing on the device exactly as before, with no keys needed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "313fd9a7:projects-timeline",
+  "date": "2026-12-13",
+  "slug": "projects-timeline",
+  "title": "Player accounts, owner dashboard, account emails",
+  "detail": "Signed-in players' records move off app_state into their own table (gods_army_players) with row-level security and column grants, so a player reads and writes only their own row and can never set their own role or plan. Guests keep playing on the device exactly as before, with no keys needed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:iphone-notes",
+  "date": "2026-12-12",
+  "slug": "iphone-notes",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:client-review",
+  "date": "2026-12-12",
+  "slug": "client-review",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:jarvis",
+  "date": "2026-12-12",
+  "slug": "jarvis",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7347c1c9:projects-timeline",
+  "date": "2026-12-12",
+  "slug": "projects-timeline",
+  "title": "Turn a half-written note into a real build",
+  "detail": "A note typed one-handed (\"improve my baby app\") was being sent to the builder as-is, or filed into a queue row nobody works. Anything that sends work somewhere now opens a draft studio first:",
   "group": "supporting",
   "source": "git"
  },
@@ -374,6 +716,78 @@
   "slug": "projects-timeline",
   "title": "Keep what you tell it, and talk like a conversation",
   "detail": "Four things the owner hit on the first real run.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6459860b:gods-army",
+  "date": "2026-12-11",
+  "slug": "gods-army",
+  "title": "Opaque Battle bar, real pinch-zoom, record the lobby",
+  "detail": "Second blind jury pass found text showing through the pinned Battle bar and zoom still locked (Next merges the page viewport over the hub's maximumScale: 1, so it has to be set, not left out).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6459860b:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "Opaque Battle bar, real pinch-zoom, record the lobby",
+  "detail": "Second blind jury pass found text showing through the pinned Battle bar and zoom still locked (Next merges the page viewport over the hub's maximumScale: 1, so it has to be set, not left out).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f75ce981:gods-army",
+  "date": "2026-12-11",
+  "slug": "gods-army",
+  "title": "Real map stills, readable Faith, pinned Battle bar, page zoom",
+  "detail": "Fixes from the first blind jury pass: - Map cards show a real frame from a match on each map (16:9), and the picked mode/map gets a solid gold edge and a \"Picked\" badge. - The lobby header shows an in-game angel soldier behind the title. - Faith reads in gold (the ticker hard-coded black text). - Th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:game-studio",
+  "date": "2026-12-11",
+  "slug": "game-studio",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:jarvis",
+  "date": "2026-12-11",
+  "slug": "jarvis",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:gods-army",
+  "date": "2026-12-11",
+  "slug": "gods-army",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:jarvis-chat",
+  "date": "2026-12-11",
+  "slug": "jarvis-chat",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6d826c3:projects-timeline",
+  "date": "2026-12-11",
+  "slug": "projects-timeline",
+  "title": "Angel and demon soldiers with real moves and shooter controls",
+  "detail": "The owner's angels-vs-demons brief, built properly this time: - 13 Mixamo soldiers (animal war helm, rifle, feathered angel wings + halo for your side, bat wings + horns for theirs), built headless in Blender. - 53 Mixamo moves retargeted per body: 8-way walk/run/sprint/crouch, aim idles, turn, jump",
   "group": "supporting",
   "source": "git"
  },
