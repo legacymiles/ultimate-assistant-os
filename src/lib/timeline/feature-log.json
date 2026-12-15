@@ -1,5 +1,23 @@
 [
  {
+  "id": "2a403908:baby-no-scroll",
+  "date": "2026-12-15",
+  "slug": "baby-no-scroll",
+  "title": "Silly Faces lenses snap onto the face, and six new ones",
+  "detail": "The magnet. A camera frame arrives about every 33 ms while the game draws every 16, so every lens was being painted where the face WAS, up to half a frame behind a moving head — which is what made a sticker look dragged along rather than stuck on. The tracker now keeps each face's smoothed velocity ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2a403908:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Silly Faces lenses snap onto the face, and six new ones",
+  "detail": "The magnet. A camera frame arrives about every 33 ms while the game draws every 16, so every lens was being painted where the face WAS, up to half a frame behind a moving head — which is what made a sticker look dragged along rather than stuck on. The tracker now keeps each face's smoothed velocity ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "fa7de01b:jarvis",
   "date": "2026-12-15",
   "slug": "jarvis",
