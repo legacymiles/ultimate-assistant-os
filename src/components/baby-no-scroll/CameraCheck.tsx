@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 
 type Access = "checking" | "ask" | "asking" | "granted" | "denied" | "none";
 
-export function CameraCheck() {
+export function CameraCheck({ onGranted }: { onGranted?: () => void } = {}) {
   const [access, setAccess] = useState<Access>("checking");
 
   useEffect(() => {
@@ -51,6 +51,12 @@ export function CameraCheck() {
       setAccess(name === "NotFoundError" || name === "OverconstrainedError" ? "none" : "denied");
     }
   };
+
+  // Once the camera is allowed, the face tracker can load while the parent is
+  // still on this screen, so the game opens with faces already found.
+  useEffect(() => {
+    if (access === "granted") onGranted?.();
+  }, [access, onGranted]);
 
   const tone =
     access === "granted"

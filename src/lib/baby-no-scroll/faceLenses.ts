@@ -21,7 +21,14 @@ export type LensId =
   | "flowers"
   | "alien"
   | "lion"
-  | "rainbow";
+  | "rainbow"
+  | "hero"
+  | "disguise"
+  | "pirate"
+  | "unicorn"
+  | "googly"
+  | "party"
+  | "wizard";
 
 export interface Lens {
   id: LensId;
@@ -32,16 +39,74 @@ export interface Lens {
 /** Order matters: the carousel opens on the first, and the cutest goes first. */
 export const LENSES: readonly Lens[] = [
   { id: "puppy", hue: 28 },
-  { id: "bunny", hue: 330 },
   { id: "crown", hue: 46 },
+  { id: "googly", hue: 190 },
+  { id: "bunny", hue: 330 },
+  { id: "hero", hue: 220 },
+  { id: "disguise", hue: 15 },
   { id: "kitty", hue: 300 },
+  { id: "unicorn", hue: 310 },
+  { id: "pirate", hue: 5 },
   { id: "hearts", hue: 350 },
+  { id: "party", hue: 330 },
   { id: "flowers", hue: 120 },
+  { id: "wizard", hue: 265 },
   { id: "bear", hue: 20 },
   { id: "alien", hue: 140 },
   { id: "lion", hue: 35 },
   { id: "rainbow", hue: 200 },
 ];
+
+// --- what the game says out loud -------------------------------------------
+//
+// A toddler cannot read the carousel, so the game names every lens as it
+// lands: that is how "unicorn" and "wizard" get learned in the first place.
+// Praise alternates with the child's own name, because hearing your name is
+// the half of praise a one-year-old actually understands.
+
+/** Spoken when a lens lands on a face. Plain words, no baby talk. */
+export const LENS_NAME: Record<LensId, string> = {
+  puppy: "Puppy ears",
+  crown: "A crown",
+  googly: "Googly eyes",
+  bunny: "Bunny ears",
+  hero: "A hero mask",
+  disguise: "Funny glasses",
+  kitty: "A kitty cat",
+  unicorn: "A unicorn horn",
+  pirate: "A pirate hat",
+  hearts: "Hearts",
+  party: "A party hat",
+  flowers: "A flower crown",
+  wizard: "A wizard hat",
+  bear: "Bear ears",
+  alien: "Alien antennas",
+  lion: "A lion mane",
+  rainbow: "A rainbow",
+};
+
+const PRAISE: readonly string[] = [
+  "You look amazing!",
+  "So silly!",
+  "What a funny face!",
+  "Wow, look at you!",
+  "You look wonderful!",
+  "Give me a big smile!",
+];
+
+const NAMED: readonly string[] = ["Wow, {name}!", "Look at you, {name}!", "{name}, you look amazing!", "So silly, {name}!"];
+
+/**
+ * The nth praise line. Odd turns use the child's name, even turns do not, so
+ * the same line never lands twice running and the name never wears out. With
+ * no name on file it is always the plain pool.
+ */
+export function praiseLine(n: number, name: string): string {
+  const who = name.trim().slice(0, 24);
+  const i = Math.max(0, Math.floor(n));
+  if (who && i % 2 === 1) return NAMED[((i - 1) / 2) % NAMED.length].replace("{name}", who);
+  return PRAISE[Math.floor(i / 2) % PRAISE.length];
+}
 
 /** What the tracker says about one face, as it says it. */
 export interface Detect {

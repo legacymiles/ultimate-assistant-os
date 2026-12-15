@@ -9,8 +9,11 @@
 /** Which corner the padlock rests in. */
 export type Corner = "tl" | "tr" | "br" | "bl";
 
-/** The two things the screen can be locked onto. */
-export type Mode = "youtube" | "games";
+/**
+ * What the screen is locked onto: one YouTube video/playlist, one game, or
+ * the Kids Arcade (the age group's whole library, inside the lock).
+ */
+export type Mode = "youtube" | "games" | "arcade";
 
 /** The games a baby can be locked into. */
 export type GameId =
@@ -50,6 +53,12 @@ export interface Show {
 
 export interface Settings {
   mode: Mode;
+  /** The Kids Arcade's age group. Null until a parent picks one on the welcome screen. */
+  age: "baby" | "toddler" | "kid" | null;
+  /** The parent's lean on the adaptive difficulty. */
+  difficulty: "easier" | "auto" | "harder";
+  /** 0..1, every sound and the spoken voice. */
+  volume: number;
   game: GameId;
   /** How the lock opens. Password by default; the angled drag stays for anyone who prefers it. */
   unlock: UnlockMethod;
@@ -84,7 +93,10 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  mode: "youtube",
+  mode: "arcade",
+  age: null,
+  difficulty: "auto",
+  volume: 0.8,
   game: "balloons",
   unlock: "password",
   passHash: "",
