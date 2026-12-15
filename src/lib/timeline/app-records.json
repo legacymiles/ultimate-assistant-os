@@ -8,7 +8,8 @@
   "seeded": null,
   "whatItDoes": "Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into \"Done\" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.",
   "features": [
-   "Jarvis fills in forms (Dec 9 2026) — a \"Fill a form\" chip in the chat composer, a `form_fill` tool the chat can call itself, and a review panel down the right of the surface (`src/components/new-jarvis/FormAssistant.tsx`, logic and tests in `src/lib/new-jarvis/forms/`). It uses what is already here: the browser is the existing jarvis-bridge tab, the element picking is the existing JEV fast lane, and the answers come from the Profile tree and the Life Record — no second store of personal information was created. `tools/jarvis-bridge/browser.mjs`) returns every box with its label, its `autocomplete` token, its fieldset legend, its options, its `maxlength` and whether the page says \"Step 2 of 4\". A radio group arrives as one question with its members as the options. dropped; then a mapping this site has confirmed before; then the page itself — the HTML `autocomplete` token, the exact label, a long alias list, then word-overlap scoring; and only what is still unplaced goes to JEV, in one batched decision call, with \"none of these\" always on offer and the answer discarded below a confidence floor. two answers on file · never typed. Every row expands to say which field it came from, who put it there and when. you), Review first (nothing typed until approved — the default), Manual assistance (only what you have already confirmed; you finish the rest). a value the page silently threw away is reported as a failure and handed to the owner, so the count of what was filled is the count of what is actually in the form. \"this box on this page\" to \"this field of mine\" is kept, and a rejected one is remembered as \"nothing goes here\". The form is read again on every visit regardless. values for the same fact, the row puts them side by side — each with its value, its source and a \"Use this one\" button — and fills nothing until the owner picks. Showing only where the rival came from, which is what it did first, names the disagreement without showing it. Armory says what it lets you do and what is lost without the PC, and the Jev decision point is registered as wired in `src/lib/new-jarvis/decisionPoints.ts`, so the self-audit stops proposing it as missing. offer to save it to the right place — a Record field, a new work-history entry, a Profile fact — and nothing is written until they accept. Where the new answer disagrees with something already on file, both are shown side by side and the owner chooses.",
+   "Forms has a tab, and the extension can watch a site (Dec 15 2026) — the capability was finished and reachable from nowhere: the only screen that ever carried the extension's install button was the old Record tab, which was removed when the Life Record became the Profile, so the extension could not be put into a browser and the facts it captured had nowhere to be confirmed. Now: More › Toolbox › Forms (`src/components/new-jarvis/FormsTab.tsx`, tab `forms` in `NewJarvis.tsx`). this tab is the ACT of filling something in: the extension and whether this browser has it (`RecordSetupPanel`, \"Set up in one click\"), what it has captured waiting to be kept or dropped (`RecordCaptures`), and a button that runs the Form Assistant over the page on the PC. the non-sensitive half of the record, and the only code that ever published it went with the Record tab — so the extension was filling forms from whatever was true the last time that tab was used. remembers to press Save on each of them. Pressing it once on a site asks Chrome for that one origin and registers `watch.js` for `https://<that host>/*` and nothing else (`extension/jarvis-record/background.js`); every answer typed there is then saved as you go, on the pages that follow too, until it is switched off. There is no wildcard in it: the watched list lives in that browser, and a message claiming to come from a watched page is checked against the list before anything is sent. `content.js`'s own readers, so passwords, hidden inputs, file pickers and CAPTCHAs stay invisible to it; the matcher still runs first, so a value with no Record field — a card number in an unlabelled box — is dropped in the service worker rather than posted; nothing enters the record without the owner keeping it, and watched captures say `watched` on the row so a fact that arrived unasked cannot look like one they sent; and it submits nothing, because there is no code in it that presses anything. replaced a site's waiting capture rather than stacking, which is what makes typing, tabbing back and correcting an answer end as one capture holding the finished form.",
+   "Jarvis fills in forms (Dec 9 2026) — a \"Fill a form\" chip in the chat composer, a `form_fill` tool the chat can call itself, and a review panel down the right of the surface (`src/components/new-jarvis/FormAssistant.tsx`, logic and tests in `src/lib/new-jarvis/forms/`). It uses what is already here: the browser is the existing jarvis-bridge tab, the element picking is the existing JEV fast lane, and the answers come from the Profile tree and the Life Record — no second store of personal information was created. `tools/jarvis-bridge/browser.mjs`) returns every box with its label, its `autocomplete` token, its fieldset legend, its options, its `maxlength` and whether the page says \"Step 2 of 4\". A radio group arrives as one question with its members as the options. dropped; then a mapping this site has confirmed before; then the page itself — the HTML `autocomplete` token, the exact label, a long alias list, then word-overlap scoring; and only what is still unplaced goes to JEV, in one batched decision call, with \"none of these\" always on offer and the answer discarded below a confidence floor. two answers on file · never typed. Every row expands to say which field it came from, who put it there and when. you), Review first (nothing typed until approved — the default), Manual assistance (only what you have already confirmed; you finish the rest). a value the page silently threw away is reported as a failure and handed to the owner, so the count of what was filled is the count of what is actually in the form. \"this box on this page\" to \"this field of mine\" is kept, and a rejected one is remembered as \"nothing goes here\". The form is read again on every visit regardless. values for the same fact, the row puts them side by side — each with its value, its source and a \"Use this one\" button — and fills nothing until the owner picks. Showing only where the rival came from, which is what it did first, names the disagreement without showing it. Armory says what it lets you do and what is lost without the PC (since Dec 15: that the extension still does it in your own browser), and the Jev decision point is registered as wired in `src/lib/new-jarvis/decisionPoints.ts`, so the self-audit stops proposing it as missing. offer to save it to the right place — a Record field, a new work-history entry, a Profile fact — and nothing is written until they accept. Where the new answer disagrees with something already on file, both are shown side by side and the owner chooses.",
    "It notices facts in a conversation and asks once (Dec 8 2026) — anything durable the owner says in Jarvis's chat, or in a Claude Code session, is proposed to their record in ONE popup (`src/components/capture/`, logic and tests in `src/lib/capture/`). about their life passes, build talk and acknowledgements do not. This is why the feature can be left on during a coding session without costing anything or proposing \"wants a popup\" as a preference. 24 cases are pinned in `gate.test.ts`. normalisation from `lib/jarvis/record/diff.ts`, so `$15/yr` and `15 USD per year` are one price and a repeated mention is collapsed behind \"already knew N things\". New and adds are pre-ticked; a conflict never is, and shows what it would replace. An ambiguous date (03/04 vs 04/03) is deliberately called a conflict rather than a match. person or business on the Profiles board (a subscription lands as an *account*, which is the only shape that can carry a renewal date), or a folder note. Every row has a destination picker. `closedDate` were added to Recall for this: a cancelled subscription is greyed, not deleted, so what it cost is still on file. sent, and `detect.ts` drops any proposal whose label *or* value looks like one — there is no secret field for one to land in. `capture.test.ts` plants one and fails if it survives. `Stop` hook) posts the owner's own typed turns — not the assistant's, not tool output — to `/api/jarvis/capture/inbox` with the memory connector's existing token. The hub queues them; only the owner's browser writes. `hookParity.test.ts` fails if the hook's scrubber ever drifts from the app's. exists so it can aim a fact at the right folder; the values never leave the device to be compared.",
    "Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, \"Command deck\") — Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in `src/lib/video-hub/`), each with its own hash (`#studio/workflows` is Home). (what), Style dropdown (look, the camera deck's own style rail) and a `/` picker for multi-select video skills (camera and action workflows, `#` moves, `/` effects in `src/lib/studio/effects.ts`). Clash warnings and \"goes well with it\" come from the same registry rules. Everything the composer did before is still there; the camera deck is behind its own button. Home adds the idea reel and the week ribbon; the workflow cards stay underneath with their registry status. an idea timer (2 h to weekly), batch size, pause-when-full, recurring characters and posting style. Ideas are written by `/api/video-hub/generate` and, with every browser closed, by `/api/video-hub/tick` (GitHub Actions, beside the posting tick). Approve plans it, save keeps it, reject teaches the next batch, create opens it in the deck. Planned, In Production, Ready, Scheduled, Published; month, week and board; drag or tap; suggested times; the same video can't be scheduled twice to one channel. queue's bucket so it can be scheduled without a second copy). in every idea run. time. Verified = checks pass, a real clip was rendered on this PC, AND a vision model saw the skill in its frames (`judgeClip`; or the owner chose a video as its proof). Only the owner approves, and only approved entries are in the dropdowns, the `/` picker and Jarvis's recommendations. `src/lib/video-hub/tools.ts`); main Jarvis has the same tools. Nothing it does approves, renders or posts.",
    "App plugins is a front door, not a list (Dec 7 2026, picked from three coded mockups: 3, \"Front door\") — this page is what `/` lands on, and it opened on a 14px heading over a wall of 11px cards whose only pin control was a 36px star carrying its word in an `aria-label`. That is 22 controls a visitor cannot read on the page the whole site opens with, which is precisely the owner's \"features are small and hidden and I have to find them\". `src/components/jarvis/ PluginsTab.tsx` + `plugins-tab.css` now open with a hero (eyebrow \"Your front door\", a 64px weight-300 `App plugins` h1, the count in plain words) carrying the screen's one primary action, Open your Dashboard — filled amber `#f0873c`, 56px, `data-primary`, wired to `go(\"dashboard\")` through the new `onDashboard` prop. Beside it the Feature Rail (`data-rail=\"app-plugins\"`) says what the page can do in four large tiles: open an app, pin one, search them all, read what each does. Every card ends in labelled 44px Open and Pin / Pinned pills — `toggleFavorite`, `aria-pressed` and the aria-label are all unchanged, what the pin gained is a word and 8px of thumb. A search box sits in the grid head, because the rail promises one and a rail that names a feature the page does not have is the same lie in a nicer font; it filters on an app's name, tag and description and its empty state teaches and clears itself. The page's standout and its real component are the same thing: `@aceternity/spotlight`, ported from its registry JSON into `src/components/aceternity/spotlight.tsx` (the `animate-spotlight` utility it expects lives in `globals.css` and stops under `prefers-reduced-motion`, where the cone stays lit). The 22 card thumbnails hold their pose and only orbit on the card under the pointer.",
@@ -86,6 +87,10 @@
    "Refresh arena scores daily, and show what a filter hides — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…"
   ],
   "mustKeep": [
+   "Forms stays reachable, and so does the install button inside it. The whole capability was built and then stranded once — the extension's \"Set up in one click\" lived only on a tab that was removed. If the Forms tab goes, that button and the capture-confirm list have to go somewhere that exists, in the same commit.",
+   "The fill snapshot is published by something that is actually mounted. The extension types from `/api/jarvis/record/snapshot`, and it was published only by the removed Record tab. The Forms tab publishes on open; if that `useEffect` goes, \"Fill this form\" silently types stale answers, which is worse than typing none.",
+   "Watching never gains a power the button does not have. `watch.js` reads fields through `content.js`'s readers (so no passwords, hidden inputs, file pickers or CAPTCHAs), `background.js` sends only values the matcher placed in the Record (so an unrecognised box holding a card number never leaves the page), and nothing in either file submits. A capture that arrived from watching is marked `watched` so it cannot be mistaken for one the owner pressed Save for. Breaking any of those turns a recorder into a keylogger.",
+   "A watched site is one host, by name. Registration is per host with a Chrome permission the owner granted for that host, and `background.js` checks the sender's host against the stored list before posting. A pattern here — `https://*/*` as a registration match rather than only as something that may be ASKED for — would mean the extension reading every site they visit.",
    "A box's name is the question, never its contents. A label that wraps a dropdown or a big text box also holds the choices or the typed text, so `browser/fields` strips them before reading the name. Without that \"State\" read as \"State ChooseMichiganOhio\", and since the name is what gets sent to the matcher, typed text would have gone with it.",
    "The owner's own data, or an empty state — never the examples. `loadProfiles` (in both `useBills.ts` and `chat.ts`) returns `emptyProfiles()` when the real blob is missing. Seeding a fallback put a fixture on the owner's calendar and hid their real bills behind it. If a demo fallback is ever added back anywhere in Bills, this breaks again and it will look like data loss, not a default.",
    "A bill the calendar cannot place is still named on it. The \"N bills have no due day\" row is the other half of refusing an invented square; without it, the fix for a phantom bill becomes a disappearing bill.",
@@ -169,6 +174,10 @@
    "pages": [
     {
      "path": "/apps/jarvis",
+     "access": "owner"
+    },
+    {
+     "path": "/apps/jarvis/sheet-preview",
      "access": "owner"
     },
     {
@@ -2193,6 +2202,7 @@
    ],
    "folders": [
     "src/app/api/dance-studio/",
+    "src/app/api/dances/",
     "src/app/api/viral-studio/",
     "src/components/dances/",
     "src/components/viral-studio/",
@@ -7680,6 +7690,10 @@
      "access": "owner"
     },
     {
+     "path": "/apps/ea-world",
+     "access": "owner"
+    },
+    {
      "path": "/apps/ea-world/replay",
      "access": "owner"
     },
@@ -7691,9 +7705,11 @@
    "folders": [
     "src/app/api/ea-replay/",
     "src/components/ea-replay/",
+    "src/components/ea-world/",
     "src/components/ea/",
     "src/lib/ea-features/",
-    "src/lib/ea-replay/"
+    "src/lib/ea-replay/",
+    "src/lib/ea-world/"
    ],
    "api": [
     {
@@ -7717,7 +7733,14 @@
    "tables": [],
    "buckets": [],
    "rpcs": [],
-   "savedKeys": [],
+   "savedKeys": [
+    {
+     "what": "ea-world:v1",
+     "files": [
+      "src/lib/ea-world/store.ts"
+     ]
+    }
+   ],
    "serverDocs": [],
    "env": [
     {
@@ -7734,7 +7757,11 @@
    "tests": [
     "src/app/api/ea-replay/ticks/route.test.ts",
     "src/lib/ea-replay/replay.test.ts",
-    "src/lib/ea-replay/v2.test.ts"
+    "src/lib/ea-replay/v2.test.ts",
+    "src/lib/ea-world/analyze.test.ts",
+    "src/lib/ea-world/conflicts.test.ts",
+    "src/lib/ea-world/favorites.test.ts",
+    "src/lib/ea-world/intake.test.ts"
    ]
   }
  },
