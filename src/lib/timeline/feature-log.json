@@ -1,5 +1,14 @@
 [
  {
+  "id": "ee90b51b:baby-no-scroll",
+  "date": "2026-12-15",
+  "slug": "baby-no-scroll",
+  "title": "An age-picked kids arcade, new games, and a camera game that talks",
+  "detail": "Pick an age first — babies 0-1, toddlers 1-3 or kids 3-6 — and optionally add the child's photo. The arcade is a poster shelf with one star game per age and a START GAME button nobody can miss; getting into it, and back out of it, needs the parent's password, never the drag lock a toddler can find b",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f67c2d35:jarvis",
   "date": "2026-12-15",
   "slug": "jarvis",
