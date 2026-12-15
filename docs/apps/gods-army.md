@@ -283,5 +283,4 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/gods-army/bots.test.ts`
 - `src/lib/gods-army/engine.test.ts`
 - `src/lib/gods-army/territory.test.ts`
-- `src/lib/gods-army/weapons.test.ts`
 <!-- code:end -->

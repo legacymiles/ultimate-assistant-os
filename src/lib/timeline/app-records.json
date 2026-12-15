@@ -8904,8 +8904,7 @@
     "src/lib/gods-army/account.test.ts",
     "src/lib/gods-army/bots.test.ts",
     "src/lib/gods-army/engine.test.ts",
-    "src/lib/gods-army/territory.test.ts",
-    "src/lib/gods-army/weapons.test.ts"
+    "src/lib/gods-army/territory.test.ts"
    ]
   }
  }
