@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { approvalHeading, approvalTone, memoryFromProposal, pendingApprovals, withoutProposal } from "./approvals";
+import { newBlock, type Block, type Gate } from "./types";
+import type { JarvisStore, MemoryProposal } from "@/lib/jarvis/types";
+
+function block(command: string, gate: Partial<Gate> | null = null): Block {
+  const b = newBlock({ command, mode: "do" });
+  return gate
+    ? { ...b, gate: { stepId: "s1", summary: "Delete the folder", why: "To finish the job", risk: "act", kind: "files", ...gate } }
+    : b;
+}
+
+function proposal(id: string, at: string, title = "He drinks tea"): MemoryProposal {
+  return { id, title, content: `${title}, always`, source: "chat", origin: "from this chat", conversationId: "c1", createdAt: at };
+}
+
+describe("pendingApprovals", () => {
+  it("is empty when nothing is waiting", () => {
+    expect(pendingApprovals([block("hello")], [])).toEqual([]);
+  });
+
+  it("finds a gate wherever its turn has scrolled to", () => {
+    // The bug this replaces: the gate card lived inside the block, so a gate
+    // on an older turn could not be seen at all.
+    const blocks = [block("newest"), block("older", {}), block("oldest")];
+    const got = pendingApprovals(blocks, []);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ kind: "gate", blockId: blocks[1].id, title: "Delete the folder", context: "older" });
+  });
+
+  it("puts gates before memories — a gate has a run stopped behind it", () => {
+    const got = pendingApprovals([block("do it", {})], [proposal("p1", "2026-12-15T10:00:00.000Z")]);
+    expect(got.map((a) => a.kind)).toEqual(["gate", "memory"]);
+  });
+
+  it("asks about the newest proposal first", () => {
+    const got = pendingApprovals(
+      [],
+      [proposal("old", "2026-12-14T10:00:00.000Z", "Old"), proposal("new", "2026-12-15T10:00:00.000Z", "New")],
+    );
+    expect(got.map((a) => a.title)).toEqual(["New", "Old"]);
+  });
+
+  it("answers the newest turn's gate first when two are open", () => {
+    const older = block("older", { stepId: "a", summary: "First" });
+    const newer = block("newer", { stepId: "b", summary: "Second" });
+    // The shell keeps blocks newest-first.
+    expect(pendingApprovals([newer, older], []).map((a) => a.title)).toEqual(["Second", "First"]);
+  });
+
+  it("gives every waiting thing its own stable id", () => {
+    const blocks = [block("one", { stepId: "x" })];
+    const first = pendingApprovals(blocks, [proposal("p1", "2026-12-15T10:00:00.000Z")]);
+    const again = pendingApprovals(blocks, [proposal("p1", "2026-12-15T10:00:00.000Z")]);
+    expect(first.map((a) => a.id)).toEqual(again.map((a) => a.id));
+    expect(new Set(first.map((a) => a.id)).size).toBe(2);
+  });
+
+  it("carries the kind an 'always allow' would be filed under, and leaves it empty when there is none", () => {
+    expect(pendingApprovals([block("a", { kind: "files" })], [])[0]).toMatchObject({ gateKind: "files" });
+    expect(pendingApprovals([block("a", { kind: "" })], [])[0]).toMatchObject({ gateKind: "" });
+  });
+});
+
+describe("how loudly it asks", () => {
+  it("never dresses a grave act up as an ordinary question", () => {
+    const grave = pendingApprovals([block("wipe it", { risk: "grave" })], [])[0];
+    expect(approvalTone(grave)).toBe("grave");
+    expect(approvalHeading(grave)).toBe("This one cannot be undone");
+  });
+
+  it("treats a read and a memory as the calm case", () => {
+    expect(approvalTone(pendingApprovals([block("look", { risk: "read" })], [])[0])).toBe("ask");
+    expect(approvalTone(pendingApprovals([], [proposal("p1", "2026-12-15T10:00:00.000Z")])[0])).toBe("ask");
+    expect(approvalHeading(pendingApprovals([], [proposal("p1", "2026-12-15T10:00:00.000Z")])[0])).toBe("Remember this?");
+  });
+});
+
+describe("answering a memory proposal", () => {
+  const store = (proposals: MemoryProposal[]) => ({ proposals } as unknown as JarvisStore);
+
+  it("keeps the proposal's own words, source and time", () => {
+    const p = proposal("p1", "2026-12-15T10:00:00.000Z");
+    expect(memoryFromProposal(p)).toEqual({
+      source: "chat",
+      title: "He drinks tea",
+      content: "He drinks tea, always",
+      origin: "from this chat",
+      capturedAt: "2026-12-15T10:00:00.000Z",
+    });
+  });
+
+  it("takes it out of the queue whichever way it was answered", () => {
+    const s = store([proposal("p1", "2026-12-15T10:00:00.000Z"), proposal("p2", "2026-12-15T11:00:00.000Z")]);
+    expect(withoutProposal(s, "p1").proposals.map((p) => p.id)).toEqual(["p2"]);
+  });
+
+  it("leaves the store alone when the id is not there", () => {
+    const s = store([proposal("p1", "2026-12-15T10:00:00.000Z")]);
+    expect(withoutProposal(s, "nope")).toBe(s);
+  });
+});

@@ -11,10 +11,14 @@
 //   POST /face/stop     stops it and gives the graphics card back
 //
 // What it runs is fixed here; the page cannot pass a command or an argument.
+//
+// Which face it wears is the one choice the page can make, and only between
+// two: Alex (`alex_live` + his moves), or the owner's own video (`own_face`,
+// made by own-face.mjs). The choice lives in out/own-face.json.
 // ---------------------------------------------------------------------------
 
 import { execFile, spawn } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,18 +42,65 @@ let child = null;
 let voice = null;
 let startedAt = 0;
 let problem = "";
+/** Set by own-face.mjs while it is making a face: the card can't hold both. */
+let busyWhy = "";
 
-const python = () => join(ROOT, ".venv", "Scripts", "python.exe");
+export const LT_ROOT = ROOT;
+export const python = () => join(ROOT, ".venv", "Scripts", "python.exe");
 
-/** The one command line. Moves are included when they have been rendered. */
-export function faceArgs({ hasMoves = true } = {}) {
+/** The avatar made from the owner's own video (own-face.mjs). */
+export const OWN_ID = "own_face";
+const WEAR_FILE = join(OUT, "own-face.json");
+
+/** "alex" or "own" out of the saved setting; anything else is Alex. Pure. */
+export function parseWear(text) {
+  try {
+    return JSON.parse(String(text ?? ""))?.wear === "own" ? "own" : "alex";
+  } catch {
+    return "alex";
+  }
+}
+
+export function readWear() {
+  try {
+    return parseWear(readFileSync(WEAR_FILE, "utf8"));
+  } catch {
+    return "alex";
+  }
+}
+
+export function writeWear(wear) {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(WEAR_FILE, JSON.stringify({ wear: wear === "own" ? "own" : "alex" }), "utf8");
+}
+
+/** A finished own face: genavatar writes coords.pkl last. */
+export function ownReady() {
+  return existsSync(join(ROOT, "data", "avatars", OWN_ID, "coords.pkl"));
+}
+
+/** What he actually wears on the next start: own only when it is chosen AND made. */
+export function wearing() {
+  return readWear() === "own" && ownReady() ? "own" : "alex";
+}
+
+/** own-face.mjs holds starts while it builds; "" lets them through again. */
+export function setBusy(why) {
+  busyWhy = String(why ?? "");
+}
+
+/**
+ * The one command line. Alex wears his moves when they have been rendered;
+ * the owner's own face has none (its video IS the idle), so no moves config.
+ */
+export function faceArgs({ hasMoves = true, own = false } = {}) {
   return [
     SERVE,
     "--transport", "webrtc",
     "--model", "wav2lip",
-    "--avatar_id", "alex_live",
+    "--avatar_id", own ? OWN_ID : "alex_live",
     "--modelres", "256",
-    ...(hasMoves ? ["--customvideo_config", "data/alex_moves.json"] : []),
+    ...(hasMoves && !own ? ["--customvideo_config", "data/alex_moves.json"] : []),
     "--REF_FILE", "en-US-AndrewNeural",
     // No STUN: the browser is on this PC, so asking a server abroad first only delays the face.
     "--stun", "",
@@ -68,6 +119,9 @@ export function explainExit(log, code) {
   if (missing) return `LiveTalking is missing a part it needs (${missing[1]}).`;
   if (/alex_live/i.test(t) && /No such file|not found|cannot find/i.test(t)) {
     return "Alex's face files are missing. Run the install step in tools/alex-moves.";
+  }
+  if (/own_face/i.test(t) && /No such file|not found|cannot find/i.test(t)) {
+    return "The face made from your video is missing. Switch back to Alex, or drop your video in again.";
   }
   return `The live face stopped while starting${code === null || code === undefined ? "" : ` (code ${code})`}. The details are in tools/jarvis-bridge/out/live-face.log.`;
 }
@@ -110,7 +164,7 @@ async function startVoice() {
   }
 }
 
-function freeMb() {
+export function freeMb() {
   return new Promise((done) => {
     execFile(
       "nvidia-smi",
@@ -139,8 +193,10 @@ export async function status() {
     installed: existsSync(python()) && existsSync(SERVE),
     running,
     starting: !running && !!child && Date.now() - startedAt < STUCK_MS,
-    problem,
+    problem: problem || (running ? "" : busyWhy),
     seconds: child && startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0,
+    /** Which face a start puts on: "alex" or "own". */
+    wearing: wearing(),
   };
 }
 
@@ -160,6 +216,8 @@ async function launch() {
   }
   if (child && Date.now() - startedAt < STUCK_MS) return status();
   if (child) await stop();
+  // A face being made from the owner's video holds the card; status says why.
+  if (busyWhy) return status();
   if (!existsSync(python())) {
     problem = `LiveTalking isn't installed on this PC (expected in ${ROOT}).`;
     return status();
@@ -175,7 +233,8 @@ async function launch() {
   await startVoice().catch(() => {});
   const fd = openSync(LOG, "w");
   try {
-    const proc = spawn(python(), faceArgs({ hasMoves: existsSync(join(ROOT, "data", "alex_moves.json")) }), {
+    const args = wearing() === "own" ? faceArgs({ own: true }) : faceArgs({ hasMoves: existsSync(join(ROOT, "data", "alex_moves.json")) });
+    const proc = spawn(python(), args, {
       cwd: ROOT,
       windowsHide: true,
       stdio: ["ignore", fd, fd],

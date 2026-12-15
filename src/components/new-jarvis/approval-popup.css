@@ -1,0 +1,215 @@
+/* ---------------------------------------------------------------------------
+   The "Needs your yes" card.
+
+   It is drawn into <body>, so it is never inside a message, never clipped by
+   a scroller, and never scrolled away from. It sits above the dock on a
+   laptop and across the bottom of a phone, where the thumb already is.
+
+   House standard: big, glass, nothing small, nothing hidden. The whole card
+   is one question with two or three full-sized answers.
+   --------------------------------------------------------------------------- */
+
+.njap {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nj-dock-h, 30px) + 1.1rem);
+  width: min(560px, calc(100vw - 1.5rem));
+  pointer-events: none;
+}
+
+.njap__card {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.05rem 1.15rem 0.95rem;
+  border-radius: 20px;
+  border: 1px solid color-mix(in oklab, var(--njap-key) 55%, transparent);
+  background: color-mix(in oklab, var(--color-panel, #0d1117) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow:
+    0 24px 60px -20px rgb(0 0 0 / 0.75),
+    0 0 0 1px color-mix(in oklab, var(--njap-key) 18%, transparent),
+    0 0 46px -18px color-mix(in oklab, var(--njap-key) 70%, transparent);
+  animation: njap-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.njap {
+  --njap-key: #f6c177;
+}
+.njap[data-tone="grave"] {
+  --njap-key: #ef4444;
+}
+.njap[data-tone="ask"] {
+  --njap-key: #47e8ff;
+}
+
+@keyframes njap-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .njap__card {
+    animation: none;
+  }
+}
+
+.njap__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.njap__mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: var(--njap-key);
+  background: color-mix(in oklab, var(--njap-key) 16%, transparent);
+}
+
+.njap__title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--color-ink, #e8edf5);
+}
+
+.njap__count {
+  margin-left: auto;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--njap-key);
+  border: 1px solid color-mix(in oklab, var(--njap-key) 45%, transparent);
+}
+
+.njap__what {
+  margin: 0.1rem 0 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--color-ink, #e8edf5);
+}
+
+.njap__why,
+.njap__ctx {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-ink-muted, #9fb0c3);
+}
+
+.njap__ctx {
+  color: var(--color-ink-faint, #6b7c91);
+}
+
+.njap__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+}
+
+.njap__yes,
+.njap__always,
+.njap__no {
+  flex: 1 1 8rem;
+  min-height: 46px;
+  padding: 0 1rem;
+  border-radius: 13px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms, border-color 140ms;
+}
+
+.njap__yes {
+  color: #06121a;
+  background: var(--njap-key);
+  border: 1px solid transparent;
+}
+.njap[data-tone="grave"] .njap__yes {
+  color: #fff;
+}
+
+.njap__always,
+.njap__no {
+  color: var(--color-ink, #e8edf5);
+  background: color-mix(in oklab, var(--color-elevated, #1b2430) 70%, transparent);
+  border: 1px solid var(--color-line, #253040);
+}
+
+.njap__yes:hover,
+.njap__always:hover,
+.njap__no:hover {
+  transform: translateY(-1px);
+}
+
+.njap__no:focus-visible,
+.njap__yes:focus-visible,
+.njap__always:focus-visible {
+  outline: 2px solid var(--njap-key);
+  outline-offset: 2px;
+}
+
+.njap__keys {
+  margin: 0.15rem 0 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-faint, #6b7c91);
+}
+
+@media (max-width: 760px) {
+  .njap {
+    left: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    transform: none;
+    /* Above the phone's bottom rail, so the card never sits under it. */
+    bottom: calc(var(--nj-dock-h, 44px) + var(--nj-rail-row, 64px) + 0.7rem);
+  }
+
+  .njap__yes,
+  .njap__always,
+  .njap__no {
+    flex: 1 1 100%;
+    min-height: 52px;
+  }
+
+  .njap__keys {
+    display: none;
+  }
+}
+
+/* What just happened, said for a couple of seconds after an answer. */
+.njap__flash {
+  margin: 0 0 0.1rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 11px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-ink, #e8edf5);
+  background: color-mix(in oklab, var(--njap-key) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--njap-key) 40%, transparent);
+}
+
+.njap__flash--alone {
+  pointer-events: auto;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--color-panel, #0d1117) 88%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px -22px rgb(0 0 0 / 0.7);
+  animation: njap-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}

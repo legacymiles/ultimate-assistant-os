@@ -35,6 +35,8 @@
 //   POST /harness/verify|verify/report|verify/accept   the bridge's own check of a build
 //   POST /harness/start-unattended    token AND out/agents-secret.txt; the 24/7 runner only
 //   POST /face/status|start|stop       Alex's live face (LiveTalking) on this PC
+//   POST /face/own/status|wear         the owner's own face for it (own-face.mjs)
+//   POST /face/own/upload              raw video bytes (video/*, ≤ 200 MB), not JSON
 //   POST /files/list|read|write
 //   POST /system/windows|focus|launch|screenshot|info
 //   POST /system/clipboard/read|write
@@ -47,6 +49,7 @@
 import * as brain from "./brain.mjs";
 import * as rclone from "./rclone.mjs";
 import * as face from "./face.mjs";
+import * as ownFace from "./own-face.mjs";
 import http from "node:http";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -186,6 +189,10 @@ const ROUTES = {
   "POST /face/status": () => face.status(),
   "POST /face/start": () => face.start(),
   "POST /face/stop": () => face.stop(),
+  // The owner's own face, made on this PC from a video of them. The upload is
+  // the one raw-body route (RAW_ROUTES below); these two are plain JSON.
+  "POST /face/own/status": () => ownFace.status(),
+  "POST /face/own/wear": (b) => ownFace.setWear(b),
 
   "POST /shell": async (body) => {
     const why = refuseReason(body.command);
@@ -299,6 +306,15 @@ const ROUTES = {
     browser: await browser.browserStatus(),
     system: await computer.systemInfo().catch(() => ({})),
   }),
+};
+
+/**
+ * Routes that read the request themselves instead of a JSON body. Only the
+ * owner's face video: up to 200 MB of bytes, streamed to disk under its own
+ * cap (own-face.mjs) — never through readBody's 20 MB JSON parse.
+ */
+const RAW_ROUTES = {
+  "POST /face/own/upload": (req) => ownFace.upload(req),
 };
 
 /**
@@ -544,6 +560,17 @@ const server = http.createServer(async (req, res) => {
     return send(res, 401, {
       error: "Not paired with this bridge. Open tools/jarvis-bridge/out/token.txt, or run pair.cmd.",
     });
+  }
+
+  const raw = RAW_ROUTES[`${req.method} ${path}`];
+  if (raw) {
+    try {
+      const started = Date.now();
+      const data = await raw(req);
+      return send(res, 200, { ok: true, ms: Date.now() - started, ...data });
+    } catch (e) {
+      return send(res, e?.status ?? 500, { ok: false, error: String(e?.message ?? e) });
+    }
   }
 
   const route = ROUTES[`${req.method} ${path}`];

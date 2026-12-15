@@ -83,7 +83,6 @@ export const PURPOSES: Purpose[] = [
       "video_library_update",
       "video_channel_setup",
       "video_deck",
-      "avatar",
     ],
   },
   {

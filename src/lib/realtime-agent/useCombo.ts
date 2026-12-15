@@ -43,6 +43,7 @@ import {
 import { AUDIO_IN, NO_USAGE, VIDEO_IN, audioFrame, costOf, limitState, videoFrame, type Usage } from "./gemini";
 import { toBase64, toPcm16 } from "./pcm";
 import type { MinutesView } from "./useAnam";
+import { readVoiceChoice, type VoiceChoice } from "./voices";
 
 export { COMBO_VIDEO_ID };
 
@@ -70,6 +71,11 @@ export interface ComboFace {
   /** Whose face is on screen, and whether the owner built it from a photo. */
   avatar: string;
   own: boolean;
+  /** The worn face's Anam id and hosted still (a hint: it expires). */
+  faceId: string;
+  faceImage: string | null;
+  /** Google's voice — the one you hear — and whether the photo picked it. */
+  speaks: VoiceChoice | null;
   project: string;
   account: string;
   minutes: MinutesView | null;
@@ -121,6 +127,9 @@ export function useCombo(active: boolean, limit: number | null): ComboFace {
   const [feedStream, setFeedStream] = useState<MediaStream | null>(null);
   const [avatar, setAvatar] = useState("");
   const [own, setOwn] = useState(false);
+  const [faceId, setFaceId] = useState("");
+  const [faceImage, setFaceImage] = useState<string | null>(null);
+  const [speaks, setSpeaks] = useState<VoiceChoice | null>(null);
   const [project, setProject] = useState("");
   const [account, setAccount] = useState("");
   const [minutes, setMinutes] = useState<MinutesView | null>(null);
@@ -577,6 +586,9 @@ export function useCombo(active: boolean, limit: number | null): ComboFace {
         blocker?: ComboBlocker;
         avatar?: string;
         own?: boolean;
+        faceId?: string;
+        faceImage?: string | null;
+        speaks?: unknown;
         project?: string;
         account?: string;
         minutes?: MinutesView;
@@ -584,6 +596,9 @@ export function useCombo(active: boolean, limit: number | null): ComboFace {
       };
       setAvatar(body.avatar ?? "");
       setOwn(Boolean(body.own));
+      setFaceId(body.faceId ?? "");
+      setFaceImage(body.faceImage ?? null);
+      setSpeaks(readVoiceChoice(body.speaks));
       setProject(body.project ?? "");
       setAccount(body.account ?? "");
       if (body.minutes) setMinutes(body.minutes);
@@ -635,6 +650,9 @@ export function useCombo(active: boolean, limit: number | null): ComboFace {
     feedStream,
     avatar,
     own,
+    faceId,
+    faceImage,
+    speaks,
     project,
     account,
     minutes,

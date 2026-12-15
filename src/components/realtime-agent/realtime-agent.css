@@ -492,7 +492,6 @@
 }
 
 .rta-stage video[data-live="false"] { display: none; }
-.rta-stage-3d { width: 100%; height: 100%; min-height: 460px; }
 
 .rta-empty { padding: 36px 28px; text-align: center; max-width: 56ch; color: var(--rta-ink-2); }
 
@@ -861,7 +860,6 @@
   .rta-rail { margin-bottom: 28px; }
   .rta-rail-item { min-height: 0; padding: 18px 18px 20px; }
   .rta-stage { min-height: 340px; max-height: 60dvh; }
-  .rta-stage-3d { min-height: 340px; }
   .rta-free-figure { font-size: 34px; }
   .rta-free-fact { max-width: none; }
   .rta-meter .rta-free-figure { font-size: 30px; }
@@ -903,4 +901,194 @@
   .rta-card:hover,
   .rta-btn:hover:not(:disabled),
   .rta-face-tile:hover:not(:disabled) { transform: none; }
+}
+
+/* --- "Your own face" ready screen (mockup 3, Dec 14 2026) ------------------ */
+/* The face large on the left with its photo checks pinned over it; how he
+   sounds on the right. The stage normally centres one empty-state line and
+   clips at 74dvh — this screen is a full panel, so it lifts both. */
+
+.rta-stage:has(.rta-ready) { display: block; max-height: none; }
+.rta-empty:has(> .rta-ready) { max-width: none; width: 100%; padding: 0; text-align: left; }
+
+.rta-ready { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; align-items: stretch; }
+
+.rta-ready-face {
+  padding: 24px;
+  border-right: 1px solid var(--rta-edge);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.rta-ready-side { display: flex; flex-direction: column; gap: 18px; padding: 40px 44px 44px; min-width: 0; }
+
+.rta-ready-title {
+  margin: 0;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--rta-ink);
+}
+
+.rta-ready-line { margin: 0; font-size: 17px; color: var(--rta-ink-2); }
+.rta-ready-go { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 6px; }
+.rta-ready-go .rta-btn[data-primary] { min-height: 64px; padding: 0 34px; font-size: 19px; }
+.rta-ready-cost { font-size: 15px; color: var(--rta-ink-2); max-width: 52ch; }
+
+/* the tall face */
+.rta-faces[data-tall] { margin: 0; padding: 0; border: 0; }
+
+.rta-face-tall {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--rta-edge);
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(110, 168, 255, 0.16), transparent 62%),
+    linear-gradient(#141b29, #0b0f17);
+  color: var(--rta-ink-2);
+}
+
+.rta-face-tall[data-has="true"] { border-color: var(--rta-accent-edge); }
+.rta-face-tall > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.rta-face-scan {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(6, 8, 12, 0.78);
+  backdrop-filter: blur(12px);
+  font-size: 15px;
+  color: var(--rta-ink);
+}
+
+.rta-faces[data-tall] .rta-face-line { margin: 16px 0 0; font-size: 15px; color: var(--rta-ink-2); }
+.rta-faces[data-tall] .rta-face-acts { margin-top: 14px; }
+.rta-faces[data-tall] .rta-face-acts .rta-btn { flex: 1 1 100%; }
+
+/* the photo checks: a list of badges, pinned over the tall face, under the
+   row layout's face elsewhere. Each says ok or not in words as well as colour. */
+.rta-checks { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.rta-face-tall .rta-checks { position: absolute; left: 14px; right: 14px; bottom: 14px; margin: 0; }
+
+.rta-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 14px;
+  background: rgba(6, 8, 12, 0.8);
+  backdrop-filter: blur(12px);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--rta-ink);
+}
+
+.rta-check[data-ok="false"][data-fix="true"] { border-color: rgba(240, 198, 107, 0.42); }
+.rta-check-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; background: var(--rta-ink-2); }
+.rta-check[data-ok="true"] .rta-check-dot { background: var(--rta-live); }
+.rta-check[data-ok="false"][data-fix="true"] .rta-check-dot { background: var(--rta-wait); }
+.rta-check-text { flex: 1; min-width: 0; }
+.rta-check .rta-btn { flex: none; }
+
+.rta-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rta-btn[data-size="sm"] { min-height: 44px; padding: 0 14px; font-size: 15px; border-radius: 12px; gap: 6px; }
+
+/* the voices */
+.rta-voices { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.rta-voices-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; width: 100%; }
+.rta-voices-title { margin: 0; font-size: 20px; font-weight: 600; color: var(--rta-ink); }
+.rta-voices-line { font-size: 15px; color: var(--rta-ink-2); }
+.rta-voices-line[data-auto="true"] { color: var(--rta-live); }
+.rta-voices-group { margin: 8px 0 0; font-family: var(--rta-mono); font-size: 15px; color: var(--rta-ink-2); letter-spacing: 0.04em; }
+.rta-voices-error { margin: 0; font-size: 15px; color: var(--rta-wait); }
+.rta-voices-tip { margin: 4px 0 0; font-size: 15px; color: var(--rta-ink-2); max-width: 62ch; }
+
+.rta-voice-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+
+.rta-voice {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-height: 92px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.rta-voice[data-on="true"] {
+  border-color: var(--rta-accent-edge);
+  background: rgba(110, 168, 255, 0.1);
+  box-shadow: 0 0 0 1px var(--rta-accent-edge);
+}
+
+.rta-voice-glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+
+.rta-voice-pick {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 8px 12px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 16px 0 0 16px;
+}
+
+.rta-voice-name { font-size: 17px; font-weight: 600; color: var(--rta-ink); }
+.rta-voice-feel { font-size: 15px; color: var(--rta-ink-2); }
+
+.rta-voice-play {
+  align-self: center;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: 10px;
+  border: 1px solid var(--rta-edge);
+  border-radius: 999px;
+  background: var(--rta-glass-hi);
+  color: var(--rta-ink);
+  cursor: pointer;
+}
+
+.rta-voice-pick:focus-visible,
+.rta-voice-play:focus-visible { outline: 2px solid var(--rta-accent); outline-offset: 2px; }
+.rta-voice-play:hover { background: rgba(255, 255, 255, 0.12); }
+
+@media (max-width: 1100px) {
+  .rta-voice-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) {
+  .rta-ready { grid-template-columns: 1fr; }
+  .rta-ready-face { border-right: 0; border-bottom: 1px solid var(--rta-edge); }
+  .rta-face-tall { max-height: 70dvh; margin: 0 auto; }
+  .rta-ready-side { padding: 28px 20px 32px; }
 }

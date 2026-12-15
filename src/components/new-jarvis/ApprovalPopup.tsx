@@ -1,0 +1,147 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// "Needs your yes" — the one card that comes to you.
+//
+// Owner, 2026-12-15: "if i have to approve anything i should see it there in a
+// pop up. i should never go looking for a approval button lol".
+//
+// So nothing waiting for him is drawn inside a message any more. Whatever
+// `pendingApprovals` finds — a harness gate that has stopped a run, a memory
+// Jarvis wants to keep — is shown here, over the conversation, just above the
+// composer, until it is answered. Big buttons, plain words, and the light
+// running round it (Magic UI's Border Beam) so it cannot be scrolled past.
+//
+// Y answers yes, N answers no, Escape says no: a gate reached mid-sentence
+// should not need the mouse. The card never answers anything by itself and
+// never times out — an unanswered question stays a question.
+// ---------------------------------------------------------------------------
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Shield, Brain, AlertTriangle } from "lucide-react";
+import { BorderBeam } from "../magicui/border-beam";
+import { approvalHeading, approvalTone, type Approval } from "@/lib/new-jarvis/approvals";
+import { describeKind } from "@/lib/new-jarvis/trust";
+import "./approval-popup.css";
+
+export function ApprovalPopup({
+  approvals,
+  onGate,
+  onMemory,
+}: {
+  approvals: Approval[];
+  /** A harness gate: yes, "always" for this kind, or no. Returns what to say back. */
+  onGate: (blockId: string, answer: boolean | "always") => string | Promise<string>;
+  /** A proposed memory: keep it, or let it go. Returns what to say back. */
+  onMemory: (proposalId: string, keep: boolean) => string | Promise<string>;
+}) {
+  const top = approvals[0];
+  const waiting = approvals.length;
+  const no = useRef<HTMLButtonElement>(null);
+  // What just happened, said for a moment — because "idk if this stuff is even
+  // saving correctly" is what a silent yes leaves you thinking.
+  const [flash, setFlash] = useState("");
+
+  const answer = useCallback(
+    async (yes: boolean | "always") => {
+      if (!top) return;
+      const said = top.kind === "gate" ? await onGate(top.blockId, yes) : await onMemory(top.proposalId, yes !== false);
+      setFlash(said || "Done.");
+    },
+    [top, onGate, onMemory],
+  );
+
+  useEffect(() => {
+    if (!flash) return;
+    const t = window.setTimeout(() => setFlash(""), 2600);
+    return () => window.clearTimeout(t);
+  }, [flash]);
+
+  // The refusal takes the focus, not the approval: on a card that can delete
+  // something, the key you hit by reflex must be the one that changes nothing.
+  useEffect(() => {
+    no.current?.focus();
+  }, [top?.id]);
+
+  useEffect(() => {
+    if (!top) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement;
+      const typing = el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+      if (typing) return;
+      if (e.key === "Escape" || e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        void answer(false);
+      } else if (e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        void answer(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [top, answer]);
+
+  if (typeof document === "undefined") return null;
+
+  // Nothing left to ask, but the last answer still worth saying.
+  if (!top) {
+    return flash
+      ? createPortal(
+          <div className="njap" data-tone="ask" role="status">
+            <p className="njap__flash njap__flash--alone">{flash}</p>
+          </div>,
+          document.body,
+        )
+      : null;
+  }
+
+  const tone = approvalTone(top);
+  const Mark = top.kind === "memory" ? Brain : tone === "grave" ? AlertTriangle : Shield;
+
+  return createPortal(
+    <div className="njap" role="dialog" aria-modal="false" aria-label="Needs your yes" data-tone={tone}>
+      <div className="njap__card" data-component="@magicui/border-beam">
+        {flash && <p className="njap__flash">{flash}</p>}
+        <header className="njap__head">
+          <span className="njap__mark" aria-hidden>
+            <Mark size={20} />
+          </span>
+          <h2 className="njap__title">{approvalHeading(top)}</h2>
+          {waiting > 1 && (
+            <span className="njap__count" aria-label={`${waiting} waiting for you`}>
+              {waiting} waiting
+            </span>
+          )}
+        </header>
+
+        <p className="njap__what">{top.title}</p>
+        {top.why && <p className="njap__why">{top.why}</p>}
+        {top.context && <p className="njap__ctx">{top.kind === "gate" ? `While doing: ${top.context}` : top.context}</p>}
+
+        <div className="njap__acts">
+          <button type="button" className="njap__yes" onClick={() => void answer(true)}>
+            {top.kind === "memory" ? "Save it" : tone === "grave" ? "Yes, do it" : "Do it"}
+          </button>
+          {top.kind === "gate" && top.gateKind && (
+            <button
+              type="button"
+              className="njap__always"
+              onClick={() => void answer("always")}
+              title={`Stop asking about ${describeKind(top.gateKind)} on this PC`}
+            >
+              Always allow
+            </button>
+          )}
+          <button ref={no} type="button" className="njap__no" onClick={() => void answer(false)}>
+            {top.kind === "memory" ? "Not that" : "No"}
+          </button>
+        </div>
+
+        <p className="njap__keys">Y = yes · N = no</p>
+        <BorderBeam size={160} duration={5} borderWidth={2} colorFrom="#ffd79a" colorTo="#47e8ff" />
+      </div>
+    </div>,
+    document.body,
+  );
+}

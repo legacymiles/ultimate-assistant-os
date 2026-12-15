@@ -2,8 +2,15 @@ import { describe, expect, it } from "vitest";
 import { AGENTS, HEALTH_LABEL, agentById, isTalkable, needsConfirm, type AgentHealth } from "./agents";
 
 describe("AGENTS", () => {
-  it("holds the five agents the app switches between", () => {
-    expect(AGENTS.map((a) => a.id)).toEqual(["3d", "local-face", "api-face", "gemini-live", "own-face"]);
+  it("holds the four agents the app switches between", () => {
+    expect(AGENTS.map((a) => a.id)).toEqual(["local-face", "api-face", "gemini-live", "own-face"]);
+  });
+
+  // The Three.js "3D agent" was removed on Dec 15 2026 (slow, and never
+  // convincing). Nothing in the app draws a Three.js face any more.
+  it("has no 3D agent", () => {
+    expect(agentById("3d")).toBeUndefined();
+    expect(AGENTS.some((a) => a.surface === ("three" as string))).toBe(false);
   });
 
   // This test used to assert that NOTHING was billed, so that marking one
@@ -16,9 +23,9 @@ describe("AGENTS", () => {
     expect(AGENTS.filter((a) => a.billed).map((a) => a.id)).toEqual(["gemini-live", "own-face"]);
   });
 
-  // The three that were free on Dec 6 2026 are still free.
-  it("left the free three free", () => {
-    for (const id of ["3d", "local-face", "api-face"]) {
+  // The ones that were free on Dec 6 2026 are still free.
+  it("left the free ones free", () => {
+    for (const id of ["local-face", "api-face"]) {
       expect(agentById(id)?.billed).toBe(false);
     }
   });

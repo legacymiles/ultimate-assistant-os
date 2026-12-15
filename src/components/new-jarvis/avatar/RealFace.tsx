@@ -1,10 +1,8 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// The real-looking agent: the second face Jarvis can wear, beside the
-// Three.js avatar (owner, 2026-11-24: "so users can switch between the
-// three.js voice agent and this real looking voice agent"; the picked mockup
-// put a 3D | Real switch under the face).
+// Jarvis's face. It was the second one he could wear until the Three.js
+// avatar beside it was removed (owner, 2026-12-15); it is now the only one.
 //
 // Two levels, best first:
 //   1. LIP-SYNCED — LiveTalking runs on this PC and lip sync is on for this
@@ -16,13 +14,13 @@
 //      Jarvis's voice. Never a blank face.
 //
 // The light reads LiveTalking's own audio while lip-synced, otherwise the
-// same analyser the 3D head reads. Every frame writes two CSS variables —
+// voice's own analyser. Every frame writes two CSS variables —
 // opacity and transform only, never layout.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
-import type { AvatarVariant, AvatarVoice } from "./AvatarScene";
+import type { AvatarVariant, AvatarVoice } from "./types";
 
 /** The real face. Shared with AI Live Studio's host. */
 export const REAL_FACE_SRC = "/ai-live-studio/alex.jpg";

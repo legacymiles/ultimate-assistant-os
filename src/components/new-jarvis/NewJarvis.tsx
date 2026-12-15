@@ -26,8 +26,7 @@ import { HudField, Reactor } from "./HudField";
 import { WorldField } from "./WorldField";
 
 import { StatusDock } from "./StatusDock";
-import { FaceSwitch, JarvisAvatar, VoiceButton, WorldSwitch } from "./avatar/JarvisAvatar";
-import { useWorldBlocks } from "@/lib/new-jarvis/world/hooks";
+import { JarvisAvatar, VoiceButton } from "./avatar/JarvisAvatar";
 import { JarvisCompanion } from "./avatar/JarvisCompanion";
 import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
 import { QueueBoard } from "./QueueBoard";
@@ -42,8 +41,6 @@ import { routeForFix, type ErrorFix } from "@/lib/new-jarvis/errorFix";
 import { PcConnect } from "./PcConnect";
 import { TOPIC_LABEL, topicOf } from "@/lib/new-jarvis/felix";
 import { useQueue } from "@/lib/new-jarvis/useQueue";
-import { avatarStore } from "@/lib/new-jarvis/avatar/store";
-import { actionsFromToolArgs } from "@/lib/new-jarvis/avatar/commands";
 
 import { useBridge } from "@/lib/new-jarvis/useBridge";
 import { takePendingVoiceAsk, useHubVoice, useVoiceTarget } from "../voice/VoiceProvider";
@@ -121,6 +118,9 @@ import { useRemotePull } from "@/lib/sync/useSync";
 import { STORE_KEY, emptyStore } from "@/lib/new-dashboard/model";
 import type { DashboardStore, Profile } from "@/lib/new-dashboard/types";
 import { JARVIS_KEY, loadJarvis, saveJarvis, uid } from "@/lib/jarvis/store";
+import { addMemory } from "@/lib/jarvis/memoryClient";
+import { ApprovalPopup } from "./ApprovalPopup";
+import { memoryFromProposal, pendingApprovals, withoutProposal } from "@/lib/new-jarvis/approvals";
 import { isDashboardTool, runDashboardTool } from "@/lib/jarvis/dashboardBridge";
 import { isHubTool as isVideoHubTool } from "@/lib/video-hub/tools";
 import { captureToRecord, FieldStash } from "@/lib/new-jarvis/capture";
@@ -258,8 +258,6 @@ export function NewJarvis() {
   /** The content area — the galaxy centres itself on it. */
   const mainRef = useRef<HTMLElement>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
-  // The agent's world reads every turn: its words, its live step, how it ended.
-  useWorldBlocks(blocks);
   const [input, setInput] = useState("");
   // Goal check (Felix + prompt enhancer): the text it opened on, or null when closed.
   const [goalFor, setGoalFor] = useState<string | null>(null);
@@ -861,15 +859,10 @@ export function NewJarvis() {
             ...current.proposals,
           ],
         });
-        return { proposed: title, note: "Waiting for your yes on the Memory tab." };
-      }
-
-      if (tool === "avatar") {
-        // Jarvis's own 3D avatar: the model translated the owner's words into
-        // these fields; actionsFromToolArgs checks every one of them.
-        const cmd = actionsFromToolArgs(args);
-        avatarStore.apply(cmd.actions);
-        return { done: cmd.reply, note: "The avatar on their screen has changed already. Say it in one short line." };
+        return {
+          proposed: title,
+          note: "A card is up in front of them now with Save it / Not that — they answer it there, so do not send them anywhere.",
+        };
       }
 
       if (tool === "app_builder") {
@@ -1133,24 +1126,6 @@ export function NewJarvis() {
         return;
       }
 
-      // "Turn yourself into a blue holographic wolf" — the avatar changes the
-      // instant the sentence ends, with no model and no PC. Anything the fast
-      // reader does not understand goes to the agent, which has the `avatar`
-      // tool for it.
-      if (!attached.length) {
-        const look = avatarStore.command(command);
-        if (look) {
-          setInput("");
-          const block = newBlock({ command, mode: runMode, source, thread });
-          setBlocks((bs) => [{ ...block, status: "done" as const, ms: 1, answer: look.reply }, ...bs]);
-          if (source === "voice") {
-            voice.markAnswered();
-            void voice.speak(look.reply);
-          } else if (voice.listening) voice.setState("waiting");
-          return;
-        }
-      }
-
       // The reflex gets first refusal.
       //
       // Only for typed input, only when the owner has not already said "ask
@@ -1312,8 +1287,6 @@ ${reflex.best.excerpt ?? ""}`.trim()
       if (outcome.status === "done" && outcome.answer && source === "voice") {
         void voice.speak(outcome.answer);
       } else if (outcome.status === "done" && outcome.answer) {
-        // Typed: nothing is read aloud, but the face still answers in kind.
-        avatarStore.react(outcome.answer);
         if (voice.listening) voice.setState("waiting");
       } else if (voice.listening) {
         voice.setState("waiting");
@@ -1379,6 +1352,47 @@ ${reflex.best.excerpt ?? ""}`.trim()
     gateResolvers.current.get(id)?.(false);
     gateResolvers.current.delete(id);
   }, []);
+
+  // --- what is waiting for him ---------------------------------------------
+  // Nothing that needs a yes is left inside a message to be scrolled past
+  // (owner, 2026-12-15). Gates and proposed memories go to one popup over the
+  // conversation; see lib/new-jarvis/approvals.ts.
+  const approvals = useMemo(() => pendingApprovals(blocks, store?.proposals ?? []), [blocks, store?.proposals]);
+
+  const answerGateFromPopup = useCallback(
+    (id: string, yes: boolean | "always") => {
+      answerGate(id, yes);
+      return yes === false ? "Refused — Jarvis stopped there." : yes === "always" ? "Allowed, and it won't ask again for that kind." : "Allowed — carrying on.";
+    },
+    [answerGate],
+  );
+
+  /** Keep a proposed memory for real, or let it go. Either way it leaves the queue. */
+  const answerMemory = useCallback(
+    async (proposalId: string, keep: boolean): Promise<string> => {
+      const current = loadJarvis();
+      const proposal = current.proposals.find((p) => p.id === proposalId);
+      commit(withoutProposal(current, proposalId));
+      if (!proposal) return "That one is already answered.";
+      if (!keep) return "Forgotten — it was not saved.";
+      const input = memoryFromProposal(proposal);
+      try {
+        const res = await fetch("/api/jarvis/memory/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ memories: [input] }),
+        });
+        const data = (await res.json()) as { available?: boolean; saved?: number; embedded?: boolean };
+        if (data.available && data.saved) return data.embedded ? "Saved to memory and indexed." : "Saved to memory (word search only).";
+      } catch {
+        /* no database reachable — fall through to this device */
+      }
+      // Never silently lose it: the device's own store is the honest fallback.
+      commit(addMemory(withoutProposal(loadJarvis(), proposalId), input));
+      return "Saved on this device — the memory database wasn't reachable.";
+    },
+    [commit],
+  );
 
   // Panes elsewhere in Jarvis borrow this agent rather than grow a second one
   // (src/lib/new-jarvis/liveChat.ts says why). They speak through askJarvis
@@ -1789,13 +1803,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
             ) : tab === "console" ? (
               <ChatView
                 heroAvatar={
-                  <div className="jav-hero">
+                  /* The empty chat's one standout: his face, big, lit by his own voice. */
+                  <div className="jav-hero" data-standout="Jarvis's face over the empty chat, lit by his voice">
                     <JarvisAvatar voice={voice} busy={running} variant="hero" />
-                    {/* Which agent: the Three.js avatar or the real-looking face (picked mockup, 2026-11-24) — and whether he lives in his world. */}
-                    <div className="jav-hero__switches">
-                      <FaceSwitch />
-                      <WorldSwitch />
-                    </div>
                   </div>
                 }
                 heroVoice={
@@ -2055,6 +2065,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
           </div>
         </div>
       )}
+
+      {/* Anything waiting for a yes, in front of him, wherever he is on the
+          page — never a button to go and find. */}
+      <ApprovalPopup approvals={approvals} onGate={answerGateFromPopup} onMemory={answerMemory} />
     </div>
   );
 }

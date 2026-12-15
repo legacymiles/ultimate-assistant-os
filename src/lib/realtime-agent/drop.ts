@@ -2,10 +2,10 @@
 // Dropping a photo anywhere on the page.
 //
 // The ask was "drop a photo anywhere to set the face". The interesting part is
-// not the drop - it is the half of the page where dropping makes no sense. Two
-// of the five agents cannot wear a photograph at all: the 3D one is a modelled
-// head and the local one is whatever LiveTalking is serving on the PC. A drop
-// zone that silently swallows a file on those two would be worse than none.
+// not the drop - it is the half of the page where dropping makes no sense. One
+// of the four agents cannot wear a photograph at all: the local one is whatever
+// LiveTalking is serving on the PC. A drop zone that silently swallows a file
+// there would be worse than none.
 //
 // So this module answers one question - who would wear this? - and the page
 // does the rest: it keeps the file, says which agent can take it, and offers to

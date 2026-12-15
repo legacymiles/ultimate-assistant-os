@@ -2,11 +2,15 @@
 
 Route: `/apps/realtime-agent` · Category: AI · Live
 
-Record reviewed: 2026-12-08 — the first real Gemini Live session opened (built-in face), billing
-confirmed as the blocker, the custom-avatar allowlist confirmed in Google's own words, the
-1007/1008 close mapping corrected from measurement, a FIFTH agent added that routes around
-that allowlist entirely (Google's brain and eyes wearing the owner's Anam face), and that agent's
-ready screen given the photo box — it was wearing a stock face and saying only "Ready"
+Record reviewed: 2026-12-15 — the **3D agent is gone** (owner: "can u remove the 3d agent. its
+slowing my website down and it doesnt work correct"), so this app offers four agents and loads no
+Three.js at all; `AvatarScene` and the whole Jarvis world it drew were deleted with it. Before
+that (Dec 14): the "Your own face" agent spoke every face in a man's voice ("I put
+a woman on and it was a man voice speaking") and called itself Alex; it now has a voice picker
+with samples, a voice picked from the photo, accent changes on request, and a photo check before
+the face is built (a smiling photo is what made the mouth wrong). The ready screen was rebuilt
+from the owner's pick of three mockups (#3, "Bold"). The Local agent can wear the owner's own
+face from a 15–30 s video, made on their PC.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -16,8 +20,8 @@ ready screen given the photo box — it was wearing a stock face and saying only
 ## What it does
 
 One switchboard for the owner's five talking agents, so they are picked from a single screen
-instead of five different places. **Three of them cannot cost money. Two can, and say so on their
-faces.** The three-free part is from Dec 6 2026: until then
+instead of five different places. **Two of them cannot cost money. Two can, and say so on their
+faces.** The free part is from Dec 6 2026: until then
 the third was a RunPod GPU rented by the hour, and the whole screen was arranged around that one
 paid agent — a confirm gate quoting a rate, a running meter, a red Stop. The owner had it removed
 ("remove the runpod agent on my wesite… i dont want my credits running out because i dont use
@@ -25,7 +29,6 @@ them") and replaced by Anam, an API.
 
 | Agent | What it is | Cost |
 |---|---|---|
-| 3D agent | new-jarvis's Three.js face (`AvatarScene`, `variant="hero"`) | free, always there |
 | Local agent | Alex, live: LiveTalking on the owner's PC, `127.0.0.1:8010`, wav2lip256 at ~25 fps on the 3050. **Opens with the page and wakes up by itself** | free |
 | API agent | Alex over Anam's API (`@anam-ai/js-sdk`), up in seconds. Can wear a photo you upload | free plan, **no overage** |
 | Gemini Live Avatar | Google's own Live Avatar on Vertex AI, model `gemini-3.8-live`. **Thinks for itself**, hears the microphone directly, and can watch the camera or the screen | **billed by Google per minute**, meter on screen |
@@ -36,7 +39,7 @@ was switched on — and for its 30–60 GB drive even while it was off — so fo
 money. Anam's free plan is 30 minutes a month, 3 minutes a conversation, and has no overage at
 all: run the minutes out and it refuses to start rather than reaching for a card.
 
-**Anam does not think.** The first three agents are given their words by the same hub brain
+**Anam does not think.** The first two agents are given their words by the same hub brain
 (`askAgent` → `/api/realtime-agent/talk`); Anam is handed the finished sentence and supplies a
 face and a voice. That is what `llmId: "CUSTOMER_CLIENT_V1"` means in `anam.ts`. **Gemini is the
 exception**: it is a speech-to-speech model with its own ears and its own brain, so the hub's Talk
@@ -48,7 +51,7 @@ agent is re-implemented here; this app is the switch.
 
 ## Features
 
-- **The picker** — all three agents always visible, each with its real state as a dot **and** a
+- **The picker** — every agent always visible, each with its real state as a dot **and** a
   word (`ready` · `not running` · `starting` · `running — billing` · `not set up`), never a colour
   alone. Each card also says what it needs before it can answer, so none is ever silently broken.
   The billed card shows its hourly rate on its face, before it is ever selected.
@@ -56,7 +59,7 @@ agent is re-implemented here; this app is the switch.
   out loud with his lips, and listens again, until it is pressed off or two minutes pass with nobody
   speaking (`src/lib/live-face/useTalk.ts`). The mic is shut while he thinks and talks, so he can't
   hear himself. The conversation is written under him, typing is the same turn, and **Cut him off**
-  stops him mid-sentence. All three agents talk: the 3D one through the hub's or browser's voice.
+  stops him mid-sentence.
 - **He wakes up by himself (Nov 30 2026)** — nothing used to start LiveTalking, so every restart of
   the PC broke this. The page asks Jarvis's PC helper (`POST /face/start`,
   `tools/jarvis-bridge/face.mjs`), which runs `tools/live-face/serve.py`: about 30 s warm, under a
@@ -103,12 +106,6 @@ agent is re-implemented here; this app is the switch.
 - **Owner-only, fail-closed** — the app and its route are not in any PUBLIC list, so `routeAccess`
   defaults them to `"owner"` and the middleware answers 401/403 before the handler runs. This
   matters more than usual: the endpoint can spend the owner's money.
-- **The 3D stage survives a resize** — React Three Fiber measures its container once, at mount, and
-  never re-measures; a resize after load (rotating a phone, or any width change) otherwise leaves a
-  blank canvas until an unrelated reflow. So the canvas mounts two frames late, its box is a fixed
-  300px at **every** breakpoint rather than a percentage, and a `ResizeObserver` remounts it on a
-  real size change. Do not "simplify" any of those three back: each one on its own reproduces a
-  blank stage. Verified at 1440px and 390px, and across a live resize between them.
 - **Minutes left this month (Dec 6 2026)** — the API agent shows what is left of Anam's 30 free
   minutes before you press Talk, not after: a **Number Ticker** (Magic UI, `data-component`) counting
   to the figure, the month's plain-English line beside it, and the figure going amber when they are
@@ -204,7 +201,7 @@ existing agents were left exactly as they were.
 - **The meter, on screen, while it spends** — this session's estimate, what an hour at this rate
   would be, today's total, every session's total, and the seconds until Google's own cap ends it.
   Per-session history is kept in `.realtime-agent-gemini-usage.<uid>.json`, **per account**, apart
-  from the other three agents, which have no usage file because they have no usage to record.
+  from the other agents, which have no usage file because they have no usage to record.
 - **A spending limit, enforced here** — "Stop at $" ends the session when the estimate reaches it,
   warning at 80 %. It is remembered in `localStorage`, so it outlives the tab.
 - **Estimates are labelled estimates, in a sentence on the page.** The rates are Google's
@@ -213,7 +210,7 @@ existing agents were left exactly as they were.
   note says the Cloud bill is the real one.
 - **The confirm gate is back, for this agent only** — `needsConfirm` is `billed === true`, and
   `gemini-live` is the only agent it is true for. Switching to it asks first, quoting the rate; the
-  other three switch on a click. While the gate is up it is the only thing on screen, so the page
+  the others switch on a click. While the gate is up it is the only thing on screen, so the page
   still has exactly one `data-primary`.
 - **Google's own session caps are shown before they bite** — 15 minutes audio-only, **2 minutes
   with video**, ~10 minutes a connection (`LIMITS` in `gemini.ts`), counted down in the meter.
@@ -222,7 +219,7 @@ existing agents were left exactly as they were.
 
 - **Drop a photo anywhere on the page and he wears it** — not a drop target you have to find: the
   whole page takes it, and the dashed panel only appears while a file is actually over it. The
-  file is **kept, never swallowed**: drop one on the 3D or Local agent, which cannot wear a
+  file is **kept, never swallowed**: drop one on the Local agent, which cannot wear a
   photograph, and the page says so and offers to carry it to the API agent — free, not the billed
   one, because nudging someone towards spending is exactly what the gate exists to stop. Drop one
   on an agent that is not set up yet and it says "it's kept until then" rather than claiming it
@@ -240,7 +237,7 @@ existing agents were left exactly as they were.
   to re-read something and it leaves you there instead of yanking you back mid-sentence.
 - **One glance at what each agent costs** — every card carries a cost chip in the same place:
   "Free, always" · "Free — your own GPU" · "Free — 30 min a month" · "About $1.38 an hour", each
-  with an icon as well as a colour. Every agent has one, including the free three: a cost line
+  with an icon as well as a colour. Every agent has one, including the free ones: a cost line
   that appears only on the agents that charge teaches nothing, because the silence on the others
   reads as "unknown", not as "free". `agents.test.ts` holds that rule.
 
@@ -281,14 +278,72 @@ existing agents were left exactly as they were.
   about it (pure, 4 tests). It writes the same stored face, so a photo added here is worn by the
   API agent too, and `recheck()` flips the heading the moment Anam finishes building it.
 
+- **How he sounds, before Start (Dec 14 2026)** — the owner put a woman's photo on and heard a man.
+  The cause was two lines: the page never sent a voice, so Google used `"Puck"`, and the shared
+  prompt said "You are Alex". Now the ready screen (the owner's pick of three coded mockups, #3)
+  shows eight of Google's 30 prebuilt voices as tiles — four that sound female, four male, the
+  rest behind **More voices** — each with its own ▶ that plays a few seconds of it
+  (`/api/realtime-agent/voice/sample`, Google's speech model with the same voice names, a fraction
+  of a cent, cached by the browser for a month), so a voice is heard before a billed session is
+  opened on it. The chosen tile carries Aceternity's Glowing Effect (`data-component`). The choice
+  is kept on the server (`.realtime-agent-voice.json`, `/api/realtime-agent/voice`) so the phone
+  and the laptop agree, and the session route only ever puts a listed name into Google's setup
+  frame (`cleanVoice`). Pure rules + tests in `src/lib/realtime-agent/voices.ts`.
+- **The photo picks the first voice** — when a face is built or a ready-made one is picked, the
+  photo check (below) says whether it reads as a woman or a man and the voice follows (`Kore` or
+  `Puck`; "unsure" keeps the old default and says so). A voice tapped by hand is kept for that face
+  — a re-check never undoes it — and a new face gets a new pick (`mayAutoPick`). The line under
+  the tiles says which it was: "picked from your photo" or "your pick".
+- **Accents on request** — the own-face agent has its own prompt now (`OWN_FACE_SYSTEM` in
+  `combo.ts`), not Alex's: no fixed name, and "talk in a southern accent" (British, Australian,
+  slower, softer, a character…) is done at once and kept until asked otherwise, as a believable
+  accent rather than a caricature. A different *voice* (a man's for a woman's) can't change inside
+  a session — the prompt says so and points at the start screen, rather than pretending.
+- **A photo check before the face is built** — Anam's own guidance is a neutral face with the
+  mouth closed, at least 1152 × 1152, head-shoulders-chest, plain background, no hands; the
+  owner's first photo was a smile, and the mouth came out wrong. `AnamFacePicker` now measures the
+  size in the browser and sends a 512 px copy to a picture model
+  (`/api/realtime-agent/photo/check`) that reads the smile, open mouth, crop, background, hands and
+  face count. A clean photo goes straight on; one worth fixing waits with each reason as a badge
+  and its button: **Fix it** squares it from the top and scales it to 1152 in the browser, **New
+  photo** asks for another, and **Build it as it is** still works. With no picture model it says
+  the smile and crop weren't checked rather than showing a pass. On the own-face ready screen the
+  face is shown large (3:4) with the badges pinned over it; the checks are remembered per face on
+  that device (words only). Pure rules + tests in `src/lib/realtime-agent/photoCheck.ts`.
+
+- **The Local agent can wear your own face (Dec 14 2026)** — Anam only builds from one photo, so a
+  real likeness went where real footage already works: LiveTalking plays the source video and
+  redraws only the mouth. Under the Local agent's stage, **Use my own video** takes a 15–30 s clip
+  (5–60 s accepted, 200 MB max) straight from the browser to the PC helper on `127.0.0.1` — never
+  to this site's server — which normalises it (540×960, 25 fps, ≤ 30 s), runs LiveTalking's
+  `genavatar.py` into a side folder (`own_face_new`, so a failed build never breaks a working face),
+  refuses a clip where fewer than 60 % of frames had a real face, then swaps it in as `own_face` and
+  wears it. LiveTalking is stopped while it builds (the GPU) and started again after. A
+  **Wear: Alex | My face** switch flips between them. Helper routes `POST /face/own/status|wear`
+  and the raw-body `POST /face/own/upload` (token-checked like every route; `own-face.mjs` + tests);
+  page side `ownVideo.ts` (pure + tests), `useOwnVideo.ts`, `OwnVideoBox.tsx`. The own face has no
+  move clips, and LiveTalking stamps its small grey name in the corner of every frame, as on Alex.
+  A build measured 393 s for an 8 s clip (the face detector loading is ~200 s of it); the panel
+  says 5–10 minutes. An older helper answers 404, and the panel says to restart it once.
+
 ## Must keep working
 
 - **The fifth agent's ready screen always offers the photo box**, whatever face is on file. A
   stock face must never read as the owner's: the heading says "that's a stock face" until a photo
   of theirs has been through Anam.
-- Opening the app with no keys set shows three cards and never a blank panel or a crash.
-- **The uploaded photo is never stored here.** It goes to Anam and nowhere else. A route that
-  writes it to disk, to Storage or to a database is the bug.
+- Opening the app with no keys set shows every agent card and never a blank panel or a crash.
+- **The uploaded photo is never stored here.** It goes to Anam, and a 512 px copy goes to the
+  picture model in the one photo-check request (Dec 14 2026, for the voice pick and the smile
+  check). A route that writes it to disk, to Storage or to a database is the bug — and so is a
+  full-size copy sent to the model.
+- **The own-face agent never speaks a voice that isn't in `VOICES`**, and never says it is Alex.
+  `voices.test.ts` pins both.
+- **A voice tapped by hand survives a re-check of the same face**; only a new face gets a new
+  automatic pick.
+- **A photo with nothing read is never shown as passed** — the "weren't checked" line stays.
+- **The owner's video never leaves the PC.** The upload goes from the browser to the helper on
+  `127.0.0.1`; a route on this site that accepts it is the bug. A failed build must leave the
+  working `own_face` (and `alex_live`, always) untouched.
 - **Nothing on the page is under 15px, and nothing tappable is under 44px.** Those two counts are
   what the owner feels as "scary"; they were zero on Dec 7 2026 and must stay zero.
 - **Exactly one `data-primary` per screen.** Two filled accent buttons means neither is the action.
@@ -318,7 +373,7 @@ existing agents were left exactly as they were.
 - **A dropped photo is never silently discarded.** Wrong file type, wrong agent, agent not set up:
   each says which, and a photo that cannot be used yet is kept until it can be.
 - **Gemini's usage is its own file.** `.realtime-agent-gemini-usage.<uid>.json`, per account, and
-  never mixed with the other three agents' state.
+  never mixed with the other agents' state.
 - **The Anam key goes one way.** `/api/realtime-agent/anam/key` answers with `set`, `source` and the
   last four characters, and never the key. A GET that returns the key is the bug: this page is the
   one place it could leak from.
@@ -384,6 +439,12 @@ existing agents were left exactly as they were.
 - Asked for on 2026-12-08: "yes u can try to build that combo as a 5th agent so u dont break or
   mess up any of the others u have built" — built the same day as `own-face`. The other four were
   left alone apart from one shared extraction (`pcm.ts`, below).
+- Asked for on 2026-12-12/14: "Can I change the voice? … automatically know if it's a male or female
+  by the image … or pick from a dropdown … hear the voice before starting", "can u talk in a
+  southern accent", and the face "looks a little different … the smiles and mouth is wrong" —
+  built 2026-12-14 from mockup #3 (voice tiles with samples, voice from the photo, accents on
+  request, the photo check). Anam has no video-built avatar, so the 15-second-video likeness went
+  to the Local agent instead — built the same day (Use my own video).
 - Asked for on 2026-11-25 as "all my agents in 1 place … it has to confirm to
   start the runpod agent because it charges me".
 
@@ -523,20 +584,25 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET POST DELETE | `/api/realtime-agent/gemini/key` | owner's sign-in |
 | GET POST | `/api/realtime-agent/gemini/session` | owner's sign-in |
 | GET POST | `/api/realtime-agent/gemini/usage` | owner's sign-in |
+| POST | `/api/realtime-agent/photo/check` | owner's sign-in |
 | POST | `/api/realtime-agent/talk` | owner's sign-in |
+| GET POST | `/api/realtime-agent/voice` | owner's sign-in |
+| GET | `/api/realtime-agent/voice/sample` | owner's sign-in |
 
 ### Data & database rules
 
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/faceStore.ts`, `src/lib/realtime-agent/server/geminiStore.ts`, `src/lib/realtime-agent/server/geminiUsage.ts` +2 more
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/realtime-agent/server/faceStore.ts`, `src/lib/realtime-agent/server/geminiStore.ts`, `src/lib/realtime-agent/server/geminiUsage.ts` +3 more
 
 ### Keys & outside services
 
+- `AI_VISION_MODEL` — `src/app/api/realtime-agent/photo/check/route.ts`
 - `ANAM_API_KEY` — `src/lib/realtime-agent/server/keyStore.ts`
 - `ANAM_AVATAR_ID` — `src/app/api/realtime-agent/anam/session/route.ts`, `src/app/api/realtime-agent/combo/session/route.ts`
 - `ANAM_VOICE_ID` — `src/app/api/realtime-agent/anam/session/route.ts`, `src/app/api/realtime-agent/combo/session/route.ts`
 - `GOOGLE_CLOUD_LOCATION` — `src/lib/realtime-agent/server/geminiStore.ts`
 - `GOOGLE_CLOUD_PROJECT` — `src/lib/realtime-agent/server/geminiStore.ts`
 - `GOOGLE_SERVICE_ACCOUNT_JSON` — `src/lib/realtime-agent/server/geminiStore.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/realtime-agent/photo/check/route.ts`
 
 ### Tests
 
@@ -550,6 +616,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/realtime-agent/key.test.ts`
 - `src/lib/realtime-agent/liveConfig.test.ts`
 - `src/lib/realtime-agent/minutes.test.ts`
+- `src/lib/realtime-agent/ownVideo.test.ts`
 - `src/lib/realtime-agent/pcm.test.ts`
+- `src/lib/realtime-agent/photoCheck.test.ts`
 - `src/lib/realtime-agent/talk.test.ts`
+- `src/lib/realtime-agent/voices.test.ts`
 <!-- code:end -->

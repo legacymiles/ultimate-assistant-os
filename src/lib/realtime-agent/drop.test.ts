@@ -10,7 +10,6 @@ describe("who wears a dropped photo", () => {
     // The combo agent wears an Anam face, and the SAME stored one the API
     // agent wears — so a photo dropped on either is worn by both.
     expect(wearer("combo")).toBe("own-face");
-    expect(wearer("three")).toBeNull();
     expect(wearer("livetalking")).toBeNull();
   });
 
@@ -54,7 +53,7 @@ describe("what the page says next", () => {
   it("tells you where the photo went, per agent", () => {
     expect(dropLanded("anam", "me.png")).toContain("Anam");
     expect(dropLanded("gemini", "me.png")).toContain("session opens");
-    expect(dropLanded("three", "me.png")).toContain("can't wear a photo");
+    expect(dropLanded("livetalking", "me.png")).toContain("can't wear a photo");
   });
 
   it("does not promise the photo was sent when the agent is not set up", () => {
@@ -74,12 +73,11 @@ describe("what the page says next", () => {
     expect(dropOffer("anam")).toBeNull();
     expect(dropOffer("gemini")).toBeNull();
     expect(dropOffer("combo")).toBeNull();
-    expect(dropOffer("three")?.to).toBe("api-face");
     expect(dropOffer("livetalking")?.to).toBe("api-face");
   });
 
   it("never offers the billed agent as the answer to a dropped file", () => {
-    for (const s of ["three", "livetalking"] as const) {
+    for (const s of ["livetalking"] as const) {
       const offer = dropOffer(s);
       const agent = AGENTS.find((a) => a.id === offer?.to);
       expect(agent?.billed).toBe(false);
