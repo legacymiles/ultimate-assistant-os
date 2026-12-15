@@ -15,13 +15,18 @@ import {
   readIncoming,
   readRoster,
   reconcile,
+  readBudget,
   spendDaily,
   splitList,
   stuck,
   systemPrompt,
+  userPrompt,
   viewNote,
   DAILY_AI_CAP,
+  MAX_BODY,
   MAX_LIST,
+  READ_CEILING,
+  READ_FLOOR,
   REMOVED_MS,
   type NotesDoc,
 } from "./engine";
@@ -438,5 +443,49 @@ describe("notes deleted on the phone", () => {
     expect(purgeRemoved(gone, NOW).notes).toHaveLength(3);
     expect(purgeRemoved(gone, new Date(NOW.getTime() + REMOVED_MS + 1)).notes).toHaveLength(2);
     expect(clearRemoved(gone).notes).toHaveLength(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Nothing of the owner's words is cut
+//
+// A 2,600-character note reached the owner with everything past character 2,000
+// gone, mid-word. Three ceilings stacked up: the proposal text was sliced at
+// 2,000, the model was given 6,000 characters of the note, and it was allowed
+// 900 tokens — too few to echo a long request, so the JSON came back cut, the
+// parse threw, and the note dropped to simple mode which then hit the slice.
+// ---------------------------------------------------------------------------
+
+describe("a long note keeps every word", () => {
+  const long = "Improve my baby app\n\n" + "I need this changed. ".repeat(140);
+
+  it("does not cut a proposal's text at 2,000 characters", () => {
+    expect(long.length).toBeGreaterThan(2_000);
+    const [item] = parseItems({ items: [{ action: "queue", label: "Improve my baby app", text: long, confidence: 0.7 }] });
+    // `str` trims, so the fixture's trailing space is the only difference.
+    expect(item.text).toBe(long.trim());
+    expect(item.text.length).toBeGreaterThan(2_000);
+  });
+
+  it("caps a proposal only at what a note itself can hold", () => {
+    const huge = "x".repeat(MAX_BODY + 500);
+    const [item] = parseItems({ items: [{ action: "queue", label: "Big", text: huge, confidence: 0.7 }] });
+    expect(item.text.length).toBe(MAX_BODY);
+  });
+
+  it("shows the model the whole note, not its first few thousand characters", () => {
+    const body = "a".repeat(9_000) + "THE-TAIL";
+    expect(userPrompt({ title: "Long", body, folder: undefined, instruction: undefined })).toContain("THE-TAIL");
+  });
+
+  it("gives the read room to echo a long request back", () => {
+    // 900 flat could not hold a 2,600-character request plus the JSON around it.
+    expect(readBudget(long)).toBeGreaterThan(READ_FLOOR);
+    expect(readBudget("Milk and eggs")).toBe(READ_FLOOR + 7);
+    expect(readBudget("x".repeat(MAX_BODY))).toBe(READ_CEILING);
+  });
+
+  it("never asks for more tokens than the ceiling, however long the note", () => {
+    expect(readBudget("x".repeat(500_000))).toBe(READ_CEILING);
   });
 });

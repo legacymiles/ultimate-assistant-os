@@ -6,6 +6,7 @@ import {
   findItem,
   ingest,
   matchApp,
+  MAX_BODY,
   NotesError,
   purgeRemoved,
   pushUrl,
@@ -134,7 +135,10 @@ function readPatch(raw: unknown): Decision["patch"] {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
   const out: NonNullable<Decision["patch"]> = {};
-  for (const k of ["label", "text", "location", "name", "relation", "when", "folder"] as const) if (typeof r[k] === "string") out[k] = str(r[k], 2000);
+  // `text` is the request itself and may be the whole note, so it is capped at
+  // the note's own limit; the rest are one-liners and stay short.
+  if (typeof r.text === "string") out.text = str(r.text, MAX_BODY);
+  for (const k of ["label", "location", "name", "relation", "when", "folder"] as const) if (typeof r[k] === "string") out[k] = str(r[k], 2000);
   if (typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) out.date = r.date;
   if (r.date === null) out.date = null;
   if (typeof r.time === "string" && /^\d{2}:\d{2}$/.test(r.time)) out.time = r.time;
