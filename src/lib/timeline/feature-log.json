@@ -1,5 +1,68 @@
 [
  {
+  "id": "2c9d0651:timeline-lab",
+  "date": "2026-12-14",
+  "slug": "timeline-lab",
+  "title": "Build Lab — design with Jarvis, then hand off one Master Remake Prompt",
+  "detail": "Every project now opens in a Build Lab (the glass studio, mockup 2): a Feature Rail of Chat, Prototype, Master prompt, Inventory, Audit and Hand off, and a count chip for each of the nine feature statuses.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2c9d0651:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Build Lab — design with Jarvis, then hand off one Master Remake Prompt",
+  "detail": "Every project now opens in a Build Lab (the glass studio, mockup 2): a Feature Rail of Chat, Prototype, Master prompt, Inventory, Audit and Hand off, and a count chip for each of the nine feature statuses.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2c9d0651:jarvis-chat",
+  "date": "2026-12-14",
+  "slug": "jarvis-chat",
+  "title": "Build Lab — design with Jarvis, then hand off one Master Remake Prompt",
+  "detail": "Every project now opens in a Build Lab (the glass studio, mockup 2): a Feature Rail of Chat, Prototype, Master prompt, Inventory, Audit and Hand off, and a count chip for each of the nine feature statuses.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "65ccb276:jarvis",
+  "date": "2026-12-14",
+  "slug": "jarvis",
+  "title": "GLM 5.3 free in every model picker",
+  "detail": "z-ai/glm-5.3:free (OpenRouter, $0, 1M context, tools + JSON, text only) added to the shared chat list (Jarvis chat, App Builder, Website Studio, Redesigner, Recall), the Studio chain, Client Review briefs, 24/7 Queue quick picks, Game Creator, the harness Powered-by menu, and pinned on top of the hu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "65ccb276:queue247",
+  "date": "2026-12-14",
+  "slug": "queue247",
+  "title": "GLM 5.3 free in every model picker",
+  "detail": "z-ai/glm-5.3:free (OpenRouter, $0, 1M context, tools + JSON, text only) added to the shared chat list (Jarvis chat, App Builder, Website Studio, Redesigner, Recall), the Studio chain, Client Review briefs, 24/7 Queue quick picks, Game Creator, the harness Powered-by menu, and pinned on top of the hu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "65ccb276:client-review",
+  "date": "2026-12-14",
+  "slug": "client-review",
+  "title": "GLM 5.3 free in every model picker",
+  "detail": "z-ai/glm-5.3:free (OpenRouter, $0, 1M context, tools + JSON, text only) added to the shared chat list (Jarvis chat, App Builder, Website Studio, Redesigner, Recall), the Studio chain, Client Review briefs, 24/7 Queue quick picks, Game Creator, the harness Powered-by menu, and pinned on top of the hu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "65ccb276:game-creator",
+  "date": "2026-12-14",
+  "slug": "game-creator",
+  "title": "GLM 5.3 free in every model picker",
+  "detail": "z-ai/glm-5.3:free (OpenRouter, $0, 1M context, tools + JSON, text only) added to the shared chat list (Jarvis chat, App Builder, Website Studio, Redesigner, Recall), the Studio chain, Client Review briefs, 24/7 Queue quick picks, Game Creator, the harness Powered-by menu, and pinned on top of the hu",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "95350a99:dashboard",
   "date": "2026-12-12",
   "slug": "dashboard",
