@@ -1,5 +1,23 @@
 [
  {
+  "id": "eb0c4250:iphone-notes",
+  "date": "2026-12-14",
+  "slug": "iphone-notes",
+  "title": "Keep every word of a long note",
+  "detail": "A note came back with everything past character 2,000 gone, cut mid-word. The note itself was never cut (the body is stored whole), but the request built from it was, and that is the text you copy and the builder reads.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "eb0c4250:projects-timeline",
+  "date": "2026-12-14",
+  "slug": "projects-timeline",
+  "title": "Keep every word of a long note",
+  "detail": "A note came back with everything past character 2,000 gone, cut mid-word. The note itself was never cut (the body is stored whole), but the request built from it was, and that is the text you copy and the builder reads.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4b018394:timeline-lab",
   "date": "2026-12-14",
   "slug": "timeline-lab",
