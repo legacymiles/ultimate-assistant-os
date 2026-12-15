@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-04 — auto-enrolment of profile photos + the back-catalogue sweep (Dec 2026) written by hand
+Record reviewed: 2026-12-08 — the main Jarvis chat can now find and save rows in Profiles (`profiles_find` / `profiles_save`)
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -24,6 +24,26 @@ manage anything. Not a dashboard, not a CRM, not a file manager — no charts, s
 tab bars.
 
 ## Features
+
+- **The main Jarvis chat can save here (8 Dec 2026)** — "save this subscription into my profile" had
+  nowhere to go: Jarvis's agent had Folders, the Life Record and Bills, and no tool that could write a
+  row into Profiles, so it offered a note in Folders and asked the owner to type the details.
+  `src/lib/profiles/jarvisTools.ts` is the missing tool. `profiles_find` lists the profiles and their
+  sections, or searches rows (secret values masked, `noAi` rows never shown). `profiles_save` writes
+  rows into a named profile's section through the same `applyChanges` the page uses — with a log entry
+  holding the undo, so Jarvis's write is in **Changed today** like any other — and three rules:
+  a row whose label is already in that section is **updated, never duplicated**; a profile the words
+  do not match is an **error naming the profiles that do exist**, never a guess (a new profile only on
+  `create_profile`; "my profile" creates My Profile when the owner has none); and **saved means read
+  back** — the tool re-reads this device's store and then the account copy and reports `verified` and
+  `synced_to_account` separately, so the agent can never say "saved" over a write that did not land.
+  A subscription saved with an amount and a cadence writes them into the row ("$15.00 · …", "yearly"),
+  which is what makes it show on the Bills tab by itself with no second copy (tested through
+  `billsFromProfiles`). The store is settled against the account (`reconcile`) before the write, so a
+  device that never opened Profiles cannot push the seeded examples over the real data, and an open
+  Profiles page reloads (`profiles:external-change`) instead of saving its older copy over the new row.
+  On **Trusted** the save shows every row, what was not found and where the facts came from before it
+  runs; **Auto** runs it. `set_item` changes can now also carry `money` and `meta`, with their undo.
 
 - **Talk to it** — the hub's voice ("Jarvis, …") goes to the Profiles chat on any Profiles page,
   opens the answer in the peek card and reads it back, saying when changes are waiting for Save.
@@ -255,6 +275,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Tests
 
 - `src/lib/profiles/integrations.test.ts`
+- `src/lib/profiles/jarvisTools.test.ts`
 - `src/lib/profiles/profiles.test.ts`
 - `src/lib/profiles/research.test.ts`
 <!-- code:end -->

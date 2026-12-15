@@ -452,6 +452,122 @@ export const AGENT_TOOLS: AgentTool[] = [
       required: ["question"],
     },
   },
+  // ----- Profiles -----------------------------------------------------------
+  // The owner's web of people, businesses and projects (the Profiles app). It
+  // lives in this browser's store, synced to the account, so these run in the
+  // tab like the bills tools. "Save this to my profile" means HERE — not a
+  // note in Folders. A row with an amount and a schedule in a Subscriptions or
+  // Bills section also shows on the Bills tab by itself, with no second copy.
+  {
+    name: "profiles_find",
+    kind: "hub",
+    route: "hub/profiles_find",
+    description:
+      "Look in the owner's Profiles: every profile (people, their business, their websites and projects), its sections "
+      + "and its rows. Call it with no query to list the profiles and their sections; with a query to find rows "
+      + "(\"SimpleFIN\", \"car insurance\", \"subscriptions\"). ALWAYS call it before profiles_save, so you save into the "
+      + "right profile and update an existing row instead of adding a second copy. Secret values come back masked. Read-only.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: str("Optional: words to look for in profile names, section titles, row labels and values."),
+      },
+      required: [],
+    },
+  },
+  {
+    name: "profiles_save",
+    kind: "hub",
+    route: "hub/profiles_save",
+    description:
+      "Save rows into one of the owner's Profiles — what \"save this to my profile\" means. Name the profile the way "
+      + "profiles_find showed it (\"My Profile\", the business, the website). Rows go into a section (created if it is "
+      + "missing): a subscription goes in \"Subscriptions\" with label = the service and value written like "
+      + "\"$15.00 / year · bank connections for bighomieai.com\", plus amount and cadence, so Bills picks it up. "
+      + "A row whose label already exists in that section is UPDATED, never duplicated. Put only facts you actually "
+      + "have — write what is unknown in `missing` rather than guessing it. The owner sees every row before it is "
+      + "saved. The result is read back from the store and says whether each row is verified there.",
+    parameters: {
+      type: "object",
+      properties: {
+        profile: str("Which profile, by its name or a word the owner uses for it. Use \"My Profile\" for the owner themself."),
+        section: str("Section title, e.g. \"Subscriptions\", \"Accounts\", \"Bills\", \"Details\"."),
+        rows: {
+          type: "array",
+          description: "The rows to save.",
+          items: {
+            type: "object",
+            properties: {
+              label: str("The row's label: \"SimpleFIN Bridge\", \"Renews\", \"Account page\"."),
+              value: str("The value as the owner would read it."),
+              amount: { type: "number", description: "Dollars per charge, when it is money." },
+              cadence: str("For a charge that repeats: weekly, monthly, quarterly, annual."),
+              date: str("YYYY-MM-DD when the row is a date (a renewal, a due day)."),
+              note: str("A short second line: the provider, the website, where it came from."),
+              secret: { type: "boolean", description: "True for codes and account numbers, so it is hidden until tapped." },
+            },
+            required: ["label", "value"],
+          },
+        },
+        create_profile: { type: "boolean", description: "True to create the profile when none matches (the owner asked for a new one)." },
+        missing: str("What you could not find out and did not guess, e.g. \"renewal date\". Shown to the owner."),
+        source: str("Where the facts came from: a URL, \"the invoice you attached\", \"you told me\"."),
+      },
+      required: ["profile", "section", "rows"],
+    },
+  },
+  // ----- The run itself -------------------------------------------------------
+  // Two tools that never leave the page: the runner handles them. They exist so
+  // a long job can say what it understood, and can WAIT for the owner instead
+  // of ending — which is the difference between an agent and a chatbot.
+  {
+    name: "plan",
+    kind: "hub",
+    route: "local/plan",
+    description:
+      "Say what you understood and the steps you will take, for a job with three or more steps. Shown to the owner as a "
+      + "checklist above your work. Call it once at the start, and again only when a step's status changes in a way "
+      + "they should see (done, blocked, or the plan changed). You may call it in the same turn as another tool.",
+    parameters: {
+      type: "object",
+      properties: {
+        goal: str("The real objective in one sentence, in plain words — what will be true when you are done."),
+        steps: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              text: str("One step, short."),
+              status: str("todo, doing, done, blocked or skipped."),
+            },
+            required: ["text"],
+          },
+        },
+      },
+      required: ["goal", "steps"],
+    },
+  },
+  {
+    name: "ask_owner",
+    kind: "hub",
+    route: "local/ask_owner",
+    description:
+      "PAUSE the job and wait for the owner, then carry on from exactly here. Use it instead of ending your turn "
+      + "whenever only they can do the next thing: sign in to a site in the browser you opened, approve something on "
+      + "their phone, attach a screenshot or an invoice, or pick between two real options. The run waits with your "
+      + "question on screen; you get back whether they pressed done or can't. A screenshot or file they send comes in their "
+      + "NEXT message, so for those, end your turn with one line saying exactly what to attach. Never use it for a "
+      + "permission the gates already handle, and never to ask something you could look up.",
+    parameters: {
+      type: "object",
+      properties: {
+        question: str("What you need them to do or decide, in one or two plain sentences."),
+        done_label: str("The button for 'done': \"I've signed in\", \"Attached it\". Default \"Done — carry on\"."),
+        skip_label: str("The button for 'can't': \"Skip this part\". Default \"I can't\"."),
+      },
+      required: ["question"],
+    },
+  },
   {
     name: "lists_add_item",
     kind: "hub",

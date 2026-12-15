@@ -15,6 +15,7 @@
 // ---------------------------------------------------------------------------
 
 import { summariseHub } from "@/lib/video-hub/tools";
+import { cleanRows, isOwnerWord, storedRow } from "@/lib/profiles/jarvisTools";
 
 export type Risk = "read" | "act" | "grave";
 
@@ -311,6 +312,29 @@ export function classify(op: BridgeOp): Verdict {
 
     case "hub/folders_ask":
       return free(`Ask Folders: "${truncate(String(args.question ?? ""), 60)}".`);
+
+    // Profiles. Looking is free; saving shows every row, where it goes, what
+    // was NOT found, and where the facts came from — the card IS the preview
+    // the owner agrees to, so it lists rows rather than a count.
+    case "hub/profiles_find":
+      return free(args.query ? `Look in Profiles for "${truncate(String(args.query), 40)}".` : "Look through your Profiles.");
+
+    case "hub/profiles_save": {
+      const rows = cleanRows(args.rows);
+      const lines = rows.map((r) => {
+        const st = storedRow(r);
+        return `${r.label}: ${r.secret ? "••••" : truncate(st.v, 90)}${st.meta ? ` (${truncate(st.meta, 50)})` : ""}`;
+      });
+      const missing = String(args.missing ?? "").trim();
+      const source = String(args.source ?? "").trim();
+      return gate(
+        "act",
+        `Save ${rows.length} row${rows.length === 1 ? "" : "s"} to your ${!args.profile || isOwnerWord(args.profile) ? "profile" : truncate(String(args.profile), 40)} › ${truncate(String(args.section || "Details"), 30)}.`,
+        [...lines, missing ? `Not found, left out: ${truncate(missing, 120)}` : "", source ? `From: ${truncate(source, 90)}` : ""]
+          .filter(Boolean)
+          .join("\n"),
+      );
+    }
 
     case "hub/lists_add_item":
       return gate(

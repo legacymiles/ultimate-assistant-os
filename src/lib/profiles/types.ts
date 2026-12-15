@@ -211,7 +211,7 @@ export interface ProfilesData {
 export type Change =
   | { op: "add_node"; ref?: string; parent: string; name: string; kind?: NodeKind; label?: string; sub?: string; icon?: string; initials?: string }
   | { op: "add_item"; node: string; section: string; k: string; v: string; secret?: boolean; date?: string; money?: number; meta?: string }
-  | { op: "set_item"; item: string; v: string; date?: string }
+  | { op: "set_item"; item: string; v: string; date?: string; money?: number; meta?: string }
   | { op: "remove_item"; item: string }
   | { op: "move_node"; node: string; parent: string }
   | { op: "link_node"; node: string; into: string }

@@ -213,14 +213,14 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
       {latest?.gate && chat ? (
         <div className="rounded-md border border-line-soft bg-black/30 p-2.5 text-[11.5px]">
           <p className="font-medium">{latest.gate.summary}</p>
-          {latest.gate.why && <p className="mt-0.5 text-ink-muted">{latest.gate.why}</p>}
+          {latest.gate.why && <p className="mt-0.5 whitespace-pre-line text-ink-muted">{latest.gate.why}</p>}
           <div className="mt-2 flex gap-1.5">
             <button
               type="button"
               className="rounded border border-line-soft px-2 py-1"
               onClick={() => chat.answerGate(latest.id, true)}
             >
-              Yes
+              {latest.gate.yes || "Yes"}
             </button>
             {latest.gate.kind && (
               <button
@@ -236,7 +236,7 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
               className="rounded border border-line-soft px-2 py-1 text-ink-muted"
               onClick={() => chat.answerGate(latest.id, false)}
             >
-              No
+              {latest.gate.no || "No"}
             </button>
           </div>
         </div>

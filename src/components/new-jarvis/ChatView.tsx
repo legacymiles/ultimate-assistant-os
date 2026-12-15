@@ -18,7 +18,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../icons";
 import { Markdown } from "../jarvis/Markdown";
-import { GateCard, ms, StepRow } from "./Blocks";
+import { GateCard, ms, PlanCard, StepRow } from "./Blocks";
 import { Reactor } from "./HudField";
 import { ModelPicker } from "./ModelPicker";
 import "./new-jarvis-chat.css";
@@ -96,6 +96,7 @@ export function ChatView({
   onAnswerGate,
   onRerun,
   onStop,
+  onResume,
   onFix,
   heroAvatar,
   heroVoice,
@@ -130,6 +131,8 @@ export function ChatView({
   onAnswerGate: (blockId: string, answer: boolean | "always") => void;
   onRerun: (block: Block) => void;
   onStop: (blockId: string) => void;
+  /** Carry an interrupted run on from its checkpoint. */
+  onResume?: (block: Block) => void;
   /** Runs the one-press fix offered under an error that names a chore. */
   onFix?: (fix: ErrorFix) => void;
 }) {
@@ -357,6 +360,7 @@ export function ChatView({
                     onAnswerGate={(yes) => onAnswerGate(b.id, yes)}
                     onRerun={() => onRerun(b)}
                     onStop={() => onStop(b.id)}
+                    onResume={onResume ? () => onResume(b) : undefined}
                     onFix={onFix}
                   />
                 ))}
@@ -496,8 +500,10 @@ function Turn({
   onAnswerGate,
   onRerun,
   onStop,
+  onResume,
   onFix,
 }: {
+  onResume?: () => void;
   block: Block;
   onAnswerGate: (answer: boolean | "always") => void;
   onRerun: () => void;
@@ -553,6 +559,8 @@ function Turn({
             )}
           </div>
 
+          {block.plan && <PlanCard plan={block.plan} live={live} />}
+
           {block.steps.length > 0 && (
             <div className="njc-steps">
               <button type="button" className="njc-steps__toggle" onClick={() => setOpenSteps(!stepsOpen)} aria-expanded={stepsOpen}>
@@ -588,6 +596,16 @@ function Turn({
               <p className="njc-error">{block.error}</p>
               <FixOffer text={block.error} onFix={onFix} />
             </>
+          )}
+          {/* A run the page lost (refresh, closed tab) with its transcript
+              kept: it carries on from the last finished step, not from the top. */}
+          {block.resumable && onResume && block.status === "stopped" && (
+            <div className="njc-resume">
+              <button type="button" onClick={onResume} className="njc-resume__btn">
+                Carry on from step {block.steps.length + 1}
+              </button>
+              <span>Picks up where it stopped — nothing already done is repeated.</span>
+            </div>
           )}
           {thinking && !block.gate && (
             <p className="njc-thinking">

@@ -19,6 +19,7 @@ function deps(over: Partial<RunnerDeps> = {}): RunnerDeps {
     runTool: vi.fn(async () => ({ ok: true })),
     askGate: vi.fn(async () => true),
     update: vi.fn(),
+    sleep: async () => undefined,
     ...over,
   };
 }

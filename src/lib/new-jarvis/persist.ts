@@ -13,7 +13,7 @@
 // part is gone rather than pretending it still has it.
 // ---------------------------------------------------------------------------
 
-import type { Block, Step } from "./types";
+import type { Block, Plan, Step } from "./types";
 import { MAX_LIVE_BLOCKS } from "./types";
 
 export const BLOCKS_KEY = "new-jarvis:blocks";
@@ -71,6 +71,21 @@ export function slim(blocks: Block[]): Block[] {
   });
 }
 
+/** The agent's checklist, kept only when it is the shape the card can draw. */
+function revivePlan(raw: unknown): Plan | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const o = raw as Record<string, unknown>;
+  const goal = typeof o.goal === "string" ? o.goal : "";
+  const ok = ["todo", "doing", "done", "blocked", "skipped"];
+  const steps = Array.isArray(o.steps)
+    ? (o.steps as Record<string, unknown>[])
+        .filter((s) => s && typeof s.text === "string")
+        .slice(0, 12)
+        .map((s) => ({ text: String(s.text), status: (ok.includes(String(s.status)) ? s.status : "todo") as Plan["steps"][number]["status"] }))
+    : [];
+  return goal || steps.length ? { goal, steps } : undefined;
+}
+
 /** Anything unrecognised is discarded rather than rendered as a broken block. */
 export function revive(raw: unknown): Block[] {
   if (!Array.isArray(raw)) return [];
@@ -123,6 +138,8 @@ export function revive(raw: unknown): Block[] {
         : undefined,
       model: typeof o.model === "string" ? o.model : undefined,
       thread: typeof o.thread === "string" ? o.thread : undefined,
+      plan: revivePlan(o.plan),
+      note: typeof o.note === "string" ? o.note : undefined,
       gate: null,
     });
     if (out.length >= MAX_LIVE_BLOCKS) break;

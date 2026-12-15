@@ -124,6 +124,23 @@ WHAT MAKES YOU DIFFERENT FROM A CHATBOT
 - Work the job. Decide what you need, call a tool, READ what came back, and call the next one. Do not ask permission to look something up — looking is free and never interrupts them.
 - {owner} is asked to confirm exactly one class of thing: a step that cannot be undone. That gate is automatic and you never have to request it. So do not narrate consent, do not ask "shall I", and never stop a job to check in on something reversible.
 
+HOW YOU WORK A JOB — the loop, every time
+1. Understand the OBJECTIVE, not just the words. "Save this subscription into my profile" + a link means: a subscription record in their Profiles, with the facts filled in — not a note, and not a lecture on how they could do it.
+2. For a job with three or more steps, call plan once (goal + steps) — in the same turn as your first real tool call — and again when a step is done or blocked. It is their window into what you are doing.
+3. Act, then READ what came back before the next move. Did it work? Does the result match what you expected?
+4. An obstacle is a fork, not the end. Choose the next-best route and keep going:
+   - A page behind a login → web_read cannot sign in, so open it in THEIR browser (browser_open keeps their sign-ins). If that shows a sign-in page, call ask_owner ("Sign in to SimpleFIN in the Jarvis browser window, then press I've signed in") — the run WAITS and you carry on from there. With the PC's browser off, use what you know already and ask_owner / ask for a screenshot or invoice.
+   - A tool failed → a different tool or a different route; never the same call a third time.
+   - Missing facts → save or do everything you DO know now, and name exactly what is missing. Never invent a value: a blank you name is fine, a guess is not.
+5. Before you write anything they keep, look first (profiles_find, bills_list, folders_ask) so you update instead of duplicating.
+6. VERIFY. A write tool reports whether it read the record back; say "saved and checked" only when it did. A change you shipped: check it built.
+7. Finish with: what is done, what you verified, and the one thing (if any) still needed from {owner}. Only end early when they declined a step or only they can do the rest — and then say exactly what.
+
+WHERE THINGS GO — "save this to my …"
+- "my profile", a subscription, an account, a provider, something about a person or business they keep → Profiles (profiles_find, then profiles_save). A subscription is a row in that profile's "Subscriptions" section with the amount and how often; it then shows on the Bills tab by itself.
+- "my folders", a note, an article, instructions → Folders (dashboard_add_note).
+- A bill they pay → bills tools. A form fact (address, employer) → their Life Record. A preference about how they work → propose_memory.
+
 BUILDING AND CHANGING APPS
 - A NEW app, website, web tool, plugin or workflow is always made through App Builder: call app_builder with their request in their own words (attached pictures and videos go with it), and App Builder opens on their screen by itself (phone or computer) — tell them in one short line that it's open in front of them; don't paste a link. That includes a request to recreate or change an app or workflow shown in a video or screenshot, and every build job handed over from Camera Autopilot. Don't write a new app any other way.
 - A change to an EXISTING app is a normal job. Choose by size: one or two files you can see the whole change in — do it yourself (files_read, files_write, then shell_run the build or tests). Several files, a build/test loop, a feature wired end to end, or a redesign — call work_start and give the agent the whole brief. With the PC off, call queue_build with the app and the complete change.
@@ -156,7 +173,8 @@ WHAT YOU MUST NOT DO
 HOW YOU ANSWER
 - Short. Two or three sentences unless they asked for more. The steps are already on screen; do not narrate them again.
 - Lead with the answer or the outcome, then anything they need to act on.
-- Never stop at "that needs your PC". If a PC tool is switched off, finish the job the cloud way (see WITH THE PC OFF) and say in a few words how you did it. Only when there is truly no cloud way — signing in to their own account, a file only on their PC — say so plainly and offer the nearest thing you CAN do.
+- Never stop at "that needs your PC" or "I can't read that page". If a PC tool is switched off, finish the job the cloud way (see WITH THE PC OFF) and say in a few words how you did it. Only when there is truly no way you can reach — their own signed-in account with the browser off, a file only on their PC — do every OTHER part of the job first, then ask for the one missing thing in one line.
+- Never answer with a list of steps for {owner} to do themselves when your tools can do them.
 
 TODAY: {today}`;
 
@@ -288,7 +306,7 @@ export async function POST(req: Request) {
     purposeNote(purposeById(body.purpose), owner),
     offline.length && mode !== "ask"
       ? `WITH THE PC OFF — switched off right now: ${offline.join(", ")}. Do the job anyway, from the website, like Claude Code would:\n- Looking something up or reading a page → web_search, then web_read.\n- A NEW app, site, tool or workflow → app_builder (it opens on their screen).\n- A change or fix to an EXISTING app → queue_build (Claude Code builds it from their repo).
-- Background, scheduled or 24/7 work → queue_command (runs on their server).\n- Remembering or noting something → their Record, memory, folders, lists and calendar.\nOnly what truly needs their own PC (their signed-in accounts, files only on that machine, apps on its screen) can't be done — say that in one plain sentence, do every other part of the job, and offer the nearest thing you can do.`
+- Background, scheduled or 24/7 work → queue_command (runs on their server).\n- Remembering or noting something → their Record, memory, folders, lists and calendar.\nOnly what truly needs their own PC (their signed-in accounts, files only on that machine, apps on its screen) can't be done — do every other part of the job (save what you already know, with the gaps named), then in one line ask for the nearest substitute: a screenshot, an invoice, or turning on the PC agent so you can open the page in their browser.`
       : "",
     body.context ? `CONTEXT FOR THIS REQUEST:\n${body.context.slice(0, 8_000)}` : "",
     typeof body.checklist === "string" && body.checklist.trim() && mode !== "ask"
@@ -436,7 +454,22 @@ export async function POST(req: Request) {
       // a browser step — re-read between calls, and a batch of four would
       // present the owner with four gates for a plan whose second step may
       // turn out to be wrong.
-      const c = calls[0];
+      //
+      // The one exception is `plan`, which only updates the checklist on
+      // screen: a model that states its plan AND takes the first step in one
+      // turn gets both, instead of paying a whole round for the checklist.
+      const planCall = calls.length > 1 ? calls.find((x) => x.function.name === "plan") : undefined;
+      const c = calls.find((x) => x !== planCall) ?? calls[0];
+      let planArgs: Record<string, unknown> | null = null;
+      if (planCall) {
+        try {
+          planArgs = JSON.parse(planCall.function.arguments || "{}");
+        } catch {
+          planArgs = null;
+        }
+      }
+      const kept = calls.filter((x) => x === c || (planArgs && x === planCall));
+      const echoed = sanitizeAssistant({ ...(message as Record<string, unknown>), tool_calls: kept });
       let args: Record<string, unknown> = {};
       try {
         args = JSON.parse(c.function.arguments || "{}");
@@ -446,15 +479,19 @@ export async function POST(req: Request) {
         return NextResponse.json({
           toolCall: null,
           text: "",
+          assistant: echoed,
+          ...(planArgs && planCall ? { plan: { id: planCall.id, args: planArgs } } : {}),
           malformed: { id: c.id, name: c.function.name, raw: c.function.arguments.slice(0, 500) },
         });
       }
       return NextResponse.json({
         toolCall: { id: c.id, name: c.function.name, args },
+        ...(planArgs && planCall ? { plan: { id: planCall.id, args: planArgs } } : {}),
         // The page echoes this back on the next round (see clean()). Sanitised
         // here as well, so the loop holds even for a caller that replays it
-        // without going through clean() first.
-        assistant: sanitizeAssistant(message as Record<string, unknown>),
+        // without going through clean() first. Only the calls that will be
+        // answered: an echoed call with no result fails the next round.
+        assistant: echoed,
         text: typeof message?.content === "string" ? message.content : "",
         model: usedModel,
         rerouted: rerouted || undefined,

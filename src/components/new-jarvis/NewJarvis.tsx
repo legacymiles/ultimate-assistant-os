@@ -55,6 +55,7 @@ import {
 } from "@/lib/new-jarvis/trust";
 import { MAX_LIVE_BLOCKS, newBlock, type Block, type Gate, type Mode } from "@/lib/new-jarvis/types";
 import { BLOCKS_KEY, revive, slim } from "@/lib/new-jarvis/persist";
+import { dropCheckpoint, hasCheckpoint, loadCheckpoint, saveCheckpoint } from "@/lib/new-jarvis/checkpoints";
 import { adoptLegacy, newThreadId, reviveThreads, THREADS_KEY, titleFrom, type Thread } from "@/lib/new-jarvis/threads";
 import { ChatView } from "./ChatView";
 
@@ -142,6 +143,12 @@ type SubmitOpts = {
   purpose?: PurposeId;
   /** Attachments handed over with the job (Camera Autopilot's photo), instead of the box's. */
   media?: ChatMedia[];
+  /**
+   * Carry an interrupted block on from its checkpoint (see checkpoints.ts)
+   * instead of starting a new one. The block keeps its id, its steps and its
+   * place in the conversation.
+   */
+  resumeOf?: Block;
 };
 
 /** What, typed in the chat, reopens setup rather than going to the model. */
@@ -397,7 +404,10 @@ export function NewJarvis() {
   activeThreadRef.current = activeThread;
   useEffect(() => {
     const adopted = adoptLegacy(revive(loadLocal<unknown>(BLOCKS_KEY, [])), reviveThreads(loadLocal<unknown>(THREADS_KEY, [])));
-    setBlocks(adopted.blocks);
+    // A run the page lost with its transcript kept can carry on (Chat shows
+    // the button). Only for runs that ended because the page went away or the
+    // owner pressed Stop — a finished or failed run has nothing to carry on.
+    setBlocks(adopted.blocks.map((b) => (b.status === "stopped" && hasCheckpoint(b.id) ? { ...b, resumable: true } : b)));
     setThreads(adopted.threads);
     loaded.current = true;
   }, []);
@@ -1036,6 +1046,11 @@ export function NewJarvis() {
         return { done: await runHubTool(tool, args) };
       }
 
+      if (tool === "profiles_find" || tool === "profiles_save") {
+        const { runProfilesTool } = await import("@/lib/profiles/jarvisTools");
+        return runProfilesTool(tool, args);
+      }
+
       if (isDashboardTool(tool)) {
         const said = await runDashboardTool(tool, args);
         dash.refresh();
@@ -1051,8 +1066,14 @@ export function NewJarvis() {
     async (rawText?: string, source: Block["source"] = "typed", opts: SubmitOpts = {}) => {
       // Attachments go with what was typed, never with a voice command or a
       // job handed over by setup.
+      const resumeOf = opts.resumeOf ?? null;
+      const checkpoint = resumeOf ? loadCheckpoint(resumeOf.id) : null;
+      if (resumeOf && !checkpoint) {
+        patch(resumeOf.id, { resumable: false, error: "There is nothing saved to carry on from — ask again to start it over." });
+        return;
+      }
       const handed = opts.media ?? null;
-      const attached = handed ?? (source === "typed" && rawText === undefined ? media : []);
+      const attached = resumeOf ? [] : handed ?? (source === "typed" && rawText === undefined ? media : []);
       turnRef.current = { media: attached, origin: handed ? "autopilot" : "chat" };
       const command = (rawText ?? input).trim() || (attached.length ? "Look at what I attached." : "");
       if (!command) return;
@@ -1060,7 +1081,7 @@ export function NewJarvis() {
 
       // Which conversation this goes into. The first message of a new chat
       // opens it, named after what was asked.
-      let thread = activeThreadRef.current;
+      let thread = resumeOf?.thread ?? activeThreadRef.current;
       if (!thread || !threadsRef.current.some((t) => t.id === thread)) {
         thread = newThreadId();
         const now = Date.now();
@@ -1074,7 +1095,7 @@ export function NewJarvis() {
       }
 
       // "setup" / "onboarding" in the box reopens setup instead of asking the model.
-      if (source === "typed" && SETUP_COMMAND.test(command)) {
+      if (!resumeOf && source === "typed" && SETUP_COMMAND.test(command)) {
         setInput("");
         openSetupRef.current();
         return;
@@ -1084,7 +1105,7 @@ export function NewJarvis() {
       // instant the sentence ends, with no model and no PC. Anything the fast
       // reader does not understand goes to the agent, which has the `avatar`
       // tool for it.
-      if (!attached.length) {
+      if (!attached.length && !resumeOf) {
         const look = avatarStore.command(command);
         if (look) {
           setInput("");
@@ -1105,7 +1126,7 @@ export function NewJarvis() {
       // something. `wait` is advisory — pressing enter on a half-sentence is
       // the owner overruling it, and a box that refuses to submit is a box
       // people come to hate.
-      if (source === "typed" && !attached.length && !opts.skipReflex && overrideFor !== command && savedACall(reflex.route)) {
+      if (!resumeOf && source === "typed" && !attached.length && !opts.skipReflex && overrideFor !== command && savedACall(reflex.route)) {
         const block = newBlock({ command, mode: runMode, source, thread });
         setBlocks((bs) => [
           {
@@ -1126,11 +1147,11 @@ ${reflex.best.excerpt ?? ""}`.trim()
         return;
       }
 
-      if (source === "typed") setInput("");
+      if (source === "typed" && !resumeOf) setInput("");
       if (attached.length && !handed) setMedia([]);
       const { content } = buildUserContent(command, attached);
 
-      const block = newBlock({
+      const block = resumeOf ?? newBlock({
         command,
         mode: runMode,
         source,
@@ -1138,7 +1159,11 @@ ${reflex.best.excerpt ?? ""}`.trim()
         ...(attached.length ? { media: attached.map((m) => ({ kind: m.kind, name: m.name, thumb: m.thumb })) } : {}),
         ...(chatModel ? { model: chatModel } : {}),
       });
-      setBlocks((bs) => [block, ...bs].slice(0, MAX_LIVE_BLOCKS));
+      if (resumeOf) {
+        patch(block.id, { status: "running", error: undefined, resumable: false, answer: "", collapsed: false });
+      } else {
+        setBlocks((bs) => [block, ...bs].slice(0, MAX_LIVE_BLOCKS));
+      }
       // A turn typed into the main box belongs on the Chat tab. A turn BORROWED
       // by a pane does not: the pane is already drawing the steps and the gates
       // through liveChat, and switching tabs unmounts it mid-run — the Bills
@@ -1165,10 +1190,14 @@ ${reflex.best.excerpt ?? ""}`.trim()
           trust: trustRef.current,
           allowed: allowedRef.current,
           offLane: (tool) => isOffLane(purpose, tool),
+          // The ledger on screen keeps its results; the checkpoint's copy of
+          // the steps was slimmed for storage.
+          ...(checkpoint ? { resume: { ...checkpoint, steps: resumeOf?.steps.length ? resumeOf.steps : checkpoint.steps } } : {}),
         },
         {
           signal: controller.signal,
           update: (p) => patch(block.id, p),
+          checkpoint: (cp) => saveCheckpoint(block.id, cp),
           think: async (messages) => {
             const ask = {
               // Names of the Life Record fields filled in, never their values,
@@ -1248,6 +1277,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
       aborts.current.delete(block.id);
       gateResolvers.current.delete(block.id);
+      // A finished job has nothing to carry on. A stopped one keeps its
+      // checkpoint so Stop is a pause, not a loss.
+      if (outcome.status === "done") dropCheckpoint(block.id);
+      else if (outcome.status === "stopped") patch(block.id, { resumable: true });
       // The round trip the Reactor reports. Stopped HERE rather than inside
       // the voice hook, because the hook only learns an answer exists when it
       // starts reading it aloud — which on a long answer is seconds later, and
@@ -1793,6 +1826,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 }}
                 onAnswerGate={answerGate}
                 onRerun={(b) => void submit(b.command, b.source)}
+                onResume={(b) => void submit(b.command, b.source, { resumeOf: b, mode: b.mode, skipReflex: true })}
                 onStop={stop}
               />
             ) : tab === "queue" ? (

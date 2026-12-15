@@ -177,6 +177,9 @@ export function importantAsk(op: BridgeOp): boolean {
   const { route, args } = op;
   const name = String(args.name ?? args.text ?? args.ref ?? "");
   if (route === "browser/click") return CLICK_COMMITMENT.some((re) => re.test(name));
+  // A record the owner keeps — Profiles feeds Bills, reminders and every form
+  // Jarvis fills — is shown before it is written on Trusted. Auto runs it.
+  if (route === "hub/profiles_save") return true;
   // Nothing else. Opening a program was in here and came straight back out:
   // "open Chrome and look something up" is the job, not a decision, and the
   // window is closable. Everything outside the browser is either in the core

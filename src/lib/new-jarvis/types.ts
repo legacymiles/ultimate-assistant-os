@@ -65,6 +65,20 @@ export interface Gate {
    * than offering a promise it would refuse to keep.
    */
   kind: string;
+  /**
+   * Button words, when this is not a permission but a pause: ask_owner uses
+   * the same card to wait for "I've signed in" / "I can't". Absent = Do it / No.
+   */
+  yes?: string;
+  no?: string;
+  /** A pause for the owner rather than a permission. The card reads as a question. */
+  pause?: boolean;
+}
+
+/** What the agent said it understood and the steps it is working through. */
+export interface Plan {
+  goal: string;
+  steps: { text: string; status: "todo" | "doing" | "done" | "blocked" | "skipped" }[];
 }
 
 export interface Block {
@@ -99,6 +113,13 @@ export interface Block {
   note?: string;
   /** Which conversation it belongs to (Chat's side panel). */
   thread?: string;
+  /** The agent's own statement of the job and its checklist (the `plan` tool). */
+  plan?: Plan;
+  /**
+   * True when this run was interrupted (page closed, refreshed) and a
+   * checkpoint of its transcript is saved, so it can carry on where it was.
+   */
+  resumable?: boolean;
 }
 
 export function newBlock(init: Partial<Block> & { command: string; mode: Mode }): Block {

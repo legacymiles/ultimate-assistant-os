@@ -2,10 +2,10 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-08 — SimpleFIN Bridge wired up as the bank provider that reaches
-the owner's real accounts, after Teller shut down and Plaid stayed unapproved.
-Features list below is still the seeded one and wants rewriting into plain features next time this
-app is edited.
+Record reviewed: 2026-12-08 — the agent loop works a job to the end: keep-going check, ask_owner
+pauses, plan checklist, retries, no repeated failures or writes, checkpoints that survive a refresh,
+and Profiles saves. Features list below is still the seeded one and wants rewriting into plain
+features next time this app is edited.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,6 +17,46 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Jarvis works a job to the end instead of stopping at the first wall (8 Dec 2026)** — the owner
+  asked it to "save this into my profile — it's a subscription for bank connections on my website"
+  with a SimpleFIN billing link. The run read the page once, hit SimpleFIN's sign-in, answered *"I
+  can't read that page… tell me the details"*, and ended. Four separate causes, each fixed where it
+  lives:
+  - *There was no tool for the job.* Nothing could write to Profiles. `profiles_find` /
+    `profiles_save` now can (see the Profiles record) — shown before it is written on Trusted, read
+    back from the store and the account after.
+  - *The loop ended the moment the model said "I can't".* `runBlock` now hears that
+    (`soundsStuck`) and, once per run, hands the model a keep-going check (`KEEP_GOING`, labelled as
+    the runner, not the owner) listing the routes it skipped: their own signed-in browser, pausing
+    for them, saving what is known with the gaps named. A no from the owner is an answer, not an
+    obstacle, and never triggers it; Ask mode never does.
+  - *There was no way to wait for the owner.* `ask_owner` pauses the run with the question on the
+    same card a gate uses, in the model's own button words ("I've signed in" / "I can't"), and the
+    run carries on from exactly that step. After a yes, calls that failed before (the page that
+    needed a login) may run again.
+  - *The prompt said "can't sign in? say so and stop".* The agent route's instructions now carry
+    the loop (understand → plan → act → read the result → on an obstacle take the next-best route
+    → look before writing → verify → finish with done/verified/still-needed) and WHERE THINGS GO
+    ("my profile" → Profiles, "my folders" → Folders, a bill → Bills).
+  What the owner sees: a **plan** checklist ("Understood: …", n of m done, the live step pulsing)
+  above the ledger, written by the agent's own `plan` tool — which may ride along with a real call
+  in the same turn, so the checklist costs no extra round.
+  Reliability underneath: a brain call that fails for a passing reason (network, 5xx, timeout) is
+  tried once more before the run fails; a tool that hangs is cut off (3 min, 10 for shell and coding
+  agents) and the model is told; a call that failed twice the same way is not run a third time; a
+  write to the owner's stores or files is never performed twice in one job; a model that asked for
+  two tools at once no longer poisons the next round (the unanswered call is dropped from the echo —
+  an echoed call with no result is rejected by the provider). **A refresh no longer ends a job**:
+  the runner checkpoints its transcript whenever every call is answered
+  (`src/lib/new-jarvis/checkpoints.ts`, this device only, pictures replaced by a line, 8 runs, 2
+  days), and an interrupted or stopped run shows **Carry on from step N**, which resumes with
+  everything already done kept and nothing repeated. The whole acceptance list is a test file:
+  `src/lib/new-jarvis/agentLoop.test.ts` (profile save through a login wall, Folders lookup, image
+  input, form fill stopping before Submit, auth resume, research with a live checklist, file
+  create/modify, tool failure recovery, model fallback, refresh resume, approval resume, persisted
+  writes), against the real runner, gate policy and Profiles logic with only the model and the
+  outside world scripted.
 
 - **Video Studio is one production hub (Nov 30 2026, picked from three mockups: 2, "Command deck")** —
   Studio › Video Studio has six sections in one shell (`src/components/video-hub/`, rules and tests in
@@ -1078,6 +1118,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Saved data `jarvis-watches:v1` — `src/lib/new-jarvis/watches.ts`
 - Saved data `jarvis-widgets:v1` — `src/components/new-jarvis/Widgets.tsx`
 - Saved data `jarvis:toolkit:v1` — `src/lib/jarvis/toolkit.ts`
+- Saved data `new-jarvis:checkpoints:v1` — `src/lib/new-jarvis/checkpoints.ts`
 - Saved data `recall:v1` — `src/lib/passwords/usePasswordVault.ts`
 - Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +2 more
 
@@ -1193,6 +1234,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/memory-map/layers.test.ts`
 - `src/lib/new-dashboard/new-dashboard.test.ts`
 - `src/lib/new-jarvis/actions.test.ts`
+- `src/lib/new-jarvis/agentLoop.test.ts`
 - `src/lib/new-jarvis/agentTools.test.ts`
 - `src/lib/new-jarvis/agents/agents.test.ts`
 - `src/lib/new-jarvis/agents/connector.test.ts`

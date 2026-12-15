@@ -1,5 +1,14 @@
 [
  {
+  "id": "3ee8c906:projects-timeline",
+  "date": "2026-12-08",
+  "slug": "projects-timeline",
+  "title": "Regenerate app-records.json for the bank token box",
+  "detail": "check:records is part of verify and reads this generated file; the three entries added to docs/apps/jarvis.md had not been mirrored into it. Nothing else in it moved.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6cdc3619:projects-timeline",
   "date": "2026-12-08",
   "slug": "projects-timeline",

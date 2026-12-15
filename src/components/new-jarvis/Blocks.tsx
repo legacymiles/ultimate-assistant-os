@@ -15,7 +15,7 @@ import { modelLabel } from "@/lib/new-jarvis/chatModels";
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
 import { Markdown } from "../jarvis/Markdown";
-import type { Block, Gate, Step } from "@/lib/new-jarvis/types";
+import type { Block, Gate, Plan, Step } from "@/lib/new-jarvis/types";
 import { elapsed } from "@/lib/new-jarvis/types";
 import { describeKind } from "@/lib/new-jarvis/trust";
 import { harnessHref } from "@/lib/new-jarvis/harness/link";
@@ -479,6 +479,52 @@ export function StepRow({ step, autoOpen }: { step: Step; autoOpen: boolean }) {
   );
 }
 
+// --- the plan -------------------------------------------------------------
+//
+// What the agent said it understood, and where it is in the job. Its own
+// words, from the `plan` tool — a run the owner can follow without opening
+// the step ledger, which stays the evidence underneath.
+
+const PLAN_MARK: Record<Plan["steps"][number]["status"], string> = {
+  todo: "○",
+  doing: "◐",
+  done: "●",
+  blocked: "!",
+  skipped: "–",
+};
+
+export function PlanCard({ plan, live }: { plan: Plan; live: boolean }) {
+  const done = plan.steps.filter((s) => s.status === "done").length;
+  return (
+    <div className="nj-plan" data-live={live || undefined} data-component="plan-checklist">
+      {plan.goal && (
+        <p className="nj-plan__goal">
+          <span className="nj-plan__label">Understood</span>
+          {plan.goal}
+        </p>
+      )}
+      {plan.steps.length > 0 && (
+        <>
+          <p className="nj-plan__count">
+            {done} of {plan.steps.length} done
+          </p>
+          <ol className="nj-plan__steps">
+            {plan.steps.map((s, i) => (
+              <li key={i} data-status={s.status}>
+                <span aria-hidden className="nj-plan__mark">
+                  {PLAN_MARK[s.status]}
+                </span>
+                <span>{s.text}</span>
+                {s.status === "blocked" && <em>needs you</em>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
 // --- the gate -------------------------------------------------------------
 
 export function GateCard({ gate, onAnswer }: { gate: Gate; onAnswer: (answer: boolean | "always") => void }) {
@@ -493,14 +539,14 @@ export function GateCard({ gate, onAnswer }: { gate: Gate; onAnswer: (answer: bo
         <Icon.Shield width={15} height={15} className="mt-0.5 shrink-0 text-[#f59e0b]" aria-hidden />
         <span>{gate.summary}</span>
       </p>
-      {gate.why && <p className="mt-1 pl-[23px] text-xs text-ink-muted">{gate.why}</p>}
+      {gate.why && <p className="mt-1 whitespace-pre-line pl-[23px] text-xs text-ink-muted">{gate.why}</p>}
       <div className="mt-3 flex gap-2 pl-[23px]">
         <button
           type="button"
           onClick={() => onAnswer(true)}
           className="rounded-md bg-brand-2 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--nj-brand-press)]"
         >
-          Do it
+          {gate.yes || "Do it"}
         </button>
         {/* The answer a run of thirty identical steps actually wants to give.
             Shown only when the call is one that can be remembered: the card
@@ -522,7 +568,7 @@ export function GateCard({ gate, onAnswer }: { gate: Gate; onAnswer: (answer: bo
           onClick={() => onAnswer(false)}
           className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-elevated hover:text-ink"
         >
-          No
+          {gate.no || "No"}
         </button>
       </div>
     </div>
@@ -636,6 +682,7 @@ export function BlockView({
             </ol>
           )}
 
+          {block.plan && <PlanCard plan={block.plan} live={block.status === "running" || block.status === "waiting"} />}
           {block.gate && <GateCard gate={block.gate} onAnswer={onAnswerGate} />}
 
           {/* The brain changed mid-turn. Said quietly, above the answer, so

@@ -124,11 +124,28 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
           skipped.push("Couldn't find the row to change.");
           break;
         }
-        undo.unshift({ op: "set_item", item: c.item, v: found.item.v, date: found.item.date });
+        undo.unshift({
+          op: "set_item",
+          item: c.item,
+          v: found.item.v,
+          date: found.item.date,
+          // Only carried in the undo when this change touches them, so an
+          // ordinary value edit's undo stays exactly what it always was.
+          ...(c.money !== undefined ? { money: found.item.money ?? Number.NaN } : {}),
+          ...(c.meta !== undefined ? { meta: found.item.meta ?? "" } : {}),
+        });
         found.item.v = String(c.v ?? "").trim();
         if (c.date !== undefined) {
           if (c.date && /^\d{4}-\d{2}-\d{2}$/.test(c.date)) found.item.date = c.date;
           else delete found.item.date;
+        }
+        if (c.money !== undefined) {
+          if (typeof c.money === "number" && Number.isFinite(c.money)) found.item.money = c.money;
+          else delete found.item.money;
+        }
+        if (c.meta !== undefined) {
+          if (c.meta) found.item.meta = c.meta;
+          else delete found.item.meta;
         }
         done.push(`Changed ${found.item.k} in ${found.node.name}`);
         focus = focus ?? found.node.id;
