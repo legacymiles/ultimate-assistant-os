@@ -7,6 +7,7 @@ import { AnalyzeLink } from "./AnalyzeLink";
 import { InboxPanel } from "./InboxPanel";
 import { LlmGraph } from "./LlmGraph";
 import { ModelSheet } from "./ModelSheet";
+import { PerfLab } from "./PerfLab";
 import { Coverage, DimCells, DimChips, DimHeader, Flag, ModelFlags, RankMark, ScoreBar, SlideOver, Toggle } from "./parts";
 import { SourcePanel } from "./SourcePanel";
 import * as oldStore from "@/lib/ai-rankings/store";
@@ -59,12 +60,13 @@ function readLive(): boolean {
   return new URLSearchParams(window.location.search).get("v") === "graph";
 }
 
-function readUrl(): { category: string | null; filters: BoardFilters; sort: string } {
+function readUrl(): { category: string | null; filters: BoardFilters; sort: string; view: string | null } {
   const p = new URLSearchParams(window.location.search);
   const c = p.get("c");
   const r = p.get("r");
   const s = p.get("s") ?? "";
   return {
+    view: p.get("view") === "perf" ? "perf" : null,
     category: c && categoryOf(c) ? c : null,
     // A sort only means something inside a category, so it is validated
     // against that category's own dimensions.
@@ -79,8 +81,9 @@ function readUrl(): { category: string | null; filters: BoardFilters; sort: stri
   };
 }
 
-export function urlFor(category: string | null, f: BoardFilters, sort: string = OVERALL): string {
+export function urlFor(category: string | null, f: BoardFilters, sort: string = OVERALL, view?: string | null): string {
   const p = new URLSearchParams();
+  if (view) p.set("view", view);
   if (category) p.set("c", category);
   if (category && sort !== OVERALL) p.set("s", sort);
   if (f.query.trim()) p.set("q", f.query.trim());
@@ -92,8 +95,8 @@ export function urlFor(category: string | null, f: BoardFilters, sort: string = 
   return `?${p.toString()}`;
 }
 
-function writeUrl(category: string | null, f: BoardFilters, sort: string) {
-  const qs = urlFor(category, f, sort);
+function writeUrl(category: string | null, f: BoardFilters, sort: string = OVERALL, view?: string | null) {
+  const qs = urlFor(category, f, sort, view);
   window.history.replaceState(null, "", `${window.location.pathname}${qs === "?" ? "" : qs}`);
 }
 
@@ -124,6 +127,8 @@ export function Leaderboard() {
   const canEdit = canEditRaw && !visitorPreview;
 
   const [category, setCategory] = useState<string | null>(null);
+  /** The Performance lab (?view=perf): live intelligence/speed/cost charts, its own data route. */
+  const [perfView, setPerfView] = useState(false);
   const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
   const [sort, setSort] = useState<string>(OVERALL);
   const [urlReady, setUrlReady] = useState(false);
@@ -163,6 +168,7 @@ export function Leaderboard() {
   useEffect(() => {
     const u = readUrl();
     setCategory(u.category);
+    setPerfView(u.view === "perf");
     setFilters(u.filters);
     setSort(u.sort);
     setLive(readLive());
@@ -174,9 +180,9 @@ export function Leaderboard() {
   // throws once replaceState is called too many times in a row.
   useEffect(() => {
     if (!urlReady || live) return;
-    const t = setTimeout(() => writeUrl(category, filters, sort), 150);
+    const t = setTimeout(() => writeUrl(category, filters, sort, perfView ? "perf" : null), 150);
     return () => clearTimeout(t);
-  }, [category, filters, sort, urlReady, live]);
+  }, [category, filters, sort, urlReady, live, perfView]);
 
   useEffect(() => {
     if (!flash) return;
@@ -384,6 +390,7 @@ export function Leaderboard() {
   }, []);
 
   const pick = (id: string | null) => {
+    setPerfView(false);
     setCategory(id);
     // A sort belongs to the category it was chosen in: "cheapest" means
     // nothing once you are looking at a different field.
@@ -410,10 +417,22 @@ export function Leaderboard() {
    * going to the graph has to drop the board's category and filters (`c`, `r`,
    * `open`…) or the graph would inherit a query string that means something
    * else in its own vocabulary, and coming back has to drop the graph's.
+   * The Performance lab is a third view on the same page, so switching
+   * views always leaves it too.
    */
   const goLive = (v: boolean) => {
     setLive(v);
+    setPerfView(false);
     window.history.replaceState(null, "", v ? `${window.location.pathname}?v=graph` : window.location.pathname);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+
+  /** The Performance lab link: same real-link contract as the category rail. */
+  const perfClick = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setLive(false);
+    setPerfView(true);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
@@ -509,10 +528,10 @@ export function Leaderboard() {
               <button
                 key={String(v)}
                 type="button"
-                aria-pressed={live === v}
+                aria-pressed={v ? live : !live && !perfView}
                 onClick={() => goLive(v)}
                 className={`min-h-11 rounded-[8px] px-4 text-[15px] font-medium transition ${
-                  live === v ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+                  (v ? live : !live && !perfView) ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {v ? "Cost vs intelligence" : "Ranked board"}
@@ -530,8 +549,11 @@ export function Leaderboard() {
         {!live && (
         <nav aria-label="Categories" className="mx-auto max-w-[1320px]">
           <div className="flex items-center gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
-            <RailLink active={category === null} href={urlFor(null, filters)} onClick={linkClick(null)}>
+            <RailLink active={category === null && !perfView} href={urlFor(null, filters)} onClick={linkClick(null)}>
               Overview
+            </RailLink>
+            <RailLink active={perfView} href="?view=perf" onClick={perfClick} fresh>
+              ⚡ Performance lab
             </RailLink>
             {FAMILIES.map((fam) => (
               <div key={fam.id} className="flex shrink-0 items-center gap-1">
@@ -569,6 +591,7 @@ export function Leaderboard() {
       {/* Filters sit OUTSIDE the sticky header and scroll away with the page.
           Pinned, the header took 137px of an 844px phone screen; what has to
           stay pinned is the search box and the categories, not these. */}
+      {!perfView && (
       <div className="border-b border-line bg-canvas">
         <div className="mx-auto flex max-w-[1320px] items-center gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
           <Toggle on={filters.openSource} onClick={() => setF("openSource", !filters.openSource)}>Open source</Toggle>
@@ -593,9 +616,11 @@ export function Leaderboard() {
           )}
         </div>
       </div>
+      )}
 
       <main id="board" className="mx-auto max-w-[1320px] px-4 pb-16 pt-6 sm:px-6">
-        {canEdit && oldBoard && (
+        {perfView && <PerfLab />}
+        {!perfView && canEdit && oldBoard && (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-brand/40 bg-brand/10 px-4 py-3">
             <Icon.Upload width={14} height={14} className="text-brand" aria-hidden="true" />
             <p className="flex-1 text-[13px] text-ink">
@@ -614,9 +639,9 @@ export function Leaderboard() {
           </div>
         )}
 
-        {status === "loading" && <Skeleton />}
+        {!perfView && status === "loading" && <Skeleton />}
 
-        {status === "error" && (
+        {!perfView && status === "error" && (
           <div className="mx-auto max-w-md py-24 text-center">
             <p className="text-[15px] text-ink">The leaderboard didn&apos;t load</p>
             <p className="mt-1 text-[13px] text-ink-muted">{flash?.text ?? "Something went wrong on the way."}</p>
@@ -624,7 +649,7 @@ export function Leaderboard() {
           </div>
         )}
 
-        {status === "ready" && !cat && (
+        {!perfView && status === "ready" && !cat && (
           <Overview
             byCategory={byCategory}
             filtered={filtered}
@@ -641,7 +666,7 @@ export function Leaderboard() {
           />
         )}
 
-        {status === "ready" && cat && (
+        {!perfView && status === "ready" && cat && (
           <CategoryView
             label={cat.label}
             blurb={cat.blurb}

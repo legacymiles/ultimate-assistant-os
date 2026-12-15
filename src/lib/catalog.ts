@@ -211,7 +211,10 @@ export const PROJECTS: CatalogProject[] = [
       "listed in the last 30 days wears a ring, and a dashed line joins the models nothing beats on " +
       "both price and score. Click any dot for the date OpenRouter listed it, both raw prices, every " +
       "published benchmark and its arena placings. No API key, and nothing is ever plotted at a " +
-      "guessed score: a model nobody has benchmarked is named under the graph, not placed on it.",
+      "guessed score: a model nobody has benchmarked is named under the graph, not placed on it. " +
+      "And the ⚡ Performance lab (?view=perf) plots live LLMs by Artificial Analysis intelligence " +
+      "against measured output speed and time-to-first-token, with OpenRouter prices re-read every " +
+      "six hours so new models chart themselves.",
     status: "live",
     appUrl: "/apps/ai-rankings",
     iconStyle: "rings",
