@@ -1,5 +1,68 @@
 [
  {
+  "id": "749a5a38:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "A Forms tab, and the extension watches a site and saves what you type",
+  "detail": "The rest of the Forms work (the tab itself, watch.js, the record) went in with 44021047, which swept up this folder mid-change. This is what was still open:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c5be2b08:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records after the EA World snapshot",
+  "detail": "Clears check:records, which the verify gate reported stale at HEAD.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "88aa6e05:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "Save the app record edits written during the consolidation",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44021047:dumpimages",
+  "date": "2026-12-15",
+  "slug": "dumpimages",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44021047:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "44021047:ea-world",
+  "date": "2026-12-15",
+  "slug": "ea-world",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "44021047:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Save the in-flight Record extension, EA World and God's Army work",
+  "detail": "Snapshot of everything uncommitted in this checkout before the repo folders are consolidated to one. Gate output (.jury, .impeccable/questions, tail.log) is now gitignored instead of committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "9a56da96:jarvis",
   "date": "2026-12-15",
   "slug": "jarvis",
