@@ -2,7 +2,7 @@
 
 Route: `/apps/gods-army` · Category: Apps · Live
 
-Record reviewed: 2026-12-14
+Record reviewed: 2026-12-15
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -21,8 +21,8 @@ a team, and `vision.ts` decides what each player sees. Jesus is the clearest cas
 **Son Of The Highest**, their side sees **Satan**, same model.
 
 Thirteen fighters, each with its own ability (Terrifying, Concentration, Freight Train, Hop Of
-Faith, Scott Free, Chill Pill, The Percolator, Ascend, Judgment…), six maps each with a gimmick
-(MegaMart's intercom calls out the aisle you died in), six modes, bots that actually fight so a
+Faith, Scott Free, Chill Pill, The Percolator, Ascend, Judgment…), seven maps each with a gimmick
+(MegaMart's intercom calls out the aisle you died in), eight modes, bots that actually fight so a
 link is a match the second someone opens it, and Supabase Realtime rooms when real people join.
 
 Three things in Willie's brief were deliberately changed, and he was told:
@@ -116,8 +116,8 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   16:9 frame from a match on that map (`public/game-studio/assets/maps/`), a gold "Picked" badge on the
   chosen mode and map, Faith in gold, a Battle bar pinned to the bottom, and a server-rendered loading
   screen (title, pitch, still) while the 3D bundle downloads. Pinch-zoom allowed on this page.
-- **Roster sheets** — `?lineup=holy` / `?lineup=fallen` put all 13 on one stage; the deploy, roster
-  and result screens show the picked fighter's real model (`FighterStage` → `BabylonLineup only`).
+- **Roster sheets** — `?lineup=holy` / `?lineup=fallen` put all 13 on one stage (`BabylonLineup`);
+  the roster, gear and result screens show the promo poster, the deploy screen the real model.
 - **Squad Battle** (mode `squad`, from the reference clips) — each player brings a squad of five, one
   life each; when one falls the next deploys (DEPLOYING callout, squad strip with the fallen crossed
   out). A round ends when a side runs out of fighters or on the clock (most fighters left wins);
@@ -141,9 +141,42 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   when hurt, and slide along cover when they walk into it.
 - **Online rooms** — a 4-character code and a `?room=` link over Supabase Realtime, host-authoritative,
   presence picks the earliest joiner as host. Falls back to a no-op offline room with no keys set.
-- **Six modes** — Free For All, 3v3, 4v4, Team Up Adventure (the enemy winds up as the clock runs
-  down), Offer You Can't Refuse (one life), Squad Battle (five fighters each, best of three).
-- **Six maps** — MegaMart, Zoo, Paradise, Woods, Halloween, Alley.
+- **Eight modes** — Free For All, 3v3, 4v4, Team Up Adventure (the enemy winds up as the clock runs
+  down), Offer You Can't Refuse (one life), Squad Battle (five fighters each, best of three),
+  **Domination** and **Capture the Flag** (below). Each mode card on Battle leads with its own drawn
+  emblem in its own colour (`ModeEmblem.tsx`); new modes carry a "New" tag.
+- **Seven maps** — MegaMart, Zoo, Paradise, Woods, Halloween, Alley, **Fort Zion** (an 88 m two-floor
+  base: HQ with a roof gallery, two towers, tunnels, lit windows, painted helipads and lanes, roof
+  floodlights and a blinking mast beacon).
+- **Domination** (mode `dom`, 4 a side, first to 150) — zones A, B, C on open ground between the
+  bases. Stand in one with nobody from the other side to turn it (6 s alone, faster with friends,
+  frozen while contested; a held zone goes neutral before it changes hands). Every zone held scores
+  a point a second; kills score nothing. In the world: a lit ring that fills as it turns, a soft
+  light column and a floating letter, gold for yours, red for theirs. HUD: A/B/C tiles filling with
+  the taker's colour, rings on the radar, "We took B" / "We lost A" in the side's colour.
+- **Capture the Flag** (mode `ctf`, 4 a side, first to 3) — each flag sits in its own base. Touch
+  theirs to carry it; get it to your base while yours is home to capture. A carrier who dies drops it;
+  the owners return it with a touch, or it goes home after 20 s. Flags on poles with a light beam,
+  riding above the carrier's head when taken; HUD chips "Ours: home / taken / dropped".
+  Rules: `src/lib/gods-army/objectives.ts` (pure, `objectives.test.ts`).
+- **Bots play the objective and find their way** — `nav.ts` is a walkable grid per map with A*; a bot
+  out of sight of its goal (zone, flag, or an enemy it is hunting) walks the route round the walls
+  instead of into them. Tests prove a path from both spawns to every zone and flag on all seven maps,
+  and that bots take zones and flags in a full match.
+- **Six guns, each with a feel** (`weapons.ts`) — Seraph AR, Hornet SMG, Judgment 12 shotgun,
+  Longinus sniper, Brimstone LMG and the Halo .45 sidearm: own fire rate, damage, falloff, recoil
+  climb, hip spread and aim spread, headshot multiplier. Every fighter carries a primary and the
+  sidearm; 1 / 2, the wheel or the weapon panel switches. Tracers, muzzle flash, shell-side recoil
+  kick on the camera, hit markers, headshot ding.
+- **Promo posters** — every fighter has a holy and a fallen promo poster
+  (`public/game-studio/assets/promo/`, full 832×1216 and 288×420 thumbs, `FighterPoster.tsx`). They
+  replace the 3D turntables on Roster, Gear Hub, Shop (cards that flip to the fallen side on hover),
+  Profile (a player card with rank bar and stat tiles), the MVP podium and the header's fanned lineup.
+- **Sound that places you** — footsteps by surface (metal above the ground floor), landings, bullets
+  whizzing past within 2.6 m, ricochets off walls near you, a 3-2-1 countdown, and a looping
+  ambience per map (store hum, birds, crickets, crows, wind, drips).
+- **Camera that never looks through a wall** — the boom pulls in while something is between you and it.
+- **MegaMart restocked** — every shelf carries packets in muted colours on four board levels.
 - **Plot Twist / Victory / Defeat** — a tie reads **PLOT TWIST**, never "draw", and defeat shows the
   feet, both Willie's asks.
 - **Gear Hub, Shop, Squad presets** — three saved squads, weapons and skins bought with Faith.
@@ -186,7 +219,8 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   most frames run no 60 Hz step and clearing every frame dropped presses.
 - In Squad Battle the kill that ends a round revives everyone at once; anything counting kills
   must count `deaths`, not `alive`.
-- The playtest sweep (`tools/game-qa/playtest.mjs`, six maps) passes every check with no console
+- The playtest sweep (`tools/game-qa/playtest.mjs`, seven maps; `--warm api/gods-army/region` on a
+  cold dev server) passes every check with no console
   errors, and the stand-in bodies stay marked as stand-ins in the manifest until they are replaced.
 
 - `.ga-root` uses `overflow-x: clip`, never `hidden` — `hidden` makes it a scroll container and the
@@ -196,6 +230,11 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   climb only from Space at low cover / a ledge.
 - A/D must strafe the way the screen says: at yaw 0 screen-right is -x in this right-handed scene.
 - Soldier moves stay one file **per body** (`moves-<body>.glb`); never share one across bodies.
+- **See-through meshes stay out of the SSAO geometry buffer** (`renderTransparentMeshes = false`):
+  otherwise a zone's light column or a tracer is shaded as a solid wall and comes out black.
+- Objective events name the side they are good for (taker, capturer, or the flag's owner on a drop or
+  a return); the HUD colours them from that alone. Kills never score in an objective mode.
+- Bots path with `nav.ts` only on the ground floor (`y < 1`); upper floors use the stairs logic.
 - Only weighted animation loops run (rotation tracks + Hips position only) — running every clip at
   weight 0 made 46,686 animatables and halved the frame rate.
 
@@ -223,7 +262,12 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   heads (wolf → werewolf, panda → bear, raptor → mantis, bull → rhino, fox → tiger, deer → kangaroo,
   bird → penguin, goblin → gnome): no CC0 model of those animals exists.
 - **From the visual QA (Game Studio issues):** a set-dressing pass so maps read as dense as the
-  reference interiors; brighter night maps.
+  reference interiors; brighter night maps. Fort Zion and MegaMart got it (2026-12-15); the Zoo,
+  Paradise, Woods, Halloween and the Alley have not. The Woods and Alley map cards still need a
+  re-shoot (`tools/game-qa/projects/gods-army/map-cards.mjs --only woods,alley`; it timed out twice
+  on a loaded laptop).
+- **Search & Destroy and downed/revive** — from the brief's mode list; not built yet.
+- **Creature motion** — wings that flap, tails, a quadruped gait; the warriors all use one biped set.
 - **Tournaments.** The brackets were skipped at Willie's own pick; the money side stays out.
 
 <!-- code:start -->
@@ -282,5 +326,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/gods-army/account.test.ts`
 - `src/lib/gods-army/bots.test.ts`
 - `src/lib/gods-army/engine.test.ts`
+- `src/lib/gods-army/fort.test.ts`
+- `src/lib/gods-army/objectives.test.ts`
 - `src/lib/gods-army/territory.test.ts`
+- `src/lib/gods-army/weapons.test.ts`
 <!-- code:end -->

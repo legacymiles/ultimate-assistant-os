@@ -11,6 +11,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import FighterPoster from "./FighterPoster";
 import DeployScreen from "./DeployScreen";
 import MatchHud from "./MatchHud";
 import ResultScreen from "./ResultScreen";
@@ -31,6 +32,7 @@ import { NumberTicker } from "@/components/ui/number-ticker";
 import { useReducedMotion } from "motion/react";
 import { loadLocal, saveLocal } from "@/lib/sync/appState";
 import { useAccount } from "./useAccount";
+import { warriorsAllowed } from "./warriorsAllowed";
 import {
   PROFILE_KEY,
   activeLoadout,
@@ -39,7 +41,7 @@ import {
   recordMatch,
   type Profile,
 } from "@/lib/gods-army/profile";
-import { applyWeapon, SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
+import { SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
 import { CALLSIGNS, ROSTER, fighter } from "@/lib/gods-army/roster";
 import { MAPS } from "@/lib/gods-army/maps";
 import { MODES, gameMode, type ModeId } from "@/lib/gods-army/modes";
@@ -95,6 +97,16 @@ const RAIL_ICON: Record<View, string> = {
   admin: "M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6ZM9 12l2 2 4-4",
 };
 
+const HEAD_LINEUP: [string, "holy" | "fallen"][] = [
+  ["shark", "holy"],
+  ["bear", "holy"],
+  ["werewolf", "holy"],
+  ["jesus", "holy"],
+  ["demonbat", "fallen"],
+  ["tiger", "fallen"],
+  ["rhino", "fallen"],
+];
+
 export default function GodsArmyApp() {
   const calm = useReducedMotion() ?? false;
   const [profile, setProfileRaw] = useState<Profile>(() => newProfile());
@@ -141,6 +153,11 @@ export default function GodsArmyApp() {
   );
   useEffect(() => {
     setProfileRaw(normalise(loadLocal<unknown>(PROFILE_KEY, newProfile())));
+  }, []);
+  // Ask now whether the warriors may be shown, so the answer is in long
+  // before a match needs it.
+  useEffect(() => {
+    void warriorsAllowed();
   }, []);
 
   const setProfile = useCallback(
@@ -242,8 +259,9 @@ export default function GodsArmyApp() {
         youTeam: 0,
         youSpawn: spawn,
         roundSeconds: roundOverride.current,
+        // The Shop's weapon mods ride on your primary gun.
+        youMods: weapon?.mods ?? null,
       };
-      void applyWeapon(fighter(fighterId), weapon);
       match.begin(opts);
       setStage("match");
     },
@@ -352,6 +370,7 @@ export default function GodsArmyApp() {
             camYawRef={controls.camYaw}
             camPitchRef={controls.camPitch}
             aimRef={controls.aimBlend}
+            aimFixRef={controls.aimFix}
             quality={quality}
           />
         </div>
@@ -414,9 +433,19 @@ export default function GodsArmyApp() {
     <div className="ga-root">
       <a className="ga-skip" href="#ga-main">Skip to the game</a>
       <header className="ga-head">
-        {/* A real frame from a match: an angel soldier, wings and halo, firing. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="ga-head-art" src="/game-studio/assets/gods-army-arena.webp" alt="" width={1280} height={720} />
+        {/* The cast, fanned behind the title: angels on the left, demons on the
+            right, Jesus in the middle. Pictures only — the names are on Roster. */}
+        <div className="ga-head-lineup" aria-hidden>
+          {HEAD_LINEUP.map(([id, side], i) => (
+            <FighterPoster
+              key={`${id}-${side}`}
+              fighterId={id}
+              side={side}
+              size={i === 3 ? "full" : "thumb"}
+              className="ga-head-card"
+            />
+          ))}
+        </div>
         <div className="ga-brand">
           <h1>
             God&rsquo;s Army

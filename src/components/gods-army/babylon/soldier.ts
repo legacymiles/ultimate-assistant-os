@@ -36,9 +36,10 @@ import {
   type ShadowGenerator,
 } from "./bjs";
 import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
-import { fighter } from "@/lib/gods-army/roster";
+import { fighter, sizeOf } from "@/lib/gods-army/roster";
+import { warriorsAllowed } from "../warriorsAllowed";
 import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
-import type { Actor, MatchState } from "@/lib/gods-army/engine";
+import { weaponOf, type Actor, type MatchState } from "@/lib/gods-army/engine";
 
 // ---- loading ----------------------------------------------------------------
 
@@ -66,20 +67,7 @@ export function hasSoldier(fighterId: string) {
   return !!soldierAsset(fighterId);
 }
 
-let allowed: Promise<boolean> | null = null;
-
-/**
- * May this visitor see the warriors? Asked once per page. They were shaped by
- * Hunyuan3D-2, whose licence excludes the EU, the UK and South Korea
- * (src/lib/gods-army/territory.ts). An answer that can't be read counts as no.
- */
-export function warriorsAllowed(): Promise<boolean> {
-  allowed ??= fetch("/api/gods-army/region", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : { warriors: false }))
-    .then((j: { warriors?: unknown }) => j.warriors === true)
-    .catch(() => false);
-  return allowed;
-}
+export { warriorsAllowed };
 
 /**
  * The v2 warrior for a side: the Angel for your team, the Demon for theirs.
@@ -115,6 +103,27 @@ const LOOPED = ["jump_loop"] as const;
 const UPPER_BONES = /Spine|Neck|Head|Shoulder|Arm|ForeArm|Hand|Thumb|Index|Middle|Ring|Pinky|muzzle/;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+// ---- who is who ----------------------------------------------------------------
+//
+// Every fighter wears the same two warrior bodies, so each one gets its own
+// colour through the armour and its own glow: a glance tells a tiger from a
+// tarantula even before the nameplate does. Matches the key art.
+export const SIGNATURE: Record<string, string> = {
+  werewolf: "#b9c4d6",
+  bigfoot: "#9a6b45",
+  shark: "#5f8fb8",
+  bear: "#c98a3a",
+  mantis: "#5fbf4a",
+  rhino: "#8d97a3",
+  tiger: "#ff8a1f",
+  kangaroo: "#c8553a",
+  tarantula: "#9b5cff",
+  penguin: "#5ee0ff",
+  demonbat: "#d8325a",
+  gnome: "#2fd08a",
+  jesus: "#fff1c2",
+};
 
 // ---- shared bits ---------------------------------------------------------------
 
@@ -165,6 +174,20 @@ function sharedBits(scene: Scene): Shared {
 }
 
 /** Faction Vision on the soldier's own materials. */
+/** Tint a warrior's armour and glow toward the fighter's signature colour. */
+function signature(mat: Material, fighterId: string, skin: Skin) {
+  if (!(mat instanceof PBRMaterial)) return;
+  const sig = Color3.FromHexString(SIGNATURE[fighterId] ?? "#ffffff");
+  if (/Wing/.test(mat.name)) return;
+  if (/Warrior/.test(mat.name)) {
+    // Angels stay mostly white-gold with the colour in the plates; demons
+    // stay dark with it in the cracks and trim.
+    const k = skin === "holy" ? 0.42 : 0.3;
+    mat.albedoColor = Color3.White().scale(1 - k).add(sig.scale(k * 1.15));
+  }
+  if (mat.emissiveTexture) mat.emissiveColor = sig.scale(skin === "holy" ? 1.1 : 1.4);
+}
+
 function paint(mat: Material, skin: Skin) {
   if (!(mat instanceof PBRMaterial)) return;
   const n = mat.name;
@@ -213,6 +236,7 @@ export class SoldierView {
   /** Muzzle position in world space, read by the FX layer when it fires. */
   readonly muzzles: Vector3[] = [new Vector3()];
   justFired = false;
+  private lastSlot = 0;
 
   private body: TransformNode;
   private meshes: AbstractMesh[];
@@ -311,8 +335,11 @@ export class SoldierView {
     };
     let { min, max } = bounds();
     const h0 = max.y - min.y;
-    const baseHeight = files.warrior ? WARRIORS[files.warrior].height : this.asset.height;
-    const target = baseHeight * Math.max(0.94, Math.min(1.08, f.build.bulk));
+    // The warriors stand at the engine's body height for this fighter (2.8 m
+    // for the werewolf), so what you see is exactly what a bullet can hit.
+    const target = files.warrior
+      ? 2.8 * sizeOf(actor.fighterId)
+      : this.asset.height * Math.max(0.94, Math.min(1.08, f.build.bulk));
     const k = h0 > 0.01 && Number.isFinite(h0) ? target / h0 : 1;
     this.scaleK = k;
     this.body.scaling.scaleInPlace(k);
@@ -332,8 +359,10 @@ export class SoldierView {
       for (const mat of mats) {
         if (mat && !seen.has(mat)) {
           seen.add(mat);
-          // The warriors are textured as drawn; only the older soldiers are repainted per side.
+          // The warriors keep their drawn texture with the fighter's colour
+          // worked through the armour; the older soldiers are repainted per side.
           if (!files.warrior) paint(mat, skin);
+          else signature(mat, actor.fighterId, skin);
         }
       }
       m.receiveShadows = true;
@@ -498,11 +527,13 @@ export class SoldierView {
     this.last.landAt = a.landAt;
     this.last.grounded = a.grounded;
 
-    this.justFired = a.ammo < this.last.ammo;
+    // A weapon switch changes the count too; only a drop on the same gun is a shot.
+    this.justFired = a.ammo < this.last.ammo && a.slot === this.lastSlot;
+    this.lastSlot = a.slot;
     if (this.justFired) this.last.firedAt = now;
     this.last.ammo = a.ammo;
     const reloading = a.reloadAt > 0;
-    if (reloading && !this.last.reloading) this.fire("reload", Math.max(0.6, Math.min(2.5, (this.tracks.get("reload")?.len ?? 2) / Math.max(0.4, f.reload))));
+    if (reloading && !this.last.reloading) this.fire("reload", Math.max(0.6, Math.min(2.5, (this.tracks.get("reload")?.len ?? 2) / Math.max(0.4, weaponOf(a).reload))));
     this.last.reloading = reloading;
     if (a.hp < this.last.hp - 0.5) this.fire("hit", 1.4);
     this.last.hp = a.hp;

@@ -10,7 +10,8 @@
 import { useRef, useState } from "react";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { BorderBeam } from "@/components/ui/border-beam";
-import FighterStage from "./FighterStage";
+import FighterPoster from "./FighterPoster";
+import { MODE_HUE, ModeEmblem, NEW_MODES } from "./ModeEmblem";
 import { abilityBlurb, abilityLabel } from "./DeployScreen";
 import { hasTrack, playTrack, setTrack, setTrackVolume, stopTrack } from "./sound";
 import { ROSTER, fighter, CALLSIGNS } from "@/lib/gods-army/roster";
@@ -186,8 +187,9 @@ export function GearHub({ profile, setProfile }: PanelProps) {
       </div>
 
       <div className="ga-gear-body">
-        <div className="ga-gear-stage">
-          <FighterStage fighterId={squad.fighterId} skin="holy" />
+        <div className="ga-gear-stage" data-component="@magicui/border-beam">
+          <FighterPoster fighterId={squad.fighterId} side="holy" />
+          <BorderBeam size={140} duration={9} colorFrom="#ffd25e" colorTo="#4fd3ff" />
           <div className="ga-gear-caption">
             <h3>{f.name}</h3>
             <span className="ga-callsign">{f.alias}</span>
@@ -204,6 +206,7 @@ export function GearHub({ profile, setProfile }: PanelProps) {
               id: r.id,
               name: r.name,
               note: r.alias,
+              thumb: r.id,
             }))}
             value={squad.fighterId}
             onPick={(id) => id && setProfile(setSquad(profile, slot, { fighterId: id }))}
@@ -239,7 +242,7 @@ function GearList({
   allowNone,
 }: {
   label: string;
-  rows: { id: string; name: string; note: string }[];
+  rows: { id: string; name: string; note: string; thumb?: string }[];
   value: string | null;
   onPick: (id: string | null) => void;
   empty?: string;
@@ -251,7 +254,7 @@ function GearList({
       {rows.length === 0 && empty ? (
         <p className="ga-empty">{empty}</p>
       ) : (
-        <ul>
+        <ul data-grid={rows.some((r) => r.thumb) ? "1" : "0"}>
           {allowNone && (
             <li>
               <button type="button" data-on={value === null ? "1" : "0"} onClick={() => onPick(null)}>
@@ -262,9 +265,12 @@ function GearList({
           )}
           {rows.map((r) => (
             <li key={r.id}>
-              <button type="button" data-on={value === r.id ? "1" : "0"} onClick={() => onPick(r.id)}>
-                <strong>{r.name}</strong>
-                <small>{r.note}</small>
+              <button type="button" data-on={value === r.id ? "1" : "0"} data-thumb={r.thumb ? "1" : "0"} onClick={() => onPick(r.id)}>
+                {r.thumb && <FighterPoster fighterId={r.thumb} side="holy" size="thumb" lazy className="ga-row-thumb" />}
+                <span>
+                  <strong>{r.name}</strong>
+                  <small>{r.note}</small>
+                </span>
               </button>
             </li>
           ))}
@@ -306,7 +312,36 @@ export function Shop({ profile, setProfile }: PanelProps) {
       </div>
       {note && <p className="ga-note" role="status">{note}</p>}
 
-      {groups.map((g) => (
+      <section className="ga-shop-group">
+        <h3>Fighters</h3>
+        <ul className="ga-shop-cards">
+          {fighterItems().map((i) => {
+            const id = i.fighterId!;
+            const owned = hasFighter(profile, id);
+            const short = !owned && profile.coins < i.cost;
+            const f = fighter(id);
+            return (
+              <li key={i.id} className="ga-shop-card" data-owned={owned ? "1" : "0"} data-short={short ? "1" : "0"}>
+                <FighterPoster fighterId={id} side="holy" size="thumb" lazy />
+                <FighterPoster fighterId={id} side="fallen" size="thumb" lazy className="ga-shop-card-flip" />
+                <div className="ga-shop-card-body">
+                  <strong>{f.name}</strong>
+                  <small>{f.alias === abilityLabel(f.ability) ? f.alias : `${f.alias} · ${abilityLabel(f.ability)}`}</small>
+                  <p>{i.blurb}</p>
+                  <div className="ga-shop-card-foot">
+                    <span className="ga-shop-cost">{owned ? "Yours" : `${i.cost.toLocaleString()} Faith`}</span>
+                    <button type="button" className="ga-buy" disabled={owned || short} onClick={() => take(i)}>
+                      {owned ? "Owned" : short ? `Need ${(i.cost - profile.coins).toLocaleString()}` : "Unlock"}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {groups.filter((g) => g.label !== "Fighters").map((g) => (
         <section key={g.label} className="ga-shop-group">
           <h3>{g.label}</h3>
           <table className="ga-table">
@@ -338,7 +373,7 @@ export function Shop({ profile, setProfile }: PanelProps) {
                         disabled={owned || profile.coins < i.cost}
                         onClick={() => take(i)}
                       >
-                        {owned ? "Owned" : profile.coins < i.cost ? "Short" : "Unlock"}
+                        {owned ? "Owned" : profile.coins < i.cost ? `Need ${(i.cost - profile.coins).toLocaleString()}` : "Unlock"}
                       </button>
                     </td>
                   </tr>
@@ -360,6 +395,33 @@ export function ProfilePanel({ profile, setProfile, account }: PanelProps & { ac
   return (
     <div className="ga-panel" data-standout>
       <PanelHead title="Profile" sub="Who you are in the lobby, and what you have done in it." />
+
+      {/* The player card: your squad's fighter, your name, your rank. */}
+      <div className="ga-player-card" data-component="@magicui/border-beam">
+        <FighterPoster fighterId={profile.squads[profile.activeSquad].fighterId} side="holy" className="ga-player-art" />
+        <div className="ga-player-info">
+          <span className="ga-eyebrow">{profile.callsign}</span>
+          <strong className="ga-player-name">{profile.handle || "Recruit"}</strong>
+          <span className="ga-player-rank">
+            <small>Rank</small> {rank.name}
+          </span>
+          <div className="ga-rank-bar" role="progressbar" aria-label="Progress to the next rank" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rank.into * 100)}>
+            <i style={{ transform: `scaleX(${rank.into})` }} />
+          </div>
+          <small>
+            {rank.next === null ? "Nothing above this one." : `${rank.next - s.kills} eliminations to the next rank.`}
+          </small>
+          <ul className="ga-stat-tiles">
+            <StatTile label="Matches" value={s.matches} />
+            <StatTile label="Win rate" value={`${winRate(s)}%`} />
+            <StatTile label="K/D" value={kd(s)} />
+            <StatTile label="Eliminations" value={s.kills} />
+            <StatTile label="MVPs" value={s.mvps} />
+            <StatTile label="Best streak" value={s.bestStreak} />
+          </ul>
+        </div>
+        <BorderBeam size={160} duration={10} colorFrom="#ffd25e" colorTo="#ff3b4d" />
+      </div>
 
       <AccountCard account={account} />
 
@@ -424,35 +486,26 @@ export function ProfilePanel({ profile, setProfile, account }: PanelProps & { ac
         </div>
       </div>
 
-      <div className="ga-rank">
-        <span className="ga-eyebrow">Rank</span>
-        <strong>{rank.name}</strong>
-        <div className="ga-rank-bar">
-          <i style={{ transform: `scaleX(${rank.into})` }} />
-        </div>
-        <small>
-          {rank.next === null
-            ? "Nothing above this one."
-            : `${rank.next - s.kills} eliminations to the next rank.`}
-        </small>
-      </div>
-
+      <h3 className="ga-sub-head">Every number</h3>
       <table className="ga-table ga-stats-table">
         <tbody>
-          <StatRow label="Matches" value={s.matches} />
           <StatRow label="Wins" value={s.wins} />
           <StatRow label="Losses" value={s.losses} />
           <StatRow label="Plot Twists" value={s.ties} />
-          <StatRow label="Win rate" value={`${winRate(s)}%`} />
-          <StatRow label="Eliminations" value={s.kills} />
           <StatRow label="Deaths" value={s.deaths} />
-          <StatRow label="K/D" value={kd(s)} />
           <StatRow label="Damage dealt" value={Math.round(s.damage).toLocaleString()} />
-          <StatRow label="MVPs" value={s.mvps} />
-          <StatRow label="Best streak" value={s.bestStreak} />
         </tbody>
       </table>
     </div>
+  );
+}
+
+function StatTile({ label, value }: { label: string; value: string | number }) {
+  return (
+    <li className="ga-stat-tile">
+      <b>{value}</b>
+      <span>{label}</span>
+    </li>
   );
 }
 
@@ -674,8 +727,14 @@ export function PlayPanel({
               type="button"
               className="ga-mode"
               data-on={modeId === m.id ? "1" : "0"}
+              data-mode={m.id}
+              style={{ "--mode-hue": MODE_HUE[m.id] ?? "#ffd25e" } as React.CSSProperties}
               onClick={() => setModeId(m.id)}
             >
+              <span className="ga-mode-emblem">
+                <ModeEmblem id={m.id} />
+                {NEW_MODES.has(m.id) && <span className="ga-mode-new">New</span>}
+              </span>
               <strong>{m.name}</strong>
               <em>{m.tagline}</em>
               <p>{m.blurb}</p>
@@ -835,8 +894,9 @@ export function RosterPanel({ profile }: { profile: Profile }) {
         sub="Flip the switch to see exactly what the other team sees. That is the whole game."
       />
       <div className="ga-roster-body">
-        <div className="ga-roster-stage">
-          <FighterStage fighterId={sel} skin={side} />
+        <div className="ga-roster-stage" data-side={side} data-component="@magicui/border-beam">
+          <FighterPoster fighterId={sel} side={side} />
+          <BorderBeam size={140} duration={9} colorFrom={side === "holy" ? "#ffd25e" : "#ff3b4d"} colorTo={side === "holy" ? "#4fd3ff" : "#b026ff"} />
           <div className="ga-side-switch" role="group" aria-label="Whose eyes">
             <button type="button" data-on={side === "holy" ? "1" : "0"} onClick={() => setSide("holy")}>
               Your side
@@ -872,10 +932,21 @@ export function RosterPanel({ profile }: { profile: Profile }) {
                 data-on={sel === r.id ? "1" : "0"}
                 data-owned={hasFighter(profile, r.id) ? "1" : "0"}
                 onClick={() => setSel(r.id)}
+                tabIndex={0}
+                aria-selected={sel === r.id}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSel(r.id);
+                  }
+                }}
               >
-                <td>
-                  <strong>{r.name}</strong>
-                  <small>{r.alias}</small>
+                <td className="ga-roster-who">
+                  <FighterPoster fighterId={r.id} side={side} size="thumb" lazy className="ga-row-thumb" />
+                  <span>
+                    <strong>{side === "fallen" && r.fallenName ? r.fallenName : r.name}</strong>
+                    <small>{r.alias}</small>
+                  </span>
                 </td>
                 <td className="ga-num">{r.hp}</td>
                 <td className="ga-num">{r.damage}</td>

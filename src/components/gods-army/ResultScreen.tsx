@@ -11,7 +11,7 @@
 import { useEffect } from "react";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { BorderBeam } from "@/components/ui/border-beam";
-import FighterStage from "./FighterStage";
+import FighterPoster from "./FighterPoster";
 import { sfx } from "./sound";
 import { OUTCOME_COPY, type Outcome } from "@/lib/gods-army/killfeed";
 import { nameFor, skinFor } from "@/lib/gods-army/vision";
@@ -63,7 +63,7 @@ export default function ResultScreen({
           ) : (
             <>
               <div className="ga-podium-stage">
-                <FighterStage fighterId={mvp.fighterId} skin={mvpSkin} />
+                <FighterPoster fighterId={mvp.fighterId} side={mvpSkin} />
               </div>
               <div className="ga-podium-plate">
                 <span className="ga-eyebrow">MVP</span>

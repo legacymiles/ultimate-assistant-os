@@ -97,7 +97,7 @@ const sim = () =>
     return {
       t: s.t,
       phase: s.phase,
-      me: me && { x: me.pos.x, z: me.pos.z, y: me.y, ammo: me.ammo, hp: me.hp, abilityUntil: me.abilityUntil, damage: me.damage, alive: me.alive },
+      me: me && { x: me.pos.x, z: me.pos.z, y: me.y, ammo: me.ammo, hp: me.hp, abilityUntil: me.abilityUntil, damage: me.damage, alive: me.alive, fired: me.shotsFired ?? 0, hits: me.shotsHit ?? 0, heads: me.heads ?? 0, kills: me.kills ?? 0 },
       botDamage: s.actors.filter((a) => a.bot).reduce((n, a) => n + a.damage, 0),
       shots: s.shots.length,
       feed: s.feed.length,
@@ -109,6 +109,19 @@ let launched = false;
 const samples = [];
 const t0 = Date.now();
 try {
+  // A dev server compiles each route the first time it is asked for, and
+  // recompiles after every edit (18 s measured for God's Army's region check):
+  // a game that waits on one of those stalls in a way no player ever sees.
+  // --warm asks for them first (comma-separated paths on the game's origin,
+  // e.g. --warm api/gods-army/region).
+  for (const path of (arg("warm", "") || "").split(",").filter(Boolean)) {
+    const t = Date.now();
+    // Git Bash turns "/api/x" into "C:/Program Files/Git/api/x": undo that,
+    // and take the path with or without its leading slash.
+    const clean = path.replace(/^[A-Za-z]:\/.*?\/Git(?=\/)/, "").replace(/^\/?/, "/");
+    const r = await fetch(new URL(clean, url), { signal: AbortSignal.timeout(240_000) }).catch((e) => ({ status: String(e) }));
+    console.error(`warmed ${path}: ${r.status} in ${((Date.now() - t) / 1000).toFixed(1)} s`);
+  }
   // A dev server mid-recompile can hand out a half-written chunk; reload up to twice.
   for (let attempt = 0; ; attempt++) {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180_000 });
@@ -197,7 +210,31 @@ try {
   // use the ability, boost-jump, strafe — the moves in the reference clips.
   const box = { x: width * 0.75, y: height * 0.5 };
   let mouseX = box.x;
+  // Aim like a person: an enemy you can actually see goes under the crosshair,
+  // up/down as well as left/right, corrected in a few small flicks.
+  const aimAtVisible = async () => {
+    if (!pointerLocked) return false;
+    let found = false;
+    for (let pass = 0; pass < 3; pass++) {
+      const t = await page.evaluate(() => window.__gaAimHelp?.() ?? null);
+      if (!t) return found;
+      found = true;
+      const k = Math.tan(t.fov / 2) / (t.h / 2);
+      const yaw = Math.atan(t.dx * k);
+      const pitch = Math.atan(t.dy * k);
+      if (Math.abs(yaw) < 0.004 && Math.abs(pitch) < 0.004) return true;
+      await page.evaluate(
+        ([mx, my]) => {
+          for (let i = 0; i < 4; i++) document.dispatchEvent(new MouseEvent("mousemove", { movementX: mx / 4, movementY: my / 4, bubbles: true }));
+        },
+        [yaw / lookSens, pitch / lookSens],
+      );
+      await page.waitForTimeout(90);
+    }
+    return found;
+  };
   const aim = async () => {
+    if (await aimAtVisible()) return;
     // Look-drag toward the nearest living enemy (6 ms of yaw per pixel, as useControls).
     const d = await page.evaluate(() => {
       const s = window.__gaState;
@@ -266,7 +303,7 @@ try {
     { at: 8.5, do: async () => { await aim(); await shot("strafe"); } },
     { at: 9.0, do: spin },
     { at: 9.5, do: async () => { await page.keyboard.up("a"); await page.keyboard.down("w"); } },
-    ...Array.from({ length: Math.max(0, Math.floor((seconds - 10) / 1.2)) }, (_, i) => ({ at: 10 + i * 1.2, do: aim })),
+    ...Array.from({ length: Math.max(0, Math.floor((seconds - 10) / 0.6)) }, (_, i) => ({ at: 10 + i * 0.6, do: aim })),
     { at: seconds * 0.7, do: async () => shot("fight") },
     { at: seconds - 0.5, do: async () => { await page.mouse.up(); await page.keyboard.up("w"); await shot("end"); } },
   ].sort((x, y) => x.at - y.at);
@@ -319,6 +356,20 @@ const checks = [
   { id: "launched", label: "Game launched and the arena loaded", pass: launched, detail: launched ? `ready in ${lastQa?.loadSeconds ?? "?"} s` : "never became ready" },
   { id: "moved", label: "Player moved", pass: moved > 2, detail: `${moved.toFixed(1)} m` },
   { id: "fired", label: "Weapons fired", pass: fired, detail: fired ? "ammo dropped while firing" : "no ammo change seen" },
+  (() => {
+    // Gunplay that lands: the player's own rounds hitting fighters, measured by the sim.
+    const m = lastSim?.me;
+    const shots = m?.fired ?? 0;
+    const hits = m?.hits ?? 0;
+    const pct = shots ? Math.round((hits / shots) * 100) : 0;
+    return {
+      id: "landed",
+      label: "Shots landed",
+      // A slow gun (sniper, heavy) fires few rounds: judge it on its hit rate.
+      pass: (shots >= 20 && hits >= 5) || (shots >= 10 && hits >= 3 && hits / shots >= 0.15),
+      detail: `${shots} rounds fired, ${hits} hit (${pct}%), ${m?.heads ?? 0} headshots, ${Math.round(m?.damage ?? 0)} damage, ${m?.kills ?? 0} kills`,
+    };
+  })(),
   { id: "ability", label: "Ability triggered", pass: ability, detail: ability ? "abilityUntil advanced" : "no ability seen" },
   { id: "turned", label: "Turned all the way round", pass: (watch?.maxTurn ?? 0) >= 2 * Math.PI * 0.95, detail: `swept ${Math.round(((watch?.maxTurn ?? 0) * 180) / Math.PI)}°` },
   { id: "jumped", label: "Boost jump", pass: jumped, detail: jumped ? `left the floor (${(watch?.maxY ?? 0).toFixed(2)} m)` : "never left the floor" },

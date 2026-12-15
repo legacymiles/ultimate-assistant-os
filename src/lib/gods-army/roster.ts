@@ -554,6 +554,17 @@ export function fighter(id: string): Fighter {
   return ROSTER_BY_ID[id] ?? ROSTER[0];
 }
 
+/**
+ * How big a fighter stands, against the werewolf (1): the gnome is about 70%,
+ * bigfoot, the rhino and the demon bat about 116%. The renderer draws them at
+ * this size and the engine's body, head and muzzle heights follow it, so a
+ * small fighter really is harder to hit and a big one's head is where it looks.
+ */
+export function sizeOf(id: string): number {
+  const bulk = fighter(id).build.bulk;
+  return Math.max(0.68, Math.min(1.2, 1 + (bulk - 1.12) * 0.9));
+}
+
 /** Free from the start. */
 export const STARTER_IDS = ROSTER.filter((f) => f.unlock === 0).map((f) => f.id);
 

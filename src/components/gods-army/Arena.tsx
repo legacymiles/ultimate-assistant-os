@@ -1,5 +1,7 @@
 "use client";
 
+import type { AimFix } from "./useControls";
+
 // ---------------------------------------------------------------------------
 // The arena.
 //
@@ -48,6 +50,8 @@ export interface ArenaProps {
   camPitchRef?: React.RefObject<number>;
   /** 0..1 over-the-shoulder aim blend. */
   aimRef?: React.RefObject<number>;
+  /** The renderer writes where the crosshair truly points; shots go there. */
+  aimFixRef?: React.RefObject<AimFix>;
   quality: "high" | "low";
 }
 

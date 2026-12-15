@@ -35,8 +35,25 @@ export interface StickView {
   ky: number;
 }
 
+/**
+ * Where the crosshair really points, written by the renderer every frame: the
+ * heading and climb from YOUR muzzle to the first thing under the crosshair.
+ * Over the shoulder the camera sits off to the side of the gun, so without this
+ * a shot leaves the barrel parallel to the camera and lands beside the target.
+ */
+export interface AimFix {
+  yaw: number;
+  pitch: number;
+  /** performance.now() when written; stale after 120 ms. */
+  at: number;
+}
+
 export interface ControlsApi {
   input: React.RefObject<Input>;
+  /** The renderer writes the crosshair's true aim here. */
+  aimFix: React.RefObject<AimFix>;
+  /** Weapon slot asked for (the HUD's panel and number keys write it). */
+  swap: (slot?: number) => void;
   camYaw: React.RefObject<number>;
   /** Look up (+) / down (-), radians. The camera orbits with it. */
   camPitch: React.RefObject<number>;
@@ -73,6 +90,9 @@ export interface ControlsApi {
     jump: () => void;
     crouch: () => void;
     reload: () => void;
+    /** Phone: hold to aim down the sights. */
+    aimDown: () => void;
+    aimUp: () => void;
   };
   /** True while the ability button should look pressed. */
   abilityFlash: React.RefObject<number>;
@@ -102,6 +122,9 @@ export function moveFromView(yaw: number, forward: number, right: number): { mx:
 
 export function useControls(enabled: boolean): ControlsApi {
   const input = useRef<Input>({ mx: 0, mz: 0, aim: 0, fire: false, ability: false, pitch: 0 });
+  const aimFix = useRef<AimFix>({ yaw: 0, pitch: 0, at: 0 });
+  /** Which slot is out as far as the controls know, for "swap" with no slot named. */
+  const slotOut = useRef(0);
   const camYaw = useRef<number>(0);
   const camPitch = useRef<number>(0);
   const aimBlend = useRef<number>(0);
@@ -218,6 +241,14 @@ export function useControls(enabled: boolean): ControlsApi {
         crouched.current = !crouched.current;
       }
       if (k === "r" && !e.repeat) input.current.reload = true;
+      if ((k === "1" || k === "2") && !e.repeat) {
+        slotOut.current = k === "1" ? 0 : 1;
+        input.current.slot = slotOut.current;
+      }
+      if (k === "x" && !e.repeat) {
+        slotOut.current = 1 - slotOut.current;
+        input.current.slot = slotOut.current;
+      }
       if (["w", "a", "s", "d", " ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
@@ -226,13 +257,25 @@ export function useControls(enabled: boolean): ControlsApi {
       holdingFire.current = false;
       holdingAim.current = false;
     };
+    // The mouse wheel flips between primary and sidearm, like every shooter.
+    let wheelAt = 0;
+    const wheel = (e: WheelEvent) => {
+      if (!document.pointerLockElement) return;
+      const now = performance.now();
+      if (now - wheelAt < 180 || Math.abs(e.deltaY) < 4) return;
+      wheelAt = now;
+      slotOut.current = 1 - slotOut.current;
+      input.current.slot = slotOut.current;
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
+    window.addEventListener("wheel", wheel, { passive: true });
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
+      window.removeEventListener("wheel", wheel);
     };
   }, [enabled]);
 
@@ -290,8 +333,17 @@ export function useControls(enabled: boolean): ControlsApi {
       aimBlend.current += (aimWanted - aimBlend.current) * (1 - Math.pow(0.0001, dt));
       if (Math.abs(aimWanted - aimBlend.current) < 0.002) aimBlend.current = aimWanted;
 
-      input.current.aim = camYaw.current;
-      input.current.pitch = camPitch.current;
+      // Shots go where the crosshair is: the renderer's fix when it is fresh,
+      // the camera's own heading when it is not (loading, dead, no renderer).
+      const fix = aimFix.current;
+      if (now - fix.at < 120) {
+        input.current.aim = fix.yaw;
+        input.current.pitch = fix.pitch;
+      } else {
+        input.current.aim = camYaw.current;
+        input.current.pitch = camPitch.current;
+      }
+      input.current.ads = aimWanted === 1;
       input.current.sprint = sprint && !holdingAim.current;
       input.current.crouch = crouched.current;
       input.current.fire = holdingFire.current || autoFire;
@@ -386,8 +438,20 @@ export function useControls(enabled: boolean): ControlsApi {
     if (e.pointerId === lookPointer.current) lookPointer.current = null;
   }, []);
 
+  const swap = useCallback((slot?: number) => {
+    slotOut.current = slot ?? 1 - slotOut.current;
+    input.current.slot = slotOut.current;
+  }, []);
+
+  // A new match starts on the primary.
+  useEffect(() => {
+    if (enabled) slotOut.current = 0;
+  }, [enabled]);
+
   return {
     input,
+    aimFix,
+    swap,
     camYaw,
     camPitch,
     aimBlend,
@@ -426,6 +490,12 @@ export function useControls(enabled: boolean): ControlsApi {
       reload: () => {
         input.current.reload = true;
       },
+      aimDown: () => {
+        holdingAim.current = true;
+      },
+      aimUp: () => {
+        holdingAim.current = false;
+      },
     },
     abilityFlash,
   };
@@ -440,5 +510,6 @@ export function consumeAbility(input: Input): Input {
   input.ability = false;
   input.jump = false;
   input.reload = false;
+  input.slot = undefined;
   return out;
 }

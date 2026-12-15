@@ -1,22 +1,25 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Deploy — pick a beast and a spawn point.
+// Deploy — pick your warrior and where you come in.
 //
-// The flow from the reference footage: the round and map across the top, the
-// roster as cards along the bottom with a cross over anything locked, a
-// top-down plan of the map on the right with the four pads you can come in on,
-// and the picked fighter turning on its stand with its numbers beside it.
+// The picked fighter fills the screen as key art (angel or demon, flip it to
+// see what the other side sees), with the name huge, the gun, the ability and
+// the numbers beside it. The roster runs along the bottom as poster cards; the
+// map's spawn pads and the Deploy button sit bottom right.
 // ---------------------------------------------------------------------------
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
-import FighterStage from "./FighterStage";
 import FighterCrest from "./FighterCrest";
+import { WeaponGlyph } from "./WeaponGlyph";
 import { ROSTER, fighter } from "@/lib/gods-army/roster";
 import { gameMap } from "@/lib/gods-army/maps";
 import { gameMode, type ModeId } from "@/lib/gods-army/modes";
 import { applyWeapon, SHOP_BY_ID } from "@/lib/gods-army/economy";
+import { primaryFor, weaponWith } from "@/lib/gods-army/weapons";
+import { promoArt } from "@/lib/gods-army/assets";
+import { nameFor } from "@/lib/gods-army/vision";
 import { activeLoadout, hasFighter, type Profile } from "@/lib/gods-army/profile";
 
 export interface DeployScreenProps {
@@ -26,6 +29,25 @@ export interface DeployScreenProps {
   round: number;
   onDeploy: (fighterId: string, spawn: number) => void;
   onBack: () => void;
+}
+
+/** A poster, or the fighter's crest if the poster is missing. */
+function Poster({ fighterId, side, size, className }: { fighterId: string; side: "holy" | "fallen"; size: "full" | "thumb"; className?: string }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const src = promoArt(fighterId, side, size);
+  if (broken === src) return <FighterCrest fighterId={fighterId} skin={side} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={className}
+      src={src}
+      alt=""
+      width={size === "thumb" ? 288 : 832}
+      height={size === "thumb" ? 420 : 1216}
+      decoding="async"
+      onError={() => setBroken(src)}
+    />
+  );
 }
 
 export default function DeployScreen({
@@ -43,121 +65,137 @@ export default function DeployScreen({
     hasFighter(profile, loadout.fighterId) ? loadout.fighterId : profile.unlockedFighters[0],
   );
   const [spawn, setSpawn] = useState(0);
+  // What you see on your own team is the angel; flip to see the demon your
+  // enemies see when you walk at them.
+  const [side, setSide] = useState<"holy" | "fallen">("holy");
 
   const base = fighter(picked);
   const weapon = loadout.weaponId ? SHOP_BY_ID[loadout.weaponId] : null;
   const f = useMemo(() => applyWeapon(base, weapon), [base, weapon]);
+  const gun = useMemo(() => weaponWith(primaryFor(picked), weapon?.mods ?? null), [picked, weapon]);
   const locked = !hasFighter(profile, picked);
+  const shownName = nameFor(picked, side);
 
   const pads = map.spawns[0];
 
+  // Every thumbnail on both sides (about half a megabyte), and both posters of
+  // the picked fighter, so a flip or a new pick never shows a black frame.
+  useEffect(() => {
+    for (const r of ROSTER) for (const sd of ["holy", "fallen"] as const) new Image().src = promoArt(r.id, sd, "thumb");
+  }, []);
+  useEffect(() => {
+    for (const sd of ["holy", "fallen"] as const) new Image().src = promoArt(picked, sd, "full");
+  }, [picked]);
+
   return (
-    <section className="ga-deploy" data-standout>
-      <header className="ga-deploy-head">
+    <section className="ga-pick" data-side={side} data-standout>
+      {/* The key art: the whole screen is the fighter. Keyed so a new pick fades in. */}
+      <div className="ga-pick-art" aria-hidden key={`${picked}-${side}`}>
+        <Poster fighterId={picked} side={side} size="full" className="ga-pick-bg" />
+        <Poster fighterId={picked} side={side} size="full" className="ga-pick-hero" />
+      </div>
+      <div className="ga-pick-shade" aria-hidden />
+
+      <header className="ga-pick-head">
         <button type="button" className="ga-ghost-btn" onClick={onBack}>
           ← Back
         </button>
-        <div className="ga-deploy-title">
-          <span className="ga-eyebrow">Round {round}</span>
-          <h1>{map.name}</h1>
-          <p>{map.gimmickLine}</p>
-        </div>
-        <div className="ga-deploy-mode">
-          <span className="ga-eyebrow">Mode</span>
-          <strong>{mode.name}</strong>
-          <small>{mode.tagline}</small>
+        <div className="ga-pick-where">
+          <span className="ga-eyebrow">Round {round} · {mode.name}</span>
+          <strong>{map.name}</strong>
         </div>
       </header>
 
-      <div className="ga-deploy-body">
-        <div className="ga-deploy-stage">
-          <FighterStage fighterId={picked} skin="holy" />
-          <div className="ga-deploy-stats">
-            <h2>{f.name}</h2>
-            <span className="ga-callsign">{f.alias}</span>
-            <p>{f.blurb}</p>
-            <dl>
-              <Stat label="Health" value={f.hp} max={1900} />
-              <Stat label="Damage" value={f.damage} max={100} />
-              <Stat label="Speed" value={f.speed} max={9} />
-              <Stat label="Fire rate" value={f.fireRate} max={7} />
-              <Stat label="Range" value={f.range} max={40} />
-            </dl>
-            <div className="ga-ability-card">
-              <span className="ga-eyebrow">Ability</span>
-              <strong>{abilityLabel(f.ability)}</strong>
-              <p>{abilityBlurb(f.ability)}</p>
-            </div>
-            {weapon && (
-              <p className="ga-equipped">
-                Weapon equipped: <strong>{weapon.name}</strong> — {weapon.blurb}
-              </p>
-            )}
-          </div>
-        </div>
+      <div className="ga-pick-info">
+        <span className="ga-pick-alias">{f.alias}</span>
+        <h1 className="ga-pick-name">{shownName}</h1>
+        <p className="ga-pick-blurb">{f.blurb}</p>
 
-        <div className="ga-deploy-spawns">
-          <span className="ga-eyebrow">Select a spawn point</span>
-          <div className="ga-plan" role="group" aria-label="Spawn points">
-            <svg viewBox={`${-map.size / 2 - 3} ${-map.size / 2 - 3} ${map.size + 6} ${map.size + 6}`}>
-              <rect
-                x={-map.size / 2}
-                y={-map.size / 2}
-                width={map.size}
-                height={map.size}
-                className="ga-plan-floor"
-              />
-              {map.blocks.map((b, i) => (
-                <rect
-                  key={i}
-                  x={b.x - b.w / 2}
-                  y={b.z - b.d / 2}
-                  width={b.w}
-                  height={b.d}
-                  className="ga-plan-block"
-                />
-              ))}
-              {map.spawns[1].map((p, i) => (
-                <circle key={`e${i}`} cx={p.x} cy={p.z} r={2.2} className="ga-plan-foe" />
-              ))}
-            </svg>
-            {pads.map((p, i) => (
-              <button
-                key={i}
-                type="button"
-                className="ga-pad"
-                data-on={spawn === i ? "1" : "0"}
-                style={{
-                  left: `${((p.x + map.size / 2 + 3) / (map.size + 6)) * 100}%`,
-                  top: `${((p.z + map.size / 2 + 3) / (map.size + 6)) * 100}%`,
-                }}
-                onClick={() => setSpawn(i)}
-                aria-label={`Spawn point ${i + 1}`}
-                aria-pressed={spawn === i}
-              >
-                <span>{i + 1}</span>
-              </button>
-            ))}
-          </div>
-          <p className="ga-plan-key">
-            <span className="ga-key-dot" data-kind="you" /> your pads
-            <span className="ga-key-dot" data-kind="foe" /> where they come in
-          </p>
-
-          <button
-            type="button"
-            className="ga-deploy-go"
-            data-component="@magicui/border-beam"
-            disabled={locked}
-            onClick={() => onDeploy(picked, spawn)}
-          >
-            {locked ? `Locked — ${base.unlock} Faith` : "Deploy"}
-            {!locked && <BorderBeam size={90} duration={7} colorFrom="#ffd25e" colorTo="#4fd3ff" />}
+        <div className="ga-pick-flip" role="radiogroup" aria-label="Which side to look at">
+          <button type="button" role="radio" aria-checked={side === "holy"} data-on={side === "holy" ? "1" : "0"} onClick={() => setSide("holy")}>
+            <b>Angel</b>
+            <small>how your team sees you</small>
+          </button>
+          <button type="button" role="radio" aria-checked={side === "fallen"} data-on={side === "fallen" ? "1" : "0"} onClick={() => setSide("fallen")}>
+            <b>Demon</b>
+            <small>how the enemy sees you</small>
           </button>
         </div>
+
+        <div className="ga-pick-cards">
+          <div className="ga-pick-gun" data-component="weapon-card">
+            <WeaponGlyph id={gun.id} className="ga-pick-gun-art" />
+            <div>
+              <span className="ga-eyebrow">{gun.kind}</span>
+              <strong>{gun.name}</strong>
+              <small>
+                {gun.rate}/s · {gun.magazine} rounds · {gun.range} m
+              </small>
+            </div>
+          </div>
+          <div className="ga-pick-ability">
+            <span className="ga-eyebrow">Ability · E</span>
+            <strong>{abilityLabel(f.ability)}</strong>
+            <small>{abilityBlurb(f.ability)}</small>
+          </div>
+        </div>
+
+        <dl className="ga-pick-stats">
+          <Stat label="Health" value={f.hp} max={1900} />
+          <Stat label="Speed" value={f.speed} max={9} />
+          <Stat label="Damage" value={Math.round(gun.damage * gun.pellets)} max={1100} />
+          <Stat label="Fire rate" value={gun.rate} max={14} />
+        </dl>
+        {weapon && (
+          <p className="ga-equipped">
+            Shop upgrade on: <strong>{weapon.name}</strong> — {weapon.blurb}
+          </p>
+        )}
       </div>
 
-      <div className="ga-roster-strip" role="radiogroup" aria-label="Choose your fighter">
+      <aside className="ga-pick-go">
+        <span className="ga-eyebrow">Where you come in</span>
+        <div className="ga-plan" role="group" aria-label="Spawn points">
+          <svg viewBox={`${-map.size / 2 - 3} ${-map.size / 2 - 3} ${map.size + 6} ${map.size + 6}`}>
+            <rect x={-map.size / 2} y={-map.size / 2} width={map.size} height={map.size} className="ga-plan-floor" />
+            {map.blocks.map((b, i) => (
+              <rect key={i} x={b.x - b.w / 2} y={b.z - b.d / 2} width={b.w} height={b.d} className="ga-plan-block" />
+            ))}
+            {map.spawns[1].map((p, i) => (
+              <circle key={`e${i}`} cx={p.x} cy={p.z} r={2.2} className="ga-plan-foe" />
+            ))}
+          </svg>
+          {pads.map((p, i) => (
+            <button
+              key={i}
+              type="button"
+              className="ga-pad"
+              data-on={spawn === i ? "1" : "0"}
+              style={{
+                left: `${((p.x + map.size / 2 + 3) / (map.size + 6)) * 100}%`,
+                top: `${((p.z + map.size / 2 + 3) / (map.size + 6)) * 100}%`,
+              }}
+              onClick={() => setSpawn(i)}
+              aria-label={`Spawn point ${i + 1}`}
+              aria-pressed={spawn === i}
+            >
+              <span>{i + 1}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="ga-deploy-go"
+          data-component="@magicui/border-beam"
+          disabled={locked}
+          onClick={() => onDeploy(picked, spawn)}
+        >
+          {locked ? `Locked — ${base.unlock} Faith` : `Deploy as ${base.name}`}
+          {!locked && <BorderBeam size={90} duration={7} colorFrom="#ffd25e" colorTo="#4fd3ff" />}
+        </button>
+      </aside>
+
+      <div className="ga-pick-roster" role="radiogroup" aria-label="Choose your fighter">
         {ROSTER.map((r) => {
           const owned = hasFighter(profile, r.id);
           return (
@@ -166,17 +204,21 @@ export default function DeployScreen({
               type="button"
               role="radio"
               aria-checked={picked === r.id}
-              className="ga-roster-card"
+              className="ga-pick-card"
               data-on={picked === r.id ? "1" : "0"}
               data-locked={owned ? "0" : "1"}
               onClick={() => setPicked(r.id)}
             >
-              <span className="ga-roster-art">
-                <FighterCrest fighterId={r.id} skin="holy" />
-              </span>
-              <span className="ga-roster-name">{r.name}</span>
-              <span className="ga-roster-alias">{r.alias}</span>
-              {!owned && <span className="ga-roster-lock" aria-hidden>✕</span>}
+              <Poster fighterId={r.id} side={side} size="thumb" className="ga-pick-card-art" />
+              <span className="ga-pick-card-name">{nameFor(r.id, side)}</span>
+              {!owned && (
+                <span className="ga-pick-card-lock">
+                  <svg viewBox="0 0 24 24" aria-hidden width="16" height="16">
+                    <path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor" />
+                  </svg>
+                  {r.unlock}
+                </span>
+              )}
             </button>
           );
         })}

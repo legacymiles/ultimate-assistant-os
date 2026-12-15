@@ -7,10 +7,12 @@
 // there is exactly one set of rules and nothing can diverge.
 // ---------------------------------------------------------------------------
 
-import { ROSTER, fighter, type Fighter } from "./roster";
-import { gameMap, zoneAt, type Block, type GameMap } from "./maps";
+import { ROSTER, fighter, sizeOf, type Fighter } from "./roster";
+import { baseOf, gameMap, zoneAt, type Block, type GameMap } from "./maps";
 import { gameMode, type GameMode, type ModeId } from "./modes";
+import { createObjectives, stepObjectives, type Objectives } from "./objectives";
 import { hash01, intercomLine, phraseFor, streakFor } from "./killfeed";
+import { primaryFor, spreadOf, weaponWith, type Weapon, type WeaponId, type WeaponMods } from "./weapons";
 
 export interface Vec {
   x: number;
@@ -35,6 +37,10 @@ export interface Input {
   pitch?: number;
   /** Reload now (R). One-shot. */
   reload?: boolean;
+  /** Held: aiming down the sights (right mouse). Tighter cone, slower walk. */
+  ads?: boolean;
+  /** Switch to this weapon slot (0 primary, 1 sidearm). One-shot. */
+  slot?: number;
 }
 
 /** A real jump: about 1.45 m at the top, 0.73 s in the air. Clears low cover. */
@@ -111,9 +117,27 @@ export interface Actor {
   deaths: number;
   damage: number;
   assists: number;
+  /** Rounds in the weapon that is out. */
   ammo: number;
   reloadAt: number;
   nextShotAt: number;
+  /** Primary and sidearm, the slot that is out, and the rounds left in each. */
+  weapons: WeaponId[];
+  slot: number;
+  mags: number[];
+  /** Raising a weapon after a switch: no shots until then. */
+  equipUntil: number;
+  /** Extra cone from holding the trigger, radians; settles when you stop. */
+  bloom: number;
+  /** Down the sights right now (the HUD and the camera read it). */
+  ads: boolean;
+  /** Your own pick of primary and the shop's mods on it (you only). */
+  pick: WeaponId | null;
+  mods: WeaponMods | null;
+  /** Stats for the result screen. */
+  heads: number;
+  shotsFired: number;
+  shotsHit: number;
   abilityReadyAt: number;
   abilityUntil: number;
   /** Set while somebody else's Concentration is running. */
@@ -163,6 +187,14 @@ export interface Shot {
   hitWall?: boolean;
   /** Climb per metre travelled: shots go up to a fighter on a crate. */
   dy?: number;
+  /** The weapon it came from, for the tracer, the falloff and the head bonus. */
+  w?: WeaponId;
+  /** Metres travelled so far. */
+  trav?: number;
+  /** Head multiplier, near/far falloff of the gun that fired it. */
+  head?: number;
+  /** Full damage to `near` m, `min` of it by `far` m. */
+  fall?: [number, number, number];
 }
 
 /** Where a shot landed: sparks on cover, a burst of light or embers on a body. */
@@ -176,6 +208,10 @@ export interface Impact {
   team: number;
   /** Fighter that was hit (body only), for the hit flash. */
   target?: string;
+  /** Who fired it, so the shooter's HUD can draw a hit marker. */
+  owner?: string;
+  /** A hit in the head band. */
+  head?: boolean;
   at: number;
 }
 
@@ -210,6 +246,8 @@ export interface Announcement {
   id: number;
   text: string;
   at: number;
+  /** Whose good news it is, for an objective event (the HUD colours it). */
+  team?: number;
 }
 
 export interface MatchState {
@@ -248,6 +286,8 @@ export interface MatchState {
   roundSeconds: number;
   /** How the last round ended, for the banner. */
   lastRound: { n: number; winner: number | "tie"; at: number } | null;
+  /** Domination zones or the two flags; null in the kill modes. */
+  obj: Objectives | null;
 }
 
 export interface MatchOptions {
@@ -265,7 +305,13 @@ export interface MatchOptions {
   youSquad?: string[];
   /** Override the mode's clock (seconds per round) — a short round for playtests. */
   roundSeconds?: number;
+  /** Your primary weapon, if not the fighter's own, and the shop's mods on it. */
+  youWeapon?: WeaponId;
+  youMods?: WeaponMods | null;
 }
+
+/** Abilities hit on the scale of a burst of rifle fire, not one old-style shot. */
+const ABILITY_POWER = 4;
 
 /** Spawn protection: a fresh fighter takes a quarter damage for this long. */
 export const SPAWN_SHIELD = 2;
@@ -282,6 +328,41 @@ export function squadFor(fighterId: string, key: string, size: number): string[]
 
 const ACTOR_RADIUS = 0.75;
 const SHOT_RADIUS = 0.3;
+/** Body band above the feet: standing 0..2.8 m, crouched 0..1.75 m; the top of it is the head. */
+export const BODY_TOP = 2.8;
+export const BODY_TOP_CROUCH = 1.75;
+export const HEAD_FROM = 1.95;
+export const HEAD_FROM_CROUCH = 1.22;
+/** Muzzle height off the feet, scaled to the fighter's size. */
+export function muzzleHeight(a: { y: number; crouch: boolean; fighterId?: string }): number {
+  return a.y + (a.crouch ? 0.85 : 1.25) * (a.fighterId ? sizeOf(a.fighterId) : 1);
+}
+
+/** Top of a fighter's body band above its feet: the head is the top of it. */
+export function bodyTop(a: { crouch: boolean; fighterId: string }): number {
+  return (a.crouch ? BODY_TOP_CROUCH : BODY_TOP) * sizeOf(a.fighterId);
+}
+
+/** Where the head starts above the feet. */
+export function headFrom(a: { crouch: boolean; fighterId: string }): number {
+  return (a.crouch ? HEAD_FROM_CROUCH : HEAD_FROM) * sizeOf(a.fighterId);
+}
+
+/** The weapon a fighter has out, with its mods. */
+export function weaponOf(a: Actor): Weapon {
+  const id = a.weapons[a.slot] ?? "rifle";
+  return weaponWith(id, a.slot === 0 ? a.mods : null);
+}
+
+function loadout(a: Actor): void {
+  a.weapons = [a.pick ?? primaryFor(a.fighterId), "pistol"];
+  a.mags = a.weapons.map((id, i) => weaponWith(id, i === 0 ? a.mods : null).magazine);
+  a.slot = 0;
+  a.ammo = a.mags[0];
+  a.reloadAt = 0;
+  a.bloom = 0;
+  a.equipUntil = 0;
+}
 
 function makeActor(
   id: string,
@@ -315,6 +396,17 @@ function makeActor(
     ammo: f.magazine,
     reloadAt: 0,
     nextShotAt: 0,
+    weapons: [primaryFor(fighterId), "pistol"],
+    slot: 0,
+    mags: [0, 0],
+    equipUntil: 0,
+    bloom: 0,
+    ads: false,
+    pick: null,
+    mods: null,
+    heads: 0,
+    shotsFired: 0,
+    shotsHit: 0,
     abilityReadyAt: 0,
     abilityUntil: 0,
     slowUntil: 0,
@@ -377,6 +469,8 @@ export function createMatch(opts: MatchOptions): MatchState {
     true,
     nextSpawn(youTeam, opts.youSpawn),
   );
+  you.pick = opts.youWeapon ?? null;
+  you.mods = opts.youMods ?? null;
   actors.push(you);
 
   opts.others.forEach((o, i) => {
@@ -403,6 +497,7 @@ export function createMatch(opts: MatchOptions): MatchState {
       a.fighterId = a.squad[0];
     }
   }
+  for (const a of actors) loadout(a);
   const roundSeconds = opts.roundSeconds && opts.roundSeconds > 0 ? opts.roundSeconds : mode.duration;
 
   return {
@@ -431,6 +526,7 @@ export function createMatch(opts: MatchOptions): MatchState {
     roundWins: Array.from({ length: teams }, () => 0),
     roundSeconds,
     lastRound: null,
+    obj: mode.objective ? createObjectives(mode.objective, gameMap(opts.mapId)) : null,
   };
 }
 
@@ -443,11 +539,13 @@ export function createMatch(opts: MatchOptions): MatchState {
  * the "lagging through a wall" people saw. Two passes settle a circle wedged
  * between two blocks.
  */
-function collide(pos: Vec, r: number, feet: number, blocks: Block[]): boolean {
+function collide(pos: Vec, r: number, feet: number, blocks: Block[], head = feet + BODY_TOP): boolean {
   let hit = false;
   for (let pass = 0; pass < 2; pass += 1) {
     for (const b of blocks) {
       if (b.h <= feet + STEP_UP) continue;
+      // A slab overhead (catwalk, upper floor, tunnel roof) is walked under.
+      if (baseOf(b) >= head) continue;
       const hx = b.w / 2;
       const hz = b.d / 2;
       const cx = Math.max(b.x - hx, Math.min(b.x + hx, pos.x));
@@ -484,7 +582,7 @@ function sweep(a: Actor, dx: number, dz: number, blocks: Block[]): boolean {
   for (let i = 0; i < n; i += 1) {
     a.pos.x += dx / n;
     a.pos.z += dz / n;
-    if (collide(a.pos, ACTOR_RADIUS, a.y, blocks)) hit = true;
+    if (collide(a.pos, ACTOR_RADIUS, a.y, blocks, a.y + bodyTop(a))) hit = true;
   }
   return hit;
 }
@@ -501,12 +599,31 @@ export function floorAt(x: number, z: number, y: number, blocks: Block[]): numbe
   return g;
 }
 
+/**
+ * The underside of the lowest slab above a body at (x, z) whose head starts
+ * at or below it: a jump under a catwalk stops there instead of passing up
+ * through it. Infinity when the sky is open.
+ */
+export function ceilingAt(x: number, z: number, head: number, blocks: Block[]): number {
+  let c = Infinity;
+  const r = ACTOR_RADIUS * 0.6;
+  for (const b of blocks) {
+    const base = baseOf(b);
+    if (base <= 0 || base < head - 0.05 || base >= c) continue;
+    if (Math.abs(x - b.x) > b.w / 2 + r || Math.abs(z - b.z) > b.d / 2 + r) continue;
+    c = base;
+  }
+  return c;
+}
+
 /** A ledge just ahead that a fighter in the air could climb onto, or null. */
 function ledgeAhead(a: Actor, dirX: number, dirZ: number, blocks: Block[]): Block | null {
   const px = a.pos.x + dirX * (ACTOR_RADIUS + 0.35);
   const pz = a.pos.z + dirZ * (ACTOR_RADIUS + 0.35);
   for (const b of blocks) {
     if (b.h <= a.y + STEP_UP || b.h > a.y + MANTLE_REACH) continue;
+    // Overhead: you pass under it rather than climb it.
+    if (baseOf(b) > a.y + 0.3) continue;
     if (Math.abs(px - b.x) > b.w / 2 || Math.abs(pz - b.z) > b.d / 2) continue;
     return b;
   }
@@ -536,10 +653,80 @@ function vaultLanding(a: Actor, b: Block, dirX: number, dirZ: number, blocks: Bl
 /** Is this point inside cover? The camera uses it to stay out of walls. */
 export function blockAt(x: number, z: number, y: number, blocks: Block[]): boolean {
   for (const b of blocks) {
-    if (y > b.h) continue;
+    if (y > b.h || y < baseOf(b)) continue;
     if (Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2) return true;
   }
   return false;
+}
+
+/**
+ * The first thing a ray meets: cover, a fighter (not `ignore`), or the floor.
+ * Distance along the ray, or `maxDist` if nothing. Used for the crosshair:
+ * the renderer casts from the camera through the middle of the screen.
+ */
+export function rayHit(
+  state: MatchState,
+  map: GameMap,
+  o: { x: number; y: number; z: number },
+  d: { x: number; y: number; z: number },
+  maxDist: number,
+  ignore?: string,
+  minDist = 0,
+): { dist: number; actor: string | null } {
+  let best = maxDist;
+  let who: string | null = null;
+  // Floor.
+  if (d.y < -1e-4) {
+    const t = -o.y / d.y;
+    if (t > minDist && t < best) best = t;
+  }
+  // Cover: an upright box from the floor to its top.
+  for (const b of map.blocks) {
+    let t0 = minDist;
+    let t1 = best;
+    const slab = (oo: number, dd: number, lo: number, hi: number) => {
+      if (Math.abs(dd) < 1e-6) return oo >= lo && oo <= hi;
+      let a1 = (lo - oo) / dd;
+      let a2 = (hi - oo) / dd;
+      if (a1 > a2) [a1, a2] = [a2, a1];
+      t0 = Math.max(t0, a1);
+      t1 = Math.min(t1, a2);
+      return t0 <= t1;
+    };
+    if (!slab(o.x, d.x, b.x - b.w / 2, b.x + b.w / 2)) continue;
+    if (!slab(o.z, d.z, b.z - b.d / 2, b.z + b.d / 2)) continue;
+    if (!slab(o.y, d.y, baseOf(b), b.h)) continue;
+    if (t0 < best) best = t0;
+  }
+  // Fighters: upright cylinders.
+  for (const a of state.actors) {
+    if (!a.alive || a.id === ignore) continue;
+    const px = o.x - a.pos.x;
+    const pz = o.z - a.pos.z;
+    const qa = d.x * d.x + d.z * d.z;
+    if (qa < 1e-8) continue;
+    const qb = 2 * (px * d.x + pz * d.z);
+    const qc = px * px + pz * pz - ACTOR_RADIUS * ACTOR_RADIUS;
+    const disc = qb * qb - 4 * qa * qc;
+    if (disc < 0) continue;
+    const t = (-qb - Math.sqrt(disc)) / (2 * qa);
+    if (t <= minDist || t >= best) continue;
+    const y = o.y + d.y * t - a.y;
+    if (y < 0 || y > bodyTop(a)) continue;
+    best = t;
+    who = a.id;
+  }
+  return { dist: best, actor: who };
+}
+
+/** Heading and climb from a fighter's muzzle to a point, for shots aimed at the crosshair. */
+export function aimAt(a: Actor, p: { x: number; y: number; z: number }): { yaw: number; pitch: number } | null {
+  const dx = p.x - a.pos.x;
+  const dz = p.z - a.pos.z;
+  const flat = Math.hypot(dx, dz);
+  // Too close to the body to give a stable heading.
+  if (flat < 2.2) return null;
+  return { yaw: Math.atan2(dx, dz), pitch: Math.atan2(p.y - muzzleHeight(a), flat) };
 }
 
 /** Can `a` see `b`? Stepped ray against cover, at chest height. */
@@ -617,6 +804,11 @@ export function stepMatch(
   }
 
   stepShots(state, dt, map, mode);
+  if (state.obj) {
+    for (const e of stepObjectives(state.obj, state.actors, state.score, state.t, dt)) {
+      state.announcements.push({ id: state.nextId++, text: e.text, at: state.t, team: e.team });
+    }
+  }
   prune(state);
   checkEnd(state, mode);
 }
@@ -779,7 +971,14 @@ function moveActor(
   if (!flying) {
     if (a.y > floor + 0.001 || a.vy > 0) {
       a.vy -= GRAVITY * dt;
+      const top = bodyTop(a);
+      const roof = a.vy > 0 ? ceilingAt(a.pos.x, a.pos.z, a.y + top, map.blocks) : Infinity;
       a.y += a.vy * dt;
+      // Head on a slab: the jump ends there.
+      if (a.y + top > roof) {
+        a.y = Math.max(floor, roof - top);
+        a.vy = 0;
+      }
       if (a.y <= floor) {
         a.y = floor;
         if (!a.grounded) {
@@ -808,7 +1007,7 @@ function moveActor(
     for (const o of state.actors) {
       if (o.id === a.id || !o.alive || o.team === a.team) continue;
       if (dist2(a.pos, o.pos) < 3.2 * 3.2) {
-        damage(state, a, o, f.damage * 1.4, true);
+        damage(state, a, o, f.damage * ABILITY_POWER * 1.4, true);
         a.chargeUntil = 0;
         break;
       }
@@ -823,56 +1022,114 @@ function fireActor(
   input: Input,
   dt: number,
 ): void {
+  let w = weaponOf(a);
+  a.ads = !!input.ads && !a.sprint && state.t >= a.mantleUntil;
+  a.bloom = Math.max(0, a.bloom - w.recover * dt);
+
+  // Switching: the other gun comes up, its own magazine with it.
+  if (input.slot != null && input.slot !== a.slot && a.weapons[input.slot]) {
+    a.mags[a.slot] = a.ammo;
+    a.slot = input.slot;
+    a.ammo = a.mags[a.slot];
+    a.reloadAt = 0;
+    a.bloom = 0;
+    w = weaponOf(a);
+    a.equipUntil = state.t + w.equip;
+    if (a.ammo <= 0) a.reloadAt = w.reload;
+    return;
+  }
+
   if (a.reloadAt > 0) {
     a.reloadAt -= dt;
     if (a.reloadAt <= 0) {
       a.reloadAt = 0;
-      a.ammo = f.magazine;
+      a.ammo = w.magazine;
+      a.mags[a.slot] = a.ammo;
     }
     return;
   }
-  if (input.reload && a.ammo < f.magazine) {
-    a.reloadAt = f.reload;
+  if (input.reload && a.ammo < w.magazine) {
+    a.reloadAt = w.reload;
     return;
   }
-  // Sprinting lowers the weapon; mid-climb the hands are busy.
-  if (!input.fire || state.t < a.nextShotAt || a.sprint || state.t < a.mantleUntil) return;
+  // Sprinting lowers the weapon; mid-climb the hands are busy; a fresh weapon is still coming up.
+  if (!input.fire || state.t < a.nextShotAt || state.t < a.equipUntil || a.sprint || state.t < a.mantleUntil) return;
   if (a.ammo <= 0) {
-    a.reloadAt = f.reload;
+    a.reloadAt = w.reload;
     return;
   }
 
-  const rate = f.fireRate * (state.t < a.frenzyUntil ? 2 : 1);
-  a.nextShotAt = state.t + 1 / rate;
+  const period = 1 / (w.rate * (state.t < a.frenzyUntil ? 1.5 : 1));
+  // Carry the remainder so a 14-round-a-second gun really fires 14 at a 60 Hz step.
+  a.nextShotAt = (state.t - a.nextShotAt < period ? a.nextShotAt : state.t) + period;
   a.ammo -= 1;
-  if (a.ammo <= 0) a.reloadAt = f.reload;
+  a.mags[a.slot] = a.ammo;
+  if (a.ammo <= 0) a.reloadAt = w.reload;
 
   // Firing breaks Scott Free.
   if (state.t < a.cloakUntil) a.cloakUntil = state.t;
 
-  const spread = (hash01(`${state.seed}${a.id}${a.ammo}${Math.floor(state.t * 60)}`) - 0.5) * 0.07;
-  const ang = a.yaw + spread;
-  // Up and down: straight at a locked enemy's chest, else where you look.
-  const muzzleY = a.y + (a.crouch ? 0.85 : 1.25);
+  const moving = Math.min(1, Math.hypot(a.vel.x, a.vel.z) / Math.max(1, f.speed));
+  let cone = spreadOf(w, { aim: a.ads ? 1 : 0, moving, air: !a.grounded, bloom: a.bloom, crouch: a.crouch });
+  if (a.bot) cone += 0.014;
+  a.bloom = Math.min(w.bloomMax, a.bloom + w.bloom);
+
+  const muzzleY = muzzleHeight(a);
+  let yaw = a.yaw;
+  let slope = Math.tan(Math.max(-0.6, Math.min(0.6, input.pitch ?? 0)));
+
+  // Aim assist: a shot that would just miss a body is pulled onto it. Where
+  // on the body is left to the player, so a head stays a head.
   const lock = lockTarget(state, a);
-  const slope = lock
-    ? (lock.target.y + (lock.target.crouch ? 0.75 : 1.2) - muzzleY) / Math.max(1, lock.dist)
-    : Math.tan(Math.max(-0.6, Math.min(0.6, input.pitch ?? 0)));
-  state.shots.push({
-    id: state.nextId++,
-    owner: a.id,
-    team: a.team,
-    x: a.pos.x + Math.sin(ang) * 1.1,
-    z: a.pos.z + Math.cos(ang) * 1.1,
-    y: muzzleY,
-    dy: slope,
-    dx: Math.sin(ang),
-    dz: Math.cos(ang),
-    speed: 58,
-    damage: f.damage,
-    life: f.range / 58,
-    pierce: false,
-  });
+  if (lock && lock.dist <= w.range) {
+    const o = lock.target;
+    const dist = lock.dist;
+    // Widens with distance, as an angle: about 3 degrees from the hip and 1.5
+    // down the sights — the console-shooter "magnetism" that makes a mouse or
+    // a thumb feel accurate. Never so wide a shot bends round cover: the lock
+    // already needs a clear line.
+    const assist = a.bot ? (a.ads ? 0.35 : 0.65) : Math.max(a.ads ? 0.35 : 0.65, dist * (a.ads ? 0.026 : 0.052));
+    let dyaw = Math.atan2(o.pos.x - a.pos.x, o.pos.z - a.pos.z) - yaw;
+    while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+    while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+    if (Math.abs(Math.sin(dyaw)) * dist < ACTOR_RADIUS + assist) {
+      const keep = Math.asin(Math.min(1, (ACTOR_RADIUS * 0.45) / dist));
+      if (Math.abs(dyaw) > keep) yaw += Math.sign(dyaw) * (Math.abs(dyaw) - keep);
+    }
+    const top = bodyTop(o);
+    const reach = muzzleY + slope * dist;
+    const lo = o.y + 0.35;
+    const hi = o.y + top - 0.12;
+    if (reach > lo - assist * 2 && reach < hi + assist * 1.5) slope = (Math.max(lo, Math.min(hi, reach)) - muzzleY) / dist;
+  }
+
+  for (let p = 0; p < w.pellets; p += 1) {
+    a.shotsFired += 1;
+    const k = `${state.seed}${a.id}${a.shotsFired}`;
+    // Two hashes summed lean toward the middle of the cone, like a real spread.
+    const ry = (hash01(`${k}y`) + hash01(`${k}Y`) - 1) * cone;
+    const rp = (hash01(`${k}p`) + hash01(`${k}P`) - 1) * cone;
+    const ang = yaw + ry;
+    state.shots.push({
+      id: state.nextId++,
+      owner: a.id,
+      team: a.team,
+      x: a.pos.x + Math.sin(ang) * 1.1,
+      z: a.pos.z + Math.cos(ang) * 1.1,
+      y: muzzleY,
+      dy: slope + rp,
+      dx: Math.sin(ang),
+      dz: Math.cos(ang),
+      speed: w.speed,
+      damage: w.damage,
+      life: w.range / w.speed,
+      pierce: false,
+      w: w.id,
+      trav: 1.1,
+      head: w.head,
+      fall: [w.near, w.far, w.min],
+    });
+  }
 }
 
 function runAbility(state: MatchState, a: Actor, f: Fighter, input: Input): void {
@@ -937,7 +1194,7 @@ function runAbility(state: MatchState, a: Actor, f: Fighter, input: Input): void
       for (const o of state.actors) {
         if (o.team === a.team || !o.alive) continue;
         if (o.y > 2) continue; // flying is above it
-        if (dist2(a.pos, o.pos) < 11 * 11) damage(state, a, o, f.damage * 1.1, true);
+        if (dist2(a.pos, o.pos) < 11 * 11) damage(state, a, o, f.damage * ABILITY_POWER * 1.1, true);
       }
       break;
     case "judgment": {
@@ -951,7 +1208,7 @@ function runAbility(state: MatchState, a: Actor, f: Fighter, input: Input): void
         const ang = Math.atan2(dx, dz);
         let diff = Math.abs(ang - a.yaw);
         while (diff > Math.PI) diff = Math.abs(diff - Math.PI * 2);
-        if (diff < 0.6) damage(state, a, o, f.damage * 1.6, true);
+        if (diff < 0.6) damage(state, a, o, f.damage * ABILITY_POWER * 1.6, true);
       }
       break;
     }
@@ -1002,46 +1259,59 @@ function stepShots(
   mode: GameMode,
 ): void {
   for (const s of state.shots) {
+    if (s.life <= 0) continue;
     const owner = state.actors.find((a) => a.id === s.owner);
     const scale = owner ? scaleFor(state, owner) : 1;
     const sdt = dt * scale;
-    // A shot covers a metre a tick; check every 40 cm so it cannot skip a wall.
+    // Bullets move several metres a tick; walls AND bodies are checked every
+    // 40 cm of it, so nothing is skipped over.
     const step = s.speed * sdt;
     const n = Math.max(1, Math.ceil(step / 0.4));
-    let wall = false;
-    for (let i = 0; i < n && !wall; i += 1) {
+    let done = false;
+    for (let i = 0; i < n && !done; i += 1) {
       s.x += (s.dx * step) / n;
       s.z += (s.dz * step) / n;
       s.y += ((s.dy ?? 0) * step) / n;
-      if (s.y < 0.05 || blockAt(s.x, s.z, s.y, map.blocks)) wall = true;
+      s.trav = (s.trav ?? 0) + step / n;
+      if (s.y < 0.05 || blockAt(s.x, s.z, s.y, map.blocks)) {
+        s.hitWall = true;
+        s.life = 0;
+        state.impacts.push({ id: state.nextId++, x: s.x, y: Math.max(0.05, s.y), z: s.z, kind: "wall", team: s.team, owner: s.owner, at: state.t });
+        done = true;
+        break;
+      }
+      if (Math.abs(s.x) > map.size / 2 || Math.abs(s.z) > map.size / 2 || (s.trav ?? 0) > s.speed * 4) {
+        s.life = 0;
+        done = true;
+        break;
+      }
+      for (const o of state.actors) {
+        if (!o.alive || o.id === s.owner) continue;
+        if (o.team === s.team) continue;
+        // A crouched body is a smaller, lower target; the top of the band is the head.
+        const rel = s.y - o.y;
+        const top = bodyTop(o);
+        if (rel < 0 || rel > top) continue;
+        const r = ACTOR_RADIUS + SHOT_RADIUS;
+        if (dist2({ x: s.x, z: s.z }, o.pos) > r * r) continue;
+        const head = rel >= headFrom(o);
+        const [near, far, min] = s.fall ?? [99, 100, 1];
+        const t = (s.trav ?? 0) <= near ? 0 : Math.min(1, ((s.trav ?? 0) - near) / Math.max(0.1, far - near));
+        const fall = 1 - (1 - min) * t * t * (3 - 2 * t);
+        if (owner) {
+          owner.shotsHit += 1;
+          damage(state, owner, o, s.damage * fall * (head ? (s.head ?? 1.5) : 1), false, head);
+        }
+        state.impacts.push({ id: state.nextId++, x: s.x, y: s.y, z: s.z, kind: "body", team: s.team, target: o.id, owner: s.owner, head, at: state.t });
+        if (!s.pierce) {
+          s.life = 0;
+          done = true;
+        }
+        break;
+      }
     }
-    s.life -= sdt;
-    if (wall) {
-      s.hitWall = true;
-      s.life = 0;
-      state.impacts.push({ id: state.nextId++, x: s.x, y: Math.max(0.05, s.y), z: s.z, kind: "wall", team: s.team, at: state.t });
-      continue;
-    }
-    if (s.life <= 0) continue;
-    if (Math.abs(s.x) > map.size / 2 || Math.abs(s.z) > map.size / 2) {
-      s.life = 0;
-      continue;
-    }
-
-    for (const o of state.actors) {
-      if (!o.alive || o.id === s.owner) continue;
-      if (!mode.freeForAll && o.team === s.team) continue;
-      if (mode.freeForAll && o.team === s.team) continue;
-      // A crouched body is a smaller, lower target.
-      const dy = Math.abs(o.y + (o.crouch ? 0.75 : 1.2) - s.y);
-      if (dy > (o.crouch ? 1.0 : 1.6)) continue;
-      const r = ACTOR_RADIUS + SHOT_RADIUS;
-      if (dist2({ x: s.x, z: s.z }, o.pos) > r * r) continue;
-      if (owner) damage(state, owner, o, s.damage, false);
-      state.impacts.push({ id: state.nextId++, x: s.x, y: s.y, z: s.z, kind: "body", team: s.team, target: o.id, at: state.t });
-      if (!s.pierce) s.life = 0;
-      break;
-    }
+    if (!done) s.life -= sdt;
+    void mode;
   }
 }
 
@@ -1051,8 +1321,10 @@ function damage(
   to: Actor,
   amount: number,
   crit: boolean,
+  head = false,
 ): void {
   if (!to.alive) return;
+  if (head) from.heads += 1;
   let dealt = amount;
   if (state.t < to.shieldUntil) dealt *= 0.25;
   dealt = Math.round(dealt);
@@ -1068,10 +1340,15 @@ function damage(
     z: to.pos.z,
     y: to.y + 2.2,
     at: state.t,
-    kind: crit ? "crit" : "damage",
+    kind: crit || head ? "crit" : "damage",
   });
 
-  if (to.hp <= 0) kill(state, from, to);
+  if (to.hp <= 0) {
+    if (head) {
+      state.pops.push({ id: state.nextId++, text: "HEADSHOT", x: to.pos.x, z: to.pos.z, y: to.y + 3.1, at: state.t, kind: "crit" });
+    }
+    kill(state, from, to);
+  }
 }
 
 export function formatDamage(n: number): string {
@@ -1101,7 +1378,8 @@ function kill(state: MatchState, killer: Actor, victim: Actor): void {
   if (state.t - killer.lastKillAt < 6) killer.streak += 1;
   else killer.streak = 1;
   killer.lastKillAt = state.t;
-  state.score[killer.team] = (state.score[killer.team] ?? 0) + 1;
+  // In an objective mode the objective is the score.
+  if (!mode.objective) state.score[killer.team] = (state.score[killer.team] ?? 0) + 1;
 
   state.feed.push({
     id: state.nextId++,
@@ -1161,8 +1439,7 @@ function respawn(state: MatchState, a: Actor, map: GameMap, mode: GameMode): voi
   a.hp = f.hp;
   a.maxHp = f.hp;
   a.alive = true;
-  a.ammo = f.magazine;
-  a.reloadAt = 0;
+  loadout(a);
   a.slowUntil = 0;
   a.snaredUntil = 0;
   a.shieldUntil = state.t + SPAWN_SHIELD;
@@ -1308,7 +1585,7 @@ export function nearestEnemy(state: MatchState, a: Actor): Actor | null {
  */
 export function lockTarget(state: MatchState, a: Actor): { target: Actor; dist: number; inRange: boolean } | null {
   if (!a.alive) return null;
-  const f = fighter(a.fighterId);
+  const w = weaponOf(a);
   const map = gameMap(state.mapId);
   const fx = Math.sin(a.yaw);
   const fz = Math.cos(a.yaw);
@@ -1319,14 +1596,14 @@ export function lockTarget(state: MatchState, a: Actor): { target: Actor; dist: 
     const dx = o.pos.x - a.pos.x;
     const dz = o.pos.z - a.pos.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 0.01 || dist > f.range * 1.8) continue;
+    if (dist < 0.01 || dist > w.range * 1.2) continue;
     const off = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / dist)));
     if (off > LOCK_CONE) continue;
     if (!hasLineOfSight(a, o, map)) continue;
     const score = off * 10 + dist * 0.05;
     if (score < bestScore) {
       bestScore = score;
-      best = { target: o, dist, inRange: dist <= f.range };
+      best = { target: o, dist, inRange: dist <= w.far };
     }
   }
   return best;

@@ -46,7 +46,7 @@ function Muster() {
           God&rsquo;s Army
         </h1>
         <p style={{ margin: 0, fontSize: "clamp(1.1rem, 2vw, 1.4rem)", lineHeight: 1.45, maxWidth: 640, color: "rgba(244,236,216,0.86)" }}>
-          Your team sees angels. The other team sees demons. Thirteen soldiers, six maps, six modes and
+          Your team sees angels. The other team sees demons. Thirteen soldiers, seven maps, eight modes and
           bots that fight back.
         </p>
         <p role="status" style={{ margin: "28px 0 0", fontSize: "1.05rem", fontWeight: 700, letterSpacing: "0.3em", textTransform: "uppercase", color: "#9aa3bb" }}>

@@ -86,7 +86,7 @@ export function sendWelcome(to: string, handle: string) {
   const p = (s: string) => `<p style="margin:0 0 12px;color:#c9cfdd;line-height:1.6;font-size:16px">${s}</p>`;
   const body =
     p(`Welcome to the army, <b style="color:#fff">${esc(handle)}</b>. Your Faith, fighters, weapons, skins, squads and record are now kept on your account, so they follow you to any phone or computer you sign in on.`) +
-    p("Your team sees angels. The other team sees demons. Thirteen soldiers, six maps, six modes and bots that fight back.");
+    p("Your team sees angels. The other team sees demons. Thirteen soldiers, seven maps, eight modes and bots that fight back.");
   return send(to, "Welcome to God's Army", shell("You're enlisted.", body, { label: "Play now", href: `${SITE()}/apps/gods-army` }, "You're getting this because you signed in to God's Army."));
 }
 

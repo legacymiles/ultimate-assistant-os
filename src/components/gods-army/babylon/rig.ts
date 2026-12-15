@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 
 import { Matrix, Vector3, type Scene, type UniversalCamera } from "./bjs";
-import { blockAt, type MatchState } from "@/lib/gods-army/engine";
+import { blockAt, ceilingAt, type MatchState } from "@/lib/gods-army/engine";
 import type { GameMap } from "@/lib/gods-army/maps";
 import type { Overlay } from "../Arena";
 
@@ -21,10 +21,14 @@ export interface RigState {
   high: number;
   /** Your own recoil: kicks the view up a touch per shot and settles. */
   kick: number;
+  /** The eased boom end before the player's look swings it (NaN until the first frame). */
+  px: number;
+  py: number;
+  pz: number;
 }
 
 export function newRig(): RigState {
-  return { lastHp: 99999, shake: 0, back: 7.5, high: 3.9, kick: 0 };
+  return { lastHp: 99999, shake: 0, back: 7.5, high: 3.9, kick: 0, px: NaN, py: NaN, pz: NaN };
 }
 
 /**
@@ -57,7 +61,7 @@ export function updateCamera(
   dt: number,
   aspect: number,
   size = 2.6,
-  look: { pitch?: number; aim?: number } = {},
+  look: { pitch?: number; aim?: number; zoom?: number; scoped?: boolean } = {},
 ) {
   const me = s.actors.find((a) => a.id === s.youId);
   if (!me) return;
@@ -66,9 +70,11 @@ export function updateCamera(
   const lookPitch = look.pitch ?? 0;
   // Aiming pulls the camera in onto the right shoulder and narrows the lens,
   // the way every console third-person shooter does it.
+  // The gun sets how far the lens closes: a rifle a little, a sniper a lot.
+  const zoom = look.zoom ?? 0.76;
   const f = {
     ...base,
-    fov: base.fov * (1 - 0.24 * aim),
+    fov: base.fov * (1 - (1 - zoom) * aim),
     back: base.back * (1 - 0.45 * aim),
     high: base.high * (1 - 0.3 * aim),
   };
@@ -78,7 +84,8 @@ export function updateCamera(
   // Dead centre from directly behind (the reference clips); over the right
   // shoulder while aiming. Screen-right in this right-handed scene is
   // (-cos yaw, sin yaw), so a positive side moves the camera to the right.
-  const side = -aim * 0.36 * Math.max(2, size);
+  // Scoped, the camera goes to the eye: no shoulder in the way of a 40 m shot.
+  const side = look.scoped ? 0 : -aim * 0.36 * Math.max(2, size);
   const limit = map.size / 2 - 1.1;
   // A boom the wall won't let extend keeps its DISTANCE by going up instead of
   // closing in: spawning in a corner used to give either a camera above the
@@ -87,12 +94,8 @@ export function updateCamera(
   // the ground plan cannot.
   const reach = Math.hypot(f.back, f.high);
   // Capped, or a boom blocked at a corner climbs to a near top-down view.
-  const orbit = -Math.sin(lookPitch) * f.back * 0.55;
   const riseFor = (b: number) =>
-    Math.max(
-      f.aim * 0.7,
-      Math.min(f.high * 1.35, Math.sqrt(Math.max(0, reach * reach - b * b))) + orbit,
-    ) + me.y * 0.75;
+    Math.max(f.aim * 0.7, Math.min(f.high * 1.35, Math.sqrt(Math.max(0, reach * reach - b * b)))) + me.y * 0.75;
   let back = f.back;
   let high = riseFor(back);
   // March the boom in until the camera is inside the arena and clear of cover.
@@ -116,16 +119,57 @@ export function updateCamera(
   const kOut = 1 - Math.pow(0.08, dt);
   rig.back += (back - rig.back) * (back < rig.back ? kIn : kOut);
   rig.high += (high - rig.high) * kOut;
-  cx = me.pos.x - Math.sin(yaw) * rig.back + Math.cos(yaw) * side;
-  cz = me.pos.z - Math.cos(yaw) * rig.back - Math.sin(yaw) * side;
-  cx = Math.max(-limit, Math.min(limit, cx));
-  cz = Math.max(-limit, Math.min(limit, cz));
 
+  // The boom's length and height ease (a collision pull-in never jerks the
+  // view) and its height follows a jump softly; its heading never lags your
+  // turn, or a fast flick swings the camera into the fighter.
   const follow = 1 - Math.pow(0.0008, dt);
+  if (!Number.isFinite(rig.py)) rig.py = me.y + rig.high;
+  rig.py += (me.y + rig.high - rig.py) * follow;
+
+  // Then the player's own look swings the whole rig, instantly, around a
+  // pivot in the fighter's middle: looking up drops the camera behind and
+  // below, looking down lifts it. The pivot keeps its place on screen
+  // (FRAME_AT), so your fighter never slides out of shot when you aim at a
+  // rooftop or your recoil climbs, the way every third-person shooter orbits.
+  rig.kick = Math.max(0, rig.kick - dt * 10);
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const B = Math.max(0.1, rig.back);
+  const S = side;
+  const pivotY = me.y + f.aim;
+  const E = rig.py - pivotY;
+  const R = Math.hypot(B, E);
+  const theta = lookPitch + rig.kick * 0.012;
+  const a2 = Math.max(-1.15, Math.min(1.3, Math.atan2(E, B) - theta));
+  // Under the floor, the boom shortens along the same line instead of
+  // sinking: the camera comes in close at the fighter's feet.
+  const minY = me.y + 0.45;
+  let R2 = R;
+  if (a2 < 0 && pivotY + R * Math.sin(a2) < minY) R2 = Math.max(R * 0.3, (pivotY - minY) / -Math.sin(a2));
+  // The swung camera must still see the fighter: looking up drops it low,
+  // where a crate or a shelf can stand between the two. Pull it in along the
+  // same line until nothing does, so the angle (and the aim) never changes.
+  const at = (r: number) => ({
+    x: Math.max(-limit, Math.min(limit, me.pos.x - fx * r * Math.cos(a2) + Math.cos(yaw) * S)),
+    y: pivotY + r * Math.sin(a2),
+    z: Math.max(-limit, Math.min(limit, me.pos.z - fz * r * Math.cos(a2) - Math.sin(yaw) * S)),
+  });
+  let c = at(R2);
+  for (let i = 0; i < 10 && boomBlocked(me.pos.x, me.pos.z, pivotY, c.x, c.z, c.y, map.blocks); i += 1) {
+    R2 = Math.max(R * 0.22, R2 * 0.84);
+    c = at(R2);
+  }
+  const B2 = R2 * Math.cos(a2);
+  const E2 = R2 * Math.sin(a2);
   const p = cam.position;
-  p.x += (cx - p.x) * follow;
-  p.y += (me.y + rig.high - p.y) * follow;
-  p.z += (cz - p.z) * follow;
+  p.x = c.x;
+  p.y = c.y;
+  p.z = c.z;
+  // Under a slab (tunnel, ground floor, under a catwalk) the camera stays
+  // beneath the ceiling instead of looking down through it.
+  const roof = Math.min(ceilingAt(me.pos.x, me.pos.z, me.y + 0.5, map.blocks), ceilingAt(p.x, p.z, me.y + 0.5, map.blocks));
+  if (p.y > roof - 0.3) p.y = Math.max(me.y + 0.6, roof - 0.3);
 
   // Hit shake: small, fast, decays in a quarter second.
   if (me.hp < rig.lastHp) rig.shake = Math.min(1, rig.shake + 0.55);
@@ -135,23 +179,15 @@ export function updateCamera(
   const jx = sh ? (Math.random() - 0.5) * sh : 0;
   const jy = sh ? (Math.random() - 0.5) * sh : 0;
 
-  // Pitch the view so the fighter lands on the same line of the screen at any
-  // boom length, fighter size or screen shape — FRAME_AT, measured off the
-  // reference clips (bottom third). Aiming a fixed distance ahead instead is
-  // what let a shortened boom stare straight past the fighter.
-  const dy = rig.high - f.aim;
-  const toFighter = Math.atan2(dy, Math.max(0.1, rig.back));
+  // Look at the pivot, then turn so it lands on FRAME_AT of the screen.
   const offAxis = Math.atan(2 * Math.tan(cam.fov / 2) * (FRAME_AT - 0.5));
-  // Then the player's own look: up and down tilt the view (the boom has already
-  // orbited to match, so the fighter stays in shot).
-  rig.kick = Math.max(0, rig.kick - dt * 10);
-  const pitch = toFighter - offAxis - lookPitch * 0.85 - rig.kick * 0.012;
+  const pitch = Math.atan2(E2, Math.max(0.1, B2)) - offAxis;
   const L = 20;
   cam.setTarget(
     new Vector3(
-      p.x + Math.sin(yaw) * L + Math.cos(yaw) * side * 0.45 + jx,
+      p.x + fx * L + Math.cos(yaw) * side * 0.45 + jx,
       p.y - Math.tan(pitch) * L + jy,
-      p.z + Math.cos(yaw) * L - Math.sin(yaw) * side * 0.45,
+      p.z + fz * L - Math.sin(yaw) * side * 0.45,
     ),
   );
 }

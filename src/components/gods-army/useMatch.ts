@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createMatch,
   stepMatch,
+  weaponOf,
   you as youOf,
   type Input,
   type MatchState,
@@ -21,8 +22,9 @@ import {
 import { botInputs, skillAt } from "@/lib/gods-army/bots";
 import { gameMode } from "@/lib/gods-army/modes";
 import { snapshot, type Room, type Snapshot } from "@/lib/gods-army/net";
+import type { WeaponId } from "@/lib/gods-army/weapons";
 import type { Overlay } from "./Arena";
-import { playTrack, sfx, stopTrack } from "./sound";
+import { playTrack, sfx, startAmbience, stopAmbience, stopTrack } from "./sound";
 
 export type MatchPhase = "idle" | "live" | "over";
 
@@ -55,7 +57,26 @@ export function useMatch(
   const last = useRef(0);
   const acc = useRef(0);
   const lastSend = useRef(0);
-  const prev = useRef({ kills: 0, hp: 0, deaths: 0, feed: 0, ann: 0, ammo: 0, phase: "" });
+  const prev = useRef({
+    kills: 0,
+    hp: 0,
+    deaths: 0,
+    feed: 0,
+    ann: 0,
+    ammo: 0,
+    slot: 0,
+    reload: 0,
+    impact: 0,
+    others: {} as Record<string, { ammo: number; slot: number }>,
+    phase: "",
+    // Footsteps, landings and the deploy countdown.
+    walked: 0,
+    x: 0,
+    z: 0,
+    grounded: true,
+    fall: 0,
+    beep: -1,
+  });
   const running = useRef(false);
 
   const begin = useCallback((opts: MatchOptions) => {
@@ -71,7 +92,17 @@ export function useMatch(
       feed: 0,
       ann: 0,
       ammo: me.ammo,
+      slot: 0,
+      reload: 0,
+      impact: 0,
+      others: {},
       phase: "deploy",
+      walked: 0,
+      x: me.pos.x,
+      z: me.pos.z,
+      grounded: true,
+      fall: 0,
+      beep: -1,
     };
     last.current = performance.now();
     running.current = true;
@@ -85,6 +116,7 @@ export function useMatch(
     running.current = false;
     stateRef.current = null;
     stopTrack();
+    stopAmbience();
     setPhase("idle");
   }, []);
 
@@ -138,6 +170,7 @@ export function useMatch(
           inputRef.current.ability = false;
           inputRef.current.jump = false;
           inputRef.current.reload = false;
+          inputRef.current.slot = undefined;
         }
 
         const r = room.current;
@@ -161,13 +194,65 @@ export function useMatch(
           inputRef.current.ability = false;
           inputRef.current.jump = false;
           inputRef.current.reload = false;
+          inputRef.current.slot = undefined;
         }
       }
 
       // --- the sounds that follow from what changed ---
       const me = youOf(s);
       const p = prev.current;
-      if (me.ammo < p.ammo) sfx.shot();
+      const myGun = weaponOf(me);
+      if (me.slot !== p.slot) sfx.swap();
+      else if (me.ammo < p.ammo) sfx.gun(myGun.id, 0);
+      if (me.reloadAt > 0 && p.reload <= 0) sfx.reload(myGun.reload);
+      // Everyone else's guns, quieter and duller with distance; a few a frame at most.
+      let others = 0;
+      for (const a of s.actors) {
+        if (a.id === me.id) continue;
+        const was = p.others[a.id];
+        p.others[a.id] = { ammo: a.ammo, slot: a.slot };
+        if (!was || was.slot !== a.slot || a.ammo >= was.ammo || !a.alive) continue;
+        if (others++ >= 3) continue;
+        sfx.gun(weaponOf(a).id, Math.hypot(a.pos.x - me.pos.x, a.pos.z - me.pos.z));
+      }
+      // Your hits: a tick, a ping on a headshot. Your misses chip the wall;
+      // anyone else's round landing next to you cracks past your head.
+      let whizzed = false;
+      for (const im of s.impacts) {
+        if (im.id <= p.impact) continue;
+        p.impact = Math.max(p.impact, im.id);
+        if (im.owner === me.id) {
+          if (im.kind === "body") {
+            if (im.head) sfx.headshot();
+            else sfx.hit();
+          } else sfx.ricochet();
+          continue;
+        }
+        if (!whizzed && me.alive && im.target !== me.id && Math.hypot(im.x - me.pos.x, im.z - me.pos.z) < 2.6) {
+          whizzed = true;
+          sfx.whizz();
+        }
+      }
+      // Footsteps: one every ~2.1 m on the ground (sprinting strides longer and louder).
+      if (me.alive && me.grounded) {
+        const moved = Math.hypot(me.pos.x - p.x, me.pos.z - p.z);
+        if (moved < 3) p.walked += moved;
+        if (p.walked > (me.sprint ? 2.6 : me.crouch ? 1.6 : 2.1)) {
+          p.walked = 0;
+          if (!me.crouch) sfx.step(me.sprint, me.y > 0.3);
+        }
+      }
+      if (me.alive && me.grounded && !p.grounded && p.fall > 0.8) sfx.land(p.fall > 2.4);
+      p.fall = me.grounded ? 0 : Math.max(p.fall, Math.max(0, -me.vy) * 0.25);
+      p.grounded = me.grounded;
+      p.x = me.pos.x;
+      p.z = me.pos.z;
+      // The deploy countdown ticks its last three seconds.
+      if (s.phase === "deploy") {
+        const sec = Math.ceil(s.deployIn);
+        if (sec !== p.beep && sec <= 3 && sec >= 1) sfx.tick(false);
+        p.beep = sec;
+      }
       if (me.hp < p.hp && me.alive) sfx.hurt();
       if (me.kills > p.kills) sfx.kill();
       if (me.deaths > p.deaths) sfx.died();
@@ -178,8 +263,14 @@ export function useMatch(
         p.ann = s.announcements[s.announcements.length - 1].id;
         sfx.intercom();
       }
-      if (s.phase === "live" && p.phase === "deploy") sfx.deploy();
+      if (s.phase === "live" && p.phase === "deploy") {
+        sfx.tick(true);
+        sfx.deploy();
+        startAmbience(s.mapId);
+      }
       p.ammo = me.ammo;
+      p.slot = me.slot;
+      p.reload = me.reloadAt;
       p.hp = me.hp;
       p.kills = me.kills;
       p.deaths = me.deaths;
@@ -188,6 +279,7 @@ export function useMatch(
       if (s.phase === "over") {
         running.current = false;
         stopTrack();
+        stopAmbience();
         setPhase("over");
         setEndedAt(Date.now());
       }
@@ -240,6 +332,7 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
     s.round = snap.rd;
     s.roundWins = snap.rw ?? s.roundWins;
     s.lastRound = snap.lr ?? null;
+    if (snap.ob) s.obj = snap.ob;
   }
 
   for (const a of snap.actors) {
@@ -279,18 +372,26 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
     if (!wasGrounded && actor.grounded) actor.landAt = s.t;
     actor.vaulting = !!(a.fl & 512);
     actor.mantleUntil = a.fl & 1536 ? s.t + 0.15 : 0;
+    if (a.wp) actor.weapons = a.wp as typeof actor.weapons;
+    if (a.sl !== undefined) actor.slot = a.sl;
+    if (a.am !== undefined) actor.ammo = a.am;
+    if (a.rl !== undefined) actor.reloadAt = a.rl;
+    if (a.hs !== undefined) actor.heads = a.hs;
+    actor.ads = a.ad === 1;
     actor = undefined as never;
   }
 
   s.shots = snap.shots.map((x) => ({
     id: x.i,
-    owner: "",
+    owner: x.o ?? "",
     team: x.tm,
     x: x.x,
     z: x.z,
     y: x.y,
-    dx: 0,
-    dz: 1,
+    dx: Math.sin(x.r ?? 0),
+    dz: Math.cos(x.r ?? 0),
+    dy: x.p ?? 0,
+    ...(x.w ? { w: x.w as WeaponId } : {}),
     speed: 0,
     damage: 0,
     life: 0.2,
@@ -304,6 +405,8 @@ function mergeSnapshot(s: MatchState, snap: Snapshot): void {
     kind: p.k,
     team: p.tm,
     ...(p.g ? { target: p.g } : {}),
+    ...(p.o ? { owner: p.o } : {}),
+    ...(p.hd ? { head: true } : {}),
     at: p.at,
   }));
   s.pops = snap.pops.map((p) => ({

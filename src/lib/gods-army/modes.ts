@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
-// God's Army — the six modes.
+// God's Army — the eight modes.
 // ---------------------------------------------------------------------------
 
-export type ModeId = "ffa" | "t3v3" | "t4v4" | "adventure" | "offer" | "squad";
+import type { ObjectiveKind } from "./objectives";
+
+export type ModeId = "ffa" | "t3v3" | "t4v4" | "adventure" | "offer" | "squad" | "dom" | "ctf";
 
 export interface GameMode {
   id: ModeId;
@@ -24,6 +26,8 @@ export interface GameMode {
   squad?: number;
   /** Rounds in the match (best of). A round ends when a side runs out of fighters or the clock does. */
   rounds?: number;
+  /** An objective mode: the objective is the score and kills add nothing to it. */
+  objective?: ObjectiveKind;
   blurb: string;
 }
 
@@ -112,6 +116,39 @@ MODES.push({
     "Bring a squad of five. Every fighter gets one life — when one falls the next " +
     "deploys. Run the other side out of fighters to take the round; two rounds takes it.",
 });
+
+MODES.push(
+  {
+    id: "dom",
+    name: "Domination",
+    tagline: "Hold the ground",
+    perTeam: 4,
+    duration: 300,
+    scoreLimit: 150,
+    respawn: 5,
+    freeForAll: false,
+    elimination: false,
+    objective: "dom",
+    blurb:
+      "Three zones — A, B, C. Stand in one with nobody from their side and it turns yours. " +
+      "Every zone you hold scores a point a second; first to 150.",
+  },
+  {
+    id: "ctf",
+    name: "Capture the Flag",
+    tagline: "Take theirs. Keep yours.",
+    perTeam: 4,
+    duration: 360,
+    scoreLimit: 3,
+    respawn: 6,
+    freeForAll: false,
+    elimination: false,
+    objective: "ctf",
+    blurb:
+      "Run into their base, grab the flag, bring it home while yours is still there. " +
+      "Kill a carrier and the flag drops. Three captures takes it.",
+  },
+);
 
 export const MODES_BY_ID: Record<ModeId, GameMode> = Object.fromEntries(
   MODES.map((m) => [m.id, m]),

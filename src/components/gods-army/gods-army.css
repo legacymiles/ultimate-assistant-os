@@ -330,7 +330,7 @@
 .ga-map-grid {
   display: grid;
   gap: 12px;
-  /* Six modes and six maps: 3 x 2 on a laptop, 2 x 3 on a tablet, never an orphan card. */
+  /* Maps 3 across on a laptop, 2 on a tablet; modes go 4 across on a wide screen (below). */
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @media (max-width: 1100px) {
@@ -1992,14 +1992,19 @@
 
 /* bottom */
 
+/* Health and gun sit bottom-right beside the Fire button, stacked: the middle
+   of the screen belongs to your fighter (the panel used to cover it). */
 .ga-bottom {
   position: absolute;
-  left: 50%;
-  bottom: 14px;
+  right: 156px;
+  bottom: 16px;
   display: flex;
-  gap: 14px;
+  flex-direction: column;
+  gap: 10px;
   align-items: flex-end;
-  transform: translateX(-50%);
+}
+.ga-bottom .ga-health {
+  width: 340px;
 }
 
 .ga-health {
@@ -2213,7 +2218,7 @@
   bottom: 18px;
   display: flex;
   flex-wrap: wrap;
-  max-width: min(760px, calc(100vw - 420px));
+  max-width: min(760px, calc(100vw - 600px));
   gap: 6px 14px;
   align-items: center;
   padding: 8px 14px;
@@ -2592,6 +2597,7 @@
 
   .ga-bottom {
     left: 16px;
+    right: auto;
     bottom: 12px;
     flex-direction: column;
     align-items: flex-start;
@@ -3208,4 +3214,1117 @@
   .ga-admin-record-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Guns: the weapon panel, the scope, the hit-direction wedge, the headshot mark.
+   --------------------------------------------------------------------------- */
+.ga-gun {
+  display: grid;
+  gap: 6px;
+  min-width: 280px;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid var(--ga-line-2);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(10, 13, 20, 0.78), rgba(10, 13, 20, 0.55));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ga-text);
+}
+.ga-gun-now {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.ga-gun-art {
+  width: 74px;
+  height: 37px;
+  color: var(--ga-holy);
+  filter: drop-shadow(0 0 8px rgba(255, 210, 94, 0.35));
+}
+.ga-gun-text b {
+  display: block;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+}
+.ga-gun-text small {
+  color: var(--ga-faint);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ga-gun-ammo {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-ga-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+.ga-gun-count {
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.ga-gun-mag {
+  color: var(--ga-faint);
+  font-size: 0.95rem;
+}
+.ga-gun[data-low="1"] .ga-gun-count {
+  color: var(--ga-fallen);
+  animation: ga-low 0.8s ease-in-out infinite;
+}
+.ga-gun[data-reload="1"] .ga-gun-count {
+  font-size: 1rem;
+  color: var(--ga-holy);
+  letter-spacing: 0.1em;
+}
+@keyframes ga-low {
+  50% { opacity: 0.45; }
+}
+.ga-gun-slots {
+  display: flex;
+  gap: 6px;
+}
+.ga-gun-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--ga-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ga-dim);
+  font-size: 0.78rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ga-gun-slot kbd {
+  font-family: var(--font-ga-mono), monospace;
+  font-size: 0.72rem;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ga-gun-slot-art {
+  width: 34px;
+  height: 17px;
+}
+.ga-gun-slot[data-on="1"] {
+  border-color: rgba(255, 210, 94, 0.7);
+  background: rgba(255, 210, 94, 0.12);
+  color: var(--ga-holy-soft);
+}
+
+.ga-mini-aim {
+  border-color: rgba(255, 210, 94, 0.6) !important;
+}
+
+/* Sniper scope: a dark mask with a clear round lens and a fine reticle. */
+.ga-scope {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  background: radial-gradient(circle at 50% 50%, transparent 0 min(34vh, 34vw), rgba(0, 0, 0, 0.92) calc(min(34vh, 34vw) + 2px));
+}
+.ga-scope[data-on="1"] { opacity: 1; }
+.ga-scope i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(0, 0, 0, 0.85);
+}
+.ga-scope-h {
+  width: min(68vh, 68vw);
+  height: 1.5px;
+  transform: translate(-50%, -50%);
+}
+.ga-scope-v {
+  width: 1.5px;
+  height: min(68vh, 68vw);
+  transform: translate(-50%, -50%);
+}
+.ga-scope[data-on="1"] ~ .ga-centre .ga-cross i { opacity: 0; }
+
+/* Where the hit came from: a red wedge on a ring round the crosshair. */
+.ga-dmgdir-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ga-dmgdir {
+  position: absolute;
+  left: -90px;
+  top: -90px;
+  width: 180px;
+  height: 180px;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.ga-dmgdir::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 70px;
+  height: 22px;
+  margin-left: -35px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  border-top: 6px solid var(--ga-fallen);
+  filter: drop-shadow(0 0 8px rgba(255, 59, 77, 0.9));
+}
+
+/* Headshot: the marker turns red, bigger, with a ring. */
+.ga-hitmark.ga-hit-head { animation: ga-hit-kill 0.34s ease-out; }
+.ga-hitmark.ga-hit-head::before,
+.ga-hitmark.ga-hit-head::after {
+  background: linear-gradient(#ff3b4d 0 34%, transparent 34% 66%, #ff3b4d 66%);
+}
+.ga-hitmark.ga-hit-head { box-shadow: 0 0 0 2px rgba(255, 59, 77, 0.0); }
+
+@media (max-width: 760px) {
+  .ga-gun {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  .ga-gun-now {
+    grid-template-columns: 44px 1fr auto;
+  }
+  .ga-gun-art { width: 44px; height: 22px; }
+  .ga-gun-text small { display: none; }
+  .ga-gun-count { font-size: 1.5rem; }
+  .ga-gun-slot span { display: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   Pick your warrior: the fighter's key art fills the screen.
+   --------------------------------------------------------------------------- */
+.ga-pick {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "head head"
+    "info go"
+    "roster roster";
+  gap: 18px var(--ga-pad);
+  padding: 18px var(--ga-pad) 18px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--ga-void);
+}
+.ga-pick-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  animation: ga-pick-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* The same poster twice: blown up and blurred to fill the width, and sharp. */
+.ga-pick-bg {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  filter: blur(38px) saturate(1.25) brightness(0.55);
+}
+.ga-pick-hero {
+  position: absolute;
+  right: clamp(0px, 22vw, 380px);
+  top: 0;
+  height: 100%;
+  width: auto;
+  max-width: 64vw;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%),
+    linear-gradient(180deg, #000 70%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%),
+    linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-composite: intersect;
+  animation: ga-pick-drift 18s ease-in-out infinite alternate;
+}
+.ga-pick-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(5, 6, 10, 0.92) 0, rgba(5, 6, 10, 0.55) 34%, transparent 60%),
+    linear-gradient(0deg, rgba(5, 6, 10, 0.95) 0, transparent 34%);
+}
+.ga-pick[data-side="fallen"] .ga-pick-shade {
+  background:
+    linear-gradient(90deg, rgba(14, 3, 4, 0.92) 0, rgba(14, 3, 4, 0.55) 34%, transparent 60%),
+    linear-gradient(0deg, rgba(10, 2, 3, 0.95) 0, transparent 34%);
+}
+@keyframes ga-pick-in {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ga-pick-drift {
+  from { transform: scale(1) translateY(0); }
+  to { transform: scale(1.05) translateY(-1.5%); }
+}
+
+.ga-pick-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ga-pick-where strong {
+  display: block;
+  font-family: var(--font-ga-heavy), sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
+
+.ga-pick-info {
+  grid-area: info;
+  align-self: center;
+  display: grid;
+  gap: 16px;
+  max-width: 620px;
+}
+.ga-pick-alias {
+  font-family: var(--font-ga-mono), monospace;
+  font-size: 1rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--ga-holy);
+}
+.ga-pick[data-side="fallen"] .ga-pick-alias { color: var(--ga-fallen); }
+.ga-pick-name {
+  margin: -6px 0 0;
+  font-family: var(--font-ga-heavy), sans-serif;
+  font-size: clamp(3.4rem, 8.4vw, 8.6rem);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 6px 40px rgba(0, 0, 0, 0.6);
+}
+.ga-pick-blurb {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 1.12rem;
+  color: var(--ga-dim);
+}
+
+.ga-pick-flip {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px;
+  max-width: 440px;
+  border: 1px solid var(--ga-line-2);
+  border-radius: 18px;
+  background: rgba(5, 6, 10, 0.5);
+  backdrop-filter: blur(14px);
+}
+.ga-pick-flip button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  text-align: left;
+  color: var(--ga-dim);
+  transition: background 0.2s, color 0.2s;
+}
+.ga-pick-flip b { font-size: 1.1rem; }
+.ga-pick-flip small { font-size: 0.8rem; color: var(--ga-faint); }
+.ga-pick-flip button[data-on="1"]:first-child {
+  background: linear-gradient(120deg, rgba(255, 210, 94, 0.95), rgba(255, 240, 184, 0.85));
+  color: #1a1206;
+}
+.ga-pick-flip button[data-on="1"]:last-child {
+  background: linear-gradient(120deg, rgba(255, 59, 77, 0.95), rgba(255, 122, 46, 0.85));
+  color: #1a0406;
+}
+.ga-pick-flip button[data-on="1"] small { color: inherit; opacity: 0.75; }
+
+.ga-pick-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ga-pick-gun,
+.ga-pick-ability {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--ga-line-2);
+  border-radius: 16px;
+  background: rgba(5, 6, 10, 0.55);
+  backdrop-filter: blur(14px);
+}
+.ga-pick-gun {
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.ga-pick-gun-art {
+  width: 84px;
+  height: 42px;
+  color: var(--ga-holy);
+}
+.ga-pick[data-side="fallen"] .ga-pick-gun-art { color: var(--ga-fallen); }
+.ga-pick-gun strong,
+.ga-pick-ability strong {
+  display: block;
+  font-size: 1.15rem;
+}
+.ga-pick-gun small,
+.ga-pick-ability small {
+  color: var(--ga-dim);
+  font-size: 0.86rem;
+}
+.ga-pick-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  margin: 0;
+}
+
+.ga-pick-go {
+  grid-area: go;
+  align-self: end;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--ga-line-2);
+  border-radius: 20px;
+  background: rgba(5, 6, 10, 0.62);
+  backdrop-filter: blur(16px);
+}
+.ga-pick-go .ga-plan { max-height: 30vh; }
+.ga-pick-go .ga-deploy-go { margin-top: 0; }
+
+.ga-pick-roster {
+  grid-area: roster;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.ga-pick-card {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 88px;
+  max-width: 128px;
+  aspect-ratio: 288 / 420;
+  border: 2px solid var(--ga-line);
+  border-radius: 14px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  background: var(--ga-ink);
+  transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.2s, box-shadow 0.2s;
+}
+.ga-pick-card-art,
+.ga-pick-card .ga-crest {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ga-pick-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.85) 0, transparent 46%);
+}
+.ga-pick-card-name {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  z-index: 1;
+  font-weight: 700;
+  font-size: 0.84rem;
+  line-height: 1.1;
+  text-align: left;
+}
+.ga-pick-card:hover { transform: translateY(-4px); border-color: var(--ga-line-2); }
+.ga-pick-card[data-on="1"] {
+  transform: translateY(-6px);
+  border-color: var(--ga-holy);
+  box-shadow: 0 10px 30px rgba(255, 210, 94, 0.35);
+}
+.ga-pick[data-side="fallen"] .ga-pick-card[data-on="1"] {
+  border-color: var(--ga-fallen);
+  box-shadow: 0 10px 30px rgba(255, 59, 77, 0.35);
+}
+.ga-pick-card[data-locked="1"] .ga-pick-card-art { filter: grayscale(1) brightness(0.45); }
+.ga-pick-card-lock {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--ga-holy);
+  font-family: var(--font-ga-mono), monospace;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 900px) {
+  .ga-pick {
+    grid-template-columns: 1fr;
+    grid-template-areas: "head" "info" "roster" "go";
+  }
+  /* Phone: the poster stands at the top, the name sits on its lower edge,
+     and everything you read is below it on solid dark. */
+  .ga-pick-art {
+    bottom: auto;
+    height: 74svh;
+  }
+  .ga-pick-bg { display: none; }
+  .ga-pick-hero {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-position: 50% 12%;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    animation: none;
+  }
+  .ga-pick-shade,
+  .ga-pick[data-side="fallen"] .ga-pick-shade {
+    background: linear-gradient(180deg, rgba(5, 6, 10, 0.55) 0, transparent 14svh, transparent 46svh, var(--ga-void) 74svh);
+  }
+  .ga-pick-info { margin-top: 38svh; }
+  .ga-pick-name { font-size: clamp(2.8rem, 14vw, 4.6rem); }
+  .ga-pick-cards,
+  .ga-pick-stats { grid-template-columns: 1fr; }
+  .ga-pick-card { flex: 0 0 92px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-pick-art,
+  .ga-pick-hero { animation: none; }
+}
+
+/* ==========================================================================
+   Posters on every menu screen (2026-12-15).
+   The painted key art replaced the live 3D stage, which drew an empty box.
+   ========================================================================== */
+
+.ga-poster {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(70% 60% at 50% 25%, rgba(255, 210, 94, 0.12), transparent 70%), #07080d;
+}
+
+.ga-poster[data-side="fallen"] {
+  background: radial-gradient(70% 60% at 50% 25%, rgba(255, 59, 77, 0.14), transparent 70%), #0a0608;
+}
+
+.ga-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+  animation: ga-poster-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ga-poster-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: brightness(1.6) saturate(0.6);
+  }
+}
+
+/* A slow light sweep across the hero poster, like foil on a trading card. */
+.ga-poster-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.16) 48%, transparent 60%);
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  animation: ga-poster-shine 6.5s ease-in-out infinite;
+}
+
+@keyframes ga-poster-shine {
+  0%,
+  55% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -130% 0;
+  }
+}
+
+/* Roster and Gear Hub: the poster fills the stage, the words sit on it. */
+.ga-gear-stage,
+.ga-roster-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(560px, 72vh, 760px);
+  border-color: rgba(255, 210, 94, 0.28);
+}
+
+.ga-roster-stage[data-side="fallen"] {
+  border-color: rgba(255, 59, 77, 0.34);
+}
+
+.ga-gear-stage > .ga-poster,
+.ga-roster-stage > .ga-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.ga-gear-stage::after,
+.ga-roster-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 38%, rgba(5, 6, 10, 0.72) 64%, rgba(5, 6, 10, 0.96) 100%);
+}
+
+.ga-gear-stage > :not(.ga-poster),
+.ga-roster-stage > :not(.ga-poster) {
+  position: relative;
+  z-index: 2;
+}
+
+.ga-gear-caption h3,
+.ga-roster-caption h3 {
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: clamp(2rem, 3.4vw, 2.9rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
+}
+
+.ga-roster-stage[data-side="fallen"] .ga-roster-caption h3 {
+  color: #ffd0d4;
+}
+
+/* Thumbnails in the lists and tables. */
+.ga-row-thumb {
+  flex: none;
+  width: 46px;
+  height: 64px;
+  border-radius: 9px;
+  border: 1px solid var(--ga-line-2);
+}
+
+.ga-row-thumb img {
+  animation: none;
+}
+
+.ga-roster-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ga-roster-who span {
+  display: grid;
+}
+
+.ga-rosterpanel tbody tr {
+  cursor: pointer;
+}
+
+.ga-rosterpanel tbody tr:focus-visible {
+  outline: 2px solid var(--ga-holy);
+  outline-offset: -2px;
+}
+
+.ga-rosterpanel tbody tr[data-on="1"] .ga-row-thumb {
+  border-color: var(--ga-holy);
+  box-shadow: 0 0 0 2px rgba(255, 210, 94, 0.35), 0 0 22px rgba(255, 210, 94, 0.35);
+}
+
+.ga-gear-list button[data-thumb="1"] {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px 8px 8px;
+}
+
+.ga-gear-list button[data-on="1"] .ga-row-thumb {
+  border-color: var(--ga-holy);
+}
+
+/* Shop: every fighter is a card with its poster; hover shows the other side. */
+.ga-shop-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ga-shop-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 260px auto;
+  overflow: hidden;
+  border: 1px solid var(--ga-line);
+  border-radius: 18px;
+  background: var(--ga-glass);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, box-shadow 0.25s;
+}
+
+.ga-shop-card:hover,
+.ga-shop-card:focus-within {
+  transform: translateY(-4px);
+  border-color: rgba(255, 210, 94, 0.5);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 30px rgba(255, 210, 94, 0.14);
+}
+
+.ga-shop-card > .ga-poster {
+  grid-area: 1 / 1;
+  height: 260px;
+}
+
+.ga-shop-card-flip {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.ga-shop-card:hover .ga-shop-card-flip,
+.ga-shop-card:focus-within .ga-shop-card-flip {
+  opacity: 1;
+}
+
+.ga-shop-card[data-owned="1"] {
+  border-color: rgba(79, 211, 255, 0.35);
+}
+
+.ga-shop-card[data-short="1"] > .ga-poster img {
+  filter: saturate(0.55) brightness(0.8);
+}
+
+.ga-shop-card-body {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+.ga-shop-card-body strong {
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: 1.35rem;
+  line-height: 1.05;
+}
+
+.ga-shop-card-body small {
+  font-size: 0.94rem;
+  color: var(--ga-holy);
+}
+
+.ga-shop-card-body p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: var(--ga-dim);
+}
+
+.ga-shop-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.ga-shop-cost {
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: 1.1rem;
+  color: var(--ga-holy);
+}
+
+/* Profile: the player card. */
+.ga-player-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) 1fr;
+  gap: 28px;
+  margin-bottom: 22px;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 210, 94, 0.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(60% 90% at 0% 0%, rgba(255, 210, 94, 0.14), transparent 70%),
+    radial-gradient(50% 80% at 100% 100%, rgba(255, 59, 77, 0.1), transparent 70%),
+    var(--ga-glass);
+}
+
+.ga-player-art {
+  aspect-ratio: 832 / 1216;
+  border-radius: 16px;
+  border: 1px solid var(--ga-line-2);
+}
+
+.ga-player-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ga-player-name {
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+.ga-player-rank {
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  background: linear-gradient(100deg, var(--ga-holy-soft), var(--ga-holy) 45%, var(--ga-ember));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ga-player-info > small {
+  font-size: 0.98rem;
+  color: var(--ga-dim);
+}
+
+.ga-stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ga-stat-tile {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--ga-line);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.ga-stat-tile b {
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ga-stat-tile span {
+  font-size: 0.94rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ga-faint);
+}
+
+.ga-sub-head {
+  margin: 26px 0 8px;
+  font-size: 1.2rem;
+}
+
+/* Result: the MVP's poster on the podium. */
+.ga-podium-stage .ga-poster {
+  height: clamp(300px, 46vh, 460px);
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+}
+
+/* Header: the cast fanned out behind the title. */
+.ga-head {
+  min-height: clamp(280px, 40vh, 440px);
+  overflow: hidden;
+}
+
+.ga-head-lineup {
+  position: absolute;
+  inset: 0 0 0 26%;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 86%, transparent 100%), linear-gradient(180deg, #000 70%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 86%, transparent 100%), linear-gradient(180deg, #000 70%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.ga-head-card {
+  flex: none;
+  width: clamp(120px, 12vw, 190px);
+  aspect-ratio: 288 / 420;
+  margin: 0 -22px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  opacity: 0.72;
+  transform: translateY(calc(var(--lift, 0) * 1px)) rotate(calc(var(--tilt, 0) * 1deg));
+}
+
+.ga-head-card:nth-child(1) { --tilt: -14; --lift: 46; }
+.ga-head-card:nth-child(2) { --tilt: -9; --lift: 22; }
+.ga-head-card:nth-child(3) { --tilt: -4; --lift: 6; }
+.ga-head-card:nth-child(4) {
+  --lift: -6;
+  z-index: 2;
+  width: clamp(150px, 15vw, 240px);
+  opacity: 1;
+  border-color: rgba(255, 210, 94, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 50px rgba(255, 210, 94, 0.3);
+}
+.ga-head-card:nth-child(5) { --tilt: 4; --lift: 6; z-index: 1; }
+.ga-head-card:nth-child(6) { --tilt: 9; --lift: 22; }
+.ga-head-card:nth-child(7) { --tilt: 14; --lift: 46; }
+
+.ga-head-card:nth-child(n + 5) {
+  border-color: rgba(255, 59, 77, 0.4);
+}
+
+@media (max-width: 900px) {
+  .ga-head-lineup {
+    inset: 0;
+    opacity: 0.55;
+  }
+  .ga-head-card {
+    width: 92px;
+    margin: 0 -14px;
+  }
+  .ga-head-card:nth-child(4) {
+    width: 116px;
+  }
+  .ga-head-card:nth-child(1),
+  .ga-head-card:nth-child(7) {
+    display: none;
+  }
+  .ga-player-card {
+    grid-template-columns: 1fr;
+  }
+  .ga-player-art {
+    max-height: 420px;
+    aspect-ratio: auto;
+  }
+  .ga-stat-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ga-gear-stage,
+  .ga-roster-stage {
+    min-height: 540px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-poster img {
+    animation: none;
+  }
+  .ga-poster-shine {
+    display: none;
+  }
+  .ga-shop-card,
+  .ga-shop-card-flip {
+    transition: none;
+  }
+  .ga-shop-card:hover {
+    transform: none;
+  }
+}
+
+/* Thumbnails zoom on the head: at 46 px a whole body is unreadable. */
+.ga-row-thumb img {
+  object-position: 50% 0%;
+  transform: scale(1.9);
+  transform-origin: 50% 12%;
+}
+
+/* Gear Hub's fighter list: a grid of poster tiles, never a clipped scroll box. */
+.ga-gear-list ul[data-grid="1"] {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+  max-height: none;
+  overflow: visible;
+}
+
+.ga-gear-list ul[data-grid="1"] button[data-thumb="1"] {
+  display: grid;
+  gap: 8px;
+  padding: 6px 6px 10px;
+  text-align: center;
+}
+
+.ga-gear-list ul[data-grid="1"] .ga-row-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+}
+
+.ga-gear-list ul[data-grid="1"] .ga-row-thumb img {
+  transform: none;
+  object-position: 50% 12%;
+}
+
+.ga-gear-list ul[data-grid="1"] strong {
+  font-size: 0.98rem;
+  line-height: 1.1;
+}
+
+.ga-gear-list ul[data-grid="1"] small {
+  font-size: 0.86rem;
+}
+
+.ga-shop-cost {
+  white-space: nowrap;
+}
+
+.ga-player-rank small {
+  font-family: var(--font-ga-display), system-ui, sans-serif;
+  font-size: 0.86rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  -webkit-text-fill-color: var(--ga-faint);
+}
+
+/* Roster: the poster stays in view while the table scrolls past it. */
+.ga-roster-stage {
+  align-self: start;
+  position: sticky;
+  top: 16px;
+}
+
+/* Objective modes: the zone strip and flag status under the score. */
+.ga-obj-strip {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ga-obj-zone {
+  --k: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid rgba(230, 240, 255, 0.55);
+  background: rgba(8, 12, 20, 0.6);
+  overflow: hidden;
+  font-family: var(--font-ga-heavy), system-ui, sans-serif;
+  font-size: 1.25rem;
+}
+
+/* The fill rises as a side takes it. */
+.ga-obj-zone::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--k) * 100%);
+  background: rgba(230, 240, 255, 0.25);
+  transition: height 0.14s linear;
+}
+
+.ga-obj-zone[data-taking="ours"]::before { background: rgba(255, 210, 94, 0.45); }
+.ga-obj-zone[data-taking="theirs"]::before { background: rgba(255, 59, 77, 0.45); }
+.ga-obj-zone b { position: relative; }
+.ga-obj-zone[data-owner="ours"] { border-color: var(--ga-holy); color: var(--ga-holy-soft); box-shadow: 0 0 18px rgba(255, 210, 94, 0.45); }
+.ga-obj-zone[data-owner="theirs"] { border-color: var(--ga-fallen); color: #ffd0d4; box-shadow: 0 0 18px rgba(255, 59, 77, 0.45); }
+.ga-obj-zone[data-contested="1"] { animation: ga-contested 0.5s steps(2) infinite; }
+
+@keyframes ga-contested {
+  50% { border-color: var(--ga-fallen); }
+}
+
+.ga-obj-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ga-line-2);
+  background: rgba(8, 12, 20, 0.62);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.ga-obj-flag[data-side="ours"] { color: var(--ga-holy); }
+.ga-obj-flag[data-side="theirs"] { color: #ff7a88; }
+.ga-obj-flag[data-state="taken"] { border-color: currentColor; animation: ga-contested 0.8s steps(2) infinite; }
+.ga-obj-flag[data-state="dropped"] { border-style: dashed; border-color: currentColor; }
+
+.ga-intercom[data-good="1"] { border-color: rgba(255, 210, 94, 0.7); color: var(--ga-holy-soft); }
+.ga-intercom[data-good="0"] { border-color: rgba(255, 59, 77, 0.7); color: #ffd0d4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-obj-zone[data-contested="1"],
+  .ga-obj-flag[data-state="taken"] { animation: none; }
+}
+
+/* Battle: each mode card leads with its own drawn emblem in its own colour. */
+.ga-mode { --mode-hue: #ffd25e; overflow: hidden; }
+.ga-mode-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 112px;
+  margin: -18px -18px 14px;
+  color: var(--mode-hue);
+  background:
+    radial-gradient(60% 90% at 50% 100%, color-mix(in srgb, var(--mode-hue) 34%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.25));
+  border-bottom: 1px solid color-mix(in srgb, var(--mode-hue) 30%, transparent);
+}
+.ga-mode-emblem svg {
+  width: 150px;
+  height: 100px;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--mode-hue) 60%, transparent));
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ga-mode:hover .ga-mode-emblem svg,
+.ga-mode[data-on="1"] .ga-mode-emblem svg { transform: scale(1.08); }
+.ga-mode em { color: var(--mode-hue); }
+.ga-mode-new {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mode-hue);
+  color: #0b0f18;
+  font-weight: 800;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-mode-emblem svg { transition: none; }
+}
+@media (min-width: 1300px) {
+  .ga-mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

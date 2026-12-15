@@ -216,6 +216,7 @@ export const MAP_LOOKS: Record<string, MapLook> = {
   woods: { floor: "forest", tile: 5, wall: "planks", wallTile: 2.5, hdri: "rooftop_night", sky: true, exposure: 1.15 },
   halloween: { floor: "forest", tile: 5, wall: "planks", wallTile: 2.5, hdri: "rooftop_night", sky: true, exposure: 1.15 },
   alley: { floor: "asphalt", tile: 4, wall: "brick", wallTile: 2.5, hdri: "bund", sky: true, exposure: 1.15 },
+  fort: { floor: "asphalt", tile: 5, wall: "concrete", wallTile: 2.4, hdri: "sunset", sky: true, exposure: 1.05 },
 };
 
 export function mapLook(mapId: string): MapLook {
@@ -269,6 +270,7 @@ export const MAP_PROPS: Record<string, string[]> = {
   woods: ["tree_pine.glb", "tree_oak.glb", "tree_birch.glb", "rock_large.glb", "rock_moss.glb", "fence_wood.glb"],
   halloween: ["fence_wood.glb", "crate_wood.glb", "pumpkin.glb", "gravestone.glb", "grave.glb", "tree_autumn.glb", "tree_pine.glb", "street_lamp.glb"],
   alley: ["dumpster.glb", "barrel.glb", "barrel_explosive.glb", "crate_wood.glb", "streetlight_2.glb", "barrier_large.glb"],
+  fort: ["crate_wood.glb", "scifi_crate.glb", "barrel.glb", "barrel_explosive.glb", "street_lamp.glb", "streetlight_2.glb"],
 };
 
 // ---- the manifest Game Studio reads ---------------------------------------
@@ -356,4 +358,18 @@ export function gaManifest(): AssetManifest {
     placeholder: { reason: p.reason, replaceWith: p.replaceWith },
   }));
   return { entries: [...soldiers, ...chars, ...tex, ...skies, ...props, ...proc] };
+}
+
+// ---- key art ---------------------------------------------------------------
+//
+// One poster per fighter per side, drawn on the owner's own GPU with Flux 2
+// Klein (WanGP, free) by tools/game-qa/projects/gods-army/promo-art.mjs and
+// shipped as WebP by its publish step. The pick screen, the roster and the
+// result screen show these instead of a 3D figure on a disc.
+
+export type PromoSize = "full" | "thumb";
+
+/** The poster for a fighter on one side: "holy" is the angel, "fallen" the demon. */
+export function promoArt(fighterId: string, side: "holy" | "fallen", size: PromoSize = "full"): string {
+  return `${ASSET_ROOT}/promo/${size === "thumb" ? "thumb/" : ""}${fighterId}-${side}.webp`;
 }

@@ -35,6 +35,44 @@ import {
 } from "./bjs";
 import type { Impact, MatchState, Shot } from "@/lib/gods-army/engine";
 import type { Block } from "@/lib/gods-army/maps";
+import type { WeaponId } from "@/lib/gods-army/weapons";
+
+/** Per gun: flash size, how many flash sprites, smoke puff, tracer width and length cap. */
+const GUN_FX: Record<WeaponId, { flash: number; sprites: number; smoke: number; width: number; len: number; brass: number }> = {
+  rifle: { flash: 1.0, sprites: 6, smoke: 1, width: 0.8, len: 7, brass: 1 },
+  smg: { flash: 0.8, sprites: 5, smoke: 1, width: 0.65, len: 6, brass: 1 },
+  shotgun: { flash: 1.7, sprites: 10, smoke: 5, width: 0.55, len: 4, brass: 1 },
+  sniper: { flash: 1.6, sprites: 9, smoke: 4, width: 1.7, len: 11, brass: 1 },
+  pistol: { flash: 0.7, sprites: 4, smoke: 1, width: 0.6, len: 5, brass: 1 },
+  heavy: { flash: 1.2, sprites: 7, smoke: 2, width: 1.0, len: 7, brass: 1 },
+};
+
+/** A brass casing: a short bright bar. */
+const brass = (ctx: CanvasRenderingContext2D) => {
+  const g = ctx.createLinearGradient(20, 0, 44, 0);
+  g.addColorStop(0, "rgba(140,95,30,1)");
+  g.addColorStop(0.5, "rgba(255,215,120,1)");
+  g.addColorStop(1, "rgba(150,100,35,1)");
+  ctx.fillStyle = g;
+  ctx.fillRect(22, 26, 20, 12);
+};
+
+/** A four-point muzzle star. */
+const star = (ctx: CanvasRenderingContext2D) => {
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.25, "rgba(255,240,200,0.9)");
+  g.addColorStop(1, "rgba(255,200,120,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * Math.PI * 2;
+    const r = i % 2 === 0 ? 31 : 9;
+    ctx.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+};
 
 type Skin = "holy" | "fallen";
 
@@ -145,11 +183,16 @@ export class Fx {
   private feathers: ParticleSystem[] = [];
   private embers: ParticleSystem[] = [];
   private smoke: ParticleSystem[] = [];
+  private casings: ParticleSystem[] = [];
+  private gunSmoke: ParticleSystem[] = [];
+  private headPops: ParticleSystem[] = [];
   private decals: Decal[] = [];
   private di = 0;
   private n: Record<string, number> = {};
   private tmpM = Matrix.Identity();
   private q = new Quaternion();
+  private scl = new Vector3(1, 1, 1);
+  private pos = new Vector3();
   private muzzle: PointLight;
   private muzzleLevel = 0;
 
@@ -170,6 +213,8 @@ export class Fx {
     const featherTex = canvasTexture(scene, "fxFeather", feather);
     const puffTex = canvasTexture(scene, "fxPuff", puff);
     const scorchTex = canvasTexture(scene, "fxScorch", scorch);
+    const brassTex = canvasTexture(scene, "fxBrass", brass);
+    const starTex = canvasTexture(scene, "fxStar", star);
 
     const make = (name: string, cap: number, tex = dotTex, additive = true) => {
       const ps = new ParticleSystem(name, cap, scene);
@@ -194,11 +239,15 @@ export class Fx {
       s.maxEmitPower = 10;
       this.sparks.push(s);
 
-      const f = make(`flash${i}`, 16);
-      f.minSize = 0.45;
-      f.maxSize = 1.0;
+      const f = make(`flash${i}`, 24, starTex);
+      f.minSize = 0.55;
+      f.maxSize = 1.25;
       f.minLifeTime = 0.035;
-      f.maxLifeTime = 0.07;
+      f.maxLifeTime = 0.075;
+      f.minAngularSpeed = 0;
+      f.maxAngularSpeed = 0;
+      f.minInitialRotation = 0;
+      f.maxInitialRotation = Math.PI;
       f.minEmitPower = 0;
       f.maxEmitPower = 0.3;
       f.gravity = Vector3.Zero();
@@ -268,6 +317,46 @@ export class Fx {
       sm.colorDead = new Color4(0.05, 0.05, 0.05, 0);
       this.smoke.push(sm);
     }
+    for (let i = 0; i < (high ? 6 : 3); i += 1) {
+      // Brass out of the right side of the gun, bouncing off the floor.
+      const c = make(`brass${i}`, 24, brassTex, false);
+      c.minSize = 0.07;
+      c.maxSize = 0.1;
+      c.minLifeTime = 0.5;
+      c.maxLifeTime = 0.8;
+      c.minEmitPower = 2.5;
+      c.maxEmitPower = 4;
+      c.minAngularSpeed = -18;
+      c.maxAngularSpeed = 18;
+      c.gravity = new Vector3(0, -16, 0);
+      c.color1 = new Color4(1, 0.86, 0.5, 1);
+      c.color2 = new Color4(0.9, 0.7, 0.35, 1);
+      c.colorDead = new Color4(0.6, 0.45, 0.2, 0);
+      this.casings.push(c);
+      // A breath of smoke off the barrel.
+      const g = make(`gunSmoke${i}`, 20, puffTex, false);
+      g.minSize = 0.25;
+      g.maxSize = 0.6;
+      g.minLifeTime = 0.35;
+      g.maxLifeTime = 0.8;
+      g.minEmitPower = 0.3;
+      g.maxEmitPower = 1;
+      g.gravity = new Vector3(0, 1.2, 0);
+      g.color1 = new Color4(0.8, 0.78, 0.74, 0.35);
+      g.color2 = new Color4(0.6, 0.6, 0.6, 0.25);
+      g.colorDead = new Color4(0.5, 0.5, 0.5, 0);
+      this.gunSmoke.push(g);
+      // Headshot: a hard flash of light and a ring of sparks.
+      const h = make(`head${i}`, 60, starTex);
+      h.minSize = 0.2;
+      h.maxSize = 0.9;
+      h.minLifeTime = 0.12;
+      h.maxLifeTime = 0.35;
+      h.minEmitPower = 3;
+      h.maxEmitPower = 9;
+      h.gravity = new Vector3(0, -2, 0);
+      this.headPops.push(h);
+    }
     for (let i = 0; i < 3; i += 1) {
       const b = make(`burst${i}`, high ? 180 : 70);
       b.minSize = 0.1;
@@ -323,15 +412,30 @@ export class Fx {
     ps.manualEmitCount = count;
   }
 
-  /** A muzzle flash at a weapon's tip; your own also lights the scene. */
-  flash(at: Vector3, ally: boolean, yours = false) {
+  /**
+   * A muzzle flash at a weapon's tip, sized to the gun; a breath of smoke and
+   * a casing kicked out to the right. Your own also lights the scene.
+   */
+  flash(at: Vector3, ally: boolean, yours = false, gun: WeaponId = "rifle", yaw = 0) {
+    const g = GUN_FX[gun] ?? GUN_FX.rifle;
     const f = this.pick(this.flashes, "flash");
     (f.emitter as Vector3).copyFrom(at);
     this.color(f, ally ? new Color3(1, 0.85, 0.45) : new Color3(1, 0.35, 0.15));
-    f.manualEmitCount = 5;
+    f.minSize = 0.5 * g.flash;
+    f.maxSize = 1.2 * g.flash;
+    f.manualEmitCount = g.sprites;
+    const sm = this.pick(this.gunSmoke, "gunSmoke");
+    (sm.emitter as Vector3).copyFrom(at);
+    sm.manualEmitCount = g.smoke * 2;
+    const c = this.pick(this.casings, "brass");
+    (c.emitter as Vector3).set(at.x - Math.sin(yaw) * 0.6, at.y + 0.05, at.z - Math.cos(yaw) * 0.6);
+    // Screen-right in this scene is (-cos yaw, sin yaw): brass flies out right and up.
+    c.direction1 = new Vector3(-Math.cos(yaw) * 1.0, 1.1, Math.sin(yaw) * 1.0 - Math.cos(yaw) * 0.3);
+    c.direction2 = new Vector3(-Math.cos(yaw) * 0.6, 1.6, Math.sin(yaw) * 0.6 - Math.cos(yaw) * 0.1);
+    c.manualEmitCount = g.brass;
     if (yours) {
       this.muzzle.position.copyFrom(at);
-      this.muzzleLevel = 1;
+      this.muzzleLevel = Math.min(1.8, 0.8 + g.flash * 0.6);
     }
   }
 
@@ -360,7 +464,7 @@ export class Fx {
       let best: Block | null = null;
       let bestD = Infinity;
       for (const b of this.blocks) {
-        if (p.y > b.h + 0.2) continue;
+        if (p.y > b.h + 0.2 || p.y < (b.y ?? 0) - 0.2) continue;
         const dx = Math.max(0, Math.abs(p.x - b.x) - b.w / 2);
         const dz = Math.max(0, Math.abs(p.z - b.z) - b.d / 2);
         const dd = dx * dx + dz * dz;
@@ -405,6 +509,7 @@ export class Fx {
     let na = 0;
     let ne = 0;
     for (const sh of s.shots as Shot[]) {
+      if (sh.life <= 0 && !sh.hitWall) continue;
       const mine = freeForAll ? sh.owner === s.youId : sh.team === viewerTeam;
       const buf = mine ? this.allyBuf : this.enemyBuf;
       const i = mine ? na++ : ne++;
@@ -413,7 +518,16 @@ export class Fx {
       // Tilted along the shot's climb (positive pitch points a +z bolt down).
       const pitch = -Math.atan(sh.dy ?? 0);
       Quaternion.RotationYawPitchRollToRef(yaw, pitch, 0, this.q);
-      Matrix.ComposeToRef(Vector3.OneReadOnly, this.q, new Vector3(sh.x, sh.y || 1.2, sh.z), this.tmpM);
+      // A fast round is a streak: as long as a frame of its flight, capped
+      // per gun and never longer than the distance it has actually flown.
+      const g = GUN_FX[sh.w ?? "rifle"] ?? GUN_FX.rifle;
+      const len = Math.max(1.4, Math.min(g.len, (sh.speed || 180) / 60 * 1.5, (sh.trav ?? g.len) * 0.9));
+      const sz = len / 2.2;
+      this.scl.set(g.width, g.width, sz);
+      // The head of the streak sits on the bullet; the tail trails behind it.
+      const back = len / 2;
+      this.pos.set(sh.x - sh.dx * back, (sh.y || 1.2) - (sh.dy ?? 0) * back, sh.z - sh.dz * back);
+      Matrix.ComposeToRef(this.scl, this.q, this.pos, this.tmpM);
       this.tmpM.copyToArray(buf, i * 16);
     }
     this.ally.thinInstanceBufferUpdated("matrix");
@@ -434,6 +548,12 @@ export class Fx {
         this.scorchAt(p, now);
       } else {
         const skin = p.target ? skinOf(p.target) : null;
+        if (p.head) {
+          const h = this.pick(this.headPops, "head");
+          (h.emitter as Vector3).set(p.x, p.y, p.z);
+          this.color(h, skin === "holy" ? new Color3(1, 0.92, 0.6) : new Color3(1, 0.3, 0.12));
+          h.manualEmitCount = 34;
+        }
         if (skin === "holy") {
           this.emit(this.light, "light", p.x, p.y, p.z, 22);
           this.emit(this.feathers, "feather", p.x, p.y, p.z, 4);

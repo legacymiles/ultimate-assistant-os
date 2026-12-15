@@ -18,6 +18,7 @@ import { fighter, ROSTER } from "./roster";
 import { phraseFor, streakFor, KILL_PHRASES, OUTCOME_COPY } from "./killfeed";
 import { buy, newProfile, normalise, rankFor, recordMatch, setSquad } from "./profile";
 import { applyWeapon, payout, shopItems, SHOP_BY_ID } from "./economy";
+import { weaponOf } from "./engine";
 import { snapshot } from "./net";
 
 const hold: Input = { mx: 0, mz: 0, aim: 0, fire: false, ability: false };
@@ -154,17 +155,17 @@ describe("shooting and damage", () => {
     const s = match();
     run(s, 4);
     const me = you(s);
-    const f = fighter(me.fighterId);
+    const w = weaponOf(me);
     me.pos = { x: 5.5, z: -10 };
     const firing = (): Record<string, Input> => ({ you: { ...hold, fire: true } });
 
     // Hold the trigger until the magazine is gone.
-    run(s, f.magazine / f.fireRate + 1, firing);
+    run(s, w.magazine / w.rate + 0.05, firing);
     expect(me.ammo).toBe(0);
     expect(me.reloadAt).toBeGreaterThan(0);
 
     // It reloads on its own and carries on.
-    run(s, f.reload + 0.3, firing);
+    run(s, w.reload + 0.3, firing);
     expect(me.ammo).toBeGreaterThan(0);
     expect(me.reloadAt).toBe(0);
   });
@@ -263,6 +264,13 @@ describe("cover", () => {
     a.pos = { x: -6, z: -10 };
     b.pos = { x: 6, z: -10 };
     expect(hasLineOfSight(a, b, map)).toBe(false);
+
+    // The cross-aisles at z = +-14 run the width of the store, side to side.
+    for (const z of [-14, 14]) {
+      a.pos = { x: -28, z };
+      b.pos = { x: 28, z };
+      expect(hasLineOfSight(a, b, map), `cross-aisle at z = ${z}`).toBe(true);
+    }
   });
 
   it("keeps fighters inside the arena", () => {
@@ -316,16 +324,27 @@ describe("abilities", () => {
     me.pos = { x: 5.5, z: 0 };
     foe.pos = { x: 5.5, z: 6 };
 
-    const shielded = { ...me };
+    const shoot = () => ({ [foe.id]: { ...hold, aim: Math.PI, fire: true } });
+    // The same burst, once bare and once behind Chill Pill.
+    const t0 = s.t;
+    me.shieldUntil = 0;
+    let before = me.hp;
+    run(s, 0.4, shoot);
+    const bare = before - me.hp;
+    me.hp = me.maxHp;
+    foe.nextShotAt = 0;
+    foe.ammo = weaponOf(foe).magazine;
+    foe.reloadAt = 0;
     me.shieldUntil = s.t + 5;
-    const before = me.hp;
-    run(s, 1.5, () => ({ [foe.id]: { ...hold, aim: Math.PI, fire: true } }));
+    before = me.hp;
+    run(s, 0.4, shoot);
     const withShield = before - me.hp;
 
+    expect(bare).toBeGreaterThan(0);
     expect(withShield).toBeGreaterThan(0);
     // A quarter of the damage means a fighter survives far longer.
-    expect(withShield).toBeLessThan(fighter(foe.fighterId).damage * 1.5);
-    void shielded;
+    expect(withShield).toBeLessThan(bare * 0.4);
+    void t0;
   });
 
   it("Hop Of Faith actually moves the fighter", () => {

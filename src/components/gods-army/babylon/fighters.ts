@@ -245,6 +245,7 @@ export class FighterView {
   private runRate = 1;
   /** True on the frame its weapons fired (ammo dropped). */
   justFired = false;
+  private lastSlot = 0;
   private hitGlow = 0;
   /** A hit landed: flash the body in its own side's light for a beat. */
   hitFlash() {
@@ -494,7 +495,9 @@ export class FighterView {
     const air = a.y > 0.25 && !this.asset.hover;
     if (air && !this.last.air) this.play("jump", { peak: 0.85 });
     this.last.air = air;
-    this.justFired = a.ammo < this.last.ammo;
+    // A weapon switch changes the count too; only a drop on the same gun is a shot.
+    this.justFired = a.ammo < this.last.ammo && a.slot === this.lastSlot;
+    this.lastSlot = a.slot;
     if (this.justFired) this.recoil = 1;
     this.last.ammo = a.ammo;
 

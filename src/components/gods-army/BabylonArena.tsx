@@ -23,6 +23,7 @@ import {
   Scene,
   SceneInstrumentation,
   SSAO2RenderingPipeline,
+  Matrix,
   UniversalCamera,
   Vector3,
 } from "./babylon/bjs";
@@ -31,10 +32,12 @@ import { FighterView, loadFighter } from "./babylon/fighters";
 import { SoldierView, hasSoldier, loadSoldier, loadWarrior } from "./babylon/soldier";
 import { Fx } from "./babylon/fx";
 import { framing, newRig, projectOverlay, updateCamera, youOnScreen } from "./babylon/rig";
+import { ObjectiveView } from "./babylon/objectives";
 import type { ArenaProps } from "./Arena";
 import { gameMap } from "@/lib/gods-army/maps";
 import { skinFor } from "@/lib/gods-army/vision";
-import type { Actor } from "@/lib/gods-army/engine";
+import { aimAt, rayHit, weaponOf, type Actor } from "@/lib/gods-army/engine";
+import { PITCH_MAX, PITCH_MIN } from "./useControls";
 
 export interface GameQA {
   renderer: "babylon";
@@ -55,16 +58,21 @@ export interface GameQA {
   youAt: number | null;
   /** Frames since load where your own fighter was not on screen while alive. */
   youMissing: number;
+  /** The fighter under the crosshair right now, if any. */
+  aimAt?: string | null;
 }
 
 declare global {
   interface Window {
     __gameQA?: GameQA;
+    __gaStill?: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov?: number };
+    /** QA only: where the nearest enemy you can actually see sits on screen. */
+    __gaAimHelp?: () => { dx: number; dy: number; fov: number; h: number; id: string; dist: number } | null;
   }
 }
 
 export default function BabylonArena(props: ArenaProps) {
-  const { stateRef, mapId, viewerTeam, freeForAll, overlayRef, camYawRef, camPitchRef, aimRef, quality } = props;
+  const { stateRef, mapId, viewerTeam, freeForAll, overlayRef, camYawRef, camPitchRef, aimRef, aimFixRef, quality } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState<string | null>(null);
@@ -161,6 +169,10 @@ export default function BabylonArena(props: ArenaProps) {
         ssao.totalStrength = 1.1;
         ssao.samples = 16;
         ssao.maxZ = 120;
+        // See-through things (zone light, tracers, smoke) are not walls: kept out of
+        // the depth the shading reads, or they come out as black slabs.
+        const gb = scene.geometryBufferRenderer;
+        if (gb) gb.renderTransparentMeshes = false;
       } catch (e) {
         errors.push(`SSAO unavailable: ${e instanceof Error ? e.message : e}`);
       }
@@ -171,6 +183,7 @@ export default function BabylonArena(props: ArenaProps) {
 
     let world: World | null = null;
     let fx: Fx | null = null;
+    let objView: ObjectiveView | null = null;
     const views = new Map<string, FighterView | SoldierView>();
     const pending = new Set<string>();
     let disposed = false;
@@ -192,8 +205,18 @@ export default function BabylonArena(props: ArenaProps) {
                 return animal();
               })
           : animal();
+      // A load that never settles used to leave the arena with nameplates and
+      // no bodies, silently. Say where it is stuck.
+      let stage = "warrior";
+      const born = performance.now();
+      const watchdog = window.setTimeout(() => {
+        if (pending.has(key)) errors.push(`fighter ${a.fighterId} still loading after 15 s (${stage}, ${Math.round(performance.now() - born)} ms)`);
+      }, 15000);
       const make = loadWarrior(scene, skin)
-        .then((files) => (files ? (new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView) : soldier()))
+        .then((files) => {
+          stage = files ? "warrior-view" : "soldier";
+          return files ? (new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView) : soldier();
+        })
         .catch((e) => {
           errors.push(`warrior ${skin}: ${e instanceof Error ? e.message : e}`);
           return soldier();
@@ -210,7 +233,10 @@ export default function BabylonArena(props: ArenaProps) {
           qa.fighters = [...views.entries()].map(([id, x]) => ({ id, fighterId: x.fighterId, skin: x.skin, clips: [...x.clipsFound] }));
         })
         .catch((e) => errors.push(`fighter ${a.fighterId}: ${e instanceof Error ? e.message : e}`))
-        .finally(() => pending.delete(key));
+        .finally(() => {
+          window.clearTimeout(watchdog);
+          pending.delete(key);
+        });
     };
 
     buildWorld(scene, map, quality)
@@ -240,6 +266,9 @@ export default function BabylonArena(props: ArenaProps) {
 
     let last = performance.now();
     let qaAt = 0;
+    // Recoil the player has to hold down: each shot lifts the view (and the
+    // aim with it); most of it settles back once the trigger is let go.
+    const recoil = { debt: 0, lastShot: 0 };
     engine.runRenderLoop(() => {
       const now = performance.now();
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -268,8 +297,17 @@ export default function BabylonArena(props: ArenaProps) {
           if (!v || !a.alive) continue;
           if (v.justFired) {
             const ally = a.you || (freeForAll ? false : a.team === viewerTeam);
-            for (const m of v.muzzles) fx?.flash(m, ally, a.you);
-            if (a.you) rig.kick = Math.min(1, rig.kick + 0.5);
+            const w = weaponOf(a);
+            for (const m of v.muzzles) fx?.flash(m, ally, a.you, w.id, a.yaw);
+            if (a.you) {
+              rig.kick = Math.min(1.6, rig.kick + (w.pellets > 1 || w.id === "sniper" ? 1.4 : 0.45));
+              if (w.pellets > 1 || w.id === "sniper") rig.shake = Math.min(1, rig.shake + 0.35);
+              const k = w.kick * (a.ads ? 0.65 : 1) * (a.crouch ? 0.8 : 1);
+              if (camPitchRef) camPitchRef.current = Math.max(PITCH_MIN, Math.min(PITCH_MAX, (camPitchRef.current ?? 0) + k));
+              camYawRef.current = (camYawRef.current ?? 0) + (Math.random() - 0.45) * 2 * w.kickSide;
+              recoil.debt += k;
+              recoil.lastShot = now;
+            }
           }
         }
         fx?.update(
@@ -281,14 +319,62 @@ export default function BabylonArena(props: ArenaProps) {
           (id) => views.get(id)?.hitFlash(),
         );
         world.tick(s.t);
+        // Domination zones, flags: made on first sight of a state that has them.
+        if (s.obj && !objView) objView = new ObjectiveView(scene, s);
+        objView?.update(s, viewerTeam, now / 1000);
 
         const aspect = engine.getRenderWidth() / Math.max(1, engine.getRenderHeight());
         const me = s.actors.find((a) => a.id === s.youId);
         const mySize = (me && views.get(me.id)?.height) || 2.6;
+        // The climb pulls back the whole time: under sustained fire it settles
+        // a couple of degrees up (rate x kick / 3), and snaps home once the
+        // trigger is let go. Without the in-fire pull a held trigger walked the
+        // view into the sky — every round missed and your fighter fell off
+        // the bottom of the screen (measured: 0 hits in 97 rounds).
+        if (recoil.debt > 0 && camPitchRef && me) {
+          const w = weaponOf(me);
+          const firing = now - recoil.lastShot < 1000 / w.rate + 80;
+          const r = recoil.debt * (1 - Math.exp(-(firing ? 3 : 10) * dt));
+          camPitchRef.current = Math.max(PITCH_MIN, (camPitchRef.current ?? 0) - r);
+          recoil.debt -= r;
+          if (recoil.debt < 1e-4) recoil.debt = 0;
+        }
+        const myWeapon = me ? weaponOf(me) : null;
+        const aimNow = me?.alive ? (aimRef?.current ?? 0) : 0;
+        const scoped = !!myWeapon && myWeapon.id === "sniper" && aimNow > 0.85;
         updateCamera(camera, rig, s, map, camYawRef.current ?? me?.yaw ?? 0, dt, aspect, mySize, {
           pitch: me?.alive ? (camPitchRef?.current ?? 0) : 0,
-          aim: me?.alive ? (aimRef?.current ?? 0) : 0,
+          aim: aimNow,
+          zoom: myWeapon?.zoom,
+          scoped,
         });
+        // Dev only: a fixed camera for the map cards on the Battle screen
+        // (tools/game-qa/projects/gods-army/map-cards.mjs sets it).
+        const still = process.env.NODE_ENV !== "production" ? window.__gaStill : undefined;
+        if (still) {
+          camera.position.set(still.x, still.y, still.z);
+          camera.setTarget(new Vector3(still.tx, still.ty, still.tz));
+          camera.fov = still.fov ?? camera.fov;
+        }
+        // Scoped, your own body would fill the lens.
+        const myView = me ? views.get(me.id) : undefined;
+        if (myView) myView.root.setEnabled(!scoped || !me?.alive);
+        // Where the crosshair really points: the first thing on the ray
+        // through the middle of the screen, past your own fighter.
+        if (aimFixRef?.current && me?.alive) {
+          const ray = camera.getForwardRay(240);
+          const o = ray.origin;
+          const d = ray.direction;
+          const toMe = (me.pos.x - o.x) * d.x + (me.y + 1.3 - o.y) * d.y + (me.pos.z - o.z) * d.z;
+          const hit = rayHit(s, map, { x: o.x, y: o.y, z: o.z }, { x: d.x, y: d.y, z: d.z }, 240, me.id, Math.max(0.5, toMe + 1));
+          const fix = aimAt(me, { x: o.x + d.x * hit.dist, y: o.y + d.y * hit.dist, z: o.z + d.z * hit.dist });
+          if (fix) {
+            aimFixRef.current.yaw = fix.yaw;
+            aimFixRef.current.pitch = fix.pitch;
+            aimFixRef.current.at = performance.now();
+          } else aimFixRef.current.at = 0;
+          qa.aimAt = hit.actor;
+        }
         const o = overlayRef.current;
         if (o) {
           projectOverlay(scene, camera, o, s, viewerTeam, dt, canvas.clientWidth, canvas.clientHeight, (fid) => {
@@ -322,17 +408,48 @@ export default function BabylonArena(props: ArenaProps) {
     const ro = new ResizeObserver(onResize);
     ro.observe(canvas);
 
+    // The playtest aims the way a person does: find an enemy you can see, put
+    // the crosshair on their chest. This hands it where that enemy is on screen.
+    window.__gaAimHelp = () => {
+      const s = stateRef.current;
+      const me = s?.actors.find((x) => x.id === s.youId);
+      if (!s || !me?.alive) return null;
+      const w = engine.getRenderWidth();
+      const h = engine.getRenderHeight();
+      const vp = camera.viewport.toGlobal(w, h);
+      const tm = scene.getTransformMatrix();
+      const o = camera.position;
+      let best: { dx: number; dy: number; fov: number; h: number; id: string; dist: number } | null = null;
+      for (const e of s.actors) {
+        if (!e.alive || e.team === me.team || e.id === me.id) continue;
+        const chest = new Vector3(e.pos.x, e.y + 1.4, e.pos.z);
+        const p = Vector3.Project(chest, Matrix.IdentityReadOnly, tm, vp);
+        if (p.z < 0 || p.z > 1 || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
+        const d = chest.subtract(o);
+        const len = d.length();
+        d.scaleInPlace(1 / len);
+        const hit = rayHit(s, map, { x: o.x, y: o.y, z: o.z }, { x: d.x, y: d.y, z: d.z }, len + 1, me.id, 0.5);
+        if (hit.actor !== e.id) continue;
+        const dx = p.x - w / 2;
+        const dy = p.y - h / 2;
+        if (!best || Math.hypot(dx, dy) < Math.hypot(best.dx, best.dy)) best = { dx, dy, fov: camera.fov, h, id: e.id, dist: len };
+      }
+      return best;
+    };
+
     return () => {
       disposed = true;
+      delete window.__gaAimHelp;
       window.removeEventListener("resize", onResize);
       window.removeEventListener("error", onErr);
       ro.disconnect();
       for (const v of views.values()) v.dispose();
+      objView?.dispose();
       engine.stopRenderLoop();
       scene.dispose();
       engine.dispose();
     };
-  }, [mapId, viewerTeam, freeForAll, quality, stateRef, overlayRef, camYawRef, camPitchRef, aimRef]);
+  }, [mapId, viewerTeam, freeForAll, quality, stateRef, overlayRef, camYawRef, camPitchRef, aimRef, aimFixRef]);
 
   return (
     <div className="ga-arena">
