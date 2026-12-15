@@ -74,6 +74,7 @@
     ".next-preview-3270/types/**/*.ts",
     ".next-preview-3272/types/**/*.ts",
     ".next-preview-3273/types/**/*.ts",
+    ".next-preview-3274/types/**/*.ts",
     ".next-preview-3277/types/**/*.ts",
     ".next-ssbuild/types/**/*.ts",
     ".next-verify-cx/types/**/*.ts",
@@ -84,7 +85,7 @@
     ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-preview-3274/types/**/*.ts"
+    ".next-preview-3481/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
