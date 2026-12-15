@@ -16,7 +16,7 @@ import { createItem, ensureFolderPath } from "@/lib/recall/store";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
 import { INBOX } from "@/lib/new-jarvis/requests";
 import { PROJECTS } from "@/lib/catalog";
-import { matchApp, splitList } from "./engine";
+import { MAX_BODY, matchApp, splitList } from "./engine";
 import type { AppRef, Decision, NoteItem, NoteView } from "./engine";
 import { CannotBuildHere, queueNoteBuild, startNoteBuild, type NoteBuildTarget } from "./build";
 import type { Draft, DraftBuild } from "./draft";
@@ -284,7 +284,7 @@ export async function runItem(note: Pick<NoteView, "title" | "body">, i: NoteIte
         date: i.date,
         time: i.time ?? null,
         location: i.location,
-        notes: `${source}.\n\n${note.body.slice(0, 1500)}`,
+        notes: `${source}.\n\n${note.body.slice(0, MAX_BODY)}`,
         reminders: i.time ? [1440, 60] : [1440],
         source: "agent",
       });
@@ -337,7 +337,7 @@ export async function runItem(note: Pick<NoteView, "title" | "body">, i: NoteIte
         : "Sent to In Queue's Inbox — it isn't filed under a project yet";
     }
     case "task": {
-      const text = `${i.text}\n\n(${source}: ${note.body.slice(0, 1200)})`;
+      const text = `${i.text}\n\n(${source}: ${note.body.slice(0, MAX_BODY)})`;
       if (opts.inJarvis) {
         askJarvis({ text, send: true, mode: "do" });
         return "Jarvis is on it in chat";

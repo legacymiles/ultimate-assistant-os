@@ -8,7 +8,7 @@ import "server-only";
 
 import { aiEndpoint, aiFetch, describeFailure, DEFAULT_MODEL } from "@/lib/ai/provider";
 import { PROJECTS } from "@/lib/catalog";
-import { applyRead, dayIn, localItems, parseItems, spendDaily, systemPrompt, userPrompt, type Note, type NoteItem } from "../engine";
+import { applyRead, dayIn, localItems, parseItems, readBudget, spendDaily, systemPrompt, userPrompt, type Note, type NoteItem } from "../engine";
 import { readNotes, updateNotes } from "./store";
 
 /** So simple mode can still name the app a note is about. */
@@ -21,7 +21,7 @@ async function aiRead(note: Note, today: string, examples: Parameters<typeof sys
       body: JSON.stringify({
         model: DEFAULT_MODEL,
         temperature: 0.1,
-        max_tokens: 900,
+        max_tokens: readBudget(note.body),
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt(today, examples) },

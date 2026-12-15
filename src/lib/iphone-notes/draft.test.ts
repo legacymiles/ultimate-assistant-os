@@ -350,3 +350,111 @@ describe("REVISE_SYSTEM", () => {
     expect(REVISE_SYSTEM).toMatch(/whole changed request/i);
   });
 });
+
+// ---------------------------------------------------------------------------
+// The owner's words survive, whole
+// ---------------------------------------------------------------------------
+
+describe("draftFor — whose words start the draft", () => {
+  const note = "Improve my baby app\n\nBig buttons. Games by age. Fix the camera filter so it snaps on like a magnet.";
+
+  it("starts from the whole note when that note is this one request", () => {
+    // The model echoes a request back and can shorten it; the note cannot be
+    // wrong about what the owner wrote.
+    const d = draftFor({ text: "Improve my baby app", label: "Improve my baby app" }, note, true);
+    expect(d.text).toBe(note);
+    expect(d.original).toBe(note);
+  });
+
+  it("keeps the item's own share when the note held several requests", () => {
+    const d = draftFor({ text: "Improve my baby app", label: "x" }, note, false);
+    expect(d.text).toBe("Improve my baby app");
+  });
+
+  it("keeps the model's text when it is already the fuller of the two", () => {
+    const fuller = note + " And a texting game for all ages.";
+    const d = draftFor({ text: fuller, label: "x" }, note, true);
+    expect(d.text).toBe(fuller);
+  });
+
+  it("leaves a draft that already exists alone", () => {
+    const mine = { text: "mine", original: "mine", pass: "yours" as const, history: [], features: [] };
+    expect(draftFor({ text: "other", draft: mine }, note, true)).toBe(mine);
+  });
+
+  it("works with no note at all", () => {
+    expect(draftFor({ text: "Just this" }).text).toBe("Just this");
+  });
+});
+
+describe("briefText — the net under every pass", () => {
+  const long = "Improve my baby app. " + "Another thing I want changed. ".repeat(60) + "THE-LAST-ASK";
+
+  it("carries the owner's words in full, including the last line", () => {
+    const d = { text: "A tidy version.", original: long, pass: "reworded" as const, history: [], features: [] };
+    const out = briefText({ draft: d, noteTitle: "Improve my baby app" });
+    expect(long.length).toBeGreaterThan(1_500);
+    expect(out).toContain("THE-LAST-ASK");
+    expect(out).toContain(long.trim());
+  });
+
+  it("keeps their line breaks, because a note is a list of asks", () => {
+    const lines = "Big buttons.\nGames by age.\nFix the camera.";
+    const d = { text: "x", original: lines, pass: "raw" as const, history: [], features: [] };
+    expect(briefText({ draft: d, noteTitle: "n" })).toContain(lines);
+  });
+});
+
+describe("MAX_DRAFT", () => {
+  it("is as big as a note can be, so a draft can hold the longest one", () => {
+    expect(MAX_DRAFT).toBe(20_000);
+  });
+});
+
+describe("draftFor — repairing a draft saved while the cap was in force", () => {
+  const note = "Improve my baby app\n\n" + "Another thing to change. ".repeat(100) + "THE-LAST-ASK";
+  const cut = note.slice(0, 2_000);
+  const raw = (text: string) => ({ text, original: text, pass: "raw" as const, history: [], features: [] });
+
+  it("rebuilds an untouched draft from the note it was cut from", () => {
+    const d = draftFor({ text: cut, draft: raw(cut) }, note, true);
+    expect(d.text).toBe(note);
+    expect(d.original).toBe(note);
+    expect(d.text).toContain("THE-LAST-ASK");
+  });
+
+  it("keeps the features already decided while doing it", () => {
+    const stored = { ...raw(cut), features: [{ id: "f1", title: "Child lock", why: "", impact: 3 as const, effort: "S" as const, state: "in" as const, source: "agent" as const }] };
+    expect(draftFor({ text: cut, draft: stored }, note, true).features).toHaveLength(1);
+  });
+
+  it("never touches a draft the owner has reworded", () => {
+    const mine = { ...raw("My own tidy version."), pass: "reworded" as const };
+    expect(draftFor({ text: cut, draft: mine }, note, true)).toBe(mine);
+  });
+
+  it("never touches a draft they edited by hand", () => {
+    const mine = { text: "edited", original: cut, pass: "raw" as const, history: [], features: [] };
+    expect(draftFor({ text: cut, draft: mine }, note, true)).toBe(mine);
+  });
+
+  it("never touches a draft with history behind it", () => {
+    const mine = { ...raw(cut), history: [{ pass: "raw" as const, text: "before" }] };
+    expect(draftFor({ text: cut, draft: mine }, note, true)).toBe(mine);
+  });
+
+  it("never touches one that is already building", () => {
+    const mine = { ...raw(cut), build: { threadId: "t1", startedAt: "2026-12-14T09:00:00.000Z", where: "pc" as const } };
+    expect(draftFor({ text: cut, draft: mine }, note, true)).toBe(mine);
+  });
+
+  it("leaves it alone when the note held several requests", () => {
+    const mine = raw(cut);
+    expect(draftFor({ text: cut, draft: mine }, note, false)).toBe(mine);
+  });
+
+  it("leaves it alone when the draft is already the whole note", () => {
+    const mine = raw(note);
+    expect(draftFor({ text: note, draft: mine }, note, true)).toBe(mine);
+  });
+});

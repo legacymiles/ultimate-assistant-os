@@ -88,7 +88,12 @@ export interface Draft {
   build?: DraftBuild;
 }
 
-export const MAX_DRAFT = 8_000;
+/**
+ * The same ceiling as a note's body (`MAX_BODY` in engine.ts — not imported,
+ * because engine.ts imports this file). A draft IS the owner's request, so it
+ * must be able to hold the longest note they can send, word for word.
+ */
+export const MAX_DRAFT = 20_000;
 export const MAX_HISTORY = 8;
 export const MAX_FEATURES = 12;
 /** A request shorter than this cannot be built from — it says nothing. */
@@ -106,10 +111,41 @@ const text = (v: unknown, max: number): string => (typeof v === "string" ? v.sli
 // Reading and changing a draft
 // ---------------------------------------------------------------------------
 
-/** The draft an item has, or a fresh one built from what the note proposed. */
-export function draftFor(item: { text?: string; label?: string; draft?: Draft }): Draft {
-  if (item.draft) return item.draft;
-  const start = (item.text || item.label || "").slice(0, MAX_DRAFT);
+/**
+ * The draft an item has, or a fresh one built from what the note proposed.
+ *
+ * `noteBody` is the owner's note, word for word. When the whole note is this one
+ * request — nothing else buildable came out of it — the note IS the request, and
+ * it beats the model's echo of it: a model paraphrases, drops the tail, or runs
+ * out of room, and the owner then copies a request that quietly lost its last
+ * paragraph. Their own words win, and only the longer of the two can be the one
+ * that is complete. With several requests in one note, each item keeps its own
+ * share, and `briefText` still carries the full note under it.
+ */
+export function draftFor(
+  item: { text?: string; label?: string; draft?: Draft },
+  noteBody?: string,
+  soleRequest = false,
+): Draft {
+  const whole = (noteBody ?? "").trim().slice(0, MAX_DRAFT);
+
+  if (item.draft) {
+    // A draft saved before the 2,000-character cap was lifted holds text the
+    // note itself outgrows, and the owner would never know: the words are gone
+    // from the box they copy from. An UNTOUCHED draft is only a cached fresh
+    // one, so it is rebuilt here rather than migrated anywhere — the note is
+    // the source of truth and was never cut. A draft they have reworded,
+    // edited or built from is their work and is left exactly as it is.
+    const d = item.draft;
+    const untouched = d.pass === "raw" && d.history.length === 0 && d.text === d.original && !d.build;
+    if (untouched && soleRequest && whole.length > d.original.length) {
+      return { ...d, text: whole, original: whole };
+    }
+    return d;
+  }
+
+  const said = (item.text || item.label || "").slice(0, MAX_DRAFT);
+  const start = soleRequest && whole.length > said.length ? whole : said;
   return { text: start, original: start, pass: "raw", history: [], features: [] };
 }
 
@@ -393,7 +429,12 @@ export function briefText(parts: BriefParts): string {
   blocks.push(
     "",
     "<where_this_came_from>",
-    `A note on the owner's iPhone, "${noteTitle}". Their own words were: ${draft.original.replace(/\s+/g, " ").slice(0, 400)}`,
+    // Their own words, whole and with their own line breaks. This is the net
+    // under every pass above: if rewording or enhancing lost a line, it is
+    // still here. Never shorten it — a note is a list of asks and the tail
+    // matters as much as the first line.
+    `A note on the owner's iPhone, "${noteTitle}". Their own words were:`,
+    draft.original.trim(),
     "</where_this_came_from>",
   );
   return blocks.join("\n");
@@ -432,7 +473,7 @@ export function rewordUser(noteTitle: string, noteBody: string, request: string)
     `NOTE TITLE: ${noteTitle}`,
     "",
     "THE WHOLE NOTE (context only — do not pull extra requirements out of it):",
-    noteBody.slice(0, 4_000),
+    noteBody.slice(0, MAX_DRAFT),
     "",
     "THE REQUEST TO REWORD:",
     request.slice(0, MAX_DRAFT),

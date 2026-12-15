@@ -46,8 +46,15 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
  */
 const PURPOSE = purposeById("notes");
 
-/** The note's own words sent with the question, so "file this" means something. */
-const NOTE_CHARS = 1_200;
+/**
+ * The note's own words sent with the question, so "file this" means something.
+ *
+ * The whole note, up to what a note can hold (`MAX_BODY`). At 1,200 the chat was
+ * answering about a note it had only seen the first third of — and this pane
+ * exists precisely so the owner can say "that's not what I meant" about the
+ * parts further down.
+ */
+const NOTE_CHARS = 20_000;
 /**
  * What this pane has sent, kept for the tab's lifetime.
  *

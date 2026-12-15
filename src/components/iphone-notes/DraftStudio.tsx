@@ -24,12 +24,14 @@ import {
   canUndo,
   draftFor,
   featureTally,
+  isBuildable,
   PASS_LABEL,
   readyToBuild,
   type Draft,
   type DraftFeature,
 } from "@/lib/iphone-notes/draft";
 import { buildFromNote, buildTargetFor, enhanceRequest, type NotesView } from "@/lib/iphone-notes/client";
+import { copyWhole, type CopyResult } from "@/lib/iphone-notes/copy";
 import { harnessHref } from "@/lib/new-jarvis/harness/link";
 import { useNoteBuild } from "@/lib/iphone-notes/useBuild";
 import type { ItemView, NoteView } from "@/lib/iphone-notes/engine";
@@ -53,7 +55,10 @@ export function DraftStudio({
   onBuilt: () => void;
   disabled: boolean;
 }) {
-  const draft: Draft = draftFor(item);
+  // When this item is the only thing worth building out of the note, the note
+  // itself is the request and its own words start the draft.
+  const soleRequest = note.items.filter((i) => isBuildable(i.action)).length === 1;
+  const draft: Draft = draftFor(item, note.body, soleRequest);
   const [job, setJob] = useState<Job>(null);
   const [error, setError] = useState("");
   const [said, setSaid] = useState("");
@@ -82,6 +87,19 @@ export function DraftStudio({
   const target = buildTargetFor(note, item);
   const tally = featureTally(draft);
   const shown = typed ?? draft.text;
+  const [copied, setCopied] = useState<CopyResult | null>(null);
+  const box = useRef<HTMLTextAreaElement | null>(null);
+
+  /**
+   * The whole request on the clipboard — never a slice, never only the part of
+   * the box you can see. A copy that stops short is how a request reaches a
+   * builder missing its last paragraph.
+   */
+  const copyAll = async () => {
+    const how = await copyWhole(shown, box.current);
+    setCopied(how);
+    window.setTimeout(() => alive.current && setCopied(null), 2_400);
+  };
   const dirty = typed !== null && typed.trim() !== draft.text.trim() && typed.trim().length > 0;
   const ready = readyToBuild(draft);
   const built = draft.build;
@@ -189,9 +207,16 @@ export function DraftStudio({
         <span className="ipn-pass" data-pass={draft.pass}>
           {PASS_LABEL[draft.pass]}
         </span>
+        {/* The count is the proof nothing was dropped: it matches the note. */}
+        <span className="ipn-faint ipn-mono ipn-draft-count">{shown.length.toLocaleString()} characters</span>
+        <button type="button" className="ipn-btn ipn-btn--copy" onClick={() => void copyAll()} disabled={!shown.trim()}>
+          <Icon.Copy width={13} height={13} aria-hidden />
+          {copied === "copied" ? "Copied in full" : copied === "selected" ? "Selected — press copy" : copied === "failed" ? "Couldn't copy" : "Copy all"}
+        </button>
       </header>
 
       <textarea
+        ref={box}
         className="ipn-draft-text"
         value={shown}
         /* Wrapped lines count too: on a phone a one-line note is three rows,
