@@ -1,5 +1,32 @@
 [
  {
+  "id": "fa7de01b:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "A Forms tab, and the extension watches a site and saves what you type",
+  "detail": "Filling in an application was finished and reachable from nowhere. The only screen that ever carried the extension's install button was the old Record tab, removed when the Life Record became the Profile — so the extension could not be put into a browser, and the facts it captured had nowhere to be ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fa7de01b:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "A Forms tab, and the extension watches a site and saves what you type",
+  "detail": "Filling in an application was finished and reachable from nowhere. The only screen that ever carried the extension's install button was the old Record tab, removed when the Life Record became the Profile — so the extension could not be put into a browser, and the facts it captured had nowhere to be ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "85122f2e:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Refresh the app records after the six new games",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "9d843983:baby-no-scroll",
   "date": "2026-12-15",
   "slug": "baby-no-scroll",
