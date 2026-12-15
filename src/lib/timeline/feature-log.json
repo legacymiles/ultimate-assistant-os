@@ -1,5 +1,32 @@
 [
  {
+  "id": "2a6b183a:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "The fighter you pick is the fighter you deploy as",
+  "detail": "Pick the praying mantis, deploy as the bear. The pick itself was never lost — the deploy screen stored it, the engine carried it, the HUD named it — the renderer threw it away: `BabylonArena` loaded one of the two v2 warriors FIRST and only fell back to the fighter's own soldier if that failed, so e",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2a6b183a:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "The fighter you pick is the fighter you deploy as",
+  "detail": "Pick the praying mantis, deploy as the bear. The pick itself was never lost — the deploy screen stored it, the engine carried it, the HUD named it — the renderer threw it away: `BabylonArena` loaded one of the two v2 warriors FIRST and only fell back to the fighter's own soldier if that failed, so e",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4e368ba7:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Drop the empty api/dances folder from the record",
+  "detail": "The folder held no files, so it was never in git and the record listed a route that a clean checkout does not have. check:records failed at HEAD because of it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "749a5a38:jarvis",
   "date": "2026-12-15",
   "slug": "jarvis",
