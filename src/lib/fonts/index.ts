@@ -178,6 +178,17 @@ export const vsMono = localFont({
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"],
 });
 
+// --- Video Director Chat (/apps/video-director) -----------------------------
+// OpenArt Director's face: Bricolage Grotesque, display and UI.
+
+export const vdSans = localFont({
+  src: "../../../public/fonts/bricolage-grotesque-variable.woff2",
+  weight: "200 800",
+  display: "swap",
+  variable: "--font-vd",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+});
+
 // --- BuildFlip 2 (/apps/buildflip-2) ---------------------------------------
 // The stand-alone site asked `next/font/google` for Inter Tight + JetBrains
 // Mono. Inter Tight is not one of the faces committed to public/fonts, and

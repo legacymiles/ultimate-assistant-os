@@ -808,6 +808,24 @@ export const PROJECTS: CatalogProject[] = [
     hue: [220, 260],
   },
   {
+    slug: "video-director",
+    title: "Video Director Chat",
+    tag: "A specialist film director for every kind of video",
+    category: "Video",
+    overview:
+      "Pick a workflow and a director made for that kind of video plans it with you in chat. " +
+      "22 workflows across film, music, nostalgia styles and commercials, each its own versioned skill: system " +
+      "prompt, method, cinematography and continuity rules, an H3 strategy and an 8-line scorecard. Each production " +
+      "keeps its own chat, cast (import, upload, describe, replace everywhere), role-tagged references, storyboard " +
+      "and clips, rendered free on your GPU after you say yes. The Skill Lab tests each skill on real H3 renders, " +
+      "scores what a reviewer actually saw, revises it until it passes 7/10 within a budget, and keeps every attempt " +
+      "in a Reverse Engineer folder. Describe a new kind of video in one sentence and it becomes a new specialist.",
+    status: "live",
+    appUrl: "/apps/video-director",
+    iconStyle: "pulse",
+    hue: [300, 330],
+  },
+  {
     slug: "game-creator",
     title: "Game Creator",
     tag: "Describe a game → Unreal Engine builds it",
@@ -1248,6 +1266,7 @@ const UNPREVIEWABLE = new Set([
   "ai-live-studio",
   "workflow-maker",
   "custom-video-swap",
+  "video-director",
   "dashboard",
   "find-my-life",
   "profiles",

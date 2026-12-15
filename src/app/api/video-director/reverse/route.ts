@@ -1,0 +1,102 @@
+import { addVersion, emptyFolder, lintSkill, skillDiff } from "@/lib/video-director/director";
+import { cleanTeardown, mergeDraft, type WatchedSource } from "@/lib/video-director/reverse";
+import { readSheet, reverseWorkflow } from "@/lib/video-director/server/brain";
+import { changeLab, changeWorkflows } from "@/lib/video-director/server/store";
+import { body, fail, tooMany, viewerUid, withinRate } from "@/lib/social-personas/server/http";
+import type { DirectorWorkflow, RefItem } from "@/lib/video-director/types";
+
+// Reverse Engineer's server half. The videos are fetched (the shared
+// /api/video-knowledge/fetch), cut and read in the browser — the frames go
+// through the one Jarvis harness (askBrain: the owner's Claude plan, else a
+// free vision model) — so this route only writes the workflow and saves it.
+//
+// POST {action:"read", videos, text, sheet}                → the free vision model's words (the harness's cloud rung)
+// POST {action:"write", sources, teardown, conversation, brief, focus}
+//                                                         → a DRAFT workflow (not saved) + what was filled in
+// POST {action:"save", draft, edited, refs, image?, preview?}
+//                                                         → saved beside the starters, v1 in its Skill Lab folder
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+/** What a browser may tell us about a video — trimmed, never trusted for keys. */
+function sourcesFrom(raw: unknown): WatchedSource[] {
+  return (Array.isArray(raw) ? raw : []).slice(0, 5).map((x, i) => {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const num = (v: unknown, max: number) => Math.max(0, Math.min(max, Number(v) || 0));
+    return {
+      id: String(o.id ?? `s${i + 1}`).slice(0, 40),
+      title: String(o.title ?? "").slice(0, 200),
+      platform: String(o.platform ?? "Upload").slice(0, 30),
+      url: typeof o.url === "string" && /^https?:\/\//.test(o.url) ? o.url.slice(0, 600) : undefined,
+      caption: typeof o.caption === "string" ? o.caption.slice(0, 600) : undefined,
+      durationSec: num(o.durationSec, 7200),
+      width: num(o.width, 8000),
+      height: num(o.height, 8000),
+      shots: (Array.isArray(o.shots) ? o.shots : []).slice(0, 40).map((s: any) => ({ start: num(s?.start, 7200), end: num(s?.end, 7200) })),
+      framesRead: num(o.framesRead, 32),
+    };
+  });
+}
+
+const DRAFT_ID = /^my-[a-z0-9-]{2,60}$/;
+
+export async function POST(req: Request) {
+  const uid = await viewerUid();
+  const b = await body(req);
+  if (!b) return fail(400, "That request wasn't readable.");
+
+  try {
+    if (b.action === "read") {
+      // The harness's cloud rung (askBrain → cloudBrain with this url): a free vision model, given time to look.
+      if (!withinRate(`vd-re-read:${uid}`, 12, 10 * 60_000)) return tooMany("video reads");
+      const sheet = String(b.sheet ?? "");
+      if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(sheet) || sheet.length > 2_000_000) return fail(400, "The contact sheet of frames didn't come through.");
+      const out = await readSheet(Math.max(1, Math.min(5, Number(b.videos) || 1)), String(b.text ?? ""), sheet);
+      return Response.json({ text: out.text, model: out.model });
+    }
+
+    if (b.action === "write") {
+      if (!withinRate(`vd-re-write:${uid}`, 8, 10 * 60_000)) return tooMany("workflows written");
+      const sources = sourcesFrom(b.sources);
+      const teardown = cleanTeardown(b.teardown);
+      if (!sources.length || !teardown) return fail(409, "Watch the videos first — a workflow is written from what was actually seen.");
+      const words = (teardown.format || "reversed").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "reversed";
+      const id = `my-${words}-${crypto.randomUUID().slice(0, 4)}`;
+      const focus = (Array.isArray(b.focus) ? b.focus.map(String) : []).filter((r: string) => /^\d+\.\d+$/.test(r)).slice(0, 8);
+      const made = await reverseWorkflow({ sources, teardown, conversation: String(b.conversation ?? "").slice(0, 8000), brief: String(b.brief ?? "").slice(0, 1500), focus }, id);
+      return Response.json({ workflow: made.workflow, filled: made.filled, by: made.by, lint: lintSkill(made.workflow.skill) });
+    }
+
+    if (b.action === "save") {
+      const draft = b.draft as DirectorWorkflow | undefined;
+      if (!draft || !DRAFT_ID.test(String(draft.id)) || !draft.skill) return fail(400, "There's no written workflow to save.");
+      const edited = (b.edited ?? {}) as Partial<DirectorWorkflow>;
+      const ownKey = (v: unknown) => typeof v === "string" && v.startsWith("/api/video-director/media?key=") && decodeURIComponent(v.split("key=")[1] ?? "").startsWith(`${uid.replace(/[^a-z0-9_-]/gi, "") || "local"}/lab/${draft.id}/`);
+      const workflow: DirectorWorkflow = {
+        ...mergeDraft({ ...draft, custom: true }, edited),
+        image: ownKey(b.image) ? String(b.image) : String(draft.image ?? "").startsWith("/") ? String(draft.image) : "/video-director/cards/micro-drama.jpg",
+        ...(ownKey(b.preview) ? { preview: String(b.preview) } : {}),
+        gallery: (Array.isArray(b.gallery) ? b.gallery : []).filter(ownKey).slice(0, 6).map(String),
+      };
+      const lint = lintSkill(workflow.skill);
+      if (!lint.ok) return fail(422, `It isn't complete enough to save yet: ${lint.problems.join(" ")}`);
+      const refs = (Array.isArray(b.refs) ? b.refs : []).slice(0, 12) as RefItem[];
+      await changeWorkflows(uid, (d) => ({ ...d, custom: [workflow, ...d.custom.filter((w) => w.id !== workflow.id)].slice(0, 100) }));
+      await changeLab(uid, workflow.id, (f) => {
+        const base = f.versions.length ? f : emptyFolder(workflow.id);
+        const withV1 = base.versions.length
+          ? base
+          : addVersion(base, { version: 1, at: new Date().toISOString(), reason: `${workflow.createdFrom ?? "Reverse engineered"}`, diff: skillDiff(null, workflow.skill), skill: workflow.skill });
+        return {
+          ...withV1,
+          references: refs.map((r) => ({ id: String(r.id).slice(0, 40), name: String(r.name).slice(0, 80), kind: r.kind === "video" ? "video" : "image", role: "inspiration", ...(typeof r.key === "string" && r.key.startsWith(`${uid.replace(/[^a-z0-9_-]/gi, "") || "local"}/lab/${workflow.id}/`) ? { key: r.key } : {}), ...(typeof r.thumb === "string" && r.thumb.startsWith("data:image/") && r.thumb.length < 80_000 ? { thumb: r.thumb } : {}), ...(r.note ? { note: String(r.note).slice(0, 300) } : {}) })),
+        };
+      });
+      return Response.json({ workflow });
+    }
+  } catch (e) {
+    return fail(409, e instanceof Error ? e.message : "That couldn't be done.");
+  }
+  return fail(400, "Unknown action.");
+}

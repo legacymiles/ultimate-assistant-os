@@ -66,6 +66,8 @@ const FONTS = [
   { file: "dm-serif-display-400.woff2", family: "DM Serif Display", axis: "400", weight: "400" },
   { file: "dm-serif-display-italic-400.woff2", family: "DM Serif Display", axis: "400", weight: "400", italic: true },
   { file: "dm-sans-variable.woff2", family: "DM Sans", axis: "300..700", weight: "300 700" },
+  // Video Director Chat: OpenArt Director's display + UI face.
+  { file: "bricolage-grotesque-variable.woff2", family: "Bricolage Grotesque", axis: "200..800", weight: "200 800" },
 ];
 
 /**

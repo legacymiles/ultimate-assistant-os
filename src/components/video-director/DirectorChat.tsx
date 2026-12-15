@@ -1,0 +1,223 @@
+"use client";
+
+// The director, in chat. One harness: askBrain tries the owner's Claude plan on
+// their PC first and steps down to the cloud brain, saying so when it does.
+// The director's specialism (the workflow's skill) and the production's state
+// are the system prompt every turn; its JSON answer is applied by protocol.ts.
+// Renders never start from here — a render request becomes a card with a yes.
+
+import { useEffect, useRef, useState } from "react";
+import { Check, Clapperboard, Cpu, Loader2, Send, X } from "lucide-react";
+import { askBrain, cloudBrain, FREE_BRAIN_MODEL, planBrain, type WireMessage } from "@/lib/jarvis-brain";
+import { DIRECTOR_DOCTRINE, productionContext, skillText, unclearRefs } from "@/lib/video-director/director";
+import { applyRefRoles, applyStoryboard, gpuMinutes, parseReply, REPLY_FORMAT, shotByLabel } from "@/lib/video-director/protocol";
+import { newId } from "@/lib/video-director/client";
+import type { DirectorWorkflow, Production, ProductionTurn } from "@/lib/video-director/types";
+
+export interface ChatHandle {
+  /** Send a turn on the owner's behalf (e.g. a review with frames). */
+  send: (text: string, images?: string[]) => void;
+}
+
+export function DirectorChat({
+  production,
+  workflow,
+  planReachable,
+  gpuReady,
+  autoStart,
+  update,
+  onRender,
+  handle,
+}: {
+  production: Production;
+  workflow: DirectorWorkflow;
+  planReachable: boolean;
+  gpuReady: boolean | null;
+  autoStart: boolean;
+  update: (fn: (p: Production) => Production) => Production;
+  onRender: (labels: string[]) => void;
+  handle: React.MutableRefObject<ChatHandle | null>;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const log = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
+  }, [production.turns.length, busy]);
+
+  const send = async (words: string, images: string[] = []) => {
+    const say = words.trim();
+    if (!say || busy) return;
+    const mine: ProductionTurn = { id: newId("t"), role: "you", text: images.length ? `${say}\n(${images.length} frames attached)` : say, at: new Date().toISOString() };
+    const p = update((x) => ({ ...x, turns: [...x.turns, mine] }));
+    setText("");
+    setBusy(true);
+    setNote("");
+    const system = [DIRECTOR_DOCTRINE, skillText(workflow, workflow.skill, p.mode), productionContext(p, workflow), REPLY_FORMAT].join("\n\n");
+    const history: WireMessage[] = p.turns.slice(-24).map((t, i, all) => {
+      const last = i === all.length - 1;
+      if (last && images.length) return { role: "user", content: [{ type: "text", text: say }, ...images.map((url) => ({ type: "image_url", image_url: { url } }))] } as WireMessage;
+      return { role: t.role === "you" ? "user" : "assistant", content: t.text };
+    });
+    try {
+      // Your Claude plan on the PC first; when it can't, a FREE model — never the
+      // paid cloud default (owner's rule: no OpenRouter spend without asking).
+      const answer = await askBrain({
+        model: FREE_BRAIN_MODEL,
+        prefer: "plan",
+        planReachable,
+        onNote: setNote,
+        plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000 }),
+        cloud: cloudBrain({ body: { system, raw: true }, messages: history, timeoutMs: 180_000 }),
+      });
+      const reply = parseReply(String(answer.text ?? ""));
+      update((x) => {
+        let next = x;
+        if (reply.storyboard) next = applyStoryboard(next, reply.storyboard);
+        next = applyRefRoles(next, reply.refRoles);
+        if (reply.review) {
+          const sh = shotByLabel(next, reply.review.shot);
+          if (sh) next = { ...next, scenes: next.scenes.map((sc) => ({ ...sc, shots: sc.shots.map((s) => (s.id === sh.id ? { ...s, score: reply.review!.score, note: reply.review!.notes, status: reply.review!.score < 7 ? "fix" : s.status } : s)) })) };
+        }
+        const valid = reply.render?.shots.filter((l) => shotByLabel(next, l)) ?? [];
+        const shots = valid.map((l) => shotByLabel(next, l)!);
+        const body = [reply.say, ...reply.questions.map((q) => `• ${q}`)].filter(Boolean).join("\n\n");
+        const turn: ProductionTurn = {
+          id: newId("t"),
+          role: "director",
+          text: body || "(The director answered with nothing to say.)",
+          at: new Date().toISOString(),
+          ...(valid.length
+            ? { card: { kind: "render" as const, title: `Render ${valid.length} shot${valid.length === 1 ? "" : "s"}: ${valid.join(", ")}`, detail: `${reply.render!.why ? reply.render!.why + " · " : ""}about ${gpuMinutes(shots)} min on your GPU · free`, args: { shots: valid }, status: "waiting" as const } }
+            : reply.storyboard
+              ? { card: { kind: "storyboard" as const, title: `Storyboard: ${next.scenes.length} scene${next.scenes.length === 1 ? "" : "s"}, ${next.scenes.flatMap((s) => s.shots).length} shots`, status: "done" as const } }
+              : {}),
+        };
+        return { ...next, turns: [...next.turns, turn] };
+      });
+      if (answer.note) setNote(answer.note);
+    } catch (e) {
+      update((x) => ({ ...x, turns: [...x.turns, { id: newId("t"), role: "director", text: `I couldn't answer: ${e instanceof Error ? e.message : "no brain answered."}`, at: new Date().toISOString() }] }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  handle.current = { send: (t, imgs) => void send(t, imgs) };
+
+  useEffect(() => {
+    if (autoStart && !started.current && production.turns.length === 0) {
+      started.current = true;
+      void send("Here's my brief. Take it from here — plan the production with me.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
+
+  const decide = (turnId: string, yes: boolean) => {
+    const t = production.turns.find((x) => x.id === turnId);
+    const labels = (t?.card?.args?.shots as string[] | undefined) ?? [];
+    update((x) => ({ ...x, turns: x.turns.map((u) => (u.id === turnId && u.card ? { ...u, card: { ...u.card, status: yes ? "done" : "declined" } } : u)) }));
+    if (yes && labels.length) onRender(labels);
+  };
+
+  const unclear = unclearRefs(production);
+
+  return (
+    <section className="vd-chat" aria-label="Director chat">
+      <div className="vd-chat-log" ref={log}>
+        {production.turns.length === 0 && !busy && (
+          <div className="vd-turn director">
+            <header>
+              <Clapperboard size={16} aria-hidden /> {workflow.name} director
+            </header>
+            Tell me what you want to change, or ask me to plan, cast, storyboard or render. I&apos;ll ask before anything renders.
+          </div>
+        )}
+        {production.turns.map((t) => (
+          <div key={t.id} className={`vd-turn ${t.role}`}>
+            {t.role === "director" && (
+              <header>
+                <Clapperboard size={16} aria-hidden /> {workflow.name} director
+              </header>
+            )}
+            {/* A reply saved raw (a model that answered in an odd JSON shape) still reads as words. */}
+            {t.role === "director" && t.text.trimStart().startsWith("{") ? parseReply(t.text).say || t.text : t.text}
+            {t.card?.kind === "render" && (
+              <div className="vd-act">
+                <b>{t.card.title}</b>
+                <p>{t.card.detail}</p>
+                {t.card.status === "waiting" ? (
+                  <div className="vd-act-row">
+                    <button type="button" className="vd-btn solid" onClick={() => decide(t.id, true)} disabled={gpuReady === false}>
+                      <Check size={16} aria-hidden /> Yes, render
+                    </button>
+                    <button type="button" className="vd-btn" onClick={() => decide(t.id, false)}>
+                      <X size={16} aria-hidden /> Not now
+                    </button>
+                    {gpuReady === false && <span className="vd-note">The local renderer isn&apos;t running on this PC.</span>}
+                  </div>
+                ) : (
+                  <span className="vd-status">{t.card.status === "done" ? "Approved — rendering is on the storyboard." : "Declined."}</span>
+                )}
+              </div>
+            )}
+            {t.card?.kind === "storyboard" && (
+              <div className="vd-act">
+                <b>{t.card.title}</b>
+                <p style={{ margin: 0 }}>It&apos;s on the Storyboard tab. Edit a shot by telling me what to change.</p>
+              </div>
+            )}
+          </div>
+        ))}
+        {busy && (
+          <div className="vd-turn director">
+            <span className="vd-thinking">
+              <i />
+              <i />
+              <i /> Directing…
+            </span>
+          </div>
+        )}
+        {note && <p className="vd-note">{note}</p>}
+      </div>
+      {unclear.length > 0 && (
+        <p className="vd-warnbox" style={{ margin: "0 16px 10px" }}>
+          {unclear.length} reference{unclear.length === 1 ? " has" : "s have"} no role yet — I won&apos;t guess. Set it on the References tab, or tell me what {unclear.length === 1 ? "it is" : "they are"}.
+        </p>
+      )}
+      <form
+        className="vd-chat-box"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(text);
+        }}
+      >
+        <label htmlFor="vd-chat-in" className="sr-only">
+          Message the director
+        </label>
+        <textarea
+          id="vd-chat-in"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void send(text);
+            }
+          }}
+          placeholder="Plan it, change shot 1.2, make it moodier, swap Maya for…"
+          rows={1}
+        />
+        <button type="submit" className="vd-cta" data-primary disabled={busy || !text.trim()}>
+          {busy ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <Send size={18} aria-hidden />} Send
+        </button>
+      </form>
+      <p className="vd-status" style={{ margin: "0 18px 14px" }}>
+        <Cpu size={15} aria-hidden /> Thinks on {planReachable ? "your Claude plan (PC), free model as backup" : "a free model (your PC's Claude isn't reachable)"} · renders on {gpuReady ? "your GPU" : gpuReady === false ? "your GPU (offline)" : "your GPU"}
+      </p>
+    </section>
+  );
+}

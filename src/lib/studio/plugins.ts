@@ -50,6 +50,7 @@ export const PLUGIN_SLUGS = [
   "contradicting",
   "workflow-maker",
   "custom-video-swap",
+  "video-director",
   "buildflip-2",
   "search-infrastructure",
   "dtf-studio",
