@@ -164,3 +164,21 @@ describe("billing — wired, switched off, no prices", () => {
     expect(JSON.stringify(PLANS)).not.toMatch(/price|cost|\$|usd|amount/i);
   });
 });
+
+describe("where account emails point", () => {
+  it("never mails a player a link to the machine that sent it", async () => {
+    const { publicSiteUrl, DEFAULT_SITE } = await import("./server/mail");
+    // OPENROUTER_SITE_URL is http://localhost:3000 on the owner's laptop.
+    expect(publicSiteUrl({ OPENROUTER_SITE_URL: "http://localhost:3000" })).toBe(DEFAULT_SITE);
+    expect(publicSiteUrl({ NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3210" })).toBe(DEFAULT_SITE);
+    expect(publicSiteUrl({})).toBe(DEFAULT_SITE);
+  });
+
+  it("uses the public address when there is one, without a trailing slash", async () => {
+    const { publicSiteUrl } = await import("./server/mail");
+    expect(publicSiteUrl({ NEXT_PUBLIC_SITE_URL: "https://godsarmy.example/" })).toBe("https://godsarmy.example");
+    expect(publicSiteUrl({ OPENROUTER_SITE_URL: "https://bighomieai.com" })).toBe("https://bighomieai.com");
+    // A public address wins over a local one whatever order they are set in.
+    expect(publicSiteUrl({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000", GODS_ARMY_SITE_URL: "https://bighomieai.com" })).toBe("https://bighomieai.com");
+  });
+});

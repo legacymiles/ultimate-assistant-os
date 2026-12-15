@@ -9,8 +9,35 @@
 
 import "server-only";
 
-const SITE = () =>
-  (process.env.NEXT_PUBLIC_SITE_URL || process.env.OPENROUTER_SITE_URL || "https://bighomieai.com").replace(/\/$/, "");
+/** Where this hub lives, as a link a stranger can open. */
+export const DEFAULT_SITE = "https://bighomieai.com";
+
+type SiteEnv = { NEXT_PUBLIC_SITE_URL?: string; GODS_ARMY_SITE_URL?: string; OPENROUTER_SITE_URL?: string };
+
+/** Named one by one, so `npm run apps:records` can see which keys this app reads. */
+const readSiteEnv = (): SiteEnv => ({
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  GODS_ARMY_SITE_URL: process.env.GODS_ARMY_SITE_URL,
+  OPENROUTER_SITE_URL: process.env.OPENROUTER_SITE_URL,
+});
+
+/**
+ * A player's inbox is not this machine. `OPENROUTER_SITE_URL` is set to
+ * `http://localhost:3000` on the laptop (it is a referrer header, not a public
+ * address), and taking it would mail every new player a dead link to their own
+ * computer — so anything that only resolves here is skipped, not used.
+ */
+export function publicSiteUrl(env: SiteEnv = readSiteEnv()): string {
+  const local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|[^/]*\.local)(:\d+)?/i;
+  for (const raw of [env.NEXT_PUBLIC_SITE_URL, env.GODS_ARMY_SITE_URL, env.OPENROUTER_SITE_URL]) {
+    const v = raw?.trim();
+    if (!v || !/^https?:\/\//i.test(v) || local.test(v)) continue;
+    return v.replace(/\/$/, "");
+  }
+  return DEFAULT_SITE;
+}
+
+const SITE = () => publicSiteUrl();
 const FROM = () =>
   process.env.GODS_ARMY_EMAIL_FROM?.trim() || process.env.EMAIL_FROM?.trim() || "God's Army <play@bighomieai.com>";
 

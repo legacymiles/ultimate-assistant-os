@@ -161,6 +161,16 @@ export const KEY_SOURCES: Record<string, KeySource> = {
     url: "https://resend.com/api-keys",
     how: "Create API key → Sending access → copy.",
     prefix: "re_",
+    cost: "Free: 3,000 emails a month, 100 a day. No card.",
+    steps: [
+      { text: "Make a Resend account (Google or GitHub signs you straight in).", url: "https://resend.com/signup", cta: "Open Resend" },
+      {
+        text: "Add bighomieai.com as a sending domain. Resend shows three DNS records; add them to that domain in Cloudflare, then press Verify. Skip this and mail can only reach your OWN address, nobody else's.",
+        url: "https://resend.com/domains",
+        cta: "Add the domain",
+      },
+      { text: "API keys → Create API key → Sending access → copy it.", url: "https://resend.com/api-keys", cta: "Create the key" },
+    ],
   },
   ARTIFICIAL_ANALYSIS_API_KEY: {
     site: "Artificial Analysis",

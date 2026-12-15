@@ -2,7 +2,7 @@
 
 Route: `/apps/gods-army` · Category: Apps · Live
 
-Record reviewed: 2026-12-13
+Record reviewed: 2026-12-14
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -79,6 +79,9 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   Invite your crew by email (with the room code when a room is open; ten a day; never to someone who
   turned invites off; never yourself). Through Resend (`RESEND_API_KEY`, from `GODS_ARMY_EMAIL_FROM`);
   with no key nothing is sent, the server logs "[would send]" and the player is told it did not go out.
+  Links in those mails come from `publicSiteUrl`, which skips any address that only resolves on the
+  machine that sent them: `OPENROUTER_SITE_URL` is `http://localhost:3000` on the owner's laptop, and
+  taking it would mail every new player a dead link to their own computer.
 - **Billing wired, switched off** — a `plan` on every account and one server-side entitlement check
   (`src/lib/gods-army/plan.ts` `entitled`) that the save and invite routes ask. `BILLING_ENABLED` is
   false, so every plan gets everything. No prices, no checkout, no paywall anywhere.
@@ -198,10 +201,13 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Requested, not built yet
 
-- **Run the accounts migration** on the live Supabase:
-  `supabase/migrations/20261213000000_gods_army_accounts.sql`. Until then a signed-in player sees
-  "accounts are not set up yet" and keeps playing on the device. Set `GODS_ARMY_OWNER_EMAILS` to
-  Willie's address to give him the dashboard (or promote him from it).
+- **Turn the account emails on.** The accounts migration is live (run 2026-12-14, checked against the
+  real database: a player can only read and write their own row, and cannot make themself an owner).
+  What is still missing is mail: `RESEND_API_KEY` is empty on the laptop and absent from the live
+  Worker, and bighomieai.com is not verified as a Resend sending domain, so no welcome and no crew
+  invite can go out. The game says so plainly rather than failing. Also set `GODS_ARMY_OWNER_EMAILS`
+  on the Worker to Willie's address to give him the dashboard (or promote him from it once he signs in
+  — only `HUB_OWNER_EMAILS` is set there today).
 - **Real friends list.** Crew still shows the seeded demo friends; real friends/follows between
   accounts are not built. Faith is still earned in the browser (the match runs there), so a modified
   client can inflate its own Faith — the server only clamps and validates it.
@@ -261,6 +267,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `EMAIL_FROM` — `src/lib/gods-army/server/mail.ts`
 - `GODS_ARMY_EMAIL_FROM` — `src/lib/gods-army/server/mail.ts`
 - `GODS_ARMY_OWNER_EMAILS` — `src/lib/gods-army/server/access.ts`
+- `GODS_ARMY_SITE_URL` — `src/lib/gods-army/server/mail.ts`
 - `HUB_OWNER_EMAILS` — `src/lib/gods-army/server/access.ts`
 - `NEXT_PUBLIC_SITE_URL` — `src/lib/gods-army/server/mail.ts`
 - `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/gods-army/server/store.ts`
