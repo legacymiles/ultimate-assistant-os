@@ -5,15 +5,15 @@ Route: `/apps/jarvis` · Category: AI · Live
 Record reviewed: 2026-12-15 — Forms is a tab (More › Toolbox › Forms): the browser extension can
 be installed again, the answers it saves out of the applications you fill in have somewhere to be
 kept, and a site you press "Watch this site" on saves what you type without you pressing anything.
-Before that (Dec 9): Jarvis fills in forms on a page from the Profile and the Life
-Record, shows where every answer came from, leaves what it does not know blank, and submits
-nothing. Same day, capture added: Jarvis now reads a conversation for durable facts
-and asks once, in one popup, before anything is written to the Profile tree, the Profiles board
-or a folder. A Claude Code session can queue facts the same way, but can never write. The avatar
-now lives in a 3D world built from the conversation. Same day, conversational onboarding replaced
-the setup banner and the Setup button: a first visit opens a conversation instead of a form, it
-can be picked up again any time from Profile, and Claude Code can now READ the record as well as
-write to it (`get_profile`).
+Also: the 3D agent and its world are gone (slow, and never convincing),
+so the real face is the only one; and anything waiting for a yes — a harness gate, a proposed
+memory — now comes to you as a popup over the conversation instead of a button to go and find,
+with the ones behind it stacked above, a pulse, a chime and thumb-height answers on a phone.
+Before that (Dec 9): Jarvis fills in forms on a page from the Profile and the Life Record, shows
+where every answer came from, leaves what it does not know blank, and submits nothing; and it
+reads a conversation for durable facts, asking once, in one popup, before anything is written to
+the Profile tree, the Profiles board or a folder. A Claude Code session can queue facts the same
+way, but can never write.
 Features list below is still the seeded one and wants rewriting into plain features next time this
 app is edited.
 
@@ -111,7 +111,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     and a "Use this one" button — and fills nothing until the owner picks. Showing only where
     the rival came from, which is what it did first, names the disagreement without showing it.
   - **It is listed where capabilities are listed.** A "Filling in forms" tile in Toolbox ›
-    Armory says what it lets you do and what is lost without the PC, and the Jev decision point
+    Armory says what it lets you do and what is lost without the PC (since Dec 15: that the
+    extension still does it in your own browser), and the Jev decision point
     is registered as wired in `src/lib/new-jarvis/decisionPoints.ts`, so the self-audit stops
     proposing it as missing.
   - **It offers to keep what you type.** An answer the owner supplies in the panel becomes an
@@ -808,79 +809,55 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   listening and speaking at once. Always listening for "Jarvis" is **Hands-free**, an opt-in
   switch remembered on this device (Jarvis's "Wait for the name" is the same switch), so it
   never picks up a conversation in the room and starts a task.
-- **A living 3D avatar, and one voice button (Nov 2026)** — picked from three mockups (3, "Bold").
-  On an empty chat a big Three.js avatar floats over the box with ONE round voice button under it
-  (the bar has no mic of its own until a conversation starts); once a conversation starts the
-  avatar moves INTO the chat box as its one voice button (`components/voice/ChatVoiceAvatar.tsx`):
-  tap the live face to talk, tap again to stop, and the small ▾ beside it opens a popover above it
-  with the big avatar and the switches ("Transform every few seconds", "Always listen for
-  Jarvis", "Speak answers aloud"), closed by a click elsewhere or Escape. Nothing floats over the
-  page — the first version's top-right pill covered a navigation button (owner, 2026-11-22). On
-  Jarvis tabs with no chat box the face sits in the bottom status bar. The old orb, the voice
-  chamber, its Talk / "Wait for the name" / "Speak answers aloud" buttons and the hub's floating
-  corner orb are gone. It is one procedural body that melts
-  between nine forms (human, robot, wolf, cat, dragon, alien, orb, crystal, liquid blob) and six
-  materials (hologram, glass, metal, plasma, solid, wireframe), with an energy surge at each change;
-  on its own it transforms every 5 s, and a tap makes it flinch and change at once. It breathes,
-  blinks and floats; its eyes follow the pointer anywhere on the page; it leans in while
-  listening, its motes spin while it thinks, and its mouth is driven by the real Phonon audio
-  (viseme from the analyser, word timing from the browser voice) with the answer's tone as a
-  passing emotion; talked over, it flinches and shuts its mouth at once. Say or type "turn
-  yourself into a blue holographic wolf", "change your eyes to glowing red", "make yourself
-  smaller and float", "look happier", "keep transforming", "go back to normal" — the fast reader
-  (`lib/new-jarvis/avatar/commands.ts`) does it with no model and no PC, and anything else goes to
-  the agent's `avatar` tool. A chosen look is kept per account (`jarvis-avatar:v1`); emotions pass.
-  A GLB/GLTF link can be worn instead of the body (loaded only then; viseme/blink morph targets and
-  an idle/talk clip are driven if the file has them). **It appears wherever a Jarvis chat harness
-  is on the page — a registered voice target: Jarvis chat, Profiles, a harness thread, Website
-  Studio drafts, App Builder, a running Client Review build, the Dashboard agent — and nowhere
-  else** — each of those chat boxes carries the face in place of its own mic (Profiles' Dictate
-  mic and its bar's decorative orb are now the avatar); a page with no Jarvis chat has no voice
-  button and no microphone. All
-  avatars on a page run on one shared clock, so they always show the same form. Code:
-  `src/components/new-jarvis/avatar/` (`AvatarScene.tsx` renderer, `shaders.ts`,
-  `JarvisAvatar.tsx` hero + big voice button), `src/components/voice/ChatVoiceAvatar.tsx`,
-  logic + tests `src/lib/new-jarvis/avatar/`. Off-screen or hidden it stops drawing; reduced
-  motion stops the transforming; no WebGL shows a glowing core.
-- **The avatar lives in a world made from the conversation (Dec 8 2026)** — the same character
-  (one look in a world: the owner's chosen look, or the hologram) now stands in a cinematic
-  miniature world on the hero stage (16:9) and the companion card, built from what is being
-  talked about: a film set for a music video, a character lab with a giant face for lip sync,
-  a tabletop city of UI towers for a website, a library or a canyon of neural nets for AI
-  research, a candlestick canyon for trading, and a world made from the owner's own words for
-  anything else. **Who picks the world:** an instant director (`lib/new-jarvis/world/fallback.ts`,
-  17 themes, no network) shows a scene within 1.8 s; the visual director
-  (`/api/new-jarvis/scene`, the free fast brain via `liveReply`) then replaces it with its own
-  metaphor as structured JSON, clamped to the kit (`world/clamp.ts`). A new subject leaves the
-  old world; a short follow-up stays; objects that carry over keep their ids and glide instead
-  of being rebuilt. **What it does in it:** walks, climbs, inspects, pushes, pulls, operates,
-  assembles, carries, repairs, directs a small cast, with floating hands and tools; props
-  react (spin, light up, assemble with progress). **Honest states:** the caption reads the
-  real activity — Listening, Thinking, Planning, Researching, Browsing, Building, Editing,
-  Creating, Debugging, Running tools, Waiting for you, Speaking, Done, Something went wrong —
-  from the voice and the live blocks (`world/activity.ts`); "Done" and the confetti only come on
-  a block that really finished. **Kit:** 46 hand-built three.js models in
-  `components/new-jarvis/avatar/world/kit/` (film, tech, nature), 14 world types, 10 lighting
-  rigs, 11 particle kinds, 8 camera moves and 5 scene transitions (crane, dolly-through, spin,
-  fog, morph); the camera keeps the agent in frame and never parks inside or behind a prop.
-  **Speed:** 55–61 fps on the RTX 3050 at 1440 px; a slow GPU loses bloom/depth of field, then
-  resolution. The chat-box pill never loads the world. **Switch:** "World" beside 3D | Real
-  on the hero, in the companion card (with Bigger/Smaller) and in the chat-box popover; or say
-  "turn your world off". Remembered with the avatar prefs (`world`). The last scene is kept in
-  `jarvis-world:v1` (never the conversation). Dev only: `window.__jarvisWorld.note("user", "…")`
-  drives it without sending a message.
-- **Two agents: 3D or Real (Nov 24 2026)** — picked from three mockups (1, "Switch under face").
-  A small **3D | Real** switch sits under the big avatar, and the same switch is in the popover of
-  every chat box's face. **Real** is the real-looking agent: the AI Live Studio host's portrait
-  (`RealFace.tsx`), breathing and swaying, a warm key light driven by Jarvis's own voice while he
-  speaks and a cyan ring following yours while he listens — it reads the same analyser the 3D head
-  reads. It moves no lips (a still can't; lip sync is LiveTalking's, on the PC, in AI Live
-  Studio). The choice is the synced `face` setting in `jarvis-avatar:v1`, so the big avatar, every
-  chat box and every device show the same agent. Say or type "switch to your real face" / "go
-  back to 3D" (the fast reader, no model), or the agent's `avatar` tool sets `face`. Asking for a
-  3D look ("be a blue wolf") switches back to 3D so it shows; "go back to normal" keeps the
-  chosen agent. If the 3D scene's code fails to load, the glowing core shows instead of the page
-  crashing (`SceneBoundary` in `JarvisAvatar.tsx`).
+- **One face, and one voice button (Nov 2026, the 3D half removed Dec 15 2026)** — on an empty
+  chat his face sits over the box with ONE round voice button under it (the bar has no mic of its
+  own until a conversation starts); once a conversation starts the face moves INTO the chat box as
+  its one voice button (`components/voice/ChatVoiceAvatar.tsx`): tap the live face to talk, tap
+  again to stop, and the small ▾ beside it opens a popover above it with the face, lip sync and
+  the switches ("Always listen for Jarvis", "Speak answers aloud"), closed by a click elsewhere or
+  Escape. Nothing floats over the page — the first version's top-right pill covered a navigation
+  button (owner, 2026-11-22). On Jarvis tabs with no chat box the face sits in the bottom status
+  bar. **It appears wherever a Jarvis chat harness is on the page — a registered voice target:
+  Jarvis chat, Profiles, a harness thread, Website Studio drafts, App Builder, a running Client
+  Review build, the Dashboard agent — and nowhere else**; a page with no Jarvis chat has no voice
+  button and no microphone. Code: `src/components/new-jarvis/avatar/` (`JarvisAvatar.tsx` hero +
+  big voice button, `RealFace.tsx`, `JarvisCompanion.tsx` the card beside a conversation),
+  `src/components/voice/ChatVoiceAvatar.tsx`.
+- **The 3D agent and its world are gone (Dec 15 2026)** — owner: "can u remove the 3d agent. its
+  slowing my website down and it doesnt work correct". The Three.js avatar, the 3D | Real switch,
+  the World switch and Bigger/Smaller, the scene director (`/api/new-jarvis/scene`) and the whole
+  world kit went with it: about 25,000 lines of scene code and a per-topic model call that every
+  Jarvis page carried. Deleted: `avatar/AvatarScene.tsx`, `avatar/shaders.ts`,
+  `avatar/world/**` (46 three.js models), `lib/new-jarvis/world/**`, `lib/new-jarvis/avatar/`'s
+  `looks.ts` / `commands.ts` / `state.ts` / `visemes.ts` / `store.ts`, the agent's `avatar` tool
+  and the "turn yourself into a blue wolf" fast reader. The real face (below) is now the only
+  face, everywhere, with no switch and no saved preference. The same agent was removed from
+  Realtime Agent, which now offers four.
+- **"Needs your yes" comes to you (Dec 15 2026)** — owner: "if i have to approve anything i
+  should see it there in a pop up. i should never go looking for a approval button". One card over
+  the conversation, just above the composer (`components/new-jarvis/ApprovalPopup.tsx` +
+  `approval-popup.css`, list built by `lib/new-jarvis/approvals.ts` with tests), with the light
+  running round it (Magic UI Border Beam) until it is answered. It carries **harness gates** —
+  which used to be drawn inside their own block, so a gate on a turn you had scrolled past was
+  invisible — and **proposed memories**, which used to write a row and tell you to go to "the
+  Memory tab", where nothing had shown them since the shell was rebuilt (so every proposal sat
+  unanswerable). Gates come first, because a run is stopped behind one; newest first within each.
+  Big buttons, **Y** = yes, **N** / Escape = no, and the refusal holds the focus so the reflex key
+  changes nothing. A grave act is headed "This one cannot be undone" and never gets an "Always
+  allow". Answering says what happened for a couple of seconds — "Saved to memory and indexed",
+  "Allowed — carrying on", "Saved on this device — the memory database wasn't reachable" — so a
+  yes is never silent. Full width above the bottom rail on a phone.
+- **The deck, the pulse and the chime (Dec 15 2026)** — his picks from the Features panel for
+  that same card. It **breathes** (a slow glow on the card's own shadow, `njap-pulse`; nothing on
+  the page moves, and reduced motion gets a steady lit border instead), the **questions behind it
+  peek out of the top of the deck** — up to two, each showing its own first line, narrower and
+  dimmer going back (`stackBehind`), so a queue reads as a queue and not as a number on a badge —
+  and a **chime** plays when a question reaches the top: two soft notes under a fifth of a second,
+  synthesised in the browser (`lib/new-jarvis/chime.ts`, tested), rising for an ordinary ask,
+  falling and lower for one that cannot be undone, gentler for a memory. One chime per question
+  ever; skipped rather than queued when the page has not been touched yet; and
+  `jarvis:approval-chime = "off"` in localStorage silences it on that device. On a phone the
+  answers are **thumb-height** — 58px, one per row, clear of the home bar.
 - **The real face talks with real lip sync (Nov 24 2026)** — when LiveTalking runs on this PC
   (`C:\dev\livetalking`, :8010, started with `--avatar_id alex_live --customvideo_config data/alex_moves.json`, see `tools/alex-moves`), the real face is Alex's
   live LiveTalking video and every spoken answer is said by him, lips moving: `useWakeVoice`'s
@@ -892,9 +869,9 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   page exit. Turn-taking waits for him to finish by the clip's own length (`avatar/wav.ts`) and
   `is_speaking`, so the mic isn't handed back mid-sentence. Per-device switch in the face popover,
   "Lip sync (LiveTalking on this PC)" with its live status; on by default everywhere the real face
-  is picked (picking "Real" is the opt-in — the live site's face sat silent while it was
-  localhost-only, Nov 24 2026). A "Lip sync" badge shows on the face while live, and a line under
-  the 3D | Real switch always says why it isn't: "Lip sync is off · Turn on", "LiveTalking isn't
+  is picked (picking "Real" was the opt-in — the live site's face sat silent while it was
+  localhost-only, Nov 24 2026; since Dec 15 2026 there is no other face to pick). A "Lip sync"
+  badge shows on the face while live, and a line under the face always says why it isn't: "Lip sync is off · Turn on", "LiveTalking isn't
   answering on this PC · Try again", or "Lips and hearing on this PC — tap the mic and talk".
   The popover's face is a 4:5 portrait (240×300), never a wide strip: the wide box cropped
   Alex to forehead-to-nose with his mouth under the edge, so nobody could see him speak. While
@@ -913,8 +890,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   as before. Measured: "Make yourself look happier." transcribed exactly, ~0.4 s once warm.
 - **Jarvis stays beside the conversation (Nov 30 2026)** — picked mockup 2, "Beside the chat". Once a
   chat starts he keeps a card of his own next to the messages (`avatar/JarvisCompanion.tsx`, placed by
-  `ChatView` `companion`): the live face or the 3D one, what he is doing in a few words
-  (`avatar/companion.ts`), the 3D | Real switch, his settings and the one voice button; a light runs
+  `ChatView` `companion`): his face, what he is doing in a few words
+  (`avatar/companion.ts`), his settings and the one voice button; a light runs
   round it while he speaks (Magic UI Border Beam, ported to `components/magicui/border-beam.tsx`, still
   under reduced motion). Tap him to stop him, or to talk. A column from 1100 px (900 px with the chats
   list shut); a strip across the top on anything narrower, shorter when the keyboard is up. It is part
@@ -1091,11 +1068,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   into next month; a bill you cannot see in the month you added it reads as a bill that did not
   save.
 
-- **The avatar's world never claims work that did not happen.** "Done" and the celebration come
-  only from a block whose status really turned done (`activityFromBlock`, pinned in
-  `lib/new-jarvis/world/world.test.ts`); waiting on the owner reads "Waiting for you", never a
-  busy state. The conversation is sent to the scene director as data inside tags and is never
-  saved with the scene.
+- **Nothing that needs a yes is ever only inside a message.** A harness gate and a proposed
+  memory both reach the "Needs your yes" popup (`lib/new-jarvis/approvals.ts`, pinned in
+  `approvals.test.ts`), the refusal holds the focus, and a memory that is kept is really saved —
+  to the memory database, or to this device with the reason said out loud.
+- **The chime never plays twice for the same question**, and never fires on a page the owner has
+  not touched yet — a browser holds the audio context shut until then, and a queued-up chime
+  going off later would be worse than silence.
 - **A SimpleFIN amount is inverted exactly once.** SimpleFIN sends spending as a negative number;
   `Txn.amount` here means "positive = money out". `mapTxn` negates, and
   `src/lib/finance/providers/simplefin/map.test.ts` pins both directions. Pass the sign through and
@@ -1233,7 +1212,7 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   plain view, nothing (badge, shade) over his lips, on a laptop and at 390 px.
 - **The real face works on the live site too** — on the hosted Jarvis on this PC, picking Real
   connects to LiveTalking with no setting to find; a silent face always shows the reason and its
-  one-tap fix under the 3D | Real switch.
+  one-tap fix under his face.
 - **Tapping the mic keeps it listening** — after a tap the mic stays on through a pause of several
   seconds before you speak; it never switches itself off before you've said anything.
 - **The real face talks while the galaxy shows** — with the lip-synced face live, the background
@@ -1245,10 +1224,8 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **Local hearing never cuts you off** — with LiveTalking's recognizer on, a spoken request is
   heard whole (the turn stays open while you talk) and answered; recognizer down → the browser's
   speech recognition takes over with no error.
-- **3D | Real switches everywhere at once** — the big avatar, every chat box's face and its
-  popover show the same agent, kept across reloads and devices; switching back to 3D never crashes
-  the page, even when the 3D scene's code fails to load. "Switch the lights to real time mode" is
-  not a face switch.
+- **One face everywhere** — the big face, every chat box's face and its popover show the same
+  agent on every device, and no page loads a Three.js scene for it.
 - **Spoken answers use the picked Phonon voice.** `useWakeVoice.speak` sends `ttsBody(…,
   loadVoiceSettings())`, never the text alone.
 - **No backend is not a crash.** With nothing configured, `/api/tts` answers `{ fallback: true }`
@@ -1284,6 +1261,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Where it lives
 
 - Page `/apps/jarvis` — owner's sign-in
+- Page `/apps/jarvis/sheet-preview` — owner's sign-in
 - Page `/apps/new-dashboard` — owner's sign-in
 - Page `/apps/new-jarvis` — owner's sign-in
 - `src/app/api/bills/`
@@ -1380,7 +1358,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/new-jarvis/requests/input` | per-account key (no session) |
 | POST | `/api/new-jarvis/requests/video` | per-account key (no session) |
 | GET | `/api/new-jarvis/requests/watch` | owner's sign-in |
-| POST | `/api/new-jarvis/scene` | owner's sign-in |
 | POST | `/api/new-jarvis/watch` | owner's sign-in |
 | POST | `/api/new-jarvis/web` | owner's sign-in |
 | GET PATCH | `/api/site-errors` | owner's sign-in |
@@ -1421,7 +1398,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.skills · skills_select_own — for select using (auth.uid() = user_id)
   - policy public.skills · skills_update_own — for update using (auth.uid() = user_id) with check (auth.uid() = user_id)
 - Database function `jarvis_search` — `src/lib/jarvis/server/memory.ts`
-- Saved data `jarvis-avatar:v1` — `src/lib/new-jarvis/avatar/state.ts`, `src/lib/new-jarvis/avatar/store.ts`
 - Saved data `jarvis-bills:v1` — `src/lib/bills/store.ts`
 - Saved data `jarvis-camera-watch:v1` — `src/lib/new-jarvis/useCameraWatch.ts`
 - Saved data `jarvis-ideas:v1` — `src/lib/new-jarvis/useIdeas.ts`
@@ -1433,7 +1409,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Saved data `jarvis-share-up-skip:v1` — `src/lib/new-jarvis/shareUp.ts`
 - Saved data `jarvis-watches:v1` — `src/lib/new-jarvis/watches.ts`
 - Saved data `jarvis-widgets:v1` — `src/components/new-jarvis/Widgets.tsx`
-- Saved data `jarvis-world:v1` — `src/lib/new-jarvis/world/store.ts`
 - Saved data `jarvis:toolkit:v1` — `src/lib/jarvis/toolkit.ts`
 - Saved data `recall:v1` — `src/lib/passwords/usePasswordVault.ts`
 - Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +3 more
@@ -1558,9 +1533,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/agents/templates.test.ts`
 - `src/lib/new-jarvis/agents/wiring.test.ts`
 - `src/lib/new-jarvis/appBuilderWiring.test.ts`
+- `src/lib/new-jarvis/approvals.test.ts`
 - `src/lib/new-jarvis/askEvent.test.ts`
 - `src/lib/new-jarvis/autopilotChat.test.ts`
-- `src/lib/new-jarvis/avatar/avatar.test.ts`
 - `src/lib/new-jarvis/avatar/companion.test.ts`
 - `src/lib/new-jarvis/avatar/moves.test.ts`
 - `src/lib/new-jarvis/avatar/wav.test.ts`
@@ -1571,6 +1546,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/capture.test.ts`
 - `src/lib/new-jarvis/chatMedia.test.ts`
 - `src/lib/new-jarvis/chatModels.test.ts`
+- `src/lib/new-jarvis/chime.test.ts`
 - `src/lib/new-jarvis/devops.test.ts`
 - `src/lib/new-jarvis/dictation.test.ts`
 - `src/lib/new-jarvis/errorFix.test.ts`
@@ -1611,7 +1587,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/watchRules.test.ts`
 - `src/lib/new-jarvis/web.test.ts`
 - `src/lib/new-jarvis/workbench.test.ts`
-- `src/lib/new-jarvis/world/world.test.ts`
 - `src/lib/passwords/crypto.test.ts`
 - `src/lib/passwords/vault.test.ts`
 - `src/lib/site-errors/log.test.ts`

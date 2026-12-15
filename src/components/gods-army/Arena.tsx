@@ -1,5 +1,7 @@
 "use client";
 
+import type { AimFix } from "./useControls";
+
 // ---------------------------------------------------------------------------
 // The arena.
 //
@@ -44,6 +46,12 @@ export interface ArenaProps {
   overlayRef: React.RefObject<Overlay>;
   /** Radians, written by the look control. */
   camYawRef: React.RefObject<number>;
+  /** Look up/down, radians (+ up). Optional: the three.js fallback ignores it. */
+  camPitchRef?: React.RefObject<number>;
+  /** 0..1 over-the-shoulder aim blend. */
+  aimRef?: React.RefObject<number>;
+  /** The renderer writes where the crosshair truly points; shots go there. */
+  aimFixRef?: React.RefObject<AimFix>;
   quality: "high" | "low";
 }
 
@@ -55,6 +63,7 @@ const KIND_TINT: Record<string, { color: string; rough: number; metal: number }>
   tree: { color: "#3b4a2e", rough: 0.95, metal: 0 },
   glass: { color: "#7fd8ff", rough: 0.15, metal: 0.1 },
   pillar: { color: "#4b4150", rough: 0.6, metal: 0.3 },
+  barrier: { color: "#22252b", rough: 0.4, metal: 0.8 },
 };
 
 function Cover({ map }: { map: GameMap }) {

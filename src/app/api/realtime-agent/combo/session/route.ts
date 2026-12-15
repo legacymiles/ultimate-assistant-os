@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { AVATARS_URL, TOKEN_URL, VOICES_URL, firstChoice, type Choice } from "@/lib/realtime-agent/anam";
-import { comboBlocker, comboCapSec, comboSetup, comboTokenRequest } from "@/lib/realtime-agent/combo";
+import { OWN_FACE_SYSTEM, comboBlocker, comboCapSec, comboSetup, comboTokenRequest } from "@/lib/realtime-agent/combo";
+import { DEFAULT_VOICE, sessionVoice } from "@/lib/realtime-agent/voices";
+import { storedVoice } from "@/lib/realtime-agent/server/voiceStore";
 import { socketUrl } from "@/lib/realtime-agent/gemini";
-import { TALK_SYSTEM } from "@/lib/realtime-agent/talk";
 import { canStart, leftMinutes, leftSeconds, minutesLine } from "@/lib/realtime-agent/minutes";
 import { readMinutes, viewerUid } from "@/lib/realtime-agent/server/minutesStore";
 import { anamKey } from "@/lib/realtime-agent/server/keyStore";
@@ -71,7 +72,7 @@ async function anam(url: string, init?: RequestInit): Promise<{ ok: boolean; sta
  * point of both. An environment variable wins, then the face chosen on the
  * page, then whatever Anam lists first.
  */
-async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null; own: boolean }> {
+async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null; own: boolean; image: string | null }> {
   const envAvatar = process.env.ANAM_AVATAR_ID;
   const envVoice = process.env.ANAM_VOICE_ID;
   const own = envAvatar ? null : await chosenFace();
@@ -89,6 +90,9 @@ async function picked(): Promise<{ avatar: Choice | null; voice: Choice | null; 
           : null,
     voice: envVoice ? { id: envVoice, name: "Chosen in the settings" } : vo?.ok ? firstChoice(vo.body) : null,
     own: Boolean(own),
+    // Anam's own hosted still of the chosen face, so the ready screen can show
+    // whose face he'll wear. It expires; the page treats it as a hint.
+    image: own?.image ?? null,
   };
 }
 
@@ -101,7 +105,7 @@ async function minutes() {
 async function halves() {
   const [g, key, m] = await Promise.all([geminiState(), anamKey(), minutes()]);
   // The Anam gallery is only worth a round trip once the key exists.
-  const p = key ? await picked() : { avatar: null, voice: null, own: false };
+  const p = key ? await picked() : { avatar: null, voice: null, own: false, image: null };
   const blocker = comboBlocker({
     googleAccount: Boolean(g.account),
     googleReady: g.set,
@@ -114,7 +118,7 @@ async function halves() {
 }
 
 export async function GET() {
-  const { g, m, avatar, voice, own, blocker } = await halves();
+  const [{ g, m, avatar, voice, own, image, blocker }, speaks] = await Promise.all([halves(), storedVoice()]);
   return NextResponse.json(
     {
       ready: blocker === null,
@@ -126,8 +130,13 @@ export async function GET() {
       source: g.source,
       // Anam's half: the face it would wear.
       avatar: avatar?.name ?? "",
+      faceId: avatar?.id ?? "",
+      faceImage: image,
       own,
       voice: voice?.name ?? "",
+      // Google's voice — the one you actually hear. Anam's `voice` above is
+      // only on file because Anam won't open a session without one.
+      speaks: speaks ?? { voice: DEFAULT_VOICE, auto: false, faceId: "" },
       minutes: m,
       capSec: comboCapSec(m.leftSeconds),
     },
@@ -197,8 +206,10 @@ export async function POST(request: Request) {
         setup: comboSetup({
           project,
           region,
-          systemPrompt: TALK_SYSTEM,
-          voice: typeof body.voice === "string" ? body.voice : undefined,
+          systemPrompt: OWN_FACE_SYSTEM,
+          // The page's pick if it sent a valid one, else the remembered one,
+          // else the old default — never an arbitrary string.
+          voice: sessionVoice(body.voice, await storedVoice()),
         }),
       },
       anam: { sessionToken },

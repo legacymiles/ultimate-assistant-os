@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------------------
-// The five agents this app switches between.
+// The four agents this app switches between.
 //
 // Nothing here is new machinery. Each one is an existing surface in the hub:
-//   3d          — the Three.js avatar (src/components/new-jarvis/avatar)
 //   local-face  — LiveTalking on the owner's PC, port 8010, free
 //   api-face    — Anam's API: a face over a web call, on their free plan
 //   gemini-live — Google Gemini Live with a Live Avatar (Vertex AI, billed)
@@ -14,7 +13,11 @@
 // for its drive whether or not it was ever used. Anam starts in seconds and its
 // free plan has no overage at all.
 //
-// Three of the four cost nothing at all. The fourth, added Dec 7 2026, is
+// The "3D agent" — a Three.js face that was always here and never convincing —
+// was removed on Dec 15 2026 at the owner's word: "can u remove the 3d agent.
+// its slowing my website down and it doesnt work correct."
+//
+// Two of the four cost nothing at all. The third, added Dec 7 2026, is
 // Google's Gemini Live with a Live Avatar: it thinks for itself, which none of
 // the others do, and it is billed by Vertex AI per minute with no free tier to
 // fall back on. That is why `billed` was kept rather than deleted when the
@@ -24,10 +27,10 @@
 
 import { COMBO_COST } from "./combo";
 
-export type AgentId = "3d" | "local-face" | "api-face" | "gemini-live" | "own-face";
+export type AgentId = "local-face" | "api-face" | "gemini-live" | "own-face";
 
 /** How the agent's face is drawn. */
-export type Surface = "three" | "livetalking" | "anam" | "gemini" | "combo";
+export type Surface = "livetalking" | "anam" | "gemini" | "combo";
 
 export interface AgentDef {
   id: AgentId;
@@ -53,16 +56,6 @@ export interface AgentDef {
 }
 
 export const AGENTS: readonly AgentDef[] = [
-  {
-    id: "3d",
-    name: "3D agent",
-    tag: "The Three.js face. Always here, costs nothing, never waits for a GPU.",
-    surface: "three",
-    billed: false,
-    needs: "Nothing — it runs in this tab.",
-    cost: "Free, always",
-    costKind: "free",
-  },
   {
     id: "local-face",
     name: "Local agent",

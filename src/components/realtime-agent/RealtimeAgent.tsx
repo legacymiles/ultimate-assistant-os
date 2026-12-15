@@ -17,14 +17,14 @@
 // counts a session's seconds whether or not anyone speaks, so an abandoned one
 // is the only way to waste the month's free minutes.
 //
-// Nothing here re-implements an agent. The 3D face is new-jarvis's AvatarScene,
-// the local face is LiveTalking over WebRTC through the existing client, and
-// the API face is Anam's SDK. All three are given their words by the same hub
-// brain (askAgent): Anam does not think, it only speaks and has a face.
+// Nothing here re-implements an agent. The local face is LiveTalking over
+// WebRTC through the existing client, and the API face is Anam's SDK. Both are
+// given their words by the same hub brain (askAgent): Anam does not think, it
+// only speaks and has a face. (The Three.js "3D agent" was removed on
+// 2026-12-15 at the owner's word — slow, and never convincing.)
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Boxes,
   Check,
   CircleAlert,
   Cloud,
@@ -44,7 +44,6 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import AvatarScene, { type AvatarVoice } from "@/components/new-jarvis/avatar/AvatarScene";
 import { useTalk, type TalkState } from "@/lib/live-face/useTalk";
 import { connectPc, START_LINK } from "@/lib/new-jarvis/bridge";
 import { askAgent } from "@/lib/realtime-agent/askAgent";
@@ -58,6 +57,9 @@ import { blockerText, planLine } from "@/lib/realtime-agent/anam";
 import { checkDrop, dropLanded, dropOffer, wearer } from "@/lib/realtime-agent/drop";
 import { AnamKeyBox } from "./AnamKeyBox";
 import { AnamFacePicker } from "./AnamFacePicker";
+import { VoicePicker } from "./VoicePicker";
+import { OwnVideoBox } from "./OwnVideoBox";
+import { voiceForFace, type Presents, type VoiceChoice } from "@/lib/realtime-agent/voices";
 import { GeminiControls, GeminiMeter, GeminiSetup, GeminiStart, type SessionRecord } from "./GeminiPanel";
 import { RATES, capLine, costOf, geminiBlockerText, money } from "@/lib/realtime-agent/gemini";
 import { GEMINI_VIDEO_ID, useGeminiLive } from "@/lib/realtime-agent/useGeminiLive";
@@ -89,8 +91,7 @@ const TALK_LABEL: Record<TalkState, string> = {
   speaking: "Speaking…",
 };
 
-const ICONS: Record<AgentId, typeof Boxes> = {
-  "3d": Boxes,
+const ICONS: Record<AgentId, typeof Cloud> = {
   "local-face": MonitorPlay,
   "api-face": Cloud,
   "gemini-live": Sparkles,
@@ -122,45 +123,8 @@ export default function RealtimeAgent() {
   const [error, setError] = useState<string | null>(null);
   const [reduced, setReduced] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  // React Three Fiber measures its container once, when it mounts, and does
-  // not recover if that measurement was taken before layout settled — the
-  // canvas then draws nothing until some later reflow. Mounting it two frames
-  // late means it measures a box that is already laid out.
-  const [canvasReady, setCanvasReady] = useState(false);
-  // ...and it does not re-measure when its container later changes size, so a
-  // resize after load leaves a blank canvas until some unrelated reflow.
-  // Rotating a phone is exactly that. Remounting on a real size change is the
-  // only reliable fix, and it is cheap because it only fires on a real change.
-  const [canvasKey, setCanvasKey] = useState(0);
-  const stage3d = useRef<HTMLDivElement>(null);
 
   const video = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => setCanvasReady(true));
-    });
-    return () => {
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
-  }, []);
-
-  useEffect(() => {
-    const el = stage3d.current;
-    if (!el || !canvasReady) return;
-    let last = `${el.clientWidth}x${el.clientHeight}`;
-    const ro = new ResizeObserver(() => {
-      const size = `${el.clientWidth}x${el.clientHeight}`;
-      if (size !== last && el.clientWidth > 0 && el.clientHeight > 0) {
-        last = size;
-        setCanvasKey((k) => k + 1);
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [canvasReady, selected]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -197,6 +161,47 @@ export default function RealtimeAgent() {
   // The fifth agent: Google thinks and sees, Anam wears the owner's face.
   // Same spending limit as Gemini, because it is the same Vertex bill.
   const combo = useCombo(isCombo, spendLimit);
+  const comboRecheck = combo.recheck;
+
+  // Which of Google's voices he speaks in. The server keeps it (so the phone
+  // and the laptop agree); this is the same answer shown at once, before the
+  // round trip comes back.
+  const [voicePick, setVoicePick] = useState<VoiceChoice | null>(null);
+  useEffect(() => setVoicePick(null), [combo.speaks]);
+  const voiceNow = voicePick ?? combo.speaks;
+
+  const saveVoice = useCallback(
+    async (choice: VoiceChoice) => {
+      try {
+        await fetch("/api/realtime-agent/voice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(choice),
+        });
+      } finally {
+        comboRecheck();
+      }
+    },
+    [comboRecheck],
+  );
+
+  /** The owner tapped a voice: that one, for this face, until they change it. */
+  const pickVoice = useCallback(
+    async (voice: string) => {
+      const choice: VoiceChoice = { voice, faceId: combo.faceId, auto: false };
+      setVoicePick(choice);
+      await saveVoice(choice);
+    },
+    [combo.faceId, saveVoice],
+  );
+
+  /** A face was built or picked: start it on a voice that matches (the server keeps a hand pick). */
+  const autoVoice = useCallback(
+    (faceId: string, presents: Presents) => {
+      void saveVoice({ voice: voiceForFace(presents), faceId, auto: true, presents });
+    },
+    [saveVoice],
+  );
 
   // Only the local face is LiveTalking now. Null disconnects, which is what
   // makes switching agents hang up cleanly.
@@ -212,7 +217,6 @@ export default function RealtimeAgent() {
 
   const health = useCallback(
     (a: AgentDef): AgentHealth => {
-      if (a.id === "3d") return "ready";
       if (a.id === "local-face") {
         if (faceStateRef.current === "live" || localUp) return "ready";
         return localUp === null || faceStateRef.current === "waking" || faceStateRef.current === "connecting" ? "starting" : "offline";
@@ -325,12 +329,6 @@ export default function RealtimeAgent() {
     }
   }, [anam.state]);
 
-  const avatarVoice: AvatarVoice = {
-    state: talk.state === "off" ? "off" : talk.state === "listening" ? "waiting" : talk.state,
-    analyser: solo.analyser,
-    speech: solo.speech,
-  };
-
   const linesEnd = useRef<HTMLDivElement>(null);
   // The transcript follows the talking — but only while you are already at the
   // bottom of it. Scrolling up to re-read something and being yanked back down
@@ -374,15 +372,14 @@ export default function RealtimeAgent() {
     lines: { role: "you" | "agent"; text: string }[];
     stop: (why?: string) => void;
   } | null = isCombo ? combo : isGem ? gem : null;
-  const ready = agent.surface === "three" || (!selfHeard && live);
+  const ready = !selfHeard && live;
   // Does the stage itself already carry the screen's one primary action?
   // (Its "connecting" panels deliberately carry no button at all.)
   const stageAsks = selfHeard
     ? selfHeard.state !== "live"
     : isApi
       ? anam.state !== "live" && anam.state !== "connecting"
-      : agent.surface !== "three" &&
-        !face.stream &&
+      : !face.stream &&
         !["connecting", "checking", "waking"].includes(face.state);
   const micIsPrimary = !selfHeard && !stageAsks;
 
@@ -767,11 +764,7 @@ export default function RealtimeAgent() {
       {!pending && (
       <>
       <section className="rta-stage" data-standout data-surface={agent.surface} aria-label={`${agent.name} stage`}>
-        {agent.surface === "three" ? (
-          <div className="rta-stage-3d" ref={stage3d}>
-            {canvasReady && <AvatarScene key={canvasKey} voice={avatarVoice} busy={talk.state === "thinking"} variant="hero" reduced={reduced} />}
-          </div>
-        ) : isGem ? (
+        {isGem ? (
           // Google sends fragmented MP4 down the socket, which MediaSource
           // feeds to this element by id - so like Anam's, it has to exist
           // before the session opens, not after.
@@ -875,6 +868,7 @@ export default function RealtimeAgent() {
                     <span className="rta-empty-line">{comboBlockerText(combo.blocker)}</span>
                     <AnamFacePicker
                       onChosen={() => combo.recheck()}
+                      onRead={autoVoice}
                       dropped={dropped}
                       onTook={() => setDropped(null)}
                     />
@@ -885,44 +879,48 @@ export default function RealtimeAgent() {
                     <span className="rta-empty-line">{comboBlockerText(combo.blocker)}</span>
                   </>
                 ) : (
-                  <>
-                    <strong>
-                      {combo.avatar
-                        ? combo.own
-                          ? `Ready — he’ll wear your face`
-                          : `Ready — but that’s a stock face`
-                        : "Ready"}
-                    </strong>
-                    <span className="rta-empty-line">{combo.error || comboFaceLine(combo.avatar, combo.own)}</span>
-                    {/* The whole point of this agent is whose face answers, so
-                        the photo box sits on the ready screen rather than
-                        behind a cog — the same picker, and the same stored
-                        face, the API agent uses, so a photo added on either is
-                        worn by both. */}
-                    <AnamFacePicker
-                      onChosen={() => combo.recheck()}
-                      dropped={dropped}
-                      onTook={() => setDropped(null)}
-                    />
-                    <button
-                      className="rta-btn"
-                      data-kind="primary"
-                      data-primary
-                      disabled={combo.state === "checking"}
-                      onClick={() => combo.start()}
-                    >
-                      {combo.state === "checking" ? (
-                        <Loader2 size={17} className="rta-spin" aria-hidden />
-                      ) : (
-                        <UserRound size={17} aria-hidden />
-                      )}
-                      {combo.state === "checking" ? "Checking both halves" : "Start him"}
-                    </button>
-                    <span className="rta-empty-line">
-                      Your face, lip-synced to Google&rsquo;s voice. He hears you and can watch your camera or your
-                      screen once he&rsquo;s running. {comboPlanLine()}
-                    </span>
-                  </>
+                  // Mockup 3 (owner's pick, Dec 14 2026): the face large on the
+                  // left with the photo checks pinned over it; how he sounds on
+                  // the right, every voice playable before anything is billed.
+                  <div className="rta-ready">
+                    <div className="rta-ready-face">
+                      <AnamFacePicker
+                        tall
+                        onChosen={() => combo.recheck()}
+                        onRead={autoVoice}
+                        dropped={dropped}
+                        onTook={() => setDropped(null)}
+                      />
+                    </div>
+                    <div className="rta-ready-side">
+                      <h2 className="rta-ready-title">
+                        {combo.avatar
+                          ? combo.own
+                            ? "Ready — he’ll wear your face"
+                            : "Ready — but that’s a stock face"
+                          : "Ready"}
+                      </h2>
+                      <p className="rta-ready-line">{combo.error || comboFaceLine(combo.avatar, combo.own)}</p>
+                      <VoicePicker choice={voiceNow} onPick={(v) => void pickVoice(v)} />
+                      <div className="rta-ready-go">
+                        <button
+                          className="rta-btn"
+                          data-kind="primary"
+                          data-primary
+                          disabled={combo.state === "checking"}
+                          onClick={() => combo.start()}
+                        >
+                          {combo.state === "checking" ? (
+                            <Loader2 size={17} className="rta-spin" aria-hidden />
+                          ) : (
+                            <UserRound size={17} aria-hidden />
+                          )}
+                          {combo.state === "checking" ? "Checking both halves" : "Start him"}
+                        </button>
+                        <span className="rta-ready-cost">{comboPlanLine()}</span>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             )}
@@ -1016,6 +1014,10 @@ export default function RealtimeAgent() {
           </div>
         )}
       </section>
+
+      {/* The Local agent can wear the owner's own face: a short video of them,
+          turned into a LiveTalking face on their PC. It never leaves the PC. */}
+      {agent.id === "local-face" && <OwnVideoBox onReady={face.retry} />}
 
       {/* Gemini hears and answers on its own socket, so the hub's Talk button
           and type box would be a second, silent way in that does nothing. It

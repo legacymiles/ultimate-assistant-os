@@ -34,6 +34,20 @@ export default defineConfig({
   esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
+    // The gate went red on `references.test.ts > names a download after the
+    // title, safely`, a test that asserts prettyBytes(2048) === "2 KB" and
+    // nothing else: no network, no disk, no timers. Run on its own it finishes
+    // in 381ms. It blew the 5s default because the machine was running 64 node
+    // processes and three copies of the verify gate at once, and a test that
+    // opens with `await import("./gallery")` spends the wait on vite
+    // transforming that module -- first-import cost, charged to the test.
+    //
+    // So the number is not about how slow any test is; it is headroom for a
+    // busy laptop, where the alternative is a red gate that blocks a session
+    // over another session's dev servers. All it costs is that a test which
+    // genuinely hangs takes 20s to say so instead of 5s.
+    testTimeout: 20000,
+    hookTimeout: 20000,
     // tools/jarvis-bridge holds logic that runs UNATTENDED on the owner's
     // machine -- the 24/7 agent runner's permission policy above all -- so it
     // is tested like everything else rather than trusted for living outside

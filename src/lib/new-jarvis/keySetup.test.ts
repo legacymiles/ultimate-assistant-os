@@ -100,9 +100,17 @@ describe("connections guides", () => {
   });
   it("keys with no own steps still get one step to their page", async () => {
     const { stepsFor, KEY_SOURCES } = await import("./keySetup");
-    const s = stepsFor("RESEND_API_KEY");
-    expect(s[0]).toMatchObject({ url: KEY_SOURCES.RESEND_API_KEY.url });
+    const s = stepsFor("TOMTOM_API_KEY");
+    expect(s[0]).toMatchObject({ url: KEY_SOURCES.TOMTOM_API_KEY.url });
     expect(stepsFor("NOT_A_KEY")).toEqual([]);
+  });
+
+  it("Resend's steps send you to verify a domain — without it mail reaches nobody else", async () => {
+    const { stepsFor } = await import("./keySetup");
+    const s = stepsFor("RESEND_API_KEY");
+    expect(s.some((x) => x.url?.includes("resend.com/domains"))).toBe(true);
+    expect(s[s.length - 2].text).toMatch(/paste/i);
+    expect(s[s.length - 1].url).toContain("dash.cloudflare.com");
   });
   it("Connections lists every key-switched capability we can source, setup ones first", async () => {
     const { connectionRows, SETUP_CAPABILITIES } = await import("./keySetup");

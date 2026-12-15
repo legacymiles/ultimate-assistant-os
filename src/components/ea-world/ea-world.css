@@ -1,0 +1,669 @@
+/* ---------------------------------------------------------------------------
+   Expert Advisor World — the handful of things Tailwind should not do.
+
+   The art direction is a trading terminal's ledger, so almost all of the work
+   here is restraint: hairlines, tabular numerals, and exactly three moving
+   parts. A ledger that bounces is not a ledger.
+
+     1. A hairline that sweeps a row on hover — the only hover decoration.
+     2. A scanline that passes once over a code block as it opens, so reading
+        code feels like it arrived rather than appeared.
+     3. The bench counter's pulse when something is drafted into it, because
+        the dock is at the bottom of the page and a silent change there is a
+        change nobody sees.
+
+   Every one of them is gated on prefers-reduced-motion.
+   --------------------------------------------------------------------------- */
+
+.eaw {
+  --eaw-ok: #22c55e;
+  --eaw-bad: #ef4444;
+  --eaw-warn: #f59e0b;
+  --eaw-edge: color-mix(in oklab, var(--color-brand) 55%, transparent);
+}
+
+/* --- rows ----------------------------------------------------------------- */
+
+.eaw-row {
+  position: relative;
+}
+
+/* The sweep. A 1px line travelling the width of the row, left to right, once.
+   It reads as the row acknowledging the pointer rather than lighting up. */
+.eaw-row::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--eaw-edge), transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.eaw-row:hover::after,
+.eaw-row:focus-within::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Selected rows keep a solid left edge instead — a sweep that never leaves
+   stops meaning anything. */
+.eaw-row[data-on="true"] {
+  box-shadow: inset 2px 0 0 0 var(--color-brand);
+}
+
+/* --- code ----------------------------------------------------------------- */
+
+.eaw-code {
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  tab-size: 3;
+}
+
+.eaw-code pre {
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* The scanline. One pass, 700ms, then gone — it does not loop, because a
+   looping scanline over code you are trying to read is a hostile act. */
+.eaw-code::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 42%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in oklab, var(--color-brand) 11%, transparent),
+    transparent
+  );
+  animation: eawScan 0.7s cubic-bezier(0.33, 1, 0.68, 1) 1 both;
+  pointer-events: none;
+}
+
+@keyframes eawScan {
+  from {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(260%);
+    opacity: 0;
+  }
+}
+
+/* Token colours. Chosen so comments read first: in this vault the comment
+   explaining why a guard exists is more valuable than the guard. */
+.eaw-code .c-com {
+  color: #7f8aa3;
+  font-style: italic;
+}
+.eaw-code .c-str {
+  color: #86e1a0;
+}
+.eaw-code .c-pre {
+  color: #c792ea;
+}
+.eaw-code .c-key {
+  color: #82aaff;
+}
+.eaw-code .c-const {
+  color: #f5b97a;
+}
+.eaw-code .c-num {
+  color: #f78c6c;
+}
+.eaw-code .c-fn {
+  color: #e9ecf3;
+}
+
+/* Line numbers, drawn by the component as a gutter column. */
+.eaw-gutter {
+  user-select: none;
+  color: var(--color-ink-faint);
+  opacity: 0.55;
+  text-align: right;
+  padding: 0.75rem 0.55rem 0.75rem 0.75rem;
+  border-right: 1px solid var(--color-line-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- the bench ------------------------------------------------------------ */
+
+.eaw-bench {
+  backdrop-filter: blur(10px) saturate(140%);
+  background: color-mix(in oklab, var(--color-panel-2) 88%, transparent);
+}
+
+/* The counter pulse. Fires on the key changing, which is how React is told
+   "this is a new number" — see Bench.tsx. */
+.eaw-pop {
+  animation: eawPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 1 both;
+}
+
+@keyframes eawPop {
+  from {
+    transform: scale(0.72);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* A drafted row gets a persistent mark, so the table itself shows what is on
+   the bench without anyone having to look down at it. */
+.eaw-drafted {
+  box-shadow: inset -3px 0 0 0 var(--eaw-warn);
+}
+
+/* --- the one concession to restraint being boring ------------------------- */
+
+/* The header's thin equity-curve rule. Static, drawn with a gradient rather
+   than an element per point: it is a texture, not a chart, and labelling it as
+   data would be a lie. */
+.eaw-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-line) 12%,
+    var(--eaw-edge) 50%,
+    var(--color-line) 88%,
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eaw-row::after {
+    transition: none;
+  }
+  .eaw-code::before,
+  .eaw-pop {
+    animation: none;
+  }
+  .eaw-code::before {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The terminal dressing.
+
+   Added in the second pass: the first version was correct and austere, which
+   is a different thing from readable. These are the marks that give the page
+   somewhere to look — a lit header, tiles that read as instruments, a dropzone
+   that invites the one action the page is for. All of it still hairline-thin;
+   none of it moves unless you touch it.
+   --------------------------------------------------------------------------- */
+
+/* The header carries a faint instrument glow so the stat row reads as a
+   readout rather than as the top of a table. */
+.eaw-head {
+  background:
+    radial-gradient(900px 180px at 12% -40%, color-mix(in oklab, var(--color-brand) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-panel-2), var(--color-panel));
+}
+
+.eaw-tile {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A hairline along the top of each tile, brightest in the middle — the thing
+   that makes a rectangle read as an instrument rather than a box. */
+.eaw-tile::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, currentColor 35%, transparent), transparent);
+  opacity: 0.5;
+}
+
+.eaw-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-ink-faint);
+}
+
+/* The dropzone. A slow diagonal weave, so an empty page still has a texture
+   and the one action on it is obviously the target. */
+.eaw-drop {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--color-ink) 2.5%, transparent) 0 1px,
+    transparent 1px 11px
+  );
+}
+
+/* Row selection now carries the CATEGORY's hue, set inline, so the shared
+   bar here must not fight it. */
+.eaw-row[data-on="true"]:not([style*="inset"]) {
+  box-shadow: inset 2px 0 0 0 var(--color-brand);
+}
+
+/* Table headers sit on a solid band: a sticky header over a scrolling table
+   needs to be opaque or the rows show through it while you scroll. */
+.eaw thead th {
+  background: var(--color-panel-2);
+}
+
+/* The record pane's metric grid — fixed columns so figures line up down the
+   page instead of jumping as the labels change length. */
+.eaw-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--color-line-soft);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.eaw-metrics > div {
+  background: var(--color-panel);
+  padding: 0.4rem 0.55rem;
+}
+
+@media (min-width: 1280px) {
+  .eaw-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eaw-tile:hover {
+    transform: none;
+  }
+}
+
+/* ===========================================================================
+   The shell.
+
+   Expert Advisor World is several applications behind one front door. What the
+   shell adds is identity: each studio owns an accent hue, declared in
+   src/lib/ea-world/studios.ts and set as --eaw-h on the root. Everything from
+   here down reads --eaw-accent rather than naming a colour, so a studio added
+   later is themed by declaring a number.
+   =========================================================================== */
+
+.eaw-shell {
+  --eaw-accent: hsl(var(--eaw-h) 72% 60%);
+  --eaw-accent-soft: hsl(var(--eaw-h) 72% 60% / 0.14);
+  --eaw-accent-line: hsl(var(--eaw-h) 62% 46%);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  isolation: isolate;
+
+  /* The hue change is the one state transition in the app that is allowed to
+     be slow. Switching studio should feel like the lights changing in a room,
+     not like a page load. */
+  transition: --eaw-h 0.5s ease;
+}
+
+/* The ambient light. One element behind everything; it carries the studio's
+   hue so you feel which application you are in before you read the switcher. */
+.eaw-amb {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 340px at 14% -8%, hsl(var(--eaw-h) 70% 50% / 0.17), transparent 68%),
+    radial-gradient(820px 300px at 92% -14%, hsl(var(--eaw-h) 70% 52% / 0.09), transparent 70%);
+  transition: background 0.5s ease;
+}
+
+.eaw-skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 60;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-panel-2);
+  border: 1px solid var(--eaw-accent-line);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.eaw-skip:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+
+/* --- the bar --------------------------------------------------------------- */
+
+.eaw-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-panel-2) 92%, transparent), var(--color-panel));
+  backdrop-filter: blur(8px);
+}
+
+.eaw-back,
+.eaw-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  color: var(--color-ink-faint);
+  font-size: 11.5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+.eaw-back:hover,
+.eaw-lab:hover {
+  color: var(--color-ink);
+  border-color: var(--color-ink-faint);
+}
+.eaw-lab {
+  order: 3;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.eaw-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* The mark is the only lit object in the chrome. It carries the studio hue,
+   so the wordmark changes character as you move between applications. */
+.eaw-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--eaw-accent);
+  background: var(--eaw-accent-soft);
+  border: 1px solid hsl(var(--eaw-h) 62% 46% / 0.45);
+  box-shadow: 0 0 18px -6px var(--eaw-accent);
+  transition: color 0.4s ease, background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.eaw-brand-t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.eaw-brand-n {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.eaw-brand-n em {
+  font-style: normal;
+  color: var(--eaw-accent);
+  transition: color 0.4s ease;
+}
+.eaw-brand-s {
+  font-size: 10.5px;
+  color: var(--color-ink-faint);
+  white-space: nowrap;
+}
+
+/* --- the switcher ---------------------------------------------------------- */
+
+.eaw-switch {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  background: var(--color-canvas);
+}
+
+/* One pane that slides, rather than a background blinking on and off: the move
+   reads as a single control changing state instead of two swapping. */
+.eaw-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 7px;
+  background: var(--eaw-accent-soft);
+  border: 1px solid hsl(var(--eaw-h) 62% 46% / 0.5);
+  box-shadow: 0 0 16px -8px var(--eaw-accent);
+  transition:
+    left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.4s ease,
+    border-color 0.4s ease;
+  pointer-events: none;
+}
+
+.eaw-seg {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+.eaw-seg:hover {
+  color: var(--color-ink);
+}
+.eaw-seg[aria-selected="true"] {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+/* Each segment previews its own studio's hue on hover, so the switcher tells
+   you where you are going as well as where you are. */
+.eaw-seg:hover svg {
+  color: hsl(var(--eaw-seg-h) 72% 62%);
+}
+.eaw-seg[aria-selected="true"] svg {
+  color: var(--eaw-accent);
+}
+.eaw-seg svg {
+  transition: color 0.2s ease;
+}
+
+.eaw-seg-h {
+  display: none;
+  color: var(--color-ink-faint);
+  font-size: 10.5px;
+}
+@media (min-width: 1180px) {
+  .eaw-seg-h {
+    display: inline;
+  }
+}
+@media (max-width: 560px) {
+  .eaw-seg-l {
+    display: none;
+  }
+  .eaw-brand-s {
+    display: none;
+  }
+}
+
+/* --- the stage ------------------------------------------------------------- */
+
+.eaw-stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* Keyed on the studio id, so this plays once per switch: the new room
+     arrives rather than appearing. */
+  animation: eawEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes eawEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- loading + empty ------------------------------------------------------- */
+
+.eaw-skel {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.eaw-skel-row {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: linear-gradient(90deg, var(--color-panel), var(--color-panel-2), var(--color-panel));
+  background-size: 220% 100%;
+  animation: eawShimmer 1.4s ease-in-out infinite;
+}
+@keyframes eawShimmer {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+.eaw-empty-mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px dashed hsl(var(--eaw-h) 62% 46% / 0.5);
+  background: var(--eaw-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eaw-stage,
+  .eaw-skel-row {
+    animation: none;
+  }
+  .eaw-thumb {
+    transition: left 0.01s linear, width 0.01s linear;
+  }
+}
+
+/* --- favouriting and ranking ----------------------------------------------
+   Both live in table rows, so their hit areas have to be comfortable without
+   making the row taller. Padding does that; the dots stay 6px.
+   -------------------------------------------------------------------------- */
+
+.eaw-star svg {
+  display: block;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.eaw-star:hover svg {
+  transform: scale(1.18);
+}
+/* The one piece of delight in the app: a star that has just been lit gives a
+   single bounce. It fires on the data-on change, never on load. */
+.eaw-star[data-on="true"] svg {
+  animation: eawStar 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes eawStar {
+  from {
+    transform: scale(0.6) rotate(-18deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.eaw-rank-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--eaw-dot);
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+/* Hovering a dot previews the score it would set, by lighting every dot up to
+   and including it — the behaviour a row of dots implies, and the thing that
+   makes this feel like a control rather than five buttons. */
+.eaw-rank:hover .eaw-rank-dot {
+  background: color-mix(in oklab, var(--color-ink-faint) 70%, transparent);
+}
+.eaw-rank .eaw-rank-dot:hover,
+.eaw-rank .eaw-rank-dot:hover ~ .eaw-rank-dot {
+  background: var(--color-line);
+}
+.eaw-rank:hover .eaw-rank-dot:has(~ .eaw-rank-dot:hover),
+.eaw-rank .eaw-rank-dot:hover {
+  background: var(--eaw-accent);
+  transform: scale(1.25);
+}
+
+.eaw-rank-dot:focus-visible {
+  outline: 2px solid var(--eaw-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eaw-star svg,
+  .eaw-star[data-on="true"] svg,
+  .eaw-rank-dot {
+    animation: none;
+    transition: none;
+  }
+  .eaw-star:hover svg {
+    transform: none;
+  }
+}

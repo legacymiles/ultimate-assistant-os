@@ -40,7 +40,8 @@ export const INSTRUCTIONS =
   "When you finish a piece of work, log_activity one line saying what you did, so it lands in the owner's daily log. " +
   "24/7 agents are standing goals that need a MACHINE — Pinokio/Flux, Blender, Unreal — and outlive any one session. " +
   "Whenever you are on the owner's PC or VPS and have a moment, call agent_next with what this machine has; it hands you the next step this machine can actually run, " +
-  "together with the note the last machine left. ALWAYS call agent_handoff before you stop for any reason, saying where you got to — that is what lets the work resume on the next machine instead of starting over.";
+  "together with the note the last machine left. ALWAYS call agent_handoff before you stop for any reason, saying where you got to — that is what lets the work resume on the next machine instead of starting over. " +
+  "Games: every request to make, rebuild or improve a game goes through game_request first — Game Studio owns the game's project, blueprint, assets, playtests and gates; never start a separate game project.";
 
 export interface ToolDef {
   name: string;
@@ -434,6 +435,47 @@ export const TOOLS: ToolDef[] = [
         note: { type: "string", description: "For reference: what the owner said about it." },
       },
       required: ["action"],
+    },
+  },
+  // --- Game Studio (src/lib/game-studio/server/ops.ts runs these) ---
+  {
+    name: "game_request",
+    description:
+      "EVERY request to make, rebuild, fix or improve a GAME goes here first — never start a game project anywhere else. Game Studio resumes the matching project (by id or title) or creates exactly one new one, records the request, and returns the project brief: blueprint stage, chosen engine, evidence-based gates and the next step. Then do the work in the project's code folders and report back with game_update.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "The request, in the owner's words." },
+        title: { type: "string", description: "The game's name, when known." },
+        id: { type: "string", description: "An existing project id, when known (game_list prints them)." },
+        mode: { type: "string", enum: ["faithful", "creative"], description: "Faithful recreation of the references, or creative improvement on them." },
+        for_whom: { type: "string", description: "The client or person it is for." },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "game_list",
+    description: "List the owner's Game Studio projects: id, title, engine, pipeline stage, gates passed, open issues and the next step.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "game_get",
+    description: "One Game Studio project in full: blueprint (design, visual, animation, technical, asset manifest), references and their analyses, playtest runs, visual QA reports, issues, versions, and the gates computed from that evidence.",
+    inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+  },
+  {
+    name: "game_update",
+    description:
+      "Change a Game Studio project. op is one of: set_section {section: design|visual|animation|technical|assets, value} (replaces ONE blueprint section), upsert_asset {asset}, asset_status {assetId, status: missing|placeholder|sourced|generated|approved}, add_reference {reference}, set_analysis {refId, analysis}, record_run {run} (a real playtest from tools/game-qa), record_qa {qa} (a comparison of a run's captures against the references — must list the images looked at), record_scorecard {card} (the 100-point scorecard from src/lib/game-studio/scorecard.ts: every category score needs evidence, critical tests are pass/fail/not-run on their own evidence, release-ready needs 90+ AND every critical test passing), close_issue {issueId, status, fixedIn}, add_version {version}, set_mode {mode}, pin_engine {engine, reason}. Gates are computed from what you record; there is no way to mark one passed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Project id." },
+        op: { type: "string" },
+        args: { type: "object", description: "The operation's fields, e.g. {section, value} or {run}." },
+      },
+      required: ["id", "op"],
     },
   },
   // --- 24/7 Queue (src/lib/queue247/server/connector.ts runs these) ---] = [

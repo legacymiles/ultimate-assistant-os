@@ -441,8 +441,9 @@ export const AGENT_TOOLS: AgentTool[] = [
     route: "hub/propose_memory",
     description:
       "Propose a durable memory when the owner states something lasting — a preference, a decision, a lesson, a "
-      + "fact about how they work. It is a PROPOSAL: it waits on the Memory tab for their yes. Do not propose "
-      + "something already in memory, and do not propose passing detail that will not matter next month.",
+      + "fact about how they work. It is a PROPOSAL: a card pops up in front of them in the chat with Save it / "
+      + "Not that, so they answer it without going anywhere. Do not propose something already in memory, and do "
+      + "not propose passing detail that will not matter next month.",
     parameters: {
       type: "object",
       properties: {
@@ -698,13 +699,30 @@ export const AGENT_TOOLS: AgentTool[] = [
     kind: "hub",
     route: "hub/app_builder",
     description:
-      "The owner's App Builder. EVERY request to make a NEW app, website, web tool, plugin or workflow goes here — typed, spoken, or a Camera Autopilot job — and so does any request to recreate or change an app or workflow shown in an attached video or screenshot. It opens the request as an App Builder project: its super agent watches and reverse-engineers attached recordings (video-analyzer + rea), asks what the app is for, proposes features the owner accepts, denies or edits, then hands the build to Claude Code with felix, prompt-enhancer, the design skill, software-factory and claude-security. Pictures and videos attached to this message go with it automatically. Pass the request in the owner's own words, with everything they said about it. Do NOT use this for a small change to an app that already exists — edit that one directly. Calling it opens App Builder on the user's screen inside Jarvis (full screen on a phone), so after calling it just say in one short line that it's open in front of them — don't paste a link.",
+      "The owner's App Builder. EVERY request to make a NEW app, website, web tool, plugin or workflow goes here — typed, spoken, or a Camera Autopilot job — and so does any request to recreate or change an app or workflow shown in an attached video or screenshot. It opens the request as an App Builder project: its super agent watches and reverse-engineers attached recordings (video-analyzer + rea), asks what the app is for, proposes features the owner accepts, denies or edits, then hands the build to Claude Code with felix, prompt-enhancer, the design skill, software-factory and claude-security. Pictures and videos attached to this message go with it automatically. Pass the request in the owner's own words, with everything they said about it. Do NOT use this for a small change to an app that already exists — edit that one directly. Do NOT use it for GAMES — any game goes to game_studio. Calling it opens App Builder on the user's screen inside Jarvis (full screen on a phone), so after calling it just say in one short line that it's open in front of them — don't paste a link.",
     parameters: {
       type: "object",
       properties: {
         idea: str("What they want built (or recreated / changed from the attached recording), in their own words, complete."),
       },
       required: ["idea"],
+    },
+  },
+  {
+    name: "game_studio",
+    kind: "hub",
+    route: "hub/game_studio",
+    description:
+      "The owner's Game Studio. EVERY request to make, rebuild, recreate or improve a GAME goes here — from an idea, from reference videos or screenshots, or about a game that already exists (\"make God's Army better\"). It files the request into the Game Studio project for that game (the same project Claude Code works from, matched by name, so nothing is duplicated), keeps attached pictures and video frames as references, and opens the project on screen: blueprint, characters, assets, playtests, visual QA. Claude Code then builds it through the reference → analysis → blueprint → assets → build → playtest → compare loop. Pass the request in the owner's own words. After calling it, say in one short line that the project is open and what Claude Code will do next.",
+    parameters: {
+      type: "object",
+      properties: {
+        request: str("What game to make or what to change, in the owner's own words, complete."),
+        title: str("The game's name, if they said one."),
+        mode: { type: "string", enum: ["faithful", "creative"], description: "faithful = recreate the references closely; creative = keep the core and improve it. Leave out if they did not say." },
+        for_whom: str("Who it is for, if they said (a client's name)."),
+      },
+      required: ["request"],
     },
   },
   // Video Studio: the same tools its own chat has, over the same records. Running
@@ -717,34 +735,6 @@ export const AGENT_TOOLS: AgentTool[] = [
     description: t.description,
     parameters: t.parameters,
   })),
-  {
-    name: "avatar",
-    kind: "hub",
-    route: "hub/avatar",
-    description:
-      "Change how YOU (Jarvis) look or act on screen: your animated 3D avatar. Use it whenever the owner asks you to change your appearance, colour, eyes, size, material, mood or a gesture — e.g. \"look like a sunset\", \"be a fire dragon\", \"make your eyes green\", \"look sad\", \"do a spin\", \"stop transforming\". Translate their words into the fields; set only what they asked for. A look is kept until they change it; an emotion passes after `seconds`. It changes instantly on their screen, so afterwards just confirm in one short line.",
-    parameters: {
-      type: "object",
-      properties: {
-        form: { type: "string", enum: ["humanoid", "robot", "wolf", "cat", "dragon", "alien", "orb", "crystal", "blob"], description: "Body shape." },
-        primary: str("Main colour: a colour name or #rrggbb."),
-        secondary: str("Second colour of the gradient: a colour name or #rrggbb."),
-        eye: str("Eye colour: a colour name or #rrggbb."),
-        material: { type: "string", enum: ["holo", "glass", "metal", "plasma", "matte", "wire"], description: "holo = hologram, glass, metal = chrome/futuristic, plasma = fire/energy, matte = solid, wire = wireframe." },
-        glow: { type: "number", description: "Rim glow 0–1.5." },
-        eyeGlow: { type: "number", description: "Eye brightness 0–2 (2 = glowing)." },
-        scale: { type: "number", description: "Size 0.5–1.4 (1 = normal)." },
-        float: { type: "number", description: "Floating 0–2 (0 = still, 2 = drifting high)." },
-        emotion: { type: "string", enum: ["neutral", "happy", "sad", "angry", "surprised", "thinking", "calm", "excited"] },
-        seconds: { type: "number", description: "How long the emotion lasts (default 12)." },
-        gesture: { type: "string", enum: ["nod", "shake", "tilt", "spin", "bounce", "wave"] },
-        transforming: { type: "boolean", description: "true = change into a new form every few seconds on your own; false = hold the current look." },
-        model: str("Optional: a https link to a .glb/.gltf 3D model to wear instead of your own body, only if the owner gives one."),
-        reset: { type: "boolean", description: "true = back to the default look." },
-        face: { type: "string", enum: ["3d", "real"], description: "Which agent shows: \"3d\" = your transforming Three.js avatar, \"real\" = your real-looking face (a person, lit by your voice). Set it when the owner asks to switch, e.g. \"show your real face\", \"go back to 3D\"." },
-      },
-    },
-  },
   // Cloud tools: run by the website itself, so a job never stops at "this
   // needs your PC". See src/lib/new-jarvis/web.ts and /api/new-jarvis/web.
   {

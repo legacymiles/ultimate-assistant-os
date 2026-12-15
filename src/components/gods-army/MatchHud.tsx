@@ -16,8 +16,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Overlay } from "./Arena";
 import type { ControlsApi } from "./useControls";
 import type { Actor, MatchState } from "@/lib/gods-army/engine";
-import { standings } from "@/lib/gods-army/engine";
+import { lockTarget, standings, weaponOf } from "@/lib/gods-army/engine";
+import { spreadOf, weaponWith, type WeaponId } from "@/lib/gods-army/weapons";
+import { WeaponGlyph } from "./WeaponGlyph";
 import { fighter } from "@/lib/gods-army/roster";
+import { objectiveLine } from "@/lib/gods-army/objectives";
 import { gameMap } from "@/lib/gods-army/maps";
 import { gameMode } from "@/lib/gods-army/modes";
 import { nameFor, skinFor } from "@/lib/gods-army/vision";
@@ -40,6 +43,21 @@ interface SlowHud {
   alive: boolean[];
   respawnIn: number;
   abilityPct: number;
+  /** Squad Battle. rounds 0 = not a round mode. */
+  rounds: number;
+  round: number;
+  roundWins: number[];
+  lastRound: MatchState["lastRound"];
+  t: number;
+  squad: string[];
+  squadLost: number;
+  /** Primary and sidearm, and which is out. */
+  weapons: WeaponId[];
+  slot: number;
+  /** Objective modes: the zones or flags as they stand. */
+  obj: MatchState["obj"];
+  /** The latest announcement's side, for an objective event. */
+  announceGood: boolean | null;
 }
 
 const EMPTY: SlowHud = {
@@ -52,6 +70,17 @@ const EMPTY: SlowHud = {
   alive: [],
   respawnIn: 0,
   abilityPct: 1,
+  rounds: 0,
+  round: 1,
+  roundWins: [0, 0],
+  lastRound: null,
+  t: 0,
+  squad: [],
+  squadLost: 0,
+  weapons: ["rifle", "pistol"],
+  slot: 0,
+  obj: null,
+  announceGood: null,
 };
 
 export default function MatchHud({
@@ -63,6 +92,14 @@ export default function MatchHud({
 }: MatchHudProps) {
   const [slow, setSlow] = useState<SlowHud>(EMPTY);
   const [board, setBoard] = useState(false);
+  // The key list is for the first few seconds. Left up for the whole match it
+  // sits over a quarter of the screen and makes the game look like a demo;
+  // it comes back on hover, and on the pause the scoreboard gives.
+  const [keysUp, setKeysUp] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setKeysUp(false), 13000);
+    return () => window.clearTimeout(t);
+  }, []);
 
   // Escape closes the scoreboard, the way every other overlay on the web does.
   useEffect(() => {
@@ -86,6 +123,16 @@ export default function MatchHud({
   const stickRef = useRef<HTMLDivElement>(null);
   const radarRef = useRef<HTMLCanvasElement>(null);
   const abilityRing = useRef<HTMLButtonElement>(null);
+  const lockRef = useRef<HTMLDivElement>(null);
+  const lockDist = useRef<HTMLSpanElement>(null);
+  const crossRef = useRef<HTMLDivElement>(null);
+  const hitRef = useRef<HTMLDivElement>(null);
+  const killRef = useRef<HTMLDivElement>(null);
+  const crouchRef = useRef<HTMLButtonElement>(null);
+  const magRef = useRef<HTMLSpanElement>(null);
+  const gunRef = useRef<HTMLDivElement>(null);
+  const scopeRef = useRef<HTMLDivElement>(null);
+  const dirRef = useRef<HTMLDivElement>(null);
 
   const s0 = stateRef.current;
   const map = gameMap(s0?.mapId ?? "megamart");
@@ -108,23 +155,55 @@ export default function MatchHud({
       setSlow({
         feed: [...s.feed].reverse(),
         callout: s.callouts.length ? s.callouts[s.callouts.length - 1] : null,
-        announce: s.announcements.length ? s.announcements[s.announcements.length - 1].text : null,
+        announce: s.announcements.length ? announceText(s.announcements[s.announcements.length - 1], viewerTeam) : null,
+        announceGood: (() => {
+          const last = s.announcements[s.announcements.length - 1];
+          // Every objective event names the side it is good for: the taker, the
+          // capturer, or the side whose flag came home or was dropped by its thief.
+          if (!last || last.team === undefined) return null;
+          return last.team === viewerTeam;
+        })(),
+        obj: s.obj ? structuredClone(s.obj) : null,
         score: [...s.score],
         phase: s.phase,
         deployIn: s.deployIn,
         alive: s.actors.map((a) => a.alive),
-        respawnIn: me && !me.alive ? Math.max(0, me.respawnAt - s.t) : 0,
+        respawnIn: me && !me.alive && Number.isFinite(me.respawnAt) ? Math.max(0, me.respawnAt - s.t) : 0,
         abilityPct: cd > 0 ? 1 - full : 1,
+        rounds: s.rounds,
+        round: s.round,
+        roundWins: [...s.roundWins],
+        lastRound: s.lastRound,
+        t: s.t,
+        squad: me ? [...me.squad] : [],
+        squadLost: me?.squadLost ?? 0,
+        weapons: me ? [...me.weapons] : ["rifle", "pistol"],
+        slot: me?.slot ?? 0,
       });
     }, 140);
     return () => window.clearInterval(id);
-  }, [stateRef]);
+  }, [stateRef, viewerTeam]);
 
   // --- the fast lane --------------------------------------------------------
   useEffect(() => {
     let raf = 0;
     const plateNodes = new Map<string, HTMLDivElement>();
     const popNodes = new Map<string, HTMLDivElement>();
+    // Restart a CSS animation on a node (hit marker, kill confirm).
+    const replay = (el: HTMLElement | null, cls: string) => {
+      if (!el) return;
+      // One hit-marker animation at a time: a body tick must not fight a headshot.
+      if (cls.startsWith("ga-hit-")) el.classList.remove("ga-hit-on", "ga-hit-head", "ga-hit-kill");
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    };
+    let lastDamage = -1;
+    let lastKills = -1;
+    let lastAmmo = -1;
+    let bloom = 0;
+    let lastT = performance.now();
+    let lastImpact = -1;
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
@@ -144,15 +223,94 @@ export default function MatchHud({
           pct > 0.55 ? "var(--ga-hp)" : pct > 0.25 ? "var(--ga-hp-mid)" : "var(--ga-hp-low)";
         hpText.current.textContent = `${Math.max(0, Math.round(me.hp))}`;
       }
-      if (me && ammoRef.current) {
+      const gun = me ? weaponOf(me) : null;
+      if (me && gun && ammoRef.current) {
         ammoRef.current.textContent = me.reloadAt > 0 ? "RELOADING" : `${me.ammo}`;
+        if (magRef.current) magRef.current.textContent = `/ ${gun.magazine}`;
+        if (gunRef.current) {
+          gunRef.current.dataset.low = me.reloadAt <= 0 && me.ammo <= Math.ceil(gun.magazine * 0.25) ? "1" : "0";
+          gunRef.current.dataset.reload = me.reloadAt > 0 ? "1" : "0";
+        }
       }
-      if (me && reloadRef.current) {
-        const f = fighter(me.fighterId);
-        const p = me.reloadAt > 0 ? 1 - me.reloadAt / f.reload : 1;
+      if (me && gun && reloadRef.current) {
+        const p = me.reloadAt > 0 ? 1 - me.reloadAt / gun.reload : 1;
         reloadRef.current.style.transform = `scaleX(${p})`;
         reloadRef.current.style.opacity = me.reloadAt > 0 ? "1" : "0";
       }
+      // Sniper scope: the whole screen becomes the lens once you are down the sights.
+      if (scopeRef.current) {
+        const on = !!gun && gun.id === "sniper" && (controls.aimBlend.current ?? 0) > 0.85 && !!me?.alive;
+        scopeRef.current.dataset.on = on ? "1" : "0";
+      }
+      // Where the last hit came from, as a red wedge around the crosshair.
+      if (dirRef.current && me) {
+        const from = me.lastHitBy ? s.actors.find((a) => a.id === me.lastHitBy) : undefined;
+        const age = s.t - me.lastHitAt;
+        if (from && age < 1.3 && me.alive) {
+          const bearing = Math.atan2(from.pos.x - me.pos.x, from.pos.z - me.pos.z);
+          // Screen-right is a smaller yaw in this scene, so clockwise is minus.
+          const rel = -(bearing - (controls.camYaw.current ?? me.yaw));
+          dirRef.current.style.transform = `rotate(${rel}rad)`;
+          dirRef.current.style.opacity = String(Math.max(0, 1 - age / 1.3));
+        } else dirRef.current.style.opacity = "0";
+      }
+      // Crosshair: opens up when you move, sprint or fire, tightens when you
+      // aim down the shoulder; a hit marker on every hit, a kill confirm on a kill.
+      {
+        const nowMs = performance.now();
+        const dtc = Math.min(0.05, (nowMs - lastT) / 1000);
+        lastT = nowMs;
+        if (me) {
+          if (lastAmmo >= 0 && me.ammo < lastAmmo) bloom = Math.min(1, bloom + 0.35);
+          lastAmmo = me.ammo;
+          bloom = Math.max(0, bloom - dtc * 3.2);
+          const aim = controls.aimBlend.current ?? 0;
+          const f = fighter(me.fighterId);
+          const w = gun ?? weaponWith("rifle");
+          // The crosshair is the real cone the next shot leaves in, drawn to scale:
+          // cone ÷ half the field of view × half the screen height.
+          const cone = spreadOf(w, {
+            aim,
+            moving: Math.min(1, Math.hypot(me.vel.x, me.vel.z) / Math.max(1, f.speed)),
+            air: !me.grounded,
+            bloom: me.bloom,
+            crouch: me.crouch,
+          });
+          const halfFov = (0.95 * (1 - (1 - w.zoom) * aim)) / 2;
+          const spread = Math.max(4, (cone / halfFov) * (window.innerHeight / 2) * 0.62 + bloom * 4);
+          if (crossRef.current) {
+            crossRef.current.style.setProperty("--spread", `${spread.toFixed(1)}px`);
+            crossRef.current.dataset.aim = aim > 0.5 ? "1" : "0";
+            crossRef.current.dataset.sprint = me.sprint ? "1" : "0";
+          }
+          // Hit markers from your own rounds landing: red on a headshot.
+          let head = false;
+          let hit = false;
+          for (const im of s.impacts) {
+            if (im.id <= lastImpact) continue;
+            if (im.owner === me.id && im.kind === "body") {
+              hit = true;
+              if (im.head) head = true;
+            }
+          }
+          for (const im of s.impacts) lastImpact = Math.max(lastImpact, im.id);
+          if (head) replay(hitRef.current, "ga-hit-head");
+          else if (hit || (lastDamage >= 0 && me.damage > lastDamage)) replay(hitRef.current, "ga-hit-on");
+          lastDamage = me.damage;
+          if (lastKills >= 0 && me.kills > lastKills) {
+            const row = [...s.feed].reverse().find((f) => f.killer === me.name);
+            if (killRef.current) {
+              const nameEl = killRef.current.querySelector("b");
+              if (nameEl) nameEl.textContent = row ? row.victim : "";
+            }
+            replay(killRef.current, "ga-kill-on");
+            replay(hitRef.current, "ga-hit-kill");
+          }
+          lastKills = me.kills;
+          if (crouchRef.current) crouchRef.current.dataset.on = me.crouch ? "1" : "0";
+        }
+      }
+
       if (hurtRef.current) hurtRef.current.style.opacity = String(Math.min(0.55, o.hurt * 0.55));
       if (abilityRing.current && me) {
         const f = fighter(me.fighterId);
@@ -186,6 +344,7 @@ export default function MatchHud({
             node.className = "ga-plate";
             const skin = skinFor(viewerTeam, a.team, mode.freeForAll);
             node.dataset.skin = skin;
+            node.dataset.f = a.fighterId;
             node.innerHTML =
               `<span class="ga-plate-name"></span>` +
               `<span class="ga-plate-sub">${escapeHtml(nameFor(a.fighterId, skin))}</span>` +
@@ -200,10 +359,25 @@ export default function MatchHud({
             continue;
           }
           node.style.display = "";
-          node.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+          // Plates shrink with distance and drop the fighter's name once they
+          // are far enough to be clutter: six full-size name blocks stacked
+          // across the middle of the screen is what you read instead of the map.
+          const shrink = 1 - Math.min(0.8, p.depth) * 0.5;
+          node.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) scale(${shrink.toFixed(3)})`;
           node.style.opacity = String(Math.max(0.35, 1 - p.depth * 0.6));
+          const far = p.depth > 0.3 ? "1" : undefined;
+          if (node.dataset.far !== far) {
+            if (far) node.dataset.far = far;
+            else delete node.dataset.far;
+          }
           const nameEl = node.firstElementChild as HTMLElement;
           if (nameEl.textContent !== a.name) nameEl.textContent = a.name;
+          if (node.dataset.f !== a.fighterId) {
+            // A squad deployed its next fighter under the same player.
+            node.dataset.f = a.fighterId;
+            const sub = nameEl.nextElementSibling as HTMLElement | null;
+            if (sub) sub.textContent = nameFor(a.fighterId, node.dataset.skin as "holy" | "fallen");
+          }
           const bar = node.lastElementChild?.firstElementChild as HTMLElement | null;
           if (bar) bar.style.transform = `scaleX(${Math.max(0, a.hp / a.maxHp)})`;
         }
@@ -245,6 +419,22 @@ export default function MatchHud({
         }
       }
 
+      // Soft lock-on: brackets on the enemy nearest the aim line, its distance, IN RANGE.
+      if (lockRef.current) {
+        const lock = me && s.phase === "live" ? lockTarget(s, me) : null;
+        const plate = lock ? o.plates.find((p) => p.id === lock.target.id && !p.off) : undefined;
+        if (lock && plate) {
+          const size = Math.round(150 * (1 - Math.min(0.85, plate.depth) * 0.75));
+          lockRef.current.dataset.on = "1";
+          lockRef.current.dataset.range = lock.inRange ? "1" : "0";
+          lockRef.current.style.setProperty("--lock", `${size}px`);
+          lockRef.current.style.transform = `translate(${plate.x}px, ${plate.y + size * 0.62}px) translate(-50%, -50%)`;
+          if (lockDist.current) lockDist.current.textContent = `${Math.round(lock.dist)} m${lock.inRange ? " · IN RANGE" : ""}`;
+        } else {
+          delete lockRef.current.dataset.on;
+        }
+      }
+
       drawRadar(radarRef.current, s, viewerTeam, mode.freeForAll, controls.camYaw.current ?? 0);
     };
     raf = requestAnimationFrame(tick);
@@ -264,8 +454,22 @@ export default function MatchHud({
   return (
     <div className="ga-hud">
       <div className="ga-hurt" ref={hurtRef} aria-hidden />
+      <div className="ga-scope" ref={scopeRef} data-on="0" aria-hidden>
+        <i className="ga-scope-h" />
+        <i className="ga-scope-v" />
+      </div>
+      <div className="ga-dmgdir-wrap" aria-hidden>
+        <div className="ga-dmgdir" ref={dirRef} />
+      </div>
       <div className="ga-plates" ref={platesRef} aria-hidden />
       <div className="ga-pops" ref={popsRef} aria-hidden />
+      <div className="ga-lock" ref={lockRef} aria-hidden>
+        <i />
+        <i />
+        <i />
+        <i />
+        <span ref={lockDist} />
+      </div>
 
       {/* --- top bar --- */}
       <div className="ga-top">
@@ -301,6 +505,51 @@ export default function MatchHud({
             </span>
             <strong data-side="theirs">{theirScore}</strong>
           </div>
+          {slow.obj && slow.obj.kind === "dom" && (
+            <div className="ga-obj-strip" aria-label="Zones">
+              {slow.obj.zones.map((z) => {
+                const who = z.owner === null ? "none" : z.owner === viewerTeam ? "ours" : "theirs";
+                const taking = z.progress === 0 ? "none" : (z.progress > 0 ? 0 : 1) === viewerTeam ? "ours" : "theirs";
+                return (
+                  <span key={z.id} className="ga-obj-zone" data-owner={who} data-taking={taking} data-contested={z.contested ? "1" : "0"} style={{ "--k": Math.abs(z.progress) } as React.CSSProperties}>
+                    <b>{z.id}</b>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {slow.obj && slow.obj.kind === "ctf" && (
+            <div className="ga-obj-strip" aria-label="Flags">
+              {[viewerTeam, 1 - viewerTeam].map((team) => {
+                const f = slow.obj!.flags.find((x) => x.team === team);
+                if (!f) return null;
+                const state = f.carrier ? "taken" : f.droppedAt !== null ? "dropped" : "home";
+                return (
+                  <span key={team} className="ga-obj-flag" data-side={team === viewerTeam ? "ours" : "theirs"} data-state={state}>
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
+                      <path d="M3 15V1.5M3 2h9l-2 3 2 3H3" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                    </svg>
+                    {team === viewerTeam ? "Ours" : "Theirs"}: {state === "home" ? "home" : state === "taken" ? "taken" : "dropped"}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {slow.rounds > 0 && (
+            <div className="ga-rounds" aria-label={`Round ${slow.round} of ${slow.rounds}`}>
+              <span className="ga-round-pips" data-side="ours">
+                {Array.from({ length: Math.floor(slow.rounds / 2) + 1 }, (_, i) => (
+                  <i key={i} data-won={i < (slow.roundWins[viewerTeam] ?? 0) ? "1" : "0"} />
+                ))}
+              </span>
+              <b>Round {slow.round}</b>
+              <span className="ga-round-pips" data-side="theirs">
+                {Array.from({ length: Math.floor(slow.rounds / 2) + 1 }, (_, i) => (
+                  <i key={i} data-won={i < (slow.roundWins[1 - viewerTeam] ?? 0) ? "1" : "0"} />
+                ))}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="ga-feed" aria-live="polite">
@@ -332,7 +581,27 @@ export default function MatchHud({
             <small>{Math.ceil(slow.respawnIn)}</small>
           </div>
         )}
-        {slow.phase === "live" && slow.respawnIn === 0 && <div className="ga-cross" aria-hidden />}
+        {slow.phase === "live" && slow.respawnIn === 0 && (
+          <div className="ga-cross" ref={crossRef} aria-hidden>
+            <i data-d="t" />
+            <i data-d="r" />
+            <i data-d="b" />
+            <i data-d="l" />
+            <div className="ga-hitmark" ref={hitRef} />
+          </div>
+        )}
+        <div className="ga-kill" ref={killRef} aria-live="polite">
+          <span>Eliminated</span>
+          <b />
+        </div>
+        {slow.lastRound && (slow.phase !== "live" || slow.t - slow.lastRound.at < 3) && (
+          <div key={`round-${slow.lastRound.n}`} className="ga-round-banner" data-result={slow.lastRound.winner === "tie" ? "tie" : slow.lastRound.winner === viewerTeam ? "won" : "lost"}>
+            <b>{slow.lastRound.winner === "tie" ? "ROUND DRAWN" : slow.lastRound.winner === viewerTeam ? "ROUND WON" : "ROUND LOST"}</b>
+            <i>
+              {slow.roundWins[viewerTeam] ?? 0} – {slow.roundWins[1 - viewerTeam] ?? 0}
+            </i>
+          </div>
+        )}
         {slow.callout && (
           <div key={slow.callout.id} className="ga-callout">
             <b>{slow.callout.text}</b>
@@ -342,7 +611,7 @@ export default function MatchHud({
       </div>
 
       {slow.announce && (
-        <div className="ga-intercom" key={slow.announce}>
+        <div className="ga-intercom" key={slow.announce} data-good={slow.announceGood === null ? undefined : slow.announceGood ? "1" : "0"}>
           <span className="ga-intercom-dot" />
           {slow.announce}
         </div>
@@ -350,6 +619,15 @@ export default function MatchHud({
 
       {/* --- bottom --- */}
       <div className="ga-bottom">
+        {slow.squad.length > 1 && (
+          <ol className="ga-squad" aria-label="Your squad">
+            {slow.squad.map((id, i) => (
+              <li key={`${id}-${i}`} data-state={i < slow.squadLost ? "down" : i === slow.squadLost ? "up" : "wait"}>
+                {nameFor(id, "holy")}
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="ga-health">
           <div className="ga-health-head">
             <span className="ga-health-name">{myFighter.name}</span>
@@ -365,6 +643,40 @@ export default function MatchHud({
           </div>
         </div>
 
+        {/* The gun: what is out, rounds left, and the other one a key away. */}
+        <div className="ga-gun" ref={gunRef} data-component="weapon-panel">
+          <div className="ga-gun-now">
+            <WeaponGlyph id={slow.weapons[slow.slot] ?? "rifle"} className="ga-gun-art" />
+            <div className="ga-gun-text">
+              <b>{weaponWith(slow.weapons[slow.slot] ?? "rifle").name}</b>
+              <small>{weaponWith(slow.weapons[slow.slot] ?? "rifle").kind}</small>
+            </div>
+            <div className="ga-gun-ammo">
+              <span className="ga-gun-count" ref={ammoRef}>0</span>
+              <span className="ga-gun-mag" ref={magRef}>/ 0</span>
+            </div>
+          </div>
+          <div className="ga-gun-slots" role="group" aria-label="Weapons">
+            {slow.weapons.map((id, i) => (
+              <button
+                key={`${id}-${i}`}
+                type="button"
+                className="ga-gun-slot"
+                data-on={slow.slot === i ? "1" : "0"}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  controls.swap(i);
+                }}
+                aria-label={`Switch to ${weaponWith(id).name}`}
+              >
+                <kbd>{i + 1}</kbd>
+                <WeaponGlyph id={id} className="ga-gun-slot-art" />
+                <span>{weaponWith(id).name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button type="button" className="ga-board-btn" onClick={() => setBoard((b) => !b)}>
           Scores
         </button>
@@ -372,6 +684,63 @@ export default function MatchHud({
 
       {/* --- right hand --- */}
       <div className="ga-right">
+        <button
+          type="button"
+          className="ga-boost"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            controls.press.jump();
+          }}
+          aria-label="Jump"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden width="26" height="26">
+            <path d="M5 14l7-7 7 7M5 20l7-7 7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>Jump</span>
+        </button>
+        {controls.touch && (
+          <div className="ga-touch-extra">
+            <button
+              type="button"
+              className="ga-mini"
+              ref={crouchRef}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                controls.press.crouch();
+              }}
+              aria-label="Crouch"
+            >
+              Crouch
+            </button>
+            <button
+              type="button"
+              className="ga-mini"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                controls.press.reload();
+              }}
+              aria-label="Reload"
+            >
+              Reload
+            </button>
+            <button
+              type="button"
+              className="ga-mini ga-mini-aim"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                controls.press.aimDown();
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+                controls.press.aimUp();
+              }}
+              onPointerLeave={() => controls.press.aimUp()}
+              aria-label="Aim down the sights (hold)"
+            >
+              Aim
+            </button>
+          </div>
+        )}
         <div className="ga-ability-wrap">
           <button
             type="button"
@@ -383,8 +752,10 @@ export default function MatchHud({
             }}
             aria-label={`Ability: ${abilityName(myFighter.ability)}`}
           >
-            <span className="ga-ability-name">{abilityName(myFighter.ability)}</span>
+            <span className="ga-ability-key" aria-hidden>E</span>
           </button>
+          {/* The name sits under the ring, so a long one never spills out of it. */}
+          <span className="ga-ability-name">{abilityName(myFighter.ability)}</span>
         </div>
         <button
           type="button"
@@ -401,9 +772,7 @@ export default function MatchHud({
           aria-label="Fire"
         >
           <span className="ga-fire-ring" />
-          <span className="ga-ammo" ref={ammoRef}>
-            0
-          </span>
+          <span className="ga-ammo">Fire</span>
         </button>
         <label className="ga-autofire">
           <input
@@ -420,19 +789,28 @@ export default function MatchHud({
         <div className="ga-stick-knob" ref={knobRef} />
       </div>
       {!controls.touch && (
-        <div className="ga-keys">
-          <kbd>W</kbd>
-          <kbd>A</kbd>
-          <kbd>S</kbd>
-          <kbd>D</kbd>
-          <span>move</span>
-          <kbd>drag</kbd>
-          <span>look</span>
-          <kbd>click</kbd>
-          <span>fire</span>
-          <kbd>space</kbd>
-          <span>{abilityName(myFighter.ability)}</span>
+        <div className="ga-keys" data-faded={keysUp || board ? undefined : "1"} aria-label="Controls">
+          <span><kbd>WASD</kbd> move</span>
+          <span><kbd>Mouse</kbd> turn &amp; look</span>
+          <span><kbd>←</kbd><kbd>→</kbd> turn</span>
+          <span><kbd>Click</kbd> fire</span>
+          <span><kbd>Right-click</kbd> aim</span>
+          <span><kbd>1</kbd><kbd>2</kbd> / wheel switch gun</span>
+          <span><kbd>Shift</kbd> sprint</span>
+          <span><kbd>C</kbd> crouch</span>
+          <span><kbd>Space</kbd> jump · vault</span>
+          <span><kbd>R</kbd> reload</span>
+          <span><kbd>E</kbd> {abilityName(myFighter.ability)}</span>
         </div>
+      )}
+
+      {/* The mouse has to be captured to turn like a real shooter. Until it
+          is, say so in big letters instead of leaving a game that will not turn. */}
+      {!controls.touch && !controls.locked && !controls.dragLook && slow.phase !== "over" && (
+        <button type="button" className="ga-veil" data-standout onClick={() => controls.capture()}>
+          <span className="ga-veil-title">Click to fight</span>
+          <span className="ga-veil-sub">Your mouse turns and aims · Esc gives it back</span>
+        </button>
       )}
 
       {board && (
@@ -536,6 +914,10 @@ function escapeHtml(v: string): string {
   );
 }
 
+function announceText(a: MatchState["announcements"][number], viewerTeam: number): string {
+  return a.team === undefined ? a.text : objectiveLine(a.text, a.team, viewerTeam);
+}
+
 function drawRadar(
   canvas: HTMLCanvasElement | null,
   s: MatchState,
@@ -563,6 +945,31 @@ function drawRadar(
   ctx.fillStyle = "rgba(190,215,255,0.17)";
   for (const b of map.blocks) {
     ctx.fillRect(px(b.x - b.w / 2), py(b.z - b.d / 2), b.w * scale, b.d * scale);
+  }
+
+  // Zones and flags, under the dots.
+  if (s.obj) {
+    for (const z of s.obj.zones) {
+      ctx.strokeStyle = z.owner === null ? "rgba(230,240,255,0.8)" : z.owner === viewerTeam ? "#ffd25e" : "#ff5468";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px(z.x), py(z.z), Math.max(5, z.r * scale), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(z.id, px(z.x), py(z.z));
+    }
+    for (const f of s.obj.flags) {
+      ctx.fillStyle = f.team === viewerTeam ? "#ffd25e" : "#ff5468";
+      ctx.fillRect(px(f.x) - 1, py(f.z) - 7, 2, 8);
+      ctx.beginPath();
+      ctx.moveTo(px(f.x) + 1, py(f.z) - 7);
+      ctx.lineTo(px(f.x) + 7, py(f.z) - 4.5);
+      ctx.lineTo(px(f.x) + 1, py(f.z) - 2);
+      ctx.fill();
+    }
   }
 
   for (const a of s.actors) {

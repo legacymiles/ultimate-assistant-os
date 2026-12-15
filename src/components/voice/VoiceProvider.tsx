@@ -39,8 +39,6 @@ import { ASK_EVENT } from "@/lib/new-jarvis/askEvent";
 import { useWakeVoice, type UseWakeVoice } from "@/lib/new-jarvis/useWakeVoice";
 import { pickTarget, register, shouldStopListening, speakable, tapStops, touch, unregister, type Registered, type Registry, type VoiceTarget } from "@/lib/voice/targets";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
-import { avatarStore } from "@/lib/new-jarvis/avatar/store";
-import { worldStore } from "@/lib/new-jarvis/world/store";
 
 /** Hands-free = always listening for "Jarvis". Off unless the owner turns it on. */
 const HANDS_FREE_KEY = "hub-voice:hands-free";
@@ -185,26 +183,13 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       const voice = voiceRef.current;
       const words = text.trim();
       if (!voice || !words) return;
-      // Whatever it is for, it is what the owner is talking about: the agent's world hears it too.
-      worldStore.note("user", words);
       const say = async (reply: string) => {
         const s = speakable(reply);
         if (s) await voice.speak(s);
         else if (voice.listening) voice.setState("waiting");
       };
 
-      // 0. "Jarvis, turn yourself into a robot" is for the avatar itself,
-      // on whichever page it was said — never a request for that page's chat.
-      // (Jarvis's own chat handles it in its submit, so it shows as a block.)
       const target = pickTarget(regRef.current);
-      if (!target?.speaksForItself) {
-        const look = avatarStore.command(words);
-        if (look) {
-          voice.markAnswered();
-          await say(look.reply);
-          return;
-        }
-      }
 
       // 1. a chat or harness thread on this page
       if (target?.speaksForItself) {
@@ -289,8 +274,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     // Waiting for its name (hands-free) is not a turn in progress: reaching for
     // the mic then means "listen to me now". It used to switch the voice off.
     if (tapStops(v.state)) return stop();
-    // The real face, asleep: wake him while the first sentence is being said.
-    if (avatarStore.get().prefs.face === "real" && liveFace.get().state === "unavailable") liveFace.retry();
+    // The face, asleep: wake him while the first sentence is being said.
+    if (liveFace.get().state === "unavailable") liveFace.retry();
     await v.talk();
   }, [stop]);
   const setHandsFree = useCallback(

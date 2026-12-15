@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // Game Studio — make a game, and the games that aren't finished yet.
 //
-// Pure and server-safe. Create mounts Game Creator; Unfinished is the dense
+// Pure and server-safe. Projects is the reference-to-game pipeline (every game
+// Jarvis or Claude Code asks for lands here, src/lib/game-studio/); Create mounts Game Creator; Unfinished is the dense
 // list of playable games that still need work, each with a "Finish it" button
 // that files the request in the owner's In Queue for Claude Code.
 // ---------------------------------------------------------------------------
@@ -9,16 +10,17 @@
 import { getProject } from "@/lib/catalog";
 import type { HomeSection } from "./sections";
 
-export type GameSection = "create" | "unfinished";
+export type GameSection = "projects" | "create" | "unfinished";
 
 export const GAME_FOLDER = "app:game-studio";
 
 export const GAME_SECTIONS: readonly HomeSection<GameSection>[] = [
-  { id: "create", label: "Create", hint: "describe it, your PC builds it", icon: "Sparkles", hue: 285 },
+  { id: "projects", label: "Projects", hint: "reference to playable game, with proof", icon: "Target", hue: 45 },
+  { id: "create", label: "Unreal builds", hint: "describe it, Unreal on your PC builds it", icon: "Sparkles", hue: 285 },
   { id: "unfinished", label: "Unfinished games", hint: "play them, finish them", icon: "Flag", hue: 32 },
 ];
 
-export const GAME_DEFAULT: GameSection = "create";
+export const GAME_DEFAULT: GameSection = "projects";
 export const GAME_REMEMBER = "game-studio:section";
 
 export interface UnfinishedGame {

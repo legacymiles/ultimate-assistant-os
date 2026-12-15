@@ -83,7 +83,6 @@ export const PURPOSES: Purpose[] = [
       "video_library_update",
       "video_channel_setup",
       "video_deck",
-      "avatar",
     ],
   },
   {
@@ -98,6 +97,7 @@ export const PURPOSES: Purpose[] = [
     tools: [
       ...COMMON,
       "app_builder",
+      "game_studio",
       "github",
       "vercel",
       "cloudflare",

@@ -36,13 +36,16 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Where it lives
 
 - Page `/apps/ea-feature-list` — owner's sign-in
+- Page `/apps/ea-world` — owner's sign-in
 - Page `/apps/ea-world/replay` — owner's sign-in
 - Page `/apps/ea-world/terminals` — owner's sign-in
 - `src/app/api/ea-replay/`
 - `src/components/ea-replay/`
+- `src/components/ea-world/`
 - `src/components/ea/`
 - `src/lib/ea-features/`
 - `src/lib/ea-replay/`
+- `src/lib/ea-world/`
 
 ### Sign-in & who can use it
 
@@ -57,7 +60,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Data & database rules
 
-- _No database, storage or saved data of its own._
+- Saved data `ea-world:v1` — `src/lib/ea-world/store.ts`
 
 ### Keys & outside services
 
@@ -69,4 +72,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/app/api/ea-replay/ticks/route.test.ts`
 - `src/lib/ea-replay/replay.test.ts`
 - `src/lib/ea-replay/v2.test.ts`
+- `src/lib/ea-world/analyze.test.ts`
+- `src/lib/ea-world/conflicts.test.ts`
+- `src/lib/ea-world/favorites.test.ts`
+- `src/lib/ea-world/intake.test.ts`
 <!-- code:end -->

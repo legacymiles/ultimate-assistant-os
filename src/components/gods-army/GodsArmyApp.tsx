@@ -10,7 +10,8 @@
 // ---------------------------------------------------------------------------
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import FighterPoster from "./FighterPoster";
 import DeployScreen from "./DeployScreen";
 import MatchHud from "./MatchHud";
 import ResultScreen from "./ResultScreen";
@@ -28,7 +29,10 @@ import { sinkRegistry, useMatch } from "./useMatch";
 import { isMuted, setMuted, unlockAudio } from "./sound";
 import type { Overlay } from "./Arena";
 import { NumberTicker } from "@/components/ui/number-ticker";
-import { loadLocal, saveSynced } from "@/lib/sync/appState";
+import { useReducedMotion } from "motion/react";
+import { loadLocal, saveLocal } from "@/lib/sync/appState";
+import { useAccount } from "./useAccount";
+import { warriorsAllowed } from "./warriorsAllowed";
 import {
   PROFILE_KEY,
   activeLoadout,
@@ -37,10 +41,10 @@ import {
   recordMatch,
   type Profile,
 } from "@/lib/gods-army/profile";
-import { applyWeapon, SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
+import { SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
 import { CALLSIGNS, ROSTER, fighter } from "@/lib/gods-army/roster";
 import { MAPS } from "@/lib/gods-army/maps";
-import { gameMode, type ModeId } from "@/lib/gods-army/modes";
+import { MODES, gameMode, type ModeId } from "@/lib/gods-army/modes";
 import { outcomeFor, type MatchOptions } from "@/lib/gods-army/engine";
 import {
   joinRoom,
@@ -52,9 +56,20 @@ import {
 } from "@/lib/gods-army/net";
 import "./gods-army.css";
 
-const Arena = dynamic(() => import("./Arena"), { ssr: false });
+// Babylon.js is the renderer (real rigs, PBR, shadows). ?renderer=three keeps the
+// first three.js build reachable for side-by-side comparison in QA.
+const ThreeArena = dynamic(() => import("./Arena"), { ssr: false });
+const BabylonArena = dynamic(() => import("./BabylonArena"), { ssr: false });
+const BabylonLineup = dynamic(() => import("./BabylonLineup"), { ssr: false });
+const AdminPanel = dynamic(() => import("./AdminPanel"), { ssr: false });
+const Arena = (props: ComponentProps<typeof BabylonArena>) =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("renderer") === "three" ? (
+    <ThreeArena {...props} />
+  ) : (
+    <BabylonArena {...props} />
+  );
 
-type View = "battle" | "roster" | "gear" | "shop" | "crew" | "music" | "profile";
+type View = "battle" | "roster" | "gear" | "shop" | "crew" | "music" | "profile" | "admin";
 type Stage = "lobby" | "deploy" | "match" | "result";
 
 const RAIL: { id: View; label: string; hint: string }[] = [
@@ -64,8 +79,11 @@ const RAIL: { id: View; label: string; hint: string }[] = [
   { id: "shop", label: "Shop", hint: "Spend Faith" },
   { id: "crew", label: "Crew", hint: "Friends and invites" },
   { id: "music", label: "Music", hint: "Your own battle track" },
-  { id: "profile", label: "Profile", hint: "Handle, rank, record" },
+  { id: "profile", label: "Profile", hint: "Handle, rank, account" },
 ];
+
+/** Only on the rail for owners. The server refuses everyone else regardless. */
+const ADMIN_RAIL = { id: "admin" as const, label: "Admin", hint: "Players, matches, Faith" };
 
 /** Drawn, not typed: a dingbat font that is missing the glyph shows a box. */
 const RAIL_ICON: Record<View, string> = {
@@ -76,9 +94,21 @@ const RAIL_ICON: Record<View, string> = {
   crew: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 19c0-3.3 2.7-5 6-5s6 1.7 6 5M17 6a3 3 0 0 1 0 6M18 19c0-2.3-.8-3.8-2-4.6",
   music: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c0-4 3.6-6 8-6s8 2 8 6",
+  admin: "M12 3 4 6v6c0 4.4 3.4 8 8 9 4.6-1 8-4.6 8-9V6ZM9 12l2 2 4-4",
 };
 
+const HEAD_LINEUP: [string, "holy" | "fallen"][] = [
+  ["shark", "holy"],
+  ["bear", "holy"],
+  ["werewolf", "holy"],
+  ["jesus", "holy"],
+  ["demonbat", "fallen"],
+  ["tiger", "fallen"],
+  ["rhino", "fallen"],
+];
+
 export default function GodsArmyApp() {
+  const calm = useReducedMotion() ?? false;
   const [profile, setProfileRaw] = useState<Profile>(() => newProfile());
   const [view, setView] = useState<View>("battle");
   const [stage, setStage] = useState<Stage>("lobby");
@@ -108,14 +138,37 @@ export default function GodsArmyApp() {
   const match = useMatch(controls.input, roomRef, isHost);
 
   // --- saved profile ---
+  // Local first: this device's copy loads at once and every change lands here.
+  // Signed in, the account's copy (gods_army_players) wins on load and every
+  // change is also saved to it — so Faith and unlocks follow the player.
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+  const { account, save: saveToAccount, logEvent, invite } = useAccount(
+    () => profileRef.current,
+    (p) => {
+      const n = normalise(p);
+      setProfileRaw(n);
+      saveLocal(PROFILE_KEY, n);
+    },
+  );
   useEffect(() => {
     setProfileRaw(normalise(loadLocal<unknown>(PROFILE_KEY, newProfile())));
   }, []);
-
-  const setProfile = useCallback((p: Profile) => {
-    setProfileRaw(p);
-    saveSynced(PROFILE_KEY, p);
+  // Ask now whether the warriors may be shown, so the answer is in long
+  // before a match needs it.
+  useEffect(() => {
+    void warriorsAllowed();
   }, []);
+
+  const setProfile = useCallback(
+    (p: Profile) => {
+      setProfileRaw(p);
+      saveLocal(PROFILE_KEY, p);
+      saveToAccount(p);
+    },
+    [saveToAccount],
+  );
+  const rail = account.role === "owner" ? [...RAIL, ADMIN_RAIL] : RAIL;
 
   // A ?room= link drops you straight into somebody's lobby.
   useEffect(() => {
@@ -165,6 +218,8 @@ export default function GodsArmyApp() {
   }
 
   // --- starting a match -----------------------------------------------------
+  // Seconds per round from a quick link (?round=), for short playtest rounds.
+  const roundOverride = useRef<number | undefined>(undefined);
   const startMatch = useCallback(
     (fighterId: string, spawn: number) => {
       unlockAudio();
@@ -203,13 +258,40 @@ export default function GodsArmyApp() {
         others,
         youTeam: 0,
         youSpawn: spawn,
+        roundSeconds: roundOverride.current,
+        // The Shop's weapon mods ride on your primary gun.
+        youMods: weapon?.mods ?? null,
       };
-      void applyWeapon(fighter(fighterId), weapon);
       match.begin(opts);
       setStage("match");
     },
     [modeId, mapId, profile, members, roomCode, round, match],
   );
+
+  // A direct link into a match — ?play=<fighter>&map=<map>&mode=<mode>[&round=<seconds>].
+  // Game Studio's playtest (tools/game-qa) opens these; so can a share link.
+  const quick = useRef<{ play: string; map: string; mode: ModeId } | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    const play = q.get("play");
+    if (!play || !ROSTER.some((r) => r.id === play)) return;
+    const m = q.get("map");
+    const md = q.get("mode");
+    const map = m && MAPS.some((x) => x.id === m) ? m : "megamart";
+    const mode = md && MODES.some((x) => x.id === md) ? (md as ModeId) : "t3v3";
+    setMapId(map);
+    setModeId(mode);
+    const secs = Number(q.get("round"));
+    if (Number.isFinite(secs) && secs >= 10 && secs <= 600) roundOverride.current = secs;
+    quick.current = { play, map, mode };
+  }, []);
+  useEffect(() => {
+    const q = quick.current;
+    if (!q || stage !== "lobby" || mapId !== q.map || modeId !== q.mode) return;
+    quick.current = null;
+    startMatch(q.play, 0);
+  }, [mapId, modeId, stage, startMatch]);
 
   // --- ending a match -------------------------------------------------------
   const banked = useRef(0);
@@ -236,7 +318,8 @@ export default function GodsArmyApp() {
     setProfile(next);
     setPayout(pay);
     setStage("result");
-  }, [match.phase, match.endedAt, match.stateRef, profile, setProfile]);
+    logEvent("match", { mode: modeId, map: mapId });
+  }, [match.phase, match.endedAt, match.stateRef, profile, setProfile, logEvent, modeId, mapId]);
 
   const state = match.stateRef.current;
   const mode = gameMode(modeId);
@@ -249,14 +332,29 @@ export default function GodsArmyApp() {
       status: roomStatus,
       members,
       isHost: isHost(),
-      create: () => openRoom(makeRoomCode()),
+      create: () => {
+        openRoom(makeRoomCode());
+        logEvent("room_opened", { mode: modeId, map: mapId });
+      },
       join: (c: string) => openRoom(c),
       leave: leaveRoom,
       link: roomCode ? roomLink(roomCode) : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roomCode, roomStatus, members],
+    [roomCode, roomStatus, members, modeId, mapId],
   );
+
+  // The roster sheet Game Studio's visual QA captures: ?lineup=holy | fallen.
+  const lineup = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lineup") : null;
+  if (lineup === "holy" || lineup === "fallen") {
+    return (
+      <div className="ga-root ga-playing">
+        <div className="ga-arena" style={{ background: lineup === "holy" ? "linear-gradient(#e9dcc0,#b9a57c)" : "linear-gradient(#1a0b0e,#050304)" }}>
+          <BabylonLineup skin={lineup} />
+        </div>
+      </div>
+    );
+  }
 
   // --- match + result are full-bleed; everything else sits under the rail ---
   if (stage === "match" && state) {
@@ -270,6 +368,9 @@ export default function GodsArmyApp() {
             freeForAll={mode.freeForAll}
             overlayRef={overlayRef}
             camYawRef={controls.camYaw}
+            camPitchRef={controls.camPitch}
+            aimRef={controls.aimBlend}
+            aimFixRef={controls.aimFix}
             quality={quality}
           />
         </div>
@@ -330,7 +431,21 @@ export default function GodsArmyApp() {
 
   return (
     <div className="ga-root">
+      <a className="ga-skip" href="#ga-main">Skip to the game</a>
       <header className="ga-head">
+        {/* The cast, fanned behind the title: angels on the left, demons on the
+            right, Jesus in the middle. Pictures only — the names are on Roster. */}
+        <div className="ga-head-lineup" aria-hidden>
+          {HEAD_LINEUP.map(([id, side], i) => (
+            <FighterPoster
+              key={`${id}-${side}`}
+              fighterId={id}
+              side={side}
+              size={i === 3 ? "full" : "thumb"}
+              className="ga-head-card"
+            />
+          ))}
+        </div>
         <div className="ga-brand">
           <h1>
             God&rsquo;s Army
@@ -341,7 +456,8 @@ export default function GodsArmyApp() {
           <div className="ga-wallet" data-component="@magicui/number-ticker">
             <span className="ga-eyebrow">Faith</span>
             <strong>
-              <NumberTicker value={profile.coins} />
+              {/* Reduced motion: the number is simply there, no count-up. */}
+              <NumberTicker value={profile.coins} startValue={calm ? profile.coins : 0} className="!text-[#ffd25e]" />
             </strong>
           </div>
           <button
@@ -368,7 +484,7 @@ export default function GodsArmyApp() {
 
       {/* The Feature Rail: every part of the game, named, on every screen. */}
       <nav className="ga-rail" aria-label="Sections" data-rail="gods-army">
-        {RAIL.map((r) => (
+        {rail.map((r) => (
           <button
             key={r.id}
             type="button"
@@ -389,7 +505,7 @@ export default function GodsArmyApp() {
         ))}
       </nav>
 
-      <main className="ga-main">
+      <main className="ga-main" id="ga-main">
         {view === "battle" && (
           <PlayPanel
             profile={profile}
@@ -410,9 +526,12 @@ export default function GodsArmyApp() {
         {view === "roster" && <RosterPanel profile={profile} />}
         {view === "gear" && <GearHub profile={profile} setProfile={setProfile} />}
         {view === "shop" && <Shop profile={profile} setProfile={setProfile} />}
-        {view === "crew" && <FriendsPanel profile={profile} setProfile={setProfile} />}
+        {view === "crew" && (
+          <FriendsPanel profile={profile} setProfile={setProfile} account={account} invite={invite} roomCode={roomCode} />
+        )}
         {view === "music" && <MusicPanel profile={profile} setProfile={setProfile} />}
-        {view === "profile" && <ProfilePanel profile={profile} setProfile={setProfile} />}
+        {view === "profile" && <ProfilePanel profile={profile} setProfile={setProfile} account={account} />}
+        {view === "admin" && account.role === "owner" && <AdminPanel calm={calm} myEmail={account.email} />}
       </main>
 
       <footer className="ga-foot">
@@ -436,8 +555,9 @@ export default function GodsArmyApp() {
         </p>
         <h2 id="ga-privacy">Privacy</h2>
         <p>
-          Your profile, squads and stats are stored on this device and synced to your own account
-          if you are signed in. A music track you add never leaves the device — it is read in the
+          Your profile, squads and stats are stored on this device, and on your own account if you
+          sign in — only you and the game&rsquo;s owner can see that record. Signing in sends one
+          welcome email to your address. A crew invite you send emails the address you type, once. A music track you add never leaves the device — it is read in the
           browser and never uploaded. Room codes carry only a display name and the fighter you
           picked.
         </p>

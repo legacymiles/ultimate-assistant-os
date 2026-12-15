@@ -315,6 +315,16 @@ export const CAPABILITIES: Capability[] = [
     needs: ["RESEND_API_KEY"],
     optional: ["FINANCE_ALERT_EMAIL"],
   },
+  {
+    id: "player-mail",
+    name: "Player account emails",
+    what: "Welcomes a new God's Army player and lets one invite their crew by email.",
+    category: "apps",
+    via: "key",
+    needs: ["RESEND_API_KEY"],
+    optional: ["GODS_ARMY_EMAIL_FROM"],
+    without: "Everything else about accounts works; the game says plainly that nothing was sent.",
+  },
 
   // --- social --------------------------------------------------------------
   {

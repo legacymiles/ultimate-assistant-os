@@ -23,13 +23,10 @@
 import { ChevronUp } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FaceSwitch, FixFace, JarvisAvatar, avatarStateLabel } from "../new-jarvis/avatar/JarvisAvatar";
+import { FixFace, JarvisAvatar, avatarStateLabel } from "../new-jarvis/avatar/JarvisAvatar";
 import { useLiveFace } from "../new-jarvis/avatar/RealFace";
 import { liveFace } from "@/lib/new-jarvis/avatar/liveFace";
-import { PRESETS } from "@/lib/new-jarvis/avatar/looks";
-import { avatarStore, useAvatar } from "@/lib/new-jarvis/avatar/store";
 import { useHubVoice } from "./VoiceProvider";
-import { useComposerFeed } from "@/lib/new-jarvis/world/hooks";
 import "../new-jarvis/avatar/avatar.css";
 
 export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: "sm" | "md" }) {
@@ -40,10 +37,7 @@ export function ChatVoiceAvatar({ busy, size = "md" }: { busy?: boolean; size?: 
   // voice target, so the registry alone would miss them).
   const announceChat = hub?.announceChat;
   useEffect(() => announceChat?.(), [announceChat]);
-  // What the owner sends from this chat box feeds the agent's world — every
-  // chat that hosts the avatar, with no wiring of its own.
   const root = useRef<HTMLSpanElement>(null);
-  useComposerFeed(root, !!hub?.allowed);
   if (!hub || !hub.allowed) return null;
   const voice = hub.voice;
   const live = voice.state === "hearing" || voice.state === "thinking" || voice.state === "speaking";
@@ -114,7 +108,6 @@ function AvatarPopover({
   onClose: () => void;
 }) {
   const hub = useHubVoice();
-  const av = useAvatar();
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
@@ -160,8 +153,6 @@ function AvatarPopover({
 
   if (!hub) return null;
   const voice = hub.voice;
-  const real = av.prefs.face === "real";
-  const lookName = real ? "Real face — lit by his voice" : av.prefs.custom ? "Your look" : (PRESETS.find((p) => p.look === av.showing)?.name ?? "Transforming");
 
   return createPortal(
     <div
@@ -181,28 +172,14 @@ function AvatarPopover({
         </span>
       </header>
       {face && <JarvisAvatar voice={voice} busy={busy} variant="panel" />}
-      <p className="jav-pop__look">{lookName}</p>
+      <p className="jav-pop__look">Real face — lit by his voice</p>
       {(voice.heard || voice.error) && <p className={`jav-pop__heard ${voice.error ? "is-err" : ""}`}>{voice.error || voice.heard}</p>}
-      {face && <FaceSwitch className="jav-face--pop" lips={false} />}
       <div className="jav-pop__opts">
-        {!real && (
-          <Switch on={av.prefs.world} onChange={(on) => avatarStore.apply([{ type: "world", on }])} label="Live in a world made from the conversation" />
-        )}
-        {!real && !av.prefs.world && <Switch on={av.prefs.cycle} onChange={(on) => avatarStore.apply([{ type: "cycle", on }])} label="Transform every few seconds" />}
-        {real && <LipSyncRow />}
+        <LipSyncRow />
         <Switch on={hub.handsFree} onChange={hub.setHandsFree} label="Always listen for “Jarvis”" />
         <Switch on={hub.speakReplies} onChange={hub.setSpeakReplies} label="Speak answers aloud" />
-        {av.prefs.custom && !real && (
-          <button type="button" className="jav-pop__reset" onClick={() => avatarStore.apply([{ type: "reset" }])}>
-            Back to the usual look
-          </button>
-        )}
       </div>
-      <p className="jav-pop__try">
-        {real
-          ? "Tap the face to talk. Say “go back to 3D” to switch. He wakes up by himself on your PC."
-          : "Tap the face to talk. Try: “turn yourself into a blue holographic wolf” · “switch to your real face”"}
-      </p>
+      <p className="jav-pop__try">Tap the face to talk. He wakes up by himself on your PC.</p>
     </div>,
     document.body,
   );

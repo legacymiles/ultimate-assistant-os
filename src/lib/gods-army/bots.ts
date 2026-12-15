@@ -14,8 +14,10 @@ import {
   type Input,
   type MatchState,
 } from "./engine";
-import { gameMap } from "./maps";
+import { BARRIER_H, gameMap, type Block, type GameMap } from "./maps";
 import { fighter } from "./roster";
+import { objectiveGoal } from "./objectives";
+import { navStep } from "./nav";
 import { hash01 } from "./killfeed";
 
 /** 0 = clumsy, 1 = sharp. Adventure mode winds this up as the clock runs. */
@@ -81,6 +83,19 @@ export function botInput(
     a.botStrafe = wobble(state, a, "strafe", 1.6) > 0 ? 1 : -1;
   }
 
+  // Objective modes: where the zone or flag this bot cares about is.
+  const goal = state.obj ? objectiveGoal(state.obj, a, hash01(a.id)) : null;
+  const carrying = !!state.obj?.flags.some((fl) => fl.carrier === a.id);
+
+  if (!target && goal) {
+    const way = a.y < 1 ? navStep(map, a.id, a.pos, goal, state.t) : goal;
+    const gx = way.x - a.pos.x;
+    const gz = way.z - a.pos.z;
+    const gl = Math.hypot(gx, gz);
+    const ang = Math.atan2(gx, gz);
+    const there = gl < 2;
+    return { mx: there ? 0 : gx / (gl || 1), mz: there ? 0 : gz / (gl || 1), aim: ang, fire: false, ability: false, sprint: !there };
+  }
   if (!target) {
     // Nothing to shoot: drift toward the middle so matches do not stall.
     const ang = Math.atan2(-a.pos.x, -a.pos.z);
@@ -116,8 +131,16 @@ export function botInput(
     mx = -dx / dist;
     mz = -dz / dist;
   } else if (!seen || dist > ideal * 1.25) {
-    mx = dx / dist;
-    mz = dz / dist;
+    // Out of sight on the ground floor: walk the way round, not into the wall between.
+    if (!seen && a.y < 1 && target.y < 1) {
+      const way = navStep(map, a.id, a.pos, target.pos, state.t);
+      const wl = Math.hypot(way.x - a.pos.x, way.z - a.pos.z) || 1;
+      mx = (way.x - a.pos.x) / wl;
+      mz = (way.z - a.pos.z) / wl;
+    } else {
+      mx = dx / dist;
+      mz = dz / dist;
+    }
   } else if (dist < ideal * 0.6) {
     mx = -dx / dist;
     mz = -dz / dist;
@@ -132,6 +155,36 @@ export function botInput(
     const sz = dx / dist;
     mx += sx * a.botStrafe * 0.85;
     mz += sz * a.botStrafe * 0.85;
+  }
+
+  // The objective comes first unless a fight is right in front of them; a
+  // flag carrier always runs for home and shoots on the way.
+  let onGoal = false;
+  if (goal && (carrying || !seen || dist > 14)) {
+    const gl = Math.hypot(goal.x - a.pos.x, goal.z - a.pos.z);
+    const way = a.y < 1 ? navStep(map, a.id, a.pos, goal, state.t) : goal;
+    const wl = Math.hypot(way.x - a.pos.x, way.z - a.pos.z) || 1;
+    if (gl > 2.2) {
+      mx = (way.x - a.pos.x) / wl;
+      mz = (way.z - a.pos.z) / wl;
+      onGoal = true;
+    } else if (!seen) {
+      // Standing in the zone: hold it.
+      mx = 0;
+      mz = 0;
+    }
+  }
+
+  // Up or down a level: a target on a floor above (or a bot stranded up top
+  // with nothing in sight) walks the map's stairs instead of standing
+  // underneath. The path is followed point by point.
+  const climb = onGoal ? null : levelPath(a, target, seen, dist, map);
+  if (climb) {
+    const cx = climb.x - a.pos.x;
+    const cz = climb.z - a.pos.z;
+    const cl = Math.hypot(cx, cz) || 1;
+    mx = cx / cl;
+    mz = cz / cl;
   }
 
   // Bots have no pathfinding, so without this they walk straight into a shelf
@@ -161,7 +214,67 @@ export function botInput(
     mz /= len;
   }
 
-  return { mx, mz, aim, fire, ability: wantsAbility(state, a, target, dist, seen) };
+  // Low cover in the way: vault it, the way a player would, instead of
+  // sliding along it. Anything taller still gets the slide above.
+  const moving = Math.hypot(mx, mz) > 0.3;
+  const jump = moving && a.grounded && lowCoverAhead(a, mx, mz, map.blocks);
+  // Far away and nothing to shoot: sprint there. Holding a fight: crouch
+  // now and then (a smaller target), switching every couple of seconds.
+  const sprint = (!seen && dist > 16 && !hurt) || (onGoal && !seen);
+  const crouch = seen && fire && mx * mx + mz * mz < 0.9 && wobble(state, a, "crouch", 2.2) > 0.35;
+
+  return { mx, mz, aim, fire, ability: wantsAbility(state, a, target, dist, seen), jump, sprint, crouch };
+}
+
+/** The next stair waypoint for a bot changing level, or null to fight where it stands. */
+export function levelPath(a: Actor, target: Actor, seen: boolean, dist: number, map: GameMap): { x: number; z: number } | null {
+  if (!map.stairs?.length) return null;
+  const up = target.y - a.y > 1.5 && (!seen || dist > 22);
+  const down = a.y - target.y > 1.5 && !seen;
+  if (!up && !down) return null;
+  // Up: a stair that arrives at the target's level. Down: the one we are on.
+  const level = up ? target.y : a.y;
+  let best: { x: number; z: number }[] | null = null;
+  let bestD = Infinity;
+  for (const s of map.stairs) {
+    if (Math.abs(s.y - level) > 1) continue;
+    const path = up ? s.path : [...s.path].reverse();
+    const d = Math.hypot(path[0].x - a.pos.x, path[0].z - a.pos.z) + Math.hypot(path[path.length - 1].x - target.pos.x, path[path.length - 1].z - target.pos.z);
+    if (d < bestD) {
+      bestD = d;
+      best = path;
+    }
+  }
+  if (!best) return null;
+  // The nearest point on the path; once there, the one after it.
+  let i = 0;
+  let nd = Infinity;
+  best.forEach((p, k) => {
+    const d = Math.hypot(p.x - a.pos.x, p.z - a.pos.z);
+    if (d < nd) {
+      nd = d;
+      i = k;
+    }
+  });
+  if (nd < 1.3) i += 1;
+  // Still on the ground below the flight: to the foot, then onto the first step.
+  if (up && a.y < level - 3.4) i = Math.hypot(best[0].x - a.pos.x, best[0].z - a.pos.z) < 1.3 ? 1 : 0;
+  // Walked off the end: the path is done.
+  return i < best.length ? best[i] : null;
+}
+
+/** A block between knee and waist height within a stride of where `a` is heading. */
+export function lowCoverAhead(a: Actor, mx: number, mz: number, blocks: Block[]): boolean {
+  const l = Math.hypot(mx, mz) || 1;
+  for (const reach of [1.1, 1.8]) {
+    const px = a.pos.x + (mx / l) * reach;
+    const pz = a.pos.z + (mz / l) * reach;
+    for (const b of blocks) {
+      if (b.h > a.y + BARRIER_H + 0.3 || b.h <= a.y + 0.45 || (b.y ?? 0) > a.y + 0.3) continue;
+      if (Math.abs(px - b.x) <= b.w / 2 && Math.abs(pz - b.z) <= b.d / 2) return true;
+    }
+  }
+  return false;
 }
 
 function wantsAbility(

@@ -63,6 +63,12 @@ export interface Snapshot {
   score: number[];
   winner: MatchState["winner"];
   mvpId: string | null;
+  /** Squad Battle: round, wins per team, how the last round ended. */
+  rd?: number;
+  rw?: number[];
+  lr?: MatchState["lastRound"];
+  /** Objective modes: zones or flags, as the host has them. */
+  ob?: MatchState["obj"];
   actors: {
     i: string;
     n: string;
@@ -78,11 +84,27 @@ export interface Snapshot {
     k: number;
     d: number;
     dm: number;
-    /** Bit flags: 1 cloak, 2 shield, 4 fly, 8 frenzy, 16 snare, 32 slow. */
+    /**
+     * Bit flags: 1 cloak, 2 shield, 4 fly, 8 frenzy, 16 snare, 32 slow,
+     * 64 crouch, 128 sprint, 256 on the ground, 512 vaulting, 1024 climbing.
+     */
     fl: number;
+    /** Squad Battle: the squad and how many have fallen. */
+    qs?: string[];
+    ql?: number;
+    /** Weapons carried, the slot out, rounds in it, seconds of reload left, down the sights. */
+    wp?: string[];
+    sl?: number;
+    am?: number;
+    rl?: number;
+    ad?: 1;
+    hs?: number;
   }[];
-  shots: { i: number; x: number; z: number; y: number; tm: number }[];
+  /** `r` heading and `p` climb, so a joiner draws the tracer pointing the right way; `w` the gun. */
+  shots: { i: number; x: number; z: number; y: number; tm: number; r?: number; p?: number; w?: string; o?: string }[];
   pops: { i: number; x: number; z: number; y: number; t: string; k: string; at: number }[];
+  /** Recent hits for sparks; optional so an older host still parses. */
+  im?: { i: number; x: number; y: number; z: number; k: "wall" | "body"; tm: number; g?: string; o?: string; hd?: 1; at: number }[];
   feed: MatchState["feed"];
   calls: MatchState["callouts"];
   ann: MatchState["announcements"];
@@ -96,6 +118,8 @@ export function snapshot(s: MatchState): Snapshot {
     score: s.score,
     winner: s.winner,
     mvpId: s.mvpId,
+    ...(s.rounds ? { rd: s.round, rw: s.roundWins, lr: s.lastRound } : {}),
+    ...(s.obj ? { ob: s.obj } : {}),
     actors: s.actors.map((a) => ({
       i: a.id,
       n: a.name,
@@ -117,7 +141,19 @@ export function snapshot(s: MatchState): Snapshot {
         (s.t < a.flyUntil ? 4 : 0) |
         (s.t < a.frenzyUntil ? 8 : 0) |
         (s.t < a.snaredUntil ? 16 : 0) |
-        (s.t < a.slowUntil ? 32 : 0),
+        (s.t < a.slowUntil ? 32 : 0) |
+        (a.crouch ? 64 : 0) |
+        (a.sprint ? 128 : 0) |
+        (a.grounded ? 256 : 0) |
+        (s.t < a.mantleUntil && a.vaulting ? 512 : 0) |
+        (s.t < a.mantleUntil && !a.vaulting ? 1024 : 0),
+      ...(s.rounds ? { qs: a.squad, ql: a.squadLost } : {}),
+      wp: a.weapons,
+      sl: a.slot,
+      am: a.ammo,
+      rl: +a.reloadAt.toFixed(2),
+      ...(a.ads ? { ad: 1 as const } : {}),
+      hs: a.heads,
     })),
     shots: s.shots.map((x) => ({
       i: x.id,
@@ -125,6 +161,10 @@ export function snapshot(s: MatchState): Snapshot {
       z: +x.z.toFixed(2),
       y: +x.y.toFixed(2),
       tm: x.team,
+      r: +Math.atan2(x.dx, x.dz).toFixed(3),
+      p: +(x.dy ?? 0).toFixed(3),
+      ...(x.w ? { w: x.w } : {}),
+      o: x.owner,
     })),
     pops: s.pops.map((p) => ({
       i: p.id,
@@ -133,6 +173,18 @@ export function snapshot(s: MatchState): Snapshot {
       y: +p.y.toFixed(2),
       t: p.text,
       k: p.kind,
+      at: p.at,
+    })),
+    im: s.impacts.map((p) => ({
+      i: p.id,
+      x: +p.x.toFixed(2),
+      y: +p.y.toFixed(2),
+      z: +p.z.toFixed(2),
+      k: p.kind,
+      tm: p.team,
+      ...(p.target ? { g: p.target } : {}),
+      ...(p.owner ? { o: p.owner } : {}),
+      ...(p.head ? { hd: 1 as const } : {}),
       at: p.at,
     })),
     feed: s.feed,

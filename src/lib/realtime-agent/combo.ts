@@ -36,6 +36,7 @@
 
 import { AVATAR_MODEL, FREE_PLAN, MAX_SESSIONS, TOKEN_SECONDS } from "./anam";
 import { AUDIO_OUT_RATE, LIVE_MODEL, RATES, modelPath } from "./gemini";
+import { DEFAULT_VOICE, cleanVoice } from "./voices";
 
 /** The <video> Anam attaches the face to. Its own id, so it never fights the
  *  other agents' elements when the page switches between them. */
@@ -67,7 +68,7 @@ export function comboSetup(o: {
         // AUDIO, not VIDEO. Asking for VIDEO is asking Google for a face, and
         // a face is the thing this agent exists to get from somewhere else.
         response_modalities: ["AUDIO"],
-        speech_config: { voice_config: { prebuilt_voice_config: { voice_name: o.voice || "Puck" } } },
+        speech_config: { voice_config: { prebuilt_voice_config: { voice_name: cleanVoice(o.voice) ?? DEFAULT_VOICE } } },
       },
       system_instruction: { parts: [{ text: o.systemPrompt }] },
       input_audio_transcription: {},
@@ -75,6 +76,30 @@ export function comboSetup(o: {
     },
   };
 }
+
+/**
+ * What the brain half is told.
+ *
+ * Not the shared TALK_SYSTEM, for two reasons the owner hit on the first day:
+ * that prompt says "You are Alex", so a woman's face introduced herself as a
+ * man; and it says nothing about HOW to speak, so "talk in a southern accent"
+ * had nothing to lean on. Google's live voices are native audio: one prebuilt
+ * voice for the whole session, but the accent, pace, tone and energy follow
+ * instructions — so they are invited here, and kept until asked otherwise.
+ *
+ * A different VOICE (a man's for a woman's) is not something a session can
+ * change; that is the picker before Start, and the prompt says so honestly
+ * rather than pretending.
+ */
+export const OWN_FACE_SYSTEM = [
+  "You are a real-time AI agent talking with your owner face to face, out loud. You wear their chosen face; you have no fixed name unless they give you one.",
+  "If asked, say plainly that you are an AI.",
+  "Reply the way a person does in conversation: one to three short sentences, warm and direct. Ask something back when it keeps things going.",
+  "Everything you say is spoken. Plain words only: no lists, emoji, links or stage directions.",
+  "When asked to change HOW you speak — an accent (Southern, British, Australian, Irish, New York, Indian and so on), speed, pitch, energy, whispering, a character — do it straight away and keep it until asked to change back. Do it respectfully: a believable accent, never a mocking caricature.",
+  "Your underlying voice is set before the conversation starts. If asked to become a completely different voice, such as a man's instead of a woman's, do the closest you can and say the voice itself is picked on the start screen.",
+  "You can hear the person and, when they share it, see their camera or screen. You can't do tasks on the computer here; if asked, say Jarvis's Chat tab can.",
+].join("\n");
 
 /** The model is Gemini's, re-exported so the combo's own tests pin it. */
 export const COMBO_MODEL = LIVE_MODEL;

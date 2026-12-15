@@ -90,3 +90,27 @@ describe("bots fight", () => {
     expect(s.actors.filter((a) => a.bot && a.damage > 0).length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("bots move like players", () => {
+  it("vault the waist-high cover in their way instead of sliding along it", () => {
+    let vaults = 0;
+    for (const mapId of ["paradise", "zoo", "alley", "megamart"]) {
+      const s = createMatch({
+        modeId: "t3v3",
+        mapId,
+        seed: `vault-${mapId}`,
+        you: { name: "Recruit", fighterId: "werewolf" },
+        others: [
+          { name: "A", fighterId: "tiger" },
+          { name: "B", fighterId: "bear" },
+          { name: "C", fighterId: "mantis" },
+        ],
+      });
+      for (let i = 0; i < 60 * 40; i += 1) {
+        stepMatch(s, 1 / 60, botInputs(s, skillAt(0.55)));
+        for (const a of s.actors) if (a.bot && a.vaulting && s.t < a.mantleUntil && s.t - (a.mantleUntil - 0.5) < 1 / 60) vaults += 1;
+      }
+    }
+    expect(vaults).toBeGreaterThan(0);
+  });
+});
