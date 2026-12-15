@@ -2202,7 +2202,6 @@
    ],
    "folders": [
     "src/app/api/dance-studio/",
-    "src/app/api/dances/",
     "src/app/api/viral-studio/",
     "src/components/dances/",
     "src/components/viral-studio/",
