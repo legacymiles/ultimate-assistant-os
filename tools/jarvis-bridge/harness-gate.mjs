@@ -30,6 +30,30 @@ const RUNNERS = new Set(["Bash", "KillShell", "KillBash"]);
 const SAFE_COMMAND =
   /^\s*(git\s+(status|diff|log|show|branch|rev-parse|ls-files|blame)|ls|dir|cat|type|head|tail|wc|find|grep|rg|echo|pwd|node\s+--version|npm\s+(ls|view|run\s+(lint|typecheck|test))|npx\s+(tsc|vitest|eslint)|tsc|vitest|pnpm\s+(ls|view))\b/i;
 
+/**
+ * MCP tools that only READ, named one by one.
+ *
+ * Every other MCP tool is treated as acting, because what one reaches cannot
+ * be known from its name. But these are the owner's own memory and queue
+ * look-ups, and classing them as actions made the agent stop and ask
+ * permission to READ — which is not a decision anybody wants to make eight
+ * times while a build loads its skills.
+ *
+ * Nothing that writes is here, and nothing here widens what the agent may DO:
+ * reads already pass at every trust level, so this only stops the asking.
+ * save_memory, save_skill, delete_memory, add_finding, log_activity, the
+ * queue_* mutations and client_review_preview all still stop and ask.
+ */
+const MCP_READERS = new Set([
+  "search_memory",
+  "get_router",
+  "get_skill",
+  "list_skills",
+  "list_recent",
+  "get_findings",
+  "queue_list",
+]);
+
 export function toolKind(name, input = {}) {
   if (WRITERS.has(name)) return "write";
   if (RUNNERS.has(name)) {
@@ -38,8 +62,10 @@ export function toolKind(name, input = {}) {
   }
   if (READERS.has(name)) return "read";
   // An MCP tool or a plugin tool is an unknown quantity by definition, and the
-  // safe reading of an unknown is that it acts.
-  return name.startsWith("mcp__") ? "run" : "other";
+  // safe reading of an unknown is that it acts — EXCEPT the handful below,
+  // which are known by name to only look things up.
+  if (name.startsWith("mcp__")) return MCP_READERS.has(name.split("__").pop()) ? "read" : "run";
+  return "other";
 }
 
 /**
