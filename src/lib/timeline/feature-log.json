@@ -1,5 +1,23 @@
 [
  {
+  "id": "9d843983:baby-no-scroll",
+  "date": "2026-12-15",
+  "slug": "baby-no-scroll",
+  "title": "Six new games, the kid's photo in the games, the swipe lock back, a full keyboard",
+  "detail": "The lock: the arcade no longer forces a password on a parent who chose the swipe, and a saved \"password\" with no password set heals back to the swipe. The swipe runs along the screen's longest side first and then turns, so on an upright phone it is up and then across. The hold-to-return-home bubble ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e8f8c2b8:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Log the Video Director Chat build after merging main",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "88d137d6:video-director",
   "date": "2026-12-15",
   "slug": "video-director",
