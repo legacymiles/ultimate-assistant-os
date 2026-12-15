@@ -1,5 +1,50 @@
 [
  {
+  "id": "f67c2d35:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:realtime-agent",
+  "date": "2026-12-15",
+  "slug": "realtime-agent",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:voice",
+  "date": "2026-12-15",
+  "slug": "voice",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:jarvis-chat",
+  "date": "2026-12-15",
+  "slug": "jarvis-chat",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f67c2d35:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Remove the 3D agent, and bring approvals to you in a popup",
+  "detail": "The Three.js face and the world it generated are gone from the chat and from Realtime Agent — AvatarScene, the shaders, ~25k lines of scene code, the 3D | Real switch, World, Bigger/Smaller, the avatar tool and /api/new-jarvis/scene. The real face is the only face now, and no page loads WebGL to dra",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "0eaddf8f:gods-army",
   "date": "2026-12-15",
   "slug": "gods-army",
