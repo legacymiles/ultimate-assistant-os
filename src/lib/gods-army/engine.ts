@@ -13,6 +13,7 @@ import { gameMode, type GameMode, type ModeId } from "./modes";
 import { createObjectives, stepObjectives, type Objectives } from "./objectives";
 import { hash01, intercomLine, phraseFor, streakFor } from "./killfeed";
 import { primaryFor, spreadOf, weaponWith, type Weapon, type WeaponId, type WeaponMods } from "./weapons";
+import { clearLine, navSnap } from "./nav";
 
 export interface Vec {
   x: number;
@@ -1403,6 +1404,92 @@ function kill(state: MatchState, killer: Actor, victim: Actor): void {
   }
 }
 
+/** How close a live enemy may be to a pad before it is unsafe to come back on. */
+const SPAWN_SAFE = 17;
+/** An enemy further than this cannot see far enough to punish the pad. */
+const SPAWN_SIGHT = 42;
+
+const pushPadCache = new Map<string, [{ x: number; z: number }[], { x: number; z: number }[]]>();
+
+/**
+ * Forward pads: open ground a third and a half of the way to the enemy base,
+ * three abreast. Respawning only on the base pads sent you to the quietest
+ * corner of the map after every death — measured at twelve seconds of running
+ * before you saw anybody — which is what made the match feel slow and empty.
+ * These are only used when nothing hostile is near them or looking at them.
+ */
+function pushPads(map: GameMap, team: number): { x: number; z: number }[] {
+  let hit = pushPadCache.get(map.id);
+  if (!hit) {
+    const mid = (ps: { x: number; z: number }[]) => ({
+      x: ps.reduce((n, p) => n + p.x, 0) / ps.length,
+      z: ps.reduce((n, p) => n + p.z, 0) / ps.length,
+    });
+    const ends = [mid(map.spawns[0]), mid(map.spawns[1])];
+    const made: { x: number; z: number }[][] = [[], []];
+    for (let t = 0; t < 2; t += 1) {
+      const from = ends[t];
+      const to = ends[1 - t];
+      const len = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+      const dx = (to.x - from.x) / len;
+      const dz = (to.z - from.z) / len;
+      for (const f of [0.32, 0.46]) {
+        for (const side of [-1, 0, 1]) {
+          const wide = side * Math.min(11, map.size * 0.17);
+          const p = navSnap(map, { x: from.x + dx * len * f - dz * wide, z: from.z + dz * len * f + dx * wide });
+          // Keep them apart, and never let one drift past halfway.
+          if (!p) continue;
+          if (Math.hypot(p.x - to.x, p.z - to.z) < len * 0.45) continue;
+          if (made[t].some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 5)) continue;
+          made[t].push(p);
+        }
+      }
+    }
+    hit = [made[0], made[1]];
+    pushPadCache.set(map.id, hit);
+  }
+  return hit[team % 2];
+}
+
+/**
+ * Where to come back on: the pad nearest the fighting that no live enemy is
+ * standing on top of or looking at. With every pad unsafe it falls back to the
+ * old rule, the one furthest from the nearest enemy.
+ */
+export function spawnPad(state: MatchState, a: Actor, map: GameMap): { x: number; z: number } {
+  const base = map.spawns[a.team % 2];
+  const pads = [...base, ...pushPads(map, a.team)];
+  const foes = state.actors.filter((o) => o.alive && o.team !== a.team);
+  // The middle of the live enemies is where the match is actually happening.
+  const focus = foes.length
+    ? { x: foes.reduce((n, o) => n + o.pos.x, 0) / foes.length, z: foes.reduce((n, o) => n + o.pos.z, 0) / foes.length }
+    : { x: 0, z: 0 };
+  let safe: { x: number; z: number } | null = null;
+  let safeScore = Infinity;
+  let far = base[0];
+  let farScore = -1;
+  for (const pad of pads) {
+    let near = Infinity;
+    let seen = false;
+    for (const o of foes) {
+      const d = Math.hypot(pad.x - o.pos.x, pad.z - o.pos.z);
+      if (d < near) near = d;
+      if (d < SPAWN_SIGHT && clearLine(map, pad, o.pos)) seen = true;
+    }
+    if (near > farScore) {
+      farScore = near;
+      far = pad;
+    }
+    if (near < SPAWN_SAFE || seen) continue;
+    const toFight = Math.hypot(pad.x - focus.x, pad.z - focus.z);
+    if (toFight < safeScore) {
+      safeScore = toFight;
+      safe = pad;
+    }
+  }
+  return safe ?? far;
+}
+
 function respawn(state: MatchState, a: Actor, map: GameMap, mode: GameMode): void {
   if (mode.squad && a.squadLost < a.squad.length) {
     a.fighterId = a.squad[a.squadLost];
@@ -1411,22 +1498,7 @@ function respawn(state: MatchState, a: Actor, map: GameMap, mode: GameMode): voi
     }
   }
   const f = fighter(a.fighterId);
-  const pads = map.spawns[a.team % 2];
-  // Spawn on the pad furthest from the nearest live enemy.
-  let best = pads[0];
-  let bestScore = -1;
-  for (const pad of pads) {
-    let near = Infinity;
-    for (const o of state.actors) {
-      if (!o.alive || o.team === a.team) continue;
-      near = Math.min(near, dist2(pad, o.pos));
-    }
-    if (near > bestScore) {
-      bestScore = near;
-      best = pad;
-    }
-  }
-  a.pos = { ...best };
+  a.pos = { ...spawnPad(state, a, map) };
   a.vel = { x: 0, z: 0 };
   a.y = 0;
   a.vy = 0;

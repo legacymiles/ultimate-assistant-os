@@ -370,6 +370,51 @@ export class SoldierView {
       shadow?.addShadowCaster(m, false);
     }
 
+    // Your own wings have to be see-through — `update` sets them to a third
+    // so they never block the over-the-shoulder view — but a glTF material
+    // arrives as OPAQUE, and in that mode PBR ignores `mesh.visibility`
+    // entirely: the wings stayed solid white across the middle of the screen,
+    // hiding the ground, your own gun and anything you were shooting at. Give
+    // this one fighter's wings their own alpha-blended copy of the material,
+    // never the shared one, or every angel on the map goes see-through.
+    if (actor.you) {
+      const blend = (mat: Material): Material => {
+        const c = (mat.clone(`${mat.name}:you`) ?? mat) as Material & {
+          transparencyMode: number | null;
+          needDepthPrePass: boolean;
+        };
+        c.transparencyMode = 2; // Material.MATERIAL_ALPHABLEND
+        c.needDepthPrePass = true; // feathers overlap: sort them against themselves
+        return c;
+      };
+      for (const m of this.meshes) {
+        const base = m.material;
+        if (!base || !/Wing/.test(m.name)) continue;
+        const multi = base as Material & { subMaterials?: (Material | null)[] };
+        if (multi.subMaterials) {
+          const copy = (base.clone(`${base.name}:you`) ?? base) as Material & { subMaterials: (Material | null)[] };
+          copy.subMaterials = multi.subMaterials.map((s) => (s ? blend(s) : s));
+          m.material = copy;
+        } else {
+          m.material = blend(base);
+        }
+      }
+    }
+
+    // An ink line round every other fighter. Without it a pale angel in front
+    // of a bright horizon, or a demon against a brick wall its own colour, is
+    // something you only find by the name plate — which is not aiming.
+    if (!actor.you) {
+      const ink = skin === "holy" ? new Color3(0.08, 0.05, 0.015) : new Color3(0.16, 0.012, 0.012);
+      for (const m of this.meshes) {
+        m.renderOutline = true;
+        m.outlineColor = ink;
+        // Object space: the body node's scale multiplies it, so divide that
+        // out and every fighter gets the same 3 cm line on screen.
+        m.outlineWidth = 0.03 / (this.scaleK || 1);
+      }
+    }
+
     this.root.computeWorldMatrix(true);
     this.body.computeWorldMatrix(true);
     for (const n of this.body.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);

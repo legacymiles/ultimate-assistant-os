@@ -163,6 +163,39 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   out of sight of its goal (zone, flag, or an enemy it is hunting) walks the route round the walls
   instead of into them. Tests prove a path from both spawns to every zone and flag on all seven maps,
   and that bots take zones and flags in a full match.
+- **A sky you can look at** (2026-12-15) — the skybox used to be drawn from the *lighting* copy of
+  the HDRI, which is deliberately blurred and prefiltered for reflections: every horizon came out a
+  flat white smear and took the scene's contrast and colour with it. The sky now gets its own
+  unfiltered copy at four times the size (`buildWorld` in `babylon/world.ts`), held under the
+  fighters in tone so silhouettes stay legible against it. Fort Zion reads as a real sunset.
+- **An ink line round every other fighter** (2026-12-15) — a pale angel against a bright horizon,
+  or a demon against a brick wall its own colour, used to be something you found by the name plate.
+  `SoldierView` gives every fighter but your own a 3 cm outline (`m.renderOutline`, warm-dark for
+  your side, red-dark for theirs), width divided by the body scale so a gnome and a bigfoot get the
+  same line. Needs `@babylonjs/core/Rendering/outlineRenderer`, registered in `babylon/bjs.ts`.
+- **Air** (2026-12-15) — dust, embers over the night and lamp-lit maps, pollen over the woods: one
+  particle system parked on the camera each frame, tinted from the map's palette. High quality only;
+  additive sprites near the lens are the cheapest thing to overdo.
+- **You come back where the fight is** (2026-12-15) — the old rule picked the respawn pad *furthest*
+  from the nearest live enemy, which on every map is the far corner of your own base, so a death
+  cost a long jog before you saw anybody. `spawnPad` in `engine.ts` now picks the pad nearest the
+  middle of the live enemies that has nobody within 17 m and no clear line from anybody within 42 m,
+  and the candidates include forward pads built a third and a half of the way to the enemy base
+  (snapped to walkable ground with `navSnap`). Falls back to the old rule when nothing is safe.
+  Measured over all seven maps: respawn-to-first-contact 1.4 s → 0.6 s. Tests: `spawn.test.ts`.
+- **Your own wings are actually see-through** (2026-12-15) — the rule below has been in this record
+  for weeks and was not holding: `update` sets your own wing meshes to `visibility = 0.35`, but a
+  glTF material arrives with `transparencyMode` OPAQUE and PBR ignores `visibility` in that mode, so
+  the wings filled the middle of the screen in solid white, hiding the ground, your own gun and what
+  you were shooting at. `SoldierView`'s constructor now gives your fighter's wings their own
+  alpha-blended copy of the material (`needDepthPrePass`, so overlapping feathers sort), never the
+  shared one.
+- **Quieter name plates** (2026-12-15) — plates scale down with distance and drop the fighter's name
+  past a third of the way out (`data-far` in `MatchHud.tsx`). Six full-size name blocks stacked
+  across the middle was what you read instead of the map.
+- **The key list steps back** (2026-12-15) — the controls strip faded to a hint after 13 seconds
+  (`keysUp` in `MatchHud.tsx`, `.ga-keys[data-faded]`); left up for the whole match it covered a
+  quarter of the screen and made the game read as a demo. Hover brings it back, so does the scoreboard.
 - **Six guns, each with a feel** (`weapons.ts`) — Seraph AR, Hornet SMG, Judgment 12 shotgun,
   Longinus sniper, Brimstone LMG and the Halo .45 sidearm: own fire rate, damage, falloff, recoil
   climb, hip spread and aim spread, headshot multiplier. Every fighter carries a primary and the
@@ -198,6 +231,13 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 - A player must never be able to set their own `role` or `plan`: the migration's column grants leave
   them out of `authenticated`'s insert/update. Don't add a blanket `grant update` on the table.
 - The server stores `sanitizeProfile(...)` of what the browser sent, never the raw body.
+- **The sky is drawn from its own unprefiltered HDRI copy, never from `scene.environmentTexture`** —
+  sharing that one is what produced the white-smear horizon, and it looks like fog rather than a bug.
+- **A respawn pad is never inside the fight** — `spawnPad` must keep its distance and line-of-sight
+  rejections, and must always return something (the far-pad fallback). `spawn.test.ts` holds both on
+  every map, and that every pad can be walked off in both directions.
+- Fighter outlines are off for your own fighter and scaled by `1 / scaleK`; a fixed world width makes
+  the gnome look inked and the bigfoot look unmarked.
 - The first sign-in must not lose a guest's grind (`pickSeed`), and must clear the guest copy so the
   next person on a shared computer does not inherit it.
 
@@ -225,7 +265,9 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 - `.ga-root` uses `overflow-x: clip`, never `hidden` — `hidden` makes it a scroll container and the
   pinned Battle bar silently stops sticking.
-- **Your own wings fade to a third** so they never block the over-the-shoulder view.
+- **Your own wings fade to a third** so they never block the over-the-shoulder view — and the wing
+  material must stay an alpha-blended COPY made for your fighter alone: shared and OPAQUE, the
+  `visibility` that does the fading is silently ignored, which is how it broke once already.
 - Wall collision: a fighter must never walk up or through a wall (the owner saw it once). Vault and
   climb only from Space at low cover / a ledge.
 - A/D must strafe the way the screen says: at yaw 0 screen-right is -x in this right-handed scene.
@@ -328,6 +370,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/gods-army/engine.test.ts`
 - `src/lib/gods-army/fort.test.ts`
 - `src/lib/gods-army/objectives.test.ts`
+- `src/lib/gods-army/spawn.test.ts`
 - `src/lib/gods-army/territory.test.ts`
 - `src/lib/gods-army/weapons.test.ts`
 <!-- code:end -->

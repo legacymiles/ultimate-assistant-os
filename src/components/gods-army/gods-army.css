@@ -1492,6 +1492,12 @@
   color: var(--ga-faint);
 }
 
+/* Far away, the fighter's name is clutter: the player's name and the health
+   bar are what you act on. */
+.ga-plate[data-far="1"] .ga-plate-sub {
+  display: none;
+}
+
 .ga-plate-bar {
   display: block;
   width: 60px;
@@ -2227,6 +2233,24 @@
   background: rgba(6, 8, 14, 0.6);
   font-size: 0.94rem;
   color: var(--ga-dim);
+}
+
+/* After the opening seconds the key list steps back to a hint you can still
+   read if you look for it, and comes back whole under the pointer. */
+.ga-keys {
+  transition: opacity 900ms ease;
+}
+.ga-keys[data-faded="1"] {
+  opacity: 0.16;
+}
+.ga-keys[data-faded="1"]:hover,
+.ga-keys[data-faded="1"]:focus-within {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-keys {
+    transition: none;
+  }
 }
 
 .ga-keys kbd {

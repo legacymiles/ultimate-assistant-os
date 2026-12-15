@@ -12,12 +12,14 @@ import {
   Color3,
   Color4,
   DirectionalLight,
+  DynamicTexture,
   HDRCubeTexture,
   HemisphericLight,
   LoadAssetContainerAsync,
   Mesh,
   MeshBuilder,
   PBRMaterial,
+  ParticleSystem,
   ShadowGenerator,
   SpotLight,
   Texture,
@@ -190,14 +192,27 @@ export async function buildWorld(scene: Scene, map: GameMap, quality: "high" | "
   if (look.sky) {
     const sky = MeshBuilder.CreateBox("sky", { size: 900, sideOrientation: Mesh.BACKSIDE }, scene);
     const sm = new PBRMaterial("sky", scene);
-    const st = hdr.clone();
+    // Its own copy of the HDRI, NOT prefiltered and four times the size: the
+    // lighting cube is blurred on purpose for reflections, and drawing the sky
+    // from that blurred cube is what turned every horizon into a white smear.
+    const st = new HDRCubeTexture(
+      `${ASSET_ROOT}/${HDRIS[look.hdri].file}`,
+      scene,
+      quality === "high" ? 512 : 256,
+      false,
+      true,
+      false,
+      false,
+    );
     st.coordinatesMode = Texture.SKYBOX_MODE;
     sm.reflectionTexture = st;
-    sm.microSurface = 0.82;
+    sm.microSurface = 1;
     sm.disableLighting = true;
     sm.backFaceCulling = false;
     sm.fogEnabled = false;
-    sm.reflectionColor = night ? new Color3(0.55, 0.6, 0.75) : new Color3(1, 1, 1);
+    // Hold the sky under the fighters in tone, so the horizon reads as sky and
+    // not as a light source: silhouettes stay legible against it.
+    sm.reflectionColor = night ? new Color3(0.5, 0.55, 0.72) : dim ? new Color3(0.62, 0.56, 0.58) : new Color3(0.82, 0.84, 0.88);
     sky.material = sm;
     sky.infiniteDistance = true;
     sky.isPickable = false;
@@ -793,6 +808,46 @@ export async function buildWorld(scene: Scene, map: GameMap, quality: "high" | "
     }
   }
 
+  // ---- the air ----------------------------------------------------------
+  // Dust in a shaft of light, embers over a night map, pollen over the woods.
+  // A still frame of an empty yard reads as a grey box without it; with it the
+  // same yard reads as a place with weather. One system, parked on the camera,
+  // so it costs the same wherever the match goes.
+  const motes = new ParticleSystem("air", quality === "high" ? 320 : 120, scene);
+  {
+    const tex = new DynamicTexture("mote", 32, scene, false);
+    const c = tex.getContext() as CanvasRenderingContext2D;
+    const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.45, "rgba(255,255,255,0.5)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 32, 32);
+    tex.update();
+    motes.particleTexture = tex;
+    const warm = map.id === "halloween" || map.id === "alley" || night;
+    const tint = warm ? new Color3(1, 0.62, 0.3) : map.id === "woods" ? new Color3(0.86, 1, 0.74) : hex(pal.accent).scale(0.6).add(new Color3(0.5, 0.5, 0.5));
+    motes.color1 = tint.toColor4(warm ? 0.5 : 0.22);
+    motes.color2 = tint.scale(0.8).toColor4(warm ? 0.3 : 0.12);
+    motes.colorDead = tint.toColor4(0);
+    motes.minSize = warm ? 0.05 : 0.035;
+    motes.maxSize = warm ? 0.1 : 0.06;
+    motes.minLifeTime = 3;
+    motes.maxLifeTime = 7;
+    // Additive sprites near the lens are the cheapest thing to overdo, so the
+    // low setting gets none and the high setting gets a thin drift.
+    motes.emitRate = quality === "high" ? 34 : 0;
+    motes.blendMode = ParticleSystem.BLENDMODE_ADD;
+    motes.gravity = new Vector3(0, warm ? 0.22 : -0.05, 0);
+    motes.direction1 = new Vector3(-0.35, -0.1, -0.35);
+    motes.direction2 = new Vector3(0.35, 0.25, 0.35);
+    motes.minEmitBox = new Vector3(-14, -3, -14);
+    motes.maxEmitBox = new Vector3(14, 9, 14);
+    motes.emitter = new Vector3(0, 2, 0);
+    motes.isLocal = false;
+    motes.start();
+  }
+
   let flick = 1;
   return {
     sun,
@@ -800,6 +855,9 @@ export async function buildWorld(scene: Scene, map: GameMap, quality: "high" | "
     shadow,
     missing,
     tick(t: number) {
+      // Keep the air around whoever is watching, not around the origin.
+      const cam = scene.activeCamera;
+      if (cam) (motes.emitter as Vector3).copyFrom(cam.position);
       // The mast's warning light: a slow blink, like an airfield.
       if (beacon) beacon.emissiveColor.set(3 * (Math.sin(t * 3) > 0.55 ? 1 : 0.06), 0.3 * (Math.sin(t * 3) > 0.55 ? 1 : 0.06), 0.24 * (Math.sin(t * 3) > 0.55 ? 1 : 0.06));
       for (const bm of beams) {
@@ -817,6 +875,7 @@ export async function buildWorld(scene: Scene, map: GameMap, quality: "high" | "
       }
     },
     dispose() {
+      motes.dispose();
       scene.meshes.slice().forEach((m) => m.dispose());
     },
   };

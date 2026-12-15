@@ -18,6 +18,9 @@ import "@babylonjs/core/Animations/animatable";
 import "@babylonjs/core/Materials/Textures/Loaders/envTextureLoader";
 import "@babylonjs/core/Materials/Textures/Loaders/hdrTextureLoader";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
+// Mesh.renderOutline: the ink line that keeps a fighter legible against a
+// bright horizon or a wall its own colour.
+import "@babylonjs/core/Rendering/outlineRenderer";
 import "@babylonjs/core/Rendering/outlineRenderer";
 import "@babylonjs/core/Culling/ray";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic";

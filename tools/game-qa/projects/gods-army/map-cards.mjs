@@ -26,9 +26,9 @@ const SHOTS = {
   megamart: { x: -27, y: 6.2, z: -29, tx: 6, ty: 1.2, tz: 4, fov: 0.95 },
   zoo: { x: -27, y: 13, z: -28, tx: 2, ty: 0, tz: 3, fov: 0.9 },
   paradise: { x: -26, y: 12, z: -27, tx: 2, ty: 0, tz: 2, fov: 0.9 },
-  woods: { x: -14, y: 17, z: -24, tx: 3, ty: 0, tz: 6, fov: 0.95 },
+  woods: { x: -25, y: 9, z: -27, tx: 2, ty: 1.4, tz: 3, fov: 0.95 },
   halloween: { x: -27, y: 12, z: -28, tx: 2, ty: 0, tz: 3, fov: 0.9 },
-  alley: { x: -14, y: 14, z: -21, tx: 2, ty: 0, tz: 4, fov: 1.0 },
+  alley: { x: -26, y: 15, z: -26, tx: 2, ty: 0, tz: 2, fov: 1.0 },
   fort: { x: -41, y: 17, z: -40, tx: 0, ty: 2.5, tz: 2, fov: 0.85 },
 };
 const only = (arg("only", "") || "").split(",").filter(Boolean);

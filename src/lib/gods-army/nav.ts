@@ -68,6 +68,18 @@ function snap(g: Grid, i: number, j: number): { i: number; j: number } | null {
   return null;
 }
 
+/**
+ * The nearest standable spot to `p` on the ground floor, or null when the
+ * whole neighbourhood is solid. Respawn pads are placed with this so a pad
+ * written by hand never lands inside a shelf, a tree or a wall.
+ */
+export function navSnap(map: GameMap, p: { x: number; z: number }): { x: number; z: number } | null {
+  const g = gridFor(map);
+  const c = cellOf(g, p.x, p.z);
+  const s = snap(g, c.i, c.j);
+  return s ? centre(g, s.i, s.j) : null;
+}
+
 /** Is the straight line from a to b open the whole way (sampled every half cell)? */
 export function clearLine(map: GameMap, a: { x: number; z: number }, b: { x: number; z: number }): boolean {
   const g = gridFor(map);

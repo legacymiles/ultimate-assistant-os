@@ -92,6 +92,14 @@ export default function MatchHud({
 }: MatchHudProps) {
   const [slow, setSlow] = useState<SlowHud>(EMPTY);
   const [board, setBoard] = useState(false);
+  // The key list is for the first few seconds. Left up for the whole match it
+  // sits over a quarter of the screen and makes the game look like a demo;
+  // it comes back on hover, and on the pause the scoreboard gives.
+  const [keysUp, setKeysUp] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setKeysUp(false), 13000);
+    return () => window.clearTimeout(t);
+  }, []);
 
   // Escape closes the scoreboard, the way every other overlay on the web does.
   useEffect(() => {
@@ -351,8 +359,17 @@ export default function MatchHud({
             continue;
           }
           node.style.display = "";
-          node.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+          // Plates shrink with distance and drop the fighter's name once they
+          // are far enough to be clutter: six full-size name blocks stacked
+          // across the middle of the screen is what you read instead of the map.
+          const shrink = 1 - Math.min(0.8, p.depth) * 0.5;
+          node.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%) scale(${shrink.toFixed(3)})`;
           node.style.opacity = String(Math.max(0.35, 1 - p.depth * 0.6));
+          const far = p.depth > 0.3 ? "1" : undefined;
+          if (node.dataset.far !== far) {
+            if (far) node.dataset.far = far;
+            else delete node.dataset.far;
+          }
           const nameEl = node.firstElementChild as HTMLElement;
           if (nameEl.textContent !== a.name) nameEl.textContent = a.name;
           if (node.dataset.f !== a.fighterId) {
@@ -772,7 +789,7 @@ export default function MatchHud({
         <div className="ga-stick-knob" ref={knobRef} />
       </div>
       {!controls.touch && (
-        <div className="ga-keys" aria-label="Controls">
+        <div className="ga-keys" data-faded={keysUp || board ? undefined : "1"} aria-label="Controls">
           <span><kbd>WASD</kbd> move</span>
           <span><kbd>Mouse</kbd> turn &amp; look</span>
           <span><kbd>←</kbd><kbd>→</kbd> turn</span>
