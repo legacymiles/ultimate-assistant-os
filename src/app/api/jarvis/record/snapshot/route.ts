@@ -3,7 +3,7 @@ import { publishSnapshot } from "@/lib/jarvis/record/inbox";
 import { coerceRecord } from "@/lib/jarvis/record/coerce";
 import { sessionUid, storageFailed } from "@/lib/jarvis/record/http";
 
-// POST — the Record tab publishes what the extension may type into a form.
+// POST — the Forms tab publishes what the extension may type into a form.
 //
 // Session-authenticated. The body is run through coerceRecord first: a route
 // that trusted this body would be trusting the network with the shape of the

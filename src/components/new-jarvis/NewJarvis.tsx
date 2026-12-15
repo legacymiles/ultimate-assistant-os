@@ -36,6 +36,7 @@ import { GoalCheck } from "./GoalCheck";
 import { AppBuilderSheet, type BuilderView } from "./AppBuilderSheet";
 import { ScreenScan } from "./ScreenScan";
 import { FormAssistant } from "./FormAssistant";
+import { FormsTab } from "./FormsTab";
 import { useFormAssistant } from "@/lib/new-jarvis/forms/useFormAssistant";
 import { routeForFix, type ErrorFix } from "@/lib/new-jarvis/errorFix";
 import { PcConnect } from "./PcConnect";
@@ -134,7 +135,7 @@ import { CaptureHost } from "../capture/CaptureHost";
 type TabId =
   | "dashboard" | "console" | "studio" | "harness" | "queue" | "site-errors"
   | "folders" | "profiles" | "memory" | "photos" | "lists" | "calendar" | "inbox" | "websites"
-  | "skills" | "tools" | "passwords" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
+  | "skills" | "tools" | "passwords" | "forms" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
 
 type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
 
@@ -211,6 +212,10 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
       { id: "skills", label: "Skills", icon: "Sparkles" },
       { id: "tools", label: "Armory", icon: "Toolbox" },
       { id: "passwords", label: "Passwords", icon: "Key" },
+      // Applications: the browser extension that saves and fills them, and the
+      // facts it has captured waiting to be kept. The Life Record itself is
+      // still the Profile; this is the act of filling something in.
+      { id: "forms", label: "Forms", icon: "File" },
       { id: "calls", label: "Calls", icon: "Bell" },
       { id: "router", label: "Router", icon: "Target" },
       { id: "architect", label: "Architect", icon: "Bulb" },
@@ -1900,6 +1905,14 @@ ${reflex.best.excerpt ?? ""}`.trim()
               <QueueBoard queue={queue} />
             ) : tab === "site-errors" ? (
               <SiteErrorsPage />
+            ) : tab === "forms" ? (
+              <FormsTab
+                paired={bridge.health.paired && bridge.health.up}
+                onFillForm={() => {
+                  setFormsOpen(true);
+                  if (forms.idle) void forms.scan();
+                }}
+              />
             ) : !store ? (
               <div className="p-6 text-xs text-ink-muted">Loading your things…</div>
             ) : (

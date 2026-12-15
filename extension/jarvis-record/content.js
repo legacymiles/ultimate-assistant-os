@@ -237,6 +237,13 @@
     return { filled: filled.length, failed };
   }
 
+  // Handed to watch.js, which needs exactly these three and must not own a
+  // second copy of them — the label reader is where the bodies are buried, and
+  // two of it means the watcher and the button disagree about what a field is
+  // called. This lives in the isolated world: the page's own scripts cannot
+  // see it, read it or call it.
+  window.__jarvisRecord = { fields, labelFor, readValue };
+
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg?.type === "scan") {
       reply({ fields: fields(), site: location.hostname, href: location.href, title: document.title });

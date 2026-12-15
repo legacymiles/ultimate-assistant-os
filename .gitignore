@@ -130,3 +130,8 @@ public/__dump/
 .wrangler/
 .dev.vars
 cloudflare-env.d.ts
+
+# gate + critic output (regenerated, never committed)
+.jury/
+.impeccable/questions/
+tail.log

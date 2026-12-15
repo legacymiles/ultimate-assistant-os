@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Director Chat — interface mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --field:#090a0a; --panel:#111314; --panel-2:#16191b;
+  --glass:rgba(255,255,255,.045); --glass-hi:rgba(255,255,255,.08);
+  --edge:rgba(255,255,255,.07); --edge-top:rgba(255,255,255,.12);
+  --ink:rgba(255,255,255,.95); --ink-2:rgba(255,255,255,.66); --ink-3:rgba(255,255,255,.58);
+  --accent:#f04fb4; --accent-2:#8b5cf6; --ok:#5fd39a; --warn:#f5b84b; --bad:#ff6b6b;
+  --r-panel:24px; --r-ctl:14px;
+  --font:"Bricolage Grotesque",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050606;color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.board-title{max-width:1500px;margin:56px auto 8px;padding:0 32px}
+.board-title h1{font-size:clamp(2.4rem,4.4vw,3.6rem);font-weight:500;letter-spacing:-.03em;line-height:1.05}
+.board-title p{color:var(--ink-2);margin-top:12px;max-width:900px}
+.screen-label{max-width:1500px;margin:72px auto 16px;padding:0 32px;display:flex;gap:16px;align-items:baseline}
+.screen-label b{font-family:var(--mono);font-size:15px;color:var(--accent);font-weight:500}
+.screen-label span{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.screen-label em{font-style:normal;color:var(--ink-2);font-size:16px}
+.frame{max-width:1500px;margin:0 auto;padding:0 32px}
+.app{background:var(--field);border:1px solid var(--edge);border-radius:28px;overflow:hidden;display:grid;grid-template-columns:268px minmax(0,1fr);min-height:900px;position:relative}
+.app::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* sidebar */
+.side{background:var(--panel);border-right:1px solid var(--edge);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:600;font-size:19px;padding:6px 10px 18px}
+.brand i{width:34px;height:34px;border-radius:11px;background:conic-gradient(from 210deg,var(--accent),var(--accent-2),#3ad1ff,var(--accent));box-shadow:0 0 24px rgba(240,79,180,.35)}
+.side h6{font-size:15px;font-weight:500;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase;padding:16px 10px 6px}
+.nav{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:var(--r-ctl);color:var(--ink-2);font-size:16px;font-weight:500}
+.nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.nav.on{color:var(--ink);background:linear-gradient(90deg,rgba(240,79,180,.16),rgba(139,92,246,.10));box-shadow:inset 0 0 0 1px rgba(240,79,180,.45)}
+.nav .count{margin-left:auto;font-family:var(--mono);font-size:15px;color:var(--ink-3)}
+.side .spacer{flex:1}
+.budget{background:var(--glass);border:1px solid var(--edge);border-radius:18px;padding:14px}
+.budget .row{display:flex;justify-content:space-between;font-size:15px;color:var(--ink-2)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);margin:10px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+/* main */
+.main{position:relative;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:18px 28px;border-bottom:1px solid var(--edge)}
+.top .crumb{color:var(--ink-2);font-size:16px}
+.top .crumb b{color:var(--ink);font-weight:600}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:var(--glass);font-size:15px;color:var(--ink-2);font-weight:500;white-space:nowrap}
+.pill svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;min-width:180px;padding:0 26px;border-radius:999px;font-family:var(--font);font-size:17px;font-weight:600;border:0;color:#fff;background:linear-gradient(90deg,#d94bb0,#8b5cf6);box-shadow:0 10px 40px -10px rgba(240,79,180,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.ghost{background:var(--glass);border:1px solid var(--edge);box-shadow:none;color:var(--ink);min-width:0}
+.rail{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:18px 28px 0}
+.rail div{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--edge)}
+.rail svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.8;flex:none;margin-top:2px}
+.rail b{display:block;font-size:16px;font-weight:600}
+.rail span{font-size:15px;color:var(--ink-2);line-height:1.4}
+/* home hero */
+.stage{margin:18px 28px 0;border-radius:32px;padding:56px 40px 44px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 120%,rgba(255,106,148,.95) 0%,rgba(214,77,180,.7) 28%,rgba(120,60,200,.35) 55%,rgba(9,10,10,0) 80%),#0d0e0f;
+  border:1px solid var(--edge);text-align:center}
+.stage h2{font-size:clamp(3.25rem,5vw,4.6rem);font-weight:600;letter-spacing:-.035em;line-height:1.02;background:linear-gradient(90deg,#fff,rgba(255,255,255,.35));-webkit-background-clip:text;color:transparent}
+.stage p.sub{color:var(--ink-2);margin:12px 0 30px;font-size:18px}
+.composer{max-width:900px;margin:0 auto;background:#0b0c0d;border:1px solid rgba(255,255,255,.09);border-radius:30px;padding:18px 18px 14px 22px;text-align:left;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+.composer .ph{color:var(--ink-3);font-size:18px;min-height:64px}
+.composer .tools{display:flex;align-items:center;gap:10px}
+.circle{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--glass-hi);border:1px solid var(--edge)}
+.circle svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2}
+.circle.send{background:#fff}.circle.send svg{stroke:#111}
+.wfchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(240,79,180,.14);border:1px solid rgba(240,79,180,.4);font-size:15px;font-weight:600}
+.sugs{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+.sug{min-height:48px;display:inline-flex;align-items:center;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.88);color:#1d1d1f;font-size:16px;font-weight:500}
+.sec{padding:40px 28px 8px;display:flex;align-items:baseline;gap:16px}
+.sec h3{font-size:clamp(1.8rem,2.6vw,2.3rem);font-weight:600;letter-spacing:-.02em}
+.sec .tabs{display:flex;gap:8px;margin-left:auto}
+.tab{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;font-size:15px;font-weight:500;color:var(--ink-2);border:1px solid var(--edge)}
+.tab.on{background:#fff;color:#111;border-color:#fff}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:14px 28px 36px}
+.card{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:3/3.3;border:1px solid var(--edge);background:#222}
+.card img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05)}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.85))}
+.card .meta{position:absolute;left:14px;right:14px;bottom:12px;z-index:2}
+.card .meta b{display:block;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.score{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:15px;font-weight:500;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.14)}
+.score i{width:8px;height:8px;border-radius:50%}
+.card .new{position:absolute;top:12px;right:12px;z-index:2;background:#c6f432;color:#111;font-weight:700;font-size:15px;padding:3px 10px;border-radius:8px}
+.card.add{display:grid;place-items:center;text-align:center;background:var(--glass);border:1.5px dashed rgba(240,79,180,.45)}
+.card.add::after{display:none}
+.card.add b{font-size:18px}.card.add span{display:block;color:var(--ink-2);font-size:15px;margin-top:6px;padding:0 16px}
+/* modal */
+.scrim{position:absolute;inset:0;background:rgba(5,5,6,.72);backdrop-filter:blur(10px);display:grid;place-items:center;z-index:5}
+.sheet{width:min(1120px,92%);display:grid;grid-template-columns:1fr 1fr;border-radius:28px;overflow:hidden;border:1px solid var(--edge);background:linear-gradient(180deg,#1a1c1e,#131516);box-shadow:0 60px 120px -30px #000}
+.sheet .left{padding:40px 36px;text-align:center;background:radial-gradient(80% 60% at 50% 60%,rgba(139,92,246,.18),transparent)}
+.sheet .left h4{font-size:40px;font-weight:600;letter-spacing:-.03em}
+.sheet .left h4 span{background:linear-gradient(90deg,#ff7ac8,#b18cff);-webkit-background-clip:text;color:transparent}
+.sheet .left p{color:var(--ink-2);font-size:16px;margin-top:6px}
+.reel{display:flex;justify-content:center;align-items:center;margin:26px 0 18px;height:400px;position:relative}
+.reel img{border-radius:20px;object-fit:cover;border:1px solid var(--edge)}
+.reel .c{width:230px;height:400px;z-index:2;box-shadow:0 30px 60px -20px #000}
+.reel .s{width:170px;height:320px;opacity:.55;position:absolute}
+.reel .s.l{left:40px;transform:rotate(-7deg)}.reel .s.r{right:40px;transform:rotate(7deg)}
+.reel .tag{position:absolute;top:14px;left:calc(50% - 100px);z-index:3;font-size:15px;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:999px}
+.modes{display:flex;gap:10px;justify-content:center}
+.sheet .right{padding:32px 32px 28px;border-left:1px solid var(--edge);display:flex;flex-direction:column;gap:18px}
+.q{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+.q svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.q .opt{font-size:15px;font-weight:500;color:var(--ink-3);background:var(--glass);padding:2px 10px;border-radius:8px}
+.drop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.drop>div{min-height:96px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);display:grid;place-items:center;text-align:center;font-size:16px;color:var(--ink-2);padding:10px}
+.drop .or{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:var(--ink-3);background:var(--panel-2)}
+.drop b{display:block;color:var(--ink);font-weight:600}
+.cast{display:flex;gap:10px;flex-wrap:wrap}
+.who{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--glass);border:1px solid var(--edge);font-size:16px}
+.who img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.who small{display:block;font-size:15px;color:var(--ink-3)}
+.who.addw{border-style:dashed;padding-left:16px;color:var(--ink-2)}
+.ta{min-height:104px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);padding:14px 16px;color:var(--ink-3);font-size:16px;position:relative}
+.ta .n{position:absolute;right:14px;bottom:10px;font-family:var(--mono);font-size:15px}
+.tags{display:flex;gap:8px;flex-wrap:wrap}
+.ref{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:14px;background:var(--glass);border:1px solid var(--edge);font-size:15px}
+.ref img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+.ref .k{padding:2px 9px;border-radius:7px;font-weight:600}
+.k.char{background:rgba(240,79,180,.18);color:#ff9ad6}.k.loc{background:rgba(58,209,255,.16);color:#8fe2ff}.k.sty{background:rgba(198,244,50,.14);color:#d7f57a}.k.ask{background:rgba(245,184,75,.16);color:#ffd28a}
+.sheet .btn{width:100%;margin-top:auto}
+/* workspace */
+.ws{display:grid;grid-template-columns:420px minmax(0,1fr);flex:1;min-height:0}
+.chat{border-right:1px solid var(--edge);display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(139,92,246,.05),transparent 40%)}
+.msgs{flex:1;padding:22px 22px 8px;display:flex;flex-direction:column;gap:14px}
+.m{max-width:94%;padding:14px 16px;border-radius:18px;font-size:16px;line-height:1.5}
+.m.you{align-self:flex-end;background:#26292c;border-bottom-right-radius:6px}
+.m.dir{background:var(--glass);border:1px solid var(--edge);border-bottom-left-radius:6px}
+.m.dir .who2{font-size:15px;color:var(--accent);font-weight:600;margin-bottom:4px}
+.toolcard{border-radius:16px;border:1px solid rgba(240,79,180,.32);background:rgba(240,79,180,.07);padding:12px 14px;font-size:15px}
+.toolcard b{font-size:16px;display:block;margin-bottom:4px}
+.toolcard .acts{display:flex;gap:8px;margin-top:10px}
+.mini{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:var(--glass-hi);font-family:var(--font);font-size:15px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center}
+.mini.p{background:#fff;color:#111;border-color:#fff}
+.cbox{margin:12px 16px 16px;border-radius:24px;background:#0b0c0d;border:1px solid rgba(255,255,255,.1);padding:14px}
+.cbox .ph{color:var(--ink-3);font-size:16px;min-height:44px}
+.board{display:flex;flex-direction:column;min-height:0;min-width:0}
+.steps{display:flex;flex-wrap:wrap;row-gap:10px;gap:6px;padding:16px 24px;border-bottom:1px solid var(--edge);align-items:center}
+.st{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink-3);font-weight:500;padding:0 6px}
+.st i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;border:1px solid var(--edge)}
+.st.done{color:var(--ink-2)}.st.done i{background:rgba(95,211,154,.18);border-color:rgba(95,211,154,.5);color:var(--ok)}
+.st.now{color:var(--ink)}.st.now i{background:linear-gradient(90deg,#d94bb0,#8b5cf6);border:0;color:#fff}
+.st+.st::before{content:"";width:28px;height:1px;background:var(--edge);margin-right:6px}
+.btabs{display:flex;gap:8px;padding:14px 24px}
+.scene{margin:6px 24px 14px;border-radius:22px;border:1px solid var(--edge);background:var(--glass);padding:16px}
+.scene h5{font-size:18px;font-weight:600;display:flex;gap:12px;align-items:center}
+.scene h5 small{font-weight:500;color:var(--ink-2);font-size:15px}
+.scene h5 .who-mini{margin-left:auto;display:flex}
+.who-mini img{width:32px;height:32px;border-radius:50%;border:2px solid #17191b;margin-left:-8px;object-fit:cover}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
+.shot{border-radius:16px;overflow:hidden;background:#0c0d0e;border:1px solid var(--edge)}
+.shot .pic{position:relative;aspect-ratio:16/9}
+.shot .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.shot .badge{position:absolute;top:8px;left:8px;font-size:15px;padding:2px 9px;border-radius:8px;background:rgba(0,0,0,.6);font-weight:600}
+.shot .state{position:absolute;bottom:8px;right:8px;font-size:15px;padding:2px 9px;border-radius:8px;font-weight:600}
+.state.ok{background:rgba(95,211,154,.22);color:#9ff0c6}.state.run{background:rgba(139,92,246,.3);color:#d7c8ff}.state.todo{background:rgba(255,255,255,.1);color:var(--ink-2)}.state.fix{background:rgba(245,184,75,.22);color:#ffd28a}
+.shot .txt{padding:10px 12px;font-size:15px;color:var(--ink-2);line-height:1.4}
+.shot .txt b{color:var(--ink);font-weight:600;display:block}
+.shot .txt code{font-family:var(--mono);font-size:15px;color:#c9b6ff}
+/* lab */
+.lab{display:grid;grid-template-columns:360px 1fr;gap:0;flex:1}
+.tree{border-right:1px solid var(--edge);padding:20px 16px;font-size:16px}
+.tree .f{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:12px;color:var(--ink-2)}
+.tree .f svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.tree .f.on{background:var(--glass-hi);color:var(--ink)}
+.tree .f .sc{margin-left:auto;font-family:var(--mono);font-size:15px}
+.tree .i1{padding-left:30px}.tree .i2{padding-left:52px}.tree .i3{padding-left:74px}
+.labmain{padding:22px 26px;display:flex;flex-direction:column;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{padding:16px 18px;border-radius:20px;background:var(--glass);border:1px solid var(--edge)}
+.kpi span{font-size:15px;color:var(--ink-2)}.kpi b{display:block;font-size:38px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.kpi b small{font-size:18px;color:var(--ink-3);font-weight:500}
+.attempts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.att{border-radius:22px;border:1px solid var(--edge);background:var(--glass);overflow:hidden}
+.att.best{box-shadow:0 0 0 1.5px var(--ok)}
+.att .pic{aspect-ratio:16/9;position:relative}.att .pic img{width:100%;height:100%;object-fit:cover}
+.att .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+.att .hd b{font-size:17px}.att .hd .big{font-size:28px;font-weight:600}
+.cat{display:grid;grid-template-columns:150px 1fr 34px;align-items:center;gap:10px;padding:3px 16px;font-size:15px;color:var(--ink-2)}
+.cat .t{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.cat .t i{display:block;height:100%;border-radius:99px}
+.att .note{padding:10px 16px 16px;font-size:15px;color:var(--ink-2)}
+.diff{font-family:var(--mono);font-size:15px;line-height:1.6;padding:16px 18px;border-radius:18px;background:#0b0c0d;border:1px solid var(--edge)}
+.diff .a{color:#9ff0c6}.diff .d{color:#ff9f9f;text-decoration:line-through;opacity:.75}
+/* phone */
+.phones{display:flex;gap:40px;justify-content:center;padding:10px 32px 120px;flex-wrap:wrap}
+.phone{width:390px;height:844px;border-radius:52px;border:10px solid #1c1e20;background:var(--field);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.phone .ptop{display:flex;align-items:center;gap:10px;padding:52px 18px 12px;border-bottom:1px solid var(--edge)}
+.phone .ptop b{font-size:18px;flex:1}
+.ptabs{display:grid;grid-template-columns:1fr 1fr;margin:12px 16px;background:var(--glass);border-radius:999px;padding:4px;border:1px solid var(--edge)}
+.ptabs span{min-height:44px;display:grid;place-items:center;border-radius:999px;font-size:16px;font-weight:600;color:var(--ink-2)}
+.ptabs span.on{background:#fff;color:#111}
+.phone .msgs{padding:8px 16px;flex:1;overflow:hidden}
+.phone .cbox{margin:10px 12px 26px}
+.pshot{display:flex;gap:12px;margin:0 16px 12px;padding:10px;border-radius:18px;background:var(--glass);border:1px solid var(--edge)}
+.pshot img{width:120px;height:68px;border-radius:12px;object-fit:cover}
+.pshot div{font-size:15px;color:var(--ink-2)} .pshot b{display:block;color:var(--ink);font-size:16px}
+.note-box{max-width:1500px;margin:20px auto 0;padding:0 32px;color:var(--ink-2);font-size:16px}
+.note-box li{margin:6px 0 0 22px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+
+<div class="board-title">
+  <h1>Video Director Chat — interface for approval</h1>
+  <p>Coded mockup, not the app. Layout follows OpenArt Director (sidebar, glowing "direct your video" stage, Quick Starts, per-workflow intake sheet), with the house scale floor: nothing under 15&nbsp;px, 56&nbsp;px primary buttons, a Feature Rail on every page. Photos are placeholders.</p>
+</div>
+
+<!-- ============ 1. HOME ============ -->
+<div class="screen-label"><b>01</b><span>Director home</span><em>pick a workflow or just type</em></div>
+<div class="frame"><div class="app">
+  <aside class="side">
+    <div class="brand"><i></i>Video Director</div>
+    <a class="nav on"><svg><use href="#i-home"/></svg>Home</a>
+    <a class="nav"><svg><use href="#i-film"/></svg>Productions<span class="count">7</span></a>
+    <h6>Make</h6>
+    <a class="nav"><svg><use href="#i-spark"/></svg>Workflows<span class="count">23</span></a>
+    <a class="nav"><svg><use href="#i-user"/></svg>Cast &amp; worlds<span class="count">14</span></a>
+    <a class="nav"><svg><use href="#i-img"/></svg>References &amp; media</a>
+    <h6>Improve</h6>
+    <a class="nav"><svg><use href="#i-flask"/></svg>Skill Lab</a>
+    <a class="nav"><svg><use href="#i-folder"/></svg>Reverse Engineer folders</a>
+    <div class="spacer"></div>
+    <div class="budget">
+      <div class="row"><span>Test budget this week</span><span>46 / 120 min</span></div>
+      <div class="bar"><i style="width:38%"></i></div>
+      <div class="row"><span>H3 on your PC · free</span><span><span class="dot" style="display:inline-block"></span> online</span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="top"><div class="crumb"><b>Home</b></div><div class="sp"></div>
+      <span class="pill"><span class="dot"></span>PC renderer ready</span>
+      <span class="pill"><svg><use href="#i-film"/></svg>Open Video Studio</span>
+    </div>
+    <div class="rail" data-rail="home">
+      <div><svg><use href="#i-chat"/></svg><p><b>Direct by chat</b><span>Describe a video; the director plans every shot.</span></p></div>
+      <div><svg><use href="#i-spark"/></svg><p><b>23 workflow skills</b><span>Each one a specialist, tested on real H3 clips.</span></p></div>
+      <div><svg><use href="#i-plus"/></svg><p><b>New workflow</b><span>One sentence in, a full tested skill out.</span></p></div>
+      <div><svg><use href="#i-user"/></svg><p><b>Your cast</b><span>Characters from Photos &amp; Profiles, ready to star.</span></p></div>
+    </div>
+    <section class="stage">
+      <h2>Direct your next video</h2>
+      <p class="sub">Chat with a director who knows the genre — storyboard, cast, shots and H3 renders.</p>
+      <div class="composer">
+        <div class="ph">Make a 45-second micro drama: a barista keeps finding cryptic notes in coffee cups…</div>
+        <div class="tools">
+          <span class="circle" title="Add references" aria-label="Add references"><svg><use href="#i-plus"/></svg></span>
+          <span class="wfchip"><svg width="18" height="18" style="stroke:#ff9ad6;fill:none;stroke-width:1.8"><use href="#i-spark"/></svg>Micro Drama · skill v4</span>
+          <span class="pill">Claude Sonnet</span>
+          <span style="flex:1"></span>
+          <span class="pill">Guide me</span>
+          <span class="circle" aria-label="Talk"><svg><use href="#i-mic"/></svg></span>
+          <span class="circle send" data-primary aria-label="Send"><svg><use href="#i-up"/></svg></span>
+        </div>
+      </div>
+      <div class="sugs"><span class="sug">A 90s-nostalgia music video ↗</span><span class="sug">A rooftop chase scene ↗</span><span class="sug">A UGC ad for my product ↗</span></div>
+    </section>
+    <div class="sec"><h3>Quick Starts</h3>
+      <div class="tabs"><span class="tab on">Film &amp; story</span><span class="tab">Music</span><span class="tab">Styles &amp; nostalgia</span><span class="tab">Commercial</span><span class="tab">Mine</span></div></div>
+    <div class="grid" data-component="@magicui/magic-card">
+      <div class="card"><img src="https://picsum.photos/seed/drama4/400/440" alt=""><div class="meta"><b>Micro Drama</b><span class="score"><i style="background:var(--ok)"></i>Tested 7.8 / 10</span></div></div>
+      <div class="card"><img src="https://picsum.photos/seed/shortfilm2/400/440" alt=""><div class="meta"><b>Short Film</b><span class="score"><i style="background:var(--ok)"></i>Tested 7.2 / 10</span></div></div>
+      <div class="card"><img src="https://picsum.photos/seed/trailer9/400/440" alt=""><div class="meta"><b>Movie Trailer</b><span class="score"><i style="background:var(--warn)"></i>Testing · 6.4</span></div></div>
+      <div class="card"><img src="https://picsum.photos/seed/horror3/400/440" alt=""><div class="meta"><b>Horror Story</b><span class="score"><i style="background:var(--ink-3)"></i>Untested</span></div></div>
+      <div class="card"><span class="new">New</span><img src="https://picsum.photos/seed/chase7/400/440" alt=""><div class="meta"><b>High-Action Chase</b><span class="score"><i style="background:var(--warn)"></i>Testing · 5.9</span></div></div>
+      <div class="card add"><div><b>+ New workflow</b><span>“Cinematic street racing” — Jarvis writes and tests the skill</span></div></div>
+    </div>
+  </main>
+</div></div>
+
+<!-- ============ 2. INTAKE ============ -->
+<div class="screen-label"><b>02</b><span>Workflow intake — Music Video</span><em>each workflow asks for its own inputs</em></div>
+<div class="frame"><div class="app" style="min-height:820px">
+  <aside class="side" style="filter:blur(1px);opacity:.5">
+    <div class="brand"><i></i>Video Director</div>
+    <a class="nav on">Home</a><a class="nav">Productions</a><a class="nav">Workflows</a>
+  </aside>
+  <main class="main">
+    <div class="scrim">
+      <div class="sheet">
+        <div class="left">
+          <h4>Make a <span>Music Video</span></h4>
+          <p>Same song, different edit. Pick a type — the skill changes with it.</p>
+          <div class="reel">
+            <img class="s l" src="https://picsum.photos/seed/mv-l/340/640" alt="">
+            <img class="c" src="https://picsum.photos/seed/mv-c3/460/800" alt="">
+            <img class="s r" src="https://picsum.photos/seed/mv-r/340/640" alt="">
+            <span class="tag">Attempt 007 · 7.6/10</span>
+          </div>
+          <div class="modes"><span class="tab on">Narrative</span><span class="tab">Performance</span><span class="tab">Lyric video</span><span class="tab">Visualizer</span></div>
+        </div>
+        <div class="right" data-rail="intake">
+          <div class="q"><svg><use href="#i-music"/></svg>Your song</div>
+          <div class="drop"><div><span><b>Upload audio</b>mp3 · wav · m4a</span></div><span class="or">or</span><div><span><b>Paste a link</b>Suno · YouTube</span></div></div>
+          <div class="q"><svg><use href="#i-user"/></svg>Who's in it?<span class="opt">Optional</span></div>
+          <div class="cast">
+            <span class="who"><img src="https://picsum.photos/seed/face-maya/96/96" alt=""><span>Maya<small>Lead artist</small></span></span>
+            <span class="who"><img src="https://picsum.photos/seed/face-dre/96/96" alt=""><span>Dre<small>Love interest</small></span></span>
+            <span class="who addw">+ From my cast / upload</span>
+          </div>
+          <div class="q"><svg><use href="#i-tag"/></svg>References<span class="opt">tag each one</span></div>
+          <div class="tags">
+            <span class="ref"><img src="https://picsum.photos/seed/roof/96/96" alt=""><span class="k loc">Location</span>Rooftop</span>
+            <span class="ref"><img src="https://picsum.photos/seed/grade90/96/96" alt=""><span class="k sty">Style</span>90s film grade</span>
+            <span class="ref"><img src="https://picsum.photos/seed/jacket/96/96" alt=""><span class="k ask">Character or style?</span>Ask me</span>
+          </div>
+          <div class="q"><svg><use href="#i-spark"/></svg>Visual direction<span class="opt">Optional</span></div>
+          <div class="ta">Golden-hour city rooftops, handheld, warm grain, the chorus opens wide…<span class="n">74/500</span></div>
+          <button class="btn" data-primary>Direct my music video →</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div></div>
+
+<!-- ============ 3. WORKSPACE ============ -->
+<div class="screen-label"><b>03</b><span>Production workspace</span><em>director chat left · living storyboard right</em></div>
+<div class="frame"><div class="app">
+  <aside class="side">
+    <div class="brand"><i></i>Video Director</div>
+    <a class="nav"><svg><use href="#i-home"/></svg>Home</a>
+    <a class="nav on"><svg><use href="#i-film"/></svg>Productions<span class="count">7</span></a>
+    <h6>This production</h6>
+    <a class="nav"><svg><use href="#i-film"/></svg>Storyboard<span class="count">11</span></a>
+    <a class="nav"><svg><use href="#i-user"/></svg>Cast<span class="count">3</span></a>
+    <a class="nav"><svg><use href="#i-img"/></svg>References<span class="count">6</span></a>
+    <a class="nav"><svg><use href="#i-play"/></svg>Clips<span class="count">7</span></a>
+    <div class="spacer"></div>
+    <div class="budget"><div class="row"><span>This production</span><span>38 min GPU</span></div><div class="bar"><i style="width:55%"></i></div><div class="row"><span>7 of 11 shots rendered</span></div></div>
+  </aside>
+  <main class="main">
+    <div class="top"><div class="crumb">Productions / <b>Notes in the Cup</b></div>
+      <span class="wfchip" style="margin-left:8px">Micro Drama · skill v4</span><div class="sp"></div>
+      <span class="pill">Saved · 2 s ago</span><button class="btn" data-primary style="min-height:52px">Render 4 shots</button></div>
+    <div class="rail" data-rail="workspace" style="padding-bottom:14px">
+      <div><svg><use href="#i-chat"/></svg><p><b>Talk to the director</b><span>Change anything in words.</span></p></div>
+      <div><svg><use href="#i-film"/></svg><p><b>Storyboard</b><span>Scenes, shots, H3 prompts, moves.</span></p></div>
+      <div><svg><use href="#i-swap"/></svg><p><b>Replace a character</b><span>Swap Maya for anyone — every shot updates.</span></p></div>
+      <div><svg><use href="#i-gauge"/></svg><p><b>Review &amp; fix</b><span>Each clip is watched and scored.</span></p></div>
+    </div>
+    <div class="ws">
+      <div class="chat">
+        <div class="msgs">
+          <div class="m you">Make Dre the barista instead of Leo, and the final note should be a phone number.</div>
+          <div class="m dir"><div class="who2">Director · Micro Drama</div>Done — Dre now plays the barista in scenes 1–3 (his face sheet is on shots 1.1–3.2). I rewrote shot 3.4 so the reveal lands on the digits, held 2 s for the cliffhanger.</div>
+          <div class="toolcard"><b>Storyboard updated · 5 shots changed</b>Cast swap Leo → Dre · shot 3.4 rewritten · continuity: apron + wristwatch carried<div class="acts"><span class="mini p">Render the 5 shots</span><span class="mini">Show changes</span></div></div>
+          <div class="m dir"><div class="who2">Director · review</div>Shot 2.3 came back at <b>5.8</b>: Maya's hair turned blonde mid-clip and the cup changed hands. I've added her face sheet as reference 1 and locked "cup in right hand".</div>
+          <div class="toolcard"><b>Re-render shot 2.3 with the fix?</b>~6 min on your PC · free<div class="acts"><span class="mini p">Re-render</span><span class="mini">Keep it</span></div></div>
+        </div>
+        <div class="cbox"><div class="ph">Tell the director what to change…</div>
+          <div class="tools" style="display:flex;gap:10px;align-items:center"><span class="circle" aria-label="Add references"><svg><use href="#i-plus"/></svg></span><span class="pill">@Maya</span><span style="flex:1"></span><span class="circle" aria-label="Talk"><svg><use href="#i-mic"/></svg></span><span class="circle send" aria-label="Send"><svg><use href="#i-up"/></svg></span></div></div>
+      </div>
+      <div class="board">
+        <div class="steps"><span class="st done"><i>✓</i>Concept</span><span class="st done"><i>✓</i>Cast</span><span class="st done"><i>✓</i>Storyboard</span><span class="st now"><i>4</i>Shots</span><span class="st"><i>5</i>Review</span><span class="st"><i>6</i>Final cut</span></div>
+        <div class="scene" data-component="@aceternity/bento-grid"><h5>Scene 2 · The second note <small>Café counter · morning · 18 s</small><span class="who-mini"><img src="https://picsum.photos/seed/face-maya/64/64" alt=""><img src="https://picsum.photos/seed/face-dre/64/64" alt=""></span></h5>
+          <div class="shots">
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/cafe1/480/270" alt=""><span class="badge">2.1</span><span class="state ok">8.1</span></div><div class="txt"><b>Wide · dolly in</b>Maya enters, bell rings <code>5 s</code></div></div>
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/cafe2/480/270" alt=""><span class="badge">2.2</span><span class="state ok">7.4</span></div><div class="txt"><b>OTS · static</b>Dre slides the cup <code>4 s</code></div></div>
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/cafe3/480/270" alt=""><span class="badge">2.3</span><span class="state fix">5.8 · fix</span></div><div class="txt"><b>Insert · macro</b>Ink note under the lid <code>4 s</code></div></div>
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/cafe4/480/270" alt="" style="filter:grayscale(1) brightness(.5)"><span class="badge">2.4</span><span class="state run">Rendering 62%</span></div><div class="txt"><b>CU · slow push</b>Maya reads, looks up <code>5 s</code></div></div>
+          </div>
+        </div>
+        <div class="scene"><h5>Scene 3 · The number <small>Street · dusk · 14 s</small><span class="who-mini"><img src="https://picsum.photos/seed/face-maya/64/64" alt=""></span></h5>
+          <div class="shots">
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/dusk1/480/270" alt="" style="opacity:.35"><span class="badge">3.1</span><span class="state todo">Planned</span></div><div class="txt"><b>Tracking · handheld</b>Walks home, checks phone <code>5 s</code></div></div>
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/dusk2/480/270" alt="" style="opacity:.35"><span class="badge">3.2</span><span class="state todo">Planned</span></div><div class="txt"><b>Insert · static</b>Digits on the note <code>4 s</code></div></div>
+            <div class="shot"><div class="pic"><img src="https://picsum.photos/seed/dusk3/480/270" alt="" style="opacity:.35"><span class="badge">3.3</span><span class="state todo">Planned</span></div><div class="txt"><b>CU · rack focus</b>Phone rings behind her <code>5 s</code></div></div>
+            <div class="shot" style="display:grid;place-items:center;border-style:dashed;min-height:150px"><span class="mini">+ Add shot</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div></div>
+
+<!-- ============ 4. SKILL LAB ============ -->
+<div class="screen-label"><b>04</b><span>Skill Lab · Reverse Engineer folders</span><em>every test attempt kept, scored from the real clip</em></div>
+<div class="frame"><div class="app" style="min-height:860px">
+  <aside class="side">
+    <div class="brand"><i></i>Video Director</div>
+    <a class="nav"><svg><use href="#i-home"/></svg>Home</a>
+    <a class="nav on"><svg><use href="#i-flask"/></svg>Skill Lab</a>
+    <div class="spacer"></div>
+    <div class="budget"><div class="row"><span>Street Racing tests</span><span>3 / 6 renders</span></div><div class="bar"><i style="width:50%"></i></div><div class="row"><span>Stops at 7.0 or 6 renders</span></div></div>
+  </aside>
+  <main class="main">
+    <div class="top"><div class="crumb">Skill Lab / <b>Cinematic Street Racing</b></div><span class="pill" style="margin-left:8px">Created from: “cinematic street racing videos”</span><div class="sp"></div><span class="pill">Edit skill</span><button class="btn" data-primary style="min-height:52px">Run test 004</button></div>
+    <div class="rail" data-rail="lab" style="padding-bottom:14px">
+      <div><svg><use href="#i-spark"/></svg><p><b>Written for you</b><span>Genre research → full system prompt v1.</span></p></div>
+      <div><svg><use href="#i-play"/></svg><p><b>Real H3 tests</b><span>Rendered on your PC, never simulated.</span></p></div>
+      <div><svg><use href="#i-gauge"/></svg><p><b>Scored on 8 categories</b><span>From the clip's own frames.</span></p></div>
+      <div><svg><use href="#i-folder"/></svg><p><b>Kept in Reverse Engineer</b><span>Every attempt, prompt and report.</span></p></div>
+    </div>
+    <div class="lab">
+      <div class="tree">
+        <div class="f"><svg><use href="#i-folder"/></svg>Video Director Chat</div>
+        <div class="f i1 on"><svg><use href="#i-folder"/></svg>Street Racing<span class="sc">7.1</span></div>
+        <div class="f i2"><svg><use href="#i-folder"/></svg>Original References</div>
+        <div class="f i2"><svg><use href="#i-folder"/></svg>Skill Versions<span class="sc">v3</span></div>
+        <div class="f i2"><svg><use href="#i-folder"/></svg>Test Attempts</div>
+        <div class="f i3">Attempt 001<span class="sc">4.9</span></div>
+        <div class="f i3">Attempt 002<span class="sc">6.2</span></div>
+        <div class="f i3">Attempt 003<span class="sc">7.1</span></div>
+        <div class="f i2"><svg><use href="#i-folder"/></svg>Best Results</div>
+        <div class="f i2"><svg><use href="#i-folder"/></svg>Quality Reports</div>
+        <div class="f i2"><svg><use href="#i-folder"/></svg>Final System Prompt</div>
+        <div class="f i1"><svg><use href="#i-folder"/></svg>Micro Drama<span class="sc">7.8</span></div>
+        <div class="f i1"><svg><use href="#i-folder"/></svg>Music Video<span class="sc">7.6</span></div>
+      </div>
+      <div class="labmain">
+        <div class="kpis">
+          <div class="kpi"><span>Best score</span><b>7.1 <small>/ 10</small></b></div>
+          <div class="kpi"><span>Skill version</span><b>v3 <small>validated</small></b></div>
+          <div class="kpi"><span>Attempts</span><b>3 <small>of 6</small></b></div>
+          <div class="kpi"><span>GPU time</span><b>19 <small>min</small></b></div>
+        </div>
+        <div class="attempts">
+          <div class="att"><div class="pic"><img src="https://picsum.photos/seed/race1/480/270" alt=""></div><div class="hd"><b>Attempt 001 · v1</b><span class="big">4.9</span></div>
+            <div class="cat">Character<span class="t"><i style="width:40%;background:var(--bad)"></i></span>4</div><div class="cat">Motion<span class="t"><i style="width:50%;background:var(--warn)"></i></span>5</div><div class="cat">Continuity<span class="t"><i style="width:40%;background:var(--bad)"></i></span>4</div>
+            <div class="note">Car changed model between frames; camera drifted.</div></div>
+          <div class="att"><div class="pic"><img src="https://picsum.photos/seed/race2/480/270" alt=""></div><div class="hd"><b>Attempt 002 · v2</b><span class="big">6.2</span></div>
+            <div class="cat">Character<span class="t"><i style="width:70%;background:var(--warn)"></i></span>7</div><div class="cat">Motion<span class="t"><i style="width:60%;background:var(--warn)"></i></span>6</div><div class="cat">Continuity<span class="t"><i style="width:60%;background:var(--warn)"></i></span>6</div>
+            <div class="note">Car held; motion read right-to-left then flipped.</div></div>
+          <div class="att best"><div class="pic"><img src="https://picsum.photos/seed/race3/480/270" alt=""></div><div class="hd"><b>Attempt 003 · v3 · best</b><span class="big" style="color:var(--ok)">7.1</span></div>
+            <div class="cat">Character<span class="t"><i style="width:80%;background:var(--ok)"></i></span>8</div><div class="cat">Motion<span class="t"><i style="width:70%;background:var(--ok)"></i></span>7</div><div class="cat">Continuity<span class="t"><i style="width:70%;background:var(--ok)"></i></span>7</div>
+            <div class="note">Passes. Screen direction locked left-to-right.</div></div>
+        </div>
+        <div class="diff"><span style="color:var(--ink-3)">v2 → v3 · what changed in the skill</span><br>
+          <span class="d">- Camera follows the car dynamically.</span><br>
+          <span class="a">+ Screen direction: the hero car always travels left → right; the camera stays on one side of the action line.</span><br>
+          <span class="a">+ One car per shot as reference 1 (3/4 front sheet); never describe the car twice.</span></div>
+      </div>
+    </div>
+  </main>
+</div></div>
+
+<!-- ============ 5. PHONE ============ -->
+<div class="screen-label"><b>05</b><span>Phone</span><em>chat and storyboard become two tabs</em></div>
+<div class="phones">
+  <div class="phone">
+    <div class="ptop"><b>Notes in the Cup</b><span class="wfchip" style="min-height:36px">Micro Drama</span></div>
+    <div class="ptabs" data-rail="workspace-phone"><span class="on">Director</span><span>Storyboard · 11</span></div>
+    <div class="msgs" style="display:flex;flex-direction:column;gap:12px">
+      <div class="m you">Make Dre the barista instead of Leo.</div>
+      <div class="m dir"><div class="who2">Director</div>Done — Dre is in scenes 1–3. 5 shots changed.</div>
+      <div class="toolcard"><b>Render the 5 changed shots?</b>~30 min on your PC · free<div class="acts"><span class="mini p">Render</span><span class="mini">Show</span></div></div>
+    </div>
+    <div class="cbox"><div class="ph">Tell the director…</div></div>
+  </div>
+  <div class="phone">
+    <div class="ptop"><b>Notes in the Cup</b><span class="wfchip" style="min-height:36px">Micro Drama</span></div>
+    <div class="ptabs"><span>Director</span><span class="on">Storyboard · 11</span></div>
+    <div style="padding:4px 16px 10px;font-weight:600;font-size:17px">Scene 2 · The second note</div>
+    <div class="pshot"><img src="https://picsum.photos/seed/cafe1/240/136" alt=""><div><b>2.1 Wide · dolly in</b>Rendered · 8.1</div></div>
+    <div class="pshot"><img src="https://picsum.photos/seed/cafe2/240/136" alt=""><div><b>2.2 OTS · static</b>Rendered · 7.4</div></div>
+    <div class="pshot"><img src="https://picsum.photos/seed/cafe3/240/136" alt=""><div><b>2.3 Insert · macro</b><span style="color:#ffd28a">5.8 · fix suggested</span></div></div>
+    <div class="pshot"><img src="https://picsum.photos/seed/cafe4/240/136" alt="" style="filter:grayscale(1) brightness(.5)"><div><b>2.4 CU · slow push</b>Rendering 62%</div></div>
+    <div style="margin:auto 16px 30px"><button class="btn" style="width:100%">Render 4 shots</button></div>
+  </div>
+</div>
+
+</body>
+</html>

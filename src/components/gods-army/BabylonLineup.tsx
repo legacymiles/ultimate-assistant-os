@@ -157,14 +157,13 @@ export default function BabylonLineup({
         try {
           const a = standIn(id, i);
           let v: FighterView | SoldierView;
-          const warrior = await loadWarrior(scene, skin).catch(() => null);
-          if (warrior) {
+          // Each fighter's own soldier, same as the arena draws. A lineup of
+          // thirteen identical warriors told nobody which one they were picking.
+          const files = hasSoldier(id) ? await loadSoldier(scene, id).catch(() => null) : null;
+          const warrior = files ? null : await loadWarrior(scene, skin).catch(() => null);
+          if (files || warrior) {
             if (disposed) return;
-            v = new SoldierView(scene, warrior, a, skin, shadow, glow);
-          } else if (hasSoldier(id)) {
-            const files = await loadSoldier(scene, id);
-            if (disposed) return;
-            v = new SoldierView(scene, files, a, skin, shadow, glow);
+            v = new SoldierView(scene, (files ?? warrior)!, a, skin, shadow, glow);
           } else {
             const c = await loadFighter(scene, id);
             if (disposed) return;

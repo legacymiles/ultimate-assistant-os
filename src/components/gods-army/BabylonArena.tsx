@@ -193,34 +193,38 @@ export default function BabylonArena(props: ArenaProps) {
       if (pending.has(key)) return;
       pending.add(key);
       const skin = a.you ? "holy" : skinFor(viewerTeam, a.team, freeForAll);
-      // The v2 Angel / Demon warrior for the side this viewer sees; the older
-      // per-fighter soldier, then the animal model, only if those fail to load.
+      // THE FIGHTER YOU PICKED IS THE BODY YOU PLAY. Each of the thirteen has
+      // its own soldier — its own head, build and height on an armoured,
+      // winged frame, painted holy or fallen by Faction Vision. The two v2
+      // warriors (Seraph Lion, Hellbear) used to load FIRST, so every fighter
+      // on a side was the same body with a different tint: pick the mantis,
+      // deploy as the bear. They are the fallback now, and the animal model
+      // the fallback after that.
       const animal = () => loadFighter(scene, a.fighterId).then((c) => new FighterView(scene, c, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView);
+      const warrior = () =>
+        loadWarrior(scene, skin)
+          .then((files) => (files ? (new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView) : animal()))
+          .catch((e) => {
+            errors.push(`warrior ${skin}: ${e instanceof Error ? e.message : e}`);
+            return animal();
+          });
       const soldier = () =>
         hasSoldier(a.fighterId)
           ? loadSoldier(scene, a.fighterId)
               .then((files) => new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView)
               .catch((e) => {
                 errors.push(`soldier ${a.fighterId}: ${e instanceof Error ? e.message : e}`);
-                return animal();
+                return warrior();
               })
-          : animal();
+          : warrior();
       // A load that never settles used to leave the arena with nameplates and
       // no bodies, silently. Say where it is stuck.
-      let stage = "warrior";
+      const stage = "soldier";
       const born = performance.now();
       const watchdog = window.setTimeout(() => {
         if (pending.has(key)) errors.push(`fighter ${a.fighterId} still loading after 15 s (${stage}, ${Math.round(performance.now() - born)} ms)`);
       }, 15000);
-      const make = loadWarrior(scene, skin)
-        .then((files) => {
-          stage = files ? "warrior-view" : "soldier";
-          return files ? (new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView) : soldier();
-        })
-        .catch((e) => {
-          errors.push(`warrior ${skin}: ${e instanceof Error ? e.message : e}`);
-          return soldier();
-        });
+      const make = soldier();
       make
         .then((v) => {
           if (disposed) {

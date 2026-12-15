@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Option A — Console</title>
+<link rel="stylesheet" href="mockup.css" />
+<style>
+  .wave i:nth-child(3n) { height: 60%; }
+  .wave i:nth-child(4n) { height: 90%; }
+  .wave i:nth-child(5n) { height: 38%; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <div class="back">‹</div>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>
+      </div>
+      <div class="brand-t">
+        <div class="brand-n">Jarvis Audio <em>Studio</em></div>
+        <div class="brand-s">Artist Persona Engine</div>
+      </div>
+    </div>
+    <nav class="nav"><b>Find</b><b>Classify</b><b class="on">Studio</b></nav>
+    <div class="bar-r">
+      <div class="pill"><span class="dot"></span> GPU online · RTX 4090</div>
+      <div class="pill">AUTO MODELS</div>
+      <img class="avatar" src="akon.jpg" alt="" />
+    </div>
+  </header>
+
+  <main class="a-main wrap">
+    <section class="a-hero">
+      <div class="eyebrow" style="justify-content:center">AI Artist Persona Search</div>
+      <h1>Find the artist.<br /><em>Build the record.</em></h1>
+      <p>Search any artist. If their persona is already in your library it opens instantly — if not, Jarvis researches their voice, flow, writing and production and builds it for you.</p>
+      <div class="a-search">
+        <div class="search">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#9c93c9" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input value="Akon" readonly />
+          <span class="hint">↵ ENTER</span>
+          <button class="btn primary" style="height:46px;padding:0 22px">Search artist</button>
+        </div>
+        <div class="a-sugg">
+          <span class="chip">Tupac</span><span class="chip">King Von</span><span class="chip">Drake</span>
+          <span class="chip">Michael Jackson</span><span class="chip">Rihanna</span>
+          <span class="chip hot">✦ build any artist</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="a-body">
+      <article class="glass a-persona">
+        <div class="a-portrait art-mask">
+          <img src="akon.jpg" alt="Akon" />
+          <span class="badge">✓ SAVED TO LIBRARY</span>
+        </div>
+        <div>
+          <div class="a-pname">
+            <div>
+              <h2>Akon</h2>
+              <div class="a-meta">Senegal → Atlanta · R&amp;B / Hip-Hop / Pop · active 2004–now</div>
+            </div>
+            <div class="conf"><b>94%</b><span>PERSONA CONFIDENCE</span></div>
+          </div>
+          <p class="a-sum">A melodic, half-sung tenor with a West African cadence riding over glossy 2000s club-R&amp;B. Sings the hook, talk-sings the verse, leaves space for a second voice on the answer lines.</p>
+          <div class="a-tags">
+            <span class="chip ok">R&amp;B</span><span class="chip">Hip-Hop</span><span class="chip">Pop Rap</span>
+            <span class="chip">Auto-Tune melodic</span><span class="chip">Konvict era</span>
+          </div>
+          <div class="trait-grid a-traits">
+            <div class="trait"><div class="k">Voice</div><div class="v"><strong>Light tenor</strong>, nasal-forward, warm mids, smooth Auto-Tune sheen</div></div>
+            <div class="trait"><div class="k">Delivery</div><div class="v">Half-sung hooks, <strong>laid-back</strong> verses, Senegalese-tinged vowels</div></div>
+            <div class="trait"><div class="k">Writing</div><div class="v">Love / loyalty / nightlife, <strong>simple repeated hooks</strong>, call-and-response</div></div>
+            <div class="trait"><div class="k">Production</div><div class="v"><strong>90–108 BPM</strong>, glossy synths, 808 + hand percussion, wide chorus</div></div>
+          </div>
+          <div class="a-pfoot">
+            <div class="wave">
+              <i style="height:30%"></i><i style="height:58%"></i><i style="height:82%"></i><i style="height:44%"></i><i style="height:96%"></i><i style="height:64%"></i><i style="height:36%"></i><i style="height:72%"></i><i style="height:52%"></i><i style="height:88%"></i><i style="height:40%"></i><i style="height:66%"></i><i style="height:30%"></i><i style="height:54%"></i><i style="height:78%"></i><i style="height:46%"></i><i style="height:70%"></i><i style="height:34%"></i><i style="height:60%"></i><i style="height:86%"></i><i style="height:48%"></i><i style="height:28%"></i>
+            </div>
+            <span class="faint" style="font-size:10.5px">0:30 reference · vocals isolated</span>
+            <button class="btn sm ghost" style="margin-left:auto">▷ Preview voice</button>
+            <button class="btn sm">Edit persona</button>
+            <button class="btn sm primary">Use this persona →</button>
+          </div>
+        </div>
+      </article>
+
+      <aside class="glass a-side">
+        <div class="a-side-h"><h3>Your artist library</h3><span>6 SAVED</span></div>
+        <div class="a-side-search">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          Search personas
+        </div>
+        <div class="library-row on">
+          <img src="akon.jpg" alt="" />
+          <div><div class="nm">Akon</div><div class="sb">R&amp;B · Hip-Hop</div></div>
+          <div class="rt"><span class="mono" style="color:var(--mint)">READY</span></div>
+        </div>
+        <div class="library-row">
+          <img src="tupac.jpg" alt="" />
+          <div><div class="nm">2Pac</div><div class="sb">West Coast · Conscious</div></div>
+          <div class="rt"><span class="mono">94 BPM</span></div>
+        </div>
+        <div class="library-row">
+          <img src="drake.jpg" alt="" />
+          <div><div class="nm">Drake</div><div class="sb">Rap · R&amp;B · Toronto</div></div>
+          <div class="rt"><span class="mono">88 BPM</span></div>
+        </div>
+        <div class="library-row">
+          <img src="rihanna.jpg" alt="" />
+          <div><div class="nm">Rihanna</div><div class="sb">Pop · R&amp;B · Dancehall</div></div>
+          <div class="rt"><span class="mono">102 BPM</span></div>
+        </div>
+        <div class="library-row">
+          <img src="michael-jackson.jpg" alt="" />
+          <div><div class="nm">Michael Jackson</div><div class="sb">Pop · Soul · Funk</div></div>
+          <div class="rt"><span class="mono">116 BPM</span></div>
+        </div>
+        <div class="library-row">
+          <img src="king-von.jpg" alt="" />
+          <div><div class="nm">King Von</div><div class="sb">Drill · Storytelling</div></div>
+          <div class="rt"><span class="mono">140 BPM</span></div>
+        </div>
+        <div class="a-side-note">
+          <b>Not in the library?</b>
+          <p>Jarvis builds a persona from public musical identity, catalogue data and any reference audio you add. About 40 seconds.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="glass a-dock">
+      <div class="who">
+        <img src="akon.jpg" alt="" />
+        <div><b>Akon</b><span>Selected · voice + music models connected</span></div>
+      </div>
+      <div class="modes"><b class="on">Idea</b><b>Lyrics</b><b>Instrumental</b></div>
+      <div class="field">✎ <span><em>Akon making an emotional song about losing someone</em> — 90s R&amp;B, piano, slow 808…</span></div>
+      <button class="btn primary" style="height:40px;padding:0 18px">Write the song →</button>
+    </section>
+  </main>
+</div>
+</body>
+</html>

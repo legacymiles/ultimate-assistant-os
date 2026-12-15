@@ -399,13 +399,13 @@ async function runRecordSet(args: Record<string, unknown>): Promise<string> {
 
   if (!wrote.length) {
     return refused.length
-      ? `Nothing saved. ${refused.join(", ")} can only be entered by you, on the Record tab.`
+      ? `Nothing saved. ${refused.join(", ")} can only be entered by you, in your Profile.`
       : "Nothing to save — none of those were record fields.";
   }
 
   saveRecord(record);
   const tail = refused.length
-    ? ` ${refused.join(", ")} was left out — enter that yourself on the Record tab.`
+    ? ` ${refused.join(", ")} was left out — enter that yourself in your Profile.`
     : "";
   return `Saved ${wrote.length} to your Life Record.${tail}`;
 }

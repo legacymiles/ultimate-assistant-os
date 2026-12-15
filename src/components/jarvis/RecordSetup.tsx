@@ -572,7 +572,7 @@ export function RecordSetupDock({
               onClick={onOpenRecord}
               className="inline-flex items-center gap-1.5 text-[11px] text-ink-muted transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
-              Open the Record tab
+              Open Forms
               <Icon.ArrowRight className="h-3 w-3" />
             </button>
           </div>

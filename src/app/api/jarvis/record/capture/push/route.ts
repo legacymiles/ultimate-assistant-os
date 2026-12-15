@@ -26,6 +26,7 @@ export async function POST(req: Request) {
     site?: unknown;
     title?: unknown;
     values?: unknown;
+    watched?: unknown;
   };
 
   const values: CapturedValue[] = Array.isArray(body.values) ? (body.values as CapturedValue[]) : [];
@@ -37,6 +38,9 @@ export async function POST(req: Request) {
     site: typeof body.site === "string" ? body.site : "",
     title: typeof body.title === "string" ? body.title : "",
     values,
+    // The watcher sends this; Save does not. See inbox.ts for why the record
+    // row has to say which of the two happened.
+    watched: body.watched === true,
   });
 
   if (!capture) {

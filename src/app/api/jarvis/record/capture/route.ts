@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { claim, pending } from "@/lib/jarvis/record/inbox";
 import { sessionUid } from "@/lib/jarvis/record/http";
 
-// GET    — the Record tab drains the capture buffer.
-// DELETE — the Record tab has dealt with these; drop them.
+// GET    — the Forms tab drains the capture buffer.
+// DELETE — the Forms tab has dealt with these; drop them.
 //
 // Session-authenticated and behind the app gate, unlike the /push half that
 // the extension uses.
