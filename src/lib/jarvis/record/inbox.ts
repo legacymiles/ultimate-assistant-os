@@ -11,7 +11,7 @@ import "server-only";
 // browser later drains.
 //
 // It is a TRANSIT BUFFER, never the record. Captures live here only between
-// the extension sending them and the Record tab claiming them, because:
+// the extension sending them and the Forms tab claiming them, because:
 //
 //   · the Life Record itself lives in the owner's browser (localStorage plus
 //     their own app_state row), and this server has no session with which to
@@ -64,6 +64,13 @@ export interface Capture {
   values: CapturedValue[];
   /** Set when the capture arrived as a screenshot rather than as form values. */
   fromImage?: boolean;
+  /**
+   * Set when the extension sent this by itself, while the owner was typing,
+   * rather than because they pressed Save. The owner still confirms every
+   * value; this only changes what the row says about where it came from, and
+   * a row that arrived unasked has to say so.
+   */
+  watched?: boolean;
 }
 
 interface InboxDoc {
@@ -153,6 +160,7 @@ export interface IncomingCapture {
   title: string;
   values: CapturedValue[];
   fromImage?: boolean;
+  watched?: boolean;
 }
 
 /**
@@ -186,6 +194,7 @@ export async function receive(uid: string, incoming: IncomingCapture): Promise<C
     receivedAt: new Date().toISOString(),
     values,
     fromImage: incoming.fromImage === true,
+    watched: incoming.watched === true,
   };
 
   const doc = await load();

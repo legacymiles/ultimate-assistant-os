@@ -12,7 +12,7 @@ import { zipSync, type ZipEntry } from "@/lib/server/zip";
 // those steps except the two Chrome itself insists on happens here instead. The
 // download carries a config.js holding this hub's address and a token minted for
 // this account, and a manifest whose connect bridge is scoped to this exact
-// origin — so the Record tab can SEE the extension afterwards and re-pair it
+// origin — so the Forms tab can SEE the extension afterwards and re-pair it
 // without anyone typing anything.
 //
 // It is a POST because it rotates the token, and a GET that quietly invalidates
@@ -53,6 +53,11 @@ async function sources(dir: string): Promise<ZipEntry[]> {
  * about. This copy has been told already, so it is narrowed to that host: the
  * connect bridge runs on your hub and nowhere else, and the extension can fetch
  * your hub and nothing else.
+ *
+ * `optional_host_permissions` is deliberately left alone. It is what lets the
+ * owner switch watching on for one site — Chrome asks them for that origin,
+ * once, on the click — and narrowing it would leave the Watch button unable to
+ * ask for anything. Nothing there is granted until they say yes.
  */
 function retarget(raw: string, origin: string, present: Set<string>): string {
   const manifest = JSON.parse(raw) as Record<string, unknown> & {
@@ -80,7 +85,7 @@ function config(origin: string, token: string): string {
     "// background.js copies these into the browser's storage the moment Chrome",
     "// installs the folder, so there is nothing to paste and no options page to open.",
     "//",
-    "// Rotating the token is one button in Jarvis (Record, then Reconnect this",
+    "// Rotating the token is one button in Jarvis (Forms, then Reconnect this",
     "// browser); it reaches the extension through connect.js, and this file going",
     "// stale afterwards is harmless.",
     "self.JARVIS_RECORD_CONFIG = {",
@@ -181,7 +186,7 @@ if defined BROWSER (
 )
 
 echo.
-echo Then go back to Jarvis. The Record tab will say connected on its own -
+echo Then go back to Jarvis. The Forms tab will say connected on its own -
 echo there is nothing to type in and nothing else to press.
 echo.
 pause
@@ -213,7 +218,7 @@ Any browser, by hand
 2. Open chrome://extensions  (Edge: edge://extensions, Brave: brave://extensions)
 3. Turn on Developer mode, press Load unpacked, choose this folder.
 
-That is all. Go back to Jarvis, Record tab: it notices the extension by itself
+That is all. Go back to Jarvis, Forms tab: it notices the extension by itself
 and says your browser is connected.
 
 Using it
@@ -221,14 +226,19 @@ Using it
 On any application form, click the extension's icon:
 
   Save what I typed here   reads the answers you filled in and sends them to
-                           Jarvis. Nothing enters your Record until you confirm
-                           it on the Record tab.
+                           Jarvis. Nothing enters your Record until you keep
+                           it on the Forms tab.
 
   Fill this form           types in what your Record already knows. It never
                            overwrites an answer you have already given.
 
+  Watch this site          stops you having to press Save at all: your answers
+                           on THAT site are saved as you type them, including
+                           on the pages that come after. Chrome asks you for
+                           the site the first time. Press it again to stop.
+
 Read every form before you submit it. The extension prepares applications; you
-submit them.
+submit them - watching or not, it never presses a button.
 
 Your Social Security number
 ---------------------------

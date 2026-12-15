@@ -30,6 +30,8 @@ interface Capture {
   title: string;
   receivedAt: string;
   values: CapturedValue[];
+  /** The extension sent this by itself, while the owner was typing. */
+  watched?: boolean;
 }
 
 const btn =
@@ -122,7 +124,8 @@ export function RecordCaptures({
           </h3>
           <p className="mt-0.5 max-w-[70ch] text-[11px] leading-snug text-ink-faint">
             The browser extension saves what you type into a job or benefits application and sends it
-            here. Nothing enters your Record until you keep it.
+            here — on its Save button, or by itself on the sites you pressed “Watch this site” for.
+            Nothing enters your Record until you keep it.
           </p>
         </div>
       </header>
@@ -136,7 +139,7 @@ export function RecordCaptures({
       ) : !captures.length ? (
         <p className="border-t border-line-soft px-3 py-3 text-xs text-ink-faint">
           {setup.ready
-            ? "Nothing waiting. Fill in an application, then press Save in the extension."
+            ? "Nothing waiting. Fill in an application, then press Save in the extension — or press “Watch this site” on it once and it saves as you type."
             : "Once the extension is in, the applications you fill in start feeding this."}
         </p>
       ) : (
@@ -148,7 +151,17 @@ export function RecordCaptures({
               <li key={capture.id} className="border-t border-line">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-ink">{capture.site || "A website"}</p>
+                    <p className="truncate text-sm text-ink">
+                      {capture.site || "A website"}
+                      {capture.watched && (
+                        <span
+                          className="ml-2 rounded bg-panel-2 px-1.5 py-0.5 text-[10px] font-medium text-ink-muted"
+                          title="Saved while you were typing, because you switched watching on for this site"
+                        >
+                          watched
+                        </span>
+                      )}
+                    </p>
                     <p className="truncate text-[11px] text-ink-faint">
                       {capture.title || "Untitled page"} ·{" "}
                       {new Date(capture.receivedAt).toLocaleString(undefined, {

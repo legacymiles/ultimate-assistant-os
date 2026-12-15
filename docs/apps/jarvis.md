@@ -2,7 +2,10 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-09 — Jarvis fills in forms on a page from the Profile and the Life
+Record reviewed: 2026-12-15 — Forms is a tab (More › Toolbox › Forms): the browser extension can
+be installed again, the answers it saves out of the applications you fill in have somewhere to be
+kept, and a site you press "Watch this site" on saves what you type without you pressing anything.
+Before that (Dec 9): Jarvis fills in forms on a page from the Profile and the Life
 Record, shows where every answer came from, leaves what it does not know blank, and submits
 nothing. Same day, capture added: Jarvis now reads a conversation for durable facts
 and asks once, in one popup, before anything is written to the Profile tree, the Profiles board
@@ -43,6 +46,38 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   blank — a fact aimed at nobody. It also moves that profile to the top of the capture sheet's
   destination list. Per device, because the phone in your pocket is having a different
   conversation.
+
+- **Forms has a tab, and the extension can watch a site (Dec 15 2026)** — the capability was
+  finished and reachable from nowhere: the only screen that ever carried the extension's install
+  button was the old Record tab, which was removed when the Life Record became the Profile, so the
+  extension could not be put into a browser and the facts it captured had nowhere to be confirmed.
+  Now: **More › Toolbox › Forms** (`src/components/new-jarvis/FormsTab.tsx`, tab `forms` in
+  `NewJarvis.tsx`), with a count on it in the More sheet when captures are waiting.
+  - **It is not the Record tab coming back.** The Life Record is still the Profile. What lives on
+    this tab is the ACT of filling something in: the extension and whether this browser has it
+    (`RecordSetupPanel`, "Set up in one click"), what it has captured waiting to be kept or dropped
+    (`RecordCaptures`), and a button that runs the Form Assistant over the page on the PC.
+  - **It publishes the fill snapshot on open.** The extension types from a server-side snapshot of
+    the non-sensitive half of the record, and the only code that ever published it went with the
+    Record tab — so the extension was filling forms from whatever was true the last time that tab
+    was used.
+  - **"Watch this site" (extension 1.3.0)** — an application is rarely one page and nobody
+    remembers to press Save on each of them. Pressing it once on a site asks Chrome for that one
+    origin and registers `watch.js` for `https://<that host>/*` and nothing else
+    (`extension/jarvis-record/background.js`); every answer typed there is then saved as you go,
+    on the pages that follow too, until it is switched off. There is no wildcard in it: the
+    watched list lives in that browser, and a message claiming to come from a watched page is
+    checked against the list before anything is sent.
+  - **Watching changes who presses Save, not what is allowed.** `watch.js` reads fields through
+    `content.js`'s own readers, so passwords, hidden inputs, file pickers and CAPTCHAs stay
+    invisible to it; the matcher still runs first, so a value with no Record field — a card
+    number in an unlabelled box — is dropped in the service worker rather than posted; nothing
+    enters the record without the owner keeping it, and watched captures say `watched` on the row
+    so a fact that arrived unasked cannot look like one they sent; and it submits nothing, because
+    there is no code in it that presses anything.
+  - **A watched site's repeat saves replace each other.** `receive()` in `inbox.ts` already
+    replaced a site's waiting capture rather than stacking, which is what makes typing, tabbing
+    back and correcting an answer end as one capture holding the finished form.
 
 - **Jarvis fills in forms (Dec 9 2026)** — a "Fill a form" chip in the chat composer, a
   `form_fill` tool the chat can call itself, and a review panel down the right of the surface
@@ -939,6 +974,24 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Forms stays reachable, and so does the install button inside it.** The whole capability was
+  built and then stranded once — the extension's "Set up in one click" lived only on a tab that was
+  removed. If the Forms tab goes, that button and the capture-confirm list have to go somewhere
+  that exists, in the same commit.
+- **The fill snapshot is published by something that is actually mounted.** The extension types
+  from `/api/jarvis/record/snapshot`, and it was published only by the removed Record tab. The
+  Forms tab publishes on open; if that `useEffect` goes, "Fill this form" silently types stale
+  answers, which is worse than typing none.
+- **Watching never gains a power the button does not have.** `watch.js` reads fields through
+  `content.js`'s readers (so no passwords, hidden inputs, file pickers or CAPTCHAs), `background.js`
+  sends only values the matcher placed in the Record (so an unrecognised box holding a card number
+  never leaves the page), and nothing in either file submits. A capture that arrived from watching
+  is marked `watched` so it cannot be mistaken for one the owner pressed Save for. Breaking any of
+  those turns a recorder into a keylogger.
+- **A watched site is one host, by name.** Registration is per host with a Chrome permission the
+  owner granted for that host, and `background.js` checks the sender's host against the stored list
+  before posting. A pattern here — `https://*/*` as a registration match rather than only as
+  something that may be ASKED for — would mean the extension reading every site they visit.
 - **Undo puts back that save, not the record as it was.** It replays the write marks from the
   one save it belongs to. Never swap it for a snapshot restore: that would also discard anything
   written between the save and the undo, which turns an undo button into a data-loss button.

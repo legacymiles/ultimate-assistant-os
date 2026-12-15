@@ -18,7 +18,20 @@ const els = {
   detail: document.getElementById("detail"),
   openOptions: document.getElementById("openOptions"),
   connectSocial: document.getElementById("connectSocial"),
+  watch: document.getElementById("watch"),
+  watchHint: document.getElementById("watchHint"),
 };
+
+/**
+ * The site this popup is about, worked out once on open.
+ *
+ * Held here rather than looked up inside the click, because asking Chrome for
+ * a permission has to happen in the first turn of a user gesture and an
+ * `await` before it can cost the gesture.
+ */
+let host = "";
+/** Watching needs a registered content script, which needs an https origin. */
+let secure = false;
 
 function say(text, tone = "") {
   els.status.textContent = text;
@@ -64,9 +77,19 @@ async function init() {
   const tab = await activeTab();
   els.site.textContent = tab?.url ? new URL(tab.url).hostname : "No page";
 
+  try {
+    const url = tab?.url ? new URL(tab.url) : null;
+    host = url?.hostname ?? "";
+    secure = url?.protocol === "https:";
+  } catch {
+    host = "";
+    secure = false;
+  }
+
   const { token } = await config();
   els.setup.classList.toggle("hidden", Boolean(token));
   els.main.classList.toggle("hidden", !token);
+  if (token) await showWatch();
 
   const restricted = !tab?.url || /^(chrome|edge|about|chrome-extension):/i.test(tab.url);
   if (restricted && token) {
@@ -123,7 +146,7 @@ els.save.addEventListener("click", async () => {
     });
 
     const skipped = filled.length - values.length;
-    say(`Sent ${result.saved} to Jarvis. Confirm them in Record.`, "good");
+    say(`Sent ${result.saved} to Jarvis. Keep them in Jarvis → Forms.`, "good");
     detail([
       ...values.slice(0, 6).map((v) => `${v.key} — ${v.value.slice(0, 40)}`),
       skipped ? `${skipped} field${skipped === 1 ? "" : "s"} did not match anything and were left alone.` : "",
@@ -278,6 +301,76 @@ els.connectSocial?.addEventListener("click", async () => {
     say(e.message || "That did not work.", "bad");
   } finally {
     els.connectSocial.disabled = false;
+  }
+});
+
+/**
+ * Watching: the extension saving answers as they are typed, on one site.
+ *
+ * Only https, and only this host. Chrome is asked for that one origin the
+ * first time, and the registration that follows lives in background.js. The
+ * button says which state it is in rather than which state it would move to,
+ * because "Watch this site" sitting next to a site already being watched is
+ * the one wording that cannot be read safely.
+ */
+async function watchedHosts() {
+  const { watched } = await chrome.storage.local.get("watched");
+  return Array.isArray(watched) ? watched : [];
+}
+
+async function showWatch() {
+  if (!els.watch || !els.watchHint) return;
+  if (!host || !secure) {
+    els.watch.disabled = true;
+    els.watch.textContent = "Watch this site";
+    els.watchHint.textContent =
+      "Watching works on secure (https) pages only. Open the application itself and press this there.";
+    return;
+  }
+  const on = (await watchedHosts()).includes(host);
+  els.watch.disabled = false;
+  els.watch.textContent = on ? `Watching ${host} — turn it off` : "Watch this site";
+  els.watch.classList.toggle("primary", on);
+  els.watchHint.textContent = on
+    ? "Your answers on this site are saved as you type them. Keep or drop them in Jarvis → Forms. Nothing is ever submitted."
+    : "Saves your answers as you type them, on this site only, for as long as you leave it on. Nothing enters your Record until you keep it in Jarvis.";
+}
+
+els.watch?.addEventListener("click", async () => {
+  const pattern = `https://${host}/*`;
+  const turningOn = !(await watchedHosts()).includes(host);
+
+  els.watch.disabled = true;
+  try {
+    if (turningOn) {
+      // Already granted in a copy loaded from the repo, which carries a broad
+      // host rule; a copy downloaded from Jarvis is narrowed to the hub and has
+      // to ask. Asking for something already granted is not allowed, hence the
+      // check rather than an unconditional request.
+      const had = await chrome.permissions.contains({ origins: [pattern] }).catch(() => false);
+      if (!had) {
+        const granted = await chrome.permissions.request({ origins: [pattern] });
+        if (!granted) {
+          say("Chrome needs your OK to read this site. Press the button again and choose Allow.", "warn");
+          return;
+        }
+      }
+    }
+    const res = await chrome.runtime.sendMessage({ type: "watch", host, on: turningOn });
+    if (res?.error) {
+      say(res.error, "bad");
+      return;
+    }
+    say(
+      turningOn
+        ? "Watching this site. Fill the form in as you normally would — reload the page once if it is already open."
+        : "Stopped watching this site.",
+      "good",
+    );
+  } catch (e) {
+    say(e.message || "That did not work.", "bad");
+  } finally {
+    await showWatch();
   }
 });
 

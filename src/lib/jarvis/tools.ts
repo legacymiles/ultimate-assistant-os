@@ -231,7 +231,7 @@ export const DASHBOARD_TOOLS: ToolSpec[] = [
       "Send `fields` for single values (key from the record, e.g. legal_last, county, " +
       "monthly_gross) and `entries` for a job, a household member, a school, a reference, an " +
       "income source or a document. Never write a value they did not give you, never write a " +
-      "Social Security or ID number (those are entered on the Record tab, not through you), and " +
+      "Social Security or ID number (the owner enters those in their Profile, not through you), and " +
       "put existing values in only when they are correcting one.",
     parameters: {
       type: "object",

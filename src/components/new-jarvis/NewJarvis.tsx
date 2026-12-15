@@ -37,6 +37,7 @@ import { GoalCheck } from "./GoalCheck";
 import { AppBuilderSheet, type BuilderView } from "./AppBuilderSheet";
 import { ScreenScan } from "./ScreenScan";
 import { FormAssistant } from "./FormAssistant";
+import { FormsTab } from "./FormsTab";
 import { useFormAssistant } from "@/lib/new-jarvis/forms/useFormAssistant";
 import { routeForFix, type ErrorFix } from "@/lib/new-jarvis/errorFix";
 import { PcConnect } from "./PcConnect";
@@ -142,7 +143,7 @@ import { CaptureHost } from "../capture/CaptureHost";
 type TabId =
   | "dashboard" | "console" | "studio" | "harness" | "queue" | "site-errors"
   | "folders" | "profiles" | "memory" | "photos" | "lists" | "calendar" | "inbox" | "websites"
-  | "skills" | "tools" | "passwords" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
+  | "skills" | "tools" | "passwords" | "forms" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
 
 type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
 
@@ -219,6 +220,10 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
       { id: "skills", label: "Skills", icon: "Sparkles" },
       { id: "tools", label: "Armory", icon: "Toolbox" },
       { id: "passwords", label: "Passwords", icon: "Key" },
+      // Applications: the browser extension that saves and fills them, and the
+      // facts it has captured waiting to be kept. The Life Record itself is
+      // still the Profile; this is the act of filling something in.
+      { id: "forms", label: "Forms", icon: "File" },
       { id: "calls", label: "Calls", icon: "Bell" },
       { id: "router", label: "Router", icon: "Target" },
       { id: "architect", label: "Architect", icon: "Bulb" },
@@ -256,6 +261,29 @@ export function NewJarvis() {
   const galaxyOff = tab === "studio" || tab === "plugins";
   /** The More sheet — every section that is not on the rail. */
   const [moreOpen, setMoreOpen] = useState(false);
+  /**
+   * How many applications the extension has saved answers from, waiting to be
+   * kept. Shown as a number on Forms in the More sheet, because that is the
+   * only reason to open the tab and nothing else on screen would say so. Read
+   * when the sheet opens rather than on a timer: the count is wanted at the
+   * moment it is looked at, and it is a drain of a buffer, not a feed.
+   */
+  const [formsWaiting, setFormsWaiting] = useState(0);
+  useEffect(() => {
+    if (!moreOpen) return;
+    let alive = true;
+    void fetch("/api/jarvis/record/capture")
+      .then((r) => r.json())
+      .then((d: { captures?: unknown[] }) => {
+        if (alive) setFormsWaiting(Array.isArray(d.captures) ? d.captures.length : 0);
+      })
+      .catch(() => {
+        if (alive) setFormsWaiting(0);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [moreOpen]);
   /** App Builder opened over Jarvis by the app_builder tool (shrunk = a pill, still working). */
   const [builder, setBuilder] = useState<BuilderView | null>(null);
   const [builderMin, setBuilderMin] = useState(false);
@@ -1749,6 +1777,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
           <MoreSheet
             current={tab}
             queued={queue.counts.wip}
+            forms={formsWaiting}
             onPick={(id) => go(id)}
             onClose={() => setMoreOpen(false)}
           />
@@ -1937,6 +1966,14 @@ ${reflex.best.excerpt ?? ""}`.trim()
               <QueueBoard queue={queue} />
             ) : tab === "site-errors" ? (
               <SiteErrorsPage />
+            ) : tab === "forms" ? (
+              <FormsTab
+                paired={bridge.health.paired && bridge.health.up}
+                onFillForm={() => {
+                  setFormsOpen(true);
+                  if (forms.idle) void forms.scan();
+                }}
+              />
             ) : !store ? (
               <div className="p-6 text-xs text-ink-muted">Loading your things…</div>
             ) : (
@@ -2149,11 +2186,14 @@ function RailButton({
 function MoreSheet({
   current,
   queued,
+  forms,
   onPick,
   onClose,
 }: {
   current: TabId;
   queued: number;
+  /** Applications whose answers are waiting to be kept, from the extension. */
+  forms: number;
   onPick: (id: TabId) => void;
   onClose: () => void;
 }) {
@@ -2213,6 +2253,7 @@ function MoreSheet({
                     <I width={18} height={18} />
                     <span>{t.label}</span>
                     {t.id === "queue" && queued > 0 && <em data-num>{queued}</em>}
+                    {t.id === "forms" && forms > 0 && <em data-num>{forms}</em>}
                   </button>
                 );
               })}

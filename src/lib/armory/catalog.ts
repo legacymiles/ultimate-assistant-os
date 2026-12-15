@@ -168,7 +168,8 @@ export const CAPABILITIES: Capability[] = [
     // those boxes stay in the "did not know these" list, which is the right
     // failure: fewer answers, never a guessed one.
     optional: ["OPENROUTER_API_KEY"],
-    without: "It cannot reach the page, so a form has to be filled in by hand.",
+    without:
+      "It cannot reach the page. The browser extension still does it in your own browser — Jarvis › Forms.",
   },
   {
     id: "bridge-shell",
