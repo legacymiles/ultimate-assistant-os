@@ -13,6 +13,7 @@ import { MAPS, gameMap } from "./maps";
 import { navPath } from "./nav";
 import { nameFor, skinFor } from "./vision";
 import { CREST, ROSTER, crestOf } from "./roster";
+import { HEADS, headAsset } from "./assets";
 
 function match(mapId: string): MatchState {
   return createMatch({
@@ -172,5 +173,32 @@ describe("crests", () => {
     const kinds = ROSTER.map((r) => crestOf(r.id)).filter((k) => k !== "none");
     expect(kinds.length).toBe(ROSTER.length - 1);
     expect(new Set(kinds).size).toBe(kinds.length);
+  });
+});
+
+describe("real heads", () => {
+  it("hands back the placement for a fighter that has one made", () => {
+    const h = headAsset("mantis");
+    expect(h).toBeDefined();
+    expect(h?.file).toBe("heads/mantis.glb");
+  });
+
+  it("keeps the path relative, because the loader adds the asset root", () => {
+    for (const h of Object.values(HEADS)) expect(h.file.startsWith("/")).toBe(false);
+  });
+
+  it("gives nothing for a fighter still on its borrowed head", () => {
+    expect(headAsset("tiger")).toBeUndefined();
+    expect(headAsset("not-a-fighter")).toBeUndefined();
+  });
+
+  it("sits every head on a real fighter, at a sane size", () => {
+    for (const [id, h] of Object.entries(HEADS)) {
+      expect(ROSTER.some((r) => r.id === id)).toBe(true);
+      expect(h.tall).toBeGreaterThan(0.08);
+      expect(h.tall).toBeLessThan(0.45);
+      expect(Math.abs(h.rise)).toBeLessThanOrEqual(2);
+      expect(h.turn % 90).toBe(0);
+    }
   });
 });
