@@ -1,5 +1,23 @@
 [
  {
+  "id": "9a56da96:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "The approval card stacks, pulses and chimes",
+  "detail": "His picks from the Features panel for the \"Needs your yes\" card.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9a56da96:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "The approval card stacks, pulses and chimes",
+  "detail": "His picks from the Features panel for the \"Needs your yes\" card.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "69654f08:gods-army",
   "date": "2026-12-15",
   "slug": "gods-army",
