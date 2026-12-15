@@ -1,5 +1,23 @@
 [
  {
+  "id": "9f95acdc:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "The praying mantis has a praying mantis's head",
+  "detail": "The mantis wore a velociraptor's head, because no rigged CC0 mantis exists and one was borrowed as a stand-in. At gameplay distance it read as a coloured lump, which is what \"the praying mantis does not look like it is shown\" meant.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9f95acdc:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "The praying mantis has a praying mantis's head",
+  "detail": "The mantis wore a velociraptor's head, because no rigged CC0 mantis exists and one was borrowed as a stand-in. At gameplay distance it read as a coloured lump, which is what \"the praying mantis does not look like it is shown\" meant.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c4d3f681:gods-army",
   "date": "2026-12-15",
   "slug": "gods-army",
