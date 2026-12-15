@@ -58,6 +58,8 @@ import {
   traySummary,
 } from "@/lib/cook-connect/found";
 import { imageToDataUrl } from "@/lib/recall/media";
+import { parseLink } from "@/lib/social-import/platform";
+import { usePcVideo } from "@/lib/social-import/usePcVideo";
 import type { Ingredient, Step } from "@/lib/cook-connect/types";
 import {
   Button, Field, Panel, SectionHead, Spinner, Tag, Textarea, cx,
@@ -93,6 +95,8 @@ interface JobRow extends ReadJob {
   error?: string;
   /** The site the read said needs a sign-in — its row offers "Connect" right there. */
   site?: string;
+  /** What is happening right now, when it is worth saying ("Getting it with your PC…"). */
+  note?: string;
   found: number;
 }
 
@@ -180,6 +184,9 @@ export function RecipeEditorView({ cookbookId }: { cookbookId: string }) {
   const [keeping, setKeeping] = useState<string | null>(null);
   /** What each read was sent, kept until it succeeds so "Try again" needs nothing re-attached. */
   const bodies = useRef(new Map<string, Record<string, unknown>>());
+  /** Which reads have already asked this PC, so one read never asks it twice. */
+  const pcTried = useRef(new Set<string>());
+  const pc = usePcVideo();
 
   const composition: Composition = { note: brief, link, attachments };
   const photos = imagesOf(composition);
@@ -353,11 +360,44 @@ export function RecipeEditorView({ cookbookId }: { cookbookId: string }) {
   const patchJob = (id: string, patch: Partial<JobRow>) =>
     setJobs((list) => list.map((j) => (j.id === id ? { ...j, ...patch } : j)));
 
+  /**
+   * The video for this job, downloaded on this PC rather than by the server.
+   *
+   * The server is a Cloudflare Worker: it runs no programs, so every download
+   * it has is plain `fetch`, and on Facebook and Instagram plain fetch now gets
+   * an app shell with no video in it. The helper on this PC runs yt-dlp, which
+   * got the owner's "impossible" public Facebook reel in under seven seconds
+   * with no sign-in at all. Measurements: src/lib/social-import/pcVideo.ts.
+   *
+   * The file goes into the same `videoDataUrl` field an uploaded video uses, so
+   * from here on the read is identical to one the cook uploaded by hand.
+   */
+  const addPcVideo = async (jobId: string, link: string, say: string): Promise<boolean> => {
+    const body = bodies.current.get(jobId);
+    if (!body || body.videoDataUrl) return false;
+    pcTried.current.add(jobId);
+    patchJob(jobId, { note: say });
+    const got = await pc.grab(link);
+    patchJob(jobId, { note: undefined });
+    if (!got.ok) return false;
+    bodies.current.set(jobId, { ...body, videoDataUrl: got.dataUrl });
+    return true;
+  };
+
   /** One read of a bulk run. Its result joins the list; its failure stays on its own row. */
   const runJob = async (job: ReadJob) => {
+    if (!bodies.current.get(job.id)) return;
+    patchJob(job.id, { status: "reading", error: undefined, site: undefined, note: undefined });
+
+    // Facebook and Instagram: ask this PC BEFORE the server, rather than
+    // spending a minute failing through dead page routes to earn the right.
+    const parsed = job.link ? parseLink(job.link) : null;
+    if (parsed && !pcTried.current.has(job.id) && pc.first(parsed.platform)) {
+      await addPcVideo(job.id, parsed.url.href, "Getting the video with your PC…");
+    }
+
     const body = bodies.current.get(job.id);
     if (!body) return;
-    patchJob(job.id, { status: "reading", error: undefined, site: undefined });
     try {
       const res = await fetch("/api/cookbook/import-from-link", {
         method: "POST",
@@ -366,6 +406,15 @@ export function RecipeEditorView({ cookbookId }: { cookbookId: string }) {
       });
       const data = await res.json().catch(() => ({ error: `The read failed (${res.status}).` }));
       if (!res.ok || data.error) {
+        // The server couldn't get the video and this PC hasn't been asked yet:
+        // ask it and read the link again, once. This is the whole difference
+        // between "get it with your PC" as advice and as something that
+        // happened.
+        if (parsed && !pcTried.current.has(job.id) && pc.ready) {
+          if (await addPcVideo(job.id, parsed.url.href, "That site wouldn't hand it over — asking your PC…")) {
+            return runJob(job);
+          }
+        }
         patchJob(job.id, {
           status: "failed",
           error: String(data.error || `The read failed (${res.status}).`),
@@ -413,6 +462,9 @@ export function RecipeEditorView({ cookbookId }: { cookbookId: string }) {
 
   const retryJob = (id: string) => {
     const job = jobs.find((j) => j.id === id);
+    // "Try again" is often pressed BECAUSE the PC was started in between, so
+    // the one-attempt-per-read guard is lifted for a retry the cook asked for.
+    pcTried.current.delete(id);
     if (job) void runJob(job);
   };
 
@@ -1300,7 +1352,7 @@ function FoundTray({
                     ? "order-last basis-full pl-6 text-[var(--cc-loss)] sm:order-none sm:basis-auto sm:max-w-[60%] sm:truncate sm:pl-0 sm:text-right"
                     : "min-w-0 max-w-[60%] truncate text-right text-[var(--cc-ink-faint)]",
                 )} title={j.error}>
-                  {jobLine(j.status, j.found, j.error)}
+                  {jobLine(j.status, j.found, j.error, j.note)}
                 </span>
                 {j.status === "failed" && (
                   <Button variant="ghost" className="px-2 py-0.5 text-[12px]" onClick={() => onRetry(j.id)}>

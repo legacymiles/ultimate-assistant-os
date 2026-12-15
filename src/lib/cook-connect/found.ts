@@ -104,9 +104,12 @@ export type JobStatus = "queued" | "reading" | "done" | "failed";
 export const READ_CONCURRENCY = 2;
 
 /** The line on a read's row: what happened, in a few words. */
-export function jobLine(status: JobStatus, found: number, error?: string): string {
+export function jobLine(status: JobStatus, found: number, error?: string, note?: string): string {
   if (status === "queued") return "Waiting its turn";
-  if (status === "reading") return "Reading…";
+  // A read that is fetching the video off this PC takes seconds longer than one
+  // that isn't, and silence there reads as a hang. `note` says which step it is
+  // on ("Getting the video with your PC…"); see RecipeEditorView's addPcVideo.
+  if (status === "reading") return note?.trim() || "Reading…";
   if (status === "failed") return error || "Couldn't read this one.";
   return found === 0 ? "No recipe in it" : found === 1 ? "1 recipe" : `${found} recipes`;
 }
