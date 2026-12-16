@@ -251,6 +251,15 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   (`src/lib/gods-army/assets.ts`): size, how far it drops, how far forward, and which way it
   faces. The borrowed head and the crest are both hidden once it lands.
 
+- **Talking to each other** — real chat, not the kill feed's canned lines. In the lobby a room has
+  a log and a field with an Everyone / Team only switch; in a match, Enter opens a one-line field
+  (Shift+Enter for everyone), lines fade off the left of the screen after nine seconds, and **V**
+  opens a wheel of four calls — Enemy here, Need help, Pushing, Falling back — picked with 1-4 or
+  a tap. It rides the room's own Supabase Realtime channel (`sendChat` in `net.ts`), so it needs
+  no server of its own, and a team line is simply never sent to the other side rather than hidden
+  on arrival. Rules and limits are pure (`src/lib/gods-army/chat.ts`): 140 characters, 5 messages
+  per 6 seconds per player, 60 kept.
+
 ## Must keep working
 
 - Visitors from the EU, the UK and South Korea must never be shown anything Hunyuan3D made — the
@@ -259,6 +268,14 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 - A generated head arrives after the body, so it is placed from the skull's position **at that
   moment**, never the one captured when the fighter was built. Using the stale one left the head
   hanging in the air several metres off its own shoulders.
+- **While a field has the keyboard, the game must not.** `useControls` returns early when the
+  event came from an input, textarea, select or anything editable. Without it, typing a chat line
+  fired the ability, swapped the weapon and walked the player into a wall, and the letters never
+  reached the box — "holding the left gate" arrived as "holingthlftgt".
+- **1-4 mean a comms call only while the wheel is open**, and the press is stopped in the capture
+  phase so the weapon handler never sees it. 1 and 2 are the weapon slots the rest of the time.
+- **A team message never leaves for the other side.** `visibleTo` filters on arrival as a second
+  line, but the first is that the other team's browser is never sent it at all.
 - **The host you pick is the host you deploy in.** `skinFor` takes `state.youSide`; nothing may
   hard-code `"holy"` for your own fighter again. It did, and the Angel / Demon switch was a lie.
 - Both sides stay opposite whichever host you join, and the enemy is never drawn as your own
@@ -416,6 +433,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/app/api/gods-army/admin/route.test.ts`
 - `src/lib/gods-army/account.test.ts`
 - `src/lib/gods-army/bots.test.ts`
+- `src/lib/gods-army/chat.test.ts`
 - `src/lib/gods-army/engine.test.ts`
 - `src/lib/gods-army/fort.test.ts`
 - `src/lib/gods-army/objectives.test.ts`

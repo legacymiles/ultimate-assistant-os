@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import FighterPoster from "./FighterPoster";
 import DeployScreen from "./DeployScreen";
+import { ChatStrip } from "./Chat";
 import MatchHud from "./MatchHud";
 import ResultScreen from "./ResultScreen";
 import {
@@ -45,6 +46,7 @@ import { SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
 import { CALLSIGNS, ROSTER, fighter } from "@/lib/gods-army/roster";
 import { MAPS } from "@/lib/gods-army/maps";
 import { MODES, gameMode, type ModeId } from "@/lib/gods-army/modes";
+import { addChat, mayChat, makeChat, type ChatMsg, type ChatScope } from "@/lib/gods-army/chat";
 import { outcomeFor, type MatchOptions } from "@/lib/gods-army/engine";
 import {
   joinRoom,
@@ -121,11 +123,22 @@ export default function GodsArmyApp() {
 
   // --- room ---
   const roomRef = useRef<Room | null>(null);
+  // Everything anyone has said in this room. Team lines are filtered when they
+  // are drawn, by `visibleTo`, never here.
+  const [chat, setChat] = useState<ChatMsg[]>([]);
+  const chatSeq = useRef(0);
+  // The rate limit reads the list, and `say` must not read state through a
+  // closure that a stale render captured.
+  const chatRef = useRef<ChatMsg[]>([]);
+  chatRef.current = chat;
   const [roomCode, setRoomCode] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState<
     "connecting" | "open" | "closed" | "offline" | null
   >(null);
   const [members, setMembers] = useState<Member[]>([]);
+  // You always play as side 0; in the lobby you are whichever side the room
+  // seated you on, and -1 until it has.
+  const myTeam = stage === "match" ? 0 : (members.find((m) => m.id === meId.current)?.team ?? -1);
   const meId = useRef<string>(`u${Math.random().toString(36).slice(2, 9)}`);
 
   const controls = useControls(stage === "match");
@@ -195,6 +208,7 @@ export default function GodsArmyApp() {
       { id: meId.current, name: profile.handle, fighterId: lo.fighterId },
       {
         onMembers: setMembers,
+        onChat: (msg) => setChat((list) => addChat(list, msg)),
         onStatus: setRoomStatus,
         onSnapshot: (snap) => sinkRegistry.apply?.(snap),
         onInput: (id, input) => sinkRegistry.input?.(id, input),
@@ -215,7 +229,37 @@ export default function GodsArmyApp() {
     setRoomCode(null);
     setMembers([]);
     setRoomStatus(null);
+    setChat([]);
   }
+
+  /**
+   * Say something. In a room the message goes out and comes back through
+   * `onChat`, so the sender's own screen and everybody else's are filled the
+   * same way; with no room it is added here, so a solo player still sees their
+   * own quick calls.
+   */
+  // One slow clock for the whole strip: lines fade off by time, and a second's
+  // granularity is plenty for a nine-second window.
+  const [chatNow, setChatNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (stage !== "match") return;
+    const t = window.setInterval(() => setChatNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [stage]);
+
+  const say = useCallback(
+    (text: string, scope: ChatScope, quick = false) => {
+      const now = Date.now();
+      const me = meId.current;
+      if (!mayChat(chatRef.current, me, now)) return;
+      const msg = makeChat(text, { id: me, name: profile.handle, team: myTeam }, scope, now, chatSeq.current++, quick);
+      if (!msg) return;
+      const room = roomRef.current;
+      if (room) room.sendChat(msg);
+      else setChat((list) => addChat(list, msg));
+    },
+    [profile.handle, myTeam],
+  );
 
   // --- starting a match -----------------------------------------------------
   // Seconds per round from a quick link (?round=), for short playtest rounds.
@@ -375,6 +419,14 @@ export default function GodsArmyApp() {
             quality={quality}
           />
         </div>
+        <ChatStrip
+          messages={chat}
+          me={meId.current}
+          team={0}
+          live={members.length > 1}
+          now={chatNow}
+          onSay={say}
+        />
         <MatchHud
           stateRef={match.stateRef}
           overlayRef={overlayRef}
@@ -522,6 +574,7 @@ export default function GodsArmyApp() {
               setStage("deploy");
             }}
             net={lobby}
+            chat={{ messages: chat, me: meId.current, team: myTeam, onSay: say }}
           />
         )}
         {view === "roster" && <RosterPanel profile={profile} />}

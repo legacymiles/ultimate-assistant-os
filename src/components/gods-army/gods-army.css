@@ -4440,3 +4440,330 @@
 @media (min-width: 1300px) {
   .ga-mode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* --- chat ------------------------------------------------------------------
+   Two faces of one thing: a readable log in the lobby, and over the match a
+   strip that says its piece and gets out of the way. Both are glass, both use
+   the side colours, and neither ever sits under the thumbs on a phone.
+--------------------------------------------------------------------------- */
+
+.ga-chat-line {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+.ga-chat-tag {
+  flex: none;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ga-holy);
+  opacity: 0.85;
+}
+
+.ga-chat-who {
+  flex: none;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.ga-chat-said {
+  color: var(--ga-text);
+  overflow-wrap: anywhere;
+}
+
+.ga-chat-us .ga-chat-who {
+  color: var(--ga-holy);
+}
+.ga-chat-them .ga-chat-who {
+  color: var(--ga-fallen);
+}
+.ga-chat-neutral .ga-chat-who {
+  color: var(--ga-dim);
+}
+
+/* A quick call is a shout, so it reads like one. */
+.ga-chat-line[data-quick] .ga-chat-said {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* --- the lobby box --- */
+
+.ga-chat-box {
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--ga-line);
+  padding-top: 0.85rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ga-chat-log {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+  min-height: 7.5rem;
+  max-height: 13rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.3rem;
+}
+
+.ga-chat-empty {
+  margin: 0;
+  color: var(--ga-faint);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.ga-chat-send {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.ga-chat-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--ga-glass);
+  border: 1px solid var(--ga-line);
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  color: var(--ga-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.ga-chat-field:focus-visible {
+  outline: 2px solid var(--ga-holy);
+  outline-offset: 1px;
+}
+
+.ga-chat-scope,
+.ga-chat-go {
+  flex: none;
+  border-radius: 0.6rem;
+  border: 1px solid var(--ga-line-2);
+  background: var(--ga-glass-2);
+  color: var(--ga-text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.ga-chat-scope[data-on="team"] {
+  border-color: var(--ga-holy);
+  color: var(--ga-holy);
+}
+
+.ga-chat-go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ga-chat-scope:hover,
+.ga-chat-go:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* --- the in-match strip --- */
+
+.ga-chat-strip {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: 7.5rem;
+  z-index: 6;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: min(32rem, 54vw);
+  pointer-events: none;
+}
+
+.ga-chat-strip > * {
+  pointer-events: auto;
+}
+
+.ga-chat-live {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+}
+
+.ga-chat-live .ga-chat-line {
+  background: rgba(5, 6, 10, 0.55);
+  border-left: 2px solid var(--ga-line-2);
+  border-radius: 0 0.35rem 0.35rem 0;
+  padding: 0.22rem 0.55rem;
+  backdrop-filter: blur(6px);
+  animation: ga-chat-in 0.22s ease-out both;
+}
+
+.ga-chat-us.ga-chat-line {
+  border-left-color: var(--ga-holy);
+}
+.ga-chat-them.ga-chat-line {
+  border-left-color: var(--ga-fallen);
+}
+
+@keyframes ga-chat-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+}
+
+.ga-chat-type {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(5, 6, 10, 0.82);
+  border: 1px solid var(--ga-holy);
+  border-radius: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  min-width: min(26rem, 70vw);
+  backdrop-filter: blur(10px);
+}
+
+.ga-chat-to {
+  flex: none;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--ga-holy);
+}
+
+.ga-chat-type .ga-chat-field {
+  background: none;
+  border: none;
+  padding: 0.3rem 0;
+}
+
+.ga-chat-type .ga-chat-field:focus-visible {
+  outline: none;
+}
+
+/* The quick calls: one press each, and never a mystery icon. */
+.ga-chat-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.ga-chat-wheel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--ga-line-2);
+  background: rgba(5, 6, 10, 0.6);
+  color: var(--ga-text);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 0.4rem 0.7rem;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.ga-chat-wheel kbd {
+  display: grid;
+  place-items: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 0.25rem;
+  background: var(--ga-glass-2);
+  color: var(--ga-holy);
+  font: inherit;
+  font-size: 0.66rem;
+}
+
+.ga-chat-wheel[aria-expanded="true"],
+.ga-chat-wheel:hover {
+  border-color: var(--ga-holy);
+  background: rgba(255, 210, 94, 0.12);
+}
+
+/* The calls are the wheel's contents: closed wheel, no calls. */
+.ga-chat-quick:not([data-open]) .ga-chat-call {
+  display: none;
+}
+
+.ga-chat-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(5, 6, 10, 0.6);
+  border: 1px solid var(--ga-line-2);
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  color: var(--ga-dim);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.ga-chat-call b {
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 0.25rem;
+  background: var(--ga-glass-2);
+  color: var(--ga-holy);
+  font-size: 0.66rem;
+}
+
+.ga-chat-call:hover {
+  color: var(--ga-text);
+  border-color: var(--ga-holy);
+  background: rgba(255, 210, 94, 0.12);
+}
+
+/* On a phone there is no keyboard hand to spare: COMMS opens the four calls,
+   and they stay clear of the fire and jump buttons on the right. */
+@media (pointer: coarse), (max-width: 48rem) {
+  .ga-chat-strip {
+    bottom: 10.5rem;
+    max-width: min(22rem, 62vw);
+  }
+
+  .ga-chat-wheel {
+    min-height: 2.5rem;
+  }
+
+  /* No keyboard here, so the key hint is noise. */
+  .ga-chat-wheel kbd {
+    display: none;
+  }
+
+  .ga-chat-call {
+    min-height: 2.5rem;
+  }
+
+  .ga-chat-call b {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ga-chat-live .ga-chat-line {
+    animation: none;
+  }
+}

@@ -830,6 +830,8 @@ export default function MatchHud({
           <span><kbd>C</kbd> crouch</span>
           <span><kbd>Space</kbd> jump · vault</span>
           <span><kbd>R</kbd> reload</span>
+          <span><kbd>V</kbd> comms</span>
+          <span><kbd>Enter</kbd> team chat · <kbd>Shift</kbd>+<kbd>Enter</kbd> everyone</span>
           <span><kbd>E</kbd> {abilityName(myFighter.ability)}</span>
         </div>
       )}
