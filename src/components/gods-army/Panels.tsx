@@ -10,10 +10,12 @@
 import { useRef, useState } from "react";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { BorderBeam } from "@/components/ui/border-beam";
+import { ChatBox } from "./Chat";
 import FighterPoster from "./FighterPoster";
 import { MODE_HUE, ModeEmblem, NEW_MODES } from "./ModeEmblem";
 import { abilityBlurb, abilityLabel } from "./DeployScreen";
 import { hasTrack, playTrack, setTrack, setTrackVolume, stopTrack } from "./sound";
+import type { ChatMsg, ChatScope } from "@/lib/gods-army/chat";
 import { ROSTER, fighter, CALLSIGNS } from "@/lib/gods-army/roster";
 import { MAPS } from "@/lib/gods-army/maps";
 import { MODES, type ModeId } from "@/lib/gods-army/modes";
@@ -700,9 +702,16 @@ export interface PlayPanelProps {
     leave: () => void;
     link: string | null;
   };
+  chat: {
+    messages: ChatMsg[];
+    me: string;
+    team: number;
+    onSay: (text: string, scope: ChatScope, quick?: boolean) => void;
+  };
 }
 
 export function PlayPanel({
+  chat,
   profile,
   modeId,
   mapId,
@@ -823,6 +832,13 @@ export function PlayPanel({
               ))}
               {net.members.length === 0 && <li className="ga-empty">Waiting for the room…</li>}
             </ul>
+            <ChatBox
+              messages={chat.messages}
+              me={chat.me}
+              team={chat.team}
+              live={net.members.length > 1}
+              onSay={chat.onSay}
+            />
           </div>
         ) : (
           <div className="ga-room-join">

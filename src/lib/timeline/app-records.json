@@ -9437,6 +9437,7 @@
     "src/app/api/gods-army/admin/route.test.ts",
     "src/lib/gods-army/account.test.ts",
     "src/lib/gods-army/bots.test.ts",
+    "src/lib/gods-army/chat.test.ts",
     "src/lib/gods-army/engine.test.ts",
     "src/lib/gods-army/fort.test.ts",
     "src/lib/gods-army/objectives.test.ts",

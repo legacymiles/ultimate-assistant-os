@@ -15,6 +15,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/config";
+import type { ChatMsg } from "./chat";
 import type { Input, MatchState } from "./engine";
 import type { ModeId } from "./modes";
 
@@ -198,6 +199,7 @@ export interface RoomHandlers {
   onSnapshot?: (snap: Snapshot) => void;
   onInput?: (id: string, input: Input) => void;
   onStart?: (cfg: { modeId: ModeId; mapId: string; seed: string }) => void;
+  onChat?: (msg: ChatMsg) => void;
   onStatus?: (status: "connecting" | "open" | "closed" | "offline") => void;
 }
 
@@ -210,6 +212,12 @@ export interface Room {
   sendInput(input: Input): void;
   sendSnapshot(snap: Snapshot): void;
   start(cfg: { modeId: ModeId; mapId: string; seed: string }): void;
+  /**
+   * Say something to the room. A team message is sent to everyone and filtered
+   * on arrival by `visibleTo`; the sender decides who it is for, so nobody has
+   * to be trusted to hide it.
+   */
+  sendChat(msg: ChatMsg): void;
   leave(): void;
 }
 
@@ -246,6 +254,8 @@ export function joinRoom(
       sendInput: () => {},
       sendSnapshot: () => {},
       start: () => {},
+      // Offline there is nobody else, but your own line still has to show.
+      sendChat: (msg) => handlers.onChat?.(msg),
       leave: () => {},
     };
   }
@@ -283,6 +293,9 @@ export function joinRoom(
     .on("broadcast", { event: "start" }, ({ payload }) => {
       handlers.onStart?.(payload as { modeId: ModeId; mapId: string; seed: string });
     })
+    .on("broadcast", { event: "chat" }, ({ payload }) => {
+      handlers.onChat?.(payload as ChatMsg);
+    })
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
         handlers.onStatus?.("open");
@@ -312,6 +325,11 @@ export function joinRoom(
     start(cfg) {
       void channel.send({ type: "broadcast", event: "start", payload: cfg });
       handlers.onStart?.(cfg);
+    },
+    sendChat(msg) {
+      void channel.send({ type: "broadcast", event: "chat", payload: msg });
+      // `self: false` on the channel means our own broadcast never comes back.
+      handlers.onChat?.(msg);
     },
     leave() {
       void channel.unsubscribe();

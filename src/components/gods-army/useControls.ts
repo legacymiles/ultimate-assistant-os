@@ -120,6 +120,17 @@ export function moveFromView(yaw: number, forward: number, right: number): { mx:
   return { mx: fx * forward + rx * right, mz: fz * forward + rz * right };
 }
 
+/**
+ * Is the keyboard currently somebody's to type into? Covers inputs, textareas
+ * and anything marked editable, so one check serves every field the game grows.
+ */
+function typingNow(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el || !el.tagName) return false;
+  const tag = el.tagName.toLowerCase();
+  return tag === "input" || tag === "textarea" || tag === "select" || el.isContentEditable === true;
+}
+
 export function useControls(enabled: boolean): ControlsApi {
   const input = useRef<Input>({ mx: 0, mz: 0, aim: 0, fire: false, ability: false, pitch: 0 });
   const aimFix = useRef<AimFix>({ yaw: 0, pitch: 0, at: 0 });
@@ -226,6 +237,10 @@ export function useControls(enabled: boolean): ControlsApi {
   useEffect(() => {
     if (!enabled) return;
     const down = (e: KeyboardEvent) => {
+      // While a field has the keyboard — the chat line, a room code — every key
+      // belongs to it. Without this, typing "push" fires the ability, swaps the
+      // weapon and walks you into a wall, and the letters never reach the box.
+      if (typingNow(e.target)) return;
       const k = e.key.toLowerCase();
       keys.current.add(k);
       if ((k === "e" || k === "q") && !e.repeat) {
@@ -251,6 +266,8 @@ export function useControls(enabled: boolean): ControlsApi {
       }
       if (["w", "a", "s", "d", " ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
     };
+    // The key-up still clears, even from a field: a key held as the field opened
+    // must not stay down forever.
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     const blur = () => {
       keys.current.clear();
