@@ -3,6 +3,7 @@ import { askBrain, type BrainReply, type RungRunner } from "./index";
 import { exhaustedMessage, FREE_BRAIN_MODEL, isAbort, ladder, stepNote } from "./ladder";
 
 const PLAN = "claude-subscription:claude-opus-5-5";
+const LOCAL = "local:huihui-qwen3.5-4b-abliterated";
 /** The floor every ladder now ends on, so a turn cannot run out of brains. */
 const FREE = { brain: "free", model: FREE_BRAIN_MODEL };
 
@@ -14,6 +15,35 @@ describe("ladder", () => {
       { brain: "cloud", model: "" },
       FREE,
     ]);
+  });
+
+  it("puts the owner's own GPU first when they picked it, and keeps the cloud behind it", () => {
+    expect(ladder({ model: LOCAL, planReachable: true, localReachable: true })).toEqual([
+      // The name Bionic answers to, never the hub's "local:…" id.
+      { brain: "local", model: "huihui-qwen3.5-4b-abliterated" },
+      // A local pick falls to the cloud's DEFAULT: "local:…" is not an
+      // OpenRouter id any more than "claude-subscription:…" is.
+      { brain: "cloud", model: "" },
+      FREE,
+    ]);
+  });
+
+  it("drops the local rung when Bionic isn't answering, so a closed PC is not a dead end", () => {
+    expect(ladder({ model: LOCAL, planReachable: true })).toEqual([{ brain: "cloud", model: "" }, FREE]);
+  });
+
+  it("treats Bionic as closed unless told otherwise", () => {
+    // The default matters: assuming the PC is serving is what offers a brain
+    // that cannot answer.
+    expect(ladder({ model: LOCAL, planReachable: false }).some((r) => r.brain === "local")).toBe(false);
+  });
+
+  it("never steps a cloud pick down to the local GPU", () => {
+    // The plan is a backstop for a cloud pick; a 4B model on a laptop is not.
+    // It is slower and weaker, and nobody asked for it.
+    expect(ladder({ model: "deepseek/deepseek-v4.1-flash", planReachable: true, localReachable: true })).not.toContainEqual(
+      expect.objectContaining({ brain: "local" }),
+    );
   });
 
   it("drops the plan rung when the PC isn't reachable", () => {

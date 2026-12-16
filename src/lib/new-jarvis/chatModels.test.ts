@@ -3,9 +3,13 @@ import {
   CHAT_MODELS,
   CLAUDE_API_MODELS,
   CLAUDE_SUBSCRIPTION,
+  LOCAL_MODELS,
   SUBSCRIPTION_MODELS,
   groupedChatModels,
+  isLocal,
+  isModelId,
   isSubscription,
+  localModel,
   modelLabel,
   subscriptionModel,
 } from "./chatModels";
@@ -43,15 +47,39 @@ describe("the chat's Claude lineup", () => {
     expect(modelLabel("made-up/model")).toBe("model");
   });
 
-  it("hides the plan group where only the server runs the call", () => {
+  it("hides both PC groups where only the server runs the call", () => {
     const all = groupedChatModels();
-    expect(all.map((g) => g.route)).toEqual(["subscription", "claude-api", "other"]);
+    expect(all.map((g) => g.route)).toEqual(["subscription", "claude-api", "local", "other"]);
     expect(all.flatMap((g) => g.items)).toHaveLength(CHAT_MODELS.length);
 
     const cloud = groupedChatModels(true);
     expect(cloud.map((g) => g.route)).toEqual(["claude-api", "other"]);
     expect(cloud.flatMap((g) => g.items).some((m) => isSubscription(m.id))).toBe(false);
+    // The owner's GPU is as unreachable from the server as their Claude plan
+    // is, so the local group has to disappear with it. Leaving it in is how a
+    // server-run surface offers a brain on a machine it cannot see.
+    expect(cloud.flatMap((g) => g.items).some((m) => isLocal(m.id))).toBe(false);
     // Still several Claudes to choose from with the PC out of the picture.
     expect(cloud[0].items.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("ids every local model under the local prefix, and never as an OpenRouter id", () => {
+    expect(LOCAL_MODELS.length).toBeGreaterThan(0);
+    for (const m of LOCAL_MODELS) {
+      expect(isLocal(m.id)).toBe(true);
+      expect(m.route).toBe("local");
+      // A `local:` id must never pass as an OpenRouter id: provider.ts skips
+      // these, and anything that looked like a vendor/model pair would be sent
+      // to a provider that has never heard of it.
+      expect(isModelId(m.id)).toBe(false);
+      // The name Bionic answers to is what is left after the prefix.
+      expect(localModel(m.id)).toBe(m.id.slice("local:".length));
+      expect(localModel(m.id)).not.toContain(":");
+    }
+  });
+
+  it("keeps the local and subscription prefixes from colliding", () => {
+    for (const m of SUBSCRIPTION_MODELS) expect(isLocal(m.id)).toBe(false);
+    for (const m of LOCAL_MODELS) expect(isSubscription(m.id)).toBe(false);
   });
 });

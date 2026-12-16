@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { Popover } from "../Popover";
 import { AUTO_MODEL, CHAT_MODELS, groupedChatModels, isModelId, modelLabel, type ChatModel } from "@/lib/new-jarvis/chatModels";
+import { localStatus, type LocalStatus } from "@/lib/new-jarvis/localLlm";
 
 interface Listed {
   id: string;
@@ -45,6 +46,11 @@ export function ModelPicker({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [all, setAll] = useState<Listed[] | null>(null);
+  // Whether the models on the owner's own graphics card can be reached from
+  // THIS tab. Probed when the menu opens rather than on mount: it is a request
+  // to 127.0.0.1 that fails on every device except the owner's PC, and doing it
+  // on mount would fail on every page load on their phone for nothing.
+  const [local, setLocal] = useState<LocalStatus | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
 
@@ -55,6 +61,18 @@ export function ModelPicker({
       .then((d: { models?: Listed[] }) => setAll(d.models ?? []))
       .catch(() => setAll([]));
   }, [open, all]);
+
+  useEffect(() => {
+    // `cloudOnly` already hides the group, so there is nothing to report on.
+    if (!open || cloudOnly || local) return;
+    let live = true;
+    localStatus().then((s) => {
+      if (live) setLocal(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, [open, cloudOnly, local]);
 
   const found = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -129,7 +147,26 @@ export function ModelPicker({
           <div className="max-h-[22rem] overflow-y-auto">
             {groupedChatModels(cloudOnly).map((g) => (
               <div key={g.route} className="mb-1 border-b border-line-soft pb-1 last:mb-0 last:border-0 last:pb-0">
-                <p className="px-2 pb-0.5 pt-0.5 text-[10px] uppercase tracking-wider text-ink-faint">{g.title}</p>
+                <div className="flex items-baseline gap-1.5 px-2 pb-0.5 pt-0.5">
+                  <p className="text-[10px] uppercase tracking-wider text-ink-faint">{g.title}</p>
+                  {/* Whether the owner's GPU is actually answering, said before
+                      they pick rather than after they wait. `null` means the
+                      probe has not come back; it shows nothing rather than
+                      guessing, because a wrong "ready" is worse than silence. */}
+                  {g.route === "local" && local && (
+                    <span
+                      className={`shrink-0 rounded-full px-1.5 py-px text-[9.5px] ${
+                        local.reachable ? "bg-brand-2/15 text-brand-2" : "bg-elevated text-ink-faint"
+                      }`}
+                    >
+                      {local.reachable
+                        ? local.models.some((m) => m.loaded)
+                          ? `ready · ${local.models.find((m) => m.loaded)!.id.split("-").slice(0, 2).join(" ")}`
+                          : "Bionic open · nothing loaded yet"
+                        : "PC not answering"}
+                    </span>
+                  )}
+                </div>
                 {g.note && <p className="px-2 pb-1 text-[10px] leading-snug text-ink-faint">{g.note}</p>}
                 <ul>{g.items.map(option)}</ul>
               </div>

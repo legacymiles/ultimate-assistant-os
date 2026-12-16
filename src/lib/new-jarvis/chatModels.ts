@@ -27,9 +27,13 @@
  *   "subscription" — the owner's Claude plan, through the PC agent. Hidden on a
  *                    surface that runs on the server (ModelPicker's cloudOnly).
  *   "claude-api"   — the same Claude, on the Claude API via OpenRouter.
+ *   "local"        — a GGUF model on the owner's own GPU, served by Bionic (the
+ *                    renamed LM Studio) on 127.0.0.1:1235. Costs nothing and
+ *                    needs no key, but only a tab on that PC can reach it, so
+ *                    it is hidden wherever the plan route is (cloudOnly).
  *   "other"        — everything that is not Claude.
  */
-export type ChatRoute = "subscription" | "claude-api" | "other";
+export type ChatRoute = "subscription" | "claude-api" | "local" | "other";
 
 export interface ChatModel {
   /** OpenRouter id. "" = Auto. */
@@ -47,6 +51,20 @@ export interface ChatModel {
  * reaches the cloud route; NewJarvis sends it to the PC instead.
  */
 export const CLAUDE_SUBSCRIPTION = "claude-subscription";
+
+/**
+ * A model running locally in Bionic (LM Studio, renamed Dec 2026) on the
+ * owner's own GPU. Not an OpenRouter id, so it never reaches the cloud route.
+ *
+ * The port is 1235, NOT the 1234 every LM Studio doc prints: Bionic moved it.
+ */
+export const LOCAL_PREFIX = "local";
+
+/** Bionic's server, on the owner's PC only. */
+export const LOCAL_ORIGIN = "http://127.0.0.1:1235";
+
+/** Its OpenAI-compatible half: this is what answers chat completions. */
+export const LOCAL_BASE_URL = `${LOCAL_ORIGIN}/v1`;
 
 export const AUTO_MODEL: ChatModel = {
   id: "",
@@ -107,6 +125,46 @@ export const CLAUDE_API_MODELS: ChatModel[] = [
   api("claude-fable-5.2", "Fable 5.2", "Claude's writing model, per token."),
 ];
 
+/**
+ * One model on the owner's own GPU.
+ *
+ * `why` says the speed out loud because that is the whole trade: these cost
+ * nothing and leave no trace off the machine, and they are slower and smaller
+ * than anything in the groups above. Measured on the owner's RTX 3050 6GB on
+ * 16 Dec 2026, not estimated.
+ *
+ * Both are abliterated, so neither refuses — that is why they are installed.
+ */
+const local = (model: string, label: string, why: string, reads: ChatModel["reads"]): ChatModel => ({
+  id: `${LOCAL_PREFIX}:${model}`,
+  label,
+  why,
+  reads,
+  route: "local",
+});
+
+/**
+ * On the owner's PC, free, uncensored, private.
+ *
+ * A caution worth keeping in view: the Chat's agent drives tools, and a 4B
+ * model is poor at that compared with every Claude above. These are for
+ * answering, not for running a long tool-driving job.
+ */
+export const LOCAL_MODELS: ChatModel[] = [
+  local(
+    "huihui-qwen3.5-4b-abliterated",
+    "Qwen3.5 4B Abliterated · my GPU",
+    "Free and uncensored on your PC. ~37 words a second.",
+    ["text"],
+  ),
+  local(
+    "muse-glimmer-30b-abliterated",
+    "Muse Glimmer 30B Abliterated · my GPU",
+    "Smartest local one, and slow — about a word a second.",
+    ["text", "image"],
+  ),
+];
+
 /** Everything that is not Claude. */
 export const OTHER_MODELS: ChatModel[] = [
   // Free on OpenRouter (checked 14 Dec 2026): 1M context, tool calls, JSON mode, text only.
@@ -131,7 +189,7 @@ export const OTHER_MODELS: ChatModel[] = [
   { id: "openai/gpt-6-luna-pro", label: "GPT-6 Luna Pro", why: "The hardest questions.", reads: ["text", "image"], route: "other" },
 ];
 
-export const CHAT_MODELS: ChatModel[] = [...SUBSCRIPTION_MODELS, ...CLAUDE_API_MODELS, ...OTHER_MODELS];
+export const CHAT_MODELS: ChatModel[] = [...SUBSCRIPTION_MODELS, ...CLAUDE_API_MODELS, ...LOCAL_MODELS, ...OTHER_MODELS];
 
 /**
  * Whether a model can look at pictures: the menu's own word for the models it
@@ -147,12 +205,14 @@ export function seesPictures(id: string): boolean {
 export const ROUTE_TITLE: Record<ChatRoute, string> = {
   subscription: "Your Claude plan · on your PC",
   "claude-api": "Claude API · OpenRouter",
+  local: "On your own GPU · free",
   other: "Other models · OpenRouter",
 };
 
 export const ROUTE_NOTE: Partial<Record<ChatRoute, string>> = {
   subscription: "Runs in Claude Code on your PC, so there is nothing to pay. Needs the PC helper running.",
   "claude-api": "The same models on the hub's key, paid per token. Works with the PC off.",
+  local: "Runs on your PC's graphics card in Bionic. Nothing to pay, nothing leaves the machine, and no refusals. Needs Bionic open on that PC.",
 };
 
 /**
@@ -163,7 +223,11 @@ export const ROUTE_NOTE: Partial<Record<ChatRoute, string>> = {
  * answer there.
  */
 export function groupedChatModels(cloudOnly = false): { route: ChatRoute; title: string; note?: string; items: ChatModel[] }[] {
-  const routes: ChatRoute[] = cloudOnly ? ["claude-api", "other"] : ["subscription", "claude-api", "other"];
+  // `local` goes with `subscription`: both live on the owner's PC, so a surface
+  // the SERVER runs can reach neither and must not offer either.
+  const routes: ChatRoute[] = cloudOnly
+    ? ["claude-api", "other"]
+    : ["subscription", "claude-api", "local", "other"];
   return routes.map((route) => ({
     route,
     title: ROUTE_TITLE[route],
@@ -182,6 +246,18 @@ export const isSubscription = (id: string) => id === CLAUDE_SUBSCRIPTION || id.s
 /** The model the plan is asked for ("claude-opus-5-5"), or "" for Claude Code's default. */
 export function subscriptionModel(id: string): string {
   return id.startsWith(`${CLAUDE_SUBSCRIPTION}:`) ? id.slice(CLAUDE_SUBSCRIPTION.length + 1) : "";
+}
+
+/** Is this pick a model on the owner's own GPU? */
+export const isLocal = (id: string) => id === LOCAL_PREFIX || id.startsWith(`${LOCAL_PREFIX}:`);
+
+/**
+ * The identifier Bionic answers to ("huihui-qwen3.5-4b-abliterated"), or "" to
+ * let it load whichever model it likes. Never the `local:` id itself: that is
+ * this hub's name for the pick, not a name any server knows.
+ */
+export function localModel(id: string): string {
+  return id.startsWith(`${LOCAL_PREFIX}:`) ? id.slice(LOCAL_PREFIX.length + 1) : "";
 }
 
 export function modelLabel(id: string): string {
