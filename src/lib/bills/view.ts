@@ -42,6 +42,8 @@ export function applyOverride(bill: Bill, override: BillOverride | undefined): B
     dayOfMonth: override.dayOfMonth !== undefined ? override.dayOfMonth : bill.dayOfMonth,
     amount: override.amount ?? bill.amount,
     paused: override.paused ?? bill.paused,
+    // The owner's address wins over the profile's (which never has one).
+    payeeUrl: override.payeeUrl ?? bill.payeeUrl,
     dayGuessed: override.dayOfMonth !== undefined ? undefined : bill.dayGuessed,
   };
 }

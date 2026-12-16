@@ -26,6 +26,7 @@ import {
   removeBill,
   setOverride,
   setPaid,
+  setPayeeUrl,
   updateBill,
   type BillInput,
 } from "./store";
@@ -73,6 +74,13 @@ export interface BillsStore {
   serverReason: string;
   add: (input: BillInput) => void;
   update: (id: string, patch: Partial<Bill>) => void;
+  /**
+   * Save (or clear) the website this bill is paid on.
+   *
+   * Separate from `update` because it must route by source: a profile bill is
+   * derived on every read, so an address written onto the bill is thrown away.
+   */
+  setWebsite: (bill: Bill, raw: string) => void;
   remove: (bill: Bill) => void;
   confirmPaid: (id: string, due: Day, paid: boolean) => void;
   correct: (id: string, patch: BillOverride) => void;
@@ -277,6 +285,7 @@ export function useBills(today: Day, { mirror = true }: UseBillsOptions = {}): B
     serverReason,
     add: useCallback((input: BillInput) => setData(createBill(input)), []),
     update: useCallback((id: string, patch: Partial<Bill>) => setData(updateBill(id, patch)), []),
+    setWebsite: useCallback((bill: Bill, raw: string) => setData(setPayeeUrl(bill.id, bill.source, raw)), []),
     remove: useCallback((bill: Bill) => {
       // A bill Profiles owns cannot be deleted from here — the row is still in
       // the profile. It is taken off the tab instead, and can come back.

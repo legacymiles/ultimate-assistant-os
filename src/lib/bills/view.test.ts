@@ -312,3 +312,24 @@ describe("payeeHost", () => {
     expect(payeeHost("not a url at all")).toBe("");
   });
 });
+
+describe("applyOverride — the website on a profile bill", () => {
+  // A profile bill is rebuilt from the profile on every read, so the owner's
+  // address cannot live on the bill. It lives in their overrides and is put
+  // back here. Without this the address saved fine and then disappeared.
+  it("puts the owner's saved website back onto a derived bill", () => {
+    const b = bill({ id: "profiles:abc", source: "profiles", payeeUrl: undefined });
+    const out = applyOverride(b, { payeeUrl: "https://spectrum.net/" });
+    expect(out?.payeeUrl).toBe("https://spectrum.net/");
+  });
+
+  it("leaves a bill alone when the owner saved no website", () => {
+    const b = bill({ id: "profiles:abc", source: "profiles" });
+    expect(applyOverride(b, { amount: 50 })?.payeeUrl).toBeUndefined();
+  });
+
+  it("prefers the owner's website over one the source carried", () => {
+    const b = bill({ payeeUrl: "https://old.example/" });
+    expect(applyOverride(b, { payeeUrl: "https://new.example/" })?.payeeUrl).toBe("https://new.example/");
+  });
+});

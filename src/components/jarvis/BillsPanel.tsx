@@ -21,7 +21,6 @@ import { describeNearMatch, money, payeeHost, paymentProof, totalsOf, whenLabel,
 import { nearMatches } from "@/lib/bills/dedupe";
 import { BillsConnect } from "./BillsConnect";
 import { CADENCE_LABEL, PAYEE_KINDS, type Bill, type DueBill, type PayeeKind } from "@/lib/bills/types";
-import { safeUrl } from "@/lib/bills/store";
 import type { BillsStore } from "@/lib/bills/useBills";
 import { monthEndSafe, parts } from "@/lib/finance/dates";
 import type { Day } from "@/lib/finance/types";
@@ -692,11 +691,14 @@ function PayeeSheet({
     // rewrite the profile. The permission is ours to keep, so it still saves.
     store.update(bill.id, {
       ...(fromProfile ? {} : { payee: payee.trim(), payeeKind: kind || null }),
-      // The address belongs to the owner however the bill arrived: it is where
-      // THEY go to pay, not something the profile row knows about.
-      payeeUrl: safeUrl(url),
       autoPaidAllowed: auto,
     });
+    // The address belongs to the owner however the bill arrived: it is where
+    // THEY go to pay, not something the profile row knows about. It goes
+    // through setWebsite rather than the patch above because a profile bill is
+    // derived on every read — `update` wrote it onto a bill that is rebuilt
+    // from the profile a moment later, so it vanished without a word.
+    store.setWebsite(bill, url);
     onClose();
   };
 

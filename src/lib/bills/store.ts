@@ -19,6 +19,7 @@ import {
   paidKey,
   type Bill,
   type BillOverride,
+  type BillSource,
   type BillsData,
   type Day,
   type PayeeKind,
@@ -273,6 +274,23 @@ export function setOverride(id: string, patch: BillOverride): BillsData {
   // An override with nothing left in it is noise in the blob.
   if (Object.values(merged).every((v) => v === undefined)) delete overrides[id];
   return save({ ...data, overrides });
+}
+
+/**
+ * Save (or clear) the website a bill is paid on, whichever source it came from.
+ *
+ * This exists because `updateBill` maps over `data.bills`, which holds TYPED
+ * bills only. A profile bill's id is `profiles:<item id>` and it is derived on
+ * every read, so it is never in that list — `updateBill` found nothing, changed
+ * nothing, and reported success. Most bills come from profiles, so for most
+ * bills "add the website" did nothing at all.
+ *
+ * Route by source: a typed bill keeps it on the bill, a profile bill keeps it
+ * in the owner's overrides, where `applyOverride` puts it back on every read.
+ */
+export function setPayeeUrl(id: string, source: BillSource, raw: string): BillsData {
+  const url = safeUrl(raw);
+  return source === "profiles" ? setOverride(id, { payeeUrl: url }) : updateBill(id, { payeeUrl: url });
 }
 
 export function clearOverride(id: string): BillsData {

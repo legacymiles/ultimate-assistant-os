@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BILLS_CHANGED, BILLS_KEY, createBill, load, safeDay, safeUrl, setPaid, updateBill } from "./store";
+import { BILLS_CHANGED, BILLS_KEY, createBill, load, safeDay, safeUrl, setPaid, setPayeeUrl, updateBill } from "./store";
 import { paidKey } from "./types";
 import type { BillsData } from "./types";
 
@@ -306,6 +306,56 @@ describe("safeUrl — the Pay link can only ever be a real web address", () => {
         { ...RENT, id: "bill_a", payeeUrl: "javascript:alert(1)", currency: "USD", weekday: null, monthOfYear: null, endDate: null, autopay: false, paused: false, profileId: null, profileName: null, ownerId: null, ownerName: null, source: "typed", createdAt: "", updatedAt: "" },
       ],
     });
-    expect(load().bills[0].payeeUrl).toBeUndefined();
+    expect(load().bills.at(-1)?.payeeUrl).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The website you pay a bill on.
+//
+// The bug this pins: a bill that came from a profile has the id
+// "profiles:<item id>" and is NEVER in data.bills — it is derived on every
+// read. updateBill maps over data.bills, so saving a website on a profile bill
+// wrote nothing and said nothing. Most of the owner's bills come from
+// profiles, so for most bills the feature was silently dead.
+// ---------------------------------------------------------------------------
+
+describe("setPayeeUrl", () => {
+  beforeEach(() => installBrowser());
+
+  it("saves the website on a bill typed here", () => {
+    const made = createBill({ name: "Electric", amount: 120, cadence: "monthly", dayOfMonth: 17, firstDue: "2026-12-17" });
+    const id = made.bills.at(-1)!.id;
+    const after = setPayeeUrl(id, "typed", "duke-energy.com");
+    expect(after.bills.at(-1)?.payeeUrl).toBe("https://duke-energy.com/");
+    expect(load().bills.at(-1)?.payeeUrl).toBe("https://duke-energy.com/");
+  });
+
+  it("saves the website on a bill that came from a profile", () => {
+    const after = setPayeeUrl("profiles:abc123", "profiles", "spectrum.net");
+    expect(after.overrides["profiles:abc123"]?.payeeUrl).toBe("https://spectrum.net/");
+    expect(load().overrides["profiles:abc123"]?.payeeUrl).toBe("https://spectrum.net/");
+  });
+
+  it("keeps the owner's other corrections to a profile bill", () => {
+    setPayeeUrl("profiles:abc123", "profiles", "spectrum.net");
+    const after = setPayeeUrl("profiles:abc123", "profiles", "pay.spectrum.net");
+    expect(after.overrides["profiles:abc123"]?.payeeUrl).toBe("https://pay.spectrum.net/");
+  });
+
+  it("refuses an address that is not http(s), on either source", () => {
+    const made = createBill({ name: "Rent", amount: 900, cadence: "monthly", dayOfMonth: 1, firstDue: "2026-12-01" });
+    const id = made.bills.at(-1)!.id;
+    expect(setPayeeUrl(id, "typed", "javascript:alert(1)").bills.at(-1)?.payeeUrl).toBeUndefined();
+    expect(
+      setPayeeUrl("profiles:x", "profiles", "javascript:alert(1)").overrides["profiles:x"]?.payeeUrl,
+    ).toBeUndefined();
+  });
+
+  it("clears the website when given nothing", () => {
+    const made = createBill({ name: "Water", amount: 40, cadence: "monthly", dayOfMonth: 9, firstDue: "2026-12-09" });
+    const id = made.bills.at(-1)!.id;
+    setPayeeUrl(id, "typed", "example.com");
+    expect(setPayeeUrl(id, "typed", "  ").bills.at(-1)?.payeeUrl).toBeUndefined();
   });
 });

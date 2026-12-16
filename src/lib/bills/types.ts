@@ -156,6 +156,15 @@ export interface BillOverride {
   dayOfMonth?: number | null;
   amount?: number;
   paused?: boolean;
+  /**
+   * Where the owner goes to pay it.
+   *
+   * It lives in the override, not on the bill, because a profile bill is
+   * DERIVED on every read — nothing written onto it survives. Profiles has no
+   * idea where you pay; that is the owner's own note, so it is kept with their
+   * other corrections and applied on top.
+   */
+  payeeUrl?: string;
   /** Taken off the Bills tab entirely — it was not really a bill. */
   dropped?: boolean;
 }

@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-16 — a bill due on the calendar now shows the link to the site you
+Record reviewed: 2026-12-16 — a bill due on the calendar shows the link to the site you
 pay it on, when you have saved one on the bill, so paying it is one tap from the day you are
 looking at. Before that, 2026-12-15: Forms is a tab (More › Toolbox › Forms): the browser extension can
 be installed again, the answers it saves out of the applications you fill in have somewhere to be
@@ -602,6 +602,25 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   Dedupe was the previous answer and it was aimed at the wrong thing — it kept trying to merge
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
+
+- **Add the website from the calendar — and it saves on a profile bill too (16 Dec 2026)** — the
+  link above shipped and the owner saw nothing: *"i just opened my calander and i dont see the
+  website to pay my bills ... there should be a place where users can add the website quickly."*
+  Two faults, and the second is why the first could not be worked around:
+  - **There was no way in.** A bill with no address drew no control at all, so there was nothing to
+    press and no sign the feature existed; the only place to set one was the Bills tab's small
+    unlabelled wallet icon. Every bill in the calendar's **Bills due** list now carries a
+    full-width row of its own — the link when there is one, and otherwise
+    **"+ Add the website you pay <bill> on"**, which opens a box right there (Enter or Save to
+    keep, Esc to drop it). A bill that has one gets **Change** beside the link. Never nothing.
+  - **Saving it on a profile bill did nothing, silently.** `updateBill` maps over `data.bills`,
+    which holds TYPED bills only. A bill from Profiles has the id `profiles:<item id>` and is
+    DERIVED on every read, so it is never in that list — the write found no bill, changed nothing
+    and reported success. Most of the owner's bills come from profiles, so for most bills the
+    address could not be saved at all, including through the Bills tab sheet. `payeeUrl` is now a
+    field on `BillOverride`, applied by `applyOverride`, and one `setPayeeUrl(id, source, raw)`
+    routes by source — typed onto the bill, profile into the owner's overrides. Eight tests pin
+    both halves.
 
 - **The calendar's bills carry the link to the site you pay them on (16 Dec 2026)** — the Bills
   tab had the "Pay" link from the start, but the calendar did not: a bill you could see on the
@@ -1264,6 +1283,15 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **A row needs an amount and a schedule to be a bill.** "Gildan 5000 × 144 · $431.28 · Oct 30" is
   a purchase and must stay off the tab; "Shopify plan · $39.00 · Monthly" is a bill. Guessing the
   other way fills the calendar with things that are not bills.
+- **Anything the owner saves onto a PROFILE bill goes in `overrides`, never onto the bill.** A
+  profile bill is rebuilt from the profile on every read, so `updateBill` cannot hold it — the
+  write is dropped and nothing says so. `setPayeeUrl` routes by `bill.source`; any future
+  owner-owned field on a profile bill must do the same.
+
+- **Every bill on the calendar shows a way to reach its website.** The link when one is saved, the
+  "+ Add the website" row when it is not. A bill that shows neither is the bug the owner reported:
+  nothing to press and no sign the feature is there.
+
 - **A bill's pay link is only ever the address the owner saved, and only ever http(s).** Both
   the Bills tab and the calendar's day panel render it through `payeeHost` in
   `src/lib/bills/view.ts`. If a third surface starts drawing that link, it goes through the same

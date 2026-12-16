@@ -103,6 +103,15 @@ export function CalendarTab({
   const [view, setView] = useState<"month" | "bills">("month");
   /** The Bills chat sheet — the one harness, in its bills lane. */
   const [billsChat, setBillsChat] = useState(false);
+  /**
+   * The bill whose website is being typed in, right on the calendar.
+   *
+   * It is here and not behind the Bills tab's wallet icon because the owner
+   * opened the calendar, saw no link on any bill, and had nowhere to put one:
+   * "there should be a place where users can add the website quickly".
+   */
+  const [addingSite, setAddingSite] = useState<string | null>(null);
+  const [siteDraft, setSiteDraft] = useState("");
   const [owner, setOwner] = useState<OwnerFilter>("all");
   const [remote, setRemote] = useState<CalEvent[] | null>(null);
   const [apps, setApps] = useState<{ slug: string; name: string }[]>([]);
@@ -594,19 +603,81 @@ export function CalendarTab({
                         <span className="shrink-0 tabular-nums text-ink-muted">
                           {money(d.amount, d.bill.currency)}
                         </span>
-                        {/* Its own full-width row, labelled with the site it
-                            opens, so the way to pay a bill the calendar is
-                            showing you is one tap and no guessing. */}
-                        {host && (
-                          <a
-                            href={d.bill.payeeUrl}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            title={`Open ${host} to pay ${d.bill.name}`}
-                            className="ml-4 inline-flex w-full items-center gap-1.5 self-start rounded-lg border border-[#47e8ff]/30 bg-[#47e8ff]/[0.07] px-2.5 py-1.5 text-[11px] font-semibold text-[#47e8ff] transition hover:border-[#47e8ff]/60 hover:bg-[#47e8ff]/20"
+                        {/* Every bill gets a full-width row of its own here:
+                            the link when there is one, and otherwise a plain
+                            labelled way to add it. Never nothing — a bill with
+                            no website used to show no control at all, so there
+                            was no way in and no sign one existed. */}
+                        {host && addingSite !== d.bill.id ? (
+                          <span className="ml-4 flex w-full items-center gap-2 self-start">
+                            <a
+                              href={d.bill.payeeUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              title={`Open ${host} to pay ${d.bill.name}`}
+                              className="inline-flex flex-1 items-center gap-1.5 rounded-lg border border-[#47e8ff]/30 bg-[#47e8ff]/[0.07] px-2.5 py-1.5 text-[11px] font-semibold text-[#47e8ff] transition hover:border-[#47e8ff]/60 hover:bg-[#47e8ff]/20"
+                            >
+                              ↗ Pay {d.bill.name} at {host}
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSiteDraft(d.bill.payeeUrl ?? "");
+                                setAddingSite(d.bill.id);
+                              }}
+                              className="shrink-0 rounded-lg border border-line px-2 py-1.5 text-[11px] text-ink-muted transition hover:border-ink-faint hover:text-ink"
+                            >
+                              Change
+                            </button>
+                          </span>
+                        ) : addingSite === d.bill.id ? (
+                          <span className="ml-4 flex w-full flex-wrap items-center gap-2 self-start">
+                            <input
+                              autoFocus
+                              value={siteDraft}
+                              onChange={(e) => setSiteDraft(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  bills.setWebsite(d.bill, siteDraft);
+                                  setAddingSite(null);
+                                }
+                                if (e.key === "Escape") setAddingSite(null);
+                              }}
+                              inputMode="url"
+                              placeholder="duke-energy.com"
+                              aria-label={`The website you pay ${d.bill.name} on`}
+                              className="min-w-0 flex-1 rounded-lg border border-line bg-panel-2 px-2.5 py-1.5 text-[11px] text-ink placeholder:text-ink-faint focus:border-[#47e8ff]/60 focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                bills.setWebsite(d.bill, siteDraft);
+                                setAddingSite(null);
+                              }}
+                              className="shrink-0 rounded-lg border border-[#47e8ff]/40 bg-[#47e8ff]/[0.12] px-3 py-1.5 text-[11px] font-semibold text-[#47e8ff] transition hover:bg-[#47e8ff]/25"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAddingSite(null)}
+                              className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-[11px] text-ink-muted transition hover:text-ink"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSiteDraft("");
+                              setAddingSite(d.bill.id);
+                            }}
+                            title={`Save the website you pay ${d.bill.name} on, so it is one tap from here`}
+                            className="ml-4 inline-flex w-full items-center gap-1.5 self-start rounded-lg border border-dashed border-line px-2.5 py-1.5 text-[11px] font-medium text-ink-muted transition hover:border-[#47e8ff]/50 hover:text-ink"
                           >
-                            ↗ Pay {d.bill.name} at {host}
-                          </a>
+                            + Add the website you pay {d.bill.name} on
+                          </button>
                         )}
                       </li>
                     );
