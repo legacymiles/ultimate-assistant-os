@@ -53,16 +53,42 @@
 .sp-root {
   color-scheme: dark;
   min-height: 100dvh;
-  background:
-    radial-gradient(1100px 620px at 88% -12%, oklch(0.80 0.15 75 / 0.10), transparent 62%),
-    radial-gradient(900px 520px at -8% 108%, oklch(0.70 0.12 250 / 0.07), transparent 60%),
-    var(--field);
+  position: relative;
+  /* The room a dark page needs. A flat near-black field under glass is the
+     grey-plastic failure the house standard names, and it is what "a bit
+     boring" means when someone says it about a dark app. So: three slow
+     lights, drifting, and --room — the hue of whatever you are looking at —
+     is one of them. Open a cold style and the room goes cold. */
+  background: var(--field);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 17px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
+
+/* The lights. Their own layer so they can move without repainting the page,
+   and so --room can change them per style without touching anything else. */
+.sp-root::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(42vmax 32vmax at 78% 6%, oklch(0.80 0.15 var(--room, 75) / 0.17), transparent 64%),
+    radial-gradient(38vmax 30vmax at 10% 86%, oklch(0.66 0.13 calc(var(--room, 75) + 170) / 0.13), transparent 62%),
+    radial-gradient(52vmax 40vmax at 52% 48%, oklch(0.52 0.08 calc(var(--room, 75) - 40) / 0.08), transparent 70%);
+  filter: blur(22px);
+  animation: sp-drift 54s var(--spring) infinite alternate;
+  transition: background 1.2s linear;
+}
+@keyframes sp-drift {
+  0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
+  50%  { transform: translate3d(3%, 2%, 0) scale(1.06); }
+  100% { transform: translate3d(-1%, 3%, 0) scale(1.02); }
+}
+.sp-root > * { position: relative; z-index: 1; }
 
 /* 2.5% grain — what stops the gradient banding that reads as cheap. */
 .sp-root::after {
@@ -415,12 +441,6 @@ small, .small { font-size: 15px; }
 
 /* ----- styleprint card ------------------------------------------------------ */
 
-.wall { display: grid; gap: clamp(16px, 1.6vw, 22px); grid-template-columns: repeat(auto-fill, minmax(286px, 1fr)); }
-/* Two up on a phone, not one: sixteen full-width cards made the wall 47,000px
-   long, which is fifty-six screens of thumb to see what a laptop shows in two. */
-@media (max-width: 900px) { .wall, .wall-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
-.wall-wide { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
-
 .card {
   position: relative; display: flex; flex-direction: column; text-align: left;
   border-radius: var(--r-panel); overflow: hidden;
@@ -428,31 +448,48 @@ small, .small { font-size: 15px; }
   box-shadow: inset 0 1px 0 var(--edge-top), 0 30px 50px -40px rgba(0,0,0,0.9);
   transition: transform 0.4s var(--expo), border-color 0.3s, box-shadow 0.4s var(--expo);
 }
-.card:hover { transform: translateY(-5px); border-color: var(--edge-2); box-shadow: inset 0 1px 0 var(--edge-top), 0 44px 70px -40px rgba(0,0,0,1); }
-.card .sw { aspect-ratio: 4 / 5; }
-.card-wide .sw { aspect-ratio: 16 / 10; }
-.card-body { padding: 18px 20px 20px; display: grid; gap: 10px; }
-.card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.card-title b { font-family: var(--display); font-weight: 400; font-size: 25px; letter-spacing: -0.02em; line-height: 1.1; }
+/* The card lifts into its own picture's colour, not into a generic glow: --tint
+   is the dominant colour measured off the example when it was drawn. */
+.card:hover, .card:focus-within {
+  transform: translateY(-6px);
+  border-color: var(--edge-2);
+  box-shadow: inset 0 1px 0 var(--edge-top), 0 46px 70px -42px rgba(0,0,0,1), 0 0 0 1px color-mix(in oklab, var(--tint, transparent) 26%, transparent), 0 30px 90px -50px var(--tint, transparent);
+}
+
+/* The art runs to the card's edges and carries the name. A gallery reads as
+   pictures first; the words belong on them, not in a panel underneath. */
+.card-art { position: relative; display: block; overflow: hidden; }
+.card-shot { display: block; position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.card-img, .card .sw { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; transition: transform 0.9s var(--expo), filter 0.5s; }
+.card-wide .card-img, .card-wide .sw { aspect-ratio: 16 / 10; }
+.card:hover .card-img { transform: scale(1.035); }
+.card-scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(5,7,10,0.46) 0%, rgba(5,7,10,0) 30%, rgba(5,7,10,0.18) 58%, rgba(5,7,10,0.9) 100%);
+}
+.card-rank { position: absolute; z-index: 5; top: 13px; left: 13px; right: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.card-over {
+  position: absolute; z-index: 5; left: 16px; right: 16px; bottom: 13px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+}
+.card-over b { font-family: var(--display); font-weight: 400; font-size: clamp(22px, 1.7vw, 27px); letter-spacing: -0.02em; line-height: 1.08; text-shadow: 0 2px 18px rgba(0,0,0,0.75); }
+.card-over .as-link { color: #fff; }
+.card-uses { font-family: var(--mono); font-size: 15px; color: rgba(255,255,255,0.80); white-space: nowrap; padding-bottom: 3px; text-shadow: 0 2px 10px rgba(0,0,0,0.9); }
+.card-body { padding: 15px 18px 18px; display: grid; gap: 10px; }
 .card-desc { font-size: 15px; color: var(--ink-2); line-height: 1.45; }
 .card-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; color: var(--ink-3); }
 .card-meta .who { display: inline-flex; align-items: center; gap: 7px; }
 .card-meta .who i { width: 24px; height: 24px; border-radius: 999px; background: linear-gradient(140deg, oklch(0.5 0.1 75), oklch(0.32 0.07 260)); display: block; }
 
-/* The badge strip over the picture — featured, trending, uses. */
-.card-flags { position: absolute; z-index: 5; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: flex-start; }
 .flag { padding: 6px 12px; border-radius: 999px; font-family: var(--mono); font-size: 15px; background: rgba(6,8,12,0.72); backdrop-filter: blur(10px); border: 1px solid var(--edge-2); white-space: nowrap; }
 .flag[data-tone="accent"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-.flag-right { margin-left: auto; }
 @media (max-width: 460px) {
-  /* Three badges do not fit across a 170px card: the last was clipped
-     mid-word. The use count is the one you can read on the style's own page. */
-  .card-flags { gap: 6px; }
-  .card-flags .flag { font-size: 15px; padding: 4px 9px; letter-spacing: -0.01em; }
   /* One badge fits across a 166px card; two ran past its edge and the second
-     was clipped mid-word. The first one is the one that ranks the style — the
-     use count and the swatch marker are both on the style's own page. */
-  .card-flags .flag:nth-of-type(n + 2) { display: none; }
+     was clipped mid-word. The first ranks the style, which is the one worth
+     the width. */
+  .card-rank .flag:nth-of-type(n + 2) { display: none; }
+  .card-over { left: 12px; right: 12px; bottom: 10px; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .card-uses { padding-bottom: 0; }
 }
 
 /* Favorite — labelled, 44px, never a bare icon (law 3). */
@@ -596,11 +633,11 @@ small, .small { font-size: 15px; }
        a hidden feature, which the Obvious Features Law does not allow. */
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; position: fixed; z-index: 60;
     left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
-    /* 12px of padding, not 8: the bar floats over the page, so whatever is
-       scrolled under it can come within a few pixels of a tab. The padding is
-       what keeps a thumb from hitting the wrong one — measured at 4.6px before
-       this, which is a mis-tap waiting to happen. */
-    padding: 10px 8px; border-radius: 22px;
+    /* The bar floats over the page, so whatever is scrolled under it comes
+       within a few pixels of a tab — and the gap a thumb has to aim at is the
+       bar's own padding. Measured at 4.6px, then 6.6px; 14px is the first
+       value that keeps every neighbour clear of the 8px floor. */
+    padding: 14px 10px; border-radius: 22px;
     background: rgba(8,10,15,0.97); backdrop-filter: blur(24px) saturate(140%);
     border: 1px solid var(--edge-2); box-shadow: 0 24px 50px -16px rgba(0,0,0,0.8);
   }
@@ -655,10 +692,6 @@ button.tag { cursor: pointer; font: inherit; font-size: 15px; }
 
 /* ----- cards -------------------------------------------------------------- */
 
-.card-shot { display: block; position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.card-shot:hover { opacity: 0.94; }
-.card-img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-.card-wide .card-img { aspect-ratio: 16 / 10; }
 .card-note { padding: 0 18px 4px; font-size: 15px; color: var(--ink-3); }
 /* The title is the way into a style, so it behaves like one: a colour change
    alone, on a line of text, is not an answer a pointer can feel. */
@@ -861,3 +894,145 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
 }
 .sp-foot nav button:hover, .sp-foot nav a:hover { color: var(--accent); }
 @media (max-width: 900px) { .sp-foot { margin: 72px 0 24px; gap: 20px; } }
+
+/* ===========================================================================
+   The gallery pass — a band instead of a hero, a live strip of real pictures,
+   the reveal, the comparison, and the light that follows the pointer.
+   =========================================================================== */
+
+/* ----- the band: a style page opens on its own picture --------------------- */
+.band { position: relative; border-radius: var(--r-panel); overflow: hidden; border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top), 0 40px 70px -50px rgba(0,0,0,1); }
+.band-art, .band .sw, .band img { display: block; width: 100%; height: clamp(320px, 38vw, 480px); object-fit: cover; }
+.band-ink {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: clamp(22px, 3vw, 44px);
+  background: linear-gradient(92deg, rgba(5,7,10,0.9) 0%, rgba(5,7,10,0.58) 48%, rgba(5,7,10,0.08) 100%),
+              linear-gradient(0deg, rgba(5,7,10,0.72) 0%, rgba(5,7,10,0) 54%);
+}
+.band-ink .lede { max-width: 58ch; }
+.band-ink .h1 { text-shadow: 0 4px 34px rgba(0,0,0,0.6); }
+/* The actions sit on glass across the band's lower edge — one bar, every verb
+   spelled out, nothing hiding in a menu. */
+.band-bar {
+  position: relative; z-index: 2; margin: -34px clamp(14px, 2vw, 30px) 0;
+  padding: 18px clamp(16px, 2vw, 24px);
+  border: 1px solid var(--edge-2); border-radius: var(--r-panel);
+  background: rgba(10,13,18,0.93); backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 30px 60px -40px rgba(0,0,0,1);
+}
+.band-stats { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 14px 2px 0; font-size: 16px; color: var(--ink-2); align-items: center; }
+.band-stats b { font-family: var(--mono); font-size: 19px; color: var(--ink); font-weight: 500; margin-right: 5px; }
+.band-stats .ok { color: var(--ok); }
+.band-stats .push { margin-left: auto; }
+@media (max-width: 720px) {
+  .band-art, .band .sw, .band img { height: clamp(260px, 62vw, 380px); }
+  .band-ink { background: linear-gradient(0deg, rgba(5,7,10,0.94) 0%, rgba(5,7,10,0.35) 62%, rgba(5,7,10,0.1) 100%); }
+  .band-bar { margin: -22px 10px 0; padding: 14px; }
+  .band-stats { gap: 8px 16px; font-size: 15px; }
+  .band-stats .push { margin-left: 0; }
+}
+
+/* ----- the live strip (Magic UI Marquee) ----------------------------------- */
+.strip { position: relative; margin: 10px 0 4px; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.strip-item { position: relative; display: block; width: clamp(128px, 11vw, 168px); aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; border: 1px solid var(--edge); background: var(--glass); cursor: pointer; }
+.strip-item img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s var(--expo), filter 0.4s; filter: saturate(0.86); }
+.strip-item:hover img, .strip-item:focus-visible img { transform: scale(1.06); filter: none; }
+/* One line, cut with an ellipsis. Two-word style names were wrapping and
+   spilling past the tile's rounded corner. */
+.strip-item span {
+  position: absolute; inset: auto 0 0; padding: 22px 10px 9px; font-size: 15px; line-height: 1.2;
+  background: linear-gradient(0deg, rgba(5,7,10,0.94) 40%, transparent); color: #fff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.strip-cap { font-size: 15px; color: var(--ink-3); margin-top: 8px; }
+
+/* ----- the reveal ---------------------------------------------------------- */
+.trail { position: relative; border-radius: var(--r-panel); overflow: hidden; border: 1px solid var(--edge); background: #04060a; box-shadow: inset 0 1px 0 var(--edge-top), 0 40px 70px -50px rgba(0,0,0,1); }
+.trail .trail-canvas { display: block; width: 100%; height: clamp(300px, 40vw, 520px); touch-action: pan-y; }
+.trail-hint {
+  position: absolute; z-index: 3; left: 16px; top: 16px; margin: 0;
+  padding: 9px 15px; border-radius: 999px; font-size: 16px; color: var(--ink);
+  background: rgba(6,8,12,0.74); backdrop-filter: blur(10px); border: 1px solid var(--edge-2);
+  pointer-events: none;
+}
+.trail-hint span { color: var(--accent); font-weight: 500; }
+.trail-cap { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 14px; margin: 0; font-size: 15px; color: rgba(255,255,255,0.74); text-shadow: 0 2px 10px rgba(0,0,0,0.9); pointer-events: none; }
+
+/* ----- the comparison ------------------------------------------------------ */
+.cmp { margin: 0; display: grid; gap: 12px; }
+.cmp-box { position: relative; border-radius: var(--r-panel); overflow: hidden; border: 1px solid var(--edge); background: #04060a; cursor: ew-resize; touch-action: pan-y; }
+.cmp-img { display: block; width: 100%; height: clamp(280px, 36vw, 460px); object-fit: cover; }
+.cmp-clip { position: absolute; inset: 0; width: var(--at, 50%); overflow: hidden; }
+.cmp-clip .cmp-img { width: max(100%, 100cqw); }
+.cmp-box { container-type: inline-size; }
+.cmp-clip .cmp-img { width: 100cqw; }
+.cmp-line { position: absolute; top: 0; bottom: 0; left: var(--at, 50%); width: 2px; background: rgba(255,255,255,0.86); box-shadow: 0 0 22px rgba(0,0,0,0.8); }
+.cmp-line::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%);
+  border-radius: 999px; border: 2px solid rgba(255,255,255,0.9); background: rgba(6,8,12,0.55); backdrop-filter: blur(6px);
+}
+.cmp-tag { position: absolute; bottom: 12px; font-family: var(--mono); font-size: 15px; padding: 5px 11px; border-radius: 999px; background: rgba(6,8,12,0.74); border: 1px solid var(--edge-2); backdrop-filter: blur(8px); }
+.cmp-tag-l { left: 12px; }
+.cmp-tag-r { right: 12px; }
+.cmp-ctrl { display: grid; gap: 8px; font-size: 16px; color: var(--ink-2); }
+.cmp-ctrl b { color: var(--ink); font-weight: 500; }
+.cmp-ctrl input[type="range"] { width: 100%; height: 44px; accent-color: var(--accent); }
+.cmp-cap { font-size: 15px; color: var(--ink-3); line-height: 1.5; }
+
+/* ----- the lens (Magic UI) over an example --------------------------------- */
+.lensed { border-radius: var(--r-panel); overflow: hidden; border: 1px solid var(--edge); background: var(--glass); }
+.lensed img { display: block; width: 100%; height: auto; }
+.lens-note { font-size: 15px; color: var(--ink-3); margin-top: 10px; }
+
+/* ----- the wall arrives as you scroll -------------------------------------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .grid > * {
+      animation: sp-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 42%;
+    }
+    @keyframes sp-rise {
+      from { opacity: 0; transform: translateY(26px) scale(0.985); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+}
+
+/* ----- phone ---------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .trail .trail-canvas { height: clamp(260px, 64vw, 380px); }
+  .trail-hint { font-size: 15px; padding: 7px 12px; left: 12px; top: 12px; }
+  .cmp-img { height: clamp(240px, 62vw, 340px); }
+  .strip-item { width: 124px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-root::before { animation: none; }
+  .card:hover .card-img { transform: none; }
+}
+
+/* ----- the picture agent --------------------------------------------------- */
+.agent {
+  display: grid; gap: 12px; margin-bottom: 18px; padding: 16px;
+  border: 1px solid var(--edge-2); border-radius: var(--r-panel);
+  background: linear-gradient(180deg, oklch(0.80 0.15 var(--room, 75) / 0.06), transparent 70%), var(--glass);
+}
+.agent-head { display: grid; gap: 5px; }
+.agent-head .h4 { display: flex; align-items: center; gap: 8px; }
+.agent-thread { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; padding-right: 4px; }
+.agent-empty { max-height: none; }
+.bubble { margin: 0; padding: 11px 15px; border-radius: 16px; font-size: 16px; line-height: 1.5; max-width: 92%; }
+.bubble-user { justify-self: end; background: var(--accent-dim); border: 1px solid oklch(0.80 0.15 75 / 0.35); border-bottom-right-radius: 5px; }
+.bubble-agent { justify-self: start; background: var(--glass-hi); border: 1px solid var(--edge); border-bottom-left-radius: 5px; color: var(--ink-2); }
+.bubble.is-thinking { opacity: 0.72; }
+.agent-ideas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 15px; }
+.agent-offline { display: flex; align-items: flex-start; gap: 7px; }
+.agent-ask { display: flex; gap: 10px; align-items: center; }
+.agent-ask .input { flex: 1; min-width: 0; }
+@media (max-width: 560px) { .agent-ask { flex-direction: column; align-items: stretch; } }
+
+/* The slider's flattened side. These numbers are the CSS twin of the shader's
+   flat_() — change one and change the other, or the fallback stops matching
+   what the WebGL version shows. */
+.cmp-img.is-flat { filter: saturate(0.14) contrast(0.88) brightness(1.1); }

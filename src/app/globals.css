@@ -5,6 +5,8 @@
 /*  Projects Timeline — dark-first design tokens                       */
 /* ------------------------------------------------------------------ */
 @theme {
+  --animate-marquee: marquee var(--duration) infinite linear;
+  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
   --color-canvas: #0a0b0f;
   --color-panel: #12141c;
   --color-panel-2: #181b25;
@@ -2681,4 +2683,16 @@ video.dance-tile__player { object-fit: cover; }
     opacity: 1;
     transform: translate(-50%, -40%) scale(1);
   }
+}
+
+/* Magic UI Marquee (magicui.design/r/marquee.json) — the animation its
+   utilities compile to. Image Studio › Styleprint runs the live-examples
+   strip on it. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% - var(--gap))); }
+}
+@keyframes marquee-vertical {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-100% - var(--gap))); }
 }

@@ -143,6 +143,10 @@ export function useStyleprint() {
           }),
         ),
 
+      /** Talk to the picture agent: the style is set, this decides the subject. */
+      brief: (body: { styleprintId: string; message: string; past?: { role: "user" | "agent"; text: string }[] }) =>
+        run("brief", () => call<{ reply: string; subject: string; ideas: string[]; offline?: boolean }>("/brief", { method: "POST", body: JSON.stringify(body) })),
+
       /** One image. A batch of four is four calls — see the generate route. */
       generate: (body: Record<string, unknown>) =>
         run("generate", () => call<{ image: Generation["images"][number]; generation?: Generation; draft?: StyleDraft; prompt: { prompt: string; negative: string; blocks: { label: string; text: string }[] }; lane: string; note?: string }>("/generate", { method: "POST", body: JSON.stringify(body) })),

@@ -22,6 +22,7 @@ import type { Screen } from "./StyleprintApp";
 import { Empty, Field, FeatureRail, Lit, ProviderNotice } from "./parts";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
+import { PictureAgent } from "./PictureAgent";
 
 type Shot = Generation["images"][number] & { generationId?: string };
 
@@ -109,7 +110,7 @@ export function GenerateView({ api, go, id }: { api: StyleprintApi; go: (s: Scre
       <FeatureRail
         page="generate"
         features={[
-          { icon: "spark", label: "Write the subject", line: "What is in the picture — the style handles how it looks" },
+          { icon: "spark", label: "Talk to the agent", line: "Say what you want; it writes the subject, the style does the look" },
           { icon: "upload", label: "Reference image", line: model?.references ? "Restyle a picture you already have" : "Needs a model that takes one" },
           { icon: "eye", label: "See what gets sent", line: "The exact prompt, before you spend anything" },
           { icon: "history", label: "History", line: "Every generation, re-runnable", onClick: () => go({ at: "history" }) },
@@ -128,7 +129,8 @@ export function GenerateView({ api, go, id }: { api: StyleprintApi; go: (s: Scre
         <Lit label="generation-desk">
         <section className="panel">
           <h2 className="h4">What to draw</h2>
-          <Field label="Your prompt" hint="the subject only">
+          <PictureAgent api={api} style={style} subject={prompt} onSubject={setPrompt} />
+          <Field label="The subject" hint="the agent fills this in — edit it freely">
             <textarea
               className="textarea"
               rows={3}

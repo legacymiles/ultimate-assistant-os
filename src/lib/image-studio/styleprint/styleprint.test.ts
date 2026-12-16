@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FACET_IDS, type MixPart, type StyleSpec, type Styleprint } from "./types";
-import { ANTI_COPY, applyEdit, cleanSpec, diffSpec, emptySpec, restoreVersion, scrubSubject, specIsUsable, summarise, traits } from "./spec";
+import { ANTI_COPY, applyEdit, clip, cleanSpec, diffSpec, emptySpec, restoreVersion, scrubSubject, specIsUsable, summarise, traits } from "./spec";
 import { MODELS, availableModels, modelById, pickModel, sizeFor } from "./models";
 import { PROOF_SUBJECTS, render } from "./render";
 import { draftMix, draftMixName, explainMix, normaliseInfluence, planMix, setInfluence } from "./mix";
@@ -412,5 +412,28 @@ describe("planMix", () => {
     explainMix(plan);
     expect(JSON.stringify(flash)).toBe(beforeFlash);
     expect(JSON.stringify(cine)).toBe(beforeCine);
+  });
+});
+
+describe("shortening a trait", () => {
+  it("never cuts a word in half", () => {
+    // What it was doing on the style page: "…as the only sou" and
+    // "heavy barrel di", which reads as a broken page rather than a summary.
+    const out = clip("Infrared illuminators ringed around the lens as the only source", 60);
+    expect(out).toBe("Infrared illuminators ringed around the lens as the only…");
+    expect(out.endsWith("…")).toBe(true);
+  });
+
+  it("leaves text that already fits completely alone", () => {
+    expect(clip("Hard frontal flash", 60)).toBe("Hard frontal flash");
+    expect(clip("Hard frontal flash", 60)).not.toContain("…");
+  });
+
+  it("falls back to a hard cut when one word is longer than the limit", () => {
+    expect(clip("Supercalifragilisticexpialidocious", 10)).toBe("Supercalif…");
+  });
+
+  it("drops a trailing comma rather than leaving it hanging", () => {
+    expect(clip("one two three four five six seven, eight nine ten eleven", 36)).toBe("one two three four five six seven…");
   });
 });

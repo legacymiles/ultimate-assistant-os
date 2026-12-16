@@ -28,6 +28,38 @@ export function pushPoint(points: TrailPoint[], x: number, y: number, minDist = 
   return next.length > max ? next.slice(next.length - max) : next;
 }
 
+/**
+ * Add a pointer position AND fill in the gap since the last one.
+ *
+ * Measured on a slow machine: the animation loop ran at 14fps while the pointer
+ * crossed two thirds of the picture, so the buffer held seven points 11% of the
+ * width apart — separate dots with gaps between them, which is the spotlight
+ * look this whole technique exists to avoid. The path the pointer actually took
+ * does not depend on how fast the page can draw, so the points between two
+ * frames are filled in here rather than lost.
+ *
+ * `step` is the furthest two points may sit apart in uv space before one is
+ * placed between them.
+ */
+export function pushPath(points: TrailPoint[], x: number, y: number, step = 0.022, max = TRAIL_N): TrailPoint[] {
+  const last = points[points.length - 1];
+  if (!last) return pushPoint(points, x, y, 0, max);
+  const dx = x - last.x;
+  const dy = y - last.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= step) return pushPoint(points, x, y, undefined, max);
+  // Never more than the buffer holds: a pointer that teleports across the
+  // picture (a jump, a scroll, a touch landing) must not spend every slot
+  // drawing a line it never travelled.
+  const n = Math.min(max, Math.ceil(dist / step));
+  let out = points;
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n;
+    out = pushPoint(out, last.x + dx * t, last.y + dy * t, 0, max);
+  }
+  return out;
+}
+
 /** Age every point by `dt` seconds over a `hold`-second lifetime; drop the dead ones. */
 export function ageTrail(points: TrailPoint[], dt: number, hold = 0.75): TrailPoint[] {
   if (!points.length) return points;

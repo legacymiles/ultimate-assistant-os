@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 import { categoryCounts, creators, filterStyles, heat, shelves, sortStyles } from "./explore";
 import { seedById, seedStyleprints, isSeedId } from "./seed";
@@ -133,9 +136,11 @@ describe("creators", () => {
 describe("the starter set", () => {
   const seeds = seedStyleprints();
 
-  it("ships sixteen published styles", () => {
-    expect(seeds).toHaveLength(16);
+  it("ships forty published styles, each one distinct", () => {
+    expect(seeds).toHaveLength(40);
     expect(seeds.every((s) => s.visibility === "public")).toBe(true);
+    expect(new Set(seeds.map((s) => s.id)).size).toBe(40);
+    expect(new Set(seeds.map((s) => s.name)).size).toBe(40);
   });
 
   it("gives every one of them a usable spec", () => {
@@ -145,11 +150,30 @@ describe("the starter set", () => {
     }
   });
 
-  it("claims no generated pictures it did not make", () => {
+  it("claims no picture it cannot show", () => {
+    // Every example a seed carries is a file this repo ships, drawn on the
+    // owner's own card by the model it names. The old version of this test
+    // asserted seeds had NO pictures; the honesty rule it was protecting is
+    // the same one, so it now checks the stronger thing: a seed may claim a
+    // picture only when the picture is really there.
+    const root = path.resolve(import.meta.dirname, "../../..", "..", "public");
     for (const s of seeds) {
       expect(s.previews, s.name).toHaveLength(0);
-      expect(s.examples, s.name).toHaveLength(0);
       expect(typeof s.look, s.name).toBe("string");
+      for (const ex of s.examples) {
+        expect(ex.src, s.name).toMatch(/^\/styleprint\/[a-z0-9-]+\.webp$/);
+        expect(ex.model, `${s.name} ${ex.src}`).toBeTruthy();
+        expect(ex.subject, `${s.name} ${ex.src}`).not.toBe("");
+        expect(existsSync(path.join(root, ex.src)), `${s.name}: ${ex.src} is claimed but not in public/`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps a swatch recipe for the styles whose pictures are not drawn yet", () => {
+    // A style with no example falls back to its swatch, and the card says so.
+    // That is the honest empty state, not a placeholder photograph.
+    for (const s of seeds.filter((x) => x.examples.length === 0)) {
+      expect(s.look, s.name).toBeTruthy();
     }
   });
 

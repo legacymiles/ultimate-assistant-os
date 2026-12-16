@@ -27,6 +27,8 @@ import { Count, Empty, Field, FeatureRail, Lit, ProviderNotice } from "./parts";
 import { SpecTable } from "./SpecTable";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
+import { CompareSlider } from "./CompareSlider";
+import { imageUrl } from "@/lib/image-studio/styleprint/images";
 
 type Prov = { facet: string; label: string; from: string; why: string }[];
 
@@ -98,6 +100,31 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
     if (out) go({ at: "style", id: out.style.id });
   };
 
+  // The first two styles on the bench that actually have a picture.
+
+  const pairShots = (() => {
+
+    const withArt = parts
+
+      .map((p) => byId.get(p.styleprintId))
+
+      .filter((s): s is NonNullable<typeof s> => Boolean(s && s.examples.length > 0))
+
+      .slice(0, 2);
+
+    if (withArt.length < 2) return null;
+
+    return {
+
+      left: { src: imageUrl(withArt[0].examples[0].src, { style: withArt[0].id }), name: withArt[0].name },
+
+      right: { src: imageUrl(withArt[1].examples[0].src, { style: withArt[1].id }), name: withArt[1].name },
+
+    };
+
+  })();
+
+
   const total = parts.reduce((a, p) => a + p.influence, 0);
 
   return (
@@ -148,6 +175,17 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
                 {total}% allocated across <Count value={parts.length} one="style" />
               </span>
             </div>
+
+            {/* What you are actually blending, side by side. A mix is two looks
+                argued against each other, and two 48px chips never showed that
+                — these are the real pictures each style produced. */}
+            {pairShots ? (
+              <CompareSlider
+                left={{ src: pairShots.left.src, label: pairShots.left.name }}
+                right={{ src: pairShots.right.src, label: pairShots.right.name }}
+                caption={`Drag the handle to put ${pairShots.left.name} against ${pairShots.right.name}. Both pictures were generated with that style — this is what the blend is reaching for.`}
+              />
+            ) : null}
 
             {parts.map((p) => {
               const s = byId.get(p.styleprintId);
