@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Generation history · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+  <section style="padding:48px 0 0">
+    <p class="kicker">Generation history</p>
+    <h1 class="h2" style="margin:14px 0 14px">Every image, with<br />how it was made.</h1>
+    <p class="lede">Prompt, style and version, model, shape and settings — kept with each picture, so any of them can be re-rolled or re-opened in the workspace exactly as it was.</p>
+  </section>
+
+  <nav data-rail="history" aria-label="What you can do with your history">
+    <div class="feat" aria-current="true">${ICONS.history}<span><b>Re-run anything</b><span>Same prompt, same style, new roll</span></span></div>
+    <div class="feat">${ICONS.wand}<span><b>Open in the workspace</b><span>Loaded with its exact settings</span></span></div>
+    <div class="feat">${ICONS.down}<span><b>Download</b><span>Full size, no watermark</span></span></div>
+    <div class="feat">${ICONS.fav}<span><b>Save to a style</b><span>Promote it to an example</span></span></div>
+    <div class="feat">${ICONS.trash}<span><b>Delete</b><span>Removes the image and its record</span></span></div>
+  </nav>
+
+  <div class="pill-scroll" data-toggle-group id="filter" style="margin-bottom:26px">
+    <button class="pill" type="button" aria-pressed="true" data-value="all">All generations</button>
+    <button class="pill" type="button" data-value="free">Free lane only</button>
+    <button class="pill" type="button" data-value="paid">Paid model</button>
+    <button class="pill" type="button" data-value="failed">Failed</button>
+  </div>
+
+  <div id="list"></div>
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('History', { title: 'Generation history' });
+
+  const RUNS = [
+    { day: 'Today', items: [
+      { p: 'A man standing outside a luxury car at night', s: 'off-guard-flash', m: 'Flux 2 Klein', lane: 'free', n: 2, ar: '3:4', ok: true },
+      { p: 'A singer stepping off a tour bus, crowd behind', s: 'celebrity-paparazzi', m: 'Flux 2 Klein', lane: 'free', n: 4, ar: '3:4', ok: true },
+      { p: 'Album cover: one figure in a doorway, smoke', s: 'underground-rap-cover', m: 'Gemini 3.1 Flash Image', lane: 'paid', n: 1, ar: '1:1', ok: true },
+    ]},
+    { day: 'Yesterday', items: [
+      { p: 'A woman in a bone-coloured coat against a wall', s: 'editorial-muse', m: 'Gemini 3.1 Flash Image', lane: 'paid', n: 3, ar: '4:3', ok: true },
+      { p: 'A kitchen at 3am with the fridge open', s: 'disposable-camera', m: 'Flux 2 Klein', lane: 'free', n: 2, ar: '1:1', ok: true },
+      { p: 'Rain street, two neon signs, reflections', s: 'cyberpunk-noir', m: 'Flux 2 Dev', lane: 'free', n: 0, ar: '16:9', ok: false, why: 'Flux 2 Dev’s weights are not downloaded, so nothing drew this. Start the download in WanGP, or pick Flux 2 Klein — it is already on disk.' },
+    ]},
+  ];
+
+  function render(f = 'all') {
+    document.getElementById('list').innerHTML = RUNS.map((g) => {
+      const items = g.items.filter((i) => f === 'all' || (f === 'failed' ? !i.ok : i.ok && i.lane === f));
+      if (!items.length) return '';
+      return `<section class="section" style="margin-top:0;margin-bottom:56px">
+        <p class="kicker" style="margin-bottom:18px">${g.day}</p>
+        <div style="display:grid;gap:18px">${items.map((i) => {
+          const st = byId(i.s);
+          return `<article class="panel rise" style="display:grid;gap:16px">
+            <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
+              <h2 class="h4" style="flex:1;min-width:240px">“${i.p}”</h2>
+              <a class="tag" data-tone="accent" href="04-detail.html?s=${i.s}">${st.name} v3</a>
+              <span class="tag mono">${i.m}</span>
+              <span class="tag mono">${i.ar}</span>
+              <span class="tag mono" data-tone="${i.lane === 'free' ? 'ok' : ''}">${i.lane === 'free' ? 'free · your PC' : 'paid · 2 actions'}</span>
+            </div>
+            ${i.ok
+              ? `<div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+                  ${Array.from({ length: i.n }, (_, n) => swatch(st.look, { seed: n + i.p.length, style: `aspect-ratio:${i.ar.replace(':', '/')};border-radius:12px;border:1px solid var(--edge)` })).join('')}
+                </div>`
+              : `<div class="notice" data-tone="warn">${ICONS.warn}<span><b>Nothing came back.</b> ${i.why}</span></div>`}
+            <div class="btn-row" style="gap:8px">
+              <a class="btn btn-sm" href="05-generate.html?s=${i.s}">${ICONS.history}<span>Re-run this</span></a>
+              <a class="btn btn-sm" href="05-generate.html?s=${i.s}">${ICONS.wand}<span>Open in workspace</span></a>
+              ${i.ok ? `<button class="btn btn-sm" type="button">${ICONS.down}<span>Download all ${i.n}</span></button>
+                        <button class="fav" type="button" aria-pressed="false">${ICONS.fav}<span>Add as an example</span></button>` : ''}
+              <button class="btn btn-sm" type="button">${ICONS.trash}<span>Delete</span></button>
+            </div>
+          </article>`;
+        }).join('')}</div>
+      </section>`;
+    }).join('') || `<div class="empty">${ICONS.history}<h2 class="h3">Nothing on this shelf</h2>
+      <p class="lede">No generation matches that filter yet. Every image you make is recorded here automatically, with the style and settings behind it.</p>
+      <a class="btn" data-primary href="01-explore.html">Pick a style and generate</a></div>`;
+    wire();
+  }
+
+  document.getElementById('filter').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-value]');
+    if (b) render(b.dataset.value);
+  });
+  render();
+</script>
+</body>
+</html>

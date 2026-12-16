@@ -477,7 +477,16 @@ export const PROJECTS: CatalogProject[] = [
       "single chips, whole prompts or images into a private library and named collections, upload any " +
       "picture to Reverse Prompt it into a recreation prompt, and build new prompts by clicking chips in " +
       "the Prompt Builder — which adds each deliverable's technical rules (print-safe tees, flat logos) " +
-      "behind the scenes and generates free on your own GPU.",
+      "behind the scenes and generates free on your own GPU. Styleprint, its third application, turns a " +
+      "picture into a reusable visual style: upload a reference and it reads fourteen characteristics out " +
+      "of it — light, contrast, colour, camera, lens, composition, texture, technique, mood, flaws and the " +
+      "signature detail — and writes them as a spec that works on any subject, never copying the " +
+      "photograph. Refine it by talking to a Style Director that changes only the fields you meant and " +
+      "shows you what moved, prove it on three unrelated subjects before you keep it, then approve it as " +
+      "private or publish it to a discovery wall of other people's styles. Click any style to generate " +
+      "with it, blend two to five of them on influence sliders that total 100% — with a provenance table " +
+      "saying which parent won each characteristic and why — or remix one into your own, versioned, with " +
+      "nothing ever overwritten.",
     status: "live",
     appUrl: "/apps/image-studio",
     iconStyle: "mesh",

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Creator · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page><div id="page"></div></template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Explore', { title: 'Creator' });
+  const who = qs.get('c') || 'elena';
+  const theirs = STYLES.filter((s) => s.by === who);
+  const uses = theirs.reduce((n, s) => n + s.uses, 0);
+
+  document.getElementById('page').innerHTML = `
+  <section style="padding:48px 0 0">
+    <p class="kicker"><a href="01-explore.html" style="color:var(--ink-3)">Explore</a> · Creator</p>
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin:22px 0 20px">
+      <div class="avatar" style="width:96px;height:96px;font-size:34px;font-family:var(--display)">${who[0].toUpperCase()}</div>
+      <div style="flex:1;min-width:260px">
+        <h1 class="h2">${who}</h1>
+        <p class="lede" style="font-size:17px;margin-top:8px">${theirs.length} published styles · ${uses.toLocaleString()} generations made with them · joined October 2026</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" data-primary type="button" id="follow">Follow ${who}</button>
+      </div>
+    </div>
+  </section>
+
+  <nav data-rail="creator" aria-label="What you can do here">
+    <div class="feat" aria-current="true">${ICONS.people}<span><b>Follow</b><span>Their new styles reach your Explore</span></span></div>
+    <div class="feat">${ICONS.spark}<span><b>Generate with theirs</b><span>Any published style, right now</span></span></div>
+    <a class="feat" href="03-director.html">${ICONS.branch}<span><b>Remix theirs</b><span>Your variation, theirs untouched</span></span></a>
+    <a class="feat" href="06-mixer.html">${ICONS.mixer}<span><b>Mix with yours</b><span>Blend across creators</span></span></a>
+    <div class="feat">${ICONS.flag}<span><b>Report</b><span>Tell the studio owner what is wrong</span></span></div>
+  </nav>
+
+  <section class="section" style="margin-top:0">
+    <div class="section-head"><div><p class="kicker">Published</p><h2 class="h2">Their styles</h2></div></div>
+    <div class="wall">${theirs.map((s) => card(s)).join('')}</div>
+    ${theirs.length ? '' : `<div class="empty">${ICONS.create}<h2 class="h3">Nothing published yet</h2>
+      <p class="lede">This creator has not published a style. When they do, it appears here and on Explore.</p>
+      <a class="btn" data-primary href="01-explore.html">Browse other creators</a></div>`}
+  </section>
+
+  <section class="section">
+    <div class="notice" data-tone="info">${ICONS.lock}
+      <span><b>What stays private.</b> The reference images, written notes and private drafts behind these styles are never shown here. Only a published Styleprint's specification, its previews and its name travel.</span>
+    </div>
+  </section>`;
+  wire();
+  document.getElementById('follow').addEventListener('click', (e) => {
+    const on = e.target.dataset.on === '1';
+    e.target.dataset.on = on ? '0' : '1';
+    e.target.textContent = on ? `Follow ${who}` : `Following — you'll see their new styles`;
+    e.target.toggleAttribute('data-primary', on);
+  });
+</script>
+</body>
+</html>

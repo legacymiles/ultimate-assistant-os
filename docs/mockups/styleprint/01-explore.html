@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Explore · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+
+  <section style="padding:72px 0 0">
+    <p class="kicker">22 styles · 7 creators · 318k generations made</p>
+    <h1 class="h1" style="margin:18px 0 20px">A style is<br />a reusable thing.</h1>
+    <p class="lede">Every tile below is a <em>Styleprint</em> — a structured description of how a picture looks, lifted off a reference image and detached from its subject. Click one, describe anything you want, and it comes back in that aesthetic.</p>
+    <div class="btn-row" style="margin-top:32px">
+      <a class="btn btn-lg" data-primary href="02-create.html">Create a Styleprint from an image</a>
+      <a class="btn btn-lg" href="06-mixer.html">Mix two styles together</a>
+    </div>
+  </section>
+
+  <!-- Law 2: every page opens with a Feature Rail — what this page can do. -->
+  <nav data-rail="explore" aria-label="What you can do on Explore">
+    <a class="feat" href="04-detail.html?s=off-guard-flash" aria-current="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5.1-5.1 2.2 2.2-5.1z"/></svg>
+      <span><b>Open a style</b><span>See its full spec and what it produces</span></span>
+    </a>
+    <a class="feat" href="05-generate.html?s=off-guard-flash">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></svg>
+      <span><b>Generate with it</b><span>Your prompt, its aesthetic, any model</span></span>
+    </a>
+    <a class="feat" href="06-mixer.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4v7M12 4v3M19 4v11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="17" r="2"/></svg>
+      <span><b>Mix styles</b><span>Blend two or more into something new</span></span>
+    </a>
+    <a class="feat" href="03-director.html?remix=1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="5" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="12" r="2.4"/><path d="M6 7.4v9.2M8.4 19h3.2A6 6 0 0 0 15.6 13"/></svg>
+      <span><b>Remix someone's</b><span>Your own variation, theirs untouched</span></span>
+    </a>
+    <button class="feat" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20Z"/></svg>
+      <span><b>Favorite</b><span>Keep it one tap away in Favorites</span></span>
+    </button>
+  </nav>
+
+  <!-- Featured ------------------------------------------------------------ -->
+  <section class="section" style="margin-top:0">
+    <div class="section-head">
+      <div><p class="kicker">Featured</p><h2 class="h2">Picked this week</h2></div>
+      <p class="muted small" style="max-width:34ch">Hover a tile to see the same style applied to three different subjects — proof it is a style and not one photograph.</p>
+    </div>
+    <div class="wall wall-wide" id="featured"></div>
+  </section>
+
+  <!-- Filters + the wall --------------------------------------------------- -->
+  <section class="section">
+    <div class="section-head">
+      <div><p class="kicker">The library</p><h2 class="h2">Every style</h2></div>
+      <div class="pill-row">
+        <label class="pill" style="padding-right:8px">Sort
+          <select class="select" id="sort" aria-label="Sort styles" style="min-height:36px;padding:4px 10px;border:0;background:none;font-size:15px">
+            <option value="trending">Trending</option>
+            <option value="uses">Most used</option>
+            <option value="new">Recently added</option>
+            <option value="popular">Most popular</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="pill-scroll" data-toggle-group id="cats" style="margin-bottom:14px">
+      <button class="pill" type="button" aria-pressed="true" data-value="all">All <span class="faint">22</span></button>
+      <button class="pill" type="button" aria-pressed="false" data-value="Photography">Photography <span class="faint">6</span></button>
+      <button class="pill" type="button" aria-pressed="false" data-value="Music">Music <span class="faint">4</span></button>
+      <button class="pill" type="button" aria-pressed="false" data-value="Film">Film <span class="faint">2</span></button>
+      <button class="pill" type="button" aria-pressed="false" data-value="Experimental">Experimental <span class="faint">6</span></button>
+      <button class="pill" type="button" aria-pressed="false" data-value="Fashion">Fashion <span class="faint">3</span></button>
+      <button class="pill" type="button" aria-pressed="false" data-value="Portrait">Portrait <span class="faint">2</span></button>
+    </div>
+    <div class="pill-scroll" data-toggle-group id="shelves">
+      <button class="pill" type="button" aria-pressed="true" data-value="all">Everything</button>
+      <button class="pill" type="button" aria-pressed="false" data-value="trending">Trending now</button>
+      <button class="pill" type="button" aria-pressed="false" data-value="staff">Staff picks</button>
+      <button class="pill" type="button" aria-pressed="false" data-value="new">New creators</button>
+    </div>
+
+    <div class="wall" id="wall" style="margin-top:26px"></div>
+    <p class="muted" id="count" style="margin-top:24px"></p>
+  </section>
+
+  <!-- Creators -------------------------------------------------------------- -->
+  <section class="section">
+    <div class="section-head">
+      <div><p class="kicker">New creators</p><h2 class="h2">People making styles</h2></div>
+      <a class="btn btn-sm" href="09-creator.html">See all creators</a>
+    </div>
+    <div class="wall" id="creators"></div>
+  </section>
+
+  <section class="section">
+    <div class="notice" data-tone="info" id="truth">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2" stroke-linecap="round"/></svg>
+      <span><b>Style Profiles, not trained models.</b> A Styleprint is a structured description of an aesthetic that is re-read into instructions for whichever image model you pick. It is not a trained LoRA and there is no weights file to download — if real adapter training is wired in later, those will carry a different badge.</span>
+    </div>
+  </section>
+
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Explore', { title: 'Explore' });
+
+  document.getElementById('featured').innerHTML =
+    STYLES.filter((s) => s.featured).slice(0, 3).map((s) => card(s, { wide: true })).join('');
+
+  document.getElementById('creators').innerHTML = ['nia', 'vx', 'kaito', 'dre'].map((who) => {
+    const theirs = STYLES.filter((s) => s.by === who);
+    const total = theirs.reduce((n, s) => n + s.uses, 0);
+    return `<article class="card rise"><a href="09-creator.html?c=${who}" aria-label="Open ${who}'s profile" style="display:block">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px">
+        ${theirs.slice(0, 4).map((s, i) => swatch(s.look, { seed: i + 1, style: 'aspect-ratio:1' })).join('')}
+      </div></a>
+      <div class="card-body">
+        <div class="card-title"><b><a href="09-creator.html?c=${who}">${who}</a></b></div>
+        <p class="card-desc">${theirs.length} published styles · ${(total / 1000).toFixed(1)}k generations made with them</p>
+        <div class="card-meta"><button class="fav" type="button" aria-pressed="false">${ICONS.people}<span>Follow</span></button></div>
+      </div></article>`;
+  }).join('');
+
+  const wall = document.getElementById('wall');
+  const count = document.getElementById('count');
+  const state = { cat: 'all', shelf: 'all', sort: 'trending' };
+
+  function render() {
+    let list = STYLES.slice();
+    if (state.cat !== 'all') list = list.filter((s) => s.cat === state.cat);
+    if (state.shelf === 'trending') list = list.filter((s) => s.trending);
+    if (state.shelf === 'staff') list = list.filter((s) => s.staff);
+    if (state.shelf === 'new') list = list.filter((s) => ['nia', 'vx', 'dre'].includes(s.by));
+    if (state.sort === 'uses' || state.sort === 'popular') list.sort((a, b) => b.uses - a.uses);
+    if (state.sort === 'new') list.reverse();
+    wall.innerHTML = list.length
+      ? list.map((s) => card(s)).join('')
+      : `<div class="empty" style="grid-column:1/-1">${ICONS.create}
+          <h3 class="h3">No style matches that yet</h3>
+          <p class="lede">Nobody has published one in this corner of the library. Make the first — upload a reference image and the Style Director will read its aesthetic in about 20 seconds.</p>
+          <a class="btn" data-primary href="02-create.html">Create the first one</a></div>`;
+    count.textContent = `Showing ${list.length} of ${STYLES.length} styles.`;
+    wire();
+  }
+
+  document.getElementById('cats').addEventListener('pick', (e) => { state.cat = e.detail === 'All 22' ? 'all' : e.detail.replace(/\s+\d+$/, ''); render(); });
+  document.getElementById('shelves').addEventListener('pick', (e) => {
+    state.shelf = { 'Everything': 'all', 'Trending now': 'trending', 'Staff picks': 'staff', 'New creators': 'new' }[e.detail] || 'all';
+    render();
+  });
+  document.getElementById('sort').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+
+  document.querySelector('.search input').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) return render();
+    const list = STYLES.filter((s) => (s.name + s.desc + s.cat + s.by + s.traits.join(' ')).toLowerCase().includes(q));
+    wall.innerHTML = list.length ? list.map((s) => card(s)).join('')
+      : `<div class="empty" style="grid-column:1/-1">${ICONS.create}<h3 class="h3">Nothing called "${e.target.value}"</h3><p class="lede">No published style matches that. You can make one from a reference image instead.</p><a class="btn" data-primary href="02-create.html">Create it</a></div>`;
+    count.textContent = `${list.length} match "${e.target.value}".`;
+    wire();
+  });
+
+  render();
+</script>
+</body>
+</html>

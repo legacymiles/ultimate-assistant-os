@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My Styleprints</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+
+  <section style="padding:48px 0 0">
+    <p class="kicker">My Styleprints</p>
+    <h1 class="h2" style="margin:14px 0 14px">Everything you made,<br />on six shelves.</h1>
+    <p class="lede">The shelves <em>are</em> the filter — no dropdown to find. Each style carries what it is, where it came from and whether anybody else can see it.</p>
+  </section>
+
+  <nav data-rail="library" aria-label="What you can do with your styles">
+    <a class="feat" href="02-create.html" aria-current="true">${ICONS.create}<span><b>Create a new one</b><span>From a reference image</span></span></a>
+    <a class="feat" href="05-generate.html">${ICONS.spark}<span><b>Generate</b><span>Use any of yours right now</span></span></a>
+    <a class="feat" href="06-mixer.html">${ICONS.mixer}<span><b>Mix two</b><span>Combine any of yours or theirs</span></span></a>
+    <a class="feat" href="03-director.html">${ICONS.chat}<span><b>Open in Director</b><span>Keep refining a saved style</span></span></a>
+    <div class="feat">${ICONS.globe}<span><b>Publish or hide</b><span>You decide who can see each one</span></span></div>
+  </nav>
+
+  <!-- The shelves ----------------------------------------------------------- -->
+  <div class="pill-scroll" data-toggle-group id="shelves" style="margin-bottom:16px">
+    <button class="pill" type="button" aria-pressed="true" data-value="created">Created by me <span class="faint" id="n-created"></span></button>
+    <button class="pill" type="button" data-value="private">Private <span class="faint" id="n-private"></span></button>
+    <button class="pill" type="button" data-value="published">Published <span class="faint" id="n-published"></span></button>
+    <button class="pill" type="button" data-value="remixed">Remixed <span class="faint" id="n-remixed"></span></button>
+    <button class="pill" type="button" data-value="mixed">Mixed styles <span class="faint" id="n-mixed"></span></button>
+    <button class="pill" type="button" data-value="favorites">Favorites <span class="faint" id="n-favorites"></span></button>
+  </div>
+
+  <div class="pill-row" style="margin-bottom:26px">
+    <label class="pill" style="padding-right:8px">Sort
+      <select class="select" id="sort" aria-label="Sort" style="min-height:36px;padding:4px 10px;border:0;background:none;font-size:15px">
+        <option value="new">Newest first</option>
+        <option value="uses">Most used</option>
+        <option value="name">A–Z</option>
+      </select>
+    </label>
+    <span class="tag mono" id="count"></span>
+  </div>
+
+  <div id="shelf"></div>
+
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Mine', { title: 'My Styleprints' });
+
+  /* The owner's own library. `kind` is what put it here; `parents` is lineage. */
+  const MINE = [
+    { ...byId('off-guard-flash'), kind: 'created', vis: 'published', v: 3, when: '2 days ago' },
+    { ...byId('editorial-muse'), kind: 'created', vis: 'published', v: 2, when: '1 week ago' },
+    { ...byId('underground-rap-cover'), kind: 'created', vis: 'published', v: 4, when: '2 weeks ago' },
+    { ...byId('cyberpunk-noir'), kind: 'created', vis: 'published', v: 1, when: '3 weeks ago' },
+    { ...byId('celebrity-paparazzi'), kind: 'created', vis: 'published', v: 2, when: '3 weeks ago' },
+    { id: 'cinematic-paparazzi', name: 'Cinematic Paparazzi', look: 'mix', cat: 'Film', by: 'Joshua', uses: 412, v: 1, when: 'yesterday', kind: 'mixed', vis: 'private', traits: ['Bare flash', 'Teal/amber grade', 'Atmospheric void', 'Uncomposed frame'], desc: 'A paparazzi frame graded like a feature film — bare flash and unplanned framing under teal shadows and amber key.', parents: [['Off-Guard Flash', 70], ['Cinematic Movie Frame', 30]] },
+    { id: 'gold-void', name: 'Gold Void', look: 'luxury', cat: 'Music', by: 'Joshua', uses: 88, v: 2, when: '4 days ago', kind: 'mixed', vis: 'private', traits: ['Gold specular', 'Total falloff', 'Dense grain'], desc: 'Luxury lacquer dropped into the black void of a flash photograph — expensive and badly lit at once.', parents: [['Luxury Rap Editorial', 55], ['Underground Rap Cover', 45]] },
+    { id: 'y2k-paparazzi', name: 'Y2K Paparazzi', look: 'y2k', cat: 'Photography', by: 'Joshua', uses: 1240, v: 3, when: '5 days ago', kind: 'remixed', vis: 'published', traits: ['CCD green cast', 'Blown night flash', 'Timestamp', 'Tilted frame'], desc: 'Early-2000s celebrity photography — the CCD cast and the date stamp, shot from too far away.', remixOf: ['Y2K Digital', 'nia'] },
+    { id: 'quiet-editorial', name: 'Quiet Editorial', look: 'editorial', cat: 'Fashion', by: 'Joshua', uses: 0, v: 1, when: '1 hour ago', kind: 'remixed', vis: 'private', traits: ['Bone palette', 'No specular', 'Flat key'], desc: 'Editorial Muse with the drama taken out — all the restraint, none of the shine.', remixOf: ['Editorial Muse', 'Joshua'] },
+    { ...byId('disposable-camera'), kind: 'favorites', vis: 'theirs', v: 2, when: 'favorited 3 days ago' },
+    { ...byId('dark-fantasy'), kind: 'favorites', vis: 'theirs', v: 1, when: 'favorited 1 week ago' },
+    { ...byId('surreal-dreams'), kind: 'favorites', vis: 'theirs', v: 5, when: 'favorited 2 weeks ago' },
+  ];
+
+  const SHELVES = {
+    created: (x) => x.kind === 'created' || x.kind === 'mixed' || x.kind === 'remixed',
+    private: (x) => x.vis === 'private',
+    published: (x) => x.vis === 'published',
+    remixed: (x) => x.kind === 'remixed',
+    mixed: (x) => x.kind === 'mixed',
+    favorites: (x) => x.kind === 'favorites',
+  };
+
+  const TEACH = {
+    created: ['Nothing created yet', 'A Styleprint starts with one reference image. Upload anything whose look you want to keep — the Director reads its aesthetic and writes a spec you can reuse on any subject.', 'Create your first', '02-create.html'],
+    private: ['No private styles', 'Private styles are yours alone: nobody else can find them, use them or remix them. Save a draft privately when you want to keep working on it.', 'Create one privately', '02-create.html'],
+    published: ['Nothing published yet', 'Publishing puts a style on Explore under your name, where other people can use and remix it. Your reference images stay private either way.', 'Publish a style', '02-create.html'],
+    remixed: ['No remixes yet', 'A remix takes someone else’s style, loads its spec into the Director and lets you change it — their original is never touched, and stays credited as the parent.', 'Find a style to remix', '01-explore.html'],
+    mixed: ['No mixed styles yet', 'The Mixer combines two or more styles into one new specification, with each parent’s influence set by a slider. The result is an independent style of its own.', 'Open the Mixer', '06-mixer.html'],
+    favorites: ['No favorites yet', 'Favoriting a style keeps it one tap from the generation box, on every device. Tap Favorite on any card in Explore.', 'Browse Explore', '01-explore.html'],
+  };
+
+  Object.entries(SHELVES).forEach(([k, f]) => { document.getElementById(`n-${k}`).textContent = MINE.filter(f).length; });
+
+  const state = { shelf: qs.get('shelf') || 'created', sort: 'new' };
+  if (state.shelf !== 'created') {
+    document.querySelectorAll('#shelves .pill').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === state.shelf)));
+  }
+
+  function row(x) {
+    const vis = x.vis === 'published' ? ['Published', 'globe'] : x.vis === 'private' ? ['Private', 'lock'] : [`by ${x.by}`, 'people'];
+    return `<article class="card rise">
+      <a href="04-detail.html?s=${x.id}" style="display:block;position:relative">
+        <div class="card-flags">
+          <span class="flag">${ICONS[vis[1]].replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} ${vis[0]}</span>
+          <span class="flag flag-right mono">v${x.v}</span>
+        </div>
+        ${swatch(x.look, { seed: x.name.length })}
+      </a>
+      <div class="card-body">
+        <div class="card-title"><b><a href="04-detail.html?s=${x.id}">${x.name}</a></b></div>
+        <p class="card-desc">${x.desc}</p>
+        ${x.parents ? `<p class="small faint">${ICONS.mixer.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Mixed from ${x.parents.map(([n, p]) => `<b>${n}</b> ${p}%`).join(' + ')}</p>` : ''}
+        ${x.remixOf ? `<p class="small faint">${ICONS.branch.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} Remix of <b>${x.remixOf[0]}</b> by ${x.remixOf[1]} — their original is untouched</p>` : ''}
+        <div class="card-meta"><span>${x.uses.toLocaleString()} uses</span><span>·</span><span>${x.when}</span></div>
+        <div class="btn-row" style="gap:8px;margin-top:4px">
+          <a class="btn btn-sm" href="05-generate.html?s=${x.id}">${ICONS.spark}<span>Generate</span></a>
+          <a class="btn btn-sm" href="06-mixer.html?a=${x.id}">${ICONS.mixer}<span>Mix</span></a>
+          ${x.vis === 'theirs'
+            ? `<a class="btn btn-sm" href="03-director.html?remix=${x.id}">${ICONS.branch}<span>Remix</span></a>
+               <button class="fav" type="button" aria-pressed="true">${ICONS.fav}<span>Favorited</span></button>`
+            : `<a class="btn btn-sm" href="03-director.html?s=${x.id}">${ICONS.chat}<span>Director</span></a>
+               <button class="btn btn-sm" type="button">${ICONS.copy}<span>Duplicate</span></button>
+               <button class="btn btn-sm" type="button">${x.vis === 'published' ? `${ICONS.lock}<span>Unpublish</span>` : `${ICONS.globe}<span>Publish</span>`}</button>
+               <button class="btn btn-sm" type="button" data-del="${x.name}">${ICONS.trash}<span>Delete</span></button>`}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function render() {
+    let list = MINE.filter(SHELVES[state.shelf]);
+    if (state.sort === 'uses') list.sort((a, b) => b.uses - a.uses);
+    if (state.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+    const box = document.getElementById('shelf');
+    if (!list.length) {
+      const [h, p, cta, href] = TEACH[state.shelf];
+      box.innerHTML = `<div class="empty">${ICONS.create}<h2 class="h3">${h}</h2><p class="lede">${p}</p><a class="btn" data-primary href="${href}">${cta}</a></div>`;
+    } else {
+      box.innerHTML = `<div class="wall">${list.map(row).join('')}</div>`;
+    }
+    document.getElementById('count').textContent = `${list.length} style${list.length === 1 ? '' : 's'}`;
+    document.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      if (confirm(`Delete “${b.dataset.del}” permanently?\n\nGenerations already made with it keep their images, but nobody — including you — will be able to generate with it again. This cannot be undone.`)) {
+        b.closest('article').remove();
+      }
+    }));
+    wire();
+  }
+
+  document.getElementById('shelves').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-value]');
+    if (!b) return;
+    state.shelf = b.dataset.value;
+    render();
+  });
+  document.getElementById('sort').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+  document.querySelector('.search input').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) return render();
+    const list = MINE.filter((x) => (x.name + x.desc).toLowerCase().includes(q));
+    document.getElementById('shelf').innerHTML = list.length
+      ? `<div class="wall">${list.map(row).join('')}</div>`
+      : `<div class="empty">${ICONS.create}<h2 class="h3">Nothing of yours called “${e.target.value}”</h2><p class="lede">Try Explore for styles other people have published, or make this one yourself.</p><a class="btn" data-primary href="02-create.html">Create it</a></div>`;
+    document.getElementById('count').textContent = `${list.length} match`;
+    wire();
+  });
+
+  render();
+</script>
+</body>
+</html>

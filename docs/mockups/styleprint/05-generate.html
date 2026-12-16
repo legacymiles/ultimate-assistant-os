@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Generate · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+  <div id="page"></div>
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Explore', { title: 'Generate' });
+  const s = byId(qs.get('s') || 'off-guard-flash') || STYLES[0];
+
+  /* Only the controls a model actually supports are shown. Adding a model here
+     is the only change needed — the panel reads this. */
+  const MODELS = [
+    { id: 'flux2-klein', name: 'Flux 2 Klein · on your PC', cost: 'free', lane: 'WanGP in Pinokio', refs: false, ratios: ['1:1', '3:4', '4:3', '16:9', '9:16'], max: '1536 px', neg: true, count: 4, up: true },
+    { id: 'gemini-3.1-flash-image', name: 'Gemini 3.1 Flash Image', cost: '~$0.02 / image', lane: 'OpenRouter', refs: true, ratios: ['1:1', '3:4', '4:3', '16:9', '9:16', '21:9'], max: '2048 px', neg: false, count: 4, up: true },
+    { id: 'flux2-dev', name: 'Flux 2 Dev · on your PC', cost: 'free · first run downloads 24 GB', lane: 'WanGP in Pinokio', refs: false, ratios: ['1:1', '3:4', '16:9'], max: '1536 px', neg: true, count: 2, up: false },
+  ];
+
+  document.getElementById('page').innerHTML = `
+  <section style="padding:40px 0 0">
+    <p class="kicker"><a href="01-explore.html" style="color:var(--ink-3)">Explore</a> · <a href="04-detail.html?s=${s.id}" style="color:var(--ink-3)">${s.name}</a> · Generate</p>
+    <h1 class="h2" style="margin:14px 0 14px">Describe anything.<br />Get it in this style.</h1>
+    <p class="lede">Your subject, action and setting stay in charge of <em>what</em> the picture is. The Styleprint decides <em>how it looks</em> — light, grade, lens, grain, framing habits. It never pulls the original reference photograph back in.</p>
+  </section>
+
+  <nav data-rail="generate" aria-label="What you can do here">
+    <div class="feat" aria-current="true">${ICONS.wand}<span><b>Write a prompt</b><span>Subject, action, place — in your words</span></span></div>
+    <div class="feat">${ICONS.upload}<span><b>Add a reference</b><span>Keep a face or a composition</span></span></div>
+    <div class="feat">${ICONS.spark}<span><b>Pick a model</b><span>Free on your PC, or the paid one</span></span></div>
+    <div class="feat">${ICONS.eye}<span><b>Make variations</b><span>Up to 4 at once, then re-roll</span></span></div>
+    <a class="feat" href="08-history.html">${ICONS.history}<span><b>History</b><span>Every generation, re-runnable</span></span></a>
+  </nav>
+
+  <div class="split split-narrow" style="align-items:start">
+
+    <!-- Controls ---------------------------------------------------------- -->
+    <div style="display:grid;gap:20px;position:sticky;top:104px">
+      <div class="panel panel-tight">
+        <p class="kicker" style="margin-bottom:12px">Style in use</p>
+        <a href="04-detail.html?s=${s.id}" style="display:flex;gap:14px;align-items:center">
+          ${swatch(s.look, { seed: 5, style: 'width:72px;aspect-ratio:1;border-radius:12px;flex:none' })}
+          <span><b class="serif" style="font-size:22px;display:block;line-height:1.1">${s.name}</b>
+          <span class="small faint">by ${s.by} · v3</span></span>
+        </a>
+        <div class="btn-row" style="margin-top:14px">
+          <a class="btn btn-sm" href="01-explore.html">Change style</a>
+          <a class="btn btn-sm" href="06-mixer.html?a=${s.id}">Add a second</a>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:20px">
+        <div class="field">
+          <label for="model">Image model</label>
+          <select class="select" id="model">
+            ${MODELS.map((m) => `<option value="${m.id}" ${m.up ? '' : 'data-down="1"'}>${m.name} — ${m.cost}</option>`).join('')}
+          </select>
+          <span class="hint" id="lanehint"></span>
+        </div>
+
+        <div class="field">
+          <label for="count">How many images</label>
+          <div class="pill-row" data-toggle-group id="count">
+            <button class="pill" type="button" aria-pressed="false" data-value="1">1</button>
+            <button class="pill" type="button" aria-pressed="true" data-value="2">2</button>
+            <button class="pill" type="button" aria-pressed="false" data-value="3">3</button>
+            <button class="pill" type="button" aria-pressed="false" data-value="4">4</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Shape</label>
+          <div class="pill-row" data-toggle-group id="ratios"></div>
+          <span class="hint" id="rathint"></span>
+        </div>
+
+        <div class="field" id="negwrap">
+          <label for="neg">Keep out of it <span class="faint">(optional)</span></label>
+          <input class="input" id="neg" placeholder="text, watermark, extra hands" />
+          <span class="hint">Only shown for models that take a negative prompt.</span>
+        </div>
+
+        <div class="field" id="refwrap">
+          <label>Reference image <span class="faint">(optional)</span></label>
+          <button class="drop" type="button" style="min-height:140px;padding:20px;gap:10px">
+            ${ICONS.upload}
+            <span class="small"><b>Add a face or a composition to keep</b><br><span class="faint">The style still controls how it looks</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The canvas --------------------------------------------------------- -->
+    <div style="display:grid;gap:22px;align-content:start">
+      <div class="panel">
+        <div class="field" style="margin-bottom:18px">
+          <label for="prompt">What should the picture be of?</label>
+          <textarea class="textarea" id="prompt" rows="3" placeholder="A man standing outside a luxury car at night">A man standing outside a luxury car at night</textarea>
+          <span class="hint">Say the subject, what they are doing and where. Leave the look to the style.</span>
+        </div>
+
+        <details class="panel panel-tight" style="margin-bottom:18px;background:rgba(255,255,255,0.03)">
+          <summary style="cursor:pointer;font-weight:600;font-size:17px">See exactly what gets sent to the model</summary>
+          <p class="mono small" style="margin-top:14px;line-height:1.6;color:var(--ink-2)" id="assembled"></p>
+        </details>
+
+        <div class="btn-row">
+          <button class="btn btn-lg" data-primary type="button" id="go">Generate 2 images</button>
+          <button class="btn btn-lg" type="button" id="again" disabled>Generate 2 more</button>
+        </div>
+        <p class="small faint" id="costline" style="margin-top:12px"></p>
+      </div>
+
+      <div class="panel" id="results">
+        <div class="empty" style="padding:40px">
+          ${ICONS.spark}
+          <h2 class="h3">Your generations land here</h2>
+          <p class="lede" style="font-size:17px">Each one keeps its prompt, the style and version used, the model and the settings — so any of them can be re-rolled or re-opened later from History.</p>
+          <button class="btn" data-primary type="button" onclick="document.getElementById('go').click()">Generate the first one</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  wire();
+
+  const sel = document.getElementById('model');
+  const ratios = document.getElementById('ratios');
+  let count = 2;
+  let ratio = '3:4';
+
+  function model() { return MODELS.find((m) => m.id === sel.value) || MODELS[0]; }
+
+  function paintModel() {
+    const m = model();
+    document.getElementById('lanehint').textContent = m.up
+      ? `Runs on ${m.lane}. Up to ${m.max} on the long side.`
+      : `Runs on ${m.lane} — not ready: its weights are not downloaded yet.`;
+    ratios.innerHTML = m.ratios.map((r) => `<button class="pill" type="button" aria-pressed="${r === ratio ? 'true' : 'false'}" data-value="${r}">${r}</button>`).join('');
+    if (!m.ratios.includes(ratio)) { ratio = m.ratios[0]; ratios.querySelector('[aria-pressed]').setAttribute('aria-pressed', 'true'); }
+    document.getElementById('rathint').textContent = `${m.ratios.length} shapes supported by this model.`;
+    document.getElementById('negwrap').hidden = !m.neg;
+    document.getElementById('refwrap').hidden = !m.refs;
+    document.querySelectorAll('#count .pill').forEach((b) => { b.disabled = Number(b.dataset.value) > m.count; });
+    document.getElementById('costline').textContent = m.up
+      ? (m.cost === 'free' ? `Free — drawn on your own card. No AI allowance spent.` : `${m.cost} · 2 of today's 40 AI actions.`)
+      : `This model cannot run yet. Pick another, or start its download in WanGP.`;
+    document.getElementById('go').disabled = !m.up;
+    paintAssembled();
+    wire();
+  }
+
+  function paintAssembled() {
+    const m = model();
+    document.getElementById('assembled').innerHTML = [
+      `<b style="color:var(--accent)">SUBJECT (yours, unchanged)</b><br>${document.getElementById('prompt').value || '…'}`,
+      `<b style="color:var(--accent)">STYLE — ${s.name} v3, translated for ${m.name.split(' ·')[0]}</b><br>${s.traits.join('; ').toLowerCase()}; ${s.desc.toLowerCase()}`,
+      `<b style="color:var(--accent)">NEGATIVE</b><br>${m.neg ? (document.getElementById('neg').value || 'the original reference photograph, a recreation of any source image') : '(this model takes no negative prompt — the same constraints are written into the style text instead)'}`,
+      `<b style="color:var(--accent)">SETTINGS</b><br>aspect ${ratio} · ${count} image${count > 1 ? 's' : ''} · lane ${m.lane}`,
+    ].join('<br><br>');
+  }
+
+  sel.addEventListener('change', paintModel);
+  ratios.addEventListener('pick', (e) => { ratio = e.detail; paintAssembled(); });
+  document.getElementById('count').addEventListener('pick', (e) => {
+    count = Number(e.detail);
+    document.getElementById('go').textContent = `Generate ${count} image${count > 1 ? 's' : ''}`;
+    document.getElementById('again').textContent = `Generate ${count} more`;
+    paintAssembled();
+  });
+  document.getElementById('prompt').addEventListener('input', paintAssembled);
+  document.getElementById('neg').addEventListener('input', paintAssembled);
+
+  const LOOKS = [s.look, ...(s.fans || ['flash', 'street'])];
+  let round = 0;
+
+  function generate() {
+    const box = document.getElementById('results');
+    const prompt = document.getElementById('prompt').value || 'untitled';
+    round += 1;
+    const ids = Array.from({ length: count }, (_, i) => `g${round}_${i}`);
+    if (round === 1) box.innerHTML = '';
+    box.insertAdjacentHTML('afterbegin', `<div style="margin-bottom:22px" id="round${round}">
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <h2 class="h4">“${prompt}”</h2>
+        <span class="tag mono">${s.name} v3</span>
+        <span class="tag mono">${model().name.split(' ·')[0]}</span>
+        <span class="tag mono">${ratio}</span>
+      </div>
+      <div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+        ${ids.map((id) => `<div id="${id}" class="shimmer" style="aspect-ratio:${ratio.replace(':', '/')};border-radius:14px;display:grid;place-items:center">
+          <span class="mono small faint">drawing on ${model().lane}…</span></div>`).join('')}
+      </div></div>`);
+    document.getElementById('again').disabled = false;
+    ids.forEach((id, i) => setTimeout(() => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.outerHTML = `<figure class="rise">
+        ${swatch(LOOKS[(round + i) % LOOKS.length], { seed: round * 5 + i, style: `aspect-ratio:${ratio.replace(':', '/')};border-radius:14px;border:1px solid var(--edge)` })}
+        <figcaption class="btn-row" style="margin-top:10px;gap:8px">
+          <button class="btn btn-sm" type="button">${ICONS.down}<span>Download</span></button>
+          <button class="fav" type="button" aria-pressed="false">${ICONS.fav}<span>Save</span></button>
+          <button class="btn btn-sm" type="button">${ICONS.spark}<span>Re-roll</span></button>
+        </figcaption></figure>`;
+      wire();
+    }, 900 + i * 700));
+  }
+
+  document.getElementById('go').addEventListener('click', generate);
+  document.getElementById('again').addEventListener('click', generate);
+  paintModel();
+</script>
+</body>
+</html>

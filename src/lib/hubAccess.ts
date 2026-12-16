@@ -130,6 +130,46 @@ export const DTF_PUBLIC = ["/apps/dtf-studio", "/api/dtf/me", "/api/dtf/assets",
 export const INSPIRE_PUBLIC = ["/apps/image-studio/inspire", "/api/image-studio/inspire"];
 
 /**
+ * Styleprint is Image Studio's second application, and public for the same
+ * reason Inspire is: Explore is a library people browse before they have an
+ * account, and a published style is meant to be opened by anyone with the link.
+ *
+ * Every route under /api/image-studio/styleprint resolves the caller itself
+ * (src/lib/image-studio/styleprint/server/access.ts) and returns only published
+ * styles plus the caller's own; drafts and reference pictures are never served
+ * to anyone else, and the tables carry row-level security underneath.
+ *
+ * The routes are listed one by one rather than as the whole
+ * /api/image-studio/styleprint tree, because /moderation decides whether other
+ * people's published work stays visible: left out of this list it falls through
+ * to the hub's owner gate, which is where it belongs — and requireOwner() in
+ * the route says so a second time. The same reason Client Review lists
+ * /api/client-review/portal and not /api/client-review.
+ *
+ * The member routes below (drafts, analyse, direct, mix, generate, history,
+ * favorite, follow, report) are public HERE so that a signed-in member who is
+ * not the hub's owner reaches them at all; each one calls requireUser() and
+ * touches only that account's rows.
+ */
+export const STYLEPRINT_PUBLIC = [
+  "/apps/image-studio/styleprint",
+  "/api/image-studio/styleprint/me",
+  "/api/image-studio/styleprint/explore",
+  "/api/image-studio/styleprint/styleprints",
+  "/api/image-studio/styleprint/file",
+  "/api/image-studio/styleprint/creator",
+  "/api/image-studio/styleprint/drafts",
+  "/api/image-studio/styleprint/analyse",
+  "/api/image-studio/styleprint/direct",
+  "/api/image-studio/styleprint/mix",
+  "/api/image-studio/styleprint/generate",
+  "/api/image-studio/styleprint/history",
+  "/api/image-studio/styleprint/favorite",
+  "/api/image-studio/styleprint/follow",
+  "/api/image-studio/styleprint/report",
+];
+
+/**
  * God's Army is a public game run for the client Willie: anyone may open it and
  * play against bots with no account, and signing in (any account) keeps their
  * Faith and unlocks on every device. Every route under /api/gods-army resolves
@@ -153,6 +193,7 @@ const PUBLIC_PREFIXES = [
   ...FAMILY_LISTS_PUBLIC,
   ...DTF_PUBLIC,
   ...INSPIRE_PUBLIC,
+  ...STYLEPRINT_PUBLIC,
   ...GODS_ARMY_PUBLIC,
 ];
 

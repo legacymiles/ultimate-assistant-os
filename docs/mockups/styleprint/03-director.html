@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Style Director · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+
+  <section style="padding:48px 0 0">
+    <p class="kicker">Style Director · refining “Off-Guard Flash” · v3 draft</p>
+    <h1 class="h2" style="margin:14px 0 14px">Tell it what is wrong.<br />Watch which field moves.</h1>
+    <p class="lede">The Director holds the existing specification and <strong>edits it</strong> — it never starts over. Every reply names the fields it touched, and the spec on the right marks them so you can see the change rather than take its word for it.</p>
+  </section>
+
+  <nav data-rail="director" aria-label="What you can do here">
+    <button class="feat" type="button" aria-current="true" data-say="Make the flash more aggressive.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>
+      <span><b>Harder flash</b><span>"Make the flash more aggressive"</span></span>
+    </button>
+    <button class="feat" type="button" data-say="Add more motion blur — I want it to feel like they moved.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h14M3 12h10M3 16h16"/></svg>
+      <span><b>More motion blur</b><span>"It should feel like they moved"</span></span>
+    </button>
+    <button class="feat" type="button" data-say="Make it look like an actual disposable camera, not a phone.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M8 7l1.4-2h5.2L16 7"/></svg>
+      <span><b>Real disposable</b><span>"Not a phone — an actual disposable"</span></span>
+    </button>
+    <button class="feat" type="button" data-say="Less polished, more realistic. It still looks art-directed.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20 20 4M6 5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>
+      <span><b>Less polished</b><span>"It still looks art-directed"</span></span>
+    </button>
+    <button class="feat" type="button" data-preview>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+      <span><b>Regenerate previews</b><span>See the edit on all three subjects</span></span>
+    </button>
+  </nav>
+
+  <div class="split split-2" style="align-items:start">
+
+    <!-- The conversation ---------------------------------------------------- -->
+    <div class="panel" style="display:grid;gap:22px;position:sticky;top:104px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h2 class="h3" style="flex:1">The conversation</h2>
+        <span class="tag mono">6 turns</span>
+      </div>
+
+      <div class="chat" id="chat">
+        <div class="msg msg-ai"><i>SD</i><div class="bubble">
+          I have read your reference and written v1. The spec is on the right — fourteen fields, none of them naming the person or the venue.
+          <br><br>What stands out: the flash is doing all the work, the framing is genuinely unplanned rather than loosely composed, and the background is lost to falloff. Tell me what to push.
+        </div></div>
+        <div class="msg msg-you"><i>J</i><div class="bubble">Make the flash more aggressive. And it looks too clean — I want the background completely gone.</div></div>
+        <div class="msg msg-ai"><i>SD</i><div class="bubble">
+          Done. I changed three fields:
+          <br>· <b>Lighting</b> — flash moved to point-blank, 0.6–1.2 m, highlights clipping on skin.
+          <br>· <b>Background</b> — falloff now total past 1.5 m, so it reads as a black void.
+          <br>· <b>Contrast &amp; exposure</b> — midtone removed almost entirely.
+          <br><br>I left composition and grain alone; you did not ask and they were already right. Regenerate the previews when you want to see it.
+        </div></div>
+      </div>
+
+      <div class="composer">
+        <textarea id="say" rows="2" placeholder="Reduce the saturation · make it feel more expensive · add cinematic depth…" aria-label="Tell the Style Director what to change"></textarea>
+        <button class="btn btn-sm" data-primary type="button" id="send" style="min-height:52px;padding:0 24px">Send</button>
+      </div>
+      <p class="small faint">The Director can only change this draft. Your saved styles, and anybody else's, are untouched by this conversation.</p>
+    </div>
+
+    <!-- The spec, with the diff ---------------------------------------------- -->
+    <div style="display:grid;gap:22px;align-content:start">
+      <div class="panel">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px">
+          <h2 class="h3">The specification</h2>
+          <div class="pill-row">
+            <span class="tag" data-tone="accent">v3 · draft</span>
+            <button class="btn btn-sm" type="button" data-reveal="versions" aria-expanded="false">Version history</button>
+          </div>
+        </div>
+        <p class="muted small" id="diffline" style="margin-bottom:18px">3 fields changed in this version. Changed fields are marked and show what they said before.</p>
+
+        <div id="versions" hidden class="panel panel-tight" style="margin-bottom:18px;background:rgba(255,255,255,0.03)">
+          <ol style="display:grid;gap:10px;list-style:none">
+            <li style="display:flex;gap:12px;align-items:baseline"><span class="tag mono">v3</span><span class="small">point-blank flash, background void, midtone removed</span><button class="btn btn-sm" type="button" style="margin-left:auto" disabled>Current</button></li>
+            <li style="display:flex;gap:12px;align-items:baseline"><span class="tag mono">v2</span><span class="small">coarser grain, red-eye added</span><button class="btn btn-sm" type="button" style="margin-left:auto">Restore v2</button></li>
+            <li style="display:flex;gap:12px;align-items:baseline"><span class="tag mono">v1</span><span class="small">the first reading of your reference</span><button class="btn btn-sm" type="button" style="margin-left:auto">Restore v1</button></li>
+          </ol>
+        </div>
+
+        <dl class="spec" id="spec"></dl>
+      </div>
+
+      <div class="panel">
+        <h2 class="h3" style="margin-bottom:6px">Previews, after the edit</h2>
+        <p class="muted small" style="margin-bottom:18px">Same three subjects as before, so the change is the only thing that moved.</p>
+        <div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))" id="previews"></div>
+        <div class="btn-row" style="margin-top:22px">
+          <button class="btn" data-primary type="button" id="accept">Approve v3 and save</button>
+          <button class="btn btn-sm" type="button" data-preview>Regenerate previews</button>
+        </div>
+        <p class="small faint" style="margin-top:12px">Approving replaces nothing: v1 and v2 stay restorable, and the original reference stays private.</p>
+      </div>
+    </div>
+  </div>
+
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Create', { title: 'Style Director' });
+
+  const SPEC = {
+    lighting: ['Lighting', 'Single hard flash at point-blank range, 0.6–1.2 m, frontal and unmodified. Highlights clip on skin.', 'Single hard on-camera flash, frontal and unmodified, 1–2 m from the subject.'],
+    color: ['Colour grade', 'Near-neutral highlights pushed to clipping, shadows carrying a faint cold cast.', null],
+    camera: ['Camera', 'Compact body held at chest height, no viewfinder discipline. Horizon off by 2–4°.', null],
+    lens: ['Lens & depth', '28–35mm equivalent, f/4–f/5.6, focus landing slightly behind the subject.', null],
+    composition: ['Composition', 'Subject off-centre and partly cropped, dead space in the wrong third.', null],
+    texture: ['Texture & grain', 'ISO 800–1600 colour grain, coarse in the shadows, visible across flat areas.', null],
+    motion: ['Sharpness & motion', 'Subject sharp from the flash, background smeared by a 1/20s ambient drag.', null],
+    technique: ['Technique', 'Point-and-shoot snapshot — flash fired on instinct, no metering, no second frame.', null],
+    mood: ['Atmosphere', 'Caught mid-sentence. Immediate, unguarded, slightly intrusive.', null],
+    contrast: ['Contrast & exposure', 'Almost no midtone: clipped highlights sit directly against blocked shadows.', 'High and ugly: blown highlights next to blocked shadows, almost no midtone.'],
+    background: ['Background', 'Total falloff past 1.5 m — the background reads as a black void, not a dark room.', 'Swallowed by falloff. Legible only where something is within flash range.'],
+    flaws: ['Imperfections', 'Red-eye, a thumb at the frame edge, lens flare, chromatic fringing on the highlights.', null],
+    subject: ['Subject treatment', 'Mid-movement, mid-expression, not looking at the camera.', null],
+    signature: ['What makes it distinctive', 'The specific ugliness of being photographed by someone who did not ask first.', null],
+  };
+
+  /* What each canned instruction actually does to the spec. The point of the
+     prototype: an instruction is a field edit, with the old value kept. */
+  const EDITS = {
+    'Make the flash more aggressive.': {
+      reply: 'Pushed further. <b>Lighting</b> now specifies a bare tube at 0.4–0.8 m with specular blowout on any sweat or gloss, and <b>Contrast &amp; exposure</b> clips a full stop earlier. I did not touch grain — more flash usually means less visible grain, and you asked for coarse.',
+      fields: { lighting: 'Bare flash tube at 0.4–0.8 m. Specular blowout on skin, sweat and any gloss. Nothing modified, nothing bounced.', contrast: 'Clips a full stop early. Highlight detail is gone, not recoverable — that is the look.' },
+    },
+    'Add more motion blur — I want it to feel like they moved.': {
+      reply: 'Done — <b>Sharpness &amp; motion</b> now carries a 1/8s ambient drag with a visible second edge on the subject, and <b>Technique</b> notes the shutter was dragged by accident rather than chosen. The flash still freezes the core of the subject, so it reads as movement, not as a mistake with the focus.',
+      fields: { motion: 'Flash freezes the subject core while a 1/8s ambient drag paints a second, softer edge behind it. Hands and hair smear.', technique: 'Point-and-shoot snapshot, shutter dragged by accident. No metering, no second frame.' },
+    },
+    'Make it look like an actual disposable camera, not a phone.': {
+      reply: 'That is a four-field change. <b>Lens &amp; depth</b> is now a fixed 32mm f/10 plastic meniscus, <b>Texture &amp; grain</b> moves to ISO 800 colour negative, <b>Colour grade</b> picks up the green-magenta crossover expired film gives you, and <b>Imperfections</b> adds the corner softness and the date stamp. This is where it stops being a phone.',
+      fields: { lens: 'Fixed 32mm plastic meniscus at f/10. Everything nominally in focus, nothing actually sharp; corners soft and smeared.', texture: 'ISO 800 colour negative grain, chunky and chromatic, heaviest in the shadows.', color: 'Expired-film green-magenta crossover: greens in the shadows, magenta in the highlights, cyan in anything neutral.', flaws: 'Red-eye, corner softness, light leak down one edge, an orange date stamp bottom-right.' },
+    },
+    'Less polished, more realistic. It still looks art-directed.': {
+      reply: 'Agreed, and the cause was <b>Composition</b> — "off-centre and partly cropped" is still a composition. It now describes a frame that was never composed at all. I also loosened <b>Subject treatment</b> so the subject can be turned away or half out of frame, and added "nothing in the frame was arranged" to <b>What makes it distinctive</b>.',
+      fields: { composition: 'Not composed. The frame is wherever the camera happened to be pointing: subject clipped by an edge, a stranger’s shoulder in the foreground, a large area of nothing.', subject: 'May be turned away, blinking, or half out of frame. Nothing was arranged and nothing was waited for.', signature: 'Nothing in the frame was arranged. The ugliness of being photographed by someone who did not ask first.' },
+    },
+  };
+
+  let changed = ['lighting', 'contrast', 'background'];
+
+  function paintSpec() {
+    document.getElementById('spec').innerHTML = Object.entries(SPEC).map(([k, [label, now, was]]) =>
+      `<div class="spec-row" data-changed="${changed.includes(k)}">
+        <dt>${label}</dt>
+        <dd>${now}${changed.includes(k) && was ? `<span class="was">was: ${was}</span>` : ''}</dd>
+      </div>`).join('');
+    document.getElementById('diffline').textContent = changed.length
+      ? `${changed.length} field${changed.length > 1 ? 's' : ''} changed in this version. Changed fields are marked and show what they said before.`
+      : 'Nothing changed in this version.';
+  }
+
+  const LOOKS = ['paparazzi', 'flash', 'street', 'disposable', 'y2k', 'experimental'];
+  let shot = 0;
+  function paintPreviews() {
+    const subjects = ['A man walking through a city at night', 'A woman getting into a car', 'A candid street portrait, mid-laugh'];
+    shot += 1;
+    document.getElementById('previews').innerHTML = subjects.map((s, i) =>
+      `<figure class="rise">${swatch(LOOKS[(shot + i) % LOOKS.length], { seed: shot + i, style: 'aspect-ratio:4/5;border-radius:14px;border:1px solid var(--edge)' })}
+       <figcaption class="small muted" style="margin-top:8px;line-height:1.35">${s}</figcaption></figure>`).join('');
+  }
+
+  const chat = document.getElementById('chat');
+  function send(text) {
+    if (!text.trim()) return;
+    chat.insertAdjacentHTML('beforeend', `<div class="msg msg-you rise"><i>J</i><div class="bubble">${text}</div></div>`);
+    chat.insertAdjacentHTML('beforeend', `<div class="msg msg-ai" id="thinking"><i>SD</i><div class="bubble shimmer" style="min-width:180px">reading the current spec…</div></div>`);
+    chat.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    const edit = EDITS[text.trim()];
+    setTimeout(() => {
+      document.getElementById('thinking')?.remove();
+      if (edit) {
+        Object.entries(edit.fields).forEach(([k, v]) => { SPEC[k][2] = SPEC[k][1]; SPEC[k][1] = v; });
+        changed = Object.keys(edit.fields);
+        chat.insertAdjacentHTML('beforeend', `<div class="msg msg-ai rise"><i>SD</i><div class="bubble">${edit.reply}</div></div>`);
+      } else {
+        changed = ['mood', 'color'];
+        SPEC.mood[2] = SPEC.mood[1];
+        SPEC.mood[1] = `Adjusted for: “${text.trim()}”. ${SPEC.mood[1]}`;
+        SPEC.color[2] = SPEC.color[1];
+        SPEC.color[1] = `Adjusted for: “${text.trim()}”. ${SPEC.color[1]}`;
+        chat.insertAdjacentHTML('beforeend', `<div class="msg msg-ai rise"><i>SD</i><div class="bubble">I have worked that into <b>Atmosphere</b> and <b>Colour grade</b> — both marked on the right. In the built app the Director decides which of the fourteen fields your words actually touch; this prototype only has the four canned instructions above wired to real field edits.</div></div>`);
+      }
+      paintSpec();
+      document.querySelector('#spec [data-changed="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 900);
+  }
+
+  document.getElementById('send').addEventListener('click', () => { const t = document.getElementById('say'); send(t.value); t.value = ''; });
+  document.getElementById('say').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('send').click(); }
+  });
+  document.querySelectorAll('[data-say]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-say]').forEach((o) => o.removeAttribute('aria-current'));
+    b.setAttribute('aria-current', 'true');
+    send(b.dataset.say);
+  }));
+  document.querySelectorAll('[data-preview]').forEach((b) => b.addEventListener('click', paintPreviews));
+
+  document.getElementById('accept').addEventListener('click', (e) => {
+    e.target.disabled = true;
+    e.target.insertAdjacentHTML('afterend',
+      `<span class="tag" data-tone="ok" style="margin-left:12px">${ICONS.check} Saved as v3 — v1 and v2 kept</span>`);
+  });
+
+  paintSpec();
+  paintPreviews();
+</script>
+</body>
+</html>
