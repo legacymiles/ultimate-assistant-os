@@ -1,5 +1,14 @@
 [
  {
+  "id": "da66e221:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "A footer, one badge per card on a phone, and shelves that do not repeat",
+  "detail": "The third blind pass found the page repeating itself: with seventeen styles, every shelf drew from the whole set, so the same four looks appeared in three bands running. A style belongs to one shelf now — Featured, then Staff picks, then what is left — and the page is 8,500px instead of 13,000.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "92871965:image-studio",
   "date": "2026-12-16",
   "slug": "image-studio",
