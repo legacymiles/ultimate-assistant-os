@@ -4886,7 +4886,7 @@
   "title": "Image Studio",
   "route": "/apps/image-studio",
   "category": "Image",
-  "reviewed": "2026-12-15",
+  "reviewed": "2026-12-16",
   "seeded": null,
   "whatItDoes": "A studio of specialist image agents, each an expert in one look. Nostalgia turns you into a photo from any decade — 70s Polaroid, 90s disposable, VHS still. Glamour shoots sultry, magazine-grade editorial portraits. Family Portrait arranges everyone you upload into the photo you'd frame. Cartoon → Real brings any cartoon or anime character to life as a real person. GTA Life drops you into your most unhinged moments: wrestling bears, yacht chaos, headlining a stadium. Write a prompt, add reference photos and tag each one as a Person to keep or a Style to borrow; the agent rewrites your idea into a detailed prompt you can edit, then generates up to four variations. Everything lands in a gallery you can filter by agent, download, or refine into the next round.\n\n**Inspire** (`/apps/image-studio/inspire`) lives inside Image Studio: a public AI image inspiration library and prompt-building studio. Anyone can browse; any signed-in account gets a private library. The agents above stay owner-only. The loop is: discover an image → read its prompt as Prompt DNA → keep the ingredients that make it work → build something new.\n\n**Styleprint** (`/apps/image-studio/styleprint`) is Image Studio's third application, added 2026-12-15, and is **separate from Inspire in every way that matters** — its own navigation, workspace, routes, tables, bucket and stylesheet. It shares accounts, the AI provider and the free-first drawing ladder, and nothing else. Where Inspire is about the PROMPT behind one picture, Styleprint is about the STYLE behind a look: a reference image becomes a fourteen-characteristic spec that works on any subject, which you can refine in words, prove, publish, mix and remix. Nothing of Inspire's was changed to add it.",
   "features": [
@@ -4911,7 +4911,11 @@
    "Generation history — every run with its prompt, style, style VERSION, model, lane and settings, grouped by day; \"Run it again\" posts the same body back, so it really is the same run.",
    "Creators, follow, reports — a creator page shows only published work and a follower count; following is public, what you made privately is not. Anyone signed in can report a published style; the owner's queue keeps it up or takes it down. Taking down hides it from everyone but its creator and never deletes their work.",
    "Honest about what it is — a Styleprint is a style PROFILE, not a trained LoRA: the label says so on Explore and on every style's page, there is no adapter to download, and the specs are stored so trained adapters can be added later without any style changing. The provider banner says in plain words what can draw right now (free on the PC, paid, or nothing) before anyone presses a button.",
-   "Starter set — sixteen real styles in code (`seed.ts`), covering all six categories, each with nine or more filled characteristics. They carry no generated pictures: a seed's card draws its look as a CSS swatch and says it is a swatch, because sixteen pictures nobody generated standing in as proof is exactly the fake functionality this app is not allowed to ship. Read-only — the store merges them into reads and refuses writes.",
+   "Starter set — forty real styles in code (`seed.ts`), covering all six categories, each with nine or more filled characteristics. Read-only: the store merges them into reads and refuses writes. Every one of them carries three real generated pictures (120 in all, `public/styleprint/`, listed in the generated `gallery.ts`): drawn free on the owner's own card by WanGP (Flux 2 Klein), each one put through the style's own `render()` and the real `flux2-klein` model object by `tools/styleprint-gallery/render.ts`, so they are exactly what the app produces rather than art bought in. A style whose pictures have not been drawn still falls back to a CSS swatch and says it is a swatch; `explore.test.ts` asserts every listed example really exists in `public/`, so the app can never claim a picture it cannot show.",
+   "The gallery look — the room is lit rather than flat: three slow drifting lights over the near-black field, hue-driven by `--room`, which is measured off the open style's own dominant colour (`room.ts`, pure and tested) so a cold style cools the whole page. Cards are their picture, with the name and use count over the art and the style's own colour in the hover glow. A style page opens as a band — the picture full width, the name across it, every action spelled out in a bar beneath.",
+   "The reveal — the gallery opens on one real example with its grade pulled out in-shader, which a pointer paints back in a trail that closes behind you (`StyleTrail.tsx`, the `webgl-trail-reveal` technique over the shared ring buffer in `src/lib/viral-studio/trail.ts`). `pushPath` fills in the gap between two animation frames, so a slow machine gets a trail rather than a blob following the cursor. With no WebGL or reduced motion it is the same comparison with a draggable handle (`CompareSlider.tsx`), the flattened side matched in CSS to what the shader does.",
+   "Talk to the picture agent — the generation workspace opens on a chat: say what you want a picture of and the agent writes the subject, suggests two alternatives, and never touches the style (`PictureAgent.tsx`, `/api/image-studio/styleprint/brief`, `brief()` in `server/ai.ts`). It is deliberately NOT the Style Director: the Director edits a look, this one only decides what is in the picture. It is handed the style's name, category and description and never its fourteen fields, so it cannot write the grain into the subject. With no AI key, or when a model answers with nothing readable, it says so and your own words go through as the subject.",
+   "Compare two styles — a slider between two real pictures, used in two places: as the reveal's fallback, and on the Mixer bench, where it puts the two styles you are blending against each other before you fuse them.",
    "Specialist image agents with reference photos — Five agents (Nostalgia, Glamour, Family Portrait, Cartoon -> Real, GTA Life) defined in one registry. Prompt + Person/Style reference photos are rewritten by Sonnet 5 with the agent's brief, then gen…",
    "24/7 agents that carry on where the last machine left off — Work that needs a MACHINE -- Flux on Pinokio, a Blender render, an Unreal build -- could only be asked for while the PC was awake. From a phone, or with Pinokio unreachable, it was a dead end.",
    "Draw pictures free on the owner's own card instead of paying a model — Every image the hub made went to a paid model. WanGP is already installed under Pinokio with Flux 2 Klein 4B on disk, so the picture is now drawn on the RTX 3050 first — no key, no account, no spend,…",
@@ -4928,6 +4932,9 @@
    "Sending with no picture says so in plain English instead of letting the route answer \"Add an image to analyse\".",
    "Starter images: regenerate with `node scripts/inspire-seed.mjs` (needs WanGP running); prompts live in `src/lib/image-studio/inspire/seed.ts`.",
    "The Explore hero scans on a laptop (pointer) and on a phone (auto-sweep), never mounts more than one WebGL context per gallery card, and falls back to a still picture-of-words when WebGL is off or motion is reduced.",
+   "Every picture the starter set claims exists. `explore.test.ts` checks each example's file is really in `public/styleprint/`; a style whose pictures were never drawn shows a swatch and says so. The app must never show a picture it cannot serve, and must never present a swatch as a photograph.",
+   "The reveal degrades to the slider, not to nothing. No WebGL, a shader that will not compile, a picture that will not load, or `prefers-reduced-motion` all end at `CompareSlider`, and its flattened side matches the shader's `flat_()` so both tell the same truth.",
+   "The picture agent never edits a style. It is given the style's name, category and description only, returns a subject, and has no path to the spec. The Style Director remains the only thing that changes a look.",
    "Inspire is untouched by Styleprint. Styleprint reads and writes `styleprint_*` tables and the `styleprint-images` bucket only; it mounts no Inspire component and no Inspire route. The one thing it imports from Inspire is `parseJsonLoose` / `salvageString` (`src/lib/image-studio/inspire/server/ai.ts`), on purpose: two copies of that parser would drift apart the first time the next malformed-JSON model is fixed.",
    "A reference picture is never served to anyone but the account that uploaded it, and publishing a style publishes its spec, never its reference.",
    "Image bytes are never served by key alone: the caller must name the style, draft or generation the picture belongs to, and that container must both hold the key and be one they may see (`/api/image-studio/styleprint/file`). An address grants nothing on its own.",
@@ -4936,7 +4943,7 @@
    "Every spec keeps the three anti-copy negatives, and no code path can store a spec containing a subject (the scrub is inside `cleanSpec`, not in the prompt).",
    "Influence percentages always total 100, and the provenance shown is derived from the plan rather than from the model's own account of its blend.",
    "The Mixer, the spec editor, version history, remixing and the library all work with no AI key and with WanGP off; what needs a model says which key to add.",
-   "`/api/image-studio/styleprint/moderation` is owner-only in middleware AND by `requireOwner()` in the route. Every other Styleprint route is listed in `STYLEPRINT_PUBLIC` so a signed-in member reaches it, and resolves the caller itself.",
+   "`/api/image-studio/styleprint/moderation` is owner-only in middleware AND by `requireOwner()` in the route. Every other Styleprint route is listed in `STYLEPRINT_PUBLIC` so a signed-in member reaches it, and resolves the caller itself. A new route that is not on that list is silently owner-only — `/brief` shipped that way for an hour and only the generated record caught it, so check this record's route table after adding one.",
    "The Styleprint stylesheet is scoped to `.sp-root`: no `*` reset and no `body` rule escapes into the other 49 apps."
   ],
   "requested": [
@@ -5068,6 +5075,14 @@
      ],
      "access": "public",
      "file": "src/app/api/image-studio/styleprint/analyse/route.ts"
+    },
+    {
+     "path": "/api/image-studio/styleprint/brief",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/image-studio/styleprint/brief/route.ts"
     },
     {
      "path": "/api/image-studio/styleprint/creator",
@@ -5486,6 +5501,7 @@
     "src/lib/image-studio/inspire/inspire.test.ts",
     "src/lib/image-studio/inspire/scan.test.ts",
     "src/lib/image-studio/styleprint/explore.test.ts",
+    "src/lib/image-studio/styleprint/room.test.ts",
     "src/lib/image-studio/styleprint/styleprint.test.ts"
    ]
   }
