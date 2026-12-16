@@ -1,5 +1,23 @@
 [
  {
+  "id": "9c2e31a7:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "A poster-body copy with the bear built whole, FSR upscale, and four bodies restored",
+  "detail": "/apps/gods-army/poster is a copy of the whole game: same rules, maps and saves, switched by one LookContext. In it the bear is one rigged model drawn from its own poster (Flux 2 Klein A-pose sheets -> Hunyuan3D-2mini -> build_warriors.py, all 53 moves), its halo hangs above the model's own top, and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9c2e31a7:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "A poster-body copy with the bear built whole, FSR upscale, and four bodies restored",
+  "detail": "/apps/gods-army/poster is a copy of the whole game: same rules, maps and saves, switched by one LookContext. In it the bear is one rigged model drawn from its own poster (Flux 2 Klein A-pose sheets -> Hunyuan3D-2mini -> build_warriors.py, all 53 moves), its halo hangs above the model's own top, and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "da66e221:image-studio",
   "date": "2026-12-16",
   "slug": "image-studio",
