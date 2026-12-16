@@ -1,5 +1,14 @@
 [
  {
+  "id": "faa50f68:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Regenerate the records after the merge",
+  "detail": "52 apps now, and 46 app edits from the merged work land on the timeline.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4e368ba7:projects-timeline",
   "date": "2026-12-15",
   "slug": "projects-timeline",
