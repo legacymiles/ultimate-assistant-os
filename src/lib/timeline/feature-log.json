@@ -1,5 +1,32 @@
 [
  {
+  "id": "5d61197e:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "Every fighter built whole from its poster, aim assist, and your fighter never blocks your aim",
+  "detail": "The poster look is now the game: /apps/gods-army draws all 13 fighters as one rigged model each, made from their own poster art (Flux 2 Klein sheets -> Hunyuan3D-2mini -> build_warriors.py, all 53 moves), with FSR 1 upscaling; /apps/gods-army/poster redirects there. run_all.sh builds any list of fig",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "5d61197e:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Every fighter built whole from its poster, aim assist, and your fighter never blocks your aim",
+  "detail": "The poster look is now the game: /apps/gods-army draws all 13 fighters as one rigged model each, made from their own poster art (Flux 2 Klein sheets -> Hunyuan3D-2mini -> build_warriors.py, all 53 moves), with FSR 1 upscaling; /apps/gods-army/poster redirects there. run_all.sh builds any list of fig",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73c81664:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records for Styleprint",
+  "detail": "The generated half of docs/apps/image-studio.md changed, so its mirror in src/lib/timeline/app-records.json had to move with it — check:records, which is part of verify and of CI, compares the two.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8bec86c0:image-studio",
   "date": "2026-12-16",
   "slug": "image-studio",
