@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { gaDisplay, gaHeavy, gaMono } from "@/lib/fonts";
+import { LookContext, type Look } from "@/components/gods-army/look";
 
 /**
  * What a player sees while the 3D game downloads. Server-rendered, so it is
@@ -62,10 +63,12 @@ const GodsArmyApp = dynamic(() => import("@/components/gods-army/GodsArmyApp"), 
   loading: () => <Muster />,
 });
 
-export default function GodsArmyClient() {
+export default function GodsArmyClient({ look = "standard" }: { look?: Look } = {}) {
   return (
     <div className={`${gaDisplay.variable} ${gaHeavy.variable} ${gaMono.variable}`}>
-      <GodsArmyApp />
+      <LookContext.Provider value={look}>
+        <GodsArmyApp />
+      </LookContext.Provider>
     </div>
   );
 }

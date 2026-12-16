@@ -13,7 +13,9 @@ import { MAPS, gameMap } from "./maps";
 import { navPath } from "./nav";
 import { nameFor, skinFor } from "./vision";
 import { CREST, ROSTER, crestOf } from "./roster";
-import { HEADS, headAsset } from "./assets";
+import { HEADS, POSTER_BODIES, headAsset, posterBody } from "./assets";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 function match(mapId: string): MatchState {
   return createMatch({
@@ -216,6 +218,31 @@ describe("real heads", () => {
       expect(h.tall).toBeLessThan(0.45);
       expect(Math.abs(h.rise)).toBeLessThanOrEqual(2);
       expect(h.turn % 90).toBe(0);
+    }
+  });
+});
+
+describe("poster bodies (the copy at /apps/gods-army/poster)", () => {
+  it("gives the bear a whole body on both sides", () => {
+    expect(posterBody("bear", "holy")?.file).toBe("fighters/bear/holy.gltf");
+    expect(posterBody("bear", "fallen")?.file).toBe("fighters/bear/fallen.gltf");
+  });
+
+  it("gives nothing to a fighter not built yet, so it keeps its soldier", () => {
+    expect(posterBody("not-a-fighter", "holy")).toBeUndefined();
+  });
+
+  it("only lists fighters on the roster", () => {
+    for (const id of Object.keys(POSTER_BODIES)) expect(ROSTER.some((f) => f.id === id), id).toBe(true);
+  });
+
+  it("ships every file it points at", () => {
+    const root = join(process.cwd(), "public/game-studio/assets");
+    for (const [id, sides] of Object.entries(POSTER_BODIES)) {
+      for (const s of Object.values(sides)) {
+        expect(existsSync(join(root, s.file)), `${id} ${s.file}`).toBe(true);
+        expect(existsSync(join(root, s.moves)), `${id} ${s.moves}`).toBe(true);
+      }
     }
   });
 });

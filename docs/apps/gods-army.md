@@ -2,7 +2,7 @@
 
 Route: `/apps/gods-army` · Category: Apps · Live
 
-Record reviewed: 2026-12-15
+Record reviewed: 2026-12-16
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -264,6 +264,27 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   renders the scene smaller and upscales it, trading the detail in a face for frames the game is
   not short of.
 
+- **The poster copy** (2026-12-16) — `/apps/gods-army/poster` is a copy of the whole game for
+  trying a new look without touching the original: same rules, maps, modes and saves, one switch
+  (`LookContext` in `src/components/gods-army/look.ts`, set by the page) read in two places. In it,
+  a fighter listed in `POSTER_BODIES` (`src/lib/gods-army/assets.ts`) is drawn **whole** from its
+  own poster — head, fur, armour, wings and rifle in one rigged model — instead of a shared
+  armoured frame wearing a head. The bear is the first: Flux 2 Klein redraws each poster as front
+  and back sheets in a wide A-pose, Hunyuan3D-2mini shapes them, and `build_warriors.py` textures,
+  rigs and animates them on the warriors' skeleton, so all 53 moves play. Tools and the bear's
+  looks: `tools/game-qa/projects/gods-army/poster-body/` (`sheet.mjs`, `build_body.sh`,
+  `install.py`, `looks.json`). A poster body keeps its drawn colours (no signature tint), and gets
+  no crest or separate head; its halo hangs above the model's own top, because a bear's ears stand
+  well above its skull bone. Licence-gated like every Hunyuan3D asset. The copy also **upscales the
+  whole frame with AMD FidelityFX Super Resolution 1**: the canvas is drawn at twice its CSS pixels
+  and FSR renders the scene at two thirds of that, still more than the original draws, then
+  upscales and sharpens. Measured side by side as the bear on the Zoo: same 38 fps as the
+  original under the same load, no errors.
+- **Fixed: four fighters had no body** (2026-12-16) — when a generated head landed, the code hid
+  every mesh whose name contained "Helm"; the Paladin body's whole mesh is called
+  `Paladin_J_Nordstrom_Helmet`, so the bear, bigfoot, gnome and rhino were a head floating over
+  wings and a rifle. Only the node named exactly `Helm` is hidden now.
+
 - **Talking to each other** — real chat, not the kill feed's canned lines. In the lobby a room has
   a log and a field with an Everyone / Team only switch; in a match, Enter opens a one-line field
   (Shift+Enter for everyone), lines fade off the left of the screen after nine seconds, and **V**
@@ -275,6 +296,10 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Must keep working
 
+- `/apps/gods-army` never loads a poster body or FSR — only `/apps/gods-army/poster` does.
+- In the poster copy, picking the bear deploys the poster bear (`soldier:you` wears `WarriorAngel` /
+  `WarriorDemon`), and any fighter without a poster body still gets its normal soldier.
+- The bear, bigfoot, gnome and rhino show their armoured body under their generated head.
 - Visitors from the EU, the UK and South Korea must never be shown anything Hunyuan3D made — the
   two warriors and every generated head in `HEADS` (`territory.test.ts`); a failed region check
   means the borrowed head and the crest, never an error on screen.
@@ -399,6 +424,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Where it lives
 
 - Page `/apps/gods-army` — public
+- Page `/apps/gods-army/poster` — public
 - `src/app/api/gods-army/`
 - `src/components/gods-army/`
 - `src/lib/gods-army/`

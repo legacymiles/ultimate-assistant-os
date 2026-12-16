@@ -52,6 +52,7 @@ export { HighlightLayer } from "@babylonjs/core/Layers/highlightLayer";
 export { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline";
 export { SSAO2RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline";
 export { SharpenPostProcess } from "@babylonjs/core/PostProcesses/sharpenPostProcess";
+export { FSR1RenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/fsr1RenderingPipeline";
 export { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
 export { ParticleSystem } from "@babylonjs/core/Particles/particleSystem";
 export { AnimationGroup } from "@babylonjs/core/Animations/animationGroup";

@@ -35,7 +35,7 @@ import {
   type Scene,
   type ShadowGenerator,
 } from "./bjs";
-import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, headAsset, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
+import { ASSET_ROOT, SOLDIER_BODIES, WARRIORS, headAsset, posterBody, soldierAsset, type SoldierAsset } from "@/lib/gods-army/assets";
 import { CREST, SIGNATURE, fighter, sizeOf, type CrestKind } from "@/lib/gods-army/roster";
 import { warriorsAllowed } from "../warriorsAllowed";
 import { adornmentFor, type Skin } from "@/lib/gods-army/vision";
@@ -61,6 +61,8 @@ export interface SoldierFiles {
   moves: AssetContainer;
   /** Set when these are the v2 warrior files: they carry their own paint, horns and wings. */
   warrior?: Skin;
+  /** A whole body built from the fighter's own poster: it keeps its drawn colours and needs no crest or head. */
+  poster?: boolean;
 }
 
 export function hasSoldier(fighterId: string) {
@@ -78,6 +80,18 @@ export async function loadWarrior(scene: Scene, skin: Skin): Promise<SoldierFile
   const w = WARRIORS[skin];
   const [body, moves] = await Promise.all([loadOnce(scene, w.file), loadOnce(scene, w.moves)]);
   return { body, moves, warrior: skin };
+}
+
+/**
+ * The copy's whole-body fighter, built from its own poster. Null when this
+ * fighter has none yet, or where Hunyuan3D's licence does not reach.
+ */
+export async function loadPosterBody(scene: Scene, fighterId: string, skin: Skin): Promise<SoldierFiles | null> {
+  const p = posterBody(fighterId, skin);
+  if (!p) return null;
+  if (!(await warriorsAllowed())) return null;
+  const [body, moves] = await Promise.all([loadOnce(scene, p.file), loadOnce(scene, p.moves)]);
+  return { body, moves, warrior: skin, poster: true };
 }
 
 /**
@@ -376,7 +390,7 @@ export class SoldierView {
           // The warriors keep their drawn texture with the fighter's colour
           // worked through the armour; the older soldiers are repainted per side.
           if (!files.warrior) paint(mat, skin, actor.fighterId);
-          else signature(mat, actor.fighterId, skin);
+          else if (!files.poster) signature(mat, actor.fighterId, skin);
         }
       }
       m.receiveShadows = true;
@@ -449,7 +463,15 @@ export class SoldierView {
       const big = files.warrior === "holy";
       const halo = MeshBuilder.CreateTorus(`halo:${actor.id}`, { diameter: big ? 0.6 : 0.42, thickness: big ? 0.035 : 0.04, tessellation: 48 }, scene);
       halo.material = bits.halo;
-      halo.position.copyFrom(topPos.add(new Vector3(0, big ? 0.16 : 0.26, 0)));
+      let haloAt = topPos.add(new Vector3(0, big ? 0.16 : 0.26, 0));
+      if (files.poster) {
+        // A bear's ears stand well above its skull bone, so a halo hung off the
+        // bone sat across its eyes like a visor. Hang it over the model's top.
+        let crown = -Infinity;
+        for (const m of this.meshes) if (/Warrior(Angel|Demon)/.test(m.name)) crown = Math.max(crown, m.getBoundingInfo().boundingBox.maximumWorld.y);
+        if (Number.isFinite(crown)) haloAt = new Vector3(topPos.x, crown + 0.08, topPos.z);
+      }
+      halo.position.copyFrom(haloAt);
       halo.rotation.x = 0.22;
       halo.metadata = { glow: true };
       if (head) halo.setParent(head);
@@ -470,14 +492,15 @@ export class SoldierView {
     // silhouette. A shooter is read at range, as a shape — the mantis's
     // antennae and the rhino's horn do more for "that is a mantis" than any
     // amount of detail on a head nobody gets close enough to see.
-    const crest = buildCrest(scene, CREST[actor.fighterId] ?? "none", actor.id, actor.fighterId, topPos, fwd, this.scaleK, head ?? this.root);
+    // A poster body already has its ears, horns and eyes in the model.
+    const crest = files.poster ? null : buildCrest(scene, CREST[actor.fighterId] ?? "none", actor.id, actor.fighterId, topPos, fwd, this.scaleK, head ?? this.root);
 
     // The fighter's real head, made from its own poster, if one is built and
     // the licence reaches here. It arrives a moment after the body, so the
     // crest goes on first and is thrown away when the head lands: a fighter is
     // never seen bare-necked, and a head that never loads is simply the fighter
     // as it was. Hanging it on the head bone means nothing is re-skinned.
-    const headAsset_ = headAsset(actor.fighterId);
+    const headAsset_ = files.poster ? undefined : headAsset(actor.fighterId);
     if (headAsset_) {
       void loadHead(scene, actor.fighterId).then((c) => {
         if (!c || this.gone) return;
@@ -527,7 +550,10 @@ export class SoldierView {
         }
         pivot.setParent(head ?? this.root);
         // The borrowed head and the stand-in crest are what this replaces.
-        for (const m of this.meshes) if (/Helm/.test(m.name)) m.setEnabled(false);
+        // Only the node called exactly `Helm`: the Paladin body's whole mesh is
+        // named `Paladin_J_Nordstrom_Helmet`, and a loose /Helm/ hid the bear,
+        // bigfoot, gnome and rhino entirely, leaving a head floating over wings.
+        for (const m of this.meshes) if (/(^|:)Helm(_primitive\d+)?$/.test(m.name)) m.setEnabled(false);
         crest?.dispose(false, true);
       });
     }

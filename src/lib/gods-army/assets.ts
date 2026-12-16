@@ -126,15 +126,37 @@ export const WARRIORS: Record<"holy" | "fallen", { title: string; file: string; 
 };
 
 /**
- * Real animal heads, cut from real animal models.
+ * The poster-body copy of the game (/apps/gods-army/poster). A fighter listed
+ * here is drawn WHOLE from its own poster art — head, fur, armour, wings and
+ * rifle in one model — instead of a shared armoured frame wearing a head.
+ * Built free on the PC: Flux 2 Klein redraws the poster as front and back
+ * sheets in a wide A-pose (arms clear of the body, or the skinning glues the
+ * paws to the thighs), Hunyuan3D-2mini shapes it, and build_warriors.py
+ * textures, rigs and animates it on the same skeleton as the warriors. Only
+ * the copy reads this; the original game never does.
+ */
+export const POSTER_BODIES: Record<string, Record<"holy" | "fallen", { file: string; moves: string }>> = {
+  bear: {
+    holy: { file: "fighters/bear/holy.gltf", moves: "fighters/bear/moves-holy.glb" },
+    fallen: { file: "fighters/bear/fallen.gltf", moves: "fighters/bear/moves-fallen.glb" },
+  },
+};
+
+export function posterBody(fighterId: string, skin: "holy" | "fallen") {
+  return POSTER_BODIES[fighterId]?.[skin];
+}
+
+/**
+ * Real animal heads, each built from that fighter's own poster.
  *
- * Eight of the thirteen fighters were wearing a stand-in: the mantis had a
- * velociraptor's head, the bear a panda's, the rhino a bull's, the tiger a
- * fox's. The fix was not a cleverer generator — it was the right animal. Each
- * head here is cut out of a free Creative Commons model from Poly Pizza
- * (credited in `public/game-studio/assets/heads/NOTICE-polypizza.txt`), keeping
- * the model's own colours and texture, and hangs on `mixamorig:Head` so nothing
- * is re-skinned. It replaces the borrowed head AND the code-built crest.
+ * Several fighters were wearing a stand-in: the mantis had a velociraptor's
+ * head, the bear a panda's, the rhino a bull's, the tiger a fox's. Each head
+ * here is cropped from `promo/<id>-holy.webp`, redrawn about 20 degrees turned
+ * by Flux 2 Klein (a dead-on face gives the shape step no depth to read),
+ * shaped by Hunyuan3D-2mini and textured by projecting the drawing back on
+ * (route in `public/game-studio/assets/heads/NOTICE.txt`). It hangs on
+ * `mixamorig:Head`, so nothing is re-skinned, and replaces the borrowed head
+ * AND the code-built crest.
  *
  * Placement is read off four renders of the finished head. `tall` is its height
  * as a fraction of the fighter's; `rise` moves it in head-heights from the top
@@ -143,8 +165,8 @@ export const WARRIORS: Record<"holy" | "fallen", { title: string; file: string; 
  * the modeller's choice, not a standard.
  *
  * `gated` marks a head that came out of Hunyuan3D, which may not be shown in
- * the EU, the UK or South Korea. None of these did, so none are gated — but the
- * flag stays, because the next one might be.
+ * the EU, the UK or South Korea. All thirteen did, so all are gated; there a
+ * fighter keeps its baked-in helmet.
  */
 export interface HeadAsset {
   file: string;
