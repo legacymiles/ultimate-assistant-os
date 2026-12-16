@@ -1,5 +1,14 @@
 [
  {
+  "id": "54e6c6e8:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Every fighter wears a head built from its own poster",
+  "detail": "All thirteen heads are made on this machine at no cost: the head is cropped out of the fighter's own poster and cut out with rembg, Flux 2 Klein (WanGP) redraws it turned about twenty degrees under bright even light, Hunyuan3D-2mini shapes it, and Blender decimates it to 14,000 faces and projects th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "7fe72137:image-studio",
   "date": "2026-12-15",
   "slug": "image-studio",
