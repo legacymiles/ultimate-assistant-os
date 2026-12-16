@@ -1,5 +1,23 @@
 [
  {
+  "id": "59898738:dashboard",
+  "date": "2026-12-15",
+  "slug": "dashboard",
+  "title": "Stop paying twice for a PC that is switched off",
+  "detail": "The last change gave the Reverse Engineer tabs a PC-first path, and with it a cost nobody measured: `pcWorthAsking` probed the helper on EVERY link, and `probe()` is not cheap when the answer is no. It retries once after 250 ms, asks the browser about local-network permission, and — if a relay windo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "59898738:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Stop paying twice for a PC that is switched off",
+  "detail": "The last change gave the Reverse Engineer tabs a PC-first path, and with it a cost nobody measured: `pcWorthAsking` probed the helper on EVERY link, and `probe()` is not cheap when the answer is no. It retries once after 250 ms, asks the browser about local-network permission, and — if a relay windo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e90d7eb4:projects-timeline",
   "date": "2026-12-15",
   "slug": "projects-timeline",
