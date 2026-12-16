@@ -9,6 +9,7 @@ import {
   filterUnpaid,
   money,
   moneyShort,
+  payeeHost,
   sortDueBills,
   totalsOf,
   whenLabel,
@@ -289,5 +290,25 @@ describe("describeNearMatch — saying the thing that is different", () => {
   it("calls the 31st the last day, because that is what it means", () => {
     const copy = describeNearMatch([b({ id: "a", dayOfMonth: 31 }), b({ id: "c", dayOfMonth: 5 })]);
     expect(copy.labels.get("a")).toBe("Remove the last day one");
+  });
+});
+
+describe("payeeHost", () => {
+  it("names the site a bill's pay link will open", () => {
+    expect(payeeHost("https://www.duke-energy.com/pay")).toBe("duke-energy.com");
+    expect(payeeHost("http://spectrum.net")).toBe("spectrum.net");
+    expect(payeeHost("https://pay.example.co.uk:8443/bill")).toBe("pay.example.co.uk:8443");
+  });
+
+  it("shows no link when the owner never saved an address", () => {
+    expect(payeeHost(undefined)).toBe("");
+    expect(payeeHost("")).toBe("");
+  });
+
+  it("refuses anything that is not http(s), so a saved address cannot run code", () => {
+    expect(payeeHost("javascript:alert(1)")).toBe("");
+    expect(payeeHost("data:text/html,<script>alert(1)</script>")).toBe("");
+    expect(payeeHost("file:///C:/Windows/System32")).toBe("");
+    expect(payeeHost("not a url at all")).toBe("");
   });
 });

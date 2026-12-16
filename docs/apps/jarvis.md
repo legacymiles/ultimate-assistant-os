@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-15 — Forms is a tab (More › Toolbox › Forms): the browser extension can
+Record reviewed: 2026-12-16 — a bill due on the calendar now shows the link to the site you
+pay it on, when you have saved one on the bill, so paying it is one tap from the day you are
+looking at. Before that, 2026-12-15: Forms is a tab (More › Toolbox › Forms): the browser extension can
 be installed again, the answers it saves out of the applications you fill in have somewhere to be
 kept, and a site you press "Watch this site" on saves what you type without you pressing anything.
 Also: the 3D agent and its world are gone (slow, and never convincing),
@@ -600,6 +602,26 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   Dedupe was the previous answer and it was aimed at the wrong thing — it kept trying to merge
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
+
+- **The calendar's bills carry the link to the site you pay them on (16 Dec 2026)** — the Bills
+  tab had the "Pay" link from the start, but the calendar did not: a bill you could see on the
+  17th gave you the amount and nothing to do about it, so paying it meant leaving the calendar,
+  opening the ledger and finding the row again. The day panel's **Bills due** list now draws the
+  saved address as its own full-width row under the bill — *"↗ Pay Electric at duke-energy.com"*,
+  naming the site it opens, big enough to hit with a thumb. In the month grid a bill with an
+  address gets a **↗** beside its amount, so you can see at a glance which ones are one tap away;
+  the square itself is a `<button>`, so the real link cannot live inside it and the arrow sends
+  you to the day panel instead. Three rules hold it together:
+  - **Only an address the owner saved.** Nothing is guessed from the payee's name — a link
+    invented from "Duke Energy" is a link that can send someone to the wrong site to pay their
+    rent. A bill with no address shows no link and no arrow.
+  - **http(s) only, in one place.** `payeeHost` moved out of `BillsPanel.tsx` into
+    `src/lib/bills/view.ts`, because two surfaces now draw that link and the guard has to be the
+    same one on both: a `javascript:` or `data:` address saved on a bill is the one thing that
+    must never render as something the owner taps without thinking. Four tests pin it.
+  - **It says where it is sending you.** The host is in the link text, not just the tooltip, so
+    nobody has to trust a bare "Pay" button with their rent.
+  Set the address where it was always set: the Bills tab's wallet button on the row.
 
 - **A new bill starts in the month you added it (9 Dec 2026)** — `firstDueFrom` rolled a bill
   whose day had already passed into NEXT month, so adding one on the 8th for the 5th put it
@@ -1242,6 +1264,11 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **A row needs an amount and a schedule to be a bill.** "Gildan 5000 × 144 · $431.28 · Oct 30" is
   a purchase and must stay off the tab; "Shopify plan · $39.00 · Monthly" is a bill. Guessing the
   other way fills the calendar with things that are not bills.
+- **A bill's pay link is only ever the address the owner saved, and only ever http(s).** Both
+  the Bills tab and the calendar's day panel render it through `payeeHost` in
+  `src/lib/bills/view.ts`. If a third surface starts drawing that link, it goes through the same
+  function — never a guess from the payee's name, never a bare `href={bill.payeeUrl}`.
+
 - **The month grid still shows events.** The grid moved into a shared `MonthGrid`, used by both
   views; events, clashes, the today pill and the selected day behave exactly as before, with the
   bill chips added under the date.

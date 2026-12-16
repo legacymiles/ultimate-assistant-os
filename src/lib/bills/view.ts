@@ -390,3 +390,30 @@ export function describeNearMatch(group: Bill[]): NearMatchCopy {
     labels,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Where you go to pay it.
+// ---------------------------------------------------------------------------
+
+/**
+ * The host of a bill's saved address, or "" when it has none or it is junk.
+ *
+ * Lives here, not in a component, because two places now draw that link — the
+ * Bills tab and the calendar's day panel — and the guard must be the same one
+ * in both: http(s) only, so a `javascript:` or `data:` address saved on a bill
+ * can never become something the owner taps without thinking.
+ *
+ * Returning the host, not a boolean, is deliberate: the link says WHERE it is
+ * about to send you, so nobody has to trust a bare "Pay" button with their
+ * rent.
+ */
+export function payeeHost(url?: string): string {
+  if (!url) return "";
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    return u.host.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}

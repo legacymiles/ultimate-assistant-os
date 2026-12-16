@@ -17,7 +17,7 @@
 import { useMemo, useState } from "react";
 import { Icon } from "../icons";
 import { SheetPortal } from "../new-jarvis/Widgets";
-import { describeNearMatch, money, paymentProof, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
+import { describeNearMatch, money, payeeHost, paymentProof, totalsOf, whenLabel, type OwnerFilter } from "@/lib/bills/view";
 import { nearMatches } from "@/lib/bills/dedupe";
 import { BillsConnect } from "./BillsConnect";
 import { CADENCE_LABEL, PAYEE_KINDS, type Bill, type DueBill, type PayeeKind } from "@/lib/bills/types";
@@ -291,20 +291,6 @@ function BillRow({
       </span>
     </li>
   );
-}
-
-/** The host of a bill's saved address, or "" when it has none or it is junk. */
-export function payeeHost(url?: string): string {
-  if (!url) return "";
-  try {
-    const u = new URL(url);
-    // http(s) only: a javascript: or data: address on a page the owner taps
-    // without thinking is the one link that must never be rendered.
-    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
-    return u.host.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
 }
 
 /** What a click on a tick, or on "not a bill", is waiting to be told. */

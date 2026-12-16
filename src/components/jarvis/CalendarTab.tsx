@@ -46,6 +46,7 @@ import {
   filterByOwner,
   money,
   moneyShort,
+  payeeHost,
   sortDueBills,
   whenLabel,
   type OwnerFilter,
@@ -571,21 +572,45 @@ export function CalendarTab({
                 <h4 className="mb-1.5 text-[10px] uppercase tracking-[0.08em] text-ink-faint">
                   Bills due
                 </h4>
-                <ul className="space-y-1">
-                  {(billDays.get(selected) ?? []).map((d) => (
-                    <li key={`${d.bill.id}-${d.due}`} className="flex items-center gap-2 text-xs">
-                      <span
-                        aria-hidden
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                          d.paid ? "bg-green-500" : d.overdue ? "bg-rose-500" : "bg-ink-faint"
-                        }`}
-                      />
-                      <span className="min-w-0 flex-1 truncate text-ink">{d.bill.name}</span>
-                      <span className="shrink-0 tabular-nums text-ink-muted">
-                        {money(d.amount, d.bill.currency)}
-                      </span>
-                    </li>
-                  ))}
+                <ul className="space-y-1.5">
+                  {(billDays.get(selected) ?? []).map((d) => {
+                    // Where you actually go to pay it, when the owner saved an
+                    // address on the bill. Never guessed from the payee's name:
+                    // a link invented from "Duke Energy" is a link that can
+                    // send someone to the wrong site to pay their rent.
+                    const host = payeeHost(d.bill.payeeUrl);
+                    return (
+                      <li
+                        key={`${d.bill.id}-${d.due}`}
+                        className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs"
+                      >
+                        <span
+                          aria-hidden
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            d.paid ? "bg-green-500" : d.overdue ? "bg-rose-500" : "bg-ink-faint"
+                          }`}
+                        />
+                        <span className="min-w-0 flex-1 truncate text-ink">{d.bill.name}</span>
+                        <span className="shrink-0 tabular-nums text-ink-muted">
+                          {money(d.amount, d.bill.currency)}
+                        </span>
+                        {/* Its own full-width row, labelled with the site it
+                            opens, so the way to pay a bill the calendar is
+                            showing you is one tap and no guessing. */}
+                        {host && (
+                          <a
+                            href={d.bill.payeeUrl}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            title={`Open ${host} to pay ${d.bill.name}`}
+                            className="ml-4 inline-flex w-full items-center gap-1.5 self-start rounded-lg border border-[#47e8ff]/30 bg-[#47e8ff]/[0.07] px-2.5 py-1.5 text-[11px] font-semibold text-[#47e8ff] transition hover:border-[#47e8ff]/60 hover:bg-[#47e8ff]/20"
+                          >
+                            ↗ Pay {d.bill.name} at {host}
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
                 <button className={`${btn} mt-2`} onClick={() => setView("bills")}>
                   Open bills
@@ -777,24 +802,36 @@ function MonthGrid({
                   cannot see is the whole bug they kept reporting. */}
               {!compact && due.length > 0 && (
                 <span className="mt-1 block space-y-0.5">
-                  {due.map((r) => (
-                    <span
-                      key={`${r.bill.id}-${r.due}`}
-                      title={`${r.bill.name} — ${moneyShort(r.amount, r.bill.currency)}${
-                        r.paid ? " — paid" : r.overdue ? " — late" : " — still to pay"
-                      }`}
-                      className={`flex items-center justify-between gap-1 rounded px-1 text-[10px] font-medium ${
-                        r.paid
-                          ? "bg-green-500/15 text-green-300"
-                          : r.overdue
-                            ? "bg-rose-500/20 text-rose-300"
-                            : "bg-sky-500/15 text-sky-200"
-                      }`}
-                    >
-                      <span className="truncate">{r.bill.name}</span>
-                      <span className="shrink-0 tabular-nums">{moneyShort(r.amount, r.bill.currency)}</span>
-                    </span>
-                  ))}
+                  {due.map((r) => {
+                    // The square is a <button>, so the real link cannot live
+                    // in here — an anchor inside a button is not clickable in
+                    // the way anyone expects. The arrow says a site is saved;
+                    // the tap opens the day panel, where the link is.
+                    const host = payeeHost(r.bill.payeeUrl);
+                    return (
+                      <span
+                        key={`${r.bill.id}-${r.due}`}
+                        title={`${r.bill.name} — ${moneyShort(r.amount, r.bill.currency)}${
+                          r.paid ? " — paid" : r.overdue ? " — late" : " — still to pay"
+                        }${host ? ` — pay at ${host}` : ""}`}
+                        className={`flex items-center justify-between gap-1 rounded px-1 text-[10px] font-medium ${
+                          r.paid
+                            ? "bg-green-500/15 text-green-300"
+                            : r.overdue
+                              ? "bg-rose-500/20 text-rose-300"
+                              : "bg-sky-500/15 text-sky-200"
+                        }`}
+                      >
+                        <span className="truncate">{r.bill.name}</span>
+                        <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
+                          {/* Outside the truncating name, or "Electric ↗" is
+                              drawn as "Elec…" and the mark is never seen. */}
+                          {host && <span aria-hidden>↗</span>}
+                          {moneyShort(r.amount, r.bill.currency)}
+                        </span>
+                      </span>
+                    );
+                  })}
                 </span>
               )}
               {!compact && (
