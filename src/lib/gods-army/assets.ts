@@ -126,26 +126,25 @@ export const WARRIORS: Record<"holy" | "fallen", { title: string; file: string; 
 };
 
 /**
- * Real animal heads, made from each fighter's own poster.
+ * Real animal heads, cut from real animal models.
  *
- * The soldier bodies wear borrowed heads — the mantis was given a velociraptor's,
- * because no rigged CC0 praying mantis exists anywhere — and flat-shaded at
- * gameplay distance all thirteen read as coloured lumps. These are built from
- * the poster the fighter is picked from: the head is cut out of the artwork,
- * Hunyuan3D-2mini turbo makes a mesh of it on the owner's own card, and it is
- * welded, de-floated and decimated to about 3,500 faces. It hangs rigidly on
- * `mixamorig:Head`, so nothing has to be re-skinned, and it replaces both the
- * borrowed head and the code-built crest for that fighter.
+ * Eight of the thirteen fighters were wearing a stand-in: the mantis had a
+ * velociraptor's head, the bear a panda's, the rhino a bull's, the tiger a
+ * fox's. The fix was not a cleverer generator — it was the right animal. Each
+ * head here is cut out of a free Creative Commons model from Poly Pizza
+ * (credited in `public/game-studio/assets/heads/NOTICE-polypizza.txt`), keeping
+ * the model's own colours and texture, and hangs on `mixamorig:Head` so nothing
+ * is re-skinned. It replaces the borrowed head AND the code-built crest.
  *
- * Same licence as the warriors (Tencent Hunyuan 3D 2.0 Community): not valid in
- * the EU, the UK or South Korea, so these load behind the same region gate.
+ * Placement is read off four renders of the finished head. `tall` is its height
+ * as a fraction of the fighter's; `rise` moves it in head-heights from the top
+ * of the skull, so -1 drops it exactly one head; `depth` pushes it forward the
+ * same way; `turn` is degrees about the spine, since which way a model faces is
+ * the modeller's choice, not a standard.
  *
- * Placement, all measured by eye against the body it sits on. The mesh is one
- * unit tall and stands on its own origin, so `tall` is its height as a fraction
- * of the fighter's; `rise` moves it in head-heights from the top of the skull,
- * so -1 drops it exactly one head so its crown meets the skull's; `depth`
- * pushes it forward the same way; and `turn` is degrees about the spine, since
- * which way a generated mesh faces depends on the picture it was made from.
+ * `gated` marks a head that came out of Hunyuan3D, which may not be shown in
+ * the EU, the UK or South Korea. None of these did, so none are gated — but the
+ * flag stays, because the next one might be.
  */
 export interface HeadAsset {
   file: string;
@@ -153,10 +152,23 @@ export interface HeadAsset {
   rise: number;
   depth: number;
   turn: number;
+  gated?: boolean;
 }
 
 export const HEADS: Record<string, HeadAsset> = {
-  mantis: { file: "heads/mantis.glb", tall: 0.22, rise: -0.5, depth: 0.03, turn: 180 },
+  werewolf:  { file: "heads/werewolf.glb", tall: 0.201, rise: -0.06, depth: 0.05, turn: 0, gated: true },
+  bigfoot:   { file: "heads/bigfoot.glb", tall: 0.205, rise: -0.23, depth: 0.05, turn: 0, gated: true },
+  shark:     { file: "heads/shark.glb", tall: 0.195, rise: -0.10, depth: 0.05, turn: 0, gated: true },
+  bear:      { file: "heads/bear.glb", tall: 0.225, rise: -0.21, depth: 0.05, turn: 0, gated: true },
+  mantis:    { file: "heads/mantis.glb", tall: 0.206, rise: -0.13, depth: 0.05, turn: 0, gated: true },
+  rhino:     { file: "heads/rhino.glb", tall: 0.202, rise: -0.42, depth: 0.05, turn: 0, gated: true },
+  tiger:     { file: "heads/tiger.glb", tall: 0.222, rise: -0.14, depth: 0.05, turn: 0, gated: true },
+  kangaroo:  { file: "heads/kangaroo.glb", tall: 0.203, rise: -0.24, depth: 0.05, turn: 0, gated: true },
+  tarantula: { file: "heads/tarantula.glb", tall: 0.197, rise: -0.13, depth: 0.05, turn: 0, gated: true },
+  penguin:   { file: "heads/penguin.glb", tall: 0.195, rise: -0.26, depth: 0.05, turn: 0, gated: true },
+  demonbat:  { file: "heads/demonbat.glb", tall: 0.201, rise: -0.38, depth: 0.05, turn: 0, gated: true },
+  gnome:     { file: "heads/gnome.glb", tall: 0.207, rise: -0.44, depth: 0.05, turn: 0, gated: true },
+  jesus:     { file: "heads/jesus.glb", tall: 0.217, rise: -0.21, depth: 0.05, turn: 0, gated: true },
 };
 
 /** `file` stays relative: the loader prefixes `ASSET_ROOT` itself. */

@@ -1,0 +1,21 @@
+Where these heads come from
+===========================
+
+Each fighter's head is built from that fighter's OWN poster art
+(public/game-studio/assets/promo/<id>-holy.webp), entirely on the owner's
+machine and at no cost:
+
+  1. the head is cropped out of the poster and cut out with rembg
+  2. Flux 2 Klein (WanGP, local) redraws it turned about 20 degrees, head
+     only, under bright even light -- a dead-on face gives the shape step
+     no depth to read, and comes back a flat sheet
+  3. Hunyuan3D-2mini turns that drawing into geometry
+  4. Blender cleans it, decimates it to about 4,000 faces, projects the
+     drawing back on as colour and exports a GLB with a 512px JPEG texture
+
+Because step 3 is Hunyuan3D, every file here is marked `gated: true` in
+src/lib/gods-army/assets.ts: its licence does not cover the EU, the UK or
+South Korea, so warriorsAllowed() withholds them there and the fighter wears
+its baked-in helmet instead.
+
+The build script is kept with the game's QA tools, not shipped to the browser.
