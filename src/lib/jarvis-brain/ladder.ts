@@ -18,9 +18,14 @@
 // askBrain (./index.ts), which is what makes this testable without a PC.
 // ---------------------------------------------------------------------------
 
-import { isSubscription, subscriptionModel } from "@/lib/new-jarvis/chatModels";
+import { isLocal, isSubscription, localModel, subscriptionModel } from "@/lib/new-jarvis/chatModels";
 
-export type BrainId = "plan" | "cloud" | "free";
+/**
+ * "local" is a GGUF model on the owner's own GPU, served by Bionic on
+ * 127.0.0.1:1235. Like "plan" it only exists on their PC, so it is reachable
+ * from a tab on that machine and from nowhere else — never from the server.
+ */
+export type BrainId = "plan" | "cloud" | "local" | "free";
 
 /**
  * The free rung's model.
@@ -54,6 +59,14 @@ export interface LadderOptions {
   /** Is the PC agent up and paired right now? */
   planReachable: boolean;
   /**
+   * Is Bionic answering on 127.0.0.1:1235 right now?
+   *
+   * Defaults to false for the same reason the bridge does: everything here is
+   * written assuming the owner's PC is NOT serving, so the ladder degrades by
+   * default instead of offering a brain that cannot answer.
+   */
+  localReachable?: boolean;
+  /**
    * Which brain to try FIRST, overriding the pick's own route.
    *
    * Alex and the TikTok Live agent are spoken, so a second of cloud latency
@@ -86,17 +99,40 @@ export interface LadderOptions {
  * which is Claude, so "my plan" degrading to "the cloud" keeps the vendor the
  * owner chose and only changes who pays for it.
  */
-export function ladder({ model = "", planReachable, prefer, planBackstop = true, freeBackstop = true }: LadderOptions): Rung[] {
+export function ladder({
+  model = "",
+  planReachable,
+  localReachable = false,
+  prefer,
+  planBackstop = true,
+  freeBackstop = true,
+}: LadderOptions): Rung[] {
   const pickedPlan = isSubscription(model);
+  const pickedLocal = isLocal(model);
   const plan: Rung = { brain: "plan", model: pickedPlan ? subscriptionModel(model) : "" };
   // A subscription pick falls to the cloud's DEFAULT (Claude), not to its own id.
-  const cloud: Rung = { brain: "cloud", model: pickedPlan ? "" : model };
+  // A local pick does the same: "local:huihui-…" is not an OpenRouter id either.
+  const cloud: Rung = { brain: "cloud", model: pickedPlan || pickedLocal ? "" : model };
+  const local: Rung = { brain: "local", model: pickedLocal ? localModel(model) : "" };
 
-  const order: Rung[] =
-    prefer === "cloud" ? [cloud, plan] : prefer === "plan" ? [plan, cloud] : pickedPlan ? [plan, cloud] : [cloud, plan];
+  const order: Rung[] = pickedLocal
+    ? // A local pick is the owner saying "spend nothing and let nothing leave
+      // this machine". The cloud is still behind it, because a dead end is
+      // worse than a different brain — but it is never AHEAD of it.
+      prefer === "cloud"
+      ? [cloud, local]
+      : [local, cloud]
+    : prefer === "cloud"
+      ? [cloud, plan]
+      : prefer === "plan"
+        ? [plan, cloud]
+        : pickedPlan
+          ? [plan, cloud]
+          : [cloud, plan];
 
   const rungs = order.filter((r) => {
     if (r.brain === "plan" && !planReachable) return false;
+    if (r.brain === "local" && !localReachable) return false;
     // A cloud pick only drops to the plan when the surface allows it.
     if (r.brain === "plan" && !pickedPlan && prefer !== "plan" && !planBackstop) return false;
     return true;
@@ -116,6 +152,7 @@ export function ladder({ model = "", planReachable, prefer, planBackstop = true,
 export const BRAIN_LABEL: Record<BrainId, string> = {
   plan: "your Claude plan",
   cloud: "the cloud model",
+  local: "the model on your PC",
   free: "a free model",
 };
 
@@ -124,6 +161,8 @@ export function stepNote(from: Rung, to: Rung, why: string): string {
   const reason = why.trim().replace(/\s+/g, " ");
   const tail = reason ? ` (${reason.replace(/\.$/, "")})` : "";
   if (from.brain === "plan") return `Your PC's Claude couldn't take this step${tail} — ${BRAIN_LABEL.cloud} answered instead.`;
+  if (from.brain === "local") return `Bionic on your PC couldn't take this step${tail} — ${BRAIN_LABEL.cloud} answered instead.`;
+  if (to.brain === "local") return `${cap(BRAIN_LABEL[from.brain])} couldn't take this step${tail} — the model on your own PC answered instead.`;
   if (to.brain === "plan") return `${cap(BRAIN_LABEL.cloud)} couldn't take this step${tail} — your own Claude plan answered instead.`;
   return `${cap(BRAIN_LABEL[from.brain])} couldn't take this step${tail} — ${BRAIN_LABEL[to.brain]} answered instead.`;
 }

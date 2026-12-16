@@ -34,7 +34,7 @@ import { spendKey, type RouteTier } from "@/lib/skills/spend";
 import { routeSkill } from "@/lib/skills/server/routeSkill";
 import { troubleBody, type Attempt } from "./trouble";
 import { markRefused, skipCooling } from "./cooldown";
-import { isSubscription } from "@/lib/new-jarvis/chatModels";
+import { isLocal, isSubscription } from "@/lib/new-jarvis/chatModels";
 
 export interface AiEndpoint {
   url: string;
@@ -299,9 +299,10 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
    */
   const runModels = async (models: string[]): Promise<Response | null> => {
     for (const model of models) {
-      // Never. It is not a provider's model id, and a 400 spent on learning that
-      // is a 400 too many.
-      if (isSubscription(model)) continue;
+      // Never. Neither is a provider's model id, and a 400 spent on learning
+      // that is a 400 too many. A `local:` id names a GGUF on the owner's own
+      // graphics card; no endpoint on the internet has heard of it.
+      if (isSubscription(model) || isLocal(model)) continue;
       usedModel = model;
       // A model that lives at ONE provider cannot be retried at another. OrcaRouter
       // ids are not OpenRouter ids, so the "try the other provider" rule that saves
@@ -617,7 +618,17 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   // billing them for the other half is exactly the complaint that produced this
   // rule on 7 Dec 2026: "it shouldn't charge openrouter with my claude code
   // subscription option selected."
-  if (isSubscription(model ?? "") && free.length) {
+  // THE OWNER PICKED A MODEL ON THEIR OWN GRAPHICS CARD.
+  //
+  // Identical reasoning to the subscription pick above, and identical handling.
+  // The model is a GGUF served by Bionic on 127.0.0.1:1235, which this server
+  // cannot reach and never will — the surfaces that CAN honour it honour it in
+  // the browser, through the "local" rung in src/lib/jarvis-brain.
+  //
+  // The pick means "spend nothing, and let nothing leave this machine". Billing
+  // OpenRouter for the fallback would break both halves of that at once, so the
+  // free chain takes it instead.
+  if ((isSubscription(model ?? "") || isLocal(model ?? "")) && free.length) {
     return { body, models: skipCooling(free), plan: null, app, skill, lastResort: [], rescueAnyFailure: true };
   }
 
