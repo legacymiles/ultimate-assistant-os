@@ -1,5 +1,86 @@
 [
  {
+  "id": "e50446c3:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Players can talk to each other, in the lobby and mid-fight",
+  "detail": "Until now the only words on screen were the kill feed's canned phrases. This adds real chat on the room's existing Supabase Realtime channel, so it needs no server of its own.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e50446c3:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Players can talk to each other, in the lobby and mid-fight",
+  "detail": "Until now the only words on screen were the kill feed's canned phrases. This adds real chat on the room's existing Supabase Realtime channel, so it needs no server of its own.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:cookbook-genie",
+  "date": "2026-12-15",
+  "slug": "cookbook-genie",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:dashboard",
+  "date": "2026-12-15",
+  "slug": "dashboard",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:cook-connect",
+  "date": "2026-12-15",
+  "slug": "cook-connect",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:viral-studio-content",
+  "date": "2026-12-15",
+  "slug": "viral-studio-content",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:queue247",
+  "date": "2026-12-15",
+  "slug": "queue247",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0f39c189:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4d3bc040:baby-no-scroll",
   "date": "2026-12-15",
   "slug": "baby-no-scroll",
