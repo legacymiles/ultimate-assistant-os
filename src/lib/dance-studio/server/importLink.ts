@@ -15,7 +15,8 @@ import "server-only";
 
 import { parseLink, type Platform } from "@/lib/social-import/platform";
 import { BlockedUrlError, assertPublic, fetchBytes } from "@/lib/social-import/safeFetch";
-import { VideoUnavailableError, downloadVideo, type SourceMusic, type SourceStats } from "@/lib/social-import/videoDownload";
+import { getVideo } from "@/lib/social-import/getVideo";
+import { type SourceMusic, type SourceStats } from "@/lib/social-import/videoDownload";
 
 import { SOURCE_MAX_BYTES } from "../limits";
 import { readMp4Info } from "../mp4";
@@ -85,21 +86,19 @@ export async function importDanceVideo(input: string): Promise<ImportedVideo> {
     title = decodeURIComponent(link.url.pathname.split("/").pop() ?? "").replace(/\.\w+$/, "");
     trail = ["Direct video link.", "Downloaded the video file."];
   } else {
-    try {
-      const video = await downloadVideo(link.url, link.platform, { maxBytes: SOURCE_MAX_BYTES });
-      bytes = video.bytes;
-      contentType = video.contentType;
-      title = firstLine(video.title);
-      author = video.author;
-      thumbnail = video.thumbnailUrl;
-      hint = { durationSec: video.durationSec, width: video.width, height: video.height };
-      trail = video.trail;
-      music = video.music ?? null;
-      stats = video.stats ?? null;
-    } catch (err) {
-      if (err instanceof VideoUnavailableError) throw new ImportError(err.message, 422, err.trail, err.needsLogin);
-      throw err;
-    }
+    // One door, which also writes the attempt down — see getVideo.ts.
+    const tried = await getVideo(link.url, link.platform, { maxBytes: SOURCE_MAX_BYTES, app: "dance-studio" });
+    if (!tried.ok) throw new ImportError(tried.problem, 422, tried.trail, tried.needsLogin);
+    const video = tried.video;
+    bytes = video.bytes;
+    contentType = video.contentType;
+    title = firstLine(video.title);
+    author = video.author;
+    thumbnail = video.thumbnailUrl;
+    hint = { durationSec: video.durationSec, width: video.width, height: video.height };
+    trail = video.trail;
+    music = video.music ?? null;
+    stats = video.stats ?? null;
   }
 
   const info = readMp4Info(bytes);

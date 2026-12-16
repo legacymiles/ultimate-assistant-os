@@ -41,6 +41,7 @@ describe("mcp protocol", () => {
       "client_project",
       "client_review_preview",
       "delete_memory",
+      "download_failures",
       "game_get",
       "game_list",
       "game_request",

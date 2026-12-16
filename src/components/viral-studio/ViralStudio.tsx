@@ -25,6 +25,7 @@ import { CATEGORIES, HEAT_LABEL, HEATS, MOODS, NO_FILTER, applyFilter, isFilteri
 import { songLine } from "@/lib/viral-studio/song";
 import * as store from "@/lib/viral-studio/store";
 import { SITE_LABEL, UPLOAD_MAX_BYTES, isStuck, mergeRetry, retryAfterConnect, uploadProblem, uploadType, withUpload, type ConnectSite } from "@/lib/viral-studio/stuck";
+import { reportAttempt } from "@/lib/social-import/reportAttempt";
 import { canGrabWithPc, fileFromGrab, grabFailureNote, grabProblem, pcReady, pcWhy, type PcGrabAnswer } from "@/lib/viral-studio/pcGrab";
 import { useBridge } from "@/lib/new-jarvis/useBridge";
 import { TABS, isTabId, type Board, type Clip, type ClipStats, type ClipTags, type ResolvedLink, type Song, type SoundKind, type TabId } from "@/lib/viral-studio/types";
@@ -561,21 +562,28 @@ export function ViralStudio({ fontClass = "" }: { fontClass?: string }) {
       if (!pcReady(bridge.health)) return say(pcWhy(bridge.health));
       setFix(clip.id, 0);
       say("Asking this PC for the video…");
+      // Every attempt is written down (src/lib/social-import/attempts.ts), so a
+      // failure here is one the owner never has to report by hand.
+      const started = Date.now();
+      const logged = { url: clip.url, platform: clip.platform, app: "viral-studio" };
       let answer: PcGrabAnswer;
       try {
         answer = (await bridge.run("video/grab", { url: clip.url, maxBytes: UPLOAD_MAX_BYTES })) as unknown as PcGrabAnswer;
       } catch (err) {
         setFix(clip.id, null);
         const note = grabFailureNote(err, clip.platform);
+        reportAttempt({ ...logged, ok: false, ms: Date.now() - started, error: note });
         patchClip(clip.id, { note, needsLogin: undefined });
         return say(note);
       }
       const problem = grabProblem(answer);
       if (problem) {
         setFix(clip.id, null);
+        reportAttempt({ ...logged, ok: false, ms: Date.now() - started, error: problem, needsLogin: answer?.signedIn === false });
         return say(problem);
       }
       setFix(clip.id, null);
+      reportAttempt({ ...logged, ok: true, ms: Date.now() - started, bytes: answer.size });
       await uploadTo(clip.id, fileFromGrab(answer), answer.signedIn ? "Got it with your PC — it plays here now." : "Got it with your PC.");
     },
     [bridge, patchClip, say, setFix, uploadTo],

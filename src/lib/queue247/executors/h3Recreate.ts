@@ -37,7 +37,7 @@ import { DEFAULT_AGENT } from "@/lib/h3-lab/state";
 import { GENRES, guessGenre } from "@/lib/h3-lab/genres";
 import { aiConfigured } from "@/lib/ai/provider";
 import { parseLink, PLATFORM_LABEL } from "@/lib/social-import/platform";
-import { downloadVideo, VideoUnavailableError } from "@/lib/social-import/videoDownload";
+import { getVideo } from "@/lib/social-import/getVideo";
 import { keyframeArgs, keyframeTimes, parseProbe, parseSceneCuts, probeArgs, sceneDetectArgs, type ProbeInfo, type ShotSpan } from "../h3/scenes";
 import { cleanChanges, describeChanges } from "../h3/changes";
 import { blueprintFrom, buildRecreation, toStoryboard } from "../h3/storyboard";
@@ -157,17 +157,18 @@ async function fetchPhase(ctx: StepContext, st: H3State): Promise<StepResult> {
   } else if (link) {
     const site = PLATFORM_LABEL[link.platform];
     await ctx.log(`Importing the video from ${site}: ${link.url.href}`);
-    let got;
-    try {
-      got = await downloadVideo(link.url, link.platform, { maxBytes: MAX_UPLOAD_BYTES });
-    } catch (e) {
-      const why = e instanceof VideoUnavailableError ? e.message : `Couldn't download a video from that ${site} link (${e instanceof Error ? e.message : String(e)}).`;
-      if (e instanceof VideoUnavailableError) await ctx.log(`Tried: ${e.trail.join(" ")}`, { trail: e.trail }, "warn");
+    // One door, which also writes the attempt down — see getVideo.ts. The uid
+    // is passed because this runs on the queue worker, which has no request
+    // context for browserUid() to read.
+    const tried = await getVideo(link.url, link.platform, { maxBytes: MAX_UPLOAD_BYTES, app: "queue-247", uid });
+    if (!tried.ok) {
+      if (tried.trail.length) await ctx.log(`Tried: ${tried.trail.join(" ")}`, { trail: tried.trail }, "warn");
       return {
         outcome: "needs_input",
-        question: `${why} Upload the file instead (H3 Prompt Lab → Reverse Engineering → Run in 24/7 Queue), or answer with a different link.`,
+        question: `${tried.problem} Upload the file instead (H3 Prompt Lab → Reverse Engineering → Run in 24/7 Queue), or answer with a different link.`,
       };
     }
+    const got = tried.video;
     const ext = Object.entries(UPLOAD_TYPES).find(([, t]) => t === got.contentType)?.[0] ?? (got.contentType.includes("webm") ? "webm" : "mp4");
     const storeKey = `${taskPrefix(uid, ctx.task.id)}/source.${ext}`;
     // Store it first: a later step may run on another machine and must find it.

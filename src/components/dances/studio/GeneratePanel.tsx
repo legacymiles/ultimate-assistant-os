@@ -92,7 +92,7 @@ export function GeneratePanel({ state, intent, onIntentUsed, onChanged, latestId
   const [trail, setTrail] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
   /** This PC, which can download the videos a Cloudflare Worker cannot. */
-  const pc = usePcVideo();
+  const pc = usePcVideo("dance-studio");
   const fileInput = useRef<HTMLInputElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
 

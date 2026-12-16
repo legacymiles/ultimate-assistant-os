@@ -10,7 +10,7 @@
 //
 // Three lines to adopt it:
 //
-//   const pc = usePcVideo();
+//   const pc = usePcVideo("cook-connect");
 //   if (pc.first(platform)) { const got = await pc.grab(url); ... }   // before the server
 //   if (serverFailed && pc.ready) { const got = await pc.grab(url); } // after it
 //
@@ -18,6 +18,11 @@
 // can act on, because every caller was going to have to write that branch.
 //
 // Measurements and the per-site ordering live in pcVideo.ts.
+//
+// Every attempt it makes is REPORTED (attempts.ts), because a PC download never
+// touches the server and would otherwise leave no trace at all — and those are
+// exactly the attempts worth seeing. Reporting is fire-and-forget: a log that
+// can fail a download the owner actually got is worse than no log.
 // ---------------------------------------------------------------------------
 
 import { useCallback } from "react";
@@ -35,7 +40,8 @@ import {
   pcWhy,
   type PcVideo,
 } from "./pcVideo";
-import type { Platform } from "./platform";
+import { parseLink, type Platform } from "./platform";
+import { reportAttempt } from "./reportAttempt";
 
 /** What one attempt produced: the video, or why not. */
 export type PcVideoResult =
@@ -53,13 +59,20 @@ export interface UsePcVideo {
   grab: (url: string, opts?: { maxBytes?: number }) => Promise<PcVideoResult>;
 }
 
-export function usePcVideo(): UsePcVideo {
+/**
+ * @param app which screen is asking — "cook-connect", "dance-studio". It is
+ *   what turns the log from "a download failed" into "this screen's link box
+ *   failed", which is the half that says where to look.
+ */
+export function usePcVideo(app = "unknown"): UsePcVideo {
   const bridge = useBridge();
   const health = bridge.health;
 
   const grab = useCallback(
     async (url: string, opts?: { maxBytes?: number }): Promise<PcVideoResult> => {
       if (!pcReady(health)) return { ok: false, problem: pcWhy(health) };
+      const platform = parseLink(url)?.platform ?? "web";
+      const started = Date.now();
       let answer: PcVideo;
       try {
         answer = (await bridge.run("video/grab", {
@@ -67,13 +80,19 @@ export function usePcVideo(): UsePcVideo {
           maxBytes: Math.min(opts?.maxBytes ?? PC_VIDEO_MAX_BYTES, PC_VIDEO_MAX_BYTES),
         })) as unknown as PcVideo;
       } catch (err) {
-        return { ok: false, problem: pcVideoFailureNote(err, null) };
+        const problem = pcVideoFailureNote(err, null);
+        reportAttempt({ url, platform, app, ok: false, ms: Date.now() - started, error: problem });
+        return { ok: false, problem };
       }
       const problem = pcVideoProblem(answer);
-      if (problem) return { ok: false, problem };
+      if (problem) {
+        reportAttempt({ url, platform, app, ok: false, ms: Date.now() - started, error: problem, needsLogin: answer?.signedIn === false });
+        return { ok: false, problem };
+      }
+      reportAttempt({ url, platform, app, ok: true, ms: Date.now() - started, bytes: answer.size });
       return { ok: true, answer, file: fileFromPcVideo(answer), dataUrl: dataUrlFromPcVideo(answer) };
     },
-    [bridge, health],
+    [app, bridge, health],
   );
 
   return {

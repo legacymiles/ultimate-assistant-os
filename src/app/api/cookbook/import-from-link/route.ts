@@ -19,7 +19,7 @@ import { PLATFORM_LABEL, parseLink } from "@/lib/social-import/platform";
 import { NotALinkError, emptyPost, resolveSocialPost, type SocialPost } from "@/lib/social-import/resolve";
 import { BlockedUrlError, fetchImageDataUrl } from "@/lib/social-import/safeFetch";
 import { understandPost } from "@/lib/social-import/understand";
-import { VideoUnavailableError, downloadVideo } from "@/lib/social-import/videoDownload";
+import { getVideo } from "@/lib/social-import/getVideo";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -144,10 +144,13 @@ export async function POST(req: Request) {
   const worthDownloading = Boolean(parsed) && !upload && !post.video && !structured
     && (parsed!.platform !== "web" || post.pageText.length < 400);
   if (worthDownloading) {
-    try {
-      const got = await downloadVideo(parsed!.url, parsed!.platform, { maxBytes: MAX_VIDEO_BYTES });
+    // One door, which also writes the attempt down — see getVideo.ts. It does
+    // not throw: a link that cannot be downloaded is an ordinary answer.
+    const tried = await getVideo(parsed!.url, parsed!.platform, { maxBytes: MAX_VIDEO_BYTES, app: "cook-connect" });
+    post.trail.push(...tried.attempt.trail);
+    if (tried.ok) {
+      const got = tried.video;
       upload = `data:${got.contentType};base64,${got.bytes.toString("base64")}`;
-      post.trail.push(...got.trail);
       post.title ||= got.title;
       post.author ||= got.author;
       post.thumbnailUrl ??= got.thumbnailUrl;
@@ -156,14 +159,8 @@ export async function POST(req: Request) {
         post.caption = got.caption;
         post.trail.push("Read the caption off the download.");
       }
-    } catch (err) {
-      if (err instanceof VideoUnavailableError) {
-        post.trail.push(...err.trail);
-        videoProblem = { message: err.message, needsLogin: err.needsLogin };
-      } else {
-        console.error("[import-from-link] video download failed:", err);
-        post.trail.push("Couldn't download the video from that link.");
-      }
+    } else {
+      videoProblem = { message: tried.problem, needsLogin: tried.needsLogin };
     }
   }
 

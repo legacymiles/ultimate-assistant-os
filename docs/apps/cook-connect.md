@@ -17,6 +17,7 @@ A cookbook and a card table in one social app. Publish a cookbook, save the ones
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **Every failed link download is written down** — Pasting a social link into "Add a recipe" now records the attempt whether it works or not: which site, which strategies ran, what each said, how long it took and whether this PC was asked. The owner sees it; so does Claude Code, through the connector. Nobody has to resend a link to report that an import failed.
 - **Cookbook Genie and Pod Play Connect, merged** — A new app at /apps/cook-connect where a person's cookbooks and their game record are the same profile. Publish and save cookbooks, search a directory of cooks, and challenge any of them to spades or …
 - **Playing out of turn is no longer a renig** — A renig is now only acting like you are out of a suit when you still hold it (off-suit while holding the led suit, or an early spade lead while holding other suits). Out-of-turn play is still allowed…
 - **Spades video shows all four cameras at once, one bigger than the rest** — Video area is now a gallery of every seat: the big camera plus the other three always visible - Tap any camera (or a player's seat) to make it the big one; ✕ makes all four the same size - Laptop: bi…
@@ -42,6 +43,8 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- Pasting a link that cannot be downloaded must still leave an editable recipe plus an honest note — never a dead end and never a 500.
+- Recording a download attempt must never be able to fail the download itself; the log is best-effort by design.
 - The Connect half (spades with renig rules, chess, matchmaking with bots, table chat and video) is untouched by the platform upgrade and must keep working exactly as before.
 - Merging a shopping list never drops an ingredient. Amounts that cannot be added together (cloves and tablespoons of garlic) stay side by side on one line.
 - No price, product or store stock is ever shown unless a provider actually returned it.

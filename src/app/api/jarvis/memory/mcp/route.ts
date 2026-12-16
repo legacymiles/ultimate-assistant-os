@@ -41,6 +41,8 @@ import {
   RequestError,
   startRequest,
 } from "@/lib/new-jarvis/requests";
+import { describeFailures } from "@/lib/social-import/attempts";
+import { readAttempts } from "@/lib/social-import/server/attemptStore";
 import { readRequests, updateRequests } from "@/lib/new-jarvis/server/requestsStore";
 import {
   addSteps,
@@ -470,6 +472,14 @@ async function runQueueTool(
     switch (name) {
       case "queue_list":
         return describeForAgent(await readRequests(ctx.userId), folderName, imageUrl, str(args.folder) || undefined, inputUrl);
+      case "download_failures": {
+        // Read-only, and deliberately the GROUPED view: nine separate reports
+        // of "it didn't work" are nine mysteries, while one line saying
+        // "facebook x9, every one an app shell with no video" is a bug with an
+        // address. See src/lib/social-import/attempts.ts.
+        const limit = typeof args.limit === "number" && Number.isFinite(args.limit) ? Math.max(1, Math.min(60, Math.round(args.limit))) : 12;
+        return describeFailures(await readAttempts(ctx.userId), limit);
+      }
       case "queue_add": {
         let added = 0;
         await updateRequests(ctx.userId, (d) => {
