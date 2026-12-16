@@ -1,5 +1,23 @@
 [
  {
+  "id": "47296222:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Correct the head gating comment and drop a dead import",
+  "detail": "Every head is Hunyuan3D now, so the note claiming a Poly Pizza model needs no territory check described a state that no longer exists. Texture came in for the billboard head that was removed as unproven.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c37148d3:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records snapshot",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "54e6c6e8:gods-army",
   "date": "2026-12-15",
   "slug": "gods-army",
