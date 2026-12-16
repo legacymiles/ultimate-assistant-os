@@ -1,5 +1,32 @@
 [
  {
+  "id": "0ffe84ad:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "Add a bill's website from the calendar, and make it save on profile bills",
+  "detail": "The pay link shipped and the owner saw nothing: \"i just opened my calander and i dont see the website to pay my bills ... there should be a place where users can add the website quickly\". Two faults, and the second is why the first could not be worked around.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0ffe84ad:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Add a bill's website from the calendar, and make it save on profile bills",
+  "detail": "The pay link shipped and the owner saw nothing: \"i just opened my calander and i dont see the website to pay my bills ... there should be a place where users can add the website quickly\". Two faults, and the second is why the first could not be worked around.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d73c043a:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Log Styleprint and regenerate the records on main",
+  "detail": "Styleprint was built on the shared working branch and cherry-picked here, so its edit-log rows and the generated half of its record are rewritten against main rather than carried over from a tree that is 89 commits behind.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b5b4a448:image-studio",
   "date": "2026-12-16",
   "slug": "image-studio",
