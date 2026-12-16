@@ -1,5 +1,32 @@
 [
  {
+  "id": "78c4ae48:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records for God's Army",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0e1fb057:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "Every fighter built whole from its poster, aim assist, and your fighter never blocks your aim",
+  "detail": "The poster look is now the game: /apps/gods-army draws all 13 fighters as one rigged model each, made from their own poster art (Flux 2 Klein sheets -> Hunyuan3D-2mini -> build_warriors.py, all 53 moves), with FSR 1 upscaling; /apps/gods-army/poster redirects there. run_all.sh builds any list of fig",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f2f3bac6:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "A poster-body copy with the bear built whole, FSR upscale, and four bodies restored",
+  "detail": "/apps/gods-army/poster is a copy of the whole game: same rules, maps and saves, switched by one LookContext. In it the bear is one rigged model drawn from its own poster (Flux 2 Klein A-pose sheets -> Hunyuan3D-2mini -> build_warriors.py, all 53 moves), its halo hangs above the model's own top, and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8ebabe1c:jarvis",
   "date": "2026-12-16",
   "slug": "jarvis",
@@ -14,6 +41,96 @@
   "slug": "projects-timeline",
   "title": "The calendar's bills link to the site you pay them on",
   "detail": "A bill due on the calendar showed its name and amount and gave you nothing to do about it — paying it meant leaving the calendar, opening the Bills ledger and finding the row again. The Bills tab had the link from the start; the calendar never did.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "66f0c42e:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Correct the head gating comment and drop a dead import",
+  "detail": "Every head is Hunyuan3D now, so the note claiming a Poly Pizza model needs no territory check described a state that no longer exists. Texture came in for the billboard head that was removed as unproven.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9d70502b:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Every fighter wears a head built from its own poster",
+  "detail": "All thirteen heads are made on this machine at no cost: the head is cropped out of the fighter's own poster and cut out with rembg, Flux 2 Klein (WanGP) redraws it turned about twenty degrees under bright even light, Hunyuan3D-2mini shapes it, and Blender decimates it to 14,000 faces and projects th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a092611c:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Players can talk to each other, in the lobby and mid-fight",
+  "detail": "Until now the only words on screen were the kill feed's canned phrases. This adds real chat on the room's existing Supabase Realtime channel, so it needs no server of its own.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a092611c:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Players can talk to each other, in the lobby and mid-fight",
+  "detail": "Until now the only words on screen were the kill feed's canned phrases. This adds real chat on the room's existing Supabase Realtime channel, so it needs no server of its own.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "683b6064:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "The praying mantis has a praying mantis's head",
+  "detail": "The mantis wore a velociraptor's head, because no rigged CC0 mantis exists and one was borrowed as a stand-in. At gameplay distance it read as a coloured lump, which is what \"the praying mantis does not look like it is shown\" meant.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "683b6064:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "The praying mantis has a praying mantis's head",
+  "detail": "The mantis wore a velociraptor's head, because no rigged CC0 mantis exists and one was borrowed as a stand-in. At gameplay distance it read as a coloured lump, which is what \"the praying mantis does not look like it is shown\" meant.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4dae373c:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "Pick the demon and you deploy as the demon",
+  "detail": "Two things the owner found. The Angel / Demon switch on the deploy screen was a preview — it showed you how each side sees you and then spawned you as an angel either way, so choosing the demon shark looked like the pick being ignored a second time. And the fighters themselves did not look like the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4dae373c:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Pick the demon and you deploy as the demon",
+  "detail": "Two things the owner found. The Angel / Demon switch on the deploy screen was a preview — it showed you how each side sees you and then spawned you as an angel either way, so choosing the demon shark looked like the pick being ignored a second time. And the fighters themselves did not look like the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c55b1ced:gods-army",
+  "date": "2026-12-15",
+  "slug": "gods-army",
+  "title": "The fighter you pick is the fighter you deploy as",
+  "detail": "Pick the praying mantis, deploy as the bear. The pick itself was never lost — the deploy screen stored it, the engine carried it, the HUD named it — the renderer threw it away: `BabylonArena` loaded one of the two v2 warriors FIRST and only fell back to the fighter's own soldier if that failed, so e",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c55b1ced:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "The fighter you pick is the fighter you deploy as",
+  "detail": "Pick the praying mantis, deploy as the bear. The pick itself was never lost — the deploy screen stored it, the engine carried it, the HUD named it — the renderer threw it away: `BabylonArena` loaded one of the two v2 warriors FIRST and only fell back to the fighter's own soldier if that failed, so e",
   "group": "supporting",
   "source": "git"
  },
