@@ -222,7 +222,7 @@ describe("real heads", () => {
   });
 });
 
-describe("poster bodies (the copy at /apps/gods-army/poster)", () => {
+describe("poster bodies", () => {
   it("gives the bear a whole body on both sides", () => {
     expect(posterBody("bear", "holy")?.file).toBe("fighters/bear/holy.gltf");
     expect(posterBody("bear", "fallen")?.file).toBe("fighters/bear/fallen.gltf");
