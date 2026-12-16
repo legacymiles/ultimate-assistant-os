@@ -1,5 +1,14 @@
 [
  {
+  "id": "92871965:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "Survive an unreachable library, and the QA round after it",
+  "detail": "Measured against a production build with a blind critic on the screenshots, not on intent. What it found, and what changed:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "47296222:gods-army",
   "date": "2026-12-15",
   "slug": "gods-army",
