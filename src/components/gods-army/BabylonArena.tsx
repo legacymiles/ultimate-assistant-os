@@ -23,6 +23,7 @@ import {
   Scene,
   SceneInstrumentation,
   SSAO2RenderingPipeline,
+  SharpenPostProcess,
   Matrix,
   UniversalCamera,
   Vector3,
@@ -176,6 +177,12 @@ export default function BabylonArena(props: ArenaProps) {
       } catch (e) {
         errors.push(`SSAO unavailable: ${e instanceof Error ? e.message : e}`);
       }
+      // The useful half of FidelityFX: FSR's contrast-adaptive sharpen, run at
+      // full resolution. FSR proper renders the scene smaller and upscales it,
+      // which would soften every face to buy frames we are not short of.
+      const sharp = new SharpenPostProcess("sharpen", 1, camera);
+      sharp.edgeAmount = 0.22;
+      sharp.colorAmount = 1;
     }
 
     const instr = new SceneInstrumentation(scene);

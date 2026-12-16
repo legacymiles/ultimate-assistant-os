@@ -187,9 +187,26 @@ describe("real heads", () => {
     for (const h of Object.values(HEADS)) expect(h.file.startsWith("/")).toBe(false);
   });
 
-  it("gives nothing for a fighter still on its borrowed head", () => {
-    expect(headAsset("tiger")).toBeUndefined();
+  it("gives nothing for a name that is not a fighter", () => {
     expect(headAsset("not-a-fighter")).toBeUndefined();
+  });
+
+  it("covers every fighter on the roster", () => {
+    // Each head is built from that fighter's own poster, so nobody is left
+    // wearing a borrowed animal: a velociraptor once stood in for the mantis,
+    // a panda for the bear, a bull for the rhino, a fox for the tiger.
+    for (const f of ROSTER) {
+      expect(headAsset(f.id), `${f.id} has no head`).toBeDefined();
+    }
+  });
+
+  it("gates every head, because Hunyuan3D made them all", () => {
+    // A gated head is withheld in the EU, the UK and South Korea, where
+    // Hunyuan3D's licence does not reach, and the fighter wears its baked-in
+    // helmet there instead. Shipping one ungated would be the licence breach.
+    for (const [id, h] of Object.entries(HEADS)) {
+      expect(h.gated, `${id} is not gated`).toBe(true);
+    }
   });
 
   it("sits every head on a real fighter, at a sane size", () => {

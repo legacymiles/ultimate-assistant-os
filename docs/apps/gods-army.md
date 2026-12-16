@@ -244,12 +244,25 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   wings, ember motes, your squad demonic beside you and the enemy drawn as the angels.
 - **Crests** — the antennae, dorsal fin, nose horn, tusks, ears and lit eyes that make each
   fighter its own animal in silhouette at range, in its own colour.
-- **Real animal heads** — a fighter can carry a head modelled from its own poster instead of the
-  borrowed one its body came with. The mantis has one: its head is cut out of `mantis-holy.webp`,
-  shaped by Hunyuan3D-2mini turbo on the owner's own card, welded and decimated to 3,500 faces,
-  and hung on `mixamorig:Head`, so nothing is re-skinned. Placement is four numbers in `HEADS`
-  (`src/lib/gods-army/assets.ts`): size, how far it drops, how far forward, and which way it
-  faces. The borrowed head and the crest are both hidden once it lands.
+- **Every fighter wears its own head** (2026-12-16) — all thirteen, each modelled from that
+  fighter's own poster, replacing the borrowed Mixamo animals a body shipped with (a panda stood
+  in for the bear, a bull for the rhino, a fox for the tiger, a velociraptor for the mantis).
+  Built on the owner's own machine at no cost: the head is cropped out of `<id>-holy.webp` and cut
+  out with rembg, **Flux 2 Klein** (WanGP) redraws it turned about 20 degrees under bright even
+  light, Hunyuan3D-2mini shapes it, and Blender decimates it to 14,000 faces and projects the
+  drawing back on as a 1024px JPEG texture — about 450 KB a head, 79 fps with six on screen.
+  The turn is not cosmetic: a dead-on face gives the shape step no depth to read and comes back a
+  flat sheet, which is what made every earlier attempt fail. The head hangs on `mixamorig:Head`,
+  so nothing is re-skinned, and the borrowed head and crest are hidden once it lands. Placement is
+  four numbers per fighter in `HEADS` (`src/lib/gods-army/assets.ts`), solved from what the game
+  actually rendered so every head is 0.29 of its body's height instead of anywhere from 0.30 to
+  0.35. Because Hunyuan3D made them, every one is `gated` — see "Warriors only where their licence
+  allows". Source notes: `public/game-studio/assets/heads/NOTICE.txt`.
+
+- **A sharpening pass** (2026-12-16) — a full-resolution contrast-adaptive sharpen on the arena
+  camera at high quality, which is the half of AMD's FidelityFX worth having here. FSR proper
+  renders the scene smaller and upscales it, trading the detail in a face for frames the game is
+  not short of.
 
 - **Talking to each other** — real chat, not the kill feed's canned lines. In the lobby a room has
   a log and a field with an Everyone / Team only switch; in a match, Enter opens a one-line field

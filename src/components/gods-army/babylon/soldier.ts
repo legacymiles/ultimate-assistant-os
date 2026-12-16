@@ -23,6 +23,7 @@ import {
   LoadAssetContainerAsync,
   Mesh,
   MeshBuilder,
+  Texture,
   PBRMaterial,
   Quaternion,
   StandardMaterial,
@@ -88,7 +89,10 @@ export async function loadWarrior(scene: Scene, skin: Skin): Promise<SoldierFile
 export async function loadHead(scene: Scene, fighterId: string): Promise<AssetContainer | null> {
   const a = headAsset(fighterId);
   if (!a) return null;
-  if (!(await warriorsAllowed())) return null;
+  // Only a Hunyuan3D head carries the territory restriction. A Creative
+  // Commons model from Poly Pizza may be shown anywhere, so gating it would
+  // hand EU, UK and Korean players a worse game for no reason.
+  if (a.gated && !(await warriorsAllowed())) return null;
   return loadOnce(scene, a.file).catch(() => null);
 }
 
@@ -515,7 +519,11 @@ export class SoldierView {
           m.isPickable = false;
           m.receiveShadows = true;
           m.metadata = { glow: "eyes" };
-          m.material = headMaterial(scene, actor.id, SIGNATURE[actor.fighterId] ?? "#c8b48a", skin);
+          // A real animal model brings its own colours, and throwing them away
+          // for a flat signature tint is what made the first head a grey blob.
+          // Keep the material and tint it instead: `albedoColor` multiplies the
+          // texture, so the stripes survive going demonic.
+          m.material = tintHead(m.material, actor.id, SIGNATURE[actor.fighterId] ?? "#c8b48a", skin, scene);
           shadow?.addShadowCaster(m, false);
         }
         pivot.setParent(head ?? this.root);
@@ -857,6 +865,35 @@ function crestMaterial(scene: Scene, id: string, hex: string): PBRMaterial {
  * fighter's colour in a chitin-like finish, darkened on the fallen side so a
  * demon's head is not a bright green beacon on a black body.
  */
+/**
+ * Keep a head's own material, darkened and lit red on the fallen side so the
+ * two hosts still read apart at a glance. With no material of its own — a
+ * generated head has none — fall back to the flat signature colour.
+ */
+function tintHead(
+  own: Material | null,
+  id: string,
+  hex: string,
+  skin: Skin,
+  scene: Scene,
+): Material {
+  if (!(own instanceof PBRMaterial)) return headMaterial(scene, id, hex, skin);
+  const m = own.clone(`head:${id}`) ?? own;
+  // These models carry no texture: the colour IS `albedoColor`, so setting it
+  // to a constant paints every animal the same pale cone. That is exactly what
+  // happened. Multiply what is there instead, which also leaves a textured
+  // model (whose albedoColor is white) looking like itself.
+  const base = own.albedoColor ? own.albedoColor.clone() : new Color3(1, 1, 1);
+  if (skin === "holy") {
+    m.albedoColor = base;
+    m.emissiveColor = base.scale(0.07);
+  } else {
+    m.albedoColor = new Color3(base.r * 0.62 + 0.14, base.g * 0.2, base.b * 0.2);
+    m.emissiveColor = new Color3(0.1, 0.016, 0.016);
+  }
+  return m;
+}
+
 function headMaterial(scene: Scene, id: string, hex: string, skin: Skin): PBRMaterial {
   const m = new PBRMaterial(`head:${id}`, scene);
   const c = Color3.FromHexString(hex);
