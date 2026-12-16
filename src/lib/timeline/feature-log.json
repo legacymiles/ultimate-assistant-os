@@ -1,5 +1,32 @@
 [
  {
+  "id": "e2a94804:local-llm",
+  "date": "2026-12-16",
+  "slug": "local-llm",
+  "title": "Think with a model on your own GPU, free and uncensored",
+  "detail": "Adds a \"local\" route beside the Claude plan: the two abliterated GGUF models in Bionic (LM Studio, renamed) show up in every chat model picker and answer on the owner's own graphics card, costing nothing and sending nothing off the machine.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e2a94804:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "Think with a model on your own GPU, free and uncensored",
+  "detail": "Adds a \"local\" route beside the Claude plan: the two abliterated GGUF models in Bionic (LM Studio, renamed) show up in every chat model picker and answer on the owner's own graphics card, costing nothing and sending nothing off the machine.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e2a94804:jarvis-brain",
+  "date": "2026-12-16",
+  "slug": "jarvis-brain",
+  "title": "Think with a model on your own GPU, free and uncensored",
+  "detail": "Adds a \"local\" route beside the Claude plan: the two abliterated GGUF models in Bionic (LM Studio, renamed) show up in every chat model picker and answer on the owner's own graphics card, costing nothing and sending nothing off the machine.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "0ffe84ad:jarvis",
   "date": "2026-12-16",
   "slug": "jarvis",

@@ -30,6 +30,20 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **A model on your own graphics card (Dec 16 2026)** — the chat model menu gained a fourth
+  group, "On your own GPU · free", holding the abliterated GGUF models installed in Bionic (LM
+  Studio, renamed in Dec 2026). They cost nothing, refuse nothing and send nothing off the
+  machine. Wired like the Claude-plan pick because it has the same shape: this server cannot
+  reach `127.0.0.1`, so the browser does the asking (`src/lib/new-jarvis/localLlm.ts`) and
+  `provider.ts` refuses to bill OpenRouter for a `local:` id. The brain ladder gained a `local`
+  rung that disappears whenever Bionic is not answering, so a shut PC steps down to the cloud
+  instead of ending the turn, and the group hides itself entirely wherever the server runs the
+  call. A pill on the group header says whether Bionic is reachable and what is loaded, read
+  from its native `/api/v0/models` — the OpenAI-compatible `/v1/models` carries no load state,
+  so reading that one reports every model as cold while one is answering. The models cannot be
+  deployed: they are 2.7 GB and 18.3 GB of GGUF on one laptop's GPU, and a Cloudflare Worker has
+  neither a GPU nor a route to that machine.
+
 - **Undo after a save (Dec 9 2026)** — the interview and the capture sheet both leave a bar
   saying what was kept, with an Undo beside it. It is built on the profile tree's own write
   marks (`undoWrite`), so it puts those fields back and leaves anything written since alone; a
@@ -991,6 +1005,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 
 ## Must keep working
+
+- **Bionic answers on port 1235, not 1234.** Every LM Studio doc prints 1234; Bionic moved it.
+  Pointing at 1234 reports the PC as off while it is sitting there answering.
+- **`max_tokens` for a local model stays at or above 2000** (`MIN_TOKENS` in `localLlm.ts`).
+  These are reasoning models: they think first out of the same budget, so a small ceiling
+  returns an empty answer with `finish_reason: "length"`. That symptom got three healthy GGUF
+  builds diagnosed as corrupt and deleted on 16 Dec 2026 before anyone raised the ceiling.
+- **A `local:` id never reaches a provider.** It names a file on one graphics card; no endpoint
+  on the internet has heard of it, and billing the fallback breaks the whole point of the pick.
 
 - **Forms stays reachable, and so does the install button inside it.** The whole capability was
   built and then stranded once — the extension's "Set up in one click" lived only on a tab that was
