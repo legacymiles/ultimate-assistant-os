@@ -315,6 +315,17 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "download_failures",
+    description:
+      "Every social-media link download that FAILED recently, grouped by site and reason, with the most recent link of each group so you can retry it yourself. Call this whenever the owner says a link, reel, TikTok or video import 'gave an error', 'failed', 'works one time in five' or 'still doesn't work' — instead of asking them to resend the link, which they should never have to do. Also worth a look before changing anything in src/lib/social-import.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: { type: "number", description: "Optional: how many groups, newest-worst first. Default 12." },
+      },
+    },
+  },
+  {
     name: "queue_add",
     description:
       "File a request in the owner's In Queue, when they ask you to queue something for later rather than do it now. Folder is the queue row it is about (app:<slug>, flow:<workflow-id>, skill:<name>) or inbox.",

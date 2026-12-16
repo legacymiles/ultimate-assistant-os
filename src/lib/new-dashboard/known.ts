@@ -38,7 +38,7 @@ export const OWNER_CAPABILITIES: Omit<Capability, "id">[] = [
   { name: "/prompt-architect", trigger: "turn my idea into a build prompt", output: "paste-ready build prompt" },
   { name: "/gauntlet-loop", trigger: "gauntlet this", output: "builder-vs-critic refined work" },
   { name: "/video-analyzer", trigger: "watch this YouTube link", output: "summary / transcript / steps" },
-  { name: "/social-link-import", trigger: "import from this TikTok/IG link", output: "structured record in an app" },
+  { name: "/link-to-video", trigger: "download this reel / import from this TikTok link", output: "the video file, or a structured record in an app" },
   { name: "/unreal-game-builder", trigger: "build me a game where…", output: "packaged Unreal .exe" },
   { name: "/animation-director", trigger: "make a 3D video of…", output: "rendered MP4 via Blender" },
   { name: "/ai-os-dashboard", trigger: "onboard someone onto an AI OS", output: "context files + dashboard profile" },

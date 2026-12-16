@@ -186,7 +186,7 @@ export function RecipeEditorView({ cookbookId }: { cookbookId: string }) {
   const bodies = useRef(new Map<string, Record<string, unknown>>());
   /** Which reads have already asked this PC, so one read never asks it twice. */
   const pcTried = useRef(new Set<string>());
-  const pc = usePcVideo();
+  const pc = usePcVideo("cook-connect");
 
   const composition: Composition = { note: brief, link, attachments };
   const photos = imagesOf(composition);
