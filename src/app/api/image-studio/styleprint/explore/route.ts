@@ -1,5 +1,6 @@
 import { caller, errorResponse } from "@/lib/image-studio/styleprint/server/access";
-import { listFavorites, listFollowing, listPublished } from "@/lib/image-studio/styleprint/server/store";
+import { listFavorites, listFollowing, listPublished, readOrFallback } from "@/lib/image-studio/styleprint/server/store";
+import { seedStyleprints } from "@/lib/image-studio/styleprint/seed";
 import { categoryCounts, creators, shelves } from "@/lib/image-studio/styleprint/explore";
 
 export const runtime = "nodejs";
@@ -14,9 +15,17 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     const who = await caller();
-    const styles = await listPublished();
-    const [favorites, following] = who ? await Promise.all([listFavorites(who.id), listFollowing(who.id)]) : [[], []];
+    // Explore is the first screen anyone sees, so it never dead-ends: a database
+    // that is unreachable or unmigrated shows the styles the app ships with and
+    // says so in a line, instead of an endless shimmer over a 500.
+    const lib = await readOrFallback(() => listPublished(), seedStyleprints());
+    const styles = lib.value;
+    const mine = who
+      ? await readOrFallback(() => Promise.all([listFavorites(who.id), listFollowing(who.id)]), [[], []] as [string[], string[]])
+      : { value: [[], []] as [string[], string[]] };
+    const [favorites, following] = mine.value;
     return Response.json({
+      notice: lib.notice,
       styles,
       shelves: shelves(styles),
       creators: creators(styles),

@@ -17,6 +17,7 @@
 
 import "server-only";
 
+import { SetupError, StoreDown } from "./store";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isOwner, parseOwnerEmails } from "@/lib/hubAccess";
@@ -85,9 +86,20 @@ export async function requireOwner(): Promise<Caller> {
 /** A thrown error as JSON with a plain-English message (checklist R4). */
 export function errorResponse(err: unknown): Response {
   if (err instanceof HttpError) return Response.json({ error: err.message }, { status: err.status });
-  const message = err instanceof Error ? err.message : "Something went wrong.";
+  if (err instanceof StoreDown) {
+    console.error("[styleprint] store unreachable:", err.detail);
+    return Response.json(
+      { error: "The styles library could not be reached just now. Nothing was changed — try that again in a moment." },
+      { status: 503 },
+    );
+  }
+  if (err instanceof SetupError) return Response.json({ error: err.message }, { status: 503 });
+  // An HttpError is a sentence somebody wrote for the person reading it. Anything
+  // else is a machine talking to a machine — "Invalid API key", a stack, a
+  // PostgREST code — and printing that at a visitor tells them nothing they can
+  // act on while handing a stranger the shape of the system. It goes to the log.
   console.error("[styleprint]", err);
-  return Response.json({ error: message }, { status: 500 });
+  return Response.json({ error: "Something went wrong at our end. Nothing was changed — try that again in a moment." }, { status: 500 });
 }
 
 export function newId(prefix: string): string {

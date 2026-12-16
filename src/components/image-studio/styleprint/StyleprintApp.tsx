@@ -14,18 +14,24 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useStyleprint } from "@/lib/image-studio/styleprint/useStyleprint";
 import { Icon, Mark, type IconName } from "./icons";
 import { ExploreView } from "./ExploreView";
-import { CreateView } from "./CreateView";
-import { MixerView } from "./MixerView";
-import { LibraryView } from "./LibraryView";
-import { HistoryView } from "./HistoryView";
-import { DetailView } from "./DetailView";
-import { GenerateView } from "./GenerateView";
-import { CreatorView } from "./CreatorView";
-import { ModerationView } from "./ModerationView";
 import "./styleprint.css";
+
+// Explore is what you land on, so it ships with the shell. The other eight
+// screens are a tap away and arrive then — the whole app in one bundle was
+// 399 KB of JavaScript before a single style had been looked at.
+const loading = () => <div className="panel shimmer" style={{ minHeight: 420 }} aria-busy="true" />;
+const CreateView = dynamic(() => import("./CreateView").then((m) => m.CreateView), { loading });
+const MixerView = dynamic(() => import("./MixerView").then((m) => m.MixerView), { loading });
+const LibraryView = dynamic(() => import("./LibraryView").then((m) => m.LibraryView), { loading });
+const HistoryView = dynamic(() => import("./HistoryView").then((m) => m.HistoryView), { loading });
+const DetailView = dynamic(() => import("./DetailView").then((m) => m.DetailView), { loading });
+const GenerateView = dynamic(() => import("./GenerateView").then((m) => m.GenerateView), { loading });
+const CreatorView = dynamic(() => import("./CreatorView").then((m) => m.CreatorView), { loading });
+const ModerationView = dynamic(() => import("./ModerationView").then((m) => m.ModerationView), { loading });
 
 export type Screen =
   | { at: "explore" }
@@ -148,6 +154,11 @@ export default function StyleprintApp() {
 
   return (
     <div className="sp-root">
+      {/* The first thing a keyboard reaches, so the rail's eleven stops are
+          skippable rather than compulsory. */}
+      <a className="skip-link" href="#sp-main">
+        Skip to the page
+      </a>
       <div className="shell">
         <nav className="rail" aria-label="Styleprint">
           {/* The mark is a mark, not a control: an icon-only button is a
@@ -196,17 +207,6 @@ export default function StyleprintApp() {
             </div>
           </header>
 
-          {api.error ? (
-            <div className="notice" data-tone="warn" role="alert">
-              <Icon name="warn" />
-              <p>{api.error}</p>
-              <button type="button" className="btn btn-sm" onClick={() => api.setError("")}>
-                <Icon name="close" size={16} />
-                <span>Dismiss</span>
-              </button>
-            </div>
-          ) : null}
-
           {screen.at === "explore" ? <ExploreView api={api} query={query} go={go} /> : null}
           {screen.at === "create" ? <CreateView api={api} go={go} draftId={screen.draftId} /> : null}
           {screen.at === "mixer" ? <MixerView api={api} go={go} seed={screen.seed} /> : null}
@@ -216,6 +216,54 @@ export default function StyleprintApp() {
           {screen.at === "generate" ? <GenerateView api={api} go={go} id={screen.id} /> : null}
           {screen.at === "creator" ? <CreatorView api={api} go={go} id={screen.id} /> : null}
           {screen.at === "moderation" ? <ModerationView api={api} go={go} /> : null}
+
+          {/* The page ends somewhere. Without this it stopped on whatever card
+              the grid happened to finish with. */}
+          <footer className="sp-foot">
+            <div>
+              <b className="serif">Styleprint</b>
+              <p>
+                A picture becomes a style you can use on anything: fourteen characteristics read out of a reference,
+                written down, and sent with your prompt. Free to use.
+              </p>
+            </div>
+            <nav aria-label="Styleprint footer">
+              <button type="button" onClick={() => go({ at: "explore" })}>
+                Explore styles
+              </button>
+              <button type="button" onClick={() => go({ at: "create" })}>
+                Create a Styleprint
+              </button>
+              <button type="button" onClick={() => go({ at: "mixer" })}>
+                Style Mixer
+              </button>
+              <a href="/apps/image-studio/inspire">Inspire</a>
+            </nav>
+          </footer>
+
+          {/* Out of the flow on purpose. These used to sit above the headline:
+              they pushed the whole page down the moment a fetch answered
+              (0.225 of layout shift on a phone), and they made "Invalid API
+              key" the first line a visitor read. A fixed stack shifts nothing
+              and still cannot be missed. */}
+          <div className="toasts">
+            {api.explore?.notice || api.library?.notice ? (
+              <div className="notice" data-tone="warn">
+                <Icon name="warn" />
+                <p>{api.explore?.notice || api.library?.notice}</p>
+              </div>
+            ) : null}
+            {api.error ? (
+              <div className="notice" data-tone="warn" role="alert">
+                <Icon name="warn" />
+                <p>{api.error}</p>
+                <button type="button" className="btn btn-sm" onClick={() => api.setError("")}>
+                  <Icon name="close" size={16} />
+                  <span>Dismiss</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
         </main>
       </div>
 

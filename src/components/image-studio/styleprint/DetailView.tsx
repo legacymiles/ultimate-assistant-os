@@ -21,15 +21,34 @@ export function DetailView({ api, go, id }: { api: StyleprintApi; go: (s: Screen
   const [note, setNote] = useState("");
   const [reported, setReported] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const { detail } = api;
   useEffect(() => {
     setData(null);
     setReported(false);
-    void detail(id).then((out) => out && setData(out));
+    setFailed(false);
+    void detail(id).then((out) => (out ? setData(out) : setFailed(true)));
   }, [id, detail]);
 
   if (!data) {
+    // A shimmer that never resolves is a lie about what is happening. When the
+    // fetch comes back empty the screen says so and offers the way back.
+    if (failed) {
+      return (
+        <div className="panel">
+          <h2 className="h2">This style could not be opened</h2>
+          <p className="lede">
+            It may have been taken down, made private, or the library could not be reached. The styles you can see are
+            still on Explore.
+          </p>
+          <button type="button" className="btn btn-primary" onClick={() => go({ at: "explore" })}>
+            <Icon name="explore" />
+            <span>Back to Explore</span>
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="panel">
         <div className="shimmer" style={{ height: 320 }} />
@@ -87,6 +106,14 @@ export function DetailView({ api, go, id }: { api: StyleprintApi; go: (s: Screen
           )}
         </div>
         </Lit>
+        {/* Said once, here, where someone is deciding whether to trust this
+            style — rather than printed under every card on the wall. */}
+        {!cover ? (
+          <p className="card-note" style={{ padding: "10px 2px 0" }}>
+            This is a swatch drawn from the style&rsquo;s own colours — no picture has been generated with it yet. Press
+            Generate to make the first one.
+          </p>
+        ) : null}
         <div className="hero-body">
           <p className="kicker">
             {style.category} · by {style.creator}

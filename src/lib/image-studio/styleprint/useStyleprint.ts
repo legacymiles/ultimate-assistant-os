@@ -27,6 +27,8 @@ import type { CreatorCard, Shelf } from "./explore";
 const API = "/api/image-studio/styleprint";
 
 export interface ExploreData {
+  /** Set when the library could not be read and the starter styles stood in. */
+  notice?: string;
   styles: Styleprint[];
   shelves: Shelf[];
   creators: CreatorCard[];
@@ -36,6 +38,7 @@ export interface ExploreData {
 }
 
 export interface LibraryData {
+  notice?: string;
   owned: Styleprint[];
   favorites: string[];
   favoriteStyles: Styleprint[];

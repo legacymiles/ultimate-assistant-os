@@ -216,21 +216,32 @@ export function StyleCard({
   const look = lookFor(style);
   return (
     <article className={`card${wide ? " card-wide" : ""}`}>
-      <button type="button" className="card-shot" onClick={() => onOpen(style.id)} aria-label={`Open ${style.name}`}>
-        <div className="card-flags">
-          {style.featured ? (
-            <span className="flag" data-tone="accent">
-              Featured
-            </span>
-          ) : style.staffPick ? (
-            <span className="flag" data-tone="accent">
-              Staff pick
-            </span>
-          ) : null}
-          {style.visibility === "private" ? <span className="flag">Private</span> : null}
-          {style.removed ? <span className="flag">Taken down</span> : null}
-          <span className="flag flag-right">{style.uses >= 1000 ? `${(style.uses / 1000).toFixed(1)}k uses` : `${style.uses} uses`}</span>
-        </div>
+      {/* Outside the button on purpose: these are labels about the card, and
+        inside it they joined the button's accessible name, so "Open Cold
+        Luxury" read as "Featured 317 uses Open Cold Luxury" — WCAG 2.5.3,
+        and 61 of them on one screen. */}
+      <div className="card-flags">
+        {style.featured ? (
+          <span className="flag" data-tone="accent">
+            Featured
+          </span>
+        ) : style.staffPick ? (
+          <span className="flag" data-tone="accent">
+            Staff pick
+          </span>
+        ) : null}
+        {!cover ? <span className="flag">Swatch</span> : null}
+        {style.visibility === "private" ? <span className="flag">Private</span> : null}
+        {style.removed ? <span className="flag">Taken down</span> : null}
+        <span className="flag flag-right">{style.uses >= 1000 ? `${(style.uses / 1000).toFixed(1)}k uses` : `${style.uses} uses`}</span>
+      </div>
+      {/* The picture is a convenience, not a control: clicking it opens the card
+          for a mouse, while the real, labelled way in is the title button below
+          — which carries the style's name in plain sight. As a button this was
+          61 nameless controls on one screen; as a labelled one it fought the
+          title for the same accessible name. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
+      <div className="card-shot" onClick={() => onOpen(style.id)} aria-hidden="true">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="card-img" src={imageUrl(cover.src, { style: style.id }, true)} alt="" style={{ background: cover.tint }} loading="lazy" />
@@ -245,7 +256,7 @@ export function StyleCard({
             ))}
           </div>
         ) : null}
-      </button>
+      </div>
       <div className="card-body">
         <div className="card-title">
           <b>
@@ -257,7 +268,6 @@ export function StyleCard({
         <p className="card-desc">{style.description || traits(style.spec, 2)
               .map((t) => t.text)
               .join(" · ")}</p>
-        {!cover ? <p className="card-note">Swatch — no example generated with this style yet.</p> : null}
         <div className="card-meta">
           <span className="who">
             <i />

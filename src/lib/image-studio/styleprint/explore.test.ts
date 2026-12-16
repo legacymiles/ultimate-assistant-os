@@ -90,10 +90,26 @@ describe("shelves", () => {
     expect(ids).toContain("trending");
   });
 
-  it("keeps Recently added from repeating the Featured row", () => {
+  it("never shows the same style on two shelves", () => {
+    const list = [
+      style({ id: "a", featured: true, staffPick: true, uses: 900 }),
+      style({ id: "b", uses: 400 }),
+      style({ id: "c", staffPick: true, uses: 50 }),
+      style({ id: "d" }),
+    ];
+    const all = shelves(list, NOW).flatMap((s) => s.styles.map((x) => x.id));
+    expect(all).toHaveLength(new Set(all).size);
+    // and the one that is both featured and a staff pick is on Featured, which
+    // comes first and claims it.
+    expect(shelves(list, NOW).find((s) => s.id === "featured")?.styles.map((x) => x.id)).toEqual(["a"]);
+    expect(shelves(list, NOW).find((s) => s.id === "staff")?.styles.map((x) => x.id)).toEqual(["c"]);
+  });
+
+  it("drops a shelf that the shelves above it emptied", () => {
     const list = [style({ id: "a", featured: true }), style({ id: "b" })];
-    const recent = shelves(list, NOW).find((s) => s.id === "recent");
-    expect(recent?.styles.map((s) => s.id)).toEqual(["b"]);
+    const ids = shelves(list, NOW).map((s) => s.id);
+    expect(ids).toContain("featured");
+    expect(ids).not.toContain("recent");
   });
 });
 

@@ -1,5 +1,6 @@
 import { errorResponse, requireUser } from "@/lib/image-studio/styleprint/server/access";
-import { listGenerations } from "@/lib/image-studio/styleprint/server/store";
+import { listGenerations, readOrFallback } from "@/lib/image-studio/styleprint/server/store";
+import type { Generation } from "@/lib/image-studio/styleprint/types";
 
 export const runtime = "nodejs";
 
@@ -14,7 +15,8 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     const who = await requireUser("see your history");
-    return Response.json({ generations: await listGenerations(who.id) });
+    const out = await readOrFallback(() => listGenerations(who.id), [] as Generation[]);
+    return Response.json({ notice: out.notice, generations: out.value });
   } catch (err) {
     return errorResponse(err);
   }

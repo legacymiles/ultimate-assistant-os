@@ -43,6 +43,23 @@ function db(): SupabaseClient | null {
   return client;
 }
 
+/**
+ * The database answered, but not with data: a rotated key, a project that is
+ * paused, a network that is not there. Measured on a production server whose
+ * service-role key had gone stale — PostgREST answered "Invalid API key" and
+ * the whole Explore wall 500'd with that string printed above the headline.
+ *
+ * A read that hits this is not an error the visitor can do anything about, so
+ * reads catch it and fall back to what the app ships with, saying so. A WRITE
+ * that hits it must still fail loudly: pretending a save happened is worse
+ * than any error message.
+ */
+export class StoreDown extends Error {
+  constructor(public readonly detail: string) {
+    super("The styles library could not be reached.");
+  }
+}
+
 export class SetupError extends Error {
   constructor() {
     super(
@@ -53,10 +70,42 @@ export class SetupError extends Error {
 
 function check(error: { code?: string; message?: string } | null): void {
   if (!error) return;
-  if (error.code === "42P01" || /relation .* does not exist|Could not find the table|function .* does not exist/i.test(error.message ?? "")) {
+  const message = error.message ?? "Database error";
+  if (error.code === "42P01" || /relation .* does not exist|Could not find the table|function .* does not exist/i.test(message)) {
     throw new SetupError();
   }
-  throw new Error(error.message ?? "Database error");
+  // Credentials, reachability, a paused project: nothing about the request.
+  if (/invalid api key|jwt|unauthorized|fetch failed|ENOTFOUND|ECONNREFUSED|timeout/i.test(message) || error.code === "PGRST301") {
+    throw new StoreDown(message);
+  }
+  throw new Error(message);
+}
+
+/**
+ * A read that would rather show less than nothing. Returns the fallback and the
+ * line to put on screen when the database is unreachable or unmigrated; any
+ * other failure is a real bug and still throws.
+ */
+export async function readOrFallback<T>(read: () => Promise<T>, fallback: T): Promise<{ value: T; notice?: string }> {
+  try {
+    return { value: await read() };
+  } catch (err) {
+    if (err instanceof StoreDown) {
+      console.error("[styleprint] store unreachable:", err.detail);
+      return {
+        value: fallback,
+        notice: "The styles library could not be reached just now, so you are seeing the starter styles only. Nothing of yours is lost — try again in a moment.",
+      };
+    }
+    if (err instanceof SetupError) {
+      return {
+        value: fallback,
+        notice:
+          "Styleprint's database tables are not set up yet, so you are seeing the starter styles only. Run supabase/migrations/20261215000000_image_studio_styleprint.sql in the Supabase SQL editor.",
+      };
+    }
+    throw err;
+  }
 }
 
 // ----- local files ---------------------------------------------------------
