@@ -1,5 +1,23 @@
 [
  {
+  "id": "7fe72137:image-studio",
+  "date": "2026-12-15",
+  "slug": "image-studio",
+  "title": "Styleprint — turn a picture into a reusable visual style",
+  "detail": "A second application inside Image Studio, beside Inspire and sharing nothing with it but accounts, the AI provider and the free-first drawing ladder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7fe72137:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Styleprint — turn a picture into a reusable visual style",
+  "detail": "A second application inside Image Studio, beside Inspire and sharing nothing with it but accounts, the AI provider and the free-first drawing ladder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b0aeffc5:projects-timeline",
   "date": "2026-12-15",
   "slug": "projects-timeline",
