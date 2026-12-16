@@ -1,5 +1,14 @@
 [
  {
+  "id": "e90d7eb4:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Log the unified social download door",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "883eb644:video-knowledge",
   "date": "2026-12-15",
   "slug": "video-knowledge",
