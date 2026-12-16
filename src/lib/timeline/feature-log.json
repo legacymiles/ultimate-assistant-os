@@ -1,5 +1,23 @@
 [
  {
+  "id": "8ebabe1c:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "The calendar's bills link to the site you pay them on",
+  "detail": "A bill due on the calendar showed its name and amount and gave you nothing to do about it — paying it meant leaving the calendar, opening the Bills ledger and finding the row again. The Bills tab had the link from the start; the calendar never did.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8ebabe1c:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "The calendar's bills link to the site you pay them on",
+  "detail": "A bill due on the calendar showed its name and amount and gave you nothing to do about it — paying it meant leaving the calendar, opening the Bills ledger and finding the row again. The Bills tab had the link from the start; the calendar never did.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "59898738:dashboard",
   "date": "2026-12-15",
   "slug": "dashboard",
