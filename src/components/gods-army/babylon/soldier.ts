@@ -23,7 +23,6 @@ import {
   LoadAssetContainerAsync,
   Mesh,
   MeshBuilder,
-  Texture,
   PBRMaterial,
   Quaternion,
   StandardMaterial,
@@ -89,9 +88,9 @@ export async function loadWarrior(scene: Scene, skin: Skin): Promise<SoldierFile
 export async function loadHead(scene: Scene, fighterId: string): Promise<AssetContainer | null> {
   const a = headAsset(fighterId);
   if (!a) return null;
-  // Only a Hunyuan3D head carries the territory restriction. A Creative
-  // Commons model from Poly Pizza may be shown anywhere, so gating it would
-  // hand EU, UK and Korean players a worse game for no reason.
+  // Every head is shaped by Hunyuan3D, whose licence does not cover the EU,
+  // the UK or South Korea, so all thirteen carry the territory restriction.
+  // A player there keeps the baked-in helmet instead of losing the fighter.
   if (a.gated && !(await warriorsAllowed())) return null;
   return loadOnce(scene, a.file).catch(() => null);
 }
