@@ -24,13 +24,15 @@ import {
   SceneInstrumentation,
   SSAO2RenderingPipeline,
   SharpenPostProcess,
+  FSR1RenderingPipeline,
   Matrix,
   UniversalCamera,
   Vector3,
 } from "./babylon/bjs";
 import { buildWorld, type World } from "./babylon/world";
 import { FighterView, loadFighter } from "./babylon/fighters";
-import { SoldierView, hasSoldier, loadSoldier, loadWarrior } from "./babylon/soldier";
+import { SoldierView, hasSoldier, loadPosterBody, loadSoldier, loadWarrior } from "./babylon/soldier";
+import { useLook } from "./look";
 import { Fx } from "./babylon/fx";
 import { framing, newRig, projectOverlay, updateCamera, youOnScreen } from "./babylon/rig";
 import { ObjectiveView } from "./babylon/objectives";
@@ -61,6 +63,8 @@ export interface GameQA {
   youMissing: number;
   /** The fighter under the crosshair right now, if any. */
   aimAt?: string | null;
+  /** Set in the poster copy when FSR is upscaling the frame. */
+  upscale?: string;
 }
 
 declare global {
@@ -73,6 +77,9 @@ declare global {
 }
 
 export default function BabylonArena(props: ArenaProps) {
+  const look = useLook();
+  const lookRef = useRef(look);
+  lookRef.current = look;
   const { stateRef, mapId, viewerTeam, freeForAll, overlayRef, camYawRef, camPitchRef, aimRef, aimFixRef, quality } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true);
@@ -113,7 +120,12 @@ export default function BabylonArena(props: ArenaProps) {
       setFailed(e instanceof Error ? e.message : "WebGL is not available on this device.");
       return;
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, quality === "high" ? 1.5 : 1);
+    // The poster copy upscales the whole frame with AMD FidelityFX Super
+    // Resolution: the canvas is drawn at twice its CSS pixels, FSR renders the
+    // scene at two thirds of that (still more pixels than the original game
+    // draws) and its edge-aware upscale and sharpen fill in the rest.
+    const upscale = lookRef.current === "poster" && quality === "high";
+    const dpr = upscale ? 2 : Math.min(window.devicePixelRatio || 1, quality === "high" ? 1.5 : 1);
     engine.setHardwareScalingLevel(1 / dpr);
     qa.gpu = engine.getGlInfo().renderer ?? "";
 
@@ -180,9 +192,23 @@ export default function BabylonArena(props: ArenaProps) {
       // The useful half of FidelityFX: FSR's contrast-adaptive sharpen, run at
       // full resolution. FSR proper renders the scene smaller and upscales it,
       // which would soften every face to buy frames we are not short of.
-      const sharp = new SharpenPostProcess("sharpen", 1, camera);
-      sharp.edgeAmount = 0.22;
-      sharp.colorAmount = 1;
+      if (upscale) {
+        // Last on the camera, so it upscales the finished frame. Its own
+        // contrast-adaptive sharpen replaces the plain one.
+        const fsr = new FSR1RenderingPipeline("fsr", scene, [camera]);
+        if (fsr.isSupported) {
+          fsr.scaleFactor = FSR1RenderingPipeline.SCALE_QUALITY;
+          fsr.sharpnessStops = 0.25;
+          qa.upscale = `fsr1 x${FSR1RenderingPipeline.SCALE_QUALITY}`;
+        } else {
+          fsr.dispose();
+          errors.push("FSR unsupported here; drawing without it");
+        }
+      } else {
+        const sharp = new SharpenPostProcess("sharpen", 1, camera);
+        sharp.edgeAmount = 0.22;
+        sharp.colorAmount = 1;
+      }
     }
 
     const instr = new SceneInstrumentation(scene);
@@ -234,7 +260,17 @@ export default function BabylonArena(props: ArenaProps) {
       const watchdog = window.setTimeout(() => {
         if (pending.has(key)) errors.push(`fighter ${a.fighterId} still loading after 15 s (${stage}, ${Math.round(performance.now() - born)} ms)`);
       }, 15000);
-      const make = soldier();
+      // The poster copy: a fighter drawn whole from its own poster, when one
+      // is built for it. Anything that fails falls back to the normal chain.
+      const make =
+        lookRef.current === "poster"
+          ? loadPosterBody(scene, a.fighterId, skin)
+              .then((files) => (files ? (new SoldierView(scene, files, a, skin, world?.shadow ?? null, glow) as FighterView | SoldierView) : soldier()))
+              .catch((e) => {
+                errors.push(`poster body ${a.fighterId}: ${e instanceof Error ? e.message : e}`);
+                return soldier();
+              })
+          : soldier();
       make
         .then((v) => {
           if (disposed) {

@@ -28,7 +28,8 @@ import {
   Vector3,
 } from "./babylon/bjs";
 import { FighterView, loadFighter } from "./babylon/fighters";
-import { SoldierView, hasSoldier, loadSoldier, loadWarrior } from "./babylon/soldier";
+import { SoldierView, hasSoldier, loadPosterBody, loadSoldier, loadWarrior } from "./babylon/soldier";
+import { useLook } from "./look";
 import { ASSET_ROOT, HDRIS } from "@/lib/gods-army/assets";
 import { ROSTER, fighter } from "@/lib/gods-army/roster";
 import type { Actor } from "@/lib/gods-army/engine";
@@ -70,6 +71,7 @@ export default function BabylonLineup({
   lite?: boolean;
   className?: string;
 }) {
+  const look = useLook();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -159,7 +161,8 @@ export default function BabylonLineup({
           let v: FighterView | SoldierView;
           // Each fighter's own soldier, same as the arena draws. A lineup of
           // thirteen identical warriors told nobody which one they were picking.
-          const files = hasSoldier(id) ? await loadSoldier(scene, id).catch(() => null) : null;
+          const poster = look === "poster" ? await loadPosterBody(scene, id, skin).catch(() => null) : null;
+          const files = poster ?? (hasSoldier(id) ? await loadSoldier(scene, id).catch(() => null) : null);
           const warrior = files ? null : await loadWarrior(scene, skin).catch(() => null);
           if (files || warrior) {
             if (disposed) return;
@@ -211,7 +214,7 @@ export default function BabylonLineup({
       scene.dispose();
       engine.dispose();
     };
-  }, [skin, only, spin, lite]);
+  }, [skin, only, spin, lite, look]);
 
   return <canvas ref={canvasRef} className={className ?? "ga-arena-canvas"} aria-label={only ? `${fighter(only).name}, turning` : "The God's Army roster"} />;
 }
