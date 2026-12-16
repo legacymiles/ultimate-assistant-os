@@ -1,5 +1,59 @@
 [
  {
+  "id": "b5b4a448:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "Forty styles with real pictures, a lit room, and an agent you talk to",
+  "detail": "The gallery was sixteen styles drawn as CSS swatches on a flat near-black field. It is now forty styles with 120 real generated pictures, a room lit by the style you are looking at, and a chat that decides what to make.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5b4a448:aceternity",
+  "date": "2026-12-16",
+  "slug": "aceternity",
+  "title": "Forty styles with real pictures, a lit room, and an agent you talk to",
+  "detail": "The gallery was sixteen styles drawn as CSS swatches on a flat near-black field. It is now forty styles with 120 real generated pictures, a room lit by the style you are looking at, and a chat that decides what to make.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5b4a448:magicui",
+  "date": "2026-12-16",
+  "slug": "magicui",
+  "title": "Forty styles with real pictures, a lit room, and an agent you talk to",
+  "detail": "The gallery was sixteen styles drawn as CSS swatches on a flat near-black field. It is now forty styles with 120 real generated pictures, a room lit by the style you are looking at, and a chat that decides what to make.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5b4a448:viral-studio-content",
+  "date": "2026-12-16",
+  "slug": "viral-studio-content",
+  "title": "Forty styles with real pictures, a lit room, and an agent you talk to",
+  "detail": "The gallery was sixteen styles drawn as CSS swatches on a flat near-black field. It is now forty styles with 120 real generated pictures, a room lit by the style you are looking at, and a chat that decides what to make.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a356ab8b:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "A footer, one badge per card on a phone, and shelves that do not repeat",
+  "detail": "The third blind pass found the page repeating itself: with seventeen styles, every shelf drew from the whole set, so the same four looks appeared in three bands running. A style belongs to one shelf now — Featured, then Staff picks, then what is left — and the page is 8,500px instead of 13,000.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c5bfa16e:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "Survive an unreachable library, and the QA round after it",
+  "detail": "Measured against a production build with a blind critic on the screenshots, not on intent. What it found, and what changed:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "78c4ae48:projects-timeline",
   "date": "2026-12-16",
   "slug": "projects-timeline",
@@ -41,6 +95,24 @@
   "slug": "projects-timeline",
   "title": "The calendar's bills link to the site you pay them on",
   "detail": "A bill due on the calendar showed its name and amount and gave you nothing to do about it — paying it meant leaving the calendar, opening the Bills ledger and finding the row again. The Bills tab had the link from the start; the calendar never did.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7c23d9aa:image-studio",
+  "date": "2026-12-15",
+  "slug": "image-studio",
+  "title": "Styleprint — turn a picture into a reusable visual style",
+  "detail": "A second application inside Image Studio, beside Inspire and sharing nothing with it but accounts, the AI provider and the free-first drawing ladder.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7c23d9aa:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Styleprint — turn a picture into a reusable visual style",
+  "detail": "A second application inside Image Studio, beside Inspire and sharing nothing with it but accounts, the AI provider and the free-first drawing ladder.",
   "group": "supporting",
   "source": "git"
  },
