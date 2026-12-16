@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FULL, TRAIL_N, ageTrail, contentRegion, coverTransform, floodEase, pushPoint, regionCover, sharpRegion, trailUniforms } from "./trail";
+import { FULL, TRAIL_N, ageTrail, contentRegion, coverTransform, floodEase, pushPath, pushPoint, regionCover, sharpRegion, trailUniforms } from "./trail";
 
 describe("trail ring buffer", () => {
   it("remembers a path, not just the current point", () => {
@@ -128,3 +128,31 @@ describe("blurred side copies", () => {
     expect(sharpRegion(px, 20, 20)).toEqual(FULL);
   });
 });
+
+describe("filling the gap between frames", () => {
+  it("places points along the path when the pointer outran the frame rate", () => {
+    // What was measured on a slow machine: two frames 11% of the width apart.
+    // Without this the trail is two dots with a hole between them.
+    const out = pushPath([{ x: 0.1, y: 0.5, age: 0 }], 0.21, 0.5);
+    expect(out.length).toBeGreaterThan(4);
+    const gaps = out.slice(1).map((p, i) => Math.hypot(p.x - out[i].x, p.y - out[i].y));
+    for (const g of gaps) expect(g).toBeLessThanOrEqual(0.023);
+    expect(out[out.length - 1].x).toBeCloseTo(0.21, 5);
+  });
+
+  it("adds one point when the pointer barely moved", () => {
+    const out = pushPath([{ x: 0.5, y: 0.5, age: 0.3 }], 0.51, 0.5);
+    expect(out).toHaveLength(2);
+  });
+
+  it("starts the trail from nothing", () => {
+    expect(pushPath([], 0.3, 0.4)).toEqual([{ x: 0.3, y: 0.4, age: 0 }]);
+  });
+
+  it("never spends more than the buffer on one jump", () => {
+    // A touch landing on the far side is a teleport, not a stroke.
+    const out = pushPath([{ x: 0, y: 0, age: 0 }], 1, 1);
+    expect(out.length).toBeLessThanOrEqual(TRAIL_N);
+    expect(out[out.length - 1]).toMatchObject({ x: 1, y: 1 });
+  });
+})

@@ -7,6 +7,7 @@
 
 import { useMemo } from "react";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
+import { Lens } from "@/components/magicui/lens";
 import type { Generation } from "@/lib/image-studio/styleprint/types";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import type { Screen } from "./StyleprintApp";
@@ -88,7 +89,12 @@ export function HistoryView({ api, go }: { api: StyleprintApi; go: (s: Screen) =
                   {g.images.length ? (
                     g.images.map((p) => (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={p.src} src={imageUrl(p.src, { generation: g.id }, true)} alt={g.prompt} style={{ background: p.tint }} loading="lazy" />
+                      <Lens key={p.src} zoomFactor={2.1} lensSize={170} ariaLabel={`Look closely at ${g.prompt}`}>
+                        <div className="lensed" data-component="@magicui/lens">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={imageUrl(p.src, { generation: g.id }, true)} alt={g.prompt} style={{ background: p.tint }} loading="lazy" />
+                        </div>
+                      </Lens>
                     ))
                   ) : (
                     <div className="run-failed">

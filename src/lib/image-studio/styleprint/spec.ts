@@ -227,6 +227,21 @@ export function summarise(spec: StyleSpec): string {
 }
 
 /** Short trait chips — what a style "specialises in", for the detail page. */
+/**
+ * Shorten to `max` characters without cutting a word in half.
+ *
+ * A hard slice was ending trait chips on "as the only sou" and "heavy barrel
+ * di" — which reads as a broken page, not as a summary. Falls back to the hard
+ * cut only when the first word is itself longer than the limit.
+ */
+export function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  const kept = space > max * 0.5 ? cut.slice(0, space) : cut;
+  return `${kept.replace(/[,;:\s]+$/, "")}…`;
+}
+
 export function traits(spec: StyleSpec, limit = 6): { facet: FacetId; label: string; text: string }[] {
   return FACETS.filter((f) => spec.facets[f.id].trim())
     .map((f) => ({
@@ -234,7 +249,7 @@ export function traits(spec: StyleSpec, limit = 6): { facet: FacetId; label: str
       label: f.label,
       // The first clause of a facet is almost always the characteristic itself;
       // the rest is the detail behind it.
-      text: spec.facets[f.id].split(/[,.;—]/)[0].trim().slice(0, 60),
+      text: clip(spec.facets[f.id].split(/[,.;—]/)[0].trim(), 60),
     }))
     .filter((t) => t.text.length > 2)
     .slice(0, limit);

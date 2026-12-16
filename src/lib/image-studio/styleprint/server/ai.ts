@@ -402,6 +402,101 @@ export async function blend(plan: MixPlan): Promise<BlendResult> {
 }
 
 /** An empty spec, for a style being written from scratch by hand. */
+// ----- the picture agent: what shall we make in this style? -------------------
+
+const BRIEF_SYSTEM = `You help someone decide WHAT to make a picture of. A visual style has already been chosen and will be applied separately — you never describe light, lens, colour, grain, film stock or mood, because the style owns all of that and repeating it fights it.
+
+Your whole job is the SUBJECT: who or what is in the picture, where they are, what they are doing, and the moment it is caught at. Written plainly, as one sentence a photographer could shoot.
+
+Answer with JSON only:
+{"reply":"one or two sentences to them, in your own voice","subject":"the picture, as one plain sentence","ideas":["a short alternative","another"]}
+
+Rules:
+- The subject is one sentence, under 30 words, present tense, no style words at all.
+- If what they said is already a clear subject, keep their words and say so rather than rewriting them for the sake of it.
+- If they are vague ("something cool"), propose one concrete subject and say why it suits this style.
+- "ideas" is two short alternatives, three to eight words each, or an empty list.
+- Never name a real, living person, and never describe a real photograph to recreate.
+- Never put a camera, a lens, a film stock, a lighting setup or a colour grade in the subject.`;
+
+export interface BriefResult {
+  reply: string;
+  subject: string;
+  ideas: string[];
+  offline?: boolean;
+}
+
+/**
+ * Chat your way to a subject, with the style already decided.
+ *
+ * The style is handed in only as its name and what it is for — never as its
+ * fourteen fields. A model that can see the grain description writes the grain
+ * into the subject, and then the picture is asked for its texture twice.
+ */
+export async function brief(
+  style: { name: string; description: string; category: string },
+  message: string,
+  past: { role: "user" | "agent"; text: string }[] = [],
+): Promise<BriefResult> {
+  if (!aiConfigured()) {
+    return {
+      reply:
+        "The picture agent needs an AI model, and no AI key is set. What you typed is used as the subject exactly as written — which works fine — and the style is applied on top of it. Add OPENROUTER_API_KEY to talk it through instead.",
+      subject: message.trim(),
+      ideas: [],
+      offline: true,
+    };
+  }
+  const conversation = past
+    .slice(-6)
+    .map((t) => `${t.role === "user" ? "They said" : "You said"}: ${t.text}`)
+    .join("\n");
+  const user = [
+    `The style they picked: ${style.name} (${style.category}) — ${style.description}`,
+    conversation ? `Earlier in this conversation:\n${conversation}` : "",
+    `They said: ${message}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  try {
+    // 1600, not 700. The router can send this to a free reasoning model, and
+    // one of those spent every one of 700 tokens thinking, returned content:
+    // null with finish_reason "length", and the person got a canned sentence
+    // back as if it had worked. A short answer costs nothing extra; a budget
+    // too small to reach the answer costs the whole call.
+    const text = await ask(BRIEF_SYSTEM, user, 1600, 0.6);
+    const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
+    const subject = (typeof parsed?.subject === "string" ? parsed.subject : salvageString(text, "subject")).trim().slice(0, 300);
+    const reply = (typeof parsed?.reply === "string" ? parsed.reply : salvageString(text, "reply")).trim().slice(0, 600);
+    const ideas = Array.isArray(parsed?.ideas)
+      ? (parsed.ideas as unknown[])
+          .filter((i): i is string => typeof i === "string")
+          .map((i) => i.trim())
+          .filter((i) => i.length > 0 && i.length < 60)
+          .slice(0, 2)
+      : [];
+    // An answer nobody could read is not an answer. Saying so beats handing
+    // back their own sentence under a line that implies the agent wrote it.
+    if (!subject) {
+      console.warn("[styleprint] picture agent answer unreadable:", text.slice(0, 300) || "(empty)");
+      return {
+        reply: "The agent didn't come back with anything readable that time — so your own words are the subject, exactly as you typed them. Press Generate and the style still applies, or say it again and it will try once more.",
+        subject: message.trim(),
+        ideas: [],
+      };
+    }
+    return { reply: reply || "Here is what I would shoot.", subject, ideas };
+  } catch (err) {
+    console.warn("[styleprint] picture agent failed:", err);
+    return {
+      reply: "The agent could not be reached just now, so your own words are the subject. Nothing was lost — press Generate and the style still applies.",
+      subject: message.trim(),
+      ideas: [],
+      offline: true,
+    };
+  }
+}
+
 export function blankSpec(): StyleSpec {
   return emptySpec();
 }

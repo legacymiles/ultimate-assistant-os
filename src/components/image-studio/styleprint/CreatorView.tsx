@@ -10,6 +10,8 @@ import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint"
 import type { Screen } from "./StyleprintApp";
 import { Count, Empty, FeatureRail, Lit, StyleCard } from "./parts";
 import { Icon } from "./icons";
+import { Marquee } from "@/components/magicui/marquee";
+import { imageUrl } from "@/lib/image-studio/styleprint/images";
 
 interface Data {
   creator: { id: string; handle: string; styles: number; uses: number; favorites: number; since: string | null; followers: number };
@@ -39,6 +41,12 @@ export function CreatorView({ api, go, id }: { api: StyleprintApi; go: (s: Scree
     if (out) setData({ ...data, following: out.on, creator: { ...data.creator, followers: out.followers } });
   };
 
+  // One picture per published style that has one, newest first.
+  const ownShots = data.styles
+    .filter((st) => st.examples.length > 0)
+    .slice(0, 12)
+    .map((st) => ({ id: st.id, name: st.name, src: imageUrl(st.examples[0].src, { style: st.id }, true) }));
+
   return (
     <>
       <div className="page-head">
@@ -63,6 +71,26 @@ export function CreatorView({ api, go, id }: { api: StyleprintApi; go: (s: Scree
           </button>
         )}
       </div>
+
+      {/* Their actual work, moving, before any list of it. A creator page that
+          opens on three numbers tells you nothing about what they make. */}
+      {ownShots.length > 2 ? (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="h3">What {data.creator.handle} makes</h2>
+            <p className="muted">Pictures generated with their published styles. Click one to open the style behind it.</p>
+          </div>
+          <Marquee className="strip [--duration:58s]" pauseOnHover repeat={3} data-component="@magicui/marquee">
+            {ownShots.map(({ id, name, src }) => (
+              <button key={`${id}-${src}`} type="button" className="strip-item" onClick={() => go({ at: "style", id })}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={src} alt="" loading="lazy" />
+                <span>{name}</span>
+              </button>
+            ))}
+          </Marquee>
+        </section>
+      ) : null}
 
       <FeatureRail
         page="creator"

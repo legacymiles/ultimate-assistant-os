@@ -3,7 +3,7 @@
 // A Styleprint's own page: what it does, what it is made of, where it came
 // from, what it has made, and every version it has been through.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { REPORT_REASONS, type Styleprint } from "@/lib/image-studio/styleprint/types";
 import { summarise, traits } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
@@ -13,6 +13,8 @@ import { Count, FeatureRail, Lit, LoraTruth, StyleCard } from "./parts";
 import { SpecTable } from "./SpecTable";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
+import { Lens } from "@/components/magicui/lens";
+import { roomHue } from "@/lib/image-studio/styleprint/room";
 
 export function DetailView({ api, go, id }: { api: StyleprintApi; go: (s: Screen) => void; id: string }) {
   const [data, setData] = useState<{ style: Styleprint; parents: Styleprint[]; related: Styleprint[]; favorited: boolean; canEdit: boolean } | null>(null);
@@ -58,6 +60,8 @@ export function DetailView({ api, go, id }: { api: StyleprintApi; go: (s: Screen
 
   const { style, parents, related, favorited, canEdit } = data;
   const cover = style.examples[0] ?? style.previews[0] ?? null;
+  // The page lights itself from the style it is showing.
+  const hue = roomHue(style);
 
   const favorite = async () => {
     const out = await api.favorite(style.id, !favorited);
@@ -95,63 +99,67 @@ export function DetailView({ api, go, id }: { api: StyleprintApi; go: (s: Screen
 
   return (
     <>
-      <div className="hero">
-        <Lit label="style-hero">
-        <div className="hero-shot">
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl(cover.src, { style: style.id })} alt="" style={{ background: cover.tint }} />
-          ) : (
-            <Swatch look={lookFor(style)} seed={seedOf(style.id)} />
-          )}
-        </div>
-        </Lit>
-        {/* Said once, here, where someone is deciding whether to trust this
-            style — rather than printed under every card on the wall. */}
-        {!cover ? (
-          <p className="card-note" style={{ padding: "10px 2px 0" }}>
-            This is a swatch drawn from the style&rsquo;s own colours — no picture has been generated with it yet. Press
-            Generate to make the first one.
-          </p>
-        ) : null}
-        <div className="hero-body">
+      {/* The band. The old version was a two-column grid with THREE children
+          whenever a style had no picture — the swatch note took the right-hand
+          cell and pushed the title, the numbers and all four buttons down into
+          the 420px left column, leaving half the page empty. There is one
+          column now, and the note lives with the thing it is about. */}
+      <div className="band" data-standout="style-band" style={{ ["--room"]: hue } as CSSProperties}>
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl(cover.src, { style: style.id })} alt="" style={{ background: cover.tint }} />
+        ) : (
+          <Swatch look={lookFor(style)} seed={seedOf(style.id)} />
+        )}
+        <div className="band-ink">
           <p className="kicker">
             {style.category} · by {style.creator}
             {style.origin === "mixed" ? " · mixed" : style.origin === "remixed" ? " · remixed" : style.origin === "seed" ? " · starter style" : ""}
           </p>
           <h1 className="h1">{style.name}</h1>
           <p className="lede">{style.description || summarise(style.spec)}</p>
-          <div className="row">
-            <span className="tag">
-              <Count value={style.uses} one="use" />
-            </span>
-            <span className="tag">
-              <Count value={style.favorites} one="favorite" />
-            </span>
-            <span className="tag">v{style.version}</span>
-            <span className="tag">{style.visibility === "public" ? "Published" : "Private"}</span>
-            {style.removed ? <span className="tag" data-tone="never">Taken down</span> : null}
-          </div>
-          <div className="row row-actions">
-            <button className="btn" data-primary type="button" onClick={() => go({ at: "generate", id: style.id })}>
-              <Icon name="spark" />
-              <span>Generate with this style</span>
-            </button>
-            <button className="btn" type="button" onClick={() => go({ at: "mixer", seed: style.id })}>
-              <Icon name="mixer" />
-              <span>Mix it with another</span>
-            </button>
-            <button className="btn" type="button" onClick={() => void remix("remix")}>
-              <Icon name="branch" />
-              <span>Remix into my own</span>
-            </button>
-            <button className="btn" type="button" aria-pressed={favorited} onClick={() => void favorite()}>
-              <Icon name="fav" />
-              <span>{favorited ? "Favorited" : "Favorite"}</span>
-            </button>
-          </div>
         </div>
       </div>
+
+      <div className="band-bar">
+        <div className="row row-actions" style={{ marginTop: 0 }}>
+          <button className="btn" data-primary type="button" onClick={() => go({ at: "generate", id: style.id })}>
+            <Icon name="spark" />
+            <span>Generate with this style</span>
+          </button>
+          <button className="btn" type="button" onClick={() => go({ at: "mixer", seed: style.id })}>
+            <Icon name="mixer" />
+            <span>Mix it with another</span>
+          </button>
+          <button className="btn" type="button" onClick={() => void remix("remix")}>
+            <Icon name="branch" />
+            <span>Remix into my own</span>
+          </button>
+          <button className="btn" type="button" aria-pressed={favorited} onClick={() => void favorite()}>
+            <Icon name="fav" />
+            <span>{favorited ? "Favorited" : "Favorite"}</span>
+          </button>
+        </div>
+        <p className="band-stats">
+          <span>
+            <b>{style.uses.toLocaleString()}</b> uses
+          </span>
+          <span>
+            <b>{style.favorites.toLocaleString()}</b> favorites
+          </span>
+          <span>
+            <b>v{style.version}</b> current
+          </span>
+          <span className={style.visibility === "public" ? "ok push" : "push"}>{style.visibility === "public" ? "Published" : "Private"}</span>
+          {style.removed ? <span className="tag" data-tone="never">Taken down</span> : null}
+        </p>
+      </div>
+
+      {!cover ? (
+        <p className="card-note" style={{ padding: "14px 2px 0" }}>
+          That band is a swatch drawn from this style&rsquo;s own colours — no picture has been generated with it yet. Press Generate and the first one becomes its example.
+        </p>
+      ) : null}
 
       <FeatureRail
         page="style"
@@ -185,14 +193,21 @@ export function DetailView({ api, go, id }: { api: StyleprintApi; go: (s: Screen
           <div className="grid grid-3">
             {style.examples.slice(0, 9).map((p) => (
               <figure className="proof" key={p.src}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(p.src, { style: style.id }, true)} alt={p.subject} style={{ background: p.tint }} loading="lazy" />
+                <Lens zoomFactor={2.1} lensSize={190} ariaLabel={`Look closely at ${p.subject}`}>
+                  <div className="lensed" data-component="@magicui/lens">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageUrl(p.src, { style: style.id })} alt={p.subject} style={{ background: p.tint }} loading="lazy" />
+                  </div>
+                </Lens>
                 <figcaption>
                   <span>{p.subject}</span>
                 </figcaption>
               </figure>
             ))}
           </div>
+          <p className="lens-note">
+            <Icon name="info" size={14} /> Hover one to magnify it. A style IS its grain, its halation and the way its edges fall apart — none of which survives at thumbnail size.
+          </p>
         </section>
       ) : (
         <section className="section">

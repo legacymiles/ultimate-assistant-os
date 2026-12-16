@@ -4,7 +4,7 @@
 // honest provider banner, the profile-versus-LoRA label, empty states that
 // teach, and the style card.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import type { Me, Styleprint } from "@/lib/image-studio/styleprint/types";
@@ -212,62 +212,64 @@ export function StyleCard({
   wide?: boolean;
 }) {
   const cover = style.examples[0] ?? style.previews[0] ?? null;
-  const fan = [...style.previews, ...style.examples].slice(0, 3);
+  const fan = [...style.examples, ...style.previews].slice(0, 3);
   const look = lookFor(style);
+  // One badge decides the rank, one says what state the style is in. Three
+  // badges is what overflowed a 166px card and clipped the third mid-word.
+  const rank = style.featured ? "Featured" : style.staffPick ? "Staff pick" : null;
+  const state = style.removed ? "Taken down" : style.visibility === "private" ? "Private" : !cover ? "Swatch" : null;
+  const uses = style.uses >= 1000 ? `${(style.uses / 1000).toFixed(1)}k uses` : `${style.uses} uses`;
   return (
-    <article className={`card${wide ? " card-wide" : ""}`}>
-      {/* Outside the button on purpose: these are labels about the card, and
-        inside it they joined the button's accessible name, so "Open Cold
-        Luxury" read as "Featured 317 uses Open Cold Luxury" — WCAG 2.5.3,
-        and 61 of them on one screen. */}
-      <div className="card-flags">
-        {style.featured ? (
-          <span className="flag" data-tone="accent">
-            Featured
-          </span>
-        ) : style.staffPick ? (
-          <span className="flag" data-tone="accent">
-            Staff pick
-          </span>
-        ) : null}
-        {!cover ? <span className="flag">Swatch</span> : null}
-        {style.visibility === "private" ? <span className="flag">Private</span> : null}
-        {style.removed ? <span className="flag">Taken down</span> : null}
-        <span className="flag flag-right">{style.uses >= 1000 ? `${(style.uses / 1000).toFixed(1)}k uses` : `${style.uses} uses`}</span>
-      </div>
-      {/* The picture is a convenience, not a control: clicking it opens the card
-          for a mouse, while the real, labelled way in is the title button below
-          — which carries the style's name in plain sight. As a button this was
-          61 nameless controls on one screen; as a labelled one it fought the
-          title for the same accessible name. */}
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
-      <div className="card-shot" onClick={() => onOpen(style.id)} aria-hidden="true">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="card-img" src={imageUrl(cover.src, { style: style.id }, true)} alt="" style={{ background: cover.tint }} loading="lazy" />
-        ) : (
-          <Swatch look={look} seed={seedOf(style.id)} />
-        )}
-        {fan.length > 1 ? (
-          <div className="fan">
-            {fan.map((p) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={p.src} src={imageUrl(p.src, { style: style.id }, true)} alt="" loading="lazy" />
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <div className="card-body">
-        <div className="card-title">
+    <article className={`card${wide ? " card-wide" : ""}`} style={cover ? ({ ["--tint"]: cover.tint } as CSSProperties) : undefined}>
+      <div className="card-art">
+        {/* The picture is a convenience, not a control: clicking it opens the
+            card for a mouse, while the real, labelled way in is the title
+            button over it. Hidden from assistive tech on purpose — as a button
+            it was 61 nameless controls on one screen, and as a labelled one it
+            fought the title for the same name. */}
+        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
+        <div className="card-shot" onClick={() => onOpen(style.id)} aria-hidden="true">
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="card-img" src={imageUrl(cover.src, { style: style.id }, true)} alt="" style={{ background: cover.tint }} loading="lazy" />
+          ) : (
+            <Swatch look={look} seed={seedOf(style.id)} />
+          )}
+          {fan.length > 1 ? (
+            <div className="fan">
+              {fan.map((p) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={p.src} src={imageUrl(p.src, { style: style.id }, true)} alt="" loading="lazy" />
+              ))}
+            </div>
+          ) : null}
+          <span className="card-scrim" />
+        </div>
+        {/* Outside the picture, so a screen reader still reaches them. */}
+        <div className="card-rank">
+          {rank ? (
+            <span className="flag" data-tone="accent">
+              {rank}
+            </span>
+          ) : null}
+          {state ? <span className="flag">{state}</span> : null}
+        </div>
+        <div className="card-over">
           <b>
             <button type="button" className="as-link" onClick={() => onOpen(style.id)}>
               {style.name}
             </button>
           </b>
+          <span className="card-uses">{uses}</span>
         </div>
-        <p className="card-desc">{style.description || traits(style.spec, 2)
+      </div>
+      <div className="card-body">
+        <p className="card-desc">
+          {style.description ||
+            traits(style.spec, 2)
               .map((t) => t.text)
-              .join(" · ")}</p>
+              .join(" · ")}
+        </p>
         <div className="card-meta">
           <span className="who">
             <i />

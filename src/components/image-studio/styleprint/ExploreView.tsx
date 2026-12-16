@@ -3,14 +3,20 @@
 // Explore — the discovery wall. Shelves first, then the whole library with the
 // filters and the sort. A search typed in the top bar narrows it live.
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { CardSpotlight } from "@/components/aceternity/card-spotlight";
+import { Marquee } from "@/components/magicui/marquee";
 import { CATEGORIES, type Category } from "@/lib/image-studio/styleprint/types";
 import { filterStyles, SORTS, type SortId } from "@/lib/image-studio/styleprint/explore";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import type { Screen } from "./StyleprintApp";
-import { Count, Empty, FeatureRail, Lit, LoraTruth, ProviderNotice, StyleCard } from "./parts";
+import { Count, Empty, FeatureRail, LoraTruth, ProviderNotice, StyleCard } from "./parts";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
+import { CompareSlider } from "./CompareSlider";
+import { StyleTrail } from "./StyleTrail";
+import { imageUrl } from "@/lib/image-studio/styleprint/images";
+import type { Styleprint } from "@/lib/image-studio/styleprint/types";
 
 const SORT_LABEL: Record<SortId, string> = {
   trending: "Trending now",
@@ -28,6 +34,21 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
 
   const list = useMemo(() => (data ? filterStyles(data.styles, { q: query, category, sort }) : []), [data, query, category, sort]);
   const searching = Boolean(query.trim()) || Boolean(category);
+
+  // The one style the page leads with: the first featured one that actually
+  // has a picture to reveal. A style with no example cannot carry the stage —
+  // there would be nothing under the trail — so it is skipped rather than
+  // faked with a swatch.
+  const stage = useMemo(() => data?.styles.find((s) => s.featured && s.examples.length > 0) ?? data?.styles.find((s) => s.examples.length > 0) ?? null, [data]);
+  // The strip: one real picture from each of the first styles that have one.
+  const strip = useMemo(
+    () =>
+      (data?.styles ?? [])
+        .filter((s) => s.examples.length > 0 && s.id !== stage?.id)
+        .slice(0, 14)
+        .map((s) => ({ style: s, shot: s.examples[0] })),
+    [data, stage],
+  );
 
   const onFavorite = async (id: string, on: boolean) => {
     const out = await api.favorite(id, on);
@@ -67,6 +88,9 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
       />
 
       <ProviderNotice me={api.me} />
+
+      {stage ? <Stage style={stage} go={go} /> : null}
+      {strip.length > 2 ? <LiveStrip shots={strip} go={go} /> : null}
 
       {!data ? (
         <div className="grid">
@@ -109,29 +133,17 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
                 <h2 className="h3">{shelf.label}</h2>
                 {shelf.id === "trending" ? <p className="muted">Most used per day since it was published — not just the oldest.</p> : null}
               </div>
-              <div className="grid">
-                {shelf.styles.map((s, i) => {
-                  const card = (
-                    <StyleCard
-                      style={s}
-                      favorited={favorites.has(s.id)}
-                      onOpen={(id) => go({ at: "style", id })}
-                      onFavorite={onFavorite}
-                      wide={shelf.id === "featured"}
-                    />
-                  );
-                  // The page's one lit thing: the style being featured right now.
-                  return shelf.id === "featured" && i === 0 ? (
-                    <Lit key={`${shelf.id}-${s.id}`} label="featured-style">
-                      {card}
-                    </Lit>
-                  ) : (
-                    <div key={`${shelf.id}-${s.id}`} style={{ display: "contents" }}>
-                      {card}
-                    </div>
-                  );
-                })}
-              </div>
+              <CardSpotlight className="grid" data-component="@aceternity/card-spotlight">
+                {shelf.styles.map((s) => (
+                  <StyleCard
+                    key={`${shelf.id}-${s.id}`}
+                    style={s}
+                    favorited={favorites.has(s.id)}
+                    onOpen={(id) => go({ at: "style", id })}
+                    onFavorite={onFavorite}
+                  />
+                ))}
+              </CardSpotlight>
             </section>
           ))}
 
@@ -167,11 +179,11 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
               <h2 className="h3">Everything</h2>
               <ExploreFilters category={category} setCategory={setCategory} sort={sort} setSort={setSort} counts={data.categories} />
             </div>
-            <div className="grid">
+            <CardSpotlight className="grid" data-component="@aceternity/card-spotlight">
               {list.map((s) => (
                 <StyleCard key={`all-${s.id}`} style={s} favorited={favorites.has(s.id)} onOpen={(id) => go({ at: "style", id })} onFavorite={onFavorite} />
               ))}
-            </div>
+            </CardSpotlight>
           </section>
         </>
       )}
@@ -218,5 +230,72 @@ function ExploreFilters({
         </select>
       </label>
     </div>
+  );
+}
+
+/**
+ * The page's one lit thing: a real style, its real picture, with the grade
+ * pulled out until you move across it.
+ *
+ * It is the whole app in one gesture — this is what a Styleprint does to a
+ * picture — so it is worth the WebGL context. Where there is none, or the
+ * reader asked for less motion, the same comparison arrives as a slider.
+ */
+function Stage({ style, go }: { style: Styleprint; go: (s: Screen) => void }) {
+  const [plain, setPlain] = useState(false);
+  // Kept stable on purpose: StyleTrail's effect depends on it, and a fresh
+  // arrow function each render would tear down and rebuild the WebGL context
+  // every time anything above this re-rendered.
+  const fallBack = useCallback(() => setPlain(true), []);
+  const shot = style.examples[0];
+  const src = imageUrl(shot.src, { style: style.id });
+  const caption = `${style.name} — ${shot.subject}. Generated with this style, free, on the owner's own card.`;
+  return (
+    <section className="section stage">
+      <div className="section-head">
+        <h2 className="h3">Featured: {style.name}</h2>
+        <p className="muted">{style.description}</p>
+      </div>
+      {plain ? (
+        <CompareSlider
+          left={{ src, label: "the grade pulled out", flat: true }}
+          right={{ src, label: style.name }}
+          caption="Your browser has no WebGL, or you asked for less motion, so here is the same comparison with a handle. Both sides are the same generated picture; the left one has had its colour and contrast flattened by code."
+        />
+      ) : (
+        <StyleTrail src={src} caption={caption} onUnsupported={fallBack} />
+      )}
+      <div className="row">
+        <button className="btn" type="button" onClick={() => go({ at: "style", id: style.id })}>
+          <Icon name="eye" />
+          <span>Open {style.name}</span>
+        </button>
+        <button className="btn" type="button" onClick={() => go({ at: "generate", id: style.id })}>
+          <Icon name="spark" />
+          <span>Generate in this style</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** A slow strip of real generated pictures, each one a way into its style. */
+function LiveStrip({ shots, go }: { shots: { style: Styleprint; shot: Styleprint["examples"][number] }[]; go: (s: Screen) => void }) {
+  return (
+    <section className="section">
+      <div className="section-head">
+        <h2 className="h3">Made with these styles</h2>
+        <p className="muted">Every picture here was generated by a style in this library. Open one to see which.</p>
+      </div>
+      <Marquee className="strip [--duration:64s]" pauseOnHover repeat={3} data-component="@magicui/marquee">
+        {shots.map(({ style, shot }) => (
+          <button key={style.id} type="button" className="strip-item" onClick={() => go({ at: "style", id: style.id })}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl(shot.src, { style: style.id }, true)} alt="" loading="lazy" />
+            <span>{style.name}</span>
+          </button>
+        ))}
+      </Marquee>
+    </section>
   );
 }

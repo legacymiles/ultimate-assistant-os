@@ -13,9 +13,10 @@
 // than two clicks from where you land.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { useStyleprint } from "@/lib/image-studio/styleprint/useStyleprint";
+import { HOUSE_HUE, roomHue } from "@/lib/image-studio/styleprint/room";
 import { Icon, Mark, type IconName } from "./icons";
 import { ExploreView } from "./ExploreView";
 import "./styleprint.css";
@@ -152,8 +153,17 @@ export default function StyleprintApp() {
     if (value && screen.at !== "explore") go({ at: "explore" });
   };
 
+  // The whole room takes the colour of whatever style is open — measured off
+  // that style's own picture, not picked. Back on Explore it returns to the
+  // house hue.
+  const room = useMemo(() => {
+    const id = "id" in screen ? screen.id : null;
+    const open = id ? api.explore?.styles.find((s) => s.id === id) : null;
+    return open ? roomHue(open) : HOUSE_HUE;
+  }, [screen, api.explore]);
+
   return (
-    <div className="sp-root">
+    <div className="sp-root" style={{ ["--room"]: room } as CSSProperties}>
       {/* The first thing a keyboard reaches, so the rail's eleven stops are
           skippable rather than compulsory. */}
       <a className="skip-link" href="#sp-main">
