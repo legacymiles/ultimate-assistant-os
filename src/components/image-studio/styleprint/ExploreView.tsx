@@ -143,7 +143,7 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
               </div>
               <div className="grid grid-tight">
                 {data.creators.map((c) => (
-                  <button key={c.id} type="button" className="creator" onClick={() => go({ at: "creator", id: c.id })} aria-label={`Open ${c.handle}'s profile`}>
+                  <button key={c.id} type="button" className="creator" onClick={() => go({ at: "creator", id: c.id })}>
                     <div className="creator-fan">
                       {c.sample.map((s) => (
                         <Swatch key={s.id} look={lookFor(s)} seed={seedOf(s.id)} />

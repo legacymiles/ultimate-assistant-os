@@ -98,14 +98,25 @@ export interface Shelf {
  */
 export function shelves(styles: Styleprint[], now = Date.now(), per = 12): Shelf[] {
   const featured = styles.filter((s) => s.featured);
-  const featuredIds = new Set(featured.map((s) => s.id));
   const byAge = [...styles].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  // A style belongs to one shelf, not to four. Each shelf takes its pick from
+  // what the shelves above it left: with a small library, drawing every shelf
+  // from the whole set showed the same four styles three bands running, which
+  // reads as a page repeating itself rather than as a library with depth.
+  const taken = new Set<string>();
+  const claim = (list: Styleprint[]): Styleprint[] => {
+    const keep = list.filter((s) => !taken.has(s.id)).slice(0, per);
+    for (const s of keep) taken.add(s.id);
+    return keep;
+  };
+
   const out: Shelf[] = [
-    { id: "featured", label: SHELF_LABEL.featured, styles: sortStyles(featured, "trending", now).slice(0, per) },
-    { id: "trending", label: SHELF_LABEL.trending, styles: sortStyles(styles, "trending", now).slice(0, per) },
-    { id: "popular", label: SHELF_LABEL.popular, styles: sortStyles(styles, "popular", now).slice(0, per) },
-    { id: "recent", label: SHELF_LABEL.recent, styles: byAge.filter((s) => !featuredIds.has(s.id)).slice(0, per) },
-    { id: "staff", label: SHELF_LABEL.staff, styles: sortStyles(styles.filter((s) => s.staffPick), "trending", now).slice(0, per) },
+    { id: "featured", label: SHELF_LABEL.featured, styles: claim(sortStyles(featured, "trending", now)) },
+    { id: "staff", label: SHELF_LABEL.staff, styles: claim(sortStyles(styles.filter((s) => s.staffPick), "trending", now)) },
+    { id: "trending", label: SHELF_LABEL.trending, styles: claim(sortStyles(styles, "trending", now)) },
+    { id: "popular", label: SHELF_LABEL.popular, styles: claim(sortStyles(styles, "popular", now)) },
+    { id: "recent", label: SHELF_LABEL.recent, styles: claim(byAge) },
   ];
   return out.filter((s) => s.styles.length > 0);
 }

@@ -16,11 +16,13 @@ import {
   getStyleprints,
   listFavorites,
   listOwned,
+  readOrFallback,
   listPublished,
   putStyleprint,
 } from "@/lib/image-studio/styleprint/server/store";
 import * as v from "@/lib/image-studio/styleprint/server/validate";
 import { applyEdit, cleanSpec, restoreVersion, specIsUsable } from "@/lib/image-studio/styleprint/spec";
+import { seedStyleprints } from "@/lib/image-studio/styleprint/seed";
 import type { Styleprint } from "@/lib/image-studio/styleprint/types";
 
 export const runtime = "nodejs";
@@ -37,13 +39,23 @@ export async function GET(req: Request) {
     if (id) {
       const style = await getStyleprint(v.id(id, "style id"));
       if (!style || !canSee(style, who)) throw new HttpError(404, "That style isn't here, or isn't shared with you.");
-      const [parents, published, favorites] = await Promise.all([
-        getStyleprints(style.parents.map((p) => p.id)),
-        listPublished(80),
-        who ? listFavorites(who.id) : Promise.resolve<string[]>([]),
-      ]);
+      // The style itself is the page. Its parents, the related shelf and
+      // whether you have favourited it are extras, and an unreachable database
+      // costs you those, not the page — a seed style has to open even with
+      // nothing behind it.
+      const extras = await readOrFallback(
+        () =>
+          Promise.all([
+            getStyleprints(style.parents.map((p) => p.id)),
+            listPublished(80),
+            who ? listFavorites(who.id) : Promise.resolve<string[]>([]),
+          ]),
+        [[], seedStyleprints(), []] as [Styleprint[], Styleprint[], string[]],
+      );
+      const [parents, published, favorites] = extras.value;
       const related = published.filter((s) => s.id !== style.id && s.category === style.category).slice(0, 6);
       return Response.json({
+        notice: extras.notice,
         style,
         parents,
         related,
@@ -53,10 +65,14 @@ export async function GET(req: Request) {
     }
 
     if (!who) return Response.json({ owned: [], favoriteStyles: [], favorites: [], signedIn: false });
-    const [owned, favorites] = await Promise.all([listOwned(who.id), listFavorites(who.id)]);
+    // Same rule as Explore: a library that cannot be read says so in a line
+    // rather than throwing a 500 at a screen whose whole job is to list things.
+    const lib = await readOrFallback(() => Promise.all([listOwned(who.id), listFavorites(who.id)]), [[], []] as [Styleprint[], string[]]);
+    const [owned, favorites] = lib.value;
     const mine = new Set(owned.map((s) => s.id));
     const external = await getStyleprints(favorites.filter((f) => !mine.has(f)));
     return Response.json({
+      notice: lib.notice,
       owned,
       favorites,
       favoriteStyles: [...owned.filter((s) => favorites.includes(s.id)), ...external.filter((s) => canSee(s, who))],
