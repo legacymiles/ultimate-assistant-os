@@ -264,22 +264,36 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   renders the scene smaller and upscales it, trading the detail in a face for frames the game is
   not short of.
 
-- **The poster copy** (2026-12-16) — `/apps/gods-army/poster` is a copy of the whole game for
-  trying a new look without touching the original: same rules, maps, modes and saves, one switch
-  (`LookContext` in `src/components/gods-army/look.ts`, set by the page) read in two places. In it,
-  a fighter listed in `POSTER_BODIES` (`src/lib/gods-army/assets.ts`) is drawn **whole** from its
-  own poster — head, fur, armour, wings and rifle in one rigged model — instead of a shared
-  armoured frame wearing a head. The bear is the first: Flux 2 Klein redraws each poster as front
+- **Poster bodies — the game's look** (2026-12-16) — tried first as a copy at
+  `/apps/gods-army/poster`; the owner picked it over the old look the same day, so it is now
+  `/apps/gods-army` itself and the copy's link redirects there. A fighter listed in
+  `POSTER_BUILT` (`src/lib/gods-army/assets.ts`) is drawn **whole** from its own poster — head,
+  fur, armour, wings and rifle in one rigged model — instead of a shared armoured frame wearing a
+  head. **All 13 fighters have one** (built 2026-12-16). Built free on the PC, about 13 minutes a
+  fighter: Flux 2 Klein redraws each poster as front
   and back sheets in a wide A-pose, Hunyuan3D-2mini shapes them, and `build_warriors.py` textures,
-  rigs and animates them on the warriors' skeleton, so all 53 moves play. Tools and the bear's
-  looks: `tools/game-qa/projects/gods-army/poster-body/` (`sheet.mjs`, `build_body.sh`,
-  `install.py`, `looks.json`). A poster body keeps its drawn colours (no signature tint), and gets
-  no crest or separate head; its halo hangs above the model's own top, because a bear's ears stand
-  well above its skull bone. Licence-gated like every Hunyuan3D asset. The copy also **upscales the
-  whole frame with AMD FidelityFX Super Resolution 1**: the canvas is drawn at twice its CSS pixels
-  and FSR renders the scene at two thirds of that, still more than the original draws, then
-  upscales and sharpens. Measured side by side as the bear on the Zoo: same 38 fps as the
-  original under the same load, no errors.
+  rigs and animates them on the warriors' skeleton, so all 53 moves play. One command builds any
+  list of fighters: `tools/game-qa/projects/gods-army/poster-body/run_all.sh <id>…` (the look of
+  each fighter and side is in `looks.json` there). Each build prints an arm probe: lower-body
+  vertices weighted to an arm bone stretch into strands when the arm moves (fallen bigfoot's right
+  hand to its thigh, on the first drawing); `redo.sh <id> <side> <seed>` redraws that side and
+  rebuilds. The rig fitter now also finds a short fighter's armpit (the gnome's arms never stood
+  clear for 8% of its height). The bodies are about 13 MB a fighter, 173 MB in all; a match loads
+  only the fighters in it. A poster body keeps its drawn colours (no
+  signature tint), and gets no crest or separate head; its halo hangs above the model's own top.
+  A fighter not built yet, and every visitor where Hunyuan3D models may not be shown, gets the old
+  armoured soldier (`LookContext` "standard" in `src/components/gods-army/look.ts`). The frame is
+  **upscaled with AMD FidelityFX Super Resolution 1**: the canvas is drawn at twice its CSS pixels
+  and FSR renders the scene at two thirds of that, then upscales and sharpens.
+- **Your fighter never blocks your aim** (2026-12-16) — running past cover or backing into a wall
+  pulls the camera in, and a 3 m bear then stood over the crosshair. Each frame the line through
+  the crosshair is tested against your own fighter; while it passes through, your fighter fades to
+  a fifth (a blended copy of its materials is swapped in only then). Playtest: it happened in 7% of
+  frames, every one now see-through.
+- **Aim assist** (2026-12-16) — while you shoot or aim, the view eases sideways onto an enemy within
+  about 8 degrees of the crosshair (never through cover: the lock needs a clear line), and a shot
+  that would just miss is pulled onto the body: 4 degrees from the hip, 2 down the sights, more
+  than bots get. Playtest hit rate went from 0-3% to 6%, with kills.
 - **Fixed: four fighters had no body** (2026-12-16) — when a generated head landed, the code hid
   every mesh whose name contained "Helm"; the Paladin body's whole mesh is called
   `Paladin_J_Nordstrom_Helmet`, so the bear, bigfoot, gnome and rhino were a head floating over
@@ -296,9 +310,10 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Must keep working
 
-- `/apps/gods-army` never loads a poster body or FSR — only `/apps/gods-army/poster` does.
-- In the poster copy, picking the bear deploys the poster bear (`soldier:you` wears `WarriorAngel` /
-  `WarriorDemon`), and any fighter without a poster body still gets its normal soldier.
+- Picking a fighter in `POSTER_BUILT` deploys its poster body (`soldier:you` wears `WarriorAngel` /
+  `WarriorDemon`); any fighter without one still gets its normal soldier, never a gap.
+- `/apps/gods-army/poster` redirects to `/apps/gods-army`, keeping its query.
+- Your own fighter goes see-through whenever it stands over the crosshair, and solid again after.
 - The bear, bigfoot, gnome and rhino show their armoured body under their generated head.
 - Visitors from the EU, the UK and South Korea must never be shown anything Hunyuan3D made — the
   two warriors and every generated head in `HEADS` (`territory.test.ts`); a failed region check

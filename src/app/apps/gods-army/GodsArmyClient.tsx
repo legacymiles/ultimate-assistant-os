@@ -63,7 +63,7 @@ const GodsArmyApp = dynamic(() => import("@/components/gods-army/GodsArmyApp"), 
   loading: () => <Muster />,
 });
 
-export default function GodsArmyClient({ look = "standard" }: { look?: Look } = {}) {
+export default function GodsArmyClient({ look = "poster" }: { look?: Look } = {}) {
   return (
     <div className={`${gaDisplay.variable} ${gaHeavy.variable} ${gaMono.variable}`}>
       <LookContext.Provider value={look}>

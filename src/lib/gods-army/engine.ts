@@ -1094,11 +1094,12 @@ function fireActor(
   if (lock && lock.dist <= w.range) {
     const o = lock.target;
     const dist = lock.dist;
-    // Widens with distance, as an angle: about 3 degrees from the hip and 1.5
+    // Widens with distance, as an angle: about 4 degrees from the hip and 2
     // down the sights — the console-shooter "magnetism" that makes a mouse or
     // a thumb feel accurate. Never so wide a shot bends round cover: the lock
-    // already needs a clear line.
-    const assist = a.bot ? (a.ads ? 0.35 : 0.65) : Math.max(a.ads ? 0.35 : 0.65, dist * (a.ads ? 0.026 : 0.052));
+    // already needs a clear line. Players get more than bots: the owner asked
+    // for shooting to feel easy, and a bot that never misses is no fun.
+    const assist = a.bot ? (a.ads ? 0.35 : 0.65) : Math.max(a.ads ? 0.5 : 0.9, dist * (a.ads ? 0.035 : 0.07));
     let dyaw = Math.atan2(o.pos.x - a.pos.x, o.pos.z - a.pos.z) - yaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;

@@ -1,6 +1,80 @@
 {
-  "bear": {
-    "holy": "brown grizzly bear head and thick brown fur, white-and-gold ornate plate armour covered in gold filigree: big rounded pauldrons, carved breastplate with a gold diamond emblem, bracers, wide leather belt and a white-and-gold tasset skirt",
-    "fallen": "brown bear head with two curved black horns and glowing red eyes, thick brown fur, black volcanic plate armour cracked with glowing red-orange lava lines: spiked pauldrons, breastplate, bracers, tasset skirt and knee plates"
-  }
+ "bear": {
+  "kind": "armoured grizzly bear warrior",
+  "build": "Massive, powerful, standing upright on two legs like a heavyweight soldier, broad shoulders, thick arms.",
+  "holy": "brown grizzly bear head and thick brown fur, white-and-gold ornate plate armour covered in gold filigree: big rounded pauldrons, carved breastplate with a gold diamond emblem, bracers, wide leather belt and a white-and-gold tasset skirt",
+  "fallen": "brown bear head with two curved black horns and glowing red eyes, thick brown fur, black volcanic plate armour cracked with glowing red-orange lava lines: spiked pauldrons, breastplate, bracers, tasset skirt and knee plates"
+ },
+ "werewolf": {
+  "kind": "armoured werewolf warrior",
+  "build": "Tall, muscular wolf-man standing upright on two legs, broad chest, clawed hands, bushy wolf tail.",
+  "holy": "grey wolf head with amber eyes and bared fangs, thick grey fur, white-and-gold ornate plate armour with gold filigree: big rounded pauldrons, carved breastplate, bracers, wide belt, white-and-gold tasset skirt, greaves",
+  "fallen": "grey wolf head with two curved black horns and glowing red eyes, snarling fangs, grey fur, black volcanic plate armour cracked with glowing red lava lines: spiked pauldrons, breastplate, bracers, tasset skirt"
+ },
+ "bigfoot": {
+  "kind": "armoured bigfoot (sasquatch ape-man) warrior",
+  "build": "Huge, hulking ape-man standing upright on two legs, long thick arms, shaggy fur everywhere.",
+  "holy": "ape face with a calm stern expression, long shaggy brown fur, white-and-gold ornate plate armour with gold filigree: rounded pauldrons, carved breastplate, bracers, belt, white-and-gold tasset over furry legs",
+  "fallen": "ape face with glowing red eyes and two curved horns, shaggy brown fur, black volcanic plate armour cracked with glowing red lava lines: pauldrons, breastplate, bracers, furry legs"
+ },
+ "shark": {
+  "kind": "armoured great white shark-man warrior",
+  "build": "Powerful shark-man standing upright on two legs, broad muscular grey-and-white body, shark tail behind.",
+  "holy": "great white shark head with open toothy jaws, grey skin with white belly, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, belt, tasset, white-and-gold greaves",
+  "fallen": "great white shark head with jagged teeth, glowing red eyes and two small horns, grey skin, black volcanic plate armour cracked with glowing red lava lines covering body, arms and legs"
+ },
+ "mantis": {
+  "kind": "armoured praying mantis warrior",
+  "build": "Tall, slim, insect warrior standing upright on two thin legs, long thin green arms ending in hooked claws, two long antennae.",
+  "holy": "green praying mantis head with big eyes and long antennae, green insect body, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, belt and a long white-and-gold tasset skirt",
+  "fallen": "green praying mantis head with glowing red eyes and long antennae, green insect body, black volcanic plate armour cracked with glowing red lava lines over chest, arms and legs"
+ },
+ "rhino": {
+  "kind": "armoured rhinoceros warrior",
+  "build": "Massive, heavyweight rhino-man standing upright on two legs, broad shoulders, thick grey limbs.",
+  "holy": "grey rhino head with a big horn, grey wrinkled skin, white-and-gold ornate plate armour with gold filigree: big pauldrons, carved breastplate, bracers, belt, white-and-gold tasset skirt",
+  "fallen": "grey rhino head with a big horn and two curved black horns, glowing red eyes, black volcanic plate armour cracked with glowing red lava lines: pauldrons, breastplate, bracers, tasset"
+ },
+ "tiger": {
+  "kind": "armoured tiger warrior",
+  "build": "Muscular tiger-man standing upright on two legs, broad chest, striped tail behind.",
+  "holy": "orange tiger head with black stripes, striped orange fur, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, a long white-and-gold tabard, dark trousers and boots",
+  "fallen": "orange tiger head with black stripes, glowing red eyes and two curved horns, striped fur, black volcanic plate armour cracked with glowing red lava lines: pauldrons, breastplate, bracers, armoured legs"
+ },
+ "kangaroo": {
+  "kind": "armoured kangaroo warrior",
+  "build": "Athletic kangaroo-man standing upright on two big legs, long ears, thick tail behind.",
+  "holy": "red-brown kangaroo head with tall ears, red-brown fur, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, belt, white-and-gold tasset and greaves",
+  "fallen": "brown kangaroo head with tall ears and glowing red eyes, black volcanic plate armour cracked with glowing red lava lines over the whole body, arms and legs"
+ },
+ "tarantula": {
+  "kind": "armoured tarantula spider warrior",
+  "build": "Hulking spider-man standing upright on two legs like a soldier, a big hairy spider abdomen behind the hips, NO extra legs.",
+  "holy": "black hairy tarantula head with many eyes, horn-like fangs, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, belt, tasset, dark hairy legs",
+  "fallen": "black hairy tarantula head with glowing red eyes, fangs and two curved horns, black volcanic plate armour cracked with glowing red lava lines over chest, arms and legs"
+ },
+ "penguin": {
+  "kind": "armoured emperor penguin warrior",
+  "build": "Stout, heavyset penguin-man standing upright on two short legs, round body, wing-like arms ending in gloved hands.",
+  "holy": "emperor penguin head, black back and white belly feathers with a yellow neck patch, white-and-gold ornate plate armour with gold filigree: big pauldrons, breastplate, bracers, belt, tasset",
+  "fallen": "emperor penguin head with glowing red eyes and two curved horns, yellow neck patch, black volcanic plate armour cracked with glowing red lava lines over the whole body"
+ },
+ "demonbat": {
+  "kind": "armoured bat warrior",
+  "build": "Muscular bat-man standing upright on two legs, black fur, big pointed bat ears.",
+  "holy": "black bat face with big pointed ears and small fangs, black fur, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, belt, white-and-gold tasset",
+  "fallen": "black bat face with big ears, glowing red eyes and fangs, black fur, black volcanic plate armour cracked with glowing red lava lines: pauldrons, breastplate, bracers, armoured legs"
+ },
+ "gnome": {
+  "kind": "armoured old gnome warrior",
+  "build": "Stocky, broad old dwarf-like man standing on two legs, long white beard, tall pointed brown hat.",
+  "holy": "old gnome face with a fierce frown, red nose and a long white beard, tall pointed brown felt hat, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, belt, brown trousers, boots",
+  "fallen": "old gnome face with glowing red eyes, long white beard, tall pointed brown hat with two curved horns, black volcanic plate armour cracked with glowing red lava lines, dark trousers and boots"
+ },
+ "jesus": {
+  "kind": "armoured holy warrior man",
+  "build": "Tall, strong man standing upright on two legs, athletic build.",
+  "holy": "bearded man with long brown hair and a small gold crown, white-and-gold ornate plate armour with gold filigree: pauldrons, breastplate, bracers, belt, a long flowing white robe under the armour, white boots",
+  "fallen": "red-skinned demon man with two curved horns and glowing yellow eyes, black hood, black volcanic plate armour cracked with glowing red lava lines over the whole body"
+ }
 }

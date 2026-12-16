@@ -39,7 +39,7 @@ import { ObjectiveView } from "./babylon/objectives";
 import type { ArenaProps } from "./Arena";
 import { gameMap } from "@/lib/gods-army/maps";
 import { skinFor } from "@/lib/gods-army/vision";
-import { aimAt, rayHit, weaponOf, type Actor } from "@/lib/gods-army/engine";
+import { aimAt, lockTarget, rayHit, weaponOf, type Actor } from "@/lib/gods-army/engine";
 import { PITCH_MAX, PITCH_MIN } from "./useControls";
 
 export interface GameQA {
@@ -65,6 +65,10 @@ export interface GameQA {
   aimAt?: string | null;
   /** Set in the poster copy when FSR is upscaling the frame. */
   upscale?: string;
+  /** Frames your own fighter stood over the crosshair (it fades when it does). */
+  selfBlocked?: number;
+  /** Frames the aim assist eased the view onto a target. */
+  assistFrames?: number;
 }
 
 declare global {
@@ -391,6 +395,26 @@ export default function BabylonArena(props: ArenaProps) {
         }
         const myWeapon = me ? weaponOf(me) : null;
         const aimNow = me?.alive ? (aimRef?.current ?? 0) : 0;
+        // Aim assist, the console kind: while you shoot or aim and an enemy
+        // is close to the crosshair, the view eases onto them. Only sideways
+        // (bullets already settle on the body's height), only inside about
+        // 8 degrees, and never through cover (the lock needs a clear line).
+        if (me?.alive && myWeapon) {
+          const engaged = now - recoil.lastShot < 300 || aimNow > 0.3;
+          const lock = engaged ? lockTarget(s, me) : null;
+          if (lock) {
+            const want = Math.atan2(lock.target.pos.x - me.pos.x, lock.target.pos.z - me.pos.z);
+            let d = want - (camYawRef.current ?? 0);
+            while (d > Math.PI) d -= Math.PI * 2;
+            while (d < -Math.PI) d += Math.PI * 2;
+            const window_ = Math.max(0.05, Math.min(0.14, 1.6 / Math.max(1, lock.dist)));
+            if (Math.abs(d) < window_) {
+              const k = 1 - Math.exp(-(aimNow > 0.5 ? 7 : 4.5) * dt);
+              camYawRef.current = (camYawRef.current ?? 0) + d * k;
+              qa.assistFrames = (qa.assistFrames ?? 0) + 1;
+            }
+          }
+        }
         const scoped = !!myWeapon && myWeapon.id === "sniper" && aimNow > 0.85;
         updateCamera(camera, rig, s, map, camYawRef.current ?? me?.yaw ?? 0, dt, aspect, mySize, {
           pitch: me?.alive ? (camPitchRef?.current ?? 0) : 0,
@@ -409,6 +433,17 @@ export default function BabylonArena(props: ArenaProps) {
         // Scoped, your own body would fill the lens.
         const myView = me ? views.get(me.id) : undefined;
         if (myView) myView.root.setEnabled(!scoped || !me?.alive);
+        // Your own fighter must never hide what you are shooting at. When the
+        // camera comes in close (cover behind you, a wall at your back) the
+        // body can stand over the crosshair: it goes see-through until the
+        // view is clear again.
+        if (myView instanceof SoldierView && me) {
+          const ray = camera.getForwardRay(1);
+          const blocked = me.alive && !scoped && overCrosshair(ray.origin, ray.direction, me.pos.x, me.pos.z, me.y, myView.height);
+          const goal = blocked ? 0.22 : 1;
+          myView.selfFade += (goal - myView.selfFade) * (1 - Math.exp(-(blocked ? 18 : 6) * dt));
+          if (blocked) qa.selfBlocked = (qa.selfBlocked ?? 0) + 1;
+        }
         // Where the crosshair really points: the first thing on the ray
         // through the middle of the screen, past your own fighter.
         if (aimFixRef?.current && me?.alive) {
@@ -508,4 +543,20 @@ export default function BabylonArena(props: ArenaProps) {
       {failed && <div className="ga-arena-loading" role="alert">{failed}</div>}
     </div>
   );
+}
+
+/**
+ * Does the line through the crosshair pass through your own fighter? The body
+ * is taken as an upright column a little narrower than the fighter is tall,
+ * which also covers the shoulders and the gun.
+ */
+function overCrosshair(o: Vector3, d: Vector3, x: number, z: number, y: number, height: number): boolean {
+  const h2 = d.x * d.x + d.z * d.z;
+  if (h2 < 1e-4) return false;
+  const t = -((o.x - x) * d.x + (o.z - z) * d.z) / h2;
+  if (t <= 0) return false;
+  const px = o.x + d.x * t - x;
+  const pz = o.z + d.z * t - z;
+  const py = o.y + d.y * t;
+  return Math.hypot(px, pz) < height * 0.2 && py > y + 0.2 && py < y + height * 1.02;
 }

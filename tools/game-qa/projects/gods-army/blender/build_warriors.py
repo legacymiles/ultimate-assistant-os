@@ -405,23 +405,30 @@ def landmarks(body):
         # of the torso for a good stretch. Gaps between pauldron spikes or horns last a
         # slice or two; the gap under an arm lasts the whole upper arm.
         step = 0.006 * H
-        found = []
-        for z in np.arange(0.9 * H, 0.35 * H, -step):
-            sl = slice_pts(p, z, step)
-            xs = np.sort(sl[:, 0] * s)
-            xs = xs[xs > 0.03 * H]
-            hit = None
-            if len(xs) >= 4:
-                gaps = np.diff(xs)
-                i = int(np.argmax(gaps))
-                if gaps[i] > 0.018 * H and xs[i + 1] < reach - 0.1 * H:
-                    hit = (z, xs[i], xs[i + 1])
-            found.append(hit)
-        need = int(0.08 * H / step)
         armpit = None
-        for i in range(len(found) - need):
-            if all(found[j] is not None for j in range(i, i + need)):
-                armpit = found[i]
+        # A short, stocky fighter (the gnome) has short arms close to the body:
+        # no gap lasts 8% of its height, and the inner edge of its arm sits
+        # near the hand. Only when the strict search finds nothing, try again
+        # with a shorter stretch and a smaller margin.
+        for band, margin in ((0.08, 0.1), (0.035, 0.04)):
+            found = []
+            for z in np.arange(0.9 * H, 0.35 * H, -step):
+                sl = slice_pts(p, z, step)
+                xs = np.sort(sl[:, 0] * s)
+                xs = xs[xs > 0.03 * H]
+                hit = None
+                if len(xs) >= 4:
+                    gaps = np.diff(xs)
+                    i = int(np.argmax(gaps))
+                    if gaps[i] > 0.018 * H and xs[i + 1] < reach - margin * H:
+                        hit = (z, xs[i], xs[i + 1])
+                found.append(hit)
+            need = int(band * H / step)
+            for i in range(len(found) - need):
+                if all(found[j] is not None for j in range(i, i + need)):
+                    armpit = found[i]
+                    break
+            if armpit is not None:
                 break
         log("armpit", tag, None if armpit is None else round(armpit[0] / H, 3))
         za, torso_x, arm_x = armpit

@@ -262,6 +262,13 @@ export class SoldierView {
   /** Muzzle position in world space, read by the FX layer when it fires. */
   readonly muzzles: Vector3[] = [new Vector3()];
   justFired = false;
+  /**
+   * Your own fighter, see-through while its body sits over the crosshair
+   * (BabylonArena sets it each frame). 1 = solid.
+   */
+  selfFade = 1;
+  private fadeMats: { mesh: AbstractMesh; solid: Material | null; clear: Material | null }[] = [];
+  private faded = false;
   private lastSlot = 0;
 
   private body: TransformNode;
@@ -426,6 +433,21 @@ export class SoldierView {
         } else {
           m.material = blend(base);
         }
+      }
+      // The rest of you gets a blended copy too, swapped in only while it is
+      // faded: running past cover or backing into a wall brings the camera in
+      // close, and a 3 m bear then stands right over the crosshair.
+      for (const m of this.meshes) {
+        const base = m.material;
+        if (!base || /Wing/.test(m.name)) continue;
+        const multi = base as Material & { subMaterials?: (Material | null)[] };
+        let clear: Material;
+        if (multi.subMaterials) {
+          const copy = (base.clone(`${base.name}:youfade`) ?? base) as Material & { subMaterials: (Material | null)[] };
+          copy.subMaterials = multi.subMaterials.map((x) => (x ? blend(x) : x));
+          clear = copy;
+        } else clear = blend(base);
+        this.fadeMats.push({ mesh: m, solid: base, clear });
       }
     }
 
@@ -791,7 +813,13 @@ export class SoldierView {
     const ally = a.team === viewerTeam;
     const vis = cloaked ? (ally ? 0.3 : 0.04) : 1;
     // Your own wings fade so they never block the over-the-shoulder view.
-    for (const m of this.meshes) m.visibility = /Wing/.test(m.name) && a.you ? vis * 0.35 : vis;
+    const own = a.you ? this.selfFade : 1;
+    const fade = own < 0.98;
+    if (fade !== this.faded) {
+      this.faded = fade;
+      for (const f of this.fadeMats) f.mesh.material = fade ? f.clear : f.solid;
+    }
+    for (const m of this.meshes) m.visibility = /Wing/.test(m.name) && a.you ? vis * 0.35 * Math.min(1, own * 1.5) : vis * own;
 
     const shielded = s.t < a.shieldUntil || now - this.last.respawnAt < 1.8;
     if (shielded && !this.shieldMesh) {

@@ -126,21 +126,28 @@ export const WARRIORS: Record<"holy" | "fallen", { title: string; file: string; 
 };
 
 /**
- * The poster-body copy of the game (/apps/gods-army/poster). A fighter listed
- * here is drawn WHOLE from its own poster art — head, fur, armour, wings and
+ * Poster bodies — how the game draws its fighters since 2026-12-16. A fighter
+ * listed here is drawn WHOLE from its own poster art — head, fur, armour, wings and
  * rifle in one model — instead of a shared armoured frame wearing a head.
  * Built free on the PC: Flux 2 Klein redraws the poster as front and back
  * sheets in a wide A-pose (arms clear of the body, or the skinning glues the
  * paws to the thighs), Hunyuan3D-2mini shapes it, and build_warriors.py
- * textures, rigs and animates it on the same skeleton as the warriors. Only
- * the copy reads this; the original game never does.
+ * textures, rigs and animates it on the same skeleton as the warriors
+ * (tools/game-qa/projects/gods-army/poster-body/run_all.sh). A fighter not
+ * listed yet falls back to the old armoured soldier.
  */
-export const POSTER_BODIES: Record<string, Record<"holy" | "fallen", { file: string; moves: string }>> = {
-  bear: {
-    holy: { file: "fighters/bear/holy.gltf", moves: "fighters/bear/moves-holy.glb" },
-    fallen: { file: "fighters/bear/fallen.gltf", moves: "fighters/bear/moves-fallen.glb" },
-  },
-};
+/** Fighters whose whole poster body is built and shipped. Add one when its build passes review. */
+export const POSTER_BUILT = ["bear", "werewolf", "bigfoot", "shark", "mantis", "rhino", "tiger", "kangaroo", "tarantula", "penguin", "demonbat", "gnome", "jesus"] as const;
+
+export const POSTER_BODIES: Record<string, Record<"holy" | "fallen", { file: string; moves: string }>> = Object.fromEntries(
+  POSTER_BUILT.map((id) => [
+    id,
+    {
+      holy: { file: `fighters/${id}/holy.gltf`, moves: `fighters/${id}/moves-holy.glb` },
+      fallen: { file: `fighters/${id}/fallen.gltf`, moves: `fighters/${id}/moves-fallen.glb` },
+    },
+  ]),
+);
 
 export function posterBody(fighterId: string, skin: "holy" | "fallen") {
   return POSTER_BODIES[fighterId]?.[skin];
