@@ -2838,6 +2838,7 @@
   "seeded": null,
   "whatItDoes": "A cookbook and a card table in one social app. Publish a cookbook, save the ones worth keeping, and search a directory of cooks by name, handle or city — then challenge any of them to spades or chess without leaving the page. A profile shows someone's cookbooks and their game record side by side, because here they are the same person. Two leaderboards keep score: players ranked on win rate, with a minimum-games qualifier so a 3–0 newcomer cannot top a 40–25 season, and cookbooks ranked by how many people have saved them. Every table carries text chat and in-app WebRTC video, and computer players fill any empty seat so a game never waits for a fourth. Recipes are drafted by AI from one sentence and then fully editable. Runs on its own Supabase schema, or entirely in the browser with no keys — where two tabs can genuinely play each other.",
   "features": [
+   "Every failed link download is written down — Pasting a social link into \"Add a recipe\" now records the attempt whether it works or not: which site, which strategies ran, what each said, how long it took and whether this PC was asked. The owner sees it; so does Claude Code, through the connector. Nobody has to resend a link to report that an import failed.",
    "Cookbook Genie and Pod Play Connect, merged — A new app at /apps/cook-connect where a person's cookbooks and their game record are the same profile. Publish and save cookbooks, search a directory of cooks, and challenge any of them to spades or …",
    "Playing out of turn is no longer a renig — A renig is now only acting like you are out of a suit when you still hold it (off-suit while holding the led suit, or an early spade lead while holding other suits). Out-of-turn play is still allowed…",
    "Spades video shows all four cameras at once, one bigger than the rest — Video area is now a gallery of every seat: the big camera plus the other three always visible - Tap any camera (or a player's seat) to make it the big one; ✕ makes all four the same size - Laptop: bi…",
@@ -2860,6 +2861,8 @@
    "A way back to Jarvis — A link in the top bar, beside Start a game. It is an anchor rather than an internal route, because it leaves the app rather than moving inside it, and it follows the arrow-plus-destination shape the …"
   ],
   "mustKeep": [
+   "Pasting a link that cannot be downloaded must still leave an editable recipe plus an honest note — never a dead end and never a 500.",
+   "Recording a download attempt must never be able to fail the download itself; the log is best-effort by design.",
    "The Connect half (spades with renig rules, chess, matchmaking with bots, table chat and video) is untouched by the platform upgrade and must keep working exactly as before.",
    "Merging a shopping list never drops an ingredient. Amounts that cannot be added together (cloves and tablespoons of garlic) stay side by side on one line.",
    "No price, product or store stock is ever shown unless a provider actually returned it.",

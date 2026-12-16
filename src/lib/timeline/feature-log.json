@@ -1,5 +1,149 @@
 [
  {
+  "id": "883eb644:video-knowledge",
+  "date": "2026-12-15",
+  "slug": "video-knowledge",
+  "title": "The tab you hit the error on now asks your PC too",
+  "detail": "The original report was an error on Video Director Chat's Reverse Engineer tab, and that tab was the one caller nothing had reached: it lives on main, and the branch the rest of this work was written on never contained it. So it still called `downloadVideo` directly — no log, no PC path — and on Fac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "883eb644:h3-experiments",
+  "date": "2026-12-15",
+  "slug": "h3-experiments",
+  "title": "The tab you hit the error on now asks your PC too",
+  "detail": "The original report was an error on Video Director Chat's Reverse Engineer tab, and that tab was the one caller nothing had reached: it lives on main, and the branch the rest of this work was written on never contained it. So it still called `downloadVideo` directly — no log, no PC path — and on Fac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "883eb644:dashboard",
+  "date": "2026-12-15",
+  "slug": "dashboard",
+  "title": "The tab you hit the error on now asks your PC too",
+  "detail": "The original report was an error on Video Director Chat's Reverse Engineer tab, and that tab was the one caller nothing had reached: it lives on main, and the branch the rest of this work was written on never contained it. So it still called `downloadVideo` directly — no log, no PC path — and on Fac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "883eb644:video-director",
+  "date": "2026-12-15",
+  "slug": "video-director",
+  "title": "The tab you hit the error on now asks your PC too",
+  "detail": "The original report was an error on Video Director Chat's Reverse Engineer tab, and that tab was the one caller nothing had reached: it lives on main, and the branch the rest of this work was written on never contained it. So it still called `downloadVideo` directly — no log, no PC path — and on Fac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6df3e6ba:cookbook-genie",
+  "date": "2026-12-15",
+  "slug": "cookbook-genie",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6df3e6ba:jarvis",
+  "date": "2026-12-15",
+  "slug": "jarvis",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6df3e6ba:dashboard",
+  "date": "2026-12-15",
+  "slug": "dashboard",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6df3e6ba:cook-connect",
+  "date": "2026-12-15",
+  "slug": "cook-connect",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6df3e6ba:viral-studio-content",
+  "date": "2026-12-15",
+  "slug": "viral-studio-content",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6df3e6ba:queue247",
+  "date": "2026-12-15",
+  "slug": "queue247",
+  "title": "One door for every app, and every failure written down",
+  "detail": "The owner's report was \"I shouldn't have to keep telling you and resending you links.\" That is the actual defect, and it is not any single site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b3438e45:cook-connect",
+  "date": "2026-12-15",
+  "slug": "cook-connect",
+  "title": "Download them with your PC instead of giving up",
+  "detail": "Pasted social links were failing about four times in five across every app that takes one. Three causes, none of which said anything in its error.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b3438e45:viral-studio-content",
+  "date": "2026-12-15",
+  "slug": "viral-studio-content",
+  "title": "Download them with your PC instead of giving up",
+  "detail": "Pasted social links were failing about four times in five across every app that takes one. Three causes, none of which said anything in its error.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b3438e45:dashboard",
+  "date": "2026-12-15",
+  "slug": "dashboard",
+  "title": "Download them with your PC instead of giving up",
+  "detail": "Pasted social links were failing about four times in five across every app that takes one. Three causes, none of which said anything in its error.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b3438e45:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Download them with your PC instead of giving up",
+  "detail": "Pasted social links were failing about four times in five across every app that takes one. Three causes, none of which said anything in its error.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1f638792:dumpimages",
+  "date": "2026-12-15",
+  "slug": "dumpimages",
+  "title": "Drop the dumpimages debug route",
+  "detail": "An unauthenticated POST that wrote files into public/. The filename came straight from the request body - cast-${s.name.toLowerCase()} joined onto the dump path - so a name of ../../../../x escaped the directory. That is an anonymous arbitrary file write on a live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1f638792:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Drop the dumpimages debug route",
+  "detail": "An unauthenticated POST that wrote files into public/. The filename came straight from the request body - cast-${s.name.toLowerCase()} joined onto the dump path - so a name of ../../../../x escaped the directory. That is an anonymous arbitrary file write on a live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "faa50f68:projects-timeline",
   "date": "2026-12-15",
   "slug": "projects-timeline",
