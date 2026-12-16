@@ -161,6 +161,7 @@ export const STYLEPRINT_PUBLIC = [
   "/api/image-studio/styleprint/drafts",
   "/api/image-studio/styleprint/analyse",
   "/api/image-studio/styleprint/direct",
+  "/api/image-studio/styleprint/brief",
   "/api/image-studio/styleprint/mix",
   "/api/image-studio/styleprint/generate",
   "/api/image-studio/styleprint/history",

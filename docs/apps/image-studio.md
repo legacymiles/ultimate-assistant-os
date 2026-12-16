@@ -86,7 +86,7 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - Every spec keeps the three anti-copy negatives, and no code path can store a spec containing a subject (the scrub is inside `cleanSpec`, not in the prompt).
 - Influence percentages always total 100, and the provenance shown is derived from the plan rather than from the model's own account of its blend.
 - The Mixer, the spec editor, version history, remixing and the library all work with no AI key and with WanGP off; what needs a model says which key to add.
-- `/api/image-studio/styleprint/moderation` is owner-only in middleware AND by `requireOwner()` in the route. Every other Styleprint route is listed in `STYLEPRINT_PUBLIC` so a signed-in member reaches it, and resolves the caller itself.
+- `/api/image-studio/styleprint/moderation` is owner-only in middleware AND by `requireOwner()` in the route. Every other Styleprint route is listed in `STYLEPRINT_PUBLIC` so a signed-in member reaches it, and resolves the caller itself. A new route that is not on that list is silently owner-only — `/brief` shipped that way for an hour and only the generated record caught it, so check this record's route table after adding one.
 - The Styleprint stylesheet is scoped to `.sp-root`: no `*` reset and no `body` rule escapes into the other 49 apps.
 
 ## Requested, not built yet
@@ -129,7 +129,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/image-studio/inspire/me` | public |
 | POST | `/api/image-studio/rewrite` | owner's sign-in |
 | POST | `/api/image-studio/styleprint/analyse` | public |
-| POST | `/api/image-studio/styleprint/brief` | owner's sign-in |
+| POST | `/api/image-studio/styleprint/brief` | public |
 | GET | `/api/image-studio/styleprint/creator` | public |
 | POST | `/api/image-studio/styleprint/direct` | public |
 | GET POST PATCH DELETE | `/api/image-studio/styleprint/drafts` | public |
