@@ -3,6 +3,8 @@
 // The Bold opener: a link or a file goes in, a Study comes out — and the
 // pipeline beside it shows where what it learns goes next.
 
+import { grabVideoWithPc, pcWorthAsking } from "@/lib/social-import/pcVideoDirect";
+import { parseLink } from "@/lib/social-import/platform";
 import { useRef, useState, type DragEvent } from "react";
 import { Link2, Upload } from "lucide-react";
 import type { Brain } from "./useBrain";
@@ -45,6 +47,19 @@ export function BrainHero({ brain, onStudied }: { brain: Brain; onStudied: (s: S
     setError(null);
     try {
       setPhase("Fetching the video");
+      // Facebook and Instagram: ask this PC first — the deployed site is a
+      // Worker and cannot run yt-dlp, so for those two there is nothing else.
+      const platform = parseLink(url)?.platform ?? "web";
+      if (await pcWorthAsking(platform)) {
+        setPhase("Asking this PC for the video");
+        const got = await grabVideoWithPc(url, "h3-lab");
+        if (got) {
+          await study(got.file, url);
+          setLink("");
+          return;
+        }
+        setPhase("Fetching the video");
+      }
       const res = await fetch("/api/video-knowledge/fetch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
       if (!res.ok) {
         const j = (await res.json().catch(() => ({}))) as { error?: string };

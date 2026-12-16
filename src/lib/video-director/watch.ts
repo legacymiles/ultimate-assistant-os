@@ -8,6 +8,8 @@
 // file that was actually loaded.
 // ---------------------------------------------------------------------------
 
+import { grabVideoWithPc, pcWorthAsking } from "@/lib/social-import/pcVideoDirect";
+import { parseLink } from "@/lib/social-import/platform";
 import { BRIDGE, bridgeStatus } from "@/lib/studio/render";
 import { findCuts, sampleStep, type ShotCut } from "./reverse";
 
@@ -22,6 +24,26 @@ export interface LoadedVideo {
 
 /** The video behind a social link, as a file (the shared downloader the Video Knowledge reader uses). */
 export async function fetchLinkVideo(link: string): Promise<LoadedVideo> {
+  // Facebook and Instagram have no keyless route left, and the deployed site is
+  // a Worker, which cannot run yt-dlp — so on those two the owner's own PC is
+  // asked FIRST rather than after a minute of failing. Everything else goes
+  // straight to the server, which is faster for it. See pcVideo.ts.
+  const platform = parseLink(link)?.platform ?? "web";
+  if (await pcWorthAsking(platform)) {
+    const got = await grabVideoWithPc(link, "video-director");
+    if (got) {
+      const caption = got.answer.caption || got.answer.title || "";
+      return {
+        blob: got.file,
+        url: URL.createObjectURL(got.file),
+        title: (got.answer.title || caption).split("\n")[0].slice(0, 120) || "Linked video",
+        caption: caption || undefined,
+        platform: got.answer.site || platform,
+        link,
+      };
+    }
+  }
+
   const res = await fetch("/api/video-knowledge/fetch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link }) });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
