@@ -2,7 +2,7 @@
 
 Route: `/apps/image-studio` · Category: Image · Live
 
-Record reviewed: 2026-12-04
+Record reviewed: 2026-12-15
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,8 @@ Record reviewed: 2026-12-04
 A studio of specialist image agents, each an expert in one look. Nostalgia turns you into a photo from any decade — 70s Polaroid, 90s disposable, VHS still. Glamour shoots sultry, magazine-grade editorial portraits. Family Portrait arranges everyone you upload into the photo you'd frame. Cartoon → Real brings any cartoon or anime character to life as a real person. GTA Life drops you into your most unhinged moments: wrestling bears, yacht chaos, headlining a stadium. Write a prompt, add reference photos and tag each one as a Person to keep or a Style to borrow; the agent rewrites your idea into a detailed prompt you can edit, then generates up to four variations. Everything lands in a gallery you can filter by agent, download, or refine into the next round.
 
 **Inspire** (`/apps/image-studio/inspire`) lives inside Image Studio: a public AI image inspiration library and prompt-building studio. Anyone can browse; any signed-in account gets a private library. The agents above stay owner-only. The loop is: discover an image → read its prompt as Prompt DNA → keep the ingredients that make it work → build something new.
+
+**Styleprint** (`/apps/image-studio/styleprint`) is Image Studio's third application, added 2026-12-15, and is **separate from Inspire in every way that matters** — its own navigation, workspace, routes, tables, bucket and stylesheet. It shares accounts, the AI provider and the free-first drawing ladder, and nothing else. Where Inspire is about the PROMPT behind one picture, Styleprint is about the STYLE behind a look: a reference image becomes a fourteen-characteristic spec that works on any subject, which you can refine in words, prove, publish, mix and remix. Nothing of Inspire's was changed to add it.
 
 ## Features
 
@@ -28,6 +30,22 @@ A studio of specialist image agents, each an expert in one look. Nostalgia turns
 - **Collections** — named folders (T-shirt Ideas, Logo Inspiration…) holding images, prompts, chips and references; rename, delete (items stay in the library), move items between them.
 - **Publishing** — upload with title, description, original prompt, model, art style, category, subject; chips suggested from the prompt and editable before sharing; Private or Public. A published prompt is locked exactly as shared; AI rewrites are stored separately (`enhancedPrompt`).
 - **Accounts, plan, moderation** — browsing is public; saving, uploading, publishing and AI need sign-in (hub Google login). Free plan with 40 AI actions a day (owner unlimited); monetization wired but off (`plan.ts` `MONETIZATION_ENABLED = false`). Owner-only Moderation tab: every member-published image with Unpublish and Delete. Terms and Privacy linked in the footer.
+
+### Styleprint
+
+- **Visual DNA extraction** — upload up to four references of one look and a vision model reads fourteen characteristics out of them: lighting, contrast, colour, camera, lens, composition, texture, motion, technique, background, flaws, mood, subject treatment and the signature detail. `cleanSpec()` (`src/lib/image-studio/styleprint/spec.ts`) runs over every answer before it is stored: unknown fields are dropped, text is capped, and `scrubSubject()` removes anything that named the picture's subject — wardrobe, a particular place, a named person, a particular prop — and says which phrases it took out. Three anti-copy rules are present in every spec's negatives and cannot be edited away, so a style describes a look and never the photograph it was read from. With no AI key it measures what sharp can measure (shape, exposure, contrast, palette), fills those four fields, and says so instead of pretending.
+- **Style Director** — one instruction in your own words ("colder, and keep the grain") changes only the fields it touches. The answer carries a field-by-field diff: changed rows are marked and show what they used to say. `applyEdit()` never overwrites — every edit mints a new version and keeps the old one, on a draft and on a saved style alike, capped at 30.
+- **Proof on three subjects** — three fixed, deliberately unrelated subjects (a night street, someone getting into a car, a close portrait). If the look holds on all three it is a style rather than a copy of one picture. Changing the look clears the proofs, because three pictures of a style that no longer exists are worse than none.
+- **Approve before save** — a draft lives in its own table (`styleprint_drafts`), is never listed, published or reachable by another account, and is deleted the moment it is approved. The gate is the schema, not a flag, so no query can leak an unapproved style by forgetting a filter.
+- **Explore** — published styles on shelves: Featured, Trending now (uses per day since publication, not total uses, so a style published this morning can lead), Most used, Recently added (never repeating Featured), Staff picks, New creators. Search matches a style's whole spec, not just its name; category and origin filters; five sorts. Pure and tested (`src/lib/image-studio/styleprint/explore.ts`).
+- **Style Mixer** — two to five styles on a bench with influence sliders that always total 100% (move one and the rest rebalance proportionally, nothing can be driven below 5%). `planMix()` decides who owns each characteristic BEFORE any model is called: the four that cannot be averaged — lighting, composition, technique, signature — go whole to the strongest parent and the loss is recorded, the rest blend strongest-first. The AI then fuses the prose; the **provenance table is written from the plan, never asked of the model**, so it is always true. Works with no key at all (`draftMix`). A mix never modifies its parents — asserted in the tests by snapshot.
+- **Remix, duplicate, versions** — both copy a style into your library, start private, record the parent, and seed the history with where it came from. Any version can be rolled back. The original is only ever read.
+- **Generation workspace** — your prompt + the style's spec + optionally a reference + the model you picked. `render.ts` is the ONLY place a spec meets a model, and it speaks two dialects (prose for diffusion, labelled blocks for instruction-following multimodal), always subject-first so a long spec cannot crowd out what you asked for. **Only controls the chosen model honours are shown**: no negative-prompt box on a model that ignores one (its "never" list is written into the prompt instead), no reference slot on a model that cannot take one, and the reason is said in a line. A model that cannot run stays visible and says why. "See exactly what gets sent" shows the assembled blocks before you spend anything.
+- **My Styleprints** — six real shelves (Created by me, Private, Published, Remixed, Mixed styles, Favorites), unfinished drafts above them, and an empty state per shelf that names the feature and carries the button that starts it.
+- **Generation history** — every run with its prompt, style, style VERSION, model, lane and settings, grouped by day; "Run it again" posts the same body back, so it really is the same run.
+- **Creators, follow, reports** — a creator page shows only published work and a follower count; following is public, what you made privately is not. Anyone signed in can report a published style; the owner's queue keeps it up or takes it down. Taking down hides it from everyone but its creator and never deletes their work.
+- **Honest about what it is** — a Styleprint is a style PROFILE, not a trained LoRA: the label says so on Explore and on every style's page, there is no adapter to download, and the specs are stored so trained adapters can be added later without any style changing. The provider banner says in plain words what can draw right now (free on the PC, paid, or nothing) before anyone presses a button.
+- **Starter set** — sixteen real styles in code (`seed.ts`), covering all six categories, each with nine or more filled characteristics. They carry **no generated pictures**: a seed's card draws its look as a CSS swatch and says it is a swatch, because sixteen pictures nobody generated standing in as proof is exactly the fake functionality this app is not allowed to ship. Read-only — the store merges them into reads and refuses writes.
 
 ### Agents
 
@@ -51,9 +69,23 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - Starter images: regenerate with `node scripts/inspire-seed.mjs` (needs WanGP running); prompts live in `src/lib/image-studio/inspire/seed.ts`.
 - The Explore hero scans on a laptop (pointer) and on a phone (auto-sweep), never mounts more than one WebGL context per gallery card, and falls back to a still picture-of-words when WebGL is off or motion is reduced.
 
+### Styleprint
+
+- **Inspire is untouched by Styleprint.** Styleprint reads and writes `styleprint_*` tables and the `styleprint-images` bucket only; it mounts no Inspire component and no Inspire route. The one thing it imports from Inspire is `parseJsonLoose` / `salvageString` (`src/lib/image-studio/inspire/server/ai.ts`), on purpose: two copies of that parser would drift apart the first time the next malformed-JSON model is fixed.
+- A reference picture is **never** served to anyone but the account that uploaded it, and publishing a style publishes its spec, never its reference.
+- Image bytes are never served by key alone: the caller must name the style, draft or generation the picture belongs to, and that container must both hold the key and be one they may see (`/api/image-studio/styleprint/file`). An address grants nothing on its own.
+- An unapproved draft is never visible to another account, and approving deletes it.
+- A remix or a mix never modifies the style it came from — `styleprint.test.ts` asserts it by snapshot.
+- Every spec keeps the three anti-copy negatives, and no code path can store a spec containing a subject (the scrub is inside `cleanSpec`, not in the prompt).
+- Influence percentages always total 100, and the provenance shown is derived from the plan rather than from the model's own account of its blend.
+- The Mixer, the spec editor, version history, remixing and the library all work with no AI key and with WanGP off; what needs a model says which key to add.
+- `/api/image-studio/styleprint/moderation` is owner-only in middleware AND by `requireOwner()` in the route. Every other Styleprint route is listed in `STYLEPRINT_PUBLIC` so a signed-in member reaches it, and resolves the caller itself.
+- The Styleprint stylesheet is scoped to `.sp-root`: no `*` reset and no `body` rule escapes into the other 49 apps.
+
 ## Requested, not built yet
 
-_Nothing waiting._
+- **Styleprint: trained LoRA adapters.** The specs are deliberately stored so that a real trained adapter can be attached to a Styleprint later — a downloadable model file, trained from the reference set — without any existing style changing. Until that exists the UI says plainly that a Styleprint is a profile and not a LoRA.
+- **Styleprint: a style camera** (shoot a reference with your phone) and **Styleprint codes you can paste anywhere** — both proposed and deliberately left out of the first build at the owner's choice, 2026-12-15.
 
 <!-- code:start -->
 ## From the code
@@ -64,14 +96,15 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - Page `/apps/image-studio` — owner's sign-in
 - Page `/apps/image-studio/inspire` — public
+- Page `/apps/image-studio/styleprint` — public
 - `src/app/api/image-studio/`
 - `src/components/image-studio/`
 - `src/lib/image-studio/`
 
 ### Sign-in & who can use it
 
-- Needs a signed-in user (requireUser / auth.getUser) — `src/app/api/image-studio/inspire/collections/route.ts`, `src/app/api/image-studio/inspire/images/[id]/route.ts`, `src/app/api/image-studio/inspire/images/route.ts` +3 more
-- Owner-only check (requireOwner / isOwner) — `src/app/api/image-studio/inspire/admin/route.ts`, `src/lib/image-studio/inspire/server/access.ts`
+- Needs a signed-in user (requireUser / auth.getUser) — `src/app/api/image-studio/inspire/collections/route.ts`, `src/app/api/image-studio/inspire/images/[id]/route.ts`, `src/app/api/image-studio/inspire/images/route.ts` +12 more
+- Owner-only check (requireOwner / isOwner) — `src/app/api/image-studio/inspire/admin/route.ts`, `src/app/api/image-studio/styleprint/moderation/route.ts`, `src/lib/image-studio/inspire/server/access.ts` +1 more
 
 ### Server routes
 
@@ -88,6 +121,21 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET POST PATCH DELETE | `/api/image-studio/inspire/library` | public |
 | GET | `/api/image-studio/inspire/me` | public |
 | POST | `/api/image-studio/rewrite` | owner's sign-in |
+| POST | `/api/image-studio/styleprint/analyse` | public |
+| GET | `/api/image-studio/styleprint/creator` | public |
+| POST | `/api/image-studio/styleprint/direct` | public |
+| GET POST PATCH DELETE | `/api/image-studio/styleprint/drafts` | public |
+| GET | `/api/image-studio/styleprint/explore` | public |
+| POST | `/api/image-studio/styleprint/favorite` | public |
+| GET | `/api/image-studio/styleprint/file` | public |
+| POST | `/api/image-studio/styleprint/follow` | public |
+| POST | `/api/image-studio/styleprint/generate` | public |
+| GET | `/api/image-studio/styleprint/history` | public |
+| GET | `/api/image-studio/styleprint/me` | public |
+| POST | `/api/image-studio/styleprint/mix` | public |
+| GET POST | `/api/image-studio/styleprint/moderation` | owner's sign-in |
+| POST | `/api/image-studio/styleprint/report` | public |
+| GET POST PATCH DELETE | `/api/image-studio/styleprint/styleprints` | public |
 
 ### Data & database rules
 
@@ -100,18 +148,40 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.inspire_library · inspire_library_own — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
 - Table `inspire_usage` (public.inspire_usage) · RLS on — used in `src/lib/image-studio/inspire/server/store.ts`
   - policy public.inspire_usage · inspire_usage_own_read — for select to authenticated using (user_id = auth.uid())
+- Table `styleprint_drafts` (public.styleprint_drafts) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_drafts · styleprint_drafts_own — for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid())
+- Table `styleprint_favorites` (public.styleprint_favorites) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_favorites · styleprint_favorites_own — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
+- Table `styleprint_follows` (public.styleprint_follows) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_follows · styleprint_follows_own — for all to authenticated using (follower_id = auth.uid()) with check (follower_id = auth.uid())
+  - policy public.styleprint_follows · styleprint_follows_read — for select to anon, authenticated using (true)
+- Table `styleprint_generations` (public.styleprint_generations) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_generations · styleprint_generations_own — for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())
+- Table `styleprint_refs` (public.styleprint_refs) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_refs · styleprint_refs_own — for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid())
+- Table `styleprint_reports` (public.styleprint_reports) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_reports · styleprint_reports_own — for all to authenticated using (reporter_id = auth.uid()) with check (reporter_id = auth.uid())
+- Table `styleprint_usage` (public.styleprint_usage) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprint_usage · styleprint_usage_own_read — for select to authenticated using (user_id = auth.uid())
+- Table `styleprints` (public.styleprints) · RLS on — used in `src/lib/image-studio/styleprint/server/store.ts`
+  - policy public.styleprints · styleprints_own_write — for all to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid())
+  - policy public.styleprints · styleprints_read — for select to anon, authenticated using ((visibility = 'public' and removed = false) or owner_id = auth.uid())
 - Database function `inspire_add_usage` — `src/lib/image-studio/inspire/server/store.ts`
+- Database function `styleprint_add_usage` — `src/lib/image-studio/styleprint/server/store.ts`
+- Database function `styleprint_count_favorite` — `src/lib/image-studio/styleprint/server/store.ts`
+- Database function `styleprint_count_use` — `src/lib/image-studio/styleprint/server/store.ts`
 - Saved data `inspire:builder:v1` — `src/components/image-studio/inspire/store.tsx`
 
 ### Keys & outside services
 
-- `HUB_OWNER_EMAILS` — `src/lib/image-studio/inspire/server/access.ts`
+- `HUB_OWNER_EMAILS` — `src/lib/image-studio/inspire/server/access.ts`, `src/lib/image-studio/styleprint/server/access.ts`
 - `IMAGE_STUDIO_INSPIRE_IMAGE_MODEL` — `src/app/api/image-studio/inspire/generate/route.ts`
-- `IMAGE_STUDIO_INSPIRE_MODEL` — `src/lib/image-studio/inspire/server/ai.ts`
-- `IMAGE_STUDIO_REWRITE_MODEL` — `src/app/api/image-studio/rewrite/route.ts`, `src/lib/image-studio/inspire/server/ai.ts`
-- `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/image-studio/inspire/server/store.ts`
-- `SUPABASE_SERVICE_ROLE_KEY` — `src/lib/image-studio/inspire/server/store.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/image-studio/generate/route.ts`, `src/app/api/image-studio/inspire/generate/route.ts`, `src/app/api/image-studio/inspire/me/route.ts` +3 more
+- `IMAGE_STUDIO_INSPIRE_MODEL` — `src/lib/image-studio/inspire/server/ai.ts`, `src/lib/image-studio/styleprint/server/ai.ts`
+- `IMAGE_STUDIO_REWRITE_MODEL` — `src/app/api/image-studio/rewrite/route.ts`, `src/lib/image-studio/inspire/server/ai.ts` +1 more
+- `IMAGE_STUDIO_STYLEPRINT_MODEL` — `src/lib/image-studio/styleprint/server/ai.ts`
+- `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/image-studio/inspire/server/store.ts`, `src/lib/image-studio/styleprint/server/store.ts`
+- `SUPABASE_SERVICE_ROLE_KEY` — `src/lib/image-studio/inspire/server/store.ts`, `src/lib/image-studio/styleprint/server/store.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/image-studio/generate/route.ts`, `src/app/api/image-studio/inspire/generate/route.ts`, `src/app/api/image-studio/inspire/me/route.ts` +6 more
 
 ### Tests
 
@@ -120,4 +190,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/image-studio/inspire/ai.test.ts`
 - `src/lib/image-studio/inspire/inspire.test.ts`
 - `src/lib/image-studio/inspire/scan.test.ts`
+- `src/lib/image-studio/styleprint/explore.test.ts`
+- `src/lib/image-studio/styleprint/styleprint.test.ts`
 <!-- code:end -->

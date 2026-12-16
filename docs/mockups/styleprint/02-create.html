@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Create a Styleprint · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+
+  <section style="padding:56px 0 0">
+    <p class="kicker">Create · reverse-engineering studio</p>
+    <h1 class="h1" style="margin:18px 0 20px">Hand it a picture.<br />Get back its aesthetic.</h1>
+    <p class="lede">The Style Director reads fourteen characteristics off your reference — light, grade, lens, grain, composition, the imperfections — and writes them as a specification with <strong>no trace of the original subject</strong>. That is the whole point: the style has to work on something else.</p>
+  </section>
+
+  <nav data-rail="create" aria-label="What you can do here">
+    <div class="feat" aria-current="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span><b>Upload references</b><span>Up to 4 images, PNG / JPG / WEBP</span></span>
+    </div>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v4M3 12h4M17 12h4M6 6l2.5 2.5M18 6l-2.5 2.5"/></svg>
+      <span><b>Analyse the look</b><span>14 characteristics, written as a spec</span></span>
+    </div>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+      <span><b>Prove it on 3 subjects</b><span>Different people, places, framings</span></span>
+    </div>
+    <a class="feat" href="03-director.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg>
+      <span><b>Refine with the Director</b><span>"More aggressive flash" → a real edit</span></span>
+    </a>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 12 5.5 5.5L20 7"/></svg>
+      <span><b>Approve, then save</b><span>Nothing reaches your library unapproved</span></span>
+    </div>
+  </nav>
+
+  <!-- The workflow is on screen the whole time, never implied ---------------- -->
+  <div class="steps" style="margin-bottom:34px" id="steps">
+    <div class="step" data-state="now"><b>1 · Reference</b><span>upload</span></div>
+    <div class="step" data-state="todo"><b>2 · Analyse</b><span>vision model</span></div>
+    <div class="step" data-state="todo"><b>3 · Spec</b><span>review fields</span></div>
+    <div class="step" data-state="todo"><b>4 · Refine</b><span>Style Director</span></div>
+    <div class="step" data-state="todo"><b>5 · Preview</b><span>3 subjects</span></div>
+    <div class="step" data-state="todo"><b>6 · Approve</b><span>your call</span></div>
+    <div class="step" data-state="todo"><b>7 · Save</b><span>private or public</span></div>
+  </div>
+
+  <div class="split split-wide">
+    <!-- Left: the reference and what you want kept / changed ----------------- -->
+    <div style="display:grid;gap:22px">
+      <div class="panel">
+        <h2 class="h3" style="margin-bottom:6px">Your reference</h2>
+        <p class="muted small" style="margin-bottom:18px">Drag an image in, or browse. More than one reference makes the reading stronger — the Director keeps only what they share.</p>
+
+        <div class="drop" id="drop" role="button" tabindex="0" aria-label="Add reference images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <div><b style="font-size:19px">Drop an image here</b>
+          <p class="muted small" style="margin-top:6px">PNG, JPG, JPEG or WEBP · up to 12 MB each · up to 4 images</p></div>
+          <span class="btn btn-sm">Browse files</span>
+        </div>
+
+        <div id="refs" hidden style="display:grid;gap:14px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px" id="refgrid"></div>
+          <p class="small faint">Reference images stay private. They are never shown to anyone else, even when you publish the style.</p>
+        </div>
+      </div>
+
+      <div class="panel" style="display:grid;gap:20px">
+        <div class="field">
+          <label for="name">Name this Styleprint</label>
+          <input class="input" id="name" placeholder="Off-Guard Flash" value="Off-Guard Flash" />
+        </div>
+        <div class="field">
+          <label for="keep">What should it keep from the reference?</label>
+          <textarea class="textarea" id="keep" placeholder="The harsh on-camera flash and how wrong the framing feels.">The harsh on-camera flash, the motion blur, and how unplanned the framing feels.</textarea>
+          <span class="hint">The Director weights these characteristics hardest.</span>
+        </div>
+        <div class="field">
+          <label for="drop-these">What should it leave behind?</label>
+          <textarea class="textarea" id="drop-these" placeholder="The person, the location, the clothing.">The person, the venue, the red carpet — the style should work anywhere.</textarea>
+          <span class="hint">Anything named here is excluded from the spec, so it cannot leak into generations.</span>
+        </div>
+        <div class="field">
+          <label for="cat">Category</label>
+          <select class="select" id="cat">
+            <option>Photography</option><option>Portrait</option><option>Fashion</option>
+            <option>Music</option><option>Film</option><option>Experimental</option>
+          </select>
+        </div>
+        <button class="btn btn-lg" data-primary id="go" type="button">Analyse this reference</button>
+        <p class="small faint">Costs 2 of today's 40 AI actions. Nothing is saved yet.</p>
+      </div>
+    </div>
+
+    <!-- Right: what comes back ---------------------------------------------- -->
+    <div style="display:grid;gap:22px;align-content:start">
+
+      <div class="notice" data-tone="ok" id="lane">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m4 12 5.5 5.5L20 7" stroke-linecap="round"/></svg>
+        <span><b>Drawing free on your PC.</b> WanGP is up with Flux&nbsp;2 Klein, so previews cost nothing. The vision read uses the hub's AI key.</span>
+      </div>
+
+      <div class="panel" id="waiting">
+        <h2 class="h3" style="margin-bottom:8px">The reading will appear here</h2>
+        <p class="lede" style="font-size:17px">Fourteen characteristics, each as a field you can read and edit: lighting, colour grade, camera, lens and depth of field, composition, texture and grain, sharpness and motion, technique, atmosphere, contrast and exposure, background treatment, imperfections, subject treatment, and whatever is distinctive enough to need its own line.</p>
+      </div>
+
+      <div class="panel" id="running" hidden>
+        <h2 class="h3" style="margin-bottom:14px">Reading the reference…</h2>
+        <div class="bar" style="margin-bottom:16px"><i id="prog" style="width:6%"></i></div>
+        <p class="mono small" id="log">measuring shape, exposure and dominant colour…</p>
+      </div>
+
+      <div id="result" hidden style="display:grid;gap:22px">
+        <div class="panel">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px">
+            <h2 class="h3">The specification</h2>
+            <span class="tag" data-tone="accent">v1 · draft</span>
+          </div>
+          <p class="muted small" style="margin-bottom:20px">Every field is editable. Nothing here names the person, the venue or the clothing in your reference.</p>
+          <dl class="spec" id="spec"></dl>
+          <div class="btn-row" style="margin-top:22px">
+            <a class="btn btn-sm" href="03-director.html">Refine with the Style Director</a>
+            <button class="btn btn-sm" type="button" id="regen">Regenerate previews</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="h3" style="margin-bottom:6px">Proof on three different subjects</h2>
+          <p class="muted small" style="margin-bottom:20px">Not your reference re-drawn — three subjects it never saw, so you can tell the style travelled.</p>
+          <div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))" id="previews"></div>
+        </div>
+
+        <div class="panel">
+          <h2 class="h3" style="margin-bottom:6px">Approve and save</h2>
+          <p class="muted small" style="margin-bottom:20px">Until you press this, the Styleprint is a draft. Drafts are never listed in your library and never published.</p>
+          <div class="split split-2" style="margin-bottom:20px">
+            <button class="feat" type="button" aria-pressed="false" data-vis="private" style="min-height:96px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <span><b>Save privately</b><span>Only you can see or use it. Reference images stay private either way.</span></span>
+            </button>
+            <button class="feat" type="button" aria-current="true" data-vis="public" style="min-height:96px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21"/></svg>
+              <span><b>Publish to the library</b><span>Anyone can find it, use it and remix it. You stay the credited creator.</span></span>
+            </button>
+          </div>
+          <button class="btn btn-lg" data-primary type="button" id="approve">Approve and publish this Styleprint</button>
+          <p class="small faint" style="margin-top:12px">Publishing adds <b>Off-Guard Flash</b> to Explore under your name. You can unpublish it at any time from My Styleprints.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Create', { title: 'Create a Styleprint' });
+
+  const SPEC = [
+    ['lighting', 'Single hard on-camera flash, frontal and unmodified, 1–2 m from the subject. Falloff is abrupt; anything past two metres goes black.', 'Lighting'],
+    ['color', 'Near-neutral highlights pushed to clipping, shadows carrying a faint cold cast. Saturation drops where the flash lands.', 'Colour grade'],
+    ['camera', 'Compact body held at chest height, no viewfinder discipline. Horizon off by 2–4°.', 'Camera'],
+    ['lens', '28–35mm equivalent, f/4–f/5.6, focus landing slightly behind the subject.', 'Lens & depth'],
+    ['composition', 'Subject off-centre and partly cropped, dead space in the wrong third, foreground elements cutting the frame.', 'Composition'],
+    ['texture', 'ISO 800–1600 colour grain, coarse in the shadows, visible across flat areas.', 'Texture & grain'],
+    ['motion', 'Subject sharp from the flash, background smeared by a 1/20s ambient drag.', 'Sharpness & motion'],
+    ['technique', 'Point-and-shoot snapshot — flash fired on instinct, no metering, no second frame.', 'Technique'],
+    ['mood', 'Caught mid-sentence. Immediate, unguarded, slightly intrusive.', 'Atmosphere'],
+    ['contrast', 'High and ugly: blown highlights next to blocked shadows, almost no midtone.', 'Contrast & exposure'],
+    ['background', 'Swallowed by falloff. Legible only where something is within flash range.', 'Background'],
+    ['flaws', 'Red-eye, a thumb at the frame edge, lens flare from a nearby light, chromatic fringing on the highlights.', 'Imperfections'],
+    ['subject', 'Mid-movement, mid-expression, not looking at the camera. Never posed, never centred.', 'Subject treatment'],
+    ['signature', 'The specific ugliness of being photographed by someone who did not ask first.', 'What makes it distinctive'],
+  ];
+
+  const LOG = [
+    'measuring shape, exposure and dominant colour…',
+    'reading light direction, quality and falloff…',
+    'sampling the colour grade across highlights, mids and shadows…',
+    'estimating focal length, aperture and focus plane…',
+    'measuring grain structure and motion smear…',
+    'separating the subject from the aesthetic…',
+    'writing the specification, 14 fields…',
+  ];
+
+  const drop = document.getElementById('drop');
+  const refs = document.getElementById('refs');
+  const steps = [...document.querySelectorAll('#steps .step')];
+
+  function setStep(i) {
+    steps.forEach((s, n) => s.dataset.state = n < i ? 'done' : n === i ? 'now' : 'todo');
+  }
+
+  function addRefs() {
+    drop.hidden = true;
+    refs.hidden = false;
+    document.getElementById('refgrid').innerHTML = ['paparazzi', 'flash'].map((look, i) =>
+      `<figure style="position:relative">
+        ${swatch(look, { seed: i + 2, style: 'aspect-ratio:1;border-radius:12px;border:1px solid var(--edge-2)' })}
+        <figcaption class="mono small faint" style="margin-top:8px">reference-${i + 1}.jpg · private</figcaption>
+        <button class="fav" type="button" style="position:absolute;top:8px;right:8px;background:rgba(6,8,12,0.8)" aria-label="Remove reference ${i + 1}">${ICONS.trash}<span>Remove</span></button>
+      </figure>`).join('') +
+      `<button class="drop" type="button" style="min-height:0;aspect-ratio:1;padding:12px;gap:8px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="width:28px;height:28px"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="small">Add another</span></button>`;
+    setStep(1);
+    wire();
+  }
+  drop.addEventListener('click', addRefs);
+  drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addRefs(); } });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.dataset.over = 'true'; });
+  drop.addEventListener('dragleave', () => drop.dataset.over = 'false');
+  drop.addEventListener('drop', (e) => { e.preventDefault(); addRefs(); });
+
+  function paintSpec(changed = []) {
+    document.getElementById('spec').innerHTML = SPEC.map(([k, v, label]) =>
+      `<div class="spec-row" data-changed="${changed.includes(k)}"><dt>${label}</dt><dd>${v}</dd></div>`).join('');
+  }
+
+  function paintPreviews() {
+    const subjects = [
+      ['A man walking through a city at night', 'paparazzi'],
+      ['A woman getting into a car', 'flash'],
+      ['A candid street portrait, mid-laugh', 'street'],
+    ];
+    document.getElementById('previews').innerHTML = subjects.map(([s, look], i) =>
+      `<figure class="rise">
+        ${swatch(look, { seed: i + 7, style: 'aspect-ratio:4/5;border-radius:14px;border:1px solid var(--edge)' })}
+        <figcaption class="small muted" style="margin-top:10px;line-height:1.4">${s}</figcaption>
+      </figure>`).join('');
+  }
+
+  document.getElementById('go').addEventListener('click', () => {
+    if (refs.hidden) return addRefs();
+    document.getElementById('waiting').hidden = true;
+    document.getElementById('running').hidden = false;
+    document.getElementById('result').hidden = true;
+    setStep(1);
+    let i = 0;
+    const tick = setInterval(() => {
+      document.getElementById('prog').style.width = `${Math.round(((i + 1) / LOG.length) * 100)}%`;
+      document.getElementById('log').textContent = LOG[i];
+      if (++i >= LOG.length) {
+        clearInterval(tick);
+        setTimeout(() => {
+          document.getElementById('running').hidden = true;
+          document.getElementById('result').hidden = false;
+          paintSpec();
+          paintPreviews();
+          setStep(2);
+          wire();
+        }, 420);
+      }
+    }, 520);
+  });
+
+  document.getElementById('regen').addEventListener('click', () => { paintPreviews(); setStep(4); });
+
+  document.querySelectorAll('[data-vis]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-vis]').forEach((o) => o.removeAttribute('aria-current'));
+    b.setAttribute('aria-current', 'true');
+    const pub = b.dataset.vis === 'public';
+    document.getElementById('approve').textContent = pub ? 'Approve and publish this Styleprint' : 'Approve and save privately';
+  }));
+
+  document.getElementById('approve').addEventListener('click', () => {
+    setStep(7);
+    document.getElementById('approve').insertAdjacentHTML('afterend',
+      `<div class="notice" data-tone="ok" style="margin-top:16px">${ICONS.check}
+        <span><b>Saved as v1.</b> <b>Off-Guard Flash</b> is in My Styleprints and live on Explore.
+        <a href="05-generate.html?s=off-guard-flash" style="color:var(--accent);text-decoration:underline">Generate with it now</a>.</span></div>`);
+    document.getElementById('approve').disabled = true;
+  });
+</script>
+</body>
+</html>

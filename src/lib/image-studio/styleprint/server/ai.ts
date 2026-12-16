@@ -1,0 +1,407 @@
+// ---------------------------------------------------------------------------
+// Styleprint's AI: reading a reference picture into a style spec, the Style
+// Director's edits, and the blend a Style Mixer run asks for.
+//
+// Three rules hold for every function here:
+//
+//  1. Each has an offline twin, so the app keeps working with no key and SAYS
+//     so (`offline: true`) rather than pretending it read the picture.
+//  2. Every answer goes through cleanSpec() before it is returned, so a model
+//     that describes the subject ("a woman in a red dress on a Paris street")
+//     cannot put that subject into a reusable style. The scrub is in the data
+//     path, not in the prompt, because a prompt is advice and a function is a
+//     rule.
+//  3. A malformed answer falls back to the measured draft. A bad model reply
+//     never reaches the screen as an error.
+//
+// parseJsonLoose and salvageString are imported from Inspire rather than
+// copied: they encode weeks of fighting one vision model's nearly-valid JSON,
+// and two copies would drift apart the first time the next one is fixed.
+// ---------------------------------------------------------------------------
+
+import "server-only";
+
+import sharp from "sharp";
+import { aiConfigured } from "@/lib/ai/provider";
+import { REWRITE_MODEL } from "@/lib/image-studio/agents";
+import { extractResult, type Part } from "@/lib/image-studio/prompt";
+import { chat } from "@/lib/image-studio/server";
+import { parseJsonLoose, salvageString } from "@/lib/image-studio/inspire/server/ai";
+import { cleanSpec, emptySpec, specIsUsable, applyEdit } from "../spec";
+import { draftMix, explainMix, type MixPlan } from "../mix";
+import { CATEGORIES, FACETS, FACET_BY_ID, FACET_IDS, type Category, type FacetId, type StyleSpec, type StyleprintVersion } from "../types";
+
+const MODEL = () => process.env.IMAGE_STUDIO_STYLEPRINT_MODEL || process.env.IMAGE_STUDIO_INSPIRE_MODEL || process.env.IMAGE_STUDIO_REWRITE_MODEL || REWRITE_MODEL;
+
+const FACET_BRIEF = FACETS.map((f) => `  "${f.id}": ${f.prompt}`).join("\n");
+
+const NO_SUBJECT = `NEVER describe WHAT is in the picture. No people, no named person, no wardrobe, no props, no particular place, no brand, no logo, no text that appears in it.
+Describe only HOW it was made and how it looks, so the style can be applied to a completely different subject.
+Wrong: "a woman in a red slip dress on a Paris balcony at dusk".
+Right: "low evening sun raking across the frame from one side, deep shadow on the opposite cheek".`;
+
+async function ask(system: string, user: string | Part[], maxTokens = 1600, temperature = 0.3): Promise<string> {
+  const json = await chat(
+    MODEL(),
+    [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+    { temperature, max_tokens: maxTokens },
+    110_000,
+  );
+  const out = extractResult(json).text;
+  if (!out.trim()) console.warn("[styleprint] empty answer from", MODEL(), JSON.stringify(json).slice(0, 700));
+  return out;
+}
+
+// ----- what a picture says with no model at all ------------------------------
+
+interface Measured {
+  orientation: string;
+  palette: string[];
+  bright: string;
+  contrast: string;
+}
+
+export function colourName(r: number, g: number, b: number): string {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max - min < 22) return l < 50 ? "black" : l > 205 ? "white" : "grey";
+  let h = 0;
+  if (max === r) h = ((g - b) / (max - min)) % 6;
+  else if (max === g) h = (b - r) / (max - min) + 2;
+  else h = (r - g) / (max - min) + 4;
+  h = (h * 60 + 360) % 360;
+  const name =
+    h < 15 ? "red" : h < 40 ? "orange" : h < 65 ? "yellow" : h < 160 ? "green" : h < 195 ? "teal" : h < 250 ? "blue" : h < 290 ? "purple" : h < 335 ? "magenta" : "red";
+  return l < 70 ? `deep ${name}` : l > 190 ? `pale ${name}` : name;
+}
+
+async function measure(dataUrl: string): Promise<Measured> {
+  const buf = Buffer.from(dataUrl.split(",")[1] ?? "", "base64");
+  const meta = await sharp(buf).metadata();
+  const w = meta.width ?? 1;
+  const h = meta.height ?? 1;
+  const orientation = w / h > 1.15 ? "wide landscape frame" : h / w > 1.15 ? "upright portrait frame" : "square frame";
+  const { data } = await sharp(buf).resize(4, 4, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const palette = new Set<string>();
+  const lums: number[] = [];
+  for (let i = 0; i < data.length; i += 3) {
+    palette.add(colourName(data[i], data[i + 1], data[i + 2]));
+    lums.push(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+  }
+  const avg = lums.reduce((a, b) => a + b, 0) / lums.length;
+  const spread = Math.max(...lums) - Math.min(...lums);
+  return {
+    orientation,
+    palette: [...palette].slice(0, 4),
+    bright: avg < 70 ? "dark, low-key exposure" : avg > 185 ? "bright, high-key exposure" : "balanced mid-tone exposure",
+    contrast: spread > 170 ? "hard contrast, crushed shadows" : spread < 70 ? "flat, low contrast, lifted blacks" : "moderate contrast",
+  };
+}
+
+/**
+ * What can be said about a picture by measuring it: its shape, its exposure,
+ * its contrast and its colours. Four real facets out of fourteen.
+ *
+ * This is both the no-key path and the last resort when a model refuses, so
+ * the Create screen always leaves the person with something true rather than a
+ * dead end — and the screen says plainly which four fields are filled and why.
+ */
+async function measuredSpec(dataUrl: string): Promise<StyleSpec> {
+  const m = await measure(dataUrl);
+  const { spec } = cleanSpec({
+    facets: {
+      lighting: m.bright,
+      contrast: m.contrast,
+      color: `palette of ${m.palette.join(", ")}`,
+      composition: m.orientation,
+    },
+    positive: [m.bright, m.contrast],
+    negative: [],
+  });
+  return spec;
+}
+
+// ----- reading a reference into a spec ----------------------------------------
+
+export interface AnalysisResult {
+  spec: StyleSpec;
+  name: string;
+  description: string;
+  category: Category;
+  /** Phrases the model wrote that named a subject and were removed. */
+  scrubbed: string[];
+  /** True when no AI key is set: the spec is measured, not read. */
+  offline?: boolean;
+  warning?: string;
+}
+
+const ANALYSE_SYSTEM = `You are a photographic and art-direction analyst. You look at a reference image and write down its VISUAL STYLE as a reusable recipe, the way a cinematographer writes a lookbook entry.
+
+${NO_SUBJECT}
+
+Fill these fourteen fields. Each is one or two plain sentences, specific and physical — name the actual light, the actual lens behaviour, the actual grain. Leave a field as "" only when the image genuinely shows nothing about it.
+${FACET_BRIEF}
+
+Also write:
+  "name": a short evocative name for this style, 2-4 words, no quotes.
+  "description": one sentence a stranger could read to know what this style does to a picture.
+  "category": one of ${CATEGORIES.join(", ")}.
+  "positive": 4-10 short phrases (2-5 words) that should be added to any prompt using this style.
+  "negative": 3-8 short phrases naming what must NEVER appear — the things that would break the look.
+
+Answer with JSON only, no commentary.`;
+
+export async function analyse(images: string[], hint = ""): Promise<AnalysisResult> {
+  const first = images[0] ?? "";
+  if (!aiConfigured()) {
+    return {
+      spec: await measuredSpec(first),
+      name: "",
+      description: "",
+      category: "Photography",
+      scrubbed: [],
+      offline: true,
+      warning:
+        "Reading a picture's style needs an AI vision model, and no AI key is set. These four fields were measured from the image itself — shape, exposure, contrast and colour. Add OPENROUTER_API_KEY to read the other ten.",
+    };
+  }
+  const user: Part[] = [
+    {
+      type: "text",
+      text: [
+        images.length > 1
+          ? `There are ${images.length} reference images. They are all examples of ONE style — describe what they share, not what any single one contains.`
+          : "Here is the reference image.",
+        hint ? `The person who uploaded it says: ${hint}\nTreat that as a hint about what they value in the look. It never overrides what you can see.` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    },
+    ...images.slice(0, 4).map((url) => ({ type: "image_url" as const, image_url: { url } })),
+  ];
+  try {
+    const text = await ask(ANALYSE_SYSTEM, user, 2600, 0.35);
+    const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
+    const facets: Record<string, unknown> = {};
+    for (const id of FACET_IDS) {
+      const v = parsed?.[id];
+      facets[id] = typeof v === "string" && v.trim() ? v : salvageString(text, id);
+    }
+    const { spec, scrubbed } = cleanSpec({ facets, positive: parsed?.positive, negative: parsed?.negative });
+    if (!specIsUsable(spec)) throw new Error("spec too thin");
+    const name = (typeof parsed?.name === "string" ? parsed.name : salvageString(text, "name")).replace(/["']/g, "").trim().slice(0, 48);
+    const description = (typeof parsed?.description === "string" ? parsed.description : salvageString(text, "description")).trim().slice(0, 300);
+    const raw = String(parsed?.category ?? "");
+    const category = (CATEGORIES.find((c) => c.toLowerCase() === raw.toLowerCase()) ?? "Photography") as Category;
+    return { spec, name, description, category, scrubbed };
+  } catch (err) {
+    console.error("[styleprint] analyse failed:", err);
+    return {
+      spec: await measuredSpec(first),
+      name: "",
+      description: "",
+      category: "Photography",
+      scrubbed: [],
+      warning:
+        "The vision model didn't answer, so these four fields were measured from the image instead — shape, exposure, contrast and colour. Try Analyse again, or fill the rest in with the Style Director.",
+    };
+  }
+}
+
+// ----- the Style Director -----------------------------------------------------
+
+export interface DirectResult {
+  reply: string;
+  spec: StyleSpec;
+  version: number;
+  history: StyleprintVersion[];
+  changed: FacetId[];
+  offline?: boolean;
+  warning?: string;
+}
+
+const DIRECT_SYSTEM = `You are a Style Director. Someone hands you a visual style written as fourteen fields and tells you, in their own words, how they want it changed. You rewrite ONLY the fields that instruction actually touches, and you explain what you changed in one or two sentences.
+
+${NO_SUBJECT}
+
+The fields are:
+${FACET_BRIEF}
+
+Answer with JSON only:
+{"reply":"one or two sentences saying what you changed and why","facets":{"<only the fields you changed>":"the new text"},"positive":[…],"negative":[…]}
+
+Rules:
+- Change as few fields as the instruction needs. "Make it colder" is colour and maybe lighting; it is not composition.
+- Leave "positive" and "negative" out entirely unless the instruction changes what must or must not appear.
+- Never reply with the whole spec unchanged. If the instruction does not touch the look at all, say so in "reply" and send an empty "facets".`;
+
+function describeChange(changed: FacetId[]): string {
+  if (!changed.length) return "Nothing in the style changed.";
+  return `Changed ${changed.map((c) => FACET_BY_ID[c].label.toLowerCase()).join(", ")}.`;
+}
+
+export async function direct(
+  current: { spec: StyleSpec; version: number; history: StyleprintVersion[] },
+  instruction: string,
+  past: { role: "user" | "director"; text: string }[] = [],
+  now = new Date().toISOString(),
+): Promise<DirectResult> {
+  if (!aiConfigured()) {
+    return {
+      reply:
+        "Refining a style in words needs an AI model, and no AI key is set. You can still edit any field by hand on the spec — every change is kept as a version. Add OPENROUTER_API_KEY to talk to the Director.",
+      spec: current.spec,
+      version: current.version,
+      history: current.history,
+      changed: [],
+      offline: true,
+    };
+  }
+  const conversation = past
+    .slice(-6)
+    .map((t) => `${t.role === "user" ? "They said" : "You said"}: ${t.text}`)
+    .join("\n");
+  const user = [
+    `The style as it stands:\n${JSON.stringify(current.spec.facets, null, 1)}`,
+    `Always-on phrases: ${current.spec.positive.join(", ") || "(none)"}`,
+    `Never phrases: ${current.spec.negative.join(", ") || "(none)"}`,
+    conversation ? `Earlier in this conversation:\n${conversation}` : "",
+    `Their instruction: ${instruction}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  try {
+    const text = await ask(DIRECT_SYSTEM, user, 1800, 0.45);
+    const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
+    const incoming = (parsed?.facets ?? {}) as Record<string, unknown>;
+    // An answer nobody could read is not "nothing changed" — it is a failure,
+    // and saying the wrong one of those sent me chasing a working model for an
+    // hour. Log the head of it, and tell the person the truth below.
+    const unreadable = !parsed || typeof parsed.facets !== "object" || parsed.facets === null;
+    if (unreadable) console.warn("[styleprint] director answer unreadable:", text.slice(0, 400));
+    // Only the fields the model actually sent move; everything else is kept
+    // exactly as it was, so a model that forgets a field cannot erase it.
+    const merged: Record<string, unknown> = { ...current.spec.facets };
+    for (const id of FACET_IDS) {
+      const v = incoming[id];
+      if (typeof v === "string" && v.trim()) merged[id] = v;
+    }
+    const { spec: next } = cleanSpec({
+      facets: merged,
+      positive: Array.isArray(parsed?.positive) ? parsed.positive : current.spec.positive,
+      negative: Array.isArray(parsed?.negative) ? parsed.negative : current.spec.negative,
+    });
+    const reply = (typeof parsed?.reply === "string" ? parsed.reply : salvageString(text, "reply")).trim().slice(0, 600);
+    const edit = applyEdit(current, next, instruction, now);
+    if (unreadable && !edit.changed.length) {
+      return {
+        reply:
+          reply ||
+          "The model answered in a shape this screen could not read, so nothing was changed — which is the safe outcome, not a silent one. Say it a different way, or edit the field directly: both keep a version.",
+        spec: current.spec,
+        version: current.version,
+        history: current.history,
+        changed: [],
+        warning: "The Director's answer could not be read.",
+      };
+    }
+    return {
+      reply: reply || describeChange(edit.changed),
+      spec: edit.spec,
+      version: edit.version,
+      history: edit.history,
+      changed: edit.changed,
+    };
+  } catch (err) {
+    console.error("[styleprint] direct failed:", err);
+    return {
+      reply: "The model didn't answer that one. Nothing in the style was changed — try saying it a different way, or edit the field directly.",
+      spec: current.spec,
+      version: current.version,
+      history: current.history,
+      changed: [],
+      warning: "The AI didn't answer.",
+    };
+  }
+}
+
+// ----- the blend --------------------------------------------------------------
+
+export interface BlendResult {
+  spec: StyleSpec;
+  /** Written from the plan, never from the model. Always true. */
+  provenance: ReturnType<typeof explainMix>;
+  offline?: boolean;
+  warning?: string;
+}
+
+const MIX_SYSTEM = `You are blending visual styles into one new style.
+
+You are given, field by field, the text each parent style contributes and how strongly that parent should be felt. Write ONE new text per field that genuinely fuses them — a single coherent instruction a photographer could follow — weighted so the stronger parent dominates.
+
+${NO_SUBJECT}
+
+Never write "a mix of X and Y", never list both and never write a sentence per parent. If two parents genuinely contradict each other in a field (hard flash versus soft window light), commit to the stronger one and let the weaker one survive only as a trace.
+
+Answer with JSON only: {"facets":{"<field>":"the fused text"},"positive":[…],"negative":[…]}`;
+
+/**
+ * The blended spec.
+ *
+ * planMix() has already decided WHICH parent owns each field and why; this only
+ * writes the prose. That order matters: the provenance the person reads is
+ * derived from the plan, so it is always true, while a model asked to explain
+ * its own blend will happily say it kept something it dropped.
+ */
+export async function blend(plan: MixPlan): Promise<BlendResult> {
+  const provenance = explainMix(plan);
+  if (!aiConfigured()) {
+    return {
+      spec: draftMix(plan),
+      provenance,
+      offline: true,
+      warning:
+        "Fusing the fields in words needs an AI model, and no AI key is set. This mix takes each field whole from the parent that leads it — the influences and the provenance below are exact, but nothing has been blended sentence by sentence. Add OPENROUTER_API_KEY for a true fuse.",
+    };
+  }
+  const brief = plan.assignments
+    .map((a) => {
+      const lines = a.sources.map((s) => `    - ${s.name} (${s.influence}% influence): ${s.text}`).join("\n");
+      return `  ${FACET_BY_ID[a.facet].label} ("${a.facet}")${a.overruled ? " — one parent LEADS this field outright" : ""}:\n${lines}`;
+    })
+    .join("\n");
+  try {
+    const text = await ask(MIX_SYSTEM, brief, 2400, 0.5);
+    const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
+    const incoming = (parsed?.facets ?? {}) as Record<string, unknown>;
+    const fallback = draftMix(plan);
+    const facets: Record<string, unknown> = { ...fallback.facets };
+    for (const id of FACET_IDS) {
+      const v = incoming[id];
+      if (typeof v === "string" && v.trim()) facets[id] = v;
+    }
+    const { spec } = cleanSpec({
+      facets,
+      positive: Array.isArray(parsed?.positive) ? parsed.positive : fallback.positive,
+      negative: Array.isArray(parsed?.negative) ? parsed.negative : fallback.negative,
+    });
+    if (!specIsUsable(spec)) throw new Error("blend too thin");
+    return { spec, provenance };
+  } catch (err) {
+    console.error("[styleprint] blend failed:", err);
+    return {
+      spec: draftMix(plan),
+      provenance,
+      warning: "The model didn't answer, so each field was taken whole from the parent that leads it. The influences are still exact — try Refine the mix again.",
+    };
+  }
+}
+
+/** An empty spec, for a style being written from scratch by hand. */
+export function blankSpec(): StyleSpec {
+  return emptySpec();
+}

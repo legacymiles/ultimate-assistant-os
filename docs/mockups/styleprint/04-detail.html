@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Styleprint detail</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+  <div id="page"></div>
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Explore', { title: 'Styleprint' });
+
+  const s = byId(qs.get('s') || 'off-guard-flash') || STYLES[0];
+
+  const SPECS = {
+    'Lighting': 'Single hard on-camera flash, frontal and unmodified, 0.6–1.5 m from the subject. Falloff abrupt — past two metres is black.',
+    'Colour grade': 'Highlights pushed to clipping and near-neutral; shadows carry a faint cold cast. Saturation drops wherever the flash lands.',
+    'Camera': 'Compact body at chest height, no viewfinder discipline. Horizon off by 2–4°.',
+    'Lens & depth': '28–35mm equivalent at f/4–f/5.6, focus landing slightly behind the subject.',
+    'Composition': 'Not composed. Subject clipped by an edge, a stranger in the foreground, a large area of nothing.',
+    'Texture & grain': 'ISO 800–1600 colour grain, coarse in the shadows, visible across flat areas.',
+    'Sharpness & motion': 'Flash freezes the subject core while ambient drag paints a softer second edge behind it.',
+    'Technique': 'Point-and-shoot snapshot. Flash fired on instinct, no metering, no second frame.',
+    'Atmosphere': 'Caught mid-sentence. Immediate, unguarded, slightly intrusive.',
+    'Contrast & exposure': 'Almost no midtone: clipped highlights against blocked shadows.',
+    'Background': 'Total falloff past 1.5 m — reads as a black void, not a dark room.',
+    'Imperfections': 'Red-eye, a thumb at the frame edge, lens flare, chromatic fringing on highlights.',
+    'Subject treatment': 'Mid-movement, mid-expression, not looking at the camera.',
+    'What makes it distinctive': 'Nothing in the frame was arranged. The ugliness of being photographed by someone who did not ask first.',
+  };
+
+  const EXAMPLES = [
+    ['A man standing outside a luxury car at night', 'paparazzi'],
+    ['Two friends leaving a restaurant', 'flash'],
+    ['A singer stepping off a tour bus', 'street'],
+    ['A dog mid-jump in a hallway', 'y2k'],
+    ['An empty kitchen at 3am', 'disposable'],
+    ['A crowd turning towards something', 'experimental'],
+  ];
+
+  document.getElementById('page').innerHTML = `
+  <section style="padding:40px 0 0">
+    <p class="kicker"><a href="01-explore.html" style="color:var(--ink-3)">Explore</a> · ${s.cat}</p>
+  </section>
+
+  <!-- Hero: the work first, the words beside it -------------------------- -->
+  <section class="split split-wide" style="margin-top:22px;align-items:start">
+    <div style="position:relative;border-radius:var(--r-panel);overflow:hidden;border:1px solid var(--edge)">
+      ${swatch(s.look, { seed: 11, style: 'aspect-ratio:16/11' })}
+      <div class="card-flags">
+        ${s.featured ? '<span class="flag" data-tone="accent">Featured</span>' : ''}
+        ${s.trending ? '<span class="flag">Trending</span>' : ''}
+        <span class="flag flag-right">${s.uses.toLocaleString()} generations</span>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:20px;align-content:start">
+      <div>
+        <h1 class="h2" style="margin-bottom:12px">${s.name}</h1>
+        <p class="lede">${s.desc}</p>
+      </div>
+      <div class="card-meta" style="font-size:17px">
+        <a class="who" href="09-creator.html?c=${s.by}"><i></i>${s.by}</a>
+        <span>·</span><span>v3</span><span>·</span><span>updated 2 days ago</span>
+      </div>
+      <div class="pill-row">
+        <span class="tag" data-tone="accent">Style Profile</span>
+        <span class="tag">${s.cat}</span>
+        <span class="tag">${s.uses.toLocaleString()} uses</span>
+        <span class="tag">1,284 favorites</span>
+      </div>
+
+      <div class="btn-row">
+        <a class="btn btn-lg" data-primary href="05-generate.html?s=${s.id}">Generate with this style</a>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-sm" href="06-mixer.html?a=${s.id}">${ICONS.mixer}<span>Mix this style</span></a>
+        <a class="btn btn-sm" href="03-director.html?remix=${s.id}">${ICONS.branch}<span>Remix this style</span></a>
+        <button class="fav" type="button" aria-pressed="${s.fav ? 'true' : 'false'}" style="min-height:44px;padding:0 18px">${ICONS.fav}<span>${s.fav ? 'Favorited' : 'Save to favorites'}</span></button>
+        <a class="btn btn-sm" href="09-creator.html?c=${s.by}">${ICONS.people}<span>View creator</span></a>
+        <button class="btn btn-sm" type="button" data-reveal="report">${ICONS.flag}<span>Report</span></button>
+      </div>
+      <div id="report" hidden class="panel panel-tight" style="background:rgba(255,255,255,0.03)">
+        <p class="small muted" style="margin-bottom:12px">Tell the studio owner what is wrong with this style. Reports are private and reviewed by hand.</p>
+        <div class="pill-row">
+          <button class="pill" type="button">Copies a real person</button>
+          <button class="pill" type="button">Explicit content</button>
+          <button class="pill" type="button">Stolen reference</button>
+          <button class="pill" type="button">Misleading name</button>
+        </div>
+      </div>
+
+      <div class="notice" data-tone="info">
+        ${ICONS.info}
+        <span><b>What “Style Profile” means.</b> This is a structured description of an aesthetic, re-read into instructions for whichever image model you choose. It is not a trained LoRA, and there is no weights file — the reference images behind it stay private to ${s.by}.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature rail --------------------------------------------------------- -->
+  <nav data-rail="detail" aria-label="What you can do with this style">
+    <a class="feat" href="05-generate.html?s=${s.id}" aria-current="true">
+      ${ICONS.spark}<span><b>Generate</b><span>Your subject, this aesthetic</span></span></a>
+    <a class="feat" href="06-mixer.html?a=${s.id}">
+      ${ICONS.mixer}<span><b>Mix</b><span>Blend it with another style</span></span></a>
+    <a class="feat" href="03-director.html?remix=${s.id}">
+      ${ICONS.branch}<span><b>Remix</b><span>Your variation, theirs untouched</span></span></a>
+    <a class="feat" href="09-creator.html?c=${s.by}">
+      ${ICONS.people}<span><b>Creator</b><span>Everything ${s.by} has published</span></span></a>
+    <a class="feat" href="07-library.html?shelf=favorites">
+      ${ICONS.fav}<span><b>Favorites</b><span>Keep it one tap away</span></span></a>
+  </nav>
+
+  <!-- What it specialises in ------------------------------------------------ -->
+  <section class="section" style="margin-top:0">
+    <div class="section-head">
+      <div><p class="kicker">Specialises in</p><h2 class="h2">What makes it this style</h2></div>
+    </div>
+    <div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+      ${s.traits.map((t, i) => `<div class="panel panel-tight rise" style="display:grid;gap:8px">
+        <span class="mono faint small">${String(i + 1).padStart(2, '0')}</span>
+        <b style="font-size:19px;font-weight:600;line-height:1.25">${t}</b>
+      </div>`).join('')}
+    </div>
+  </section>
+
+  <!-- Example generations ----------------------------------------------------- -->
+  <section class="section">
+    <div class="section-head">
+      <div><p class="kicker">Example generations</p><h2 class="h2">Six different subjects</h2></div>
+      <p class="muted small" style="max-width:36ch">Made by people using this style, not recreations of the reference. Click one to open the prompt behind it.</p>
+    </div>
+    <div class="wall">
+      ${EXAMPLES.map(([p, look], i) => `<figure class="card rise">
+        <a href="05-generate.html?s=${s.id}" style="display:block">${swatch(look, { seed: i + 20 })}</a>
+        <figcaption class="card-body"><p class="card-desc">“${p}”</p>
+          <div class="card-meta"><span class="who"><i></i>member</span><span>·</span><span>Flux 2 Klein</span></div>
+        </figcaption></figure>`).join('')}
+    </div>
+  </section>
+
+  <!-- The full spec ------------------------------------------------------------ -->
+  <section class="section">
+    <div class="section-head">
+      <div><p class="kicker">The specification</p><h2 class="h2">All fourteen fields</h2></div>
+      <div class="pill-row">
+        <span class="tag mono">v3</span>
+        <button class="btn btn-sm" type="button" data-reveal="lineage">Version history</button>
+      </div>
+    </div>
+    <div id="lineage" hidden class="panel panel-tight" style="margin-bottom:18px">
+      <ol style="display:grid;gap:12px;list-style:none">
+        <li style="display:flex;gap:14px;align-items:baseline"><span class="tag mono">v3</span><span>Point-blank flash, background void, no midtone<span class="faint small"> · 2 days ago</span></span></li>
+        <li style="display:flex;gap:14px;align-items:baseline"><span class="tag mono">v2</span><span>Coarser grain, red-eye added<span class="faint small"> · 6 days ago</span></span></li>
+        <li style="display:flex;gap:14px;align-items:baseline"><span class="tag mono">v1</span><span>First reading of the reference<span class="faint small"> · 3 weeks ago</span></span></li>
+      </ol>
+      <p class="small faint" style="margin-top:14px">Only ${s.by} can restore a version. Anyone generating with this style always gets the current one.</p>
+    </div>
+    <dl class="spec">
+      ${Object.entries(SPECS).map(([k, v]) => `<div class="spec-row"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}
+    </dl>
+  </section>
+
+  <!-- Related -------------------------------------------------------------------- -->
+  <section class="section">
+    <div class="section-head">
+      <div><p class="kicker">Related</p><h2 class="h2">Styles that share its DNA</h2></div>
+    </div>
+    <div class="wall">${STYLES.filter((o) => o.id !== s.id && (s.fans || []).includes(o.look)).concat(STYLES.filter((o) => o.cat === s.cat && o.id !== s.id)).slice(0, 4).map((o) => card(o)).join('')}</div>
+  </section>`;
+
+  wire();
+</script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Style Mixer · Styleprint</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<template data-page>
+
+  <section style="padding:48px 0 0">
+    <p class="kicker">Style Mixer · the visual-style laboratory</p>
+    <h1 class="h1" style="margin:18px 0 20px">Two aesthetics.<br />One that never existed.</h1>
+    <p class="lede">Pick two or more styles, set how much each one counts, and the mixing agent reconciles their fourteen fields — deciding which characteristics can coexist and which have to be chosen between. It writes a new specification, not two prompts glued together. Neither parent is touched.</p>
+  </section>
+
+  <nav data-rail="mixer" aria-label="What you can do in the Mixer">
+    <button class="feat" type="button" aria-current="true" data-reveal="picker">
+      ${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}
+      <span><b>Add a style</b><span>From Explore, yours or favorites</span></span>
+    </button>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4v7M12 4v3M19 4v11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="17" r="2"/></svg>
+      <span><b>Set the influence</b><span>Sliders, always totalling 100%</span></span>
+    </div>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+      <span><b>Preview the mix</b><span>Samples before anything is saved</span></span>
+    </div>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></svg>
+      <span><b>Refine by talking</b><span>"More cinematic, keep the flash"</span></span>
+    </div>
+    <div class="feat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m4 12 5.5 5.5L20 7"/></svg>
+      <span><b>Save as its own style</b><span>Independent, with its parents recorded</span></span>
+    </div>
+  </nav>
+
+  <!-- The bench ------------------------------------------------------------ -->
+  <section class="section" style="margin-top:0">
+    <div class="section-head">
+      <div><p class="kicker">The bench</p><h2 class="h2">What is in the mix</h2></div>
+      <div class="pill-row">
+        <span class="tag mono" id="total">100% allocated</span>
+        <button class="btn btn-sm" type="button" data-reveal="picker">Add another style</button>
+      </div>
+    </div>
+
+    <div id="picker" hidden class="panel" style="margin-bottom:22px">
+      <div class="pill-row" style="margin-bottom:16px" data-toggle-group>
+        <button class="pill" type="button" aria-pressed="true">Explore library</button>
+        <button class="pill" type="button" aria-pressed="false">My Styleprints</button>
+        <button class="pill" type="button" aria-pressed="false">Favorites</button>
+        <button class="pill" type="button" aria-pressed="false">Recently used</button>
+      </div>
+      <div class="wall" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))" id="pickwall"></div>
+    </div>
+
+    <div class="split" id="bench" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
+  </section>
+
+  <!-- The result ------------------------------------------------------------- -->
+  <section class="section">
+    <div class="split split-2" style="align-items:start">
+
+      <div style="display:grid;gap:22px">
+        <div class="panel">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px">
+            <h2 class="h3">The mix, previewed</h2>
+            <span class="tag" data-tone="accent" id="mixname">Cinematic Paparazzi · draft</span>
+          </div>
+          <p class="muted small" style="margin-bottom:20px">Three subjects, so you can read the combined aesthetic rather than one lucky frame.</p>
+          <div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))" id="previews"></div>
+          <div class="btn-row" style="margin-top:20px">
+            <button class="btn" data-primary type="button" id="mix">Mix and preview</button>
+            <button class="btn btn-sm" type="button" id="reroll">Regenerate</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="h3" style="margin-bottom:6px">Where each characteristic came from</h2>
+          <p class="muted small" style="margin-bottom:18px">The agent's reasoning, field by field — including what it had to choose between.</p>
+          <dl class="spec" id="prov"></dl>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:22px;align-content:start">
+        <div class="panel" style="display:grid;gap:18px">
+          <h2 class="h3">Tell it what to adjust</h2>
+          <div class="chat" id="chat">
+            <div class="msg msg-ai"><i>SD</i><div class="bubble">
+              At 70 / 30 the flash stays in charge and the cinema shows up in the grade and the depth. I kept <b>Lighting</b> almost entirely from Off-Guard Flash — a teal-and-amber grade can sit on top of a bare flash, but a motivated three-point setup cannot, so that part of Cinematic Movie Frame was dropped rather than averaged.
+            </div></div>
+          </div>
+          <div class="composer">
+            <textarea id="say" rows="2" placeholder="More cinematic · less blurry · preserve the flash · increase the film grain · make it more realistic" aria-label="Refine the mix"></textarea>
+            <button class="btn btn-sm" data-primary type="button" id="send" style="min-height:52px;padding:0 22px">Send</button>
+          </div>
+          <div class="pill-row">
+            <button class="pill" type="button" data-say="More cinematic.">More cinematic</button>
+            <button class="pill" type="button" data-say="Less blurry.">Less blurry</button>
+            <button class="pill" type="button" data-say="Preserve the flash.">Preserve the flash</button>
+            <button class="pill" type="button" data-say="Increase the film grain.">More grain</button>
+          </div>
+        </div>
+
+        <div class="panel" style="display:grid;gap:18px">
+          <h2 class="h3">Save it as its own Styleprint</h2>
+          <div class="field">
+            <label for="nm">Name</label>
+            <input class="input" id="nm" value="Cinematic Paparazzi" />
+          </div>
+          <div class="field">
+            <label for="ds">Description</label>
+            <textarea class="textarea" id="ds" rows="2">A paparazzi frame graded like a feature film — bare flash and unplanned framing under teal shadows and amber key.</textarea>
+          </div>
+          <div class="field">
+            <label for="ct">Category</label>
+            <select class="select" id="ct"><option>Photography</option><option selected>Film</option><option>Fashion</option><option>Music</option><option>Experimental</option></select>
+          </div>
+          <div class="notice" data-tone="info">
+            ${ICONS.branch}
+            <span><b>Its parents are recorded.</b> Off-Guard Flash 70% and Cinematic Movie Frame 30% stay linked to it, so anybody can see what it was made from — and <b>neither original is modified</b>.</span>
+          </div>
+          <button class="btn btn-lg" data-primary type="button" id="save">Save as a new Styleprint</button>
+          <div class="btn-row">
+            <button class="btn btn-sm" type="button" aria-pressed="true">${ICONS.lock}<span>Private</span></button>
+            <button class="btn btn-sm" type="button">${ICONS.globe}<span>Publish to the library</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</template>
+
+<script src="shell.js"></script>
+<script>
+  shell('Mixer', { title: 'Style Mixer' });
+
+  let bench = [
+    { id: qs.get('a') || 'off-guard-flash', pct: 70 },
+    { id: qs.get('b') || 'cinematic-movie-frame', pct: 30 },
+  ].map((b) => ({ ...b, s: byId(b.id) })).filter((b) => b.s);
+
+  const PROV = [
+    ['Lighting', 'Off-Guard Flash', 'Bare flash at point-blank, unmodified. Kept whole — a motivated film key cannot sit under a bare flash, so the cinematic lighting was dropped, not averaged.'],
+    ['Colour grade', 'Cinematic Movie Frame', 'Teal shadows, amber key. Compatible: a grade applies after the light, so this one survives intact at 30%.'],
+    ['Lens & depth', 'Both', '32mm from the flash side, f/4 from the cinema side — a wide lens with real separation, which neither parent had alone.'],
+    ['Composition', 'Off-Guard Flash', 'Still uncomposed. "Filmic composition" would have cancelled the whole point of the mix, so it lost.'],
+    ['Texture & grain', 'Both', 'Flash grain coarseness at cinema density — visible, but even across the frame rather than clumped in the shadows.'],
+    ['Atmospheric depth', 'Cinematic Movie Frame', 'Haze added where the flash falls off, so the void behind the subject now has air in it. This is the field that makes the mix read as new.'],
+    ['Sharpness & motion', 'Off-Guard Flash', 'Ambient drag kept at 70%. The cinema side wanted a locked-off frame; it was overruled by the influence split.'],
+    ['Atmosphere', 'Both', 'Intrusive and unguarded, but weighted — the cinema side gives it gravity the snapshot alone did not have.'],
+  ];
+
+  function paintBench() {
+    document.getElementById('bench').innerHTML = bench.map((b, i) => `
+      <div class="panel rise" style="display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:center">
+          ${swatch(b.s.look, { seed: i + 4, style: 'width:76px;aspect-ratio:1;border-radius:12px;flex:none' })}
+          <span style="flex:1"><b class="serif" style="font-size:22px;display:block;line-height:1.1">${b.s.name}</b>
+            <span class="small faint">${b.s.cat} · by ${b.s.by}</span></span>
+          <button class="fav" type="button" data-remove="${i}" aria-label="Remove ${b.s.name} from the mix">${ICONS.trash}<span>Remove</span></button>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+            <label class="small" for="sl${i}" style="font-weight:600;color:var(--ink-2)">Influence</label>
+            <b class="mono" style="font-size:25px;color:var(--accent)">${b.pct}%</b>
+          </div>
+          <input class="slider" type="range" min="5" max="95" value="${b.pct}" id="sl${i}" data-i="${i}" aria-label="${b.s.name} influence" />
+        </div>
+        <div class="pill-row">${b.s.traits.slice(0, 3).map((t) => `<span class="tag">${t}</span>`).join('')}</div>
+      </div>`).join('') + `
+      <button class="drop" type="button" data-reveal="picker" style="min-height:240px">
+        ${ICONS.create}<span><b style="font-size:19px">Add a third style</b><p class="muted small" style="margin-top:6px">Up to five. Percentages rebalance by themselves.</p></span>
+      </button>`;
+
+    document.querySelectorAll('#bench .slider').forEach((sl) => {
+      sl.addEventListener('input', () => {
+        const i = Number(sl.dataset.i);
+        const val = Number(sl.value);
+        const others = bench.filter((_, n) => n !== i);
+        const rest = 100 - val;
+        const sum = others.reduce((a, b) => a + b.pct, 0) || 1;
+        bench[i].pct = val;
+        others.forEach((o) => { o.pct = Math.max(1, Math.round((o.pct / sum) * rest)); });
+        const drift = 100 - bench.reduce((a, b) => a + b.pct, 0);
+        if (drift && others[0]) others[0].pct += drift;
+        paintBench();
+      });
+    });
+    document.querySelectorAll('[data-remove]').forEach((b) => b.addEventListener('click', () => {
+      if (bench.length <= 2) return alert('A mix needs at least two styles. Add another before removing this one.');
+      bench.splice(Number(b.dataset.remove), 1);
+      const sum = bench.reduce((a, x) => a + x.pct, 0);
+      bench.forEach((x) => x.pct = Math.round((x.pct / sum) * 100));
+      paintBench();
+    }));
+    document.getElementById('total').textContent = `${bench.reduce((a, b) => a + b.pct, 0)}% allocated across ${bench.length} styles`;
+    document.getElementById('mixname').textContent = `${bench.map((b) => b.s.name.split(' ')[0]).join(' × ')} · draft`;
+    wire();
+  }
+
+  document.getElementById('pickwall').innerHTML = STYLES.slice(0, 12).map((s) =>
+    `<button class="card" type="button" data-add="${s.id}" style="text-align:left">
+      ${swatch(s.look, { seed: s.name.length })}
+      <span class="card-body"><b class="small" style="font-weight:600">${s.name}</b></span>
+    </button>`).join('');
+  document.getElementById('pickwall').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]');
+    if (!btn) return;
+    const s = byId(btn.dataset.add);
+    if (!s || bench.some((b) => b.id === s.id)) return;
+    if (bench.length >= 5) return alert('Five styles is the most one mix can reconcile.');
+    bench.push({ id: s.id, pct: 10, s });
+    const sum = bench.reduce((a, x) => a + x.pct, 0);
+    bench.forEach((x) => x.pct = Math.max(1, Math.round((x.pct / sum) * 100)));
+    paintBench();
+    document.getElementById('picker').hidden = true;
+  });
+
+  let round = 0;
+  function paintPreviews() {
+    round += 1;
+    const subjects = ['A man outside a luxury car at night', 'A singer leaving a venue', 'A street at 2am, nobody in it'];
+    document.getElementById('previews').innerHTML = subjects.map((s, i) =>
+      `<figure class="rise">${swatch('mix', { seed: round * 3 + i, style: 'aspect-ratio:4/5;border-radius:14px;border:1px solid var(--edge)' })}
+       <figcaption class="small muted" style="margin-top:8px;line-height:1.35">${s}</figcaption></figure>`).join('');
+  }
+
+  function paintProv() {
+    document.getElementById('prov').innerHTML = PROV.map(([field, from, why]) =>
+      `<div class="spec-row"><dt>${field}<span class="tag" data-tone="${from === 'Both' ? 'accent' : ''}" style="display:inline-flex;margin-top:6px">${from}</span></dt><dd>${why}</dd></div>`).join('');
+  }
+
+  const chat = document.getElementById('chat');
+  const REPLIES = {
+    'More cinematic.': 'Raised the grade to 45% and let the atmospheric haze reach the subject. <b>Lighting</b> still comes from the flash — pushing it further would make this a Cinematic Movie Frame with grain, not a mix.',
+    'Less blurry.': 'Cut the ambient drag from 1/8s to 1/40s. <b>Sharpness &amp; motion</b> now keeps the second edge only on fast-moving limbs, so it still reads as caught rather than posed.',
+    'Preserve the flash.': 'Locked <b>Lighting</b> at 100% Off-Guard Flash. It is now exempt from the sliders — moving the influence will change the grade, the depth and the grain, and leave the flash exactly where it is.',
+    'Increase the film grain.': 'Grain up to colour-negative ISO 1600 across the whole frame. Worth knowing: this fights the cinema side, which wants fine, even grain — I have kept it even but made it coarser, rather than clumping it.',
+  };
+  function send(text) {
+    if (!text.trim()) return;
+    chat.insertAdjacentHTML('beforeend', `<div class="msg msg-you rise"><i>J</i><div class="bubble">${text}</div></div>`);
+    chat.insertAdjacentHTML('beforeend', `<div class="msg msg-ai" id="t"><i>SD</i><div class="bubble shimmer" style="min-width:160px">reconciling fields…</div></div>`);
+    setTimeout(() => {
+      document.getElementById('t')?.remove();
+      chat.insertAdjacentHTML('beforeend', `<div class="msg msg-ai rise"><i>SD</i><div class="bubble">${REPLIES[text.trim()] || 'Worked into the mix — the provenance table below shows which fields moved. In the built app your own words are read against all fourteen fields; this prototype wires the four chips above to real reasoning.'}</div></div>`);
+      paintPreviews();
+    }, 900);
+  }
+  document.getElementById('send').addEventListener('click', () => { const t = document.getElementById('say'); send(t.value); t.value = ''; });
+  document.getElementById('say').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('send').click(); } });
+  document.querySelectorAll('[data-say]').forEach((b) => b.addEventListener('click', () => send(b.dataset.say)));
+
+  document.getElementById('mix').addEventListener('click', () => { paintPreviews(); paintProv(); });
+  document.getElementById('reroll').addEventListener('click', paintPreviews);
+  document.getElementById('save').addEventListener('click', (e) => {
+    e.target.disabled = true;
+    e.target.insertAdjacentHTML('afterend', `<div class="notice" data-tone="ok" style="margin-top:14px">${ICONS.check}
+      <span><b>Saved.</b> <b>${document.getElementById('nm').value}</b> is now its own Styleprint with ${bench.length} parents recorded. ${bench.map((b) => b.s.name).join(' and ')} are unchanged.</span></div>`);
+  });
+
+  paintBench();
+  paintPreviews();
+  paintProv();
+</script>
+</body>
+</html>

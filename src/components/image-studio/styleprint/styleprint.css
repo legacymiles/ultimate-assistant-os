@@ -1,0 +1,754 @@
+/* ---------------------------------------------------------------------------
+   Styleprint — Image Studio's second application. Prototype stylesheet.
+
+   Direction: "the darkroom". A near-black room lit by one warm safelight, where
+   the only thing that carries colour is the work itself. Instrument Serif for
+   display (an art-direction marketplace reads editorial, not sci-fi), Geist for
+   the interface, Geist Mono for spec fields — a Styleprint IS a specification,
+   so its fields are typeset like one.
+
+   House standard: one accent hue (amber 75), glass over real depth, nothing
+   under 15px, every page opens with a labelled Feature Rail.
+   --------------------------------------------------------------------------- */
+
+.sp-root {
+  --field: #06080c;
+  --field-2: #0a0d12;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-hi: rgba(255, 255, 255, 0.075);
+  --edge-top: rgba(255, 255, 255, 0.10);
+  --edge: rgba(255, 255, 255, 0.06);
+  --edge-2: rgba(255, 255, 255, 0.13);
+  --ink: rgba(255, 255, 255, 0.94);
+  --ink-2: rgba(255, 255, 255, 0.64);
+  /* 0.44 measured at 4.3:1 on the field — under AA, by a hair, on every faint
+     label in the app. 0.54 reads at ~6:1 and still sits clearly below --ink-2. */
+  --ink-3: rgba(255, 255, 255, 0.54);
+  --accent: oklch(0.80 0.15 75);
+  --accent-dim: oklch(0.80 0.15 75 / 0.16);
+  --accent-ink: #1a1203;
+  --ok: oklch(0.80 0.13 155);
+  --warn: oklch(0.83 0.13 80);
+  --bad: oklch(0.70 0.17 25);
+  --r-panel: 20px;
+  --r-ctrl: 14px;
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --display: "Instrument Serif", Georgia, serif;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/instrument-serif-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist-variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono-variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* Scoped to .sp-root, not to the document: this stylesheet is loaded on one
+   route, but a `*` reset and a `body` background are global whatever route
+   loads them, and the hub has forty-seven other applications that did not ask
+   for them. The tokens above are scoped for the same reason — the hub uses
+   some of these names itself. */
+.sp-root *, .sp-root *::before, .sp-root *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+.sp-root {
+  color-scheme: dark;
+  min-height: 100dvh;
+  background:
+    radial-gradient(1100px 620px at 88% -12%, oklch(0.80 0.15 75 / 0.10), transparent 62%),
+    radial-gradient(900px 520px at -8% 108%, oklch(0.70 0.12 250 / 0.07), transparent 60%),
+    var(--field);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 2.5% grain — what stops the gradient banding that reads as cheap. */
+.sp-root::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+::selection { background: var(--accent-dim); }
+.sp-root * { scrollbar-color: rgba(255,255,255,0.18) transparent; scrollbar-width: thin; }
+
+/* ----- type ---------------------------------------------------------------
+   Scale floor: h1 clamp(3.25rem,7vw,7rem), h2 clamp(2rem,4vw,3.5rem),
+   body 17px, nothing below 15px. */
+
+.h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3.25rem, 7vw, 6.5rem); line-height: 0.95; letter-spacing: -0.03em; }
+.h2 { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.02; letter-spacing: -0.025em; }
+.h3 { font-family: var(--display); font-weight: 400; font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.1; letter-spacing: -0.02em; }
+.h4 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.kicker { font-family: var(--mono); font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
+.lede { font-size: 19px; line-height: 1.6; color: var(--ink-2); max-width: 62ch; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+.mono { font-family: var(--mono); }
+.serif { font-family: var(--display); }
+small, .small { font-size: 15px; }
+
+/* ----- shell --------------------------------------------------------------- */
+
+.shell { display: grid; grid-template-columns: 112px minmax(0, 1fr); min-height: 100dvh; }
+
+.rail {
+  position: sticky; top: 0; height: 100dvh; z-index: 50;
+  display: flex; flex-direction: column; gap: 4px; align-items: stretch;
+  padding: 20px 10px; border-right: 1px solid var(--edge);
+  background: linear-gradient(to bottom, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
+  backdrop-filter: blur(24px) saturate(140%);
+}
+.rail-mark { display: grid; place-items: center; height: 56px; margin-bottom: 16px; }
+.rail-item {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-height: 62px; padding: 10px 4px 8px; border-radius: var(--r-ctrl);
+  color: var(--ink-3); font-size: 15px; font-weight: 500; line-height: 1.15; text-align: center;
+  transition: color 0.22s var(--spring), background 0.22s var(--spring);
+}
+.rail-item svg { width: 22px; height: 22px; }
+.rail-item:hover { color: var(--ink); background: var(--glass); }
+.rail-item[aria-current="page"] { color: var(--ink); background: var(--glass-hi); box-shadow: inset 0 1px 0 var(--edge-top); }
+.rail-item[aria-current="page"] svg { color: var(--accent); }
+.rail-spacer { flex: 1; }
+
+.main { min-width: 0; padding: 0 clamp(20px, 3vw, 48px) 140px; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 16px; min-height: 84px;
+  margin: 0 clamp(-20px, -3vw, -48px) 0; padding: 14px clamp(20px, 3vw, 48px);
+  background: linear-gradient(to bottom, rgba(6,8,12,0.92), rgba(6,8,12,0.55));
+  backdrop-filter: blur(20px); border-bottom: 1px solid var(--edge);
+}
+.search {
+  flex: 1; max-width: 520px; display: flex; align-items: center; gap: 12px;
+  height: 52px; padding: 0 18px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top);
+}
+.search input { flex: 1; min-height: 44px; background: none; border: 0; outline: 0; font-size: 17px; }
+.search input::placeholder { color: var(--ink-3); }
+
+.avatar { width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--edge-2); background: linear-gradient(140deg, oklch(0.5 0.1 75), oklch(0.3 0.06 260)); display: grid; place-items: center; font-weight: 600; font-size: 17px; }
+
+/* ----- feature rail — law 2: every page introduces itself ------------------- */
+
+[data-rail] {
+  display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin: 28px 0 48px;
+}
+.feat {
+  display: flex; gap: 14px; align-items: flex-start; text-align: left;
+  min-height: 84px; padding: 16px 18px; border-radius: var(--r-ctrl);
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top);
+  transition: background 0.22s var(--spring), transform 0.22s var(--spring);
+}
+.feat:hover { background: var(--glass-hi); transform: translateY(-2px); }
+.feat[aria-current="true"] { border-color: oklch(0.80 0.15 75 / 0.45); background: var(--accent-dim); }
+.feat svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: var(--accent); }
+.feat b { display: block; font-size: 17px; font-weight: 600; }
+.feat span { display: block; font-size: 15px; color: var(--ink-2); line-height: 1.35; }
+
+/* ----- controls ------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 56px; min-width: 180px; padding: 0 28px; border-radius: 999px;
+  font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+  background: var(--glass); border: 1px solid var(--edge-2); box-shadow: inset 0 1px 0 var(--edge-top);
+  transition: background 0.2s var(--spring), transform 0.2s var(--spring), border-color 0.2s;
+}
+.btn:hover { background: var(--glass-hi); transform: translateY(-1px); }
+.btn svg { width: 20px; height: 20px; }
+.btn[data-primary] { background: var(--accent); color: var(--accent-ink); border-color: transparent; box-shadow: 0 10px 30px -10px oklch(0.80 0.15 75 / 0.6); }
+.btn[data-primary]:hover { background: oklch(0.85 0.15 75); }
+.btn-sm { min-height: 44px; min-width: 0; padding: 0 18px; font-size: 15px; font-weight: 500; }
+.btn-lg { min-height: 64px; font-size: 19px; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2);
+  background: var(--glass); border: 1px solid var(--edge); white-space: nowrap;
+}
+.pill[aria-pressed="true"] { background: var(--accent-dim); border-color: oklch(0.80 0.15 75 / 0.45); color: var(--ink); }
+.pill-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pill-scroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.pill-scroll::-webkit-scrollbar { display: none; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-family: var(--mono); font-size: 15px; background: var(--glass); border: 1px solid var(--edge); color: var(--ink-2); }
+.tag[data-tone="accent"] { background: var(--accent-dim); border-color: oklch(0.80 0.15 75 / 0.4); color: var(--ink); }
+.tag[data-tone="ok"] { color: var(--ok); border-color: oklch(0.80 0.13 155 / 0.35); }
+.tag[data-tone="warn"] { color: var(--warn); border-color: oklch(0.83 0.13 80 / 0.35); }
+
+.field { display: grid; gap: 8px; }
+.field > label { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.field > .hint { font-size: 15px; color: var(--ink-3); }
+.input, .textarea, .select {
+  width: 100%; min-height: 56px; padding: 14px 18px; border-radius: var(--r-ctrl);
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top);
+  font-size: 17px; outline: 0;
+}
+.textarea { min-height: 120px; resize: vertical; line-height: 1.55; }
+.input:focus, .textarea:focus, .select:focus { border-color: oklch(0.80 0.15 75 / 0.5); }
+
+.panel {
+  border-radius: var(--r-panel); background: var(--glass); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 var(--edge-top), 0 30px 60px -40px rgba(0,0,0,0.9);
+  padding: clamp(20px, 2.4vw, 32px);
+}
+.panel-tight { padding: 20px; }
+
+.section { margin: 112px 0 0; }
+.section:first-of-type { margin-top: 56px; }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+
+.split { display: grid; gap: clamp(20px, 2.4vw, 32px); }
+.split-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.split-wide { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.split-narrow { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+
+/* ----- the style swatch ----------------------------------------------------
+   A Styleprint's preview. Procedural, not painted: each look is built out of
+   the same primitives a photographer would name — a light source, a falloff, a
+   cast, a grain, a blur — so the tile actually demonstrates the aesthetic it
+   describes rather than standing in for it. The live app replaces these with
+   real generations; the layer names stay the same. */
+
+.sw { position: relative; overflow: hidden; background: #0b0b0d; isolation: isolate; }
+.sw::before, .sw::after { content: ""; position: absolute; inset: 0; }
+.sw > .fig { position: absolute; inset: 0; z-index: 1; }
+.sw > .fig svg { width: 100%; height: 100%; display: block; }
+.sw > .grain {
+  position: absolute; inset: -40%; z-index: 3; pointer-events: none; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Off-Guard Flash — one harsh on-camera light, crushed surround, motion smear. */
+.sw[data-look="flash"] { background: #0a0a0c; }
+.sw[data-look="flash"]::before { background: radial-gradient(42% 38% at 46% 40%, rgba(255,252,240,0.95), rgba(255,248,230,0.42) 30%, rgba(20,20,24,0.9) 72%); }
+.sw[data-look="flash"]::after { background: linear-gradient(104deg, transparent 38%, rgba(255,255,255,0.1) 44%, transparent 52%); filter: blur(3px); z-index: 2; }
+.sw[data-look="flash"] > .grain { opacity: 0.5; }
+.sw[data-look="flash"] > .fig { filter: blur(1.4px) contrast(1.3); opacity: 0.92; }
+
+/* Disposable Camera — warm wash, cyan shadows, heavy grain, hard vignette. */
+.sw[data-look="disposable"] { background: #171208; }
+.sw[data-look="disposable"]::before { background: radial-gradient(60% 50% at 50% 36%, rgba(255,214,150,0.72), rgba(120,70,30,0.45) 55%, rgba(10,22,28,0.92) 100%); }
+.sw[data-look="disposable"]::after { background: radial-gradient(130% 90% at 50% 45%, transparent 48%, rgba(0,0,0,0.78) 100%); z-index: 2; }
+.sw[data-look="disposable"] > .grain { opacity: 0.62; }
+.sw[data-look="disposable"] > .fig { filter: saturate(0.82) sepia(0.28) contrast(1.08); }
+
+/* Dreamy Portrait — soft bloom, lifted blacks, low contrast, big diffusion. */
+.sw[data-look="dreamy"] { background: #1b1418; }
+.sw[data-look="dreamy"]::before { background: radial-gradient(70% 60% at 58% 34%, rgba(255,226,222,0.8), rgba(206,160,170,0.42) 48%, rgba(52,38,46,0.9) 100%); filter: blur(10px); }
+.sw[data-look="dreamy"]::after { background: linear-gradient(180deg, rgba(255,240,235,0.1), transparent 60%); z-index: 2; }
+.sw[data-look="dreamy"] > .grain { opacity: 0.2; }
+.sw[data-look="dreamy"] > .fig { filter: blur(2.4px) saturate(0.9) brightness(1.1); opacity: 0.85; }
+
+/* Street Realism — desaturated blue-grey, hard midday contrast, fine grain. */
+.sw[data-look="street"] { background: #121519; }
+.sw[data-look="street"]::before { background: linear-gradient(170deg, rgba(150,166,180,0.42), rgba(24,30,38,0.95) 62%), radial-gradient(50% 44% at 70% 18%, rgba(255,255,255,0.3), transparent 60%); }
+.sw[data-look="street"]::after { background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,0.6) 100%); z-index: 2; }
+.sw[data-look="street"] > .grain { opacity: 0.3; }
+.sw[data-look="street"] > .fig { filter: saturate(0.55) contrast(1.35); }
+
+/* Editorial Muse — bone and shadow, clean specular, high key, no grain. */
+.sw[data-look="editorial"] { background: #141210; }
+.sw[data-look="editorial"]::before { background: linear-gradient(150deg, rgba(240,232,220,0.9), rgba(196,184,168,0.5) 40%, rgba(16,14,12,0.96) 86%); }
+.sw[data-look="editorial"]::after { background: radial-gradient(28% 22% at 74% 20%, rgba(255,255,255,0.55), transparent 70%); z-index: 2; }
+.sw[data-look="editorial"] > .grain { opacity: 0.08; }
+.sw[data-look="editorial"] > .fig { filter: contrast(1.14) saturate(0.78); }
+
+/* Y2K Digital — green-cyan CCD cast, flat on-camera flash, soft JPEG mush. */
+.sw[data-look="y2k"] { background: #0c1412; }
+.sw[data-look="y2k"]::before { background: radial-gradient(52% 46% at 50% 42%, rgba(222,255,240,0.85), rgba(80,150,130,0.4) 46%, rgba(10,24,22,0.95) 92%); }
+.sw[data-look="y2k"]::after { background: linear-gradient(0deg, rgba(0,255,190,0.07), transparent 40%); z-index: 2; }
+.sw[data-look="y2k"] > .grain { opacity: 0.34; }
+.sw[data-look="y2k"] > .fig { filter: saturate(1.15) hue-rotate(-8deg) blur(0.6px); }
+
+/* Underground Rap Cover — near-black with a deep red bleed, dense grain. */
+.sw[data-look="underground"] { background: #080406; }
+.sw[data-look="underground"]::before { background: radial-gradient(58% 50% at 40% 62%, rgba(190,30,36,0.55), rgba(60,8,12,0.7) 44%, rgba(4,3,4,0.98) 88%); }
+.sw[data-look="underground"]::after { background: linear-gradient(190deg, rgba(0,0,0,0.6), transparent 42%, rgba(0,0,0,0.75)); z-index: 2; }
+.sw[data-look="underground"] > .grain { opacity: 0.7; }
+.sw[data-look="underground"] > .fig { filter: contrast(1.6) saturate(0.6) brightness(0.8); }
+
+/* Luxury Rap Editorial — black lacquer with gold specular, deep clean falloff. */
+.sw[data-look="luxury"] { background: #080705; }
+.sw[data-look="luxury"]::before { background: radial-gradient(48% 42% at 62% 34%, rgba(232,196,110,0.78), rgba(118,86,32,0.4) 44%, rgba(8,7,5,0.98) 86%); }
+.sw[data-look="luxury"]::after { background: linear-gradient(118deg, transparent 52%, rgba(255,226,160,0.22) 60%, transparent 66%); z-index: 2; }
+.sw[data-look="luxury"] > .grain { opacity: 0.14; }
+.sw[data-look="luxury"] > .fig { filter: contrast(1.3) saturate(0.9); }
+
+/* Mixtape Nostalgia — faded photocopy, magenta drift, paper-white blowouts. */
+.sw[data-look="mixtape"] { background: #1a1418; }
+.sw[data-look="mixtape"]::before { background: linear-gradient(160deg, rgba(255,228,236,0.7), rgba(188,120,150,0.4) 38%, rgba(32,22,28,0.92) 88%); }
+.sw[data-look="mixtape"]::after { background: repeating-linear-gradient(94deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 7px); z-index: 2; }
+.sw[data-look="mixtape"] > .grain { opacity: 0.5; }
+.sw[data-look="mixtape"] > .fig { filter: saturate(0.7) contrast(1.25) brightness(1.08); }
+
+/* Cinematic Movie Frame — teal shadows, amber key, anamorphic falloff. */
+.sw[data-look="cinematic"] { background: #07100f; }
+.sw[data-look="cinematic"]::before { background: radial-gradient(56% 46% at 66% 40%, rgba(255,186,110,0.6), rgba(40,70,76,0.6) 52%, rgba(4,12,14,0.98) 92%); }
+.sw[data-look="cinematic"]::after { background: linear-gradient(180deg, rgba(0,0,0,0.5), transparent 24%, transparent 76%, rgba(0,0,0,0.6)); z-index: 2; }
+.sw[data-look="cinematic"] > .grain { opacity: 0.22; }
+.sw[data-look="cinematic"] > .fig { filter: contrast(1.22) saturate(1.05); }
+
+/* Movie Trailer Epic — vast cold scale, one hot rim, atmospheric haze. */
+.sw[data-look="epic"] { background: #06080f; }
+.sw[data-look="epic"]::before { background: linear-gradient(185deg, rgba(120,160,220,0.4), rgba(10,16,30,0.95) 56%), radial-gradient(34% 26% at 50% 72%, rgba(255,180,120,0.5), transparent 70%); }
+.sw[data-look="epic"]::after { background: linear-gradient(180deg, transparent 50%, rgba(140,180,230,0.12)); z-index: 2; }
+.sw[data-look="epic"] > .grain { opacity: 0.18; }
+.sw[data-look="epic"] > .fig { filter: contrast(1.3) brightness(0.9); }
+
+/* Surreal Dreams — impossible palette, soft edges, floating light. */
+.sw[data-look="surreal"] { background: #140f20; }
+.sw[data-look="surreal"]::before { background: radial-gradient(44% 40% at 32% 28%, rgba(255,210,150,0.7), transparent 62%), radial-gradient(52% 48% at 72% 70%, rgba(130,180,255,0.6), transparent 66%), linear-gradient(160deg, rgba(60,40,90,0.9), rgba(16,12,28,0.98)); }
+.sw[data-look="surreal"]::after { background: radial-gradient(70% 60% at 50% 50%, transparent 40%, rgba(10,6,20,0.6)); z-index: 2; filter: blur(6px); }
+.sw[data-look="surreal"] > .grain { opacity: 0.16; }
+.sw[data-look="surreal"] > .fig { filter: blur(1.6px) saturate(1.3); opacity: 0.8; }
+
+/* Dark Fantasy — candle warmth swallowed by cold depth, volumetric haze. */
+.sw[data-look="fantasy"] { background: #070a0b; }
+.sw[data-look="fantasy"]::before { background: radial-gradient(40% 36% at 44% 54%, rgba(255,174,92,0.6), rgba(70,52,30,0.4) 40%, rgba(5,9,12,0.98) 84%); }
+.sw[data-look="fantasy"]::after { background: linear-gradient(200deg, rgba(90,130,140,0.14), transparent 44%); z-index: 2; filter: blur(8px); }
+.sw[data-look="fantasy"] > .grain { opacity: 0.3; }
+.sw[data-look="fantasy"] > .fig { filter: contrast(1.45) saturate(0.85) brightness(0.82); }
+
+/* Cyberpunk Noir — teal and magenta neon bloom over wet black. */
+.sw[data-look="cyber"] { background: #04070c; }
+.sw[data-look="cyber"]::before { background: radial-gradient(40% 40% at 28% 36%, rgba(0,230,255,0.55), transparent 62%), radial-gradient(42% 42% at 74% 62%, rgba(255,40,160,0.5), transparent 64%), linear-gradient(180deg, rgba(4,8,16,0.6), rgba(2,4,8,0.98)); }
+.sw[data-look="cyber"]::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 4px); z-index: 2; }
+.sw[data-look="cyber"] > .grain { opacity: 0.28; }
+.sw[data-look="cyber"] > .fig { filter: contrast(1.4) saturate(1.5); }
+
+/* Analog Horror — dead VHS green, tracking tear, blown highlights, noise. */
+.sw[data-look="horror"] { background: #0a0d0a; }
+.sw[data-look="horror"]::before { background: radial-gradient(56% 50% at 50% 44%, rgba(190,210,180,0.5), rgba(28,38,30,0.9) 62%, rgba(4,8,6,0.98) 98%); }
+.sw[data-look="horror"]::after { background: linear-gradient(0deg, transparent 46%, rgba(255,255,255,0.14) 48%, transparent 51%), repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0 2px, transparent 2px 5px); z-index: 2; }
+.sw[data-look="horror"] > .grain { opacity: 0.75; }
+.sw[data-look="horror"] > .fig { filter: saturate(0.4) contrast(1.5) brightness(0.88); }
+
+/* Vintage Magazine — halftone ink on warm stock, registration drift. */
+.sw[data-look="magazine"] { background: #191410; }
+.sw[data-look="magazine"]::before { background: linear-gradient(155deg, rgba(244,228,200,0.92), rgba(200,160,120,0.55) 44%, rgba(28,20,14,0.94) 92%); }
+.sw[data-look="magazine"]::after { background: radial-gradient(circle at 1px 1px, rgba(40,20,10,0.4) 1px, transparent 1.6px); background-size: 5px 5px; z-index: 2; }
+.sw[data-look="magazine"] > .grain { opacity: 0.3; }
+.sw[data-look="magazine"] > .fig { filter: saturate(0.6) contrast(1.2) sepia(0.2); }
+
+/* Experimental Flash — two coloured strobes, wrong white balance, smear. */
+.sw[data-look="experimental"] { background: #0a0610; }
+.sw[data-look="experimental"]::before { background: radial-gradient(34% 32% at 34% 38%, rgba(120,255,220,0.7), transparent 62%), radial-gradient(34% 32% at 66% 56%, rgba(255,120,60,0.68), transparent 62%), rgba(8,5,14,0.95); }
+.sw[data-look="experimental"]::after { background: linear-gradient(76deg, transparent 40%, rgba(255,255,255,0.2) 47%, transparent 55%); filter: blur(5px); z-index: 2; }
+.sw[data-look="experimental"] > .grain { opacity: 0.45; }
+.sw[data-look="experimental"] > .fig { filter: blur(2px) saturate(1.6) contrast(1.2); opacity: 0.86; }
+
+/* Seductive Editorial — low warm key, silk specular, deep shadow. */
+.sw[data-look="seductive"] { background: #0d0608; }
+.sw[data-look="seductive"]::before { background: radial-gradient(46% 44% at 58% 42%, rgba(255,186,170,0.6), rgba(110,40,44,0.45) 48%, rgba(10,5,7,0.98) 90%); }
+.sw[data-look="seductive"]::after { background: linear-gradient(126deg, transparent 54%, rgba(255,210,200,0.16) 62%, transparent 70%); z-index: 2; }
+.sw[data-look="seductive"] > .grain { opacity: 0.16; }
+.sw[data-look="seductive"] > .fig { filter: contrast(1.26) saturate(0.95); }
+
+/* High Fashion Campaign — flat white cyc, graphic colour, zero atmosphere. */
+.sw[data-look="campaign"] { background: #e9e6e0; }
+.sw[data-look="campaign"]::before { background: linear-gradient(170deg, rgba(255,255,255,0.98), rgba(226,222,214,0.9) 60%, rgba(190,186,178,0.9)); }
+.sw[data-look="campaign"]::after { background: radial-gradient(30% 50% at 24% 60%, rgba(255,70,40,0.5), transparent 70%); z-index: 2; }
+.sw[data-look="campaign"] > .grain { opacity: 0.06; }
+.sw[data-look="campaign"] > .fig { filter: contrast(1.1); opacity: 0.5; }
+
+/* Celebrity Paparazzi — night street, blown flash, tilted frame, long lens. */
+.sw[data-look="paparazzi"] { background: #0a0b0e; }
+.sw[data-look="paparazzi"]::before { background: radial-gradient(36% 32% at 52% 36%, rgba(255,255,246,0.98), rgba(200,200,190,0.3) 32%, rgba(10,11,14,0.96) 72%); }
+.sw[data-look="paparazzi"]::after { background: linear-gradient(96deg, transparent 30%, rgba(255,255,255,0.13) 38%, transparent 46%), radial-gradient(120% 100% at 50% 50%, transparent 46%, rgba(0,0,0,0.8)); filter: blur(2px); z-index: 2; }
+.sw[data-look="paparazzi"] > .grain { opacity: 0.5; }
+.sw[data-look="paparazzi"] > .fig { filter: blur(1.1px) contrast(1.35); transform: rotate(-2.4deg) scale(1.08); }
+
+/* Cinematic Beauty — one big soft source, glass skin, controlled falloff. */
+.sw[data-look="beauty"] { background: #0c0a0c; }
+.sw[data-look="beauty"]::before { background: radial-gradient(50% 46% at 50% 36%, rgba(255,236,226,0.88), rgba(150,110,110,0.4) 50%, rgba(12,10,12,0.96) 92%); }
+.sw[data-look="beauty"]::after { background: radial-gradient(22% 16% at 50% 30%, rgba(255,255,255,0.4), transparent 70%); z-index: 2; }
+.sw[data-look="beauty"] > .grain { opacity: 0.1; }
+.sw[data-look="beauty"] > .fig { filter: contrast(1.08) saturate(0.96) brightness(1.04); }
+
+/* A mix in progress — the two parents still visible through each other. */
+.sw[data-look="mix"] { background: #0a0a10; }
+.sw[data-look="mix"]::before { background: radial-gradient(46% 40% at 38% 38%, rgba(255,250,235,0.9), transparent 58%), radial-gradient(52% 48% at 70% 62%, rgba(255,180,110,0.5), rgba(40,66,72,0.6) 60%, transparent 80%); }
+.sw[data-look="mix"]::after { background: linear-gradient(180deg, rgba(0,0,0,0.45), transparent 26%, transparent 74%, rgba(0,0,0,0.55)); z-index: 2; }
+.sw[data-look="mix"] > .grain { opacity: 0.4; }
+.sw[data-look="mix"] > .fig { filter: blur(0.9px) contrast(1.3); }
+
+/* ----- styleprint card ------------------------------------------------------ */
+
+.wall { display: grid; gap: clamp(16px, 1.6vw, 22px); grid-template-columns: repeat(auto-fill, minmax(286px, 1fr)); }
+.wall-wide { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+
+.card {
+  position: relative; display: flex; flex-direction: column; text-align: left;
+  border-radius: var(--r-panel); overflow: hidden;
+  background: var(--glass); border: 1px solid var(--edge);
+  box-shadow: inset 0 1px 0 var(--edge-top), 0 30px 50px -40px rgba(0,0,0,0.9);
+  transition: transform 0.4s var(--expo), border-color 0.3s, box-shadow 0.4s var(--expo);
+}
+.card:hover { transform: translateY(-5px); border-color: var(--edge-2); box-shadow: inset 0 1px 0 var(--edge-top), 0 44px 70px -40px rgba(0,0,0,1); }
+.card .sw { aspect-ratio: 4 / 5; }
+.card-wide .sw { aspect-ratio: 16 / 10; }
+.card-body { padding: 18px 20px 20px; display: grid; gap: 10px; }
+.card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.card-title b { font-family: var(--display); font-weight: 400; font-size: 25px; letter-spacing: -0.02em; line-height: 1.1; }
+.card-desc { font-size: 15px; color: var(--ink-2); line-height: 1.45; }
+.card-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; color: var(--ink-3); }
+.card-meta .who { display: inline-flex; align-items: center; gap: 7px; }
+.card-meta .who i { width: 24px; height: 24px; border-radius: 999px; background: linear-gradient(140deg, oklch(0.5 0.1 75), oklch(0.32 0.07 260)); display: block; }
+
+/* The badge strip over the picture — featured, trending, uses. */
+.card-flags { position: absolute; z-index: 5; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: flex-start; }
+.flag { padding: 6px 12px; border-radius: 999px; font-family: var(--mono); font-size: 15px; background: rgba(6,8,12,0.72); backdrop-filter: blur(10px); border: 1px solid var(--edge-2); }
+.flag[data-tone="accent"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.flag-right { margin-left: auto; }
+
+/* Favorite — labelled, 44px, never a bare icon (law 3). */
+.fav { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 500; background: var(--glass); border: 1px solid var(--edge); transition: background 0.2s, color 0.2s; }
+.fav:hover { background: var(--glass-hi); }
+.fav[aria-pressed="true"] { color: var(--accent); border-color: oklch(0.80 0.15 75 / 0.45); background: var(--accent-dim); }
+.fav svg { width: 18px; height: 18px; }
+
+/* Hovering a card fans its example generations — the aesthetic, not a row. */
+.fan { position: absolute; z-index: 4; inset: auto 14px 14px; display: flex; gap: 8px; opacity: 0; transform: translateY(14px); transition: opacity 0.35s var(--expo), transform 0.45s var(--expo); }
+.card:hover .fan, .card:focus-within .fan { opacity: 1; transform: none; }
+.fan .sw { width: 60px; aspect-ratio: 1; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 12px 24px -10px rgba(0,0,0,0.9); }
+.fan .sw:nth-child(2) { transition-delay: 0.04s; }
+.fan .sw:nth-child(3) { transition-delay: 0.08s; }
+
+/* ----- spec sheet — a Styleprint IS a specification ------------------------- */
+
+.spec { display: grid; gap: 2px; border-radius: var(--r-ctrl); overflow: hidden; border: 1px solid var(--edge); }
+.spec-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; padding: 14px 18px; background: rgba(255,255,255,0.028); align-items: start; }
+.spec-row:nth-child(even) { background: rgba(255,255,255,0.05); }
+.spec-row dt { font-family: var(--mono); font-size: 15px; color: var(--ink-3); letter-spacing: 0.02em; }
+.spec-row dd { font-size: 17px; color: var(--ink); line-height: 1.5; }
+.spec-row[data-changed="true"] { background: var(--accent-dim); box-shadow: inset 3px 0 0 var(--accent); }
+.spec-row[data-changed="true"] dt { color: var(--accent); }
+.was { display: block; margin-top: 4px; font-size: 15px; color: var(--ink-3); text-decoration: line-through; }
+
+/* ----- chat ----------------------------------------------------------------- */
+
+.chat { display: flex; flex-direction: column; gap: 18px; }
+.msg { display: flex; gap: 14px; max-width: 64ch; }
+.msg-you { margin-left: auto; flex-direction: row-reverse; }
+.msg i { flex: none; width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-style: normal; background: var(--glass-hi); border: 1px solid var(--edge); }
+.msg-ai i { background: var(--accent-dim); border-color: oklch(0.80 0.15 75 / 0.4); color: var(--accent); }
+.bubble { padding: 14px 18px; border-radius: 18px; background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top); font-size: 17px; line-height: 1.55; }
+.msg-you .bubble { background: var(--accent-dim); border-color: oklch(0.80 0.15 75 / 0.35); }
+.composer { display: flex; gap: 12px; align-items: flex-end; padding: 14px; border-radius: var(--r-panel); background: var(--glass); border: 1px solid var(--edge-2); box-shadow: inset 0 1px 0 var(--edge-top); }
+.composer textarea { flex: 1; background: none; border: 0; outline: 0; resize: none; min-height: 52px; max-height: 160px; font-size: 17px; line-height: 1.5; padding: 12px 6px; }
+
+/* ----- slider — the mixer's influence control -------------------------------- */
+
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: none; cursor: grab; }
+.slider::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: linear-gradient(90deg, var(--accent) var(--pct, 50%), rgba(255,255,255,0.1) var(--pct, 50%)); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 999px; background: var(--ink); border: 3px solid var(--field); box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+.slider::-moz-range-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.1); }
+.slider::-moz-range-progress { height: 10px; border-radius: 999px; background: var(--accent); }
+.slider::-moz-range-thumb { width: 26px; height: 26px; border-radius: 999px; background: var(--ink); border: 3px solid var(--field); }
+
+/* ----- drop zone -------------------------------------------------------------- */
+
+.drop {
+  display: grid; place-items: center; gap: 16px; text-align: center;
+  min-height: 320px; padding: 40px; border-radius: var(--r-panel);
+  border: 2px dashed var(--edge-2); background: var(--glass);
+  transition: border-color 0.25s, background 0.25s;
+}
+.drop:hover, .drop[data-over="true"] { border-color: oklch(0.80 0.15 75 / 0.6); background: var(--accent-dim); }
+.drop svg { width: 44px; height: 44px; color: var(--accent); }
+
+/* ----- step trail — the approval workflow, always visible --------------------- */
+
+.steps { display: flex; gap: 0; flex-wrap: wrap; align-items: stretch; border-radius: var(--r-ctrl); overflow: hidden; border: 1px solid var(--edge); }
+.step { flex: 1; min-width: 150px; min-height: 68px; display: grid; gap: 2px; align-content: center; padding: 12px 18px; background: rgba(255,255,255,0.028); border-right: 1px solid var(--edge); }
+.step:last-child { border-right: 0; }
+.step b { font-size: 15px; font-weight: 600; }
+.step span { font-family: var(--mono); font-size: 15px; color: var(--ink-3); }
+.step[data-state="done"] b { color: var(--ok); }
+.step[data-state="now"] { background: var(--accent-dim); box-shadow: inset 0 2px 0 var(--accent); }
+.step[data-state="now"] b { color: var(--accent); }
+.step[data-state="todo"] b { color: var(--ink-3); }
+
+/* ----- empty state — teaches, never "nothing here" ---------------------------- */
+
+.empty { display: grid; gap: 16px; justify-items: start; padding: 48px; border-radius: var(--r-panel); background: var(--glass); border: 1px dashed var(--edge-2); }
+.empty svg { width: 40px; height: 40px; color: var(--accent); }
+
+/* ----- notices ---------------------------------------------------------------- */
+
+.notice { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: var(--r-ctrl); background: var(--glass); border: 1px solid var(--edge-2); font-size: 17px; line-height: 1.5; }
+.notice svg { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.notice[data-tone="warn"] { border-color: oklch(0.83 0.13 80 / 0.4); background: oklch(0.83 0.13 80 / 0.08); }
+.notice[data-tone="warn"] svg { color: var(--warn); }
+.notice[data-tone="ok"] { border-color: oklch(0.80 0.13 155 / 0.4); background: oklch(0.80 0.13 155 / 0.08); }
+.notice[data-tone="ok"] svg { color: var(--ok); }
+.notice[data-tone="info"] svg { color: var(--accent); }
+
+/* ----- progress ----------------------------------------------------------------- */
+
+.bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.5s var(--expo); }
+
+.shimmer { position: relative; overflow: hidden; background: rgba(255,255,255,0.05); }
+.shimmer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(104deg, transparent 20%, rgba(255,255,255,0.1) 50%, transparent 80%); animation: sweep 1.5s linear infinite; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* ----- entrance ------------------------------------------------------------------ */
+
+.rise { animation: rise 0.7s var(--expo) both; }
+.rise:nth-child(2) { animation-delay: 0.05s; }
+.rise:nth-child(3) { animation-delay: 0.1s; }
+.rise:nth-child(4) { animation-delay: 0.15s; }
+.rise:nth-child(5) { animation-delay: 0.2s; }
+.rise:nth-child(6) { animation-delay: 0.25s; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ----- phone ----------------------------------------------------------------------- */
+
+.tabbar { display: none; }
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .main { padding: 0 16px 128px; }
+  /* Two rows on a phone: the brand and the account, then the search full
+     width under them. One row overflowed the viewport by 285px. */
+  .topbar { margin: 0 -16px; padding: 12px 16px; min-height: 0; flex-wrap: wrap; row-gap: 10px; column-gap: 10px; }
+  .topbar > .tag { display: none; }
+  .topbar .search { order: 9; flex: 1 0 100%; max-width: none; }
+  .topbar .btn-sm { min-width: 0; width: auto; padding: 0 14px; }
+  .pill select.select { min-height: 44px !important; }
+  .split-2, .split-wide, .split-narrow { grid-template-columns: minmax(0, 1fr); }
+  .section { margin-top: 88px; }
+  .h1 { font-size: clamp(2.75rem, 12vw, 4rem); }
+  .btn { width: 100%; }
+  .btn-row .btn { width: auto; flex: 1 1 auto; }
+  .wall { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .spec-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .tabbar {
+    display: grid; grid-auto-flow: column; position: fixed; z-index: 60;
+    left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+    /* 12px of padding, not 8: the bar floats over the page, so whatever is
+       scrolled under it can come within a few pixels of a tab. The padding is
+       what keeps a thumb from hitting the wrong one — measured at 4.6px before
+       this, which is a mis-tap waiting to happen. */
+    padding: 12px 8px; border-radius: 22px; overflow-x: auto; scrollbar-width: none;
+    background: rgba(10,13,18,0.9); backdrop-filter: blur(20px);
+    border: 1px solid var(--edge-2); box-shadow: 0 24px 50px -16px rgba(0,0,0,0.8);
+  }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tabbar .rail-item { min-width: 76px; }
+}
+
+/* ===========================================================================
+   The app's own pieces.
+   Everything above came from the prototypes unchanged. This block is what the
+   React screens add on top: layouts the static pages did inline, plus the real
+   photographic cards that replace a swatch once a style has generated
+   something. Same tokens, same floors — nothing under 15px, nothing tappable
+   under 44px.
+   =========================================================================== */
+
+.sp-root .brand { display: inline-flex; align-items: center; min-height: 44px; background: none; border: 0; color: var(--ink); cursor: pointer; font-size: 25px; letter-spacing: -0.02em; padding: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.page-head { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; margin: 8px 0 26px; }
+.page-head .lede { max-width: 70ch; }
+
+.grid { display: grid; gap: clamp(16px, 1.6vw, 22px); grid-template-columns: repeat(auto-fill, minmax(286px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.grid-2 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.grid-tight { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.row-actions { margin-top: 18px; }
+
+.pills { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pills .pill i { font-style: normal; margin-left: 7px; color: var(--ink-3); }
+.filters { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.tag[data-tone="never"] { color: oklch(0.72 0.14 28); border-color: oklch(0.72 0.14 28 / 0.35); }
+button.tag { cursor: pointer; font: inherit; font-size: 15px; }
+
+/* ----- cards -------------------------------------------------------------- */
+
+.card-shot { display: block; position: relative; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.card-img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.card-wide .card-img { aspect-ratio: 16 / 10; }
+.card-note { padding: 0 18px 4px; font-size: 15px; color: var(--ink-3); }
+.as-link {
+  /* 44 px tall even though it is a line of text: a card's title IS how you open
+     the card, so it is a tap target, and the Obvious Features Law has no
+     exception for links that happen to look like headings. */
+  display: inline-flex; align-items: center; min-height: 44px;
+  background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left;
+}
+.as-link:hover { color: var(--accent); }
+
+/* ----- the hero on a style's page ----------------------------------------- */
+
+.hero { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: center; margin-bottom: 30px; }
+.hero-shot { border-radius: var(--r-panel); overflow: hidden; border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top), 0 40px 70px -50px rgba(0,0,0,1); }
+.hero-shot img, .hero-shot .sw { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.hero-body .row { margin-top: 16px; }
+
+/* ----- the spec table ------------------------------------------------------ */
+
+.spec-label { font-family: var(--mono); font-size: 15px; color: var(--ink-3); letter-spacing: 0.02em; }
+.spec-label b { display: block; font-weight: 500; color: var(--ink-2); }
+.spec-label i { display: block; margin-top: 4px; font-style: normal; font-size: 15px; color: var(--ink-3); }
+.spec-text p { font-size: 17px; line-height: 1.5; }
+.spec-text .muted { font-size: 15px; }
+.spec-row[data-changed="true"] .spec-label b { color: var(--accent); }
+.spec-row[data-blank="true"] { background: rgba(255,255,255,0.016); }
+.spec-text .textarea { margin: 0; }
+
+/* ----- choices (private vs published, which model) -------------------------- */
+
+.choice { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 16px 0; }
+.choice-item {
+  display: grid; gap: 6px; justify-items: start; text-align: left; cursor: pointer;
+  min-height: 112px; padding: 16px 18px; border-radius: var(--r-ctrl); color: var(--ink);
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top);
+  transition: background 0.22s var(--spring), border-color 0.22s;
+}
+.choice-item:hover:not(:disabled) { background: var(--glass-hi); }
+.choice-item[aria-checked="true"] { border-color: oklch(0.80 0.15 75 / 0.5); background: var(--accent-dim); }
+.choice-item:disabled { opacity: 0.55; cursor: not-allowed; }
+.choice-item svg { width: 22px; height: 22px; color: var(--accent); }
+.choice-item b { font-size: 17px; }
+.choice-item span { font-size: 15px; color: var(--ink-2); line-height: 1.35; }
+.choice-item .why { color: oklch(0.80 0.12 75); }
+
+/* ----- references and proofs ------------------------------------------------ */
+
+.refs { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.refs figure { width: 118px; }
+.refs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-ctrl); border: 1px solid var(--edge); }
+.refs figcaption { margin-top: 6px; font-size: 15px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.proof { border-radius: var(--r-ctrl); overflow: hidden; border: 1px solid var(--edge); background: var(--glass); }
+.proof img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.proof figcaption { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 15px; color: var(--ink-2); }
+.proof-empty { display: grid; gap: 10px; place-items: center; aspect-ratio: 3 / 4; padding: 18px; text-align: center; color: var(--ink-3); }
+.proof-empty svg { color: var(--accent); }
+.proof-empty p { font-size: 15px; }
+
+/* ----- what gets sent ------------------------------------------------------- */
+
+.details { margin-top: 18px; border-radius: var(--r-ctrl); border: 1px solid var(--edge); background: rgba(255,255,255,0.028); padding: 14px 18px; }
+.details summary { cursor: pointer; font-size: 17px; min-height: 44px; display: flex; align-items: center; }
+.details b { display: block; margin-top: 12px; font-family: var(--mono); font-size: 15px; color: var(--ink-3); }
+.details .mono { font-size: 15px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; }
+
+/* ----- the mix bench --------------------------------------------------------- */
+
+.bench-row { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--edge); }
+.bench-row:last-of-type { border-bottom: 0; }
+.bench-body { flex: 1; min-width: 0; }
+.bench-title { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; margin-bottom: 8px; }
+.bench-title span { font-family: var(--mono); color: var(--accent); }
+.sw-chip { width: 58px; height: 58px; flex: none; border-radius: var(--r-ctrl); overflow: hidden; }
+
+/* ----- drafts, history, creators --------------------------------------------- */
+
+.draft-row { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: var(--r-ctrl); background: var(--glass); border: 1px solid var(--edge); }
+.draft-row > div { flex: 1; min-width: 0; }
+.draft-row b { display: block; font-size: 17px; }
+.draft-row span { display: block; font-size: 15px; color: var(--ink-3); }
+
+.run { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--edge); }
+.run-shots { display: flex; gap: 8px; }
+.run-shots img { width: 84px; height: 112px; object-fit: cover; border-radius: 10px; border: 1px solid var(--edge); }
+.run-failed { display: grid; place-items: center; width: 84px; height: 112px; border-radius: 10px; border: 1px dashed oklch(0.72 0.14 28 / 0.5); color: oklch(0.72 0.14 28); }
+.run-prompt { font-size: 17px; margin-bottom: 10px; }
+.run-actions { display: grid; gap: 8px; }
+
+.creator { display: flex; gap: 14px; align-items: center; text-align: left; cursor: pointer; padding: 14px 18px; border-radius: var(--r-ctrl); background: var(--glass); border: 1px solid var(--edge); color: var(--ink); }
+.creator:hover { background: var(--glass-hi); }
+.creator-fan { display: flex; }
+.creator-fan .sw { width: 44px; height: 56px; border-radius: 8px; overflow: hidden; margin-right: -14px; border: 1px solid var(--edge); }
+.creator-body { flex: 1; min-width: 0; margin-left: 14px; }
+.creator-body b { display: block; font-size: 17px; }
+.creator-body span { display: block; font-size: 15px; color: var(--ink-3); }
+
+.history { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--edge); }
+.history b { display: block; font-size: 15px; color: var(--ink-3); font-family: var(--mono); margin-bottom: 8px; }
+.history p { font-size: 15px; color: var(--ink-2); }
+.history i { font-style: normal; color: var(--ink-3); }
+.changed { margin-top: 6px; font-size: 15px; color: var(--accent); }
+
+.panel-sticky { position: sticky; top: 18px; }
+.btn[data-danger] { border-color: oklch(0.72 0.14 28 / 0.45); color: oklch(0.78 0.14 28); }
+.btn[data-danger]:hover { background: oklch(0.72 0.14 28 / 0.12); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .run { grid-template-columns: minmax(0, 1fr); }
+  .run-actions { grid-auto-flow: column; justify-content: start; }
+  .panel-sticky { position: static; }
+  .page-head { margin-bottom: 20px; }
+}
+
+/* The lit box: whatever a page is actually about, with Magic UI's border beam
+   running its edge. Needs its own stacking context and the panel radius, or
+   the beam travels a rectangle the content does not have. */
+.lit { position: relative; border-radius: var(--r-panel); }
+.lit > .card, .lit > .hero-shot { height: 100%; }
+.counts { margin-top: 10px; font-size: 17px; color: var(--ink-2); }
+.count-n { font-family: var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* The Feature Rail, as the app builds it: the row is the rail and each item is
+   its own glass card. (In the static prototypes `.feat` WAS the card; here it
+   is the container, so these rules come last and win.) It stacks to one column
+   on a phone rather than squeezing four labels into four narrow columns —
+   which is how the law against hidden features gets broken by a layout rather
+   than by a decision. */
+.feat {
+  display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin: 0 0 26px; padding: 0; min-height: 0;
+  background: none; border: 0; box-shadow: none;
+}
+.feat:hover { background: none; transform: none; }
+.feat-item {
+  display: flex; gap: 14px; align-items: flex-start; text-align: left; width: 100%;
+  min-height: 84px; padding: 16px 18px; border-radius: var(--r-ctrl); color: var(--ink);
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 var(--edge-top);
+  transition: background 0.22s var(--spring), transform 0.22s var(--spring);
+}
+button.feat-item { cursor: pointer; }
+button.feat-item:hover { background: var(--glass-hi); transform: translateY(-2px); }
+.feat-item svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: var(--accent); }
+.feat-item b { display: block; font-size: 17px; font-weight: 600; }
+.feat-item span { display: block; font-size: 15px; color: var(--ink-2); line-height: 1.4; }
+
+@media (max-width: 760px) {
+  .feat { grid-template-columns: 1fr; }
+  .split-2, .split-wide, .split, .split-narrow { grid-template-columns: minmax(0, 1fr); }
+  .choice { grid-template-columns: 1fr; }
+}
+
+/* A plain vertical list. Rows that are a line of text with two buttons do not
+   belong in a card grid — at 320 px a column the title wrapped one word per
+   line, which is what sent me looking. */
+.stack { display: grid; gap: 12px; }

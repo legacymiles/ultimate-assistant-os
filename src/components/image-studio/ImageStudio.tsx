@@ -211,6 +211,14 @@ export function ImageStudio() {
           Inspire
           <span className="text-ink-faint">· prompt library &amp; builder</span>
         </Link>
+        <Link
+          href="/apps/image-studio/styleprint"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-panel-2"
+          title="Turn a picture into a reusable visual style, mix styles together, and generate with them"
+        >
+          Styleprint
+          <span className="text-ink-faint">· reusable visual styles</span>
+        </Link>
         <span className="ml-auto text-xs text-ink-faint">
           {running ? `Generating ${running}…` : `${items.length} image${items.length === 1 ? "" : "s"}`}
         </span>

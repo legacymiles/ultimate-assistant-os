@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import { categoryCounts, creators, filterStyles, heat, shelves, sortStyles } from "./explore";
+import { seedById, seedStyleprints, isSeedId } from "./seed";
+import { filledFacets, specIsUsable } from "./spec";
+import { FACET_IDS } from "./types";
+import type { Styleprint } from "./types";
+
+const NOW = Date.parse("2026-12-15T12:00:00Z");
+
+function style(over: Partial<Styleprint> = {}): Styleprint {
+  return {
+    id: "sp_1",
+    ownerId: "u1",
+    creator: "ana",
+    name: "A style",
+    description: "",
+    category: "Photography",
+    spec: { facets: Object.fromEntries(FACET_IDS.map((f) => [f, ""])) as Styleprint["spec"]["facets"], positive: [], negative: [] },
+    version: 1,
+    history: [],
+    visibility: "public",
+    origin: "analyzed",
+    parents: [],
+    previews: [],
+    examples: [],
+    uses: 0,
+    favorites: 0,
+    createdAt: new Date(NOW - 86_400_000).toISOString(),
+    updatedAt: new Date(NOW - 86_400_000).toISOString(),
+    ...over,
+  };
+}
+
+describe("trending", () => {
+  it("prefers a young style with real use over an old one with more total uses", () => {
+    const old = style({ id: "sp_old", uses: 500, createdAt: new Date(NOW - 500 * 86_400_000).toISOString() });
+    const young = style({ id: "sp_young", uses: 40, createdAt: new Date(NOW - 2 * 86_400_000).toISOString() });
+    expect(heat(young, NOW)).toBeGreaterThan(heat(old, NOW));
+    expect(sortStyles([old, young], "trending", NOW)[0].id).toBe("sp_young");
+  });
+
+  it("still puts the most-used first under the Most used sort", () => {
+    const old = style({ id: "sp_old", uses: 500, createdAt: new Date(NOW - 500 * 86_400_000).toISOString() });
+    const young = style({ id: "sp_young", uses: 40, createdAt: new Date(NOW - 2 * 86_400_000).toISOString() });
+    expect(sortStyles([young, old], "popular", NOW)[0].id).toBe("sp_old");
+  });
+
+  it("counts a favourite for less than a use", () => {
+    const used = style({ id: "a", uses: 10 });
+    const saved = style({ id: "b", favorites: 10 });
+    expect(heat(used, NOW)).toBeGreaterThan(heat(saved, NOW));
+  });
+
+  it("never divides by zero on a style published this second", () => {
+    expect(Number.isFinite(heat(style({ uses: 3, createdAt: new Date(NOW).toISOString() }), NOW))).toBe(true);
+  });
+});
+
+describe("filtering", () => {
+  const list = [
+    style({ id: "a", name: "Direct Flash Night", category: "Photography" }),
+    style({ id: "b", name: "Cold Luxury", category: "Fashion", origin: "mixed" }),
+    style({ id: "c", name: "Window Light Film", category: "Portrait" }),
+  ];
+
+  it("matches on every word, in any order", () => {
+    expect(filterStyles(list, { q: "night flash" }, NOW).map((s) => s.id)).toEqual(["a"]);
+  });
+
+  it("finds a style by what its spec says, not only by its name", () => {
+    const withSpec = style({ id: "d", name: "Nameless", spec: { ...list[0].spec, facets: { ...list[0].spec.facets, lighting: "hard on-camera flash" } } });
+    expect(filterStyles([...list, withSpec], { q: "on-camera" }, NOW).map((s) => s.id)).toEqual(["d"]);
+  });
+
+  it("narrows by category and by origin", () => {
+    expect(filterStyles(list, { category: "Fashion" }, NOW).map((s) => s.id)).toEqual(["b"]);
+    expect(filterStyles(list, { origin: "mixed" }, NOW).map((s) => s.id)).toEqual(["b"]);
+  });
+
+  it("returns everything for an empty search", () => {
+    expect(filterStyles(list, { q: "   " }, NOW)).toHaveLength(3);
+  });
+});
+
+describe("shelves", () => {
+  it("leaves out a shelf with nothing on it rather than showing an empty row", () => {
+    const ids = shelves([style({ id: "a" })], NOW).map((s) => s.id);
+    expect(ids).not.toContain("featured");
+    expect(ids).not.toContain("staff");
+    expect(ids).toContain("trending");
+  });
+
+  it("keeps Recently added from repeating the Featured row", () => {
+    const list = [style({ id: "a", featured: true }), style({ id: "b" })];
+    const recent = shelves(list, NOW).find((s) => s.id === "recent");
+    expect(recent?.styles.map((s) => s.id)).toEqual(["b"]);
+  });
+});
+
+describe("creators", () => {
+  it("groups by account and sorts by who arrived most recently", () => {
+    const list = [
+      style({ id: "a", ownerId: "u1", creator: "ana", createdAt: new Date(NOW - 9 * 86_400_000).toISOString() }),
+      style({ id: "b", ownerId: "u2", creator: "bo", createdAt: new Date(NOW - 1 * 86_400_000).toISOString() }),
+      style({ id: "c", ownerId: "u1", creator: "ana", createdAt: new Date(NOW - 8 * 86_400_000).toISOString() }),
+    ];
+    const out = creators(list);
+    expect(out.map((c) => c.handle)).toEqual(["bo", "ana"]);
+    expect(out.find((c) => c.id === "u1")?.styles).toBe(2);
+  });
+
+  it("skips the starter set, which has no account behind it", () => {
+    expect(creators([style({ id: "x", ownerId: null })])).toHaveLength(0);
+  });
+});
+
+describe("the starter set", () => {
+  const seeds = seedStyleprints();
+
+  it("ships sixteen published styles", () => {
+    expect(seeds).toHaveLength(16);
+    expect(seeds.every((s) => s.visibility === "public")).toBe(true);
+  });
+
+  it("gives every one of them a usable spec", () => {
+    for (const s of seeds) {
+      expect(specIsUsable(s.spec), s.name).toBe(true);
+      expect(filledFacets(s.spec).length, s.name).toBeGreaterThanOrEqual(9);
+    }
+  });
+
+  it("claims no generated pictures it did not make", () => {
+    for (const s of seeds) {
+      expect(s.previews, s.name).toHaveLength(0);
+      expect(s.examples, s.name).toHaveLength(0);
+      expect(typeof s.look, s.name).toBe("string");
+    }
+  });
+
+  it("carries the anti-copy rule like any other style", () => {
+    for (const s of seeds) expect(s.spec.negative.some((n) => /reproduce|copy/i.test(n)), s.name).toBe(true);
+  });
+
+  it("describes no subject in any facet", () => {
+    // The scrub runs over seeds too — they go through cleanSpec on build, so a
+    // seed that named a person or a place would arrive here already stripped.
+    for (const s of seeds) {
+      for (const [facet, text] of Object.entries(s.spec.facets)) {
+        expect(text, `${s.name} / ${facet}`).not.toMatch(/\bwearing\b|\bholding\b/i);
+      }
+    }
+  });
+
+  it("covers every category the app offers a filter for", () => {
+    const counts = categoryCounts(seeds);
+    for (const c of ["Photography", "Portrait", "Fashion", "Music", "Film", "Experimental"]) {
+      expect(counts[c], c).toBeGreaterThan(0);
+    }
+  });
+
+  it("is addressable by id and recognisable as a seed", () => {
+    expect(isSeedId(seeds[0].id)).toBe(true);
+    expect(isSeedId("sp_abc123")).toBe(false);
+    expect(seedById(seeds[0].id)?.name).toBe(seeds[0].name);
+    expect(seedById("sp-seed-nope")).toBeNull();
+  });
+
+  it("fills both the Featured and Staff picks shelves on a fresh install", () => {
+    const ids = shelves(seeds, NOW).map((s) => s.id);
+    expect(ids).toContain("featured");
+    expect(ids).toContain("staff");
+  });
+});

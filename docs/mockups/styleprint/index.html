@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Styleprint — interactive prototypes</title>
+<link rel="stylesheet" href="styleprint.css" />
+</head>
+<body>
+<main class="main" style="max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,48px) 140px">
+
+  <section style="padding:88px 0 0">
+    <p class="kicker">Image Studio · application two · interactive prototypes</p>
+    <h1 class="h1" style="margin:20px 0 22px">Styleprint</h1>
+    <p class="lede">Nine screens, all clickable. Sliders move, the Director edits real fields, filters filter, empty states appear when you filter everything out, and the generation workspace only shows the controls the selected model supports. Nothing talks to a server yet — this is the look and the flow, for you to change before the build.</p>
+    <div class="btn-row" style="margin-top:32px">
+      <a class="btn btn-lg" data-primary href="01-explore.html">Open the prototype</a>
+      <a class="btn btn-lg" href="README.md">Read the notes</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><p class="kicker">The screens</p><h2 class="h2">Pick one to open</h2></div></div>
+    <div class="wall wall-wide" id="screens"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><p class="kicker">Try these</p><h2 class="h2">The parts worth clicking</h2></div></div>
+    <div class="wall" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+      <div class="panel"><b class="h4">Explore → filter to nothing</b><p class="muted" style="margin-top:8px">Pick <em>Portrait</em> then <em>Staff picks</em>. The empty state names the feature and offers the button that starts it, instead of saying "no results".</p></div>
+      <div class="panel"><b class="h4">Create → drop an image</b><p class="muted" style="margin-top:8px">Click the drop zone, then <em>Analyse</em>. The seven-step trail advances, the fourteen-field spec lands, and the preview proves the style on three subjects it never saw.</p></div>
+      <div class="panel"><b class="h4">Director → "Make it a real disposable"</b><p class="muted" style="margin-top:8px">Four of the chips are wired to real field edits. Watch which of the fourteen rows light up, and what each one said before.</p></div>
+      <div class="panel"><b class="h4">Mixer → drag a slider</b><p class="muted" style="margin-top:8px">The other styles rebalance so the total stays 100%. Add a third from the picker; remove one and it refuses to go below two.</p></div>
+      <div class="panel"><b class="h4">Generate → change the model</b><p class="muted" style="margin-top:8px">Flux 2 Klein hides the reference slot (its lane cannot carry one) and shows a negative prompt; Gemini does the opposite. Flux 2 Dev says plainly that it cannot run yet.</p></div>
+      <div class="panel"><b class="h4">Mine → the six shelves</b><p class="muted" style="margin-top:8px">Mixed styles show their parents and percentages; remixes name whose original they came from and say it is untouched.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="notice" data-tone="info">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2" stroke-linecap="round"/></svg>
+      <span><b>About the pictures.</b> Every preview here is drawn in CSS from the same primitives a photographer would name — a light source, a falloff, a cast, a grain, a blur — so a tile genuinely demonstrates its aesthetic. The built app replaces them with real generations; the layer names stay. No image model was spent on a mockup.</span>
+    </div>
+  </section>
+</main>
+
+<script src="shell.js"></script>
+<script>
+  const SCREENS = [
+    ['01-explore.html', 'Explore', 'off-guard-flash', 'The discovery wall — featured, trending, staff picks, categories, search, sort, creators. Hover a tile and it fans three example generations.'],
+    ['02-create.html', 'Create a Styleprint', 'paparazzi', 'Upload → analyse → fourteen-field spec → proof on three subjects → approve → save. The approval gate is on screen the whole way.'],
+    ['03-director.html', 'AI Style Director', 'flash', 'Chat that edits the spec instead of rewriting it, with the changed fields marked and their old values kept.'],
+    ['04-detail.html', 'Styleprint detail', 'cinematic', 'Hero, what it specialises in, six example generations on six subjects, the full spec, version history, related styles.'],
+    ['05-generate.html', 'Generation workspace', 'luxury', 'Your prompt plus the loaded style. Model-aware controls, and a panel showing exactly what gets sent.'],
+    ['06-mixer.html', 'Style Mixer', 'mix', 'Two or more styles, influence sliders totalling 100%, a provenance table saying which field came from where, and a refining chat.'],
+    ['07-library.html', 'My Styleprints', 'editorial', 'Six shelves: created, private, published, remixed, mixed, favorites. Lineage on every card.'],
+    ['08-history.html', 'Generation history', 'y2k', 'Every run with its prompt, style version, model and settings — re-runnable, including the one that failed and why.'],
+    ['09-creator.html', 'Creator profile', 'surreal', 'Their published styles, total generations, follow, and a plain note on what stays private.'],
+  ];
+
+  document.getElementById('screens').innerHTML = SCREENS.map(([href, name, look, desc], i) =>
+    `<article class="card card-wide rise">
+      <a href="${href}" style="display:block;position:relative">
+        <div class="card-flags"><span class="flag mono">${String(i + 1).padStart(2, '0')}</span></div>
+        ${swatch(look, { seed: i + 2 })}
+      </a>
+      <div class="card-body">
+        <div class="card-title"><b><a href="${href}">${name}</a></b></div>
+        <p class="card-desc">${desc}</p>
+        <div class="btn-row" style="margin-top:6px"><a class="btn btn-sm" href="${href}">Open this screen</a></div>
+      </div>
+    </article>`).join('');
+</script>
+</body>
+</html>
