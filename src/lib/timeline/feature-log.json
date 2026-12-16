@@ -1,5 +1,23 @@
 [
  {
+  "id": "b0aeffc5:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records snapshot",
+  "detail": "Another session committed its God's Army chat between my last two commits, so the snapshot needed its records back. This is the generated half only.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "61bcbe49:projects-timeline",
+  "date": "2026-12-15",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records snapshot",
+  "detail": "The previous commit's snapshot had absorbed another session's uncommitted gods-army record edits, because the generator reads the working tree and this folder is shared. Regenerated from a clean checkout of HEAD, so it describes only what is committed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e50446c3:gods-army",
   "date": "2026-12-15",
   "slug": "gods-army",
