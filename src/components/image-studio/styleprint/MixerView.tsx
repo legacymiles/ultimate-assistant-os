@@ -28,6 +28,7 @@ import { SpecTable } from "./SpecTable";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
 import { CompareSlider } from "./CompareSlider";
+import { StylePicker } from "./StylePicker";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
 
 type Prov = { facet: string; label: string; from: string; why: string }[];
@@ -39,8 +40,16 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
   const [warning, setWarning] = useState("");
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
-  const [picking, setPicking] = useState(false);
-  const [query, setQuery] = useState("");
+  // "" = closed, "add" = choosing a new slot, any other value = the id of the
+  // bench row being swapped out. One piece of state, because two booleans and
+  // an id is how a dialog ends up open for the wrong row.
+  const [picking, setPicking] = useState("");
+  // What the fused mix drew. Filed like any other generation, so it is in
+  // History with its prompt the moment it exists.
+  const [mixSubject, setMixSubject] = useState("");
+  const [mixShot, setMixShot] = useState<{ src: string; subject: string; tint: string; model: string; generationId?: string } | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [drawTrouble, setDrawTrouble] = useState("");
 
   const pool = useMemo(() => {
     const seen = new Map<string, Styleprint>();
@@ -80,8 +89,18 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
 
   const move = (id: string, value: number) => setParts((p) => setInfluence(p, id, value));
   const addPart = (id: string) => {
-    setPicking(false);
+    setPicking("");
     setParts((p) => (p.some((x) => x.styleprintId === id) || p.length >= MAX_PARTS ? p : setInfluence([...p, { styleprintId: id, influence: 20 }], id, 20)));
+  };
+  /** Swap one bench row for another style, keeping its influence exactly. */
+  const swapPart = (was: string, now: string) => {
+    setPicking("");
+    if (was === now) return;
+    setParts((p) => (p.some((x) => x.styleprintId === now) ? p : p.map((x) => (x.styleprintId === was ? { ...x, styleprintId: now } : x))));
+    // The old fuse was of other styles. Keeping it on screen under a changed
+    // bench is the lie this screen must never tell.
+    setDraft(null);
+    setMixShot(null);
   };
   const dropPart = (id: string) => setParts((p) => (p.length <= 2 ? p : setInfluence(p.filter((x) => x.styleprintId !== id), p.find((x) => x.styleprintId !== id)!.styleprintId, 50)));
 
@@ -92,6 +111,27 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
     setProvenance(out.provenance);
     setWarning(out.warning ?? "");
     if (!name) setName(out.draft.name);
+  };
+
+  /**
+   * Draw a picture with the fused mix.
+   *
+   * The generate route already takes a draftId, files the result as a real
+   * Generation and keeps it in History — so "the fuse makes a new image that
+   * is saved" needed the button, not a new endpoint. It draws on whatever can
+   * draw for free (models.ts), and it never touches the parents.
+   */
+  const drawMix = async () => {
+    if (!draft || !mixSubject.trim()) return;
+    setDrawing(true);
+    setDrawTrouble("");
+    const out = await api.generate({ draftId: draft.id, prompt: mixSubject });
+    setDrawing(false);
+    if (!out) {
+      setDrawTrouble("Nothing was drawn, and nothing was spent. The banner above says what is up — usually WanGP on your PC needs starting.");
+      return;
+    }
+    setMixShot({ ...out.image, generationId: out.generation?.id });
   };
 
   const keep = async () => {
@@ -192,7 +232,18 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
               if (!s) return null;
               return (
                 <div className="bench-row" key={p.styleprintId}>
-                  <Swatch look={lookFor(s)} seed={seedOf(s.id)} className="sw-chip" />
+                  {/* Labelled, not a bare picture: tapping the style you are
+                      about to replace is the obvious move, so it has to say
+                      what it does. */}
+                  <button type="button" className="bench-pick" onClick={() => setPicking(p.styleprintId)} aria-label={`Change ${s.name} for another style`}>
+                    {s.examples[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={imageUrl(s.examples[0].src, { style: s.id }, true)} alt="" style={{ background: s.examples[0].tint }} loading="lazy" />
+                    ) : (
+                      <Swatch look={lookFor(s)} seed={seedOf(s.id)} />
+                    )}
+                    <span>Change</span>
+                  </button>
                   <div className="bench-body">
                     <div className="bench-title">
                       <b>{s.name}</b>
@@ -220,28 +271,10 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
             })}
 
             {parts.length < MAX_PARTS ? (
-              picking ? (
-                <>
-                  <Field label="Add a style">
-                    <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your styles and Explore" autoFocus />
-                  </Field>
-                  <div className="pills">
-                    {pool
-                      .filter((s) => !parts.some((p) => p.styleprintId === s.id) && s.name.toLowerCase().includes(query.toLowerCase()))
-                      .slice(0, 12)
-                      .map((s) => (
-                        <button key={s.id} type="button" className="pill" onClick={() => addPart(s.id)}>
-                          {s.name}
-                        </button>
-                      ))}
-                  </div>
-                </>
-              ) : (
-                <button className="btn" type="button" onClick={() => setPicking(true)}>
-                  <Icon name="create" />
-                  <span>Add another style</span>
-                </button>
-              )
+              <button className="btn" type="button" onClick={() => setPicking("add")}>
+                <Icon name="create" />
+                <span>Add another style</span>
+              </button>
             ) : (
               <p className="muted">Five is the most a mix can hold — past that, nothing survives of any of them.</p>
             )}
@@ -290,6 +323,49 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
           <Field label="Name it">
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={draft.name} />
           </Field>
+
+          {/* The fuse makes a picture, and the picture is kept. Without this
+              the mix was fourteen paragraphs of prose and nothing to look at,
+              which is no way to judge whether two looks actually fused. */}
+          <div className="section-head">
+            <h3 className="h4">See what it draws</h3>
+            <p className="muted">Drawn with the mix, filed in History with its prompt. The styles you mixed are still untouched.</p>
+          </div>
+          <div className="mix-draw">
+            <Field label="A picture of…" hint="anything — the mix decides how it looks">
+              <input
+                className="input"
+                value={mixSubject}
+                onChange={(e) => setMixSubject(e.target.value)}
+                placeholder="A man leaning on a car outside a petrol station at night"
+              />
+            </Field>
+            <button className="btn" type="button" onClick={() => void drawMix()} disabled={!mixSubject.trim() || drawing || api.busy === "generate"}>
+              <Icon name="spark" />
+              <span>{drawing ? "Drawing…" : "Draw it with this mix"}</span>
+            </button>
+          </div>
+          {drawTrouble ? (
+            <div className="notice" data-tone="warn">
+              <Icon name="warn" />
+              <p>{drawTrouble}</p>
+            </div>
+          ) : null}
+          {drawing ? <div className="shimmer" style={{ aspectRatio: "3 / 4", maxWidth: 320 }} /> : null}
+          {mixShot && !drawing ? (
+            <figure className="proof mix-shot">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={mixShot.generationId ? imageUrl(mixShot.src, { generation: mixShot.generationId }) : imageUrl(mixShot.src, { draft: draft.id })}
+                alt={mixShot.subject}
+                style={{ background: mixShot.tint }}
+              />
+              <figcaption>
+                <span>{mixShot.model}</span>
+                <span>Saved in History</span>
+              </figcaption>
+            </figure>
+          ) : null}
           <div className="choice" role="radiogroup" aria-label="Who can see it">
             <button type="button" className="choice-item" role="radio" aria-checked={visibility === "private"} onClick={() => setVisibility("private")}>
               <Icon name="lock" />
@@ -313,6 +389,21 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
             </button>
           </div>
         </section>
+      ) : null}
+
+      {picking ? (
+        <StylePicker
+          pool={pool}
+          taken={parts.map((x) => x.styleprintId)}
+          title={picking === "add" ? "Add a style to the bench" : `Replace ${byId.get(picking)?.name ?? "this style"}`}
+          note={
+            picking === "add"
+              ? `Every style you can reach — ${pool.length} of them. The one you choose joins the bench at 20% and the others rebalance.`
+              : "The new style takes this slot's influence exactly, so the balance you set is kept. The fuse below clears, because it was a fuse of different styles."
+          }
+          onPick={(id) => (picking === "add" ? addPart(id) : swapPart(picking, id))}
+          onClose={() => setPicking("")}
+        />
       ) : null}
     </>
   );

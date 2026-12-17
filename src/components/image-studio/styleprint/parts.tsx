@@ -4,6 +4,7 @@
 // honest provider banner, the profile-versus-LoRA label, empty states that
 // teach, and the style card.
 
+import { CardSpotlight } from "@/components/aceternity/card-spotlight";
 import type { CSSProperties, ReactNode } from "react";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
@@ -57,7 +58,13 @@ export interface Feature {
 
 export function FeatureRail({ page, features }: { page: string; features: Feature[] }) {
   return (
-    <div className="feat" data-rail={page}>
+    /* The rail is on every screen and is in the FIRST paint — it is the page
+       introducing itself before any data has arrived. Aceternity's Card
+       Spotlight (MIT) rides on it so that first paint is already alive, and
+       so every page carries a real sourced component without waiting on a
+       fetch. The light is the same radial the registry draws; it holds still
+       under prefers-reduced-motion. */
+    <CardSpotlight className="feat" data-rail={page} data-component="@aceternity/card-spotlight">
       {features.map((f) =>
         f.onClick || f.href ? (
           <button key={f.label} className="feat-item" type="button" onClick={f.onClick}>
@@ -77,7 +84,7 @@ export function FeatureRail({ page, features }: { page: string; features: Featur
           </div>
         ),
       )}
-    </div>
+    </CardSpotlight>
   );
 }
 
@@ -87,28 +94,25 @@ export function FeatureRail({ page, features }: { page: string; features: Featur
 
 export function ProviderNotice({ me }: { me: Me | null }) {
   if (!me) return null;
-  const { localUp, paidKeyed } = me.lanes;
-  if (localUp && paidKeyed) {
-    return (
-      <div className="notice" data-tone="ok">
-        <Icon name="check" />
-        <p>
-          <b>Both drawers are up.</b> Flux 2 Klein draws free on your PC; the paid model is there for reference images and bigger frames.
-        </p>
-      </div>
-    );
-  }
+  const { localUp, paidKeyed, paidAllowed } = me.lanes;
+  // The owner's rule, 16 Dec 2026: free lanes only until they say otherwise.
+  // So a key on its own is not a drawer any more, and this banner says the
+  // true thing rather than offering a model the picker will refuse.
+  const paidUp = paidKeyed && paidAllowed;
   if (localUp) {
     return (
       <div className="notice" data-tone="ok">
         <Icon name="check" />
         <p>
-          <b>Drawing free on your PC.</b> Reference images and 2048&nbsp;px frames need an AI key — add OPENROUTER_API_KEY in Connections to switch that on.
+          <b>Drawing free on your own card.</b> Flux 2 Klein, in WanGP on your PC. Nothing here is charged to you
+          {paidUp
+            ? " unless you pick the paid model yourself — it is the only one that takes a reference image or draws at 2048 px."
+            : ", and paid image models are switched off. (ALLOW_PAID_IMAGES=1 in .env.local turns on the paid lane, which is the only one that takes a reference image.)"}
         </p>
       </div>
     );
   }
-  if (paidKeyed) {
+  if (paidUp) {
     return (
       <div className="notice">
         <Icon name="info" />
@@ -122,8 +126,9 @@ export function ProviderNotice({ me }: { me: Me | null }) {
     <div className="notice" data-tone="warn">
       <Icon name="warn" />
       <p>
-        <b>Nothing can draw pictures right now.</b> Reading a reference and refining a style need an AI key; drawing needs that or WanGP running in Pinokio. Everything else on this
-        page works — styles, specs, mixes and versions are all yours either way.
+        <b>Nothing can draw pictures right now.</b> The free drawer on your PC isn&rsquo;t answering — start WanGP in Pinokio — and paid image models are switched off, so nothing
+        fell back to costing you money. {paidKeyed ? "Reading a picture and refining a style still work; those run on a free model." : "Reading a picture and refining a style need an AI key (OPENROUTER_API_KEY in Connections)."}{" "}
+        Everything else on this screen works as it is.
       </p>
     </div>
   );
