@@ -162,6 +162,39 @@ export const LOCAL_MODELS: ChatModel[] = [
   ),
 ];
 
+/**
+ * The local group as it should actually be SHOWN: the models named above,
+ * plus anything else Bionic is holding right now.
+ *
+ * LOCAL_MODELS is a curated list with hand-written reasons to pick each one.
+ * It is not the truth about what is installed — the owner adds and removes
+ * GGUFs in Bionic whenever they like, and a menu that only ever shows two
+ * names is wrong the moment they install a third. So the list is the preamble
+ * and Bionic's own answer is the authority: a model it reports that nobody
+ * curated is still offered, with a plain label built from its id.
+ *
+ * Pure so it can be tested without a PC: `installed` is whatever
+ * localStatus() found, and an empty array simply gives back the curated list.
+ */
+export function localModelsToShow(installed: { id: string; sees?: boolean }[]): ChatModel[] {
+  const known = new Set(LOCAL_MODELS.map((m) => localModel(m.id)));
+  const extra = installed
+    .filter((m) => m.id && !known.has(m.id))
+    .map<ChatModel>((m) => ({
+      id: `${LOCAL_PREFIX}:${m.id}`,
+      // No vendor prefix, no quantisation suffix: "Huihui-Qwen3.5-4B-abliterated"
+      // reads better in a menu than the raw id, and the raw id is still the
+      // value being picked.
+      label: `${m.id.replace(/[-_]/g, " ").replace(/\s+/g, " ").trim()} · my GPU`,
+      why: "Installed in Bionic on this PC.",
+      // Only a vision model can be shown a picture, and Bionic says which is
+      // which. Guessing "yes" is how a photo reaches a model that cannot see.
+      reads: m.sees ? ["text", "image"] : ["text"],
+      route: "local",
+    }));
+  return [...LOCAL_MODELS, ...extra];
+}
+
 /** Everything that is not Claude. */
 export const OTHER_MODELS: ChatModel[] = [
   {
