@@ -29,6 +29,7 @@ import {
   winRate,
   type Profile,
 } from "@/lib/gods-army/profile";
+import { isJoinable, joinBlockedBecause, type OpenGame, type StartVote } from "@/lib/gods-army/lobby";
 import type { Member } from "@/lib/gods-army/net";
 import { SIGN_IN_HREF, type Account } from "./useAccount";
 
@@ -701,6 +702,18 @@ export interface PlayPanelProps {
     join: (code: string) => void;
     leave: () => void;
     link: string | null;
+    /** Open games anyone can join without a code, already sorted. */
+    games: OpenGame[];
+    /** Where the show of hands stands: "1 of 2 ready". */
+    vote: StartVote;
+    iVoted: boolean;
+    /** Why the match cannot start yet, in plain words. "" when it can. */
+    startBlocked: string;
+    /** Fill the empty seats with bots. */
+    bots: boolean;
+    setBots: (on: boolean) => void;
+    /** Only the host sets the room's bots choice. */
+    canSetBots: boolean;
   };
   chat: {
     messages: ChatMsg[];
@@ -794,15 +807,15 @@ export function PlayPanel({
         <span className="ga-eyebrow">Play with people</span>
         {!net.available ? (
           <p className="ga-empty">
-            Online rooms are switched off on this server for now. Every mode and map still plays —
+            Online games are switched off on this server for now. Every mode and map still plays —
             matches fill with bots, and your Faith and unlocks are saved.
           </p>
         ) : net.code ? (
           <div className="ga-room-open">
             <div className="ga-room-code">
-              <span className="ga-eyebrow">Room code</span>
+              <span className="ga-eyebrow">Your game · room code</span>
               <strong>{net.code}</strong>
-              <small>{net.status === "open" ? "Connected" : net.status}</small>
+              <small>{net.status === "open" ? "Open — anyone can find it in the list" : net.status}</small>
             </div>
             <div className="ga-room-actions">
               <button
@@ -817,20 +830,21 @@ export function PlayPanel({
                 {copied ? "Link copied" : "Copy join link"}
               </button>
               <button type="button" className="ga-ghost-btn" onClick={net.leave}>
-                Leave room
+                Leave game
               </button>
             </div>
             <ul className="ga-room-members">
               {net.members.map((m) => (
-                <li key={m.id}>
+                <li key={m.id} data-ready={m.ready ? "1" : "0"}>
                   <strong>{m.name}</strong>
                   <small>
                     {fighter(m.fighterId).name}
                     {m.host ? " · host" : ""}
                   </small>
+                  <em>{m.ready ? "Ready" : "Not ready"}</em>
                 </li>
               ))}
-              {net.members.length === 0 && <li className="ga-empty">Waiting for the room…</li>}
+              {net.members.length === 0 && <li className="ga-empty">Connecting…</li>}
             </ul>
             <ChatBox
               messages={chat.messages}
@@ -842,30 +856,67 @@ export function PlayPanel({
           </div>
         ) : (
           <div className="ga-room-join">
-            <button type="button" className="ga-ghost-btn" onClick={net.create}>
-              Open a room
-            </button>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (code.trim().length >= 4) net.join(code.trim().toUpperCase());
-              }}
-            >
-              <input
-                name="room"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="Room code"
-                maxLength={6}
-                aria-label="Room code"
-              />
-              <button type="submit" className="ga-ghost-btn" disabled={code.trim().length < 4}>
-                Join
+            <div className="ga-games">
+              <span className="ga-eyebrow">Open games — tap one to join</span>
+              <ul className="ga-game-list">
+                {net.games.map((g) => {
+                  const why = joinBlockedBecause(g);
+                  return (
+                    <li key={g.code}>
+                      <button
+                        type="button"
+                        className="ga-game-row"
+                        disabled={!isJoinable(g)}
+                        onClick={() => net.join(g.code)}
+                      >
+                        <strong>{g.host}</strong>
+                        <small>
+                          {MODES.find((m) => m.id === g.modeId)?.name ?? g.modeId} ·{" "}
+                          {MAPS.find((m) => m.id === g.mapId)?.name ?? g.mapId} ·{" "}
+                          {g.bots ? "with bots" : "people only"}
+                        </small>
+                        <span className="ga-game-count">
+                          {g.players} / {g.max}
+                        </span>
+                        <em>{why || "Join"}</em>
+                      </button>
+                    </li>
+                  );
+                })}
+                {net.games.length === 0 && (
+                  <li className="ga-empty">
+                    No open games right now. Open one below and it shows up here for everyone else —
+                    or play against bots on your own, straight away.
+                  </li>
+                )}
+              </ul>
+            </div>
+            <div className="ga-room-open-row">
+              <button type="button" className="ga-ghost-btn" data-big onClick={net.create}>
+                Open a game people can join
               </button>
-            </form>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (code.trim().length >= 4) net.join(code.trim().toUpperCase());
+                }}
+              >
+                <input
+                  name="room"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="Room code"
+                  maxLength={6}
+                  aria-label="Room code"
+                />
+                <button type="submit" className="ga-ghost-btn" disabled={code.trim().length < 4}>
+                  Join by code
+                </button>
+              </form>
+            </div>
             {!profile.invitesOpen && (
               <small className="ga-warn">Invites are off in your profile — only friends can reach you.</small>
             )}
@@ -873,15 +924,50 @@ export function PlayPanel({
         )}
       </section>
 
+      <section className="ga-choose ga-who">
+        <span className="ga-eyebrow">Who you play against</span>
+        <div className="ga-who-pick" role="group" aria-label="Who you play against">
+          <button
+            type="button"
+            className="ga-who-btn"
+            data-on={net.bots ? "1" : "0"}
+            disabled={!net.canSetBots}
+            onClick={() => net.setBots(true)}
+          >
+            <strong>People and bots</strong>
+            <small>Bots fill every empty seat, so a match starts the moment you want one.</small>
+          </button>
+          <button
+            type="button"
+            className="ga-who-btn"
+            data-on={net.bots ? "0" : "1"}
+            disabled={!net.canSetBots}
+            onClick={() => net.setBots(false)}
+          >
+            <strong>People only</strong>
+            <small>No bots. The teams are as big as the people in your game.</small>
+          </button>
+        </div>
+        {!net.canSetBots && <small className="ga-warn">The host picks this for the game you joined.</small>}
+      </section>
+
       <button
         type="button"
         className="ga-big-play"
         onClick={onPlay}
         data-primary
+        data-voted={net.iVoted ? "1" : "0"}
+        disabled={!!net.startBlocked}
         data-component="@magicui/border-beam"
       >
-        <span>Battle</span>
-        <small>{MODES.find((m) => m.id === modeId)?.name} · {MAPS.find((m) => m.id === mapId)?.name}</small>
+        <span>{net.code && net.members.length > 1 ? (net.iVoted ? "Ready" : "Start") : "Battle"}</span>
+        <small>
+          {net.startBlocked
+            ? net.startBlocked
+            : net.code && net.members.length > 1
+              ? net.vote.line
+              : `${MODES.find((m) => m.id === modeId)?.name} · ${MAPS.find((m) => m.id === mapId)?.name}`}
+        </small>
         <BorderBeam size={160} duration={8} colorFrom="#ffd25e" colorTo="#ff3b4d" />
       </button>
     </div>

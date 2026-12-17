@@ -538,6 +538,200 @@
   color: var(--ga-faint);
 }
 
+/* --- the lobby: open games, who you play, the show of hands ---------------- */
+
+.ga-room-join {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ga-games {
+  width: 100%;
+}
+
+.ga-game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row is the whole button: a game you can join is never a small link. */
+.ga-game-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: "name count join" "sub count join";
+  gap: 2px 16px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid var(--ga-line);
+  border-radius: 14px;
+  background: var(--ga-glass);
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.18s, transform 0.18s, background 0.18s;
+}
+
+.ga-game-row:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--ga-holy);
+  background: rgba(255, 210, 94, 0.08);
+}
+
+.ga-game-row:disabled {
+  opacity: 0.55;
+}
+
+.ga-game-row strong {
+  grid-area: name;
+  font-size: 1.12rem;
+}
+
+.ga-game-row small {
+  grid-area: sub;
+  color: var(--ga-faint);
+}
+
+.ga-game-row .ga-game-count {
+  grid-area: count;
+  font-family: var(--font-ga-mono), monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+
+.ga-game-row em {
+  grid-area: join;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--ga-holy);
+  color: #170e03;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.ga-game-row:disabled em {
+  background: transparent;
+  border: 1px solid var(--ga-line);
+  color: var(--ga-faint);
+}
+
+.ga-room-open-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.ga-room-open-row form {
+  display: flex;
+  gap: 8px;
+}
+
+.ga-ghost-btn[data-big] {
+  padding: 14px 22px;
+  font-size: 1.05rem;
+  border-color: var(--ga-holy);
+  color: var(--ga-holy);
+}
+
+/* Who you play against: two big labelled choices, never a hidden switch. */
+.ga-who-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.ga-who-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--ga-line);
+  border-radius: 14px;
+  background: var(--ga-glass);
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.18s, background 0.18s, transform 0.18s;
+}
+
+.ga-who-btn strong {
+  font-size: 1.08rem;
+}
+
+.ga-who-btn small {
+  color: var(--ga-faint);
+}
+
+.ga-who-btn[data-on="1"] {
+  border-color: var(--ga-holy);
+  background: rgba(255, 210, 94, 0.12);
+}
+
+.ga-who-btn[data-on="1"] strong {
+  color: var(--ga-holy);
+}
+
+.ga-who-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.ga-who-btn:disabled {
+  opacity: 0.6;
+}
+
+/* Ready marks on the people in your game. */
+.ga-room-members li[data-ready="1"] {
+  border-color: var(--ga-holy);
+  background: rgba(255, 210, 94, 0.12);
+}
+
+.ga-room-members li em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ga-faint);
+}
+
+.ga-room-members li[data-ready="1"] em {
+  color: var(--ga-holy);
+}
+
+/* You have pressed Start and the room is still deciding. */
+.ga-big-play[data-voted="1"] {
+  background: linear-gradient(100deg, #8ad0ff, #5aa9ff);
+}
+
+.ga-big-play:disabled {
+  background: linear-gradient(100deg, #6b6f7a, #4d525c);
+  color: #e9ecf2;
+  box-shadow: none;
+}
+
+.ga-big-play:disabled:hover {
+  transform: none;
+}
+
+@media (max-width: 560px) {
+  .ga-game-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name count" "sub count" "join join";
+    gap: 4px 12px;
+  }
+
+  .ga-game-row em {
+    margin-top: 8px;
+    text-align: center;
+  }
+}
+
 /* --- tables --------------------------------------------------------------- */
 
 .ga-table {
