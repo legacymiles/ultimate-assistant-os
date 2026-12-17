@@ -105,6 +105,7 @@ export function SiteCard({
   site,
   why,
   hovered = false,
+  isNew = false,
   onOpen,
   onFavorite,
   onSave,
@@ -117,6 +118,8 @@ export function SiteCard({
   why?: string;
   /** True while the pointer is over this row, from the hover grid around it. */
   hovered?: boolean;
+  /** Arrived by itself and not yet opened, starred or edited. */
+  isNew?: boolean;
   onOpen: (site: Website) => void;
   onFavorite: (key: string, value: boolean) => void;
   onSave: (key: string, patch: WebsiteOverride) => void;
@@ -258,6 +261,11 @@ export function SiteCard({
               {site.status === "dead" && (
                 <span className="rounded-lg border border-red-400/40 bg-red-400/10 px-2.5 py-1 text-[15px] font-medium text-red-300">
                   Link dead
+                </span>
+              )}
+              {isNew && (
+                <span className="rounded-lg border border-brand/40 bg-brand/15 px-2.5 py-1 text-[15px] font-medium text-brand">
+                  New
                 </span>
               )}
               {!site.saved && (

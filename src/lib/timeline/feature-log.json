@@ -18,6 +18,24 @@
   "source": "git"
  },
  {
+  "id": "c2d7c0a9:websites",
+  "date": "2026-12-16",
+  "slug": "websites",
+  "title": "New websites announce themselves with a New label, animation and shine border",
+  "detail": "A site that arrives after the first look on this device is marked New, animates in (Magic UI Animated List) and wears a shine border (Magic UI Shine Border) until it is opened, starred or edited.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2d7c0a9:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "New websites announce themselves with a New label, animation and shine border",
+  "detail": "A site that arrives after the first look on this device is marked New, animates in (Magic UI Animated List) and wears a shine border (Magic UI Shine Border) until it is opened, starred or edited.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ddb1035d:websites",
   "date": "2026-12-16",
   "slug": "websites",
