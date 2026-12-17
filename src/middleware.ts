@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_GATES, constantTimeEqual, gateHash } from "@/lib/appGate";
 import { PUBLIC_HOME, isOwner, parseOwnerEmails, routeAccess } from "@/lib/hubAccess";
+import { httpsRedirect } from "@/lib/httpsOnly";
 
 /** Emails allowed into the private hub. Unset = nobody (fail-closed). */
 const OWNER_EMAILS = parseOwnerEmails(process.env.HUB_OWNER_EMAILS);
@@ -234,6 +235,16 @@ async function gateRedirect(request: NextRequest, path: string): Promise<NextRes
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+
+  // Plain http on the live site goes to https before anything else runs. 308
+  // keeps the method and body, so a Shortcut posting to an http address still
+  // arrives.
+  const secure = httpsRedirect(
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
+    request.headers.get("x-forwarded-proto"),
+    path + request.nextUrl.search,
+  );
+  if (secure) return NextResponse.redirect(secure, 308);
 
   // ----- Token-authenticated ingest ---------------------------------------
   // Two callers have no Supabase session and never will, because they are not
