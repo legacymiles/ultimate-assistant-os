@@ -154,7 +154,36 @@ export function useProfile(personaId: string) {
     [personaId, state.assets],
   );
 
+  /**
+   * Change what a file is FOR — today, marking a voice note as one this
+   * channel’s voice may be cloned from.
+   *
+   * Permission is the whole point of this call: "reference" means listen to it,
+   * "clone-source" means the owner has said it may be copied. It is saved by
+   * re-writing the asset’s record (the row upserts on id), and the list is
+   * moved first so the tick lands under the finger at once — put back if the
+   * save fails, never left looking saved.
+   */
+  const setAssetUse = useCallback(
+    async (id: string, use: PersonaAsset["use"]) => {
+      const before = state.assets;
+      const asset = before.find((a) => a.id === id);
+      if (!asset) return;
+      setState((s) => ({ ...s, assets: s.assets.map((a) => (a.id === id ? { ...a, use } : a)) }));
+      const res = await fetch("/api/social-personas/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ persona: personaId, asset: { ...asset, use } }),
+      }).catch(() => null);
+      if (!res || !res.ok) {
+        const message = res ? await readError(res, "Couldn’t save that.") : "That didn’t reach the server.";
+        setState((s) => ({ ...s, assets: before, error: message }));
+      }
+    },
+    [personaId, state.assets],
+  );
+
   const clearError = useCallback(() => setState((s) => ({ ...s, error: "" })), []);
 
-  return { ...state, reload: load, addSample, removeSample, addAsset, removeAsset, clearError };
+  return { ...state, reload: load, addSample, removeSample, addAsset, removeAsset, setAssetUse, clearError };
 }

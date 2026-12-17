@@ -11,6 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../icons";
 import { assetsByRole } from "@/lib/social-personas/profile";
+import { cloneBrief, CLONE_FOLDER, cloneReadiness } from "@/lib/social-personas/voiceClone";
+import { fileRequest } from "@/lib/studio-home/fileRequest";
 import type { AssetRole, Persona, WritingSample } from "@/lib/social-personas/types";
 import { Btn, inputCls } from "./bits";
 import type { LoadedAsset, useProfile } from "./useProfile";
@@ -165,12 +167,24 @@ function VoiceTab({ persona, profile }: { persona: Persona; profile: Profile }) 
                   <p className="truncate text-sm text-ink">{n.name || "Voice note"}</p>
                   {n.url && <audio controls preload="none" src={n.url} className="mt-1 h-8 w-full" />}
                   {n.transcript && <p className="mt-1 line-clamp-2 text-xs text-ink-faint">{n.transcript}</p>}
+                  {/* A voice is a person: cloning needs the owner to say so,
+                      per note, and it is never assumed from an upload. */}
+                  <label className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                    <input
+                      type="checkbox"
+                      checked={n.use === "clone-source" || n.use === "clone"}
+                      disabled={n.use === "clone"}
+                      onChange={(e) => void profile.setAssetUse(n.id, e.target.checked ? "clone-source" : "reference")}
+                    />
+                    This voice may be cloned
+                  </label>
                 </div>
                 <Remove onClick={() => void profile.removeAsset(n.id)} what="voice note" />
               </li>
             ))}
           </ul>
         )}
+        <MakeTheVoice persona={persona} profile={profile} />
       </section>
 
       <section>
@@ -202,6 +216,53 @@ function VoiceTab({ persona, profile }: { persona: Persona; profile: Profile }) 
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+/**
+ * Making this channel’s voice — on the owner’s own machine.
+ *
+ * The hub cannot clone a voice and says so plainly rather than offering a
+ * button that would fail. What it CAN do is hand the PC a precise job (every
+ * note’s storage key, local and free, where to put the result) and show where
+ * that job has got to. The reading comes from `cloneReadiness`, which also
+ * writes the brief — so the screen and the PC can never disagree about
+ * whether this is possible yet.
+ */
+function MakeTheVoice({ persona, profile }: { persona: Persona; profile: Profile }) {
+  const [asked, setAsked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const readiness = cloneReadiness(profile.assets, asked);
+
+  return (
+    <div className="mt-3 rounded-xl border border-line bg-panel-2 p-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <h4 className="text-sm font-medium text-ink">This channel’s voice</h4>
+        {readiness.seconds > 0 && <span className="text-xs tabular-nums text-ink-faint">{readiness.seconds}s clonable</span>}
+        {readiness.state === "ready" && (
+          <Btn
+            className="ml-auto"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setProblem("");
+              void fileRequest(CLONE_FOLDER, cloneBrief(persona, readiness))
+                .then(() => setAsked(true))
+                .catch((e: unknown) => setProblem(e instanceof Error ? e.message : "In Queue didn’t take it."))
+                .finally(() => setBusy(false));
+            }}
+          >
+            {busy ? "Asking your PC…" : "Make it on my PC"}
+          </Btn>
+        )}
+      </div>
+      <p className="mt-1 text-xs text-ink-muted">{readiness.reading}</p>
+      {problem && <p className="mt-1 text-xs text-amber-200">{problem}</p>}
+      {readiness.state === "ready" && (
+        <p className="mt-1 text-[11px] text-ink-faint">Made locally and free on your own machine — never a paid voice service.</p>
+      )}
     </div>
   );
 }

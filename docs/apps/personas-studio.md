@@ -21,6 +21,26 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **Make this channel’s voice** (2026-12-17) — `voiceClone.ts` (pure, 13 tests) +
+  `MakeTheVoice` in `VoiceLookSheet.tsx`. The hub cannot clone a voice and does not pretend to:
+  it hands the owner’s PC a precise job through In Queue (`app:personas-studio`) naming every
+  note’s storage key, telling it to use the local AuK/Phonon route — free, never a paid voice
+  service — and where to save the result so it comes back as an asset with `use: "clone"`.
+  A per-note **"This voice may be cloned"** tick is what turns a note into clone material
+  (`setAssetUse` in `useProfile.ts`), and the button only appears once one exists.
+
+- **One post, every platform** (2026-12-17) — `variants.ts` (pure, 21 tests): a variant is an
+  OVERRIDE on the draft, never a copy, so fixing the base still reaches every platform that is not
+  holding its own version. Generated versions trim the hashtags to what reads as native there
+  (X 2 · YouTube/Facebook 3 · TikTok 5 · Instagram 10). **An edited version is never silently
+  overwritten** — "Rewrite the untouched ones" spares anything marked yours, and says so when
+  there was nothing to rewrite. `VariantsSection.tsx` shows every account with its own words and
+  its own character count on the post itself, not behind a "customise" toggle.
+- **Written vs sent, kept apart** (2026-12-17) — `intended()` is the caption as written, uncut;
+  `effective()` is what actually goes out, trimmed by the same `cutCaption` rule. Pre-flight and
+  the counts read the first (the cut always fits, so reading it would make "too long" impossible
+  to detect); the sender reads the second.
+
 - **Make it in Director Chat** (2026-12-17) — a post hands itself to Video Director Chat with
   this channel’s cast, look book, voice and shape already filled in: `handoff.ts` `personaBrief`
   (pure, tested) builds the brief, `toDirector.ts` turns it into a Production carrying
@@ -111,6 +131,23 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A voice is never cloned from a note nobody marked.** `reference` means listen to it;
+  `clone-source` is the owner saying it may be copied. `cloneReadiness` counts only the second
+  kind and names what is missing — a clone built from a reference note would be a copy nobody
+  agreed to.
+- **The hub never claims it can clone a voice.** The work is the PC’s; the screen says so, and
+  the brief says local and free with no paid service named. Showing a button that would fail is
+  worse than showing the reason it cannot run yet.
+- **A clone-source note whose length was never measured is NOT refused.** Refusing on a missing
+  number would block a note that is actually two minutes long.
+- **An edited variant is never overwritten by a regeneration.** It is the one rule that makes
+  per-platform versions trustworthy; without it the owner stops believing what is on screen.
+- **A variant whose account is unticked is KEPT, not deleted.** Losing hand-written words to a
+  mis-tap is not recoverable; `strandedVariants` is how a screen says they are not going anywhere.
+- **The preview, pre-flight and the sender all read one function.** `intended` / `effective` in
+  variants.ts. Three ideas of the caption is three chances to post something nobody saw.
+- **`composeCaption` lives in studio.ts beside `captionFor`.** They are the same composition, one
+  cut and one not — apart, they drift, and preview.ts importing variants.ts for it was a cycle.
 - **A clip is copied into the personas bucket, never pointed at.** Publishing reads
   `social-personas-media` and only that; a post pointing at a `video-director` key looks right on
   every screen and fails at the one moment that matters.
@@ -272,5 +309,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/social-personas/queue.test.ts`
 - `src/lib/social-personas/rows.test.ts`
 - `src/lib/social-personas/studio.test.ts`
+- `src/lib/social-personas/variants.test.ts`
+- `src/lib/social-personas/voiceClone.test.ts`
 - `src/lib/social-personas/weekPlan.test.ts`
 <!-- code:end -->
