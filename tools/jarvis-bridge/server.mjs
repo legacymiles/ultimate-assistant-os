@@ -47,6 +47,7 @@
 // ---------------------------------------------------------------------------
 
 import * as brain from "./brain.mjs";
+import * as local from "./local.mjs";
 import * as rclone from "./rclone.mjs";
 import * as face from "./face.mjs";
 import * as ownFace from "./own-face.mjs";
@@ -179,6 +180,12 @@ const ROUTES = {
   // unmodified Claude Code on this PC. See brain.mjs.
   "POST /brain/claude": (b) => brain.think(b),
   "POST /brain/claude/check": () => brain.check(),
+
+  // Jarvis thinking on the owner's OWN graphics card, through Bionic on this
+  // PC. It goes through here rather than straight from the page because Bionic
+  // sends no CORS headers at all, so a tab cannot reach it — see local.mjs.
+  "POST /brain/local": (b) => local.think(b),
+  "POST /brain/local/list": () => local.list(),
 
   // Read-only list of the owner's rclone remotes and their real storage, for
   // the Backups dashboard. See rclone.mjs.

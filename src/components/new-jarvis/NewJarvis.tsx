@@ -106,10 +106,10 @@ import { identityCardsNow, profileNodesNow } from "@/lib/identity/sync";
 import { loadFocus, saveFocus, type Focus } from "@/lib/capture/focus";
 import { liveState } from "@/lib/capture/live";
 import { styleDigest } from "@/lib/profiles/style";
-import { CHAT_MODEL_KEY } from "@/lib/new-jarvis/chatModels";
+import { CHAT_MODEL_KEY, isLocal } from "@/lib/new-jarvis/chatModels";
 import { CHAT_MODEL_EVENT, announceChatModel } from "@/lib/new-jarvis/useChatModel";
 import { plainSiteError } from "@/lib/new-jarvis/plainErrors";
-import { askBrain, type BrainReply, type RungRunner } from "@/lib/jarvis-brain";
+import { askBrain, localBrain, type BrainReply, type RungRunner } from "@/lib/jarvis-brain";
 import { BridgeError, planBrainReady } from "@/lib/new-jarvis/bridge";
 import { MAX_CHAT_MEDIA, buildUserContent, prepareMedia, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { noteLaunch } from "@/lib/new-jarvis/launcher";
@@ -1351,10 +1351,37 @@ ${reflex.best.excerpt ?? ""}`.trim()
               })) as BrainReply;
             };
 
+            // A model on the owner's own graphics card. It answers in WORDS and
+            // drives no tools, and that is deliberate: a 4B abliterated build
+            // does not follow this app's tool protocol reliably, and a
+            // half-made tool call does real work wrongly. So a local pick is a
+            // conversation, and a turn that needs tools steps to a rung that
+            // has them — out loud, with the note saying why.
+            const local: RungRunner = async (rung) => {
+              // NO `prepare` round-trip, deliberately. The server builds the
+              // system prompt for the other rungs, but asking it would post
+              // these messages to the hub before the GPU ever saw them — and
+              // the group this pick sits in promises "nothing leaves the
+              // machine". It would also be the slowest part of the turn, for a
+              // tool list this rung cannot use anyway.
+              const system =
+                "You are Jarvis, the owner's assistant, thinking on their own computer. " +
+                "Answer in words, briefly and plainly. You have no tools on this rung: if " +
+                "something genuinely needs one, say so in a sentence instead of pretending.";
+              return localBrain({ system, messages })(rung);
+            };
+
             const answer = await askBrain({
               model: chatModel,
               planReachable: planBrainReady(bridge.health),
+              // Not a cached probe. The owner picking a local model IS the
+              // signal to try it; if Bionic is closed the attempt fails with
+              // the real reason ("Bionic isn't answering on this PC") and the
+              // ladder steps down saying so. A stale "reachable" flag would
+              // instead hide the pick with no explanation.
+              localReachable: isLocal(chatModel),
               plan,
+              local,
               cloud: async (rung) => (await post({ messages, ...ask, ...(rung.model ? { model: rung.model } : {}) })) as BrainReply,
               // Said while the turn is still running, not revealed at the end.
               onNote: (note) => patch(block.id, { note }),
