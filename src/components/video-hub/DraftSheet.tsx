@@ -298,7 +298,7 @@ function Editor({ persona, draft, personas, draftId, flash, go, onClose, ask }: 
                 {video ? <Poster video={video} className="pl-vid-p" /> : <span className="vh-poster pl-vid-p" aria-hidden><Icon.Film width={20} height={20} /></span>}
                 <span className="pl-vid-t">
                   <b>{video?.title ?? draft.media?.name}</b>
-                  {!video && <small>{draft.videoId ? "No longer in the library" : "Added in Personas Studio"}</small>}
+                  {!video && <small>{draft.videoId ? "No longer in the library" : "Added in Content Creator Studio"}</small>}
                   {video && (
                     <button type="button" className="pl-link" onClick={() => { onClose(); go("library", video.id); }}>
                       Open in the library
@@ -379,7 +379,7 @@ function Editor({ persona, draft, personas, draftId, flash, go, onClose, ask }: 
             <h3>Where it posts</h3>
             {persona.accounts.length === 0 ? (
               <p className="vh-mut">
-                {persona.name} has no accounts yet. <a href="/apps/personas-studio">Add one in Personas Studio</a>.
+                {persona.name} has no accounts yet. <a href="/apps/personas-studio">Add one in Content Creator Studio</a>.
               </p>
             ) : (
               <ul className="pl-accts">

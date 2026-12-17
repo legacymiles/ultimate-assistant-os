@@ -61,7 +61,7 @@ export function AgentWorkspace({ m, agent, onClose }: { m: MoneyAgents; agent: A
         <div style={{ display: "grid", gap: 12, marginTop: 10 }}>
           <div className="mas-grid-2">
             <label className="mas-field">
-              <span>Posts as (a Personas Studio persona)</span>
+              <span>Posts as (a Content Creator Studio persona)</span>
               <select
                 className="mas-select"
                 value={agent.personaId ?? ""}
@@ -70,7 +70,7 @@ export function AgentWorkspace({ m, agent, onClose }: { m: MoneyAgents; agent: A
                   set({ personaId: id, accountIds: accountsOf(m.personas, id).map((a) => a.id) });
                 }}
               >
-                <option value="">{m.personas.length ? "Pick a persona" : "No personas yet — make one in Personas Studio"}</option>
+                <option value="">{m.personas.length ? "Pick a persona" : "No personas yet — make one in Content Creator Studio"}</option>
                 {m.personas.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}

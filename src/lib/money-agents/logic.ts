@@ -605,14 +605,14 @@ export function arrivedFromPc(items: Item[], q: QueueLike | null): string[] {
   return items.filter((i) => i.stage === "rendering" && makeState(i, q).state === "done").map((i) => i.id);
 }
 
-/** Approved items Personas Studio has since posted — they move to Posted by themselves. */
+/** Approved items Content Creator Studio has since posted — they move to Posted by themselves. */
 export function wentLive(items: Item[], personas: Persona[]): string[] {
   return items.filter((i) => i.stage === "approved" && isLive(i, personas)).map((i) => i.id);
 }
 
 // ----- views & money --------------------------------------------------------
 
-/** Views for an item: Personas Studio's synced number first, then the owner's own count. */
+/** Views for an item: Content Creator Studio's synced number first, then the owner's own count. */
 export function itemViews(item: Item, personas: Persona[]): number {
   if (item.personaId && item.draftId) {
     const persona = personas.find((p) => p.id === item.personaId);
@@ -623,7 +623,7 @@ export function itemViews(item: Item, personas: Persona[]): number {
   return item.manualViews ?? 0;
 }
 
-/** True when Personas Studio has seen this item go live. */
+/** True when Content Creator Studio has seen this item go live. */
 export function isLive(item: Item, personas: Persona[]): boolean {
   if (item.stage === "posted") return true;
   if (!item.personaId || !item.draftId) return false;
@@ -723,12 +723,12 @@ export function compact(n: number): string {
   return String(Math.round(n));
 }
 
-// ----- the hand-off to Personas Studio --------------------------------------
+// ----- the hand-off to Content Creator Studio --------------------------------------
 
 /**
- * The Personas Studio draft an approved item becomes.
+ * The Content Creator Studio draft an approved item becomes.
  *
- * Ready (or Scheduled when a time was picked) — Personas Studio's own calendar
+ * Ready (or Scheduled when a time was picked) — Content Creator Studio's own calendar
  * and posting queue take it from there, through the accounts it already has
  * connected. This app never posts anything itself.
  */
@@ -774,7 +774,7 @@ export function defaultCaption(item: Pick<Item, "hook" | "title">, agent: Agent)
   return { caption: base, hashtags: Array.from(new Set([...words, "fyp", "viral"])) };
 }
 
-/** Which Personas Studio accounts an agent can post to. */
+/** Which Content Creator Studio accounts an agent can post to. */
 export function accountsOf(personas: Persona[], personaId: string | null) {
   return personas.find((p) => p.id === personaId)?.accounts ?? [];
 }

@@ -36,6 +36,12 @@ export const SKIPPED = {
   "Videos, posts and clips you saved: things to watch, not sites": [
     "youtube-videos:v1", "viral-studio:v1", "dances:v1", "video-director:reverse:v1",
     "src/lib/dances/daily.ts", "src/lib/video-director/server/store.ts",
+    // Content Creator Studio's row-shaped half. A post's `url` is where that
+    // video lives on TikTok or Instagram — a thing the persona published, not a
+    // site the owner saved. The addresses the library DOES want from this app
+    // are the persona's own account pages, and those stay in the board blob,
+    // which social-personas/types.ts already classifies as a source.
+    "persona_posts", "persona_drafts", "persona_draft_variants", "persona_assets", "persona_samples",
   ],
   "Search results and listings, not something you saved": [
     "dump-finder:v1", "friends-night-out:v1", "buildflip-2:prefs:v1", "search_cache", "search_usage",
@@ -86,6 +92,9 @@ export const SKIPPED = {
     "src/lib/realtime-agent/server/geminiUsage.ts", "src/lib/realtime-agent/server/keyStore.ts",
     "src/lib/realtime-agent/server/minutesStore.ts", "src/lib/realtime-agent/server/voiceStore.ts",
     "src/lib/site-errors/store.ts", "src/lib/social-personas/server/connectors.ts",
+    // Holds one mark per account: when the blob-to-tables import last ran and
+    // how many rows it wrote. Counts and a timestamp, no addresses.
+    "src/lib/social-personas/server/importBlob.ts",
     "src/lib/social-personas/server/platformKeys.ts", "src/lib/social-personas/server/queue.ts",
     "src/lib/stdsafe/store.ts",
   ],

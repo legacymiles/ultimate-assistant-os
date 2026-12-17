@@ -19,7 +19,7 @@ export function ApproveTab({ m, onOpenAgent, onGo }: { m: MoneyAgents; onOpenAge
     <div className="mas-approve">
       {!m.personas.length && (
         <p className="mas-note">
-          Approved videos go out through Personas Studio, and you have no personas yet.{" "}
+          Approved videos go out through Content Creator Studio, and you have no personas yet.{" "}
           <Link href="/apps/personas-studio">Set one up there</Link> (connect TikTok, Instagram or YouTube once) — then every approval here
           posts through it.
         </p>
@@ -182,7 +182,7 @@ function ApproveCard({ m, item, agent, onOpenAgent }: { m: MoneyAgents; item: It
             </select>
           </label>
           <label className="mas-field">
-            <span>When (leave empty to post it yourself from Personas Studio)</span>
+            <span>When (leave empty to post it yourself from Content Creator Studio)</span>
             <input className="mas-input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
           </label>
         </div>

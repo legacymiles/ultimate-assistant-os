@@ -6734,13 +6734,15 @@
  },
  {
   "slug": "personas-studio",
-  "title": "Personas Studio",
+  "title": "Content Creator Studio",
   "route": "/apps/personas-studio",
   "category": "AI",
-  "reviewed": null,
-  "seeded": "2026-11-13",
+  "reviewed": "2026-12-17",
+  "seeded": null,
   "whatItDoes": "A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. Each persona holds its profile overview, niche and voice, plus its TikTok, Instagram, YouTube, Facebook and X accounts with their usernames and sign-ins (kept in the encrypted Jarvis vault). Connect an account with the platform's own login and its videos sync in with views, likes and comments, and every sync records each video's progress. Every morning each persona gets fresh, shootable ideas built on what's working; press Plan it and the idea becomes a post in a pipeline (idea → script → film → edit → ready) and a week calendar you drag posts onto. Scheduled posts go out on their own through the official APIs — Instagram reels and Facebook Page videos publish at the time, TikTok videos land in the creator's inbox to post with one tap — and anything a platform can't take by API becomes a reminder that copies the caption and opens the app. Analytics shows views per day, follower growth, every video's growth curve against the persona's own normal (breakouts flagged), the best hours to post, and which formats earn the most. Works offline with template ideas when no AI key is set.",
   "features": [
+   "Posts and drafts moved into their own tables (2026-12-17) — the whole board used to be one JSON blob in `app_state`: every persona, every post, every stat snapshot, every draft. Settings-shaped data stays there, because the instant localStorage read is why the studio opens with no spinner. Row-shaped data that grows without bound now lives in `persona_posts`, `persona_drafts`, `persona_draft_variants`, `persona_assets` and `persona_samples` — RLS on, no policy, service role only. The dedupe `mergePosts` did in memory is now a unique index. The blob is still the read path; nothing reads the tables yet, and the blob's copy of posts and drafts has NOT been removed.",
+   "A one-time import you can run twice (2026-12-17) — `POST /api/social-personas/import` reads the saved board straight from `app_state` and writes its posts and drafts as rows, keeping every id, so a second run changes nothing and a run that failed half way is finished by running it again. `GET` on the same route says whether it has run and how many rows are actually in each table.",
    "Social Personas grows into a full content studio — Every persona in one place: profile overview, accounts on TikTok, Instagram, YouTube, Facebook and X with their usernames and sign-ins (Recall logins, sealed by the vault — never in the persona blob)…",
    "A Daily Dancer, and a deletion that sticks — The studio opens with Barry and nothing else, which is one persona doing one job. Daily Dancer is the second: a dance a day, taught like a mirror, with the character document and content plan written…",
    "A link on every step, so nobody hunts through a console — Each platform's guide opened with one link and then left you to find the rest by sidebar name inside TikTok's, Meta's and Google's portals — consoles most people see once. YouTube already linked all …",
@@ -6750,7 +6752,10 @@
    "Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …"
   ],
   "mustKeep": [
-   "The board controller is shared with Video Studio (`src/components/social-personas/useBoard.ts`, Nov 30 2026): one board in memory, one account sync, one queue poll. A draft may carry `videoId`, `hubIdeaId` and `recipe` from Video Studio; keep them on every save."
+   "The board controller is shared with Video Studio (`src/components/social-personas/useBoard.ts`, Nov 30 2026): one board in memory, one account sync, one queue poll. A draft may carry `videoId`, `hubIdeaId` and `recipe` from Video Studio; keep them on every save.",
+   "The folder path `[\"Personas Studio\", <persona name>]` in `Accounts.tsx` is DATA, not the app's name. It is where every account sign-in is filed in Recall. The app was renamed; this string was not, and must not be.",
+   "The `social-personas:v1` key keeps its old name for the same reason — renaming it strands every saved persona. It is exported from `src/lib/social-personas/key.ts` so the server can read it without pulling the browser Supabase client into a `server-only` module.",
+   "The import never approves anything. `draftToRow` writes `approved_at: null` whatever stage the draft is in, so the approval gate starts closed."
   ],
   "requested": [],
   "code": {
@@ -6809,6 +6814,15 @@
      ],
      "access": "owner",
      "file": "src/app/api/social-personas/ideas/route.ts"
+    },
+    {
+     "path": "/api/social-personas/import",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/social-personas/import/route.ts"
     },
     {
      "path": "/api/social-personas/inbox",
@@ -6921,19 +6935,89 @@
     }
    ],
    "signIn": [],
-   "tables": [],
+   "tables": [
+    {
+     "name": "app_state",
+     "defined": [
+      "public.app_state"
+     ],
+     "rls": true,
+     "policies": [
+      "public.app_state · app_state_all — for all using (user_id = auth.uid()) with check (user_id = auth.uid())"
+     ],
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    },
+    {
+     "name": "persona_assets",
+     "defined": [
+      "public.persona_assets"
+     ],
+     "rls": true,
+     "policies": [],
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    },
+    {
+     "name": "persona_draft_variants",
+     "defined": [
+      "public.persona_draft_variants"
+     ],
+     "rls": true,
+     "policies": [],
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    },
+    {
+     "name": "persona_drafts",
+     "defined": [
+      "public.persona_drafts"
+     ],
+     "rls": true,
+     "policies": [],
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    },
+    {
+     "name": "persona_posts",
+     "defined": [
+      "public.persona_posts"
+     ],
+     "rls": true,
+     "policies": [],
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    },
+    {
+     "name": "persona_samples",
+     "defined": [
+      "public.persona_samples"
+     ],
+     "rls": true,
+     "policies": [],
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    }
+   ],
    "buckets": [],
    "rpcs": [],
    "savedKeys": [
     {
      "what": "social-personas:v1",
      "files": [
-      "src/lib/social-personas/store.ts"
+      "src/lib/social-personas/key.ts"
      ]
     }
    ],
    "serverDocs": [
     "src/lib/social-personas/server/connectors.ts",
+    "src/lib/social-personas/server/importBlob.ts",
     "src/lib/social-personas/server/platformKeys.ts",
     "src/lib/social-personas/server/queue.ts",
     "src/lib/social-personas/types.ts"
@@ -6970,6 +7054,12 @@
      ]
     },
     {
+     "what": "NEXT_PUBLIC_SUPABASE_URL",
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
+     ]
+    },
+    {
      "what": "PERSONAS_TICK_TOKEN",
      "files": [
       "src/app/api/social-personas/publish/tick/route.ts"
@@ -6985,9 +7075,16 @@
      "what": "SOCIAL_PERSONAS_DATA_DIR",
      "files": [
       "src/lib/social-personas/server/connectors.ts",
+      "src/lib/social-personas/server/importBlob.ts",
       "src/lib/social-personas/server/platformKeys.ts",
       "src/lib/social-personas/server/publish.ts",
       "src/lib/social-personas/server/queue.ts"
+     ]
+    },
+    {
+     "what": "SUPABASE_SERVICE_ROLE_KEY",
+     "files": [
+      "src/lib/social-personas/server/tables.ts"
      ]
     },
     {
@@ -7031,6 +7128,7 @@
     "src/lib/social-personas/learn.test.ts",
     "src/lib/social-personas/logic.test.ts",
     "src/lib/social-personas/queue.test.ts",
+    "src/lib/social-personas/rows.test.ts",
     "src/lib/social-personas/studio.test.ts"
    ]
   }

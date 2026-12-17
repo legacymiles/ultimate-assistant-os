@@ -2787,3 +2787,2285 @@ $$;
 create index if not exists jarvis_memories_embedding_idx
   on public.jarvis_memories using ivfflat (embedding vector_cosine_ops)
   with (lists = 30);
+
+
+-- ####################################################################
+-- MIGRATION: 20261122090000_search_infrastructure.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Centralized search service: cache, service keys, rate counters, usage.
+--
+-- Every table is RLS-on with NO policy, which is the posture the rest of this
+-- hub uses for server-owned data: the anon key in a browser reads nothing at
+-- all, and only the server, holding the service-role key, touches these rows.
+-- That matters most for search_api_keys, which holds credential hashes.
+--
+-- Safe to run twice.
+-- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- Cache
+-- ---------------------------------------------------------------------------
+create table if not exists public.search_cache (
+  cache_key   text primary key,
+  query       text not null,
+  kind        text not null,
+  provider    text,
+  payload     jsonb not null,
+  created_at  timestamptz not null default now()
+);
+
+-- The TTL check is done in the application rather than here, because the TTL
+-- is configurable per deployment and a row written under a one-hour TTL should
+-- still be usable if the owner later raises it to a day.
+create index if not exists search_cache_created_idx on public.search_cache (created_at desc);
+create index if not exists search_cache_kind_idx on public.search_cache (kind);
+
+alter table public.search_cache enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Service keys
+--
+-- `key_hash` is sha256(plaintext). The plaintext is shown once, at creation,
+-- and is not recoverable — so a dump of this table is not a set of working
+-- credentials. `prefix` is the first 12 characters, enough to tell two keys
+-- apart in a list and useless on its own.
+-- ---------------------------------------------------------------------------
+create table if not exists public.search_api_keys (
+  id           uuid primary key default gen_random_uuid(),
+  name         text not null,
+  prefix       text not null,
+  key_hash     text not null unique,
+  scopes       text[] not null default array['search','extract']::text[],
+  per_minute   integer,
+  per_day      integer,
+  calls_total  bigint not null default 0,
+  created_at   timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked_at   timestamptz
+);
+
+-- The lookup on every authenticated call: by hash, unrevoked.
+create index if not exists search_api_keys_live_idx
+  on public.search_api_keys (key_hash)
+  where revoked_at is null;
+
+alter table public.search_api_keys enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Rate counters
+--
+-- One row per caller per window. Two windows per caller at any time (this
+-- minute, today), so the table stays small and old rows are swept below.
+-- ---------------------------------------------------------------------------
+create table if not exists public.search_rate_counters (
+  caller_id    text not null,
+  window_kind  text not null check (window_kind in ('minute', 'day')),
+  window_start timestamptz not null,
+  count        integer not null default 0,
+  primary key (caller_id, window_kind, window_start)
+);
+
+create index if not exists search_rate_counters_window_idx
+  on public.search_rate_counters (window_start);
+
+alter table public.search_rate_counters enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- Usage
+-- ---------------------------------------------------------------------------
+create table if not exists public.search_usage (
+  id           bigserial primary key,
+  caller_id    text not null,
+  caller_kind  text not null,
+  caller_label text,
+  app          text,
+  kind         text not null,
+  query        text not null,
+  provider     text,
+  location     text,
+  cached       boolean not null default false,
+  degraded     boolean not null default false,
+  ms           integer not null default 0,
+  result_count integer not null default 0,
+  extracted    integer not null default 0,
+  ok           boolean not null default true,
+  error        text,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists search_usage_created_idx on public.search_usage (created_at desc);
+create index if not exists search_usage_caller_idx on public.search_usage (caller_id, created_at desc);
+create index if not exists search_usage_app_idx on public.search_usage (app, created_at desc);
+
+alter table public.search_usage enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- search_rate_bump — count one call against both windows, atomically.
+--
+-- Why a function and not a read-then-write from the app: ten parallel searches
+-- from one agent would all read the same count and all pass a limit of one.
+-- `insert … on conflict do update` increments and returns in a single
+-- statement, so the tenth call sees ten.
+--
+-- It also sweeps counters older than two days on roughly one call in two
+-- hundred, which keeps the table from growing without needing a cron. The
+-- sweep is cheap (an indexed delete of a handful of rows) and random so it
+-- never lands on every instance at once.
+-- ---------------------------------------------------------------------------
+create or replace function public.search_rate_bump(
+  p_caller text,
+  p_minute timestamptz,
+  p_day    timestamptz
+)
+returns table (minute_count integer, day_count integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_minute integer;
+  v_day    integer;
+begin
+  insert into public.search_rate_counters (caller_id, window_kind, window_start, count)
+  values (p_caller, 'minute', p_minute, 1)
+  on conflict (caller_id, window_kind, window_start)
+    do update set count = public.search_rate_counters.count + 1
+  returning count into v_minute;
+
+  insert into public.search_rate_counters (caller_id, window_kind, window_start, count)
+  values (p_caller, 'day', p_day, 1)
+  on conflict (caller_id, window_kind, window_start)
+    do update set count = public.search_rate_counters.count + 1
+  returning count into v_day;
+
+  if random() < 0.005 then
+    delete from public.search_rate_counters where window_start < now() - interval '2 days';
+  end if;
+
+  return query select v_minute, v_day;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- search_key_touch — stamp last-used and bump the lifetime counter.
+--
+-- A function so it is one round trip and one statement on the hot path of
+-- every authenticated call.
+-- ---------------------------------------------------------------------------
+create or replace function public.search_key_touch(p_id uuid)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.search_api_keys
+     set last_used_at = now(),
+         calls_total = calls_total + 1
+   where id = p_id;
+$$;
+
+-- These run as the definer, and the service role is the only caller that can
+-- reach them (RLS with no policy blocks anon and authenticated from the tables
+-- themselves). Revoking the default public grant stops a signed-in browser
+-- using the anon key from calling them directly.
+revoke all on function public.search_rate_bump(text, timestamptz, timestamptz) from public;
+revoke all on function public.search_key_touch(uuid) from public;
+grant execute on function public.search_rate_bump(text, timestamptz, timestamptz) to service_role;
+grant execute on function public.search_key_touch(uuid) to service_role;
+
+
+-- ####################################################################
+-- MIGRATION: 20261122140000_search_members.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Search keys belong to people.
+--
+-- The first cut had one kind of key: the owner's, for the owner's own agents
+-- and repos. This adds the second: a key issued TO someone, with their own
+-- ceiling, their own usage, and an expiry — so the search service can be
+-- handed out without handing out the owner's quota or the owner's providers.
+--
+-- Deliberately keyed on EMAIL rather than on a Supabase user id. The owner
+-- issues a key before the person has an account — that is the normal order —
+-- and `user_id` is filled in the first time they sign in with that address.
+-- An email is also what the owner actually knows about them.
+--
+-- Safe to run twice.
+-- ---------------------------------------------------------------------------
+
+-- Who the key is for. Null = the hub owner's own key (every key issued before
+-- this migration), which is why there is no backfill and no NOT NULL.
+alter table public.search_api_keys
+  add column if not exists owner_email text,
+  add column if not exists owner_user_id uuid,
+  add column if not exists plan text not null default 'owner',
+  add column if not exists expires_at timestamptz,
+  add column if not exists note text;
+
+-- The plans a key can be on. Kept as a check rather than a table: there are
+-- three, they change about once a year, and a lookup table would be a join on
+-- the hot path of every authenticated call.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'search_api_keys_plan_check'
+  ) then
+    alter table public.search_api_keys
+      add constraint search_api_keys_plan_check
+      check (plan in ('owner', 'member', 'trial'));
+  end if;
+end $$;
+
+-- "Every live key for this person", which is what both the owner's admin list
+-- and the member's own page ask for.
+create index if not exists search_api_keys_owner_email_idx
+  on public.search_api_keys (lower(owner_email))
+  where revoked_at is null;
+
+create index if not exists search_api_keys_owner_user_idx
+  on public.search_api_keys (owner_user_id)
+  where revoked_at is null;
+
+-- Usage carries the person too, so "what has this member been searching for,
+-- and how much of it is costing me" is one query rather than a join against a
+-- key that may since have been revoked and replaced.
+alter table public.search_usage
+  add column if not exists owner_email text,
+  add column if not exists plan text;
+
+create index if not exists search_usage_owner_email_idx
+  on public.search_usage (lower(owner_email), created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- search_key_claim — attach a key to a Supabase user the first time they sign
+-- in with the address it was issued to.
+--
+-- A function rather than an update from the app because it has to be
+-- idempotent and case-insensitive, and because it must never move a key
+-- between accounts: once owner_user_id is set it stays set, so a second
+-- account claiming the same address cannot take over an existing key.
+-- ---------------------------------------------------------------------------
+create or replace function public.search_key_claim(p_email text, p_user_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count integer;
+begin
+  update public.search_api_keys
+     set owner_user_id = p_user_id
+   where lower(owner_email) = lower(p_email)
+     and owner_user_id is null
+     and revoked_at is null;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.search_key_claim(text, uuid) from public;
+grant execute on function public.search_key_claim(text, uuid) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- An expired key is a revoked key, so the hot-path lookup does not have to
+-- carry a second condition and nothing downstream has to learn about expiry.
+-- Runs opportunistically from the app the same way the rate sweep does.
+-- ---------------------------------------------------------------------------
+create or replace function public.search_keys_expire()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count integer;
+begin
+  update public.search_api_keys
+     set revoked_at = now()
+   where revoked_at is null
+     and expires_at is not null
+     and expires_at < now();
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.search_keys_expire() from public;
+grant execute on function public.search_keys_expire() to service_role;
+
+
+-- ####################################################################
+-- MIGRATION: 20261123000000_dtf_studio.sql
+-- ####################################################################
+
+-- DTF Studio — projects, orders, assets, settings.
+--
+-- The app's server routes talk to these tables with the service role and
+-- check ownership themselves (src/lib/dtf/server/access.ts). Row-level security
+-- is ALSO on, so the public anon key can only ever see a customer's own rows:
+-- a leaked anon key reads nothing that is not the signed-in person's.
+--
+-- Safe to run twice.
+
+create table if not exists public.dtf_projects (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null default '',
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists dtf_projects_user_idx on public.dtf_projects (user_id, updated_at desc);
+
+create table if not exists public.dtf_assets (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('original','ai','processed','reference','mockup','production')),
+  key text not null,
+  mime text not null,
+  bytes integer not null default 0,
+  width integer not null default 0,
+  height integer not null default 0,
+  data jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists dtf_assets_user_idx on public.dtf_assets (user_id, created_at desc);
+
+create table if not exists public.dtf_orders (
+  id text primary key,
+  number text not null unique,
+  user_id uuid not null references auth.users(id) on delete restrict,
+  status text not null,
+  payment_state text not null,
+  stripe_session_id text unique,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists dtf_orders_user_idx on public.dtf_orders (user_id, created_at desc);
+create index if not exists dtf_orders_status_idx on public.dtf_orders (status, created_at desc);
+
+-- Owner settings, the print station's token hash, AI usage counters.
+create table if not exists public.dtf_settings (
+  key text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create sequence if not exists public.dtf_order_seq start with 117;
+
+create or replace function public.dtf_next_order_seq() returns bigint
+language sql security definer set search_path = public as $$
+  select nextval('public.dtf_order_seq');
+$$;
+revoke all on function public.dtf_next_order_seq() from public, anon, authenticated;
+
+alter table public.dtf_projects enable row level security;
+alter table public.dtf_assets enable row level security;
+alter table public.dtf_orders enable row level security;
+alter table public.dtf_settings enable row level security;
+
+-- A customer may read and change their own designs.
+drop policy if exists dtf_projects_own on public.dtf_projects;
+create policy dtf_projects_own on public.dtf_projects
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- A customer may read their own uploads' metadata. Writes go through the server.
+drop policy if exists dtf_assets_own_read on public.dtf_assets;
+create policy dtf_assets_own_read on public.dtf_assets
+  for select to authenticated
+  using (user_id = auth.uid());
+
+-- A customer may read their own orders. Every write (payment, status, print
+-- files) goes through the server, so there is no insert/update policy at all.
+drop policy if exists dtf_orders_own_read on public.dtf_orders;
+create policy dtf_orders_own_read on public.dtf_orders
+  for select to authenticated
+  using (user_id = auth.uid());
+
+-- dtf_settings: RLS on, no policy — service role only.
+
+-- The private bucket for every DTF file class (originals, AI, processed,
+-- references, mockups, production). No storage policy: files are served by
+-- the app's own routes after an ownership check, or by short-lived signed URLs.
+insert into storage.buckets (id, name, public)
+values ('dtf-assets', 'dtf-assets', false)
+on conflict (id) do nothing;
+
+
+-- ####################################################################
+-- MIGRATION: 20261124000000_image_studio_inspire.sql
+-- ####################################################################
+
+-- Image Studio › Inspire — shared images, personal libraries, collections and
+-- the daily AI allowance.
+--
+-- The app's routes talk to these tables with the service role and check
+-- ownership themselves (src/lib/image-studio/inspire/server/access.ts).
+-- Row-level security is ALSO on, so the public anon key can read public images
+-- and nothing else that is not the signed-in member's own.
+--
+-- Safe to run twice.
+
+create table if not exists public.inspire_images (
+  id text primary key,
+  owner_id uuid references auth.users(id) on delete cascade,
+  visibility text not null default 'private' check (visibility in ('private','public')),
+  category text not null default '',
+  style text not null default '',
+  subject text not null default '',
+  source text not null default 'upload' check (source in ('seed','upload','generated','reverse','reference')),
+  search text not null default '',
+  data jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists inspire_images_public_idx on public.inspire_images (visibility, created_at desc);
+create index if not exists inspire_images_owner_idx on public.inspire_images (owner_id, created_at desc);
+
+create table if not exists public.inspire_library (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('image','prompt','chip','reference')),
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists inspire_library_user_idx on public.inspire_library (user_id, updated_at desc);
+
+create table if not exists public.inspire_collections (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists inspire_collections_user_idx on public.inspire_collections (user_id, created_at);
+
+create table if not exists public.inspire_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  used integer not null default 0,
+  primary key (user_id, day)
+);
+
+-- One atomic add, so two tabs spending at once cannot both read the old count.
+create or replace function public.inspire_add_usage(p_user uuid, p_day date, p_cost integer) returns void
+language sql security definer set search_path = public as $$
+  insert into public.inspire_usage (user_id, day, used) values (p_user, p_day, p_cost)
+  on conflict (user_id, day) do update set used = public.inspire_usage.used + excluded.used;
+$$;
+revoke all on function public.inspire_add_usage(uuid, date, integer) from public, anon, authenticated;
+
+alter table public.inspire_images enable row level security;
+alter table public.inspire_library enable row level security;
+alter table public.inspire_collections enable row level security;
+alter table public.inspire_usage enable row level security;
+
+-- Anyone may read a public image; a member may also read their own private ones.
+drop policy if exists inspire_images_read on public.inspire_images;
+create policy inspire_images_read on public.inspire_images
+  for select to anon, authenticated
+  using (visibility = 'public' or owner_id = auth.uid());
+
+-- A member may change and remove only their own images.
+drop policy if exists inspire_images_own_write on public.inspire_images;
+create policy inspire_images_own_write on public.inspire_images
+  for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+drop policy if exists inspire_library_own on public.inspire_library;
+create policy inspire_library_own on public.inspire_library
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists inspire_collections_own on public.inspire_collections;
+create policy inspire_collections_own on public.inspire_collections
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- A member may see their own allowance. Writes go through inspire_add_usage.
+drop policy if exists inspire_usage_own_read on public.inspire_usage;
+create policy inspire_usage_own_read on public.inspire_usage
+  for select to authenticated
+  using (user_id = auth.uid());
+
+-- Image bytes. Private: public images are streamed by the app's file route,
+-- which checks visibility first.
+insert into storage.buckets (id, name, public)
+values ('inspire-images', 'inspire-images', false)
+on conflict (id) do nothing;
+
+
+-- ####################################################################
+-- MIGRATION: 20261125000000_queue_247.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- 24/7 Queue — the persistent task engine behind Jarvis's queue.
+--
+-- Why Postgres and not Redis + BullMQ: Supabase is already this hub's one
+-- database, the Vercel site and the VPS worker can both reach it, and a
+-- `FOR UPDATE SKIP LOCKED` claim gives the same exactly-one-worker guarantee a
+-- Redis queue does — without a second store to keep alive, back up and expose
+-- to the internet. Every task, run, log line and finding is a row, so nothing
+-- depends on a browser, a worker's memory or a single machine staying up.
+--
+-- Posture: RLS on, NO policies — the hub's convention for server-owned data.
+-- Only the service role (the API routes after their own sign-in checks, and
+-- the VPS worker) touches these rows. The claim/renew functions are
+-- security definer and revoked from anon/authenticated.
+--
+-- Safe to run twice.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.queue_tasks (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          text not null,
+  title            text not null,
+  description      text not null default '',
+  instruction      text not null default '',
+  app              text not null default '',
+  executor         text not null,
+  agent            text not null default '',
+  kind             text not null default 'once'
+                     check (kind in ('once','scheduled','recurring','continuous')),
+  status           text not null default 'queued'
+                     check (status in ('queued','scheduled','running','waiting_approval','needs_input','paused','completed','failed','cancelled')),
+  priority         smallint not null default 3 check (priority between 1 and 5),
+  progress         smallint not null default 0 check (progress between 0 and 100),
+  current_step     text not null default '',
+  steps            jsonb not null default '[]'::jsonb,
+  config           jsonb not null default '{}'::jsonb,
+  state            jsonb not null default '{}'::jsonb,
+  schedule         jsonb not null default '{}'::jsonb,
+  next_run_at      timestamptz,
+  last_run_at      timestamptz,
+  last_activity_at timestamptz,
+  attempts         integer not null default 0,
+  max_attempts     integer not null default 5,
+  parent_id        uuid references public.queue_tasks(id) on delete set null,
+  depends_on       uuid[] not null default '{}',
+  needs            text[] not null default '{}',
+  locked_by        text,
+  lock_until       timestamptz,
+  success_count    integer not null default 0,
+  failure_count    integer not null default 0,
+  last_error       text,
+  result_summary   text,
+  question         text,
+  created_by       text not null default 'you',
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+
+-- The claim's scan: due, claimable work, best first.
+create index if not exists queue_tasks_due_idx
+  on public.queue_tasks (priority desc, next_run_at)
+  where status in ('queued','scheduled','running');
+create index if not exists queue_tasks_user_idx on public.queue_tasks (user_id, updated_at desc);
+create index if not exists queue_tasks_parent_idx on public.queue_tasks (parent_id);
+
+alter table public.queue_tasks enable row level security;
+
+-- One row per executed step: who ran it, how long, what came of it.
+create table if not exists public.queue_runs (
+  id          uuid primary key default gen_random_uuid(),
+  task_id     uuid not null references public.queue_tasks(id) on delete cascade,
+  worker      text not null,
+  started_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  outcome     text,
+  summary     text,
+  error       text,
+  metrics     jsonb not null default '{}'::jsonb
+);
+create index if not exists queue_runs_task_idx on public.queue_runs (task_id, started_at desc);
+alter table public.queue_runs enable row level security;
+
+-- The execution log. Append-only.
+create table if not exists public.queue_events (
+  id       bigserial primary key,
+  task_id  uuid not null references public.queue_tasks(id) on delete cascade,
+  run_id   uuid references public.queue_runs(id) on delete set null,
+  at       timestamptz not null default now(),
+  level    text not null default 'info' check (level in ('info','step','warn','error','result')),
+  message  text not null,
+  data     jsonb
+);
+create index if not exists queue_events_task_idx on public.queue_events (task_id, id desc);
+alter table public.queue_events enable row level security;
+
+-- Durable results: ranked bots, storyboards, research notes, alerts.
+-- (user_id, kind, key) is the memory that stops the same thing being
+-- researched, downloaded or reported twice.
+create table if not exists public.queue_findings (
+  id         uuid primary key default gen_random_uuid(),
+  task_id    uuid references public.queue_tasks(id) on delete set null,
+  user_id    text not null,
+  app        text not null default '',
+  kind       text not null,
+  key        text not null,
+  title      text not null,
+  summary    text not null default '',
+  url        text,
+  score      real,
+  data       jsonb not null default '{}'::jsonb,
+  notable    boolean not null default false,
+  seen       boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, kind, key)
+);
+create index if not exists queue_findings_user_idx on public.queue_findings (user_id, created_at desc);
+create index if not exists queue_findings_task_idx on public.queue_findings (task_id, score desc nulls last);
+alter table public.queue_findings enable row level security;
+
+-- The conversation with Jarvis, per task or general.
+create table if not exists public.queue_messages (
+  id       uuid primary key default gen_random_uuid(),
+  task_id  uuid references public.queue_tasks(id) on delete cascade,
+  user_id  text not null,
+  role     text not null check (role in ('you','jarvis')),
+  text     text not null,
+  task_ids uuid[] not null default '{}',
+  at       timestamptz not null default now()
+);
+create index if not exists queue_messages_user_idx on public.queue_messages (user_id, at desc);
+create index if not exists queue_messages_task_idx on public.queue_messages (task_id, at);
+alter table public.queue_messages enable row level security;
+
+-- Apps connected to the queue from outside the hub. Hub apps come from the
+-- catalog and are not stored here.
+create table if not exists public.queue_apps (
+  id           text not null,
+  user_id      text not null,
+  name         text not null,
+  url          text,
+  description  text not null default '',
+  capabilities text[] not null default '{}',
+  callback_url text,
+  last_seen_at timestamptz,
+  created_at   timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.queue_apps enable row level security;
+
+-- Keys an outside app uses to talk to the queue. sha256 of the secret only;
+-- the plaintext is shown once at creation.
+create table if not exists public.queue_app_keys (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     text not null,
+  app_id      text not null,
+  prefix      text not null,
+  key_hash    text not null unique,
+  created_at  timestamptz not null default now(),
+  last_used_at timestamptz,
+  revoked_at  timestamptz
+);
+create index if not exists queue_app_keys_live_idx on public.queue_app_keys (key_hash) where revoked_at is null;
+alter table public.queue_app_keys enable row level security;
+
+-- Every worker's heartbeat: what it can do, what it is running, its load.
+create table if not exists public.queue_workers (
+  id           text primary key,
+  host         text not null default '',
+  capabilities text[] not null default '{}',
+  concurrency  integer not null default 1,
+  running      integer not null default 0,
+  version      text not null default '',
+  metrics      jsonb not null default '{}'::jsonb,
+  started_at   timestamptz not null default now(),
+  seen_at      timestamptz not null default now()
+);
+alter table public.queue_workers enable row level security;
+
+-- In-app notifications: a notable discovery, a task that needs the owner, a failure.
+create table if not exists public.queue_notifications (
+  id       uuid primary key default gen_random_uuid(),
+  user_id  text not null,
+  task_id  uuid references public.queue_tasks(id) on delete cascade,
+  title    text not null,
+  body     text not null default '',
+  link     text,
+  read     boolean not null default false,
+  at       timestamptz not null default now()
+);
+create index if not exists queue_notifications_user_idx on public.queue_notifications (user_id, at desc);
+alter table public.queue_notifications enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- The claim. Exactly one worker gets a given task, even with many workers
+-- polling at once: SKIP LOCKED makes a row another transaction is claiming
+-- invisible instead of making us wait for it.
+--
+-- Claimable = due (next_run_at <= now) AND (unlocked OR its lease expired —
+-- a crashed worker's task comes back by itself) AND every dependency
+-- completed AND the worker has every capability it needs AND its executor is
+-- not one the worker is already running at its limit.
+-- ---------------------------------------------------------------------------
+create or replace function public.queue_claim(
+  p_worker text,
+  p_caps text[],
+  p_lease_seconds integer,
+  p_skip_executors text[] default '{}'
+) returns setof public.queue_tasks
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  picked public.queue_tasks;
+begin
+  select t.* into picked
+    from public.queue_tasks t
+   where t.status in ('queued','scheduled','running')
+     and (t.next_run_at is null or t.next_run_at <= now())
+     and (t.lock_until is null or t.lock_until < now())
+     and t.needs <@ p_caps
+     and not (t.executor = any(p_skip_executors))
+     and not exists (
+       select 1 from public.queue_tasks d
+        where d.id = any(t.depends_on) and d.status <> 'completed'
+     )
+   order by t.priority desc, t.next_run_at nulls first, t.created_at
+   for update skip locked
+   limit 1;
+
+  if not found then
+    return;
+  end if;
+
+  update public.queue_tasks
+     set status = 'running',
+         locked_by = p_worker,
+         lock_until = now() + make_interval(secs => p_lease_seconds),
+         attempts = attempts + 1,
+         last_activity_at = now(),
+         updated_at = now()
+   where id = picked.id
+  returning * into picked;
+
+  return next picked;
+end;
+$$;
+
+-- A worker still busy on a long step extends its lease. Returns false when the
+-- lease was lost (expired and taken) or the owner paused/cancelled the task —
+-- the worker then aborts the step.
+create or replace function public.queue_renew(
+  p_task uuid,
+  p_worker text,
+  p_lease_seconds integer
+) returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  n integer;
+begin
+  update public.queue_tasks
+     set lock_until = now() + make_interval(secs => p_lease_seconds),
+         last_activity_at = now()
+   where id = p_task
+     and locked_by = p_worker
+     and status = 'running';
+  get diagnostics n = row_count;
+  return n > 0;
+end;
+$$;
+
+revoke all on function public.queue_claim(text, text[], integer, text[]) from public, anon, authenticated;
+revoke all on function public.queue_renew(uuid, text, integer) from public, anon, authenticated;
+
+-- updated_at on findings
+create or replace function public.queue_touch() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+drop trigger if exists queue_findings_touch on public.queue_findings;
+create trigger queue_findings_touch before update on public.queue_findings
+  for each row execute function public.queue_touch();
+
+
+-- ####################################################################
+-- MIGRATION: 20261125100000_queue_247_chat.sql
+-- ####################################################################
+
+-- 24/7 Queue chat: reference pictures and the model that answered.
+--
+-- attachments  [{ key, name }] — pictures the owner attached to a message,
+--              stored in the private `queue-247` bucket under refs/<uid>/…
+-- model        the model id that wrote a Jarvis reply ("" / null = offline)
+alter table public.queue_messages add column if not exists attachments jsonb not null default '[]'::jsonb;
+alter table public.queue_messages add column if not exists model text;
+
+
+-- ####################################################################
+-- MIGRATION: 20261130100000_folders_in_memory.sql
+-- ####################################################################
+
+-- ============================================================================
+-- Jarvis memory: plain-question word search, and Folders mirrored into memory.
+--
+-- 1. jarvis_search's word half used websearch_to_tsquery, which ANDs every
+--    word, so "open source photoshop alternative I saved" matched nothing.
+--    It now scores each word by how rare it is (idf) and keeps the strong
+--    matches only, so the meaning half is not drowned in weak word hits.
+-- 2. Folders live in app_state ('recall:v1'), which search_memory never read.
+--    A trigger mirrors each item into jarvis_memories as source 'note' with
+--    external_id 'recall:<item id>', on every save from any device. Folders is
+--    the source of truth; these rows are a disposable mirror.
+--    Never mirrored: logins, password, secret, every field but the web
+--    address, attachments and profile notes. Key-shaped text is masked.
+-- 3. The ivfflat index stays gone: an exact scan is right for a few thousand
+--    rows. Never refill this table with code chunks (it reached 366 MB and
+--    23-second searches, so every search timed out).
+--
+-- Additive and idempotent: safe to run twice.
+-- ============================================================================
+
+drop index if exists public.jarvis_memories_embedding_idx;
+
+create or replace function public.jarvis_search(
+  p_user uuid, p_profile text, p_embedding vector(1536),
+  p_query text, p_k int default 10, p_sources text[] default null
+)
+returns table (
+  id uuid, source text, title text, content text, origin text,
+  captured_at timestamptz, vector_rank int, word_rank int
+)
+language plpgsql stable security invoker as $$
+#variable_conflict use_column
+begin
+  return query
+  with by_vector as (
+    select t.id, row_number() over (order by t.dist) as rk
+    from (
+      select m.id, m.embedding <=> p_embedding as dist
+      from public.jarvis_memories m
+      where m.user_id = p_user
+        and m.profile_id = p_profile
+        and (p_sources is null or m.source = any (p_sources))
+        and p_embedding is not null
+        and m.embedding is not null
+      order by m.embedding <=> p_embedding
+      limit p_k
+    ) t
+  ),
+  lexemes as (
+    -- Filler typed around a question says nothing about the answer.
+    select l, quote_literal(l)::tsquery as q
+    from unnest(tsvector_to_array(to_tsvector('english', coalesce(p_query, '')))) l
+    where l not in ('save', 'find', 'found', 'show', 'tell', 'thing', 'someth', 'anyth', 'look',
+                    'store', 'know', 'pleas', 'use', 'want', 'need', 'get', 'got', 'folder', 'jarvi')
+    limit 24
+  ),
+  matches as (
+    select m.id, lx.l,
+           ts_rank('{0.1,0.2,0.5,1.0}'::real[], m.tsv, lx.q, 1) as r,
+           count(*) over (partition by lx.l) as df
+    from lexemes lx
+    join public.jarvis_memories m on m.tsv @@ lx.q
+    where m.user_id = p_user
+      and m.profile_id = p_profile
+      and (p_sources is null or m.source = any (p_sources))
+  ),
+  total as (
+    select greatest(count(*), 1)::float8 as n
+    from public.jarvis_memories m
+    where m.user_id = p_user and m.profile_id = p_profile
+  ),
+  scored as (
+    select x.id, sum(x.r * ln(1 + t.n / x.df)) as score
+    from matches x cross join total t
+    group by x.id
+  ),
+  strong as (
+    select s.id, s.score, max(s.score) over () as best from scored s
+  ),
+  by_words as (
+    select t.id, row_number() over (order by t.score desc) as rk
+    from (
+      select s.id, s.score from strong s
+      where s.score >= s.best * 0.35
+      order by s.score desc
+      limit p_k
+    ) t
+  ),
+  hits as (
+    select by_vector.id from by_vector
+    union
+    select by_words.id from by_words
+  )
+  select m.id, m.source, m.title, m.content, m.origin, m.captured_at,
+         coalesce(v.rk, 0)::int as vector_rank,
+         coalesce(w.rk, 0)::int as word_rank
+  from hits h
+  join public.jarvis_memories m on m.id = h.id
+  left join by_vector v on v.id = h.id
+  left join by_words w on w.id = h.id;
+end
+$$;
+
+-- ----- Folders -> memory ----------------------------------------------------
+
+create or replace function public.mirror_folders_to_memory(p_user uuid, p_data jsonb)
+returns int language plpgsql security invoker set search_path = public, extensions as $$
+declare changed int;
+begin
+  if jsonb_typeof(p_data->'items') is distinct from 'array'
+     or jsonb_typeof(p_data->'folders') is distinct from 'array' then
+    return 0;
+  end if;
+
+  with recursive folders as (
+    select f->>'id' as id, f->>'name' as name, nullif(f->>'parentId', '') as parent
+    from jsonb_array_elements(p_data->'folders') f
+  ),
+  paths as (
+    select f.id, f.name as path, 1 as depth
+    from folders f
+    where f.parent is null or not exists (select 1 from folders p where p.id = f.parent)
+    union all
+    select c.id, p.path || ' › ' || c.name, p.depth + 1
+    from folders c join paths p on c.parent = p.id
+    where p.depth < 32
+  ),
+  raw as (
+    select distinct on (i->>'id')
+      i->>'id' as id,
+      i->>'title' as title,
+      coalesce(i->>'kind', 'item') as kind,
+      i->>'folderId' as fid,
+      coalesce(i->>'body', '') as body,
+      coalesce(i->>'summary', '') as summary,
+      coalesce(i->>'extract', '') as extract,
+      -- A login inside a web address (https://user:pass@host) is dropped.
+      regexp_replace(coalesce(nullif(i->>'url', ''), i->'fields'->>'url', ''), '//[^/@]*@', '//') as url,
+      case when jsonb_typeof(i->'tags') = 'array'
+           then array(select jsonb_array_elements_text(i->'tags')) else '{}'::text[] end as tags,
+      case when (i->>'createdAt') ~ '^\d{4}-\d{2}-\d{2}T'
+           then (i->>'createdAt')::timestamptz else now() end as created
+    from jsonb_array_elements(p_data->'items') i
+    where coalesce(i->>'id', '') <> ''
+      and coalesce(i->>'kind', '') <> 'credential'
+      and coalesce(i->>'profileId', '') = ''
+  ),
+  src as (
+    select r.id, r.kind, r.tags, r.created,
+      coalesce(p.path, 'Unfiled') as path,
+      left(coalesce(nullif(trim(r.title), ''), 'Untitled'), 300) as title,
+      left(
+        regexp_replace(
+          concat_ws(E'\n',
+            'Saved in Folders: ' || coalesce(p.path, 'Unfiled') || ' (' || r.kind || ')',
+            nullif(r.url, ''),
+            case when r.summary not in ('', 'Website', r.url)
+                  and position(left(r.summary, 60) in r.body) = 0 then r.summary end,
+            nullif(left(r.body, 6000), ''),
+            nullif(left(r.extract, 6000), ''),
+            case when cardinality(r.tags) > 0 then 'Tags: ' || array_to_string(r.tags, ', ') end),
+          '(sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|sbp_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_.-]+|(password|passwd|api[ _-]?key|secret)\s*[:=]\s*\S+)',
+          '[hidden]', 'gi'),
+        12000) as content
+    from raw r left join paths p on p.id = r.fid
+  ),
+  gone as (
+    delete from public.jarvis_memories m
+    where m.user_id = p_user and m.source = 'note' and m.external_id like 'recall:%'
+      and not exists (select 1 from src where 'recall:' || src.id = m.external_id)
+    returning 1
+  ),
+  written as (
+    insert into public.jarvis_memories
+      (user_id, profile_id, source, title, content, origin, tags, meta, external_id, embedding, captured_at, updated_at)
+    select p_user, 'owner', 'note', s.title, s.content, 'Folders › ' || s.path, s.tags,
+           jsonb_build_object('folderItem', s.id, 'path', s.path, 'kind', s.kind),
+           'recall:' || s.id, null, s.created, now()
+    from src s
+    left join public.jarvis_memories e
+      on e.user_id = p_user and e.source = 'note' and e.external_id = 'recall:' || s.id
+    where e.id is null or e.title is distinct from s.title or e.content is distinct from s.content
+    on conflict (user_id, source, external_id)
+    do update set title = excluded.title, content = excluded.content, origin = excluded.origin,
+                  tags = excluded.tags, meta = excluded.meta, embedding = null, updated_at = now()
+    returning 1
+  )
+  select (select count(*) from written) + (select count(*) from gone) into changed;
+  return changed;
+end $$;
+
+revoke all on function public.mirror_folders_to_memory(uuid, jsonb) from public, anon;
+grant execute on function public.mirror_folders_to_memory(uuid, jsonb) to authenticated, service_role;
+
+create or replace function public.app_state_folders_to_memory()
+returns trigger language plpgsql security invoker set search_path = public, extensions as $$
+begin
+  begin
+    perform public.mirror_folders_to_memory(new.user_id, new.data);
+  exception when others then
+    -- Saving a folder must never fail because the mirror did.
+    raise warning 'folders mirror skipped: %', sqlerrm;
+  end;
+  return new;
+end $$;
+
+drop trigger if exists app_state_folders_mirror on public.app_state;
+create trigger app_state_folders_mirror
+  after insert or update of data on public.app_state
+  for each row when (new.key = 'recall:v1')
+  execute function public.app_state_folders_to_memory();
+
+-- Backfill what is already saved.
+select public.mirror_folders_to_memory(user_id, data) from public.app_state where key = 'recall:v1';
+
+
+-- ####################################################################
+-- MIGRATION: 20261202000000_cook_connect_platform.sql
+-- ####################################################################
+
+-- Cook Connect — the platform upgrade (plan: docs/superpowers/plans/cook-connect-platform-upgrade.md).
+--
+-- Additive only. New columns (nullable or defaulted) on existing tables, new
+-- tables, new indexes and new policies. Existing rows keep every value; the one
+-- row update fills the new `search` column. The only things dropped are the
+-- recipes read policy and the activity kind check, each recreated right after
+-- with a wider rule. Safe to run twice.
+--
+-- What it adds:
+--   recipes        cuisine, course, difficulty, methods, diets, collections,
+--                  nutrition, equipment, substitutions, notes, video, status,
+--                  house flag, rating/made/save counters and a search vector
+--   profiles       favourite cuisines
+--   staff          who may run the admin panel (service role writes it)
+--   settings       homepage + AI + grocery switches the admin panel edits
+--   featured_slots Meal of the Day, the daily breakfast/lunch/dinner/dessert,
+--                  featured recipes and featured cooks
+--   occasions      holidays and celebrations, with their recipes
+--   cookbook_items a cookbook can hold anyone's recipe, in order
+--   recipe_reviews ratings, comments, tips and modifications
+--   made_this      "I made this" photos linked to the original recipe
+--   challenges     community cooking challenges
+--   shopping_lists + shopping_list_items, staples, preferences,
+--   grocery_handoffs (links out to Instacart or the next provider)
+--   api_failures   failed outside calls, for the admin panel
+
+-- ── Staff and the helper every policy below uses ──────────────────
+
+create table if not exists cook.staff (
+  user_id    uuid primary key references cook.profiles(id) on delete cascade,
+  role       text not null default 'editor' check (role in ('admin','editor')),
+  created_at timestamptz not null default now()
+);
+alter table cook.staff enable row level security;
+drop policy if exists staff_read on cook.staff;
+create policy staff_read on cook.staff for select using (true);
+-- No insert/update/delete policy: only the service role (the admin API route,
+-- after checking the hub owner) can change who is staff. A profile row is
+-- self-editable, which is why the role does not live there.
+
+create or replace function cook.is_staff()
+returns boolean
+language sql stable security definer set search_path = cook, public
+as $$ select exists (select 1 from cook.staff where user_id = auth.uid()) $$;
+grant execute on function cook.is_staff() to anon, authenticated;
+
+-- ── Recipes: the structured fields discovery and shopping need ────
+
+alter table cook.recipes add column if not exists cuisine       text;
+alter table cook.recipes add column if not exists course        text;
+alter table cook.recipes add column if not exists difficulty    text;
+alter table cook.recipes add column if not exists methods       text[] not null default '{}';
+alter table cook.recipes add column if not exists diets         text[] not null default '{}';
+alter table cook.recipes add column if not exists collections   text[] not null default '{}';
+alter table cook.recipes add column if not exists nutrition     jsonb;
+alter table cook.recipes add column if not exists equipment     text[] not null default '{}';
+alter table cook.recipes add column if not exists substitutions jsonb not null default '[]'::jsonb;
+alter table cook.recipes add column if not exists notes         text;
+alter table cook.recipes add column if not exists video_url     text;
+alter table cook.recipes add column if not exists source_url    text;
+alter table cook.recipes add column if not exists status        text not null default 'published';
+alter table cook.recipes add column if not exists is_house      boolean not null default false;
+alter table cook.recipes add column if not exists rating_avg    numeric(3,2) not null default 0;
+alter table cook.recipes add column if not exists rating_count  integer not null default 0;
+alter table cook.recipes add column if not exists made_count    integer not null default 0;
+alter table cook.recipes add column if not exists save_count    integer not null default 0;
+alter table cook.recipes add column if not exists search        tsvector;
+
+do $$ begin
+  alter table cook.recipes add constraint recipes_difficulty_check
+    check (difficulty is null or difficulty in ('easy','medium','hard'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table cook.recipes add constraint recipes_status_check
+    check (status in ('published','hidden','removed'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table cook.recipes add constraint recipes_course_check
+    check (course is null or course in
+      ('breakfast','lunch','dinner','appetizer','side','dessert','snack','drink','main'));
+exception when duplicate_object then null; end $$;
+
+-- The search vector is kept by a trigger rather than a generated column,
+-- because array_to_string is not immutable and generated columns need that.
+create or replace function cook.recipes_search_refresh()
+returns trigger language plpgsql as $$
+begin
+  new.search :=
+       setweight(to_tsvector('english', coalesce(new.title, '')), 'A')
+    || setweight(to_tsvector('english', coalesce(new.cuisine, '') || ' ' || coalesce(new.course, '')
+         || ' ' || array_to_string(new.tags, ' ') || ' ' || array_to_string(new.diets, ' ')
+         || ' ' || array_to_string(new.methods, ' ') || ' ' || array_to_string(new.collections, ' ')), 'B')
+    || setweight(to_tsvector('english', coalesce(
+         (select string_agg(i->>'name', ' ') from jsonb_array_elements(
+            case when jsonb_typeof(new.ingredients) = 'array' then new.ingredients else '[]'::jsonb end) i), '')), 'B')
+    || setweight(to_tsvector('english', coalesce(new.description, '')), 'C');
+  return new;
+end $$;
+
+drop trigger if exists recipes_search_refresh on cook.recipes;
+create trigger recipes_search_refresh
+  before insert or update of title, description, cuisine, course, tags, diets, methods, collections, ingredients
+  on cook.recipes for each row execute function cook.recipes_search_refresh();
+
+-- Fill the vector for every recipe that already exists (touches only `search`
+-- through the trigger; the listed columns are rewritten with their own value).
+update cook.recipes set title = title where search is null;
+
+create index if not exists recipes_search_idx      on cook.recipes using gin (search);
+create index if not exists recipes_collections_idx on cook.recipes using gin (collections);
+create index if not exists recipes_diets_idx       on cook.recipes using gin (diets);
+create index if not exists recipes_course_idx      on cook.recipes (course);
+create index if not exists recipes_cuisine_idx     on cook.recipes (cuisine);
+create index if not exists recipes_created_idx     on cook.recipes (created_at desc);
+create index if not exists recipes_author_idx      on cook.recipes (author_id);
+
+-- Hidden or removed recipes disappear for everyone but their owner and staff.
+drop policy if exists recipes_read on cook.recipes;
+create policy recipes_read on cook.recipes for select using (
+  exists (
+    select 1 from cook.cookbooks c
+    where c.id = recipes.cookbook_id
+      and (
+        c.owner_id = auth.uid()
+        or cook.is_staff()
+        or (
+          recipes.status = 'published'
+          and (
+            c.privacy = 'public'
+            or exists (
+              select 1 from cook.cookbook_shares s
+              where s.cookbook_id = c.id and s.shared_with_user_id = auth.uid()
+                and (s.expires_at is null or s.expires_at > now())
+            )
+          )
+        )
+      )
+  )
+);
+
+-- Staff can moderate (hide, feature, tag) any recipe; owners keep their rights.
+drop policy if exists recipes_staff_update on cook.recipes;
+create policy recipes_staff_update on cook.recipes for update using (cook.is_staff());
+
+alter table cook.profiles add column if not exists favorite_cuisines text[] not null default '{}';
+
+-- ── Settings the admin panel edits ────────────────────────────────
+
+create table if not exists cook.settings (
+  key        text primary key,
+  value      jsonb not null,
+  updated_by uuid references cook.profiles(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+alter table cook.settings enable row level security;
+drop policy if exists settings_read on cook.settings;
+create policy settings_read on cook.settings for select using (true);
+drop policy if exists settings_write on cook.settings;
+create policy settings_write on cook.settings for all using (cook.is_staff()) with check (cook.is_staff());
+
+insert into cook.settings (key, value) values
+  ('meal_of_day', '{"mode":"auto","weights":{"rating":0.45,"season":0.3,"activity":0.25}}'),
+  ('ai',          '{"assistant":true,"photo_to_recipe":true,"importer":true,"menus":true}'),
+  ('grocery',     '{"provider":"instacart","enabled":true}')
+on conflict (key) do nothing;
+
+-- ── Featured slots: Meal of the Day and friends ───────────────────
+
+create table if not exists cook.featured_slots (
+  id         uuid primary key default gen_random_uuid(),
+  slot       text not null check (slot in
+               ('meal_of_day','breakfast','lunch','dinner','dessert','featured','featured_cook')),
+  recipe_id  uuid references cook.recipes(id) on delete cascade,
+  profile_id uuid references cook.profiles(id) on delete cascade,
+  for_date   date,
+  position   integer not null default 0,
+  note       text,
+  created_by uuid references cook.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (recipe_id is not null or profile_id is not null)
+);
+create unique index if not exists featured_slots_daily_unique on cook.featured_slots (slot, for_date)
+  where for_date is not null;
+create index if not exists featured_slots_slot_idx on cook.featured_slots (slot, for_date desc, position);
+alter table cook.featured_slots enable row level security;
+drop policy if exists featured_slots_read on cook.featured_slots;
+create policy featured_slots_read on cook.featured_slots for select using (true);
+drop policy if exists featured_slots_write on cook.featured_slots;
+create policy featured_slots_write on cook.featured_slots for all using (cook.is_staff()) with check (cook.is_staff());
+
+-- ── Holidays and occasions ────────────────────────────────────────
+
+create table if not exists cook.occasions (
+  id         uuid primary key default gen_random_uuid(),
+  slug       text not null unique check (slug ~ '^[a-z0-9-]{2,48}$'),
+  name       text not null,
+  blurb      text,
+  hero_url   text,
+  -- How the next date is worked out: a fixed month/day, a named rule
+  -- ('thanksgiving','easter','mothers-day','fathers-day','super-bowl'), or
+  -- 'evergreen' for occasions with no date (birthdays, gatherings).
+  date_rule  text not null default 'fixed',
+  month      integer check (month between 1 and 12),
+  day        integer check (day between 1 and 31),
+  accent     text,
+  position   integer not null default 0,
+  is_active  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table cook.occasions enable row level security;
+drop policy if exists occasions_read on cook.occasions;
+create policy occasions_read on cook.occasions for select using (is_active or cook.is_staff());
+drop policy if exists occasions_write on cook.occasions;
+create policy occasions_write on cook.occasions for all using (cook.is_staff()) with check (cook.is_staff());
+
+create table if not exists cook.occasion_recipes (
+  occasion_id uuid not null references cook.occasions(id) on delete cascade,
+  recipe_id   uuid not null references cook.recipes(id) on delete cascade,
+  course      text not null default 'main' check (course in
+                ('main','side','appetizer','dessert','drink','party','breakfast')),
+  tradition   text not null default 'traditional' check (tradition in ('traditional','modern')),
+  position    integer not null default 0,
+  added_by    uuid references cook.profiles(id) on delete set null,
+  -- Staff picks go live at once; a community submission waits for review.
+  approved    boolean not null default false,
+  created_at  timestamptz not null default now(),
+  primary key (occasion_id, recipe_id)
+);
+create index if not exists occasion_recipes_recipe_idx on cook.occasion_recipes (recipe_id);
+alter table cook.occasion_recipes enable row level security;
+drop policy if exists occasion_recipes_read on cook.occasion_recipes;
+create policy occasion_recipes_read on cook.occasion_recipes for select
+  using (approved or added_by = auth.uid() or cook.is_staff());
+drop policy if exists occasion_recipes_submit on cook.occasion_recipes;
+create policy occasion_recipes_submit on cook.occasion_recipes for insert
+  with check (added_by = auth.uid() and (approved = false or cook.is_staff()));
+drop policy if exists occasion_recipes_staff on cook.occasion_recipes;
+create policy occasion_recipes_staff on cook.occasion_recipes for update using (cook.is_staff());
+drop policy if exists occasion_recipes_delete on cook.occasion_recipes;
+create policy occasion_recipes_delete on cook.occasion_recipes for delete
+  using (cook.is_staff() or (added_by = auth.uid() and approved = false));
+
+-- ── Cookbooks that hold anyone's recipes ──────────────────────────
+
+alter table cook.cookbooks add column if not exists position integer not null default 0;
+
+create table if not exists cook.cookbook_items (
+  id          uuid primary key default gen_random_uuid(),
+  cookbook_id uuid not null references cook.cookbooks(id) on delete cascade,
+  recipe_id   uuid not null references cook.recipes(id) on delete cascade,
+  position    integer not null default 0,
+  added_at    timestamptz not null default now(),
+  unique (cookbook_id, recipe_id)
+);
+create index if not exists cookbook_items_book_idx on cook.cookbook_items (cookbook_id, position);
+create index if not exists cookbook_items_recipe_idx on cook.cookbook_items (recipe_id);
+alter table cook.cookbook_items enable row level security;
+-- Readable whenever the cookbook is (the subquery runs under the cookbook's own policy).
+drop policy if exists cookbook_items_read on cook.cookbook_items;
+create policy cookbook_items_read on cook.cookbook_items for select
+  using (exists (select 1 from cook.cookbooks c where c.id = cookbook_id));
+drop policy if exists cookbook_items_write on cook.cookbook_items;
+create policy cookbook_items_write on cook.cookbook_items for all
+  using (exists (select 1 from cook.cookbooks c where c.id = cookbook_id and c.owner_id = auth.uid()))
+  with check (exists (select 1 from cook.cookbooks c where c.id = cookbook_id and c.owner_id = auth.uid()));
+
+-- ── Reviews, comments, tips ───────────────────────────────────────
+
+create table if not exists cook.recipe_reviews (
+  id         uuid primary key default gen_random_uuid(),
+  recipe_id  uuid not null references cook.recipes(id) on delete cascade,
+  user_id    uuid not null references cook.profiles(id) on delete cascade,
+  kind       text not null default 'review' check (kind in ('review','tip','modification','question')),
+  rating     smallint check (rating is null or rating between 1 and 5),
+  body       text check (body is null or length(body) <= 4000),
+  status     text not null default 'published' check (status in ('published','hidden')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (rating is not null or (body is not null and length(trim(body)) > 0))
+);
+-- One star rating per person per recipe; comments and tips are unlimited.
+create unique index if not exists recipe_reviews_one_rating on cook.recipe_reviews (recipe_id, user_id)
+  where rating is not null;
+create index if not exists recipe_reviews_recipe_idx on cook.recipe_reviews (recipe_id, created_at desc);
+alter table cook.recipe_reviews enable row level security;
+drop policy if exists reviews_read on cook.recipe_reviews;
+create policy reviews_read on cook.recipe_reviews for select
+  using (status = 'published' or user_id = auth.uid() or cook.is_staff());
+drop policy if exists reviews_write on cook.recipe_reviews;
+create policy reviews_write on cook.recipe_reviews for insert with check (user_id = auth.uid() and status = 'published');
+drop policy if exists reviews_update on cook.recipe_reviews;
+create policy reviews_update on cook.recipe_reviews for update
+  using (user_id = auth.uid() or cook.is_staff());
+drop policy if exists reviews_delete on cook.recipe_reviews;
+create policy reviews_delete on cook.recipe_reviews for delete
+  using (user_id = auth.uid() or cook.is_staff());
+
+-- ── Cooking challenges ────────────────────────────────────────────
+
+create table if not exists cook.challenges (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null check (length(title) between 2 and 120),
+  blurb      text,
+  hero_url   text,
+  recipe_id  uuid references cook.recipes(id) on delete set null,
+  starts_at  timestamptz not null default now(),
+  ends_at    timestamptz,
+  created_by uuid not null references cook.profiles(id) on delete cascade,
+  status     text not null default 'published' check (status in ('published','hidden')),
+  created_at timestamptz not null default now()
+);
+alter table cook.challenges enable row level security;
+drop policy if exists challenges_read on cook.challenges;
+create policy challenges_read on cook.challenges for select
+  using (status = 'published' or created_by = auth.uid() or cook.is_staff());
+drop policy if exists challenges_write on cook.challenges;
+create policy challenges_write on cook.challenges for insert with check (created_by = auth.uid());
+drop policy if exists challenges_update on cook.challenges;
+create policy challenges_update on cook.challenges for update using (created_by = auth.uid() or cook.is_staff());
+drop policy if exists challenges_delete on cook.challenges;
+create policy challenges_delete on cook.challenges for delete using (created_by = auth.uid() or cook.is_staff());
+
+-- ── Made This ─────────────────────────────────────────────────────
+
+create table if not exists cook.made_this (
+  id           uuid primary key default gen_random_uuid(),
+  recipe_id    uuid not null references cook.recipes(id) on delete cascade,
+  user_id      uuid not null references cook.profiles(id) on delete cascade,
+  photo_url    text not null,
+  caption      text check (caption is null or length(caption) <= 1000),
+  changes      text check (changes is null or length(changes) <= 2000),
+  rating       smallint check (rating is null or rating between 1 and 5),
+  challenge_id uuid references cook.challenges(id) on delete set null,
+  status       text not null default 'published' check (status in ('published','hidden')),
+  created_at   timestamptz not null default now()
+);
+create index if not exists made_this_recipe_idx on cook.made_this (recipe_id, created_at desc);
+create index if not exists made_this_user_idx on cook.made_this (user_id, created_at desc);
+create index if not exists made_this_challenge_idx on cook.made_this (challenge_id) where challenge_id is not null;
+alter table cook.made_this enable row level security;
+drop policy if exists made_this_read on cook.made_this;
+create policy made_this_read on cook.made_this for select
+  using (status = 'published' or user_id = auth.uid() or cook.is_staff());
+drop policy if exists made_this_write on cook.made_this;
+create policy made_this_write on cook.made_this for insert with check (user_id = auth.uid() and status = 'published');
+drop policy if exists made_this_update on cook.made_this;
+create policy made_this_update on cook.made_this for update using (user_id = auth.uid() or cook.is_staff());
+drop policy if exists made_this_delete on cook.made_this;
+create policy made_this_delete on cook.made_this for delete using (user_id = auth.uid() or cook.is_staff());
+
+-- ── Counters on the recipe, kept by triggers ──────────────────────
+-- A reviewer cannot update someone else's recipe row, so these run as definer.
+
+create or replace function cook.recipe_counters_refresh(rid uuid)
+returns void language sql security definer set search_path = cook, public as $$
+  update cook.recipes r set
+    rating_avg   = coalesce((select round(avg(rating)::numeric, 2) from cook.recipe_reviews
+                             where recipe_id = rid and rating is not null and status = 'published'), 0),
+    rating_count = (select count(*) from cook.recipe_reviews
+                    where recipe_id = rid and rating is not null and status = 'published'),
+    made_count   = (select count(*) from cook.made_this where recipe_id = rid and status = 'published'),
+    save_count   = (select count(*) from cook.cookbook_items where recipe_id = rid)
+  where r.id = rid;
+$$;
+
+create or replace function cook.recipe_counters_trigger()
+returns trigger language plpgsql security definer set search_path = cook, public as $$
+begin
+  perform cook.recipe_counters_refresh(coalesce(new.recipe_id, old.recipe_id));
+  return null;
+end $$;
+
+drop trigger if exists reviews_counters on cook.recipe_reviews;
+create trigger reviews_counters after insert or update or delete on cook.recipe_reviews
+  for each row execute function cook.recipe_counters_trigger();
+drop trigger if exists made_this_counters on cook.made_this;
+create trigger made_this_counters after insert or update or delete on cook.made_this
+  for each row execute function cook.recipe_counters_trigger();
+drop trigger if exists cookbook_items_counters on cook.cookbook_items;
+create trigger cookbook_items_counters after insert or delete on cook.cookbook_items
+  for each row execute function cook.recipe_counters_trigger();
+
+-- ── Shopping ──────────────────────────────────────────────────────
+
+create table if not exists cook.shopping_lists (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null references cook.profiles(id) on delete cascade,
+  title       text not null default 'Shopping list',
+  status      text not null default 'active' check (status in ('active','saved','done')),
+  -- The recipes this list was built from, with the servings chosen for each.
+  recipes     jsonb not null default '[]'::jsonb,
+  occasion_id uuid references cook.occasions(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists shopping_lists_owner_idx on cook.shopping_lists (owner_id, updated_at desc);
+alter table cook.shopping_lists enable row level security;
+drop policy if exists shopping_lists_own on cook.shopping_lists;
+create policy shopping_lists_own on cook.shopping_lists for all
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+create table if not exists cook.shopping_list_items (
+  id            uuid primary key default gen_random_uuid(),
+  list_id       uuid not null references cook.shopping_lists(id) on delete cascade,
+  name          text not null check (length(name) between 1 and 200),
+  key           text not null,
+  quantity      numeric,
+  unit          text,
+  display       text not null default '',
+  -- [{quantity, unit}] in the provider's own units, worked out when the list was built.
+  measurements  jsonb not null default '[]'::jsonb,
+  recipe_ids    uuid[] not null default '{}',
+  recipe_titles text[] not null default '{}',
+  manual        boolean not null default false,
+  checked       boolean not null default false,
+  position      integer not null default 0,
+  created_at    timestamptz not null default now()
+);
+create index if not exists shopping_list_items_list_idx on cook.shopping_list_items (list_id, position);
+alter table cook.shopping_list_items enable row level security;
+drop policy if exists shopping_list_items_own on cook.shopping_list_items;
+create policy shopping_list_items_own on cook.shopping_list_items for all
+  using (exists (select 1 from cook.shopping_lists l where l.id = list_id and l.owner_id = auth.uid()))
+  with check (exists (select 1 from cook.shopping_lists l where l.id = list_id and l.owner_id = auth.uid()));
+
+-- Things this person usually has, so the "already have?" checklist comes pre-ticked.
+-- Optional and never required: this is not a pantry inventory.
+create table if not exists cook.staples (
+  user_id    uuid not null references cook.profiles(id) on delete cascade,
+  key        text not null,
+  name       text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+alter table cook.staples enable row level security;
+drop policy if exists staples_own on cook.staples;
+create policy staples_own on cook.staples for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create table if not exists cook.preferences (
+  user_id          uuid primary key references cook.profiles(id) on delete cascade,
+  diets            text[] not null default '{}',
+  postal_code      text check (postal_code is null or length(postal_code) <= 12),
+  country_code     text not null default 'US' check (country_code in ('US','CA')),
+  grocery_provider text,
+  updated_at       timestamptz not null default now()
+);
+alter table cook.preferences enable row level security;
+drop policy if exists preferences_own on cook.preferences;
+create policy preferences_own on cook.preferences for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Each time a list is sent to a grocery provider: which one, and the link it gave back.
+create table if not exists cook.grocery_handoffs (
+  id         uuid primary key default gen_random_uuid(),
+  list_id    uuid references cook.shopping_lists(id) on delete cascade,
+  owner_id   uuid not null references cook.profiles(id) on delete cascade,
+  provider   text not null,
+  url        text not null,
+  -- Fingerprint of the items sent, so an unchanged list reuses its link.
+  items_hash text not null,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists grocery_handoffs_list_idx on cook.grocery_handoffs (list_id, created_at desc);
+alter table cook.grocery_handoffs enable row level security;
+drop policy if exists grocery_handoffs_own on cook.grocery_handoffs;
+create policy grocery_handoffs_own on cook.grocery_handoffs for all
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+-- ── Failed outside calls (written by the server, read by staff) ───
+
+create table if not exists cook.api_failures (
+  id         uuid primary key default gen_random_uuid(),
+  provider   text not null,
+  route      text not null,
+  status     integer,
+  message    text not null,
+  user_id    uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists api_failures_created_idx on cook.api_failures (created_at desc);
+alter table cook.api_failures enable row level security;
+drop policy if exists api_failures_read on cook.api_failures;
+create policy api_failures_read on cook.api_failures for select using (cook.is_staff());
+
+-- ── Activity can now say more ─────────────────────────────────────
+
+alter table cook.activity drop constraint if exists activity_kind_check;
+alter table cook.activity add constraint activity_kind_check check (kind in
+  ('cookbook_published','cookbook_saved','recipe_added','match_won','followed',
+   'made_this','reviewed','challenge_created','recipe_saved'));
+
+-- ── Media: one folder per person ──────────────────────────────────
+-- The older `recipe-images` bucket lets any signed-in user overwrite any file.
+-- New uploads (covers, Made This photos, videos) go here instead, where the
+-- first folder of the path must be the uploader's own id.
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('cook-media', 'cook-media', true, 52428800)
+on conflict (id) do nothing;
+
+drop policy if exists cook_media_read on storage.objects;
+create policy cook_media_read on storage.objects for select using (bucket_id = 'cook-media');
+drop policy if exists cook_media_write on storage.objects;
+create policy cook_media_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'cook-media' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists cook_media_update on storage.objects;
+create policy cook_media_update on storage.objects for update to authenticated
+  using (bucket_id = 'cook-media' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists cook_media_delete on storage.objects;
+create policy cook_media_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'cook-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+grant select, insert, update, delete on all tables in schema cook to authenticated;
+grant select on all tables in schema cook to anon;
+
+
+-- ####################################################################
+-- MIGRATION: 20261207000000_bills_payments.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Bills, properly: a payment is a ROW, never a date that has passed.
+--
+-- The Bills tab kept "paid" as a map in one JSON blob in the browser. That is
+-- fine for a tick the owner makes themselves, and useless for the thing they
+-- asked for next: a bank transaction proving a bill was paid. A server cannot
+-- safely write into a last-write-wins blob, and a blob cannot hold a foreign
+-- key to the transaction that is the evidence.
+--
+-- So payments become their own table, and the rule the owner stated — NEVER
+-- mark a bill paid because its date arrived — is enforced by the schema rather
+-- than by remembering it:
+--
+--   · `source` is 'transaction' or 'user'. There is no third value, and in
+--     particular no 'scheduled'. Nothing can write a payment for a reason
+--     other than evidence or a person.
+--   · a 'transaction' payment MUST carry txn_id (the check below). A matcher
+--     that loses its evidence cannot record the conclusion.
+--   · one payment per occurrence, not per bill: October's rent being paid says
+--     nothing about November's.
+--
+-- Bills themselves are mirrored into finance_bills so that payment rows have
+-- a real bill to point at. The mirror is keyed by `source_ref` — the id the
+-- browser's bills module uses — because most of the owner's bills are DERIVED
+-- from rows in the Profiles app and have no identity of their own anywhere
+-- else. That is what makes a proper relationship possible for a bill nobody
+-- ever typed.
+-- ---------------------------------------------------------------------------
+
+-- ----- finance_bills: enough to be the mirror -------------------------------
+
+alter table public.finance_bills
+  -- The browser's id for this bill: "bill_ab12" (typed) or "profiles:item_7"
+  -- (read out of a profile). Stable, so a payment made last month still
+  -- belongs to the same bill after the profile row is edited.
+  add column if not exists source_ref text,
+  -- 'typed' = entered on the Bills tab · 'profiles' = derived from a profile.
+  -- Distinct from `origin`, which is about who NOTICED the bill (the owner or
+  -- the detector), not where it is stored.
+  add column if not exists bill_source text not null default 'typed'
+    check (bill_source in ('typed', 'profiles')),
+  add column if not exists profile_id text,
+  add column if not exists profile_name text,
+  add column if not exists owner_profile_id text,
+  add column if not exists owner_profile_name text,
+  -- "My Businesses › Northside Prints › DTF Printer".
+  add column if not exists where_path text,
+  -- Who the owner actually pays: "Duke Energy", "Spectrum", "my landlord".
+  -- payee already exists on this table; this says what KIND it is, which is
+  -- what lets the UI offer the right way to connect it.
+  add column if not exists payee_kind text
+    check (payee_kind is null or payee_kind in (
+      'electric', 'gas', 'water', 'internet', 'phone', 'tv',
+      'rent', 'mortgage', 'card', 'loan', 'insurance',
+      'subscription', 'tax', 'childcare', 'other'
+    )),
+  -- The bank connection the owner expects this bill to be paid FROM. Lets the
+  -- matcher look at one account instead of every charge they have ever made,
+  -- and lets the UI say "watching your Chase card for this".
+  add column if not exists provider_connection_id uuid
+    references public.finance_connections (id) on delete set null,
+  -- Set when the owner has agreed that this bill may be marked paid by a
+  -- matched transaction. Off by default: consent is per bill, not per bank.
+  add column if not exists auto_paid_allowed boolean not null default false;
+
+-- One mirror row per browser bill. Partial, because bills created directly on
+-- the server (none today, but the form posts here) carry no source_ref.
+create unique index if not exists finance_bills_source_ref_idx
+  on public.finance_bills (user_id, source_ref)
+  where source_ref is not null;
+
+-- ----- finance_bill_payments ------------------------------------------------
+
+create table if not exists public.finance_bill_payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  bill_id uuid not null references public.finance_bills (id) on delete cascade,
+  -- The occurrence this pays: the day the bill was due, not the day it was
+  -- paid. A plain date, same convention as every date in this feature.
+  due date not null,
+  /**
+   * What proved it.
+   *
+   * 'transaction' — a charge from the bank matched this occurrence.
+   * 'user'        — the owner ticked it, or told Jarvis they had paid it.
+   *
+   * There is deliberately no value meaning "the date came and went".
+   */
+  source text not null check (source in ('transaction', 'user')),
+  txn_id uuid references public.finance_txns (id) on delete set null,
+  amount numeric(14, 2),
+  currency text not null default 'USD',
+  paid_on date,
+  paid_at timestamptz not null default now(),
+  -- Why, in words, for the row the UI shows under an auto-marked bill.
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  -- The rule, as a constraint: a payment claiming bank evidence must carry it.
+  constraint finance_bill_payments_evidence
+    check (source <> 'transaction' or txn_id is not null)
+);
+
+-- One payment per occurrence. An upsert on this is how the matcher stays
+-- idempotent across re-syncs: the same charge found twice updates one row.
+create unique index if not exists finance_bill_payments_occurrence_idx
+  on public.finance_bill_payments (bill_id, due);
+
+create index if not exists finance_bill_payments_user_idx
+  on public.finance_bill_payments (user_id, due desc);
+
+-- A charge pays at most one occurrence, so a txn cannot be the evidence twice.
+create unique index if not exists finance_bill_payments_txn_idx
+  on public.finance_bill_payments (txn_id)
+  where txn_id is not null;
+
+alter table public.finance_bill_payments enable row level security;
+
+-- Same shape as every other policy in this feature: the row is yours or it
+-- does not exist to you. The feature never uses the service role, so this is
+-- the whole protection, not a second layer.
+drop policy if exists finance_bill_payments_owner on public.finance_bill_payments;
+create policy finance_bill_payments_owner on public.finance_bill_payments
+  for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+comment on table public.finance_bill_payments is
+  'One row per bill occurrence that was actually paid. source=transaction requires txn_id as evidence; nothing may write a payment because a due date passed.';
+
+
+-- ####################################################################
+-- MIGRATION: 20261213000000_gods_army_accounts.sql
+-- ####################################################################
+
+-- God's Army — player accounts, roles, plan, and the event log behind the
+-- owner's dashboard.
+--
+-- One row per signed-in player. The player's whole game record (owned items,
+-- squads, friends, crew, stats) is the `profile` jsonb — the same shape the
+-- game has always saved (src/lib/gods-army/profile.ts) — plus a few columns
+-- pulled out of it so the owner's dashboard can sort and total without
+-- unpacking every blob.
+--
+-- Who may touch what:
+--   · A player reads, creates and updates ONLY their own row (RLS below), and
+--     the player-facing routes use the player's own session, so RLS is the
+--     real gate there, not a courtesy.
+--   · `role` and `plan` are not writable with the player's session at all —
+--     column privileges leave them out — so nobody makes themself the owner or
+--     grants themself a plan with the public anon key. Only the server (service
+--     role) sets them, from the owner's dashboard.
+--   · The owner's dashboard reads every row with the service role, after the
+--     route has checked the caller is an owner (src/lib/gods-army/server/access.ts).
+--
+-- There are no prices anywhere. `plan` is scaffolding: every plan is entitled
+-- to everything while billing is off (src/lib/gods-army/plan.ts).
+--
+-- Safe to run twice.
+
+create table if not exists public.gods_army_players (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null default '',
+  handle text not null default 'Recruit',
+  callsign text not null default '',
+  role text not null default 'player' check (role in ('player', 'owner')),
+  plan text not null default 'free' check (plan in ('free', 'supporter')),
+  faith integer not null default 0 check (faith >= 0),
+  matches integer not null default 0 check (matches >= 0),
+  wins integer not null default 0 check (wins >= 0),
+  kills integer not null default 0 check (kills >= 0),
+  rank text not null default 'Recruit',
+  profile jsonb not null default '{}'::jsonb,
+  welcomed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists gods_army_players_updated_idx on public.gods_army_players (updated_at desc);
+create index if not exists gods_army_players_handle_idx on public.gods_army_players (lower(handle));
+
+-- What happened, for the owner's totals: rooms opened, matches finished,
+-- crew invites sent. Players append their own; nobody but the server reads.
+create table if not exists public.gods_army_events (
+  id bigserial primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  kind text not null check (kind in ('signup', 'match', 'room_opened', 'invite_sent', 'reset')),
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists gods_army_events_kind_idx on public.gods_army_events (kind, created_at desc);
+create index if not exists gods_army_events_user_idx on public.gods_army_events (user_id, created_at desc);
+
+alter table public.gods_army_players enable row level security;
+alter table public.gods_army_events enable row level security;
+
+-- A player reads their own row.
+drop policy if exists gods_army_players_own_read on public.gods_army_players;
+create policy gods_army_players_own_read on public.gods_army_players
+  for select to authenticated
+  using (user_id = auth.uid());
+
+-- A player creates their own row (once — user_id is the primary key).
+drop policy if exists gods_army_players_own_insert on public.gods_army_players;
+create policy gods_army_players_own_insert on public.gods_army_players
+  for insert to authenticated
+  with check (user_id = auth.uid());
+
+-- A player updates their own row, and cannot move it to someone else.
+drop policy if exists gods_army_players_own_update on public.gods_army_players;
+create policy gods_army_players_own_update on public.gods_army_players
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- No delete policy: resetting a record is the owner's, through the server.
+
+-- Column privileges: the player's session may write the game record, never
+-- role, plan or welcomed_at. (RLS decides WHICH row; these decide WHICH columns.)
+revoke insert, update on public.gods_army_players from anon, authenticated;
+grant select on public.gods_army_players to authenticated;
+grant insert (user_id, email, handle, callsign, faith, matches, wins, kills, rank, profile, updated_at)
+  on public.gods_army_players to authenticated;
+grant update (email, handle, callsign, faith, matches, wins, kills, rank, profile, updated_at)
+  on public.gods_army_players to authenticated;
+
+-- A player appends their own events; reading them is the server's.
+drop policy if exists gods_army_events_own_insert on public.gods_army_events;
+create policy gods_army_events_own_insert on public.gods_army_events
+  for insert to authenticated
+  with check (user_id = auth.uid() and kind in ('match', 'room_opened', 'invite_sent'));
+
+revoke all on public.gods_army_events from anon, authenticated;
+grant insert (user_id, kind, data) on public.gods_army_events to authenticated;
+grant usage on sequence public.gods_army_events_id_seq to authenticated;
+
+
+-- ####################################################################
+-- MIGRATION: 20261215000000_image_studio_styleprint.sql
+-- ####################################################################
+
+-- Image Studio › Styleprint — reusable visual styles, their versions, the
+-- drafts waiting to be approved, generations, favourites, follows and reports.
+--
+-- Same shape as Inspire's tables (20261124000000_image_studio_inspire.sql) and
+-- for the same reasons: the app's routes talk to these with the service role
+-- and check ownership themselves (src/lib/image-studio/styleprint/server/
+-- access.ts), and row-level security is ALSO on, so the public anon key can
+-- read published styles and nothing else that is not the member's own.
+--
+-- Styleprint does NOT touch any inspire_* table. The two applications share
+-- accounts and nothing else.
+--
+-- Safe to run twice.
+
+-- ----- styles ---------------------------------------------------------------
+
+create table if not exists public.styleprints (
+  id text primary key,
+  owner_id uuid references auth.users(id) on delete cascade,
+  name text not null default '',
+  visibility text not null default 'private' check (visibility in ('private','public')),
+  category text not null default '',
+  origin text not null default 'analyzed' check (origin in ('analyzed','mixed','remixed','seed')),
+  -- Denormalised so Explore can sort without reading every jsonb blob.
+  uses integer not null default 0,
+  favorites integer not null default 0,
+  featured boolean not null default false,
+  staff_pick boolean not null default false,
+  -- Taken down by the studio owner. Still visible to its own owner.
+  removed boolean not null default false,
+  search text not null default '',
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists styleprints_public_idx on public.styleprints (visibility, removed, created_at desc);
+create index if not exists styleprints_owner_idx on public.styleprints (owner_id, updated_at desc);
+create index if not exists styleprints_uses_idx on public.styleprints (visibility, removed, uses desc);
+
+-- ----- drafts ---------------------------------------------------------------
+--
+-- A draft is NOT a Styleprint. It is never listed in a library, never
+-- published and never reachable by another account: approving it creates a row
+-- in styleprints and deletes the draft. That is the owner's approval gate, in
+-- the schema rather than in a flag, so no query can leak one by forgetting a
+-- filter.
+
+create table if not exists public.styleprint_drafts (
+  id text primary key,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists styleprint_drafts_owner_idx on public.styleprint_drafts (owner_id, updated_at desc);
+
+-- ----- reference images -----------------------------------------------------
+--
+-- What a person uploaded. Private forever, to everyone but the uploader —
+-- publishing a style publishes its SPEC, never the picture it was read from.
+
+create table if not exists public.styleprint_refs (
+  id text primary key,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  draft_id text,
+  created_at timestamptz not null default now()
+);
+create index if not exists styleprint_refs_owner_idx on public.styleprint_refs (owner_id, created_at desc);
+
+-- ----- generations ----------------------------------------------------------
+
+create table if not exists public.styleprint_generations (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  styleprint_id text,
+  data jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists styleprint_generations_user_idx on public.styleprint_generations (user_id, created_at desc);
+
+-- ----- favourites and follows ------------------------------------------------
+
+-- styleprint_id is NOT a foreign key: the starter set lives in code
+-- (src/lib/image-studio/styleprint/seed.ts) and has no row here, and
+-- favouriting a starter style has to work on a fresh install.
+create table if not exists public.styleprint_favorites (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  styleprint_id text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, styleprint_id)
+);
+
+create table if not exists public.styleprint_follows (
+  follower_id uuid not null references auth.users(id) on delete cascade,
+  creator_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, creator_id),
+  constraint styleprint_follows_not_self check (follower_id <> creator_id)
+);
+create index if not exists styleprint_follows_creator_idx on public.styleprint_follows (creator_id);
+
+-- ----- reports ----------------------------------------------------------------
+
+create table if not exists public.styleprint_reports (
+  id text primary key,
+  styleprint_id text not null,
+  reporter_id uuid references auth.users(id) on delete set null,
+  status text not null default 'open' check (status in ('open','kept','removed')),
+  data jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists styleprint_reports_open_idx on public.styleprint_reports (status, created_at desc);
+
+-- ----- the daily AI allowance ---------------------------------------------------
+
+create table if not exists public.styleprint_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  used integer not null default 0,
+  primary key (user_id, day)
+);
+
+-- One atomic add, so two tabs spending at once cannot both read the old count.
+create or replace function public.styleprint_add_usage(p_user uuid, p_day date, p_cost integer) returns void
+language sql security definer set search_path = public as $$
+  insert into public.styleprint_usage (user_id, day, used) values (p_user, p_day, p_cost)
+  on conflict (user_id, day) do update set used = public.styleprint_usage.used + excluded.used;
+$$;
+revoke all on function public.styleprint_add_usage(uuid, date, integer) from public, anon, authenticated;
+
+-- Counting a use must not read-then-write: two people generating with the same
+-- style at the same moment would otherwise record one use between them.
+create or replace function public.styleprint_count_use(p_id text) returns void
+language sql security definer set search_path = public as $$
+  update public.styleprints set uses = uses + 1 where id = p_id;
+$$;
+revoke all on function public.styleprint_count_use(text) from public, anon, authenticated;
+
+create or replace function public.styleprint_count_favorite(p_id text, p_delta integer) returns void
+language sql security definer set search_path = public as $$
+  update public.styleprints set favorites = greatest(0, favorites + p_delta) where id = p_id;
+$$;
+revoke all on function public.styleprint_count_favorite(text, integer) from public, anon, authenticated;
+
+-- ----- row-level security --------------------------------------------------------
+
+alter table public.styleprints enable row level security;
+alter table public.styleprint_drafts enable row level security;
+alter table public.styleprint_refs enable row level security;
+alter table public.styleprint_generations enable row level security;
+alter table public.styleprint_favorites enable row level security;
+alter table public.styleprint_follows enable row level security;
+alter table public.styleprint_reports enable row level security;
+alter table public.styleprint_usage enable row level security;
+
+-- Anyone may read a published style that has not been taken down; a member may
+-- also read their own, published or not, removed or not.
+drop policy if exists styleprints_read on public.styleprints;
+create policy styleprints_read on public.styleprints
+  for select to anon, authenticated
+  using ((visibility = 'public' and removed = false) or owner_id = auth.uid());
+
+drop policy if exists styleprints_own_write on public.styleprints;
+create policy styleprints_own_write on public.styleprints
+  for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+-- A draft is the drafter's alone. There is deliberately no read policy for
+-- anon: an unapproved style must not be reachable at all.
+drop policy if exists styleprint_drafts_own on public.styleprint_drafts;
+create policy styleprint_drafts_own on public.styleprint_drafts
+  for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+drop policy if exists styleprint_refs_own on public.styleprint_refs;
+create policy styleprint_refs_own on public.styleprint_refs
+  for all to authenticated
+  using (owner_id = auth.uid())
+  with check (owner_id = auth.uid());
+
+drop policy if exists styleprint_generations_own on public.styleprint_generations;
+create policy styleprint_generations_own on public.styleprint_generations
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists styleprint_favorites_own on public.styleprint_favorites;
+create policy styleprint_favorites_own on public.styleprint_favorites
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+-- Who follows whom is public: a creator page shows a follower count, and a
+-- member needs to see whether they already follow someone.
+drop policy if exists styleprint_follows_read on public.styleprint_follows;
+create policy styleprint_follows_read on public.styleprint_follows
+  for select to anon, authenticated using (true);
+
+drop policy if exists styleprint_follows_own on public.styleprint_follows;
+create policy styleprint_follows_own on public.styleprint_follows
+  for all to authenticated
+  using (follower_id = auth.uid())
+  with check (follower_id = auth.uid());
+
+-- A member may file a report and see their own. The queue itself is the studio
+-- owner's, and is read through the service role in the admin route.
+drop policy if exists styleprint_reports_own on public.styleprint_reports;
+create policy styleprint_reports_own on public.styleprint_reports
+  for all to authenticated
+  using (reporter_id = auth.uid())
+  with check (reporter_id = auth.uid());
+
+drop policy if exists styleprint_usage_own_read on public.styleprint_usage;
+create policy styleprint_usage_own_read on public.styleprint_usage
+  for select to authenticated
+  using (user_id = auth.uid());
+
+-- ----- image bytes ------------------------------------------------------------------
+--
+-- Private. Previews and examples of PUBLISHED styles are streamed by the app's
+-- file route, which checks visibility first; reference images are streamed
+-- only to the account that uploaded them.
+insert into storage.buckets (id, name, public)
+values ('styleprint-images', 'styleprint-images', false)
+on conflict (id) do nothing;
+
+
+-- ####################################################################
+-- MIGRATION: 20261217000000_content_creator_studio.sql
+-- ####################################################################
+
+-- ---------------------------------------------------------------------------
+-- Content Creator Studio (the app at /apps/personas-studio) — the row-shaped
+-- half of a persona.
+--
+-- Until now the WHOLE board was one JSON blob in app_state under
+-- `social-personas:v1`: every persona, every post, every stat snapshot, every
+-- draft. Settings-shaped data belongs there — it is small, read on every
+-- screen, and the instant localStorage read is why the studio opens with no
+-- spinner. Row-shaped data that grows without bound does not: a persona that
+-- has posted for a year carries hundreds of posts, each with a stat snapshot
+-- per sync, and the blob becomes the app's ceiling.
+--
+-- So the split is by SHAPE, not by table count:
+--   blob  — persona identity, aboutMe + its history, learn settings, pillars,
+--           series, approval mode, inbox preferences, nickname order
+--   here  — posts, drafts (+ their per-platform variants), assets, samples
+--
+-- Posture: RLS on, NO policies — the hub's convention for server-owned data
+-- (public.server_docs and the queue_247 tables do the same). The publishable
+-- key cannot touch these rows at all; only the service role does, from routes
+-- that have already checked the viewer. A client-readable copy would route
+-- around the owner-only check in middleware, and the approval gate that stops
+-- a draft publishing lives in the route layer, not in a column anyone can set.
+--
+-- Additive only (checklist D1): nothing here drops, renames or empties
+-- anything, and the blob's own copy of posts and drafts is left in place —
+-- trimming it is a separate, later change, after this import has been
+-- verified live.
+--
+-- Safe to run twice.
+-- ---------------------------------------------------------------------------
+
+-- ----- posts ----------------------------------------------------------------
+--
+-- One piece of content the persona has posted, and what the AI read from it.
+-- `history` is every distinct reading of the stats, oldest first — the growth
+-- curve each video is judged against.
+
+create table if not exists public.persona_posts (
+  id                       text primary key,
+  user_id                  text not null,
+  persona_id               text not null,
+  platform                 text not null default 'other',
+  url                      text not null default '',
+  external_id              text,
+  caption                  text not null default '',
+  thumbnail                text,
+  posted_at                timestamptz,
+  added_at                 timestamptz not null default now(),
+  stats                    jsonb not null default '{}'::jsonb,
+  history                  jsonb not null default '[]'::jsonb,
+  draft_id                 text,
+  source                   text not null default 'manual'
+                             check (source in ('sync','link','manual')),
+  title                    text,
+  format                   text,
+  topic                    text,
+  hook                     text,
+  summary                  text,
+  watched                  boolean not null default false,
+  analyzed_at              timestamptz,
+  -- Stamped when the agent planned this post, so a result can be attributed to
+  -- the exact creative decision being tested rather than re-derived afterwards.
+  from_idea_id             text,
+  lever_keys               text[] not null default '{}',
+  based_on_lesson_version  integer,
+  about_me_version         integer,
+  created_at               timestamptz not null default now(),
+  updated_at               timestamptz not null default now()
+);
+
+create index if not exists persona_posts_persona_idx
+  on public.persona_posts (user_id, persona_id, posted_at desc nulls last);
+create index if not exists persona_posts_draft_idx on public.persona_posts (draft_id);
+
+-- The dedupe `mergePosts` does in memory, as a database guarantee (D5): the
+-- same platform video can never land twice however many times a sync re-reads
+-- it. Partial, because a link or hand-added post has no external id and
+-- several of those are legitimate.
+create unique index if not exists persona_posts_external_key
+  on public.persona_posts (user_id, persona_id, external_id)
+  where external_id is not null and external_id <> '';
+
+alter table public.persona_posts enable row level security;
+
+-- ----- drafts -----------------------------------------------------------------
+--
+-- One piece of content being made: idea → script → film → edit → ready →
+-- scheduled → posted.
+--
+-- `approved_at` is the owner's gate. It is unset here and nothing reads it yet;
+-- the column exists now because a migration that only adds is cheap and the
+-- alternative is a second migration for one timestamp. When the gate ships,
+-- the rule is that a draft cannot enter `scheduled` while the persona's
+-- approval mode is `required` and this is null — checked in the schedule route
+-- AND re-checked by the publish tick, because a gate only in the UI is not one.
+
+create table if not exists public.persona_drafts (
+  id           text primary key,
+  user_id      text not null,
+  persona_id   text not null,
+  title        text not null default '',
+  hook         text not null default '',
+  caption      text not null default '',
+  hashtags     text[] not null default '{}',
+  outline      text[] not null default '{}',
+  notes        text not null default '',
+  stage        text not null default 'idea'
+                 check (stage in ('idea','script','film','edit','ready','scheduled','posted')),
+  account_ids  text[] not null default '{}',
+  scheduled_at timestamptz,
+  approved_at  timestamptz,
+  media        jsonb,
+  idea_id      text,
+  -- Set by Video Director Chat / Video Studio when a render is made for this
+  -- draft. The two studios already share one board controller; these are the
+  -- fields the hand-off writes back.
+  video_id     text,
+  hub_idea_id  text,
+  recipe       jsonb,
+  results      jsonb not null default '[]'::jsonb,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+create index if not exists persona_drafts_persona_idx
+  on public.persona_drafts (user_id, persona_id, updated_at desc);
+-- What the calendar asks for: everything with a date, soonest first.
+create index if not exists persona_drafts_scheduled_idx
+  on public.persona_drafts (user_id, scheduled_at)
+  where scheduled_at is not null;
+
+alter table public.persona_drafts enable row level security;
+
+-- ----- per-platform variants ----------------------------------------------------
+--
+-- One draft, a variant per account: X takes 280 characters where Facebook
+-- takes 63,206, a Short is vertical where a Facebook video need not be.
+--
+-- `edited_by_hand` is why this is a table and not a jsonb column on the draft:
+-- a regeneration must overwrite the variants the owner has not touched and
+-- leave the ones they have, and that decision is per row.
+
+create table if not exists public.persona_draft_variants (
+  id             text primary key,
+  user_id        text not null,
+  draft_id       text not null references public.persona_drafts(id) on delete cascade,
+  account_id     text not null,
+  platform       text not null default '',
+  caption        text not null default '',
+  hashtags       text[] not null default '{}',
+  aspect         text not null default '',
+  first_comment  text not null default '',
+  trim           jsonb,
+  edited_by_hand boolean not null default false,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  unique (draft_id, account_id)
+);
+
+create index if not exists persona_draft_variants_draft_idx
+  on public.persona_draft_variants (draft_id);
+
+alter table public.persona_draft_variants enable row level security;
+
+-- ----- assets (the look book, and voice notes) ------------------------------------
+--
+-- `role` is Video Director Chat's own vocabulary, VERBATIM — the RefRole union
+-- in src/lib/video-director/types.ts (character | location | object | style |
+-- inspiration | music | footage | ask). Same strings on both sides, so handing
+-- a persona's look book to a production needs no mapping layer and the two
+-- lists cannot drift apart. Do not "tidy" these into different names.
+--
+-- A voice note is kind 'voice': `use` says whether it is reference for how the
+-- persona writes and talks, or the source a cloned voice was built from.
+-- `transcript` is pulled once and kept, because a note in the persona's actual
+-- spoken register is the best writing sample there is.
+
+create table if not exists public.persona_assets (
+  id          text primary key,
+  user_id     text not null,
+  persona_id  text not null,
+  kind        text not null
+                check (kind in ('voice','image','video','audio','font','colour')),
+  role        text not null default 'ask'
+                check (role in ('character','location','object','style','inspiration','music','footage','ask')),
+  use         text not null default 'reference'
+                check (use in ('reference','clone-source','clone')),
+  storage_key text not null default '',
+  name        text not null default '',
+  mime        text not null default '',
+  bytes       bigint not null default 0,
+  transcript  text,
+  meta        jsonb not null default '{}'::jsonb,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists persona_assets_persona_idx
+  on public.persona_assets (user_id, persona_id, created_at desc);
+create index if not exists persona_assets_role_idx
+  on public.persona_assets (user_id, persona_id, kind, role);
+
+alter table public.persona_assets enable row level security;
+
+-- ----- writing samples ------------------------------------------------------------
+--
+-- "This is how I write" — real posts, pasted text, or a voice note's
+-- transcript. Concrete examples beat any list of adjectives, which is why the
+-- off-brand ones are kept too and labelled as such.
+--
+-- `score` is the composite the learning loop already computes, so the selector
+-- can take the most recent few plus the best few and track a voice as it
+-- changes.
+
+create table if not exists public.persona_samples (
+  id         text primary key,
+  user_id    text not null,
+  persona_id text not null,
+  text       text not null default '',
+  label      text not null default 'on' check (label in ('on','off')),
+  source     text not null default 'pasted'
+               check (source in ('pasted','post','voice-note')),
+  post_id    text,
+  score      double precision,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists persona_samples_persona_idx
+  on public.persona_samples (user_id, persona_id, label, created_at desc);
+
+alter table public.persona_samples enable row level security;
+
+-- ----- voice note bytes --------------------------------------------------------------
+--
+-- Private. Draft media keeps its own bucket (social-personas-media); a voice
+-- note is a different thing with a different lifetime, and mixing the two
+-- would make "delete this persona's voice" a filename-prefix guess.
+
+insert into storage.buckets (id, name, public)
+values ('persona-voice', 'persona-voice', false)
+on conflict (id) do nothing;

@@ -5,12 +5,12 @@
 // best moments out of long videos), a Faceless channel (ideas → script → a
 // voiced explainer, on a cadence) or a Campaign clipper (makes clips for a
 // clipping campaign that pays per thousand views). Every agent posts through a
-// Personas Studio persona, so accounts, sign-ins and auto-posting live in ONE
+// Content Creator Studio persona, so accounts, sign-ins and auto-posting live in ONE
 // place and are never duplicated here.
 //
 // An ITEM is one piece of content on its way to money:
 //   idea → script → rendering (on the owner's PC, via In Queue) → ready
-//   (waiting for the owner's Approve) → approved (handed to Personas Studio)
+//   (waiting for the owner's Approve) → approved (handed to Content Creator Studio)
 //   → posted → paid.  Rejected items stay, greyed, so they are not re-made.
 //
 // Nothing ever posts without the owner's Approve — his rule (Oct 2026).
@@ -48,7 +48,7 @@ export interface Agent {
   kind: AgentKind;
   name: string;
   status: AgentStatus;
-  /** The Personas Studio persona it posts as, and which of its accounts. */
+  /** The Content Creator Studio persona it posts as, and which of its accounts. */
   personaId: string | null;
   accountIds: string[];
   /** What it makes: "Podcast clips about money", "Space facts", … */
@@ -106,7 +106,7 @@ export const STAGES: { id: ItemStage; label: string; hint: string }[] = [
   { id: "script", label: "Script", hint: "written, ready to make" },
   { id: "rendering", label: "Making", hint: "your PC is cutting it" },
   { id: "ready", label: "Approve", hint: "waiting for your yes" },
-  { id: "approved", label: "Sent", hint: "in Personas Studio" },
+  { id: "approved", label: "Sent", hint: "in Content Creator Studio" },
   { id: "posted", label: "Posted", hint: "live, earning" },
 ];
 
@@ -160,10 +160,10 @@ export interface Item {
   script: Script | null;
   /** The In Queue request that is making it on the PC. */
   requestId: string | null;
-  /** Set when approved: where it went in Personas Studio. */
+  /** Set when approved: where it went in Content Creator Studio. */
   personaId: string | null;
   draftId: string | null;
-  /** Views counted by hand when Personas Studio has no synced number. */
+  /** Views counted by hand when Content Creator Studio has no synced number. */
   manualViews: number | null;
   createdAt: string;
   updatedAt: string;

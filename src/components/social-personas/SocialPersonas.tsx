@@ -1,7 +1,7 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Personas Studio — the shell. (Grew out of Social Personas; same data key, so
+// Content Creator Studio — the shell. (Grew out of Social Personas; same data key, so
 // every persona made before the rename is still here.)
 //
 // It owns the screens and the platform logins' round trip. The board, and the
@@ -117,9 +117,9 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
             <span className="hidden sm:inline">Back</span>
           </Link>
         )}
-        <button onClick={() => setOpenId(null)} className="ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-ink hover:text-brand" aria-label="Personas Studio home">
+        <button onClick={() => setOpenId(null)} className="ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-ink hover:text-brand" aria-label="Content Creator Studio home">
           <span className="ps-mark" aria-hidden />
-          <span className={open ? "hidden sm:inline" : ""}>Personas Studio</span>
+          <span className={open ? "hidden sm:inline" : ""}>Content Creator Studio</span>
         </button>
         {open && (
           <>

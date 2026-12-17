@@ -1,7 +1,7 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Money Agent Studio's state: its own board, Personas Studio's board (read for
+// Money Agent Studio's state: its own board, Content Creator Studio's board (read for
 // accounts and views, written once per Approve), and In Queue (where the PC
 // picks up clip and video jobs and sends the finished files back).
 // ---------------------------------------------------------------------------
@@ -51,7 +51,7 @@ export function useMoneyAgents() {
   useRemotePull(KEY, () => setBoard(loadBoard()));
   useRemotePull(PERSONAS_KEY, () => setPersonas(loadPersonas()));
 
-  // Personas Studio may change in another tab (a sync, a post going out).
+  // Content Creator Studio may change in another tab (a sync, a post going out).
   useEffect(() => {
     const again = () => {
       if (document.visibilityState === "visible") setPersonas(loadPersonas());
@@ -74,7 +74,7 @@ export function useMoneyAgents() {
     setToast({ id: Date.now(), text, undo, tone });
   }, []);
 
-  // Finished videos from the PC move to Approve; posts Personas Studio has
+  // Finished videos from the PC move to Approve; posts Content Creator Studio has
   // seen go live move to Posted. Automatic, no button (the owner's rule).
   useEffect(() => {
     let next = boardRef.current;
@@ -210,9 +210,9 @@ export function useMoneyAgents() {
   );
 
   /**
-   * Yes: the item becomes a Personas Studio draft (Ready, or Scheduled when a
+   * Yes: the item becomes a Content Creator Studio draft (Ready, or Scheduled when a
    * time was picked) on the agent's persona and accounts, with its video. From
-   * there Personas Studio's own posting queue does the posting.
+   * there Content Creator Studio's own posting queue does the posting.
    */
   const approve = useCallback(
     async (item: Item, opts: { personaId: string; accountIds: string[]; scheduledAt: string | null }): Promise<boolean> => {
@@ -220,7 +220,7 @@ export function useMoneyAgents() {
       const fresh = loadPersonas();
       const persona = fresh.personas.find((p) => p.id === opts.personaId);
       if (!agent || !persona) {
-        say("Pick a persona to post as first — set one up in Personas Studio if you have none.", undefined, "warn");
+        say("Pick a persona to post as first — set one up in Content Creator Studio if you have none.", undefined, "warn");
         return false;
       }
       let media: DraftMedia | null = null;
@@ -233,9 +233,9 @@ export function useMoneyAgents() {
           });
           const data = (await res.json()) as { media?: DraftMedia; error?: string };
           if (res.ok && data.media) media = data.media;
-          else say(`${data.error ?? "The video couldn't be copied."} It's in Personas Studio without its video — attach it there.`, undefined, "warn");
+          else say(`${data.error ?? "The video couldn't be copied."} It's in Content Creator Studio without its video — attach it there.`, undefined, "warn");
         } catch {
-          say("Couldn't reach the website to copy the video. It's in Personas Studio without it — attach it there.", undefined, "warn");
+          say("Couldn't reach the website to copy the video. It's in Content Creator Studio without it — attach it there.", undefined, "warn");
         }
       }
       const draftId = newId("dr");
@@ -244,7 +244,7 @@ export function useMoneyAgents() {
       savePersonas(nextPersonas);
       setPersonas(nextPersonas);
       commit(updateItem(boardRef.current, item.id, { stage: "approved", personaId: persona.id, draftId }));
-      if (media) say(opts.scheduledAt ? `Approved — scheduled in Personas Studio as ${persona.name}.` : `Approved — ready to post in Personas Studio as ${persona.name}.`);
+      if (media) say(opts.scheduledAt ? `Approved — scheduled in Content Creator Studio as ${persona.name}.` : `Approved — ready to post in Content Creator Studio as ${persona.name}.`);
       return true;
     },
     [commit, say],

@@ -1,6 +1,6 @@
 // The public pages TikTok and Meta ask for when a developer app is created:
 // a privacy policy, terms of service and data-deletion instructions. Plain,
-// readable, and true to what Personas Studio actually does.
+// readable, and true to what Content Creator Studio actually does.
 
 import Link from "next/link";
 
@@ -11,7 +11,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   return (
     <main className="min-h-dvh bg-canvas px-4 py-10 text-ink">
       <article className="mx-auto max-w-2xl space-y-4 text-[15px] leading-relaxed text-ink-muted [&_h2]:mt-6 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc">
-        <p className="text-xs uppercase tracking-wider text-ink-faint">{NAME} · Personas Studio</p>
+        <p className="text-xs uppercase tracking-wider text-ink-faint">{NAME} · Content Creator Studio</p>
         <h1 className="text-2xl font-bold text-ink">{title}</h1>
         <p className="text-xs text-ink-faint">Last updated {updated}</p>
         {children}
