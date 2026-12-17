@@ -32,6 +32,10 @@ import {
   type ProfileSourceItem,
 } from "./collect";
 import { profileSources, recallProfileSources } from "./profile";
+import { billSources } from "./bills";
+import type { BillSourceItem } from "./collect";
+import { BILLS_CHANGED, BILLS_KEY } from "@/lib/bills/store";
+import { localDate } from "@/lib/jarvis/brief";
 import { mergeAll } from "./merge";
 import { targetOf } from "./enrich";
 import * as store from "./store";
@@ -73,6 +77,7 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
   const [lists, setLists] = useState<ListSourceItem[]>([]);
   const [memories, setMemories] = useState<MemorySourceItem[]>([]);
   const [profile, setProfile] = useState<ProfileSourceItem[]>([]);
+  const [bills, setBills] = useState<BillSourceItem[]>([]);
   const [notes, setNotes] = useState<string[]>([]);
   const [data, setData] = useState<WebsitesData>(() => store.getWebsitesData());
   const [ready, setReady] = useState(false);
@@ -87,8 +92,19 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
   useEffect(() => {
     setRecall(getRecallData());
     setProfile(profileSources(loadLocal<DashboardStore>(PROFILE_KEY, emptyStore())));
+    setBills(billSources(localDate(new Date())));
     setData(store.getWebsitesData());
   }, [nonce]);
+
+  // A website saved on a bill has to reach the library the moment it is saved,
+  // not at the next reload — the owner saved one and came straight here to
+  // look for it. The bills store fires this on every write.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onBills = () => setBills(billSources(localDate(new Date())));
+    window.addEventListener(BILLS_CHANGED, onBills);
+    return () => window.removeEventListener(BILLS_CHANGED, onBills);
+  }, []);
 
   // The owner's edits and the AI cache sync across devices like the folders do.
   useRemotePull(store.KEY, () => setData(store.getWebsitesData()), {
@@ -103,6 +119,9 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
   useRemotePull(PROFILE_KEY, () =>
     setProfile(profileSources(loadLocal<DashboardStore>(PROFILE_KEY, emptyStore()))),
   );
+  // And a website saved on a bill on the phone reaches this device the same
+  // way the bill itself does.
+  useRemotePull(BILLS_KEY, () => setBills(billSources(localDate(new Date()))));
 
   useEffect(() => {
     let alive = true;
@@ -143,9 +162,10 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
         // Both profile stores, because "my profiles" means the tab the owner
         // opens — which is Recall's records — as well as the Four-Cs intake.
         profile: [...profile, ...recallProfileSources(recall.profiles)],
+        bills,
         inbox,
       }),
-    [recall, lists, memories, profile, inbox],
+    [recall, lists, memories, profile, bills, inbox],
   );
 
   const sites = useMemo(() => mergeAll(records, data), [records, data]);

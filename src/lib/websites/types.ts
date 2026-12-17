@@ -27,6 +27,7 @@ export type SiteSourceKind =
   | "memory" // a Jarvis memory whose subject IS this address
   | "memory-text" // a URL written inside a remembered note
   | "profile" // a URL in the owner's profile
+  | "bill" // the website a bill is paid on
   | "inbox"; // a message link
 
 /**
@@ -49,6 +50,9 @@ export const SAVED_KINDS: SiteSourceKind[] = [
   "list",
   "memory",
   "profile",
+  // A bill's website is as deliberate as a saved login: the owner typed it in
+  // so they could go back to it every month.
+  "bill",
 ];
 
 export function isSavedKind(kind: SiteSourceKind): boolean {
@@ -65,6 +69,7 @@ export const SOURCE_WHERE: Record<SiteSourceKind, string> = {
   memory: "Memory",
   "memory-text": "Memory",
   profile: "Profile",
+  bill: "Bills",
   inbox: "Inbox",
 };
 
@@ -78,6 +83,7 @@ export const SOURCE_DETAIL: Record<SiteSourceKind, string> = {
   memory: "Remembered",
   "memory-text": "Mentioned in a memory",
   profile: "Your profile",
+  bill: "Where you pay a bill",
   inbox: "Message link",
 };
 

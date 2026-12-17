@@ -834,7 +834,7 @@ function NarrowPanel({
         </Group>
       )}
 
-      {!ready && <p className="text-[15px] text-ink-faint">Reading your folders, lists, profile and memory…</p>}
+      {!ready && <p className="text-[15px] text-ink-faint">Reading your folders, lists, bills, profile and memory…</p>}
     </div>
   );
 }
@@ -909,7 +909,7 @@ function Empty({
   if (!ready) {
     return (
       <div className={shell}>
-        <p className="text-[18px] text-ink-muted">Reading your folders, lists, profile and memory…</p>
+        <p className="text-[18px] text-ink-muted">Reading your folders, lists, bills, profile and memory…</p>
       </div>
     );
   }

@@ -238,3 +238,60 @@ describe("collectWebsites", () => {
     expect(byDomain["somewhere-else.com"].saved).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Bills.
+//
+// The owner saved the SimpleFIN address on a bill, opened Jarvis › Websites and
+// did not find it — Bills was simply not one of the places the library read.
+// These pin that it is, and that it counts as SAVED rather than mentioned.
+// ---------------------------------------------------------------------------
+
+describe("collectWebsites — bills", () => {
+  const simplefin = "https://beta-bridge.simplefin.org/auth/login";
+
+  it("puts the website saved on a bill into the library", () => {
+    const out = collectWebsites({
+      bills: [{ id: "b1", name: "Electric", url: simplefin, payee: "Duke Energy", cadence: "Monthly" }],
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0].url).toContain("beta-bridge.simplefin.org");
+    expect(out[0].sources[0].kind).toBe("bill");
+    expect(out[0].sources[0].title).toBe("Electric");
+  });
+
+  it("counts it as SAVED, not merely mentioned", () => {
+    const out = collectWebsites({ bills: [{ id: "b1", name: "Rent", url: simplefin }] });
+    expect(out[0].saved).toBe(true);
+  });
+
+  it("says which bill it came from, and how often", () => {
+    const out = collectWebsites({
+      bills: [{ id: "b1", name: "Internet", url: "https://spectrum.net", payee: "Spectrum", cadence: "Monthly" }],
+    });
+    expect(out[0].sources[0].note).toBe("Spectrum · Monthly");
+    expect(out[0].sources[0].label).toBe("Bills");
+  });
+
+  it("ignores a bill with no website, and junk that is not http(s)", () => {
+    const out = collectWebsites({
+      bills: [
+        { id: "b1", name: "Rent", url: "" },
+        { id: "b2", name: "Gas", url: "javascript:alert(1)" },
+        { id: "b3", name: "Water", url: "not a url" },
+      ],
+    });
+    expect(out).toHaveLength(0);
+  });
+
+  it("is ONE row when the same site is saved on a bill and in a folder", () => {
+    const data: RecallData = {
+      folders: [folder("f1", "Bills")],
+      items: [item({ id: "i1", kind: "website", folderId: "f1", url: simplefin, title: "SimpleFIN" })],
+      profiles: [],
+    };
+    const out = collectWebsites({ recall: data, bills: [{ id: "b1", name: "Electric", url: simplefin }] });
+    expect(out).toHaveLength(1);
+    expect(out[0].sources.map((x) => x.kind).sort()).toEqual(["bill", "folder-website"]);
+  });
+});

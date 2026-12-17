@@ -617,6 +617,20 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
 
+- **A bill's website lands in Websites by itself (16 Dec 2026)** — the owner saved the SimpleFIN
+  address on a bill, opened Jarvis › Websites and did not find it: *"it should be set up so any
+  new website or app or existing when websites i enter are saved they are automatically saved
+  there ... then the auto update is not set up good enough."* The library reads folders, lists,
+  memory, the profile and the inbox — **Bills was never one of them**, so an address saved there
+  was invisible to it. `bill` is now a source kind and a **SAVED** one (the owner typed that
+  address so they could go back to it every month, which is as deliberate as a saved login).
+  `src/lib/websites/bills.ts` reads BOTH halves of the bills list through `allBills` — typed bills
+  carry `payeeUrl` themselves, profile bills keep it in overrides — so a bill cannot be counted
+  twice and a dropped bill cannot come back as a website. The row says where it came from
+  ("Bills") and which bill ("Duke Energy · Monthly"). It arrives without a reload: the library
+  listens for `BILLS_CHANGED` and re-derives, and `useRemotePull(BILLS_KEY)` brings one saved on
+  the phone. Nothing is copied — the library is still a projection, recomputed on every open.
+
 - **Add the website from the calendar — and it saves on a profile bill too (16 Dec 2026)** — the
   link above shipped and the owner saw nothing: *"i just opened my calander and i dont see the
   website to pay my bills ... there should be a place where users can add the website quickly."*
@@ -1306,6 +1320,13 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **A row needs an amount and a schedule to be a bill.** "Gildan 5000 × 144 · $431.28 · Oct 30" is
   a purchase and must stay off the tab; "Shopify plan · $39.00 · Monthly" is a bill. Guessing the
   other way fills the calendar with things that are not bills.
+- **Every place a URL can be SAVED is a source in `src/lib/websites/collect.ts`.** The library is
+  derived, so a store that is not in `CollectInput` is a store whose websites do not exist as far
+  as the owner can tell — and nothing says so. When a new field anywhere holds an address the
+  owner typed, add it there with its own `SiteSourceKind`, and to `SAVED_KINDS` if the field's JOB
+  is to hold an address. Known and still NOT covered: Client Review projects
+  (`repo`/`previewUrl`/`liveUrl`) and Personas accounts (`url`).
+
 - **Anything the owner saves onto a PROFILE bill goes in `overrides`, never onto the bill.** A
   profile bill is rebuilt from the profile on every read, so `updateBill` cannot hold it — the
   write is dropped and nothing says so. `setPayeeUrl` routes by `bill.source`; any future

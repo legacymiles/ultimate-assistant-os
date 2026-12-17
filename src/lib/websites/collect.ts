@@ -11,6 +11,7 @@
 //     · a note, a to-do, any body     → URLs written inside the text
 //   Lists        → a list item's link
 //   Memory       → jarvis_memories rows whose content or meta carry a URL
+//   Bills        → the website a bill is paid on (typed here or in a profile)
 //   Inbox        → a message's link
 //
 // It is a pure function of its inputs, so the whole thing is unit tested with
@@ -43,6 +44,25 @@ export interface MemorySourceItem {
   source?: string;
 }
 
+/**
+ * A bill that carries the website the owner pays it on.
+ *
+ * It is a SAVED website, not a mentioned one: the owner typed that address in
+ * so they could go back to it every month. It was missing from this list until
+ * the owner saved one on a bill, opened the library, and did not find it.
+ */
+export interface BillSourceItem {
+  id: string;
+  /** The bill's name — "Electric", "Rent". */
+  name: string;
+  url: string;
+  /** Who it is paid to, when the bill says. */
+  payee?: string | null;
+  /** "Monthly", so the row can say how often you go there. */
+  cadence?: string | null;
+  at?: string;
+}
+
 export interface InboxSourceItem {
   id: string;
   app: string;
@@ -72,6 +92,7 @@ export interface CollectInput {
   lists?: ListSourceItem[];
   memories?: MemorySourceItem[];
   profile?: ProfileSourceItem[];
+  bills?: BillSourceItem[];
   inbox?: InboxSourceItem[];
 }
 
@@ -232,6 +253,28 @@ function fromProfile(items: ProfileSourceItem[]): Found[] {
   return out;
 }
 
+function fromBills(items: BillSourceItem[]): Found[] {
+  const out: Found[] = [];
+  for (const b of items) {
+    // Only the address field, never prose: a bill has no body to scan, and a
+    // guessed link is what must never reach a page about paying rent.
+    if (!parseWebUrl(b.url)) continue;
+    out.push({
+      url: b.url,
+      tags: ["bill"],
+      source: {
+        kind: "bill",
+        id: b.id,
+        label: "Bills",
+        title: b.name,
+        note: [b.payee, b.cadence].filter(Boolean).join(" · ") || undefined,
+        at: b.at,
+      },
+    });
+  }
+  return out;
+}
+
 function fromInbox(items: InboxSourceItem[]): Found[] {
   const out: Found[] = [];
   for (const msg of items) {
@@ -304,6 +347,7 @@ export function collectWebsites(input: CollectInput): WebsiteRecord[] {
     ...fromLists(input.lists ?? []),
     ...fromMemories(input.memories ?? []),
     ...fromProfile(input.profile ?? []),
+    ...fromBills(input.bills ?? []),
     ...fromInbox(input.inbox ?? []),
   ];
 
