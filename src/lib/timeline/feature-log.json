@@ -1,5 +1,32 @@
 [
  {
+  "id": "26fc72aa:websites",
+  "date": "2026-12-16",
+  "slug": "websites",
+  "title": "A bill's website lands in the Websites library by itself",
+  "detail": "The owner saved the SimpleFIN address on a bill, opened Jarvis > Websites and did not find it: \"it should be set up so any new website or app or existing when websites i enter are saved they are automatically saved there ... then the auto update is not set up good enough\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "26fc72aa:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "A bill's website lands in the Websites library by itself",
+  "detail": "The owner saved the SimpleFIN address on a bill, opened Jarvis > Websites and did not find it: \"it should be set up so any new website or app or existing when websites i enter are saved they are automatically saved there ... then the auto update is not set up good enough\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e3b580b6:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Log the local-GPU model lane and record its traps",
+  "detail": "Logs yesterday's edit against Jarvis and regenerates the records snapshot, and writes the two facts into the record's Must keep working, because both look like a broken model rather than a mistake: Bionic answers on port 1235 and not the 1234 every LM Studio doc prints, and a max_tokens under 2000 m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e2a94804:local-llm",
   "date": "2026-12-16",
   "slug": "local-llm",
