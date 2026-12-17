@@ -33,6 +33,7 @@
 import { identityDigest } from "@/lib/identity/registry";
 import { identityCardsNow } from "@/lib/identity/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Icon } from "../icons";
 import "./deck.css";
 import { HudField, Reactor } from "./HudField";
@@ -87,6 +88,11 @@ import { useShip } from "@/lib/client-review/useShip";
 import { YouTubeVideosExpanded, YouTubeVideosWidget } from "../youtube-videos/YouTubeVideosWidget";
 import { FindMyLifeExpanded, FindMyLifeWidget } from "../find-my-life/FindMyLifeWidget";
 import { RemoteGlance } from "../jarvis-remote/RemoteWidget";
+
+// EA Lab carries the whole backtest analysis stack, so it is loaded only when
+// its widget is actually on the Dashboard — not in the homepage bundle.
+const EaLabWidget = dynamic(() => import("../ea-lab/EaLabWidget").then((m) => m.EaLabWidget), { ssr: false });
+const EaLabExpanded = dynamic(() => import("../ea-lab/EaLabWidget").then((m) => m.EaLabExpanded), { ssr: false });
 import { IphoneExpanded, IphoneWidget, type IphoneTab } from "../iphone-hub/IphoneWidget";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
 import { useIdeas } from "@/lib/new-jarvis/useIdeas";
@@ -789,6 +795,11 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
                 </Widget>
               </WidgetSlot>
             )}
+            {!widgets.hidden.has("ealab") && (
+              <WidgetSlot id="ealab" label="EA Lab" prefs={widgets}>
+                <EaLabWidget onExpand={() => setExpanded("ealab")} />
+              </WidgetSlot>
+            )}
             {!widgets.hidden.has("findmy") && (
               <WidgetSlot id="findmy" label="Find My Life" prefs={widgets}>
                 <FindMyLifeWidget onExpand={() => setExpanded("findmy")} />
@@ -1005,6 +1016,7 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
       {expanded === "queue" && <QueueExpanded queue={inQueue} go={go} onClose={() => setExpanded(null)} />}
       {expanded === "ship" && <ShipExpanded ship={ship} onClose={() => setExpanded(null)} />}
       {expanded === "youtube" && <YouTubeVideosExpanded onClose={() => setExpanded(null)} />}
+      {expanded === "ealab" && <EaLabExpanded onClose={() => setExpanded(null)} />}
       {expanded === "findmy" && <FindMyLifeExpanded onClose={() => setExpanded(null)} />}
       {expanded === "iphone" && <IphoneExpanded tab={iphoneTab} onClose={() => setExpanded(null)} />}
 

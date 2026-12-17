@@ -8886,14 +8886,35 @@
   "title": "EA Lab",
   "route": "/apps/ea-lab",
   "category": "Utilities",
-  "reviewed": null,
-  "seeded": "2026-11-13",
-  "whatItDoes": "A bench where a MetaTrader Expert Advisor stops being a claim and becomes a measurement. Drop an .ex4 into the watched folder and it is registered, installed into an idle test terminal, backtested headless, filed by strategy and rated — without the terminal being touched by hand. It reads like a database because it is one: strategy tree down the left, a dense sortable table in the middle, the full record on the right. Two columns do the work no MetaTrader report does. The first is NAKED: peak UNHEDGED exposure, reconstructed from the open book rather than from closed trades, which is the figure that actually ends accounts — one hedge EA from the owner's own folder posts a 71.6% win rate and quietly reaches 231x its base lot unhedged. The second is modelling quality, which rides with every number, because a profit factor from a 25%-quality run and one from real ticks are not the same kind of fact and the lab refuses to rank them together. Ratings are built on out-of-sample results only: ranking on in-sample profit factor just sorts the folder by how thoroughly each EA memorised the past. EAs are filed by HOW THEY FAIL — martingale, hedge-recovery, grid, scalper, trend, mean-reversion — since grouping by indicator would file a doubling grid next to a fixed-stop breakout for both reading an RSI. Testing runs on this PC through a local runner; with it off the app opens, says so plainly, and shows everything it already knows.",
+  "reviewed": "2026-12-17",
+  "seeded": null,
+  "whatItDoes": "A bench where a MetaTrader Expert Advisor stops being a claim and becomes a measurement, and a\nsheet of the accounts it can be measured on. Drop an .ex4 into the watched folder and it is\nregistered, installed into an idle test terminal, backtested headless, filed by strategy and rated\n— without the terminal being touched by hand. It reads like a database because it is one.\n\nTwo columns do the work no MetaTrader report does. The first is NAKED: peak UNHEDGED exposure,\nreconstructed from the open book rather than from closed trades, which is the figure that actually\nends accounts — one hedge EA from the owner's own folder posts a 71.6% win rate and quietly reaches\n231× its base lot unhedged. The second is modelling quality, which rides with every number, because\na profit factor from a 25%-quality run and one from real ticks are not the same kind of fact and the\nlab refuses to rank them together. Ratings are built on out-of-sample results only: ranking on\nin-sample profit factor just sorts the folder by how thoroughly each EA memorised the past. EAs are\nfiled by HOW THEY FAIL — martingale, hedge-recovery, grid, scalper, trend, mean-reversion — since\ngrouping by indicator would file a doubling grid next to a fixed-stop breakout for both reading an\nRSI.\n\nAlongside the bench is the sheet: every MT4 and MT5 account the owner trades, with balance, equity,\nopen P/L and what is running on each, replacing a Google spreadsheet that kept the same rows with\nthe passwords typed into column E.",
   "features": [
-   "EA Lab is in, so its pending panel goes — Trading Studio's Lab tab has been a placeholder reading \"EA Lab is on your PC and isn't on the website yet. This tab is where it will open.\" The code it was waiting for existed, committed, on a featu…"
+   "The sheet — accounts and bots on one grid, sortable on values rather than display text, filterable across every column, exportable to CSV (where the password column exports as the word \"sealed\").",
+   "Accounts — add, edit, delete; demo/real/prop with the kind guessed from the server name and defaulting to real, because guessing demo wrongly is the expensive direction.",
+   "Check sign-in — starts a terminal, waits for the reporter, and reports success or the broker's actual reason in plain words.",
+   "Forward tests — start, watch and stop; day count and return since the start balance.",
+   "Today's 2 picks — with the reasons, the runners-up, and what was held back and why.",
+   "Telegram reading — folds group messages into candidates, separating files, verified links and screenshots.",
+   "The bench — drop folder, headless backtest, exposure analysis, rating, strategy filing (unchanged).",
+   "Live P/L — a \"Today\" column measured from the last reading at or before midnight in the owner's own timezone, so a weekend gap is not reported as Monday's profit.",
+   "Paper trade before real money — fourteen days on a demo feed, and a full-length losing run FAILS; a gate that cannot fail is not a gate. Checked before the arm, so arming an account cannot skip it.",
+   "Group claim vs your result — what the group said against what the bench measured, in one line.",
+   "Dashboard widget — the card IS the drop target: drag an .ex4 onto the homepage and the runner takes it, compiles it if it is source, backtests it, and the top three ratings appear on the card. It names the watched folder too, because Explorer is often quicker than finding the browser."
   ],
-  "mustKeep": [],
-  "requested": [],
+  "mustKeep": [
+   "`C:\\EA-Lab\\inbox` is read by exact path. The folder must not move.",
+   "The backtest rig must never be offered as a forward terminal.",
+   "A prop account must never run a forward test. A real account must never run an unrated EA, and never outside its arm window.",
+   "No route, type or export may carry a trading password out of the PC.",
+   "Editing one field of an account must not clear its saved password.",
+   "The runner must never parse a report; parsing stays in `src/lib/ea-lab/report.ts`."
+  ],
+  "requested": [
+   "Pulling Telegram messages live: the reader and scorer are built and tested, but it needs the owner's own `api_id` / `api_hash` from my.telegram.org before anything can be fetched.",
+   "Equity and drawdown charts (wants the `dataviz` skill).",
+   "Dukascopy tick import for 99% modelling quality."
+  ],
   "code": {
    "pages": [
     {
@@ -8916,10 +8937,14 @@
    "ai": [],
    "callers": [],
    "tests": [
+    "src/lib/ea-lab/accounts.test.ts",
     "src/lib/ea-lab/exposure.test.ts",
+    "src/lib/ea-lab/live.test.ts",
     "src/lib/ea-lab/rating.test.ts",
     "src/lib/ea-lab/report-mt5.test.ts",
-    "src/lib/ea-lab/report.test.ts"
+    "src/lib/ea-lab/report.test.ts",
+    "src/lib/ea-lab/scout.test.ts",
+    "src/lib/ea-lab/sheet.test.ts"
    ]
   }
  },

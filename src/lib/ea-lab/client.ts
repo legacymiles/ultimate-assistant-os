@@ -19,6 +19,8 @@ import { analyzeExposure } from "./exposure";
 import { classify, type Classification } from "./classify";
 import { rate } from "./rating";
 import type { TestRun, Rating, Sample, Platform } from "./types";
+import type { TradingAccount, AccountState } from "./accounts";
+import type { AccountSample } from "./live";
 
 const RUNNER = "http://127.0.0.1:42030";
 
@@ -67,6 +69,12 @@ export interface LibraryEa {
   addedAt: number;
   seenAt: number;
   autoTest: boolean;
+  /**
+   * What the group that posted this EA claimed it returns, in percent. Set
+   * only for EAs that arrived from a scouted Telegram message; the bench
+   * then has something to hold the measured result against.
+   */
+  claimedReturnPct?: number | null;
 }
 
 /** A run as the runner filed it — config only, no metrics. */
@@ -207,4 +215,125 @@ export async function loadAll(signal?: AbortSignal): Promise<EaView[]> {
       testedSeconds: secondsBy.get(ea.id) ?? 0,
     };
   });
+}
+
+// --- accounts and forward tests ----------------------------------------------
+// The password half of EA Lab never travels. These calls go to the runner on
+// this machine and nowhere else: the hub has no route that could carry one,
+// which is deliberate — a secret that has no path cannot take a wrong turn.
+
+export interface AccountsPayload {
+  accounts: TradingAccount[];
+  states: Record<string, AccountState>;
+  /** Per account id, the readings behind the "Today" column. */
+  samples: Record<string, AccountSample[]>;
+}
+
+export const accounts = (signal?: AbortSignal) => get<AccountsPayload>("/accounts", signal);
+
+/**
+ * Create or update one account. `password` is optional: leaving it out keeps
+ * whatever the runner already holds, so editing a label never asks for it again.
+ */
+export async function saveAccount(
+  patch: Partial<TradingAccount> & { password?: string | null },
+): Promise<TradingAccount> {
+  const res = await fetch(`${BRIDGE}/accounts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) await failWith(res, "accounts");
+  return res.json();
+}
+
+export async function deleteAccount(id: string): Promise<void> {
+  const res = await fetch(`${BRIDGE}/accounts?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!res.ok) await failWith(res, "accounts");
+}
+
+/** Open or close the one-hour window in which a real-money account may be used. */
+export async function armAccount(id: string, on: boolean): Promise<TradingAccount> {
+  const res = await fetch(`${BRIDGE}/accounts/arm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, on }),
+  });
+  if (!res.ok) await failWith(res, "arm");
+  return res.json();
+}
+
+/**
+ * Sign in once and prove it worked. Slow on purpose — it starts a terminal and
+ * waits for the reporter EA to write a file with this account's number in it,
+ * which is the only unambiguous answer MetaTrader can give.
+ */
+export async function verifyAccount(id: string): Promise<{ ok: boolean; error?: string; state?: AccountState }> {
+  const res = await fetch(`${BRIDGE}/accounts/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  if (!res.ok) await failWith(res, "verify");
+  return res.json();
+}
+
+export interface ForwardTest {
+  id: string;
+  accountId: string;
+  accountLabel: string;
+  eaId: string;
+  eaName: string;
+  platform: Platform;
+  symbol: string;
+  timeframe: string;
+  status: "running" | "stopped" | "failed";
+  startedAt: number;
+  startBalance: number | null;
+  lastSeen: number | null;
+  days?: number;
+  returnPct?: number;
+  error?: string;
+}
+
+export const forwardTests = (signal?: AbortSignal) => get<ForwardTest[]>("/forward", signal);
+
+export async function startForward(body: {
+  accountId: string; eaId: string; symbol?: string; timeframe?: string;
+}): Promise<{ id: string; terminal: string }> {
+  const res = await fetch(`${BRIDGE}/forward`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  // 409 carries the refusal — a prop account, an unarmed real one, no free
+  // terminal — and its words are the whole message, so they are thrown as-is.
+  if (!res.ok) await failWith(res, "forward");
+  return res.json();
+}
+
+export async function stopForward(id: string): Promise<void> {
+  const res = await fetch(`${BRIDGE}/forward/stop`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  if (!res.ok) await failWith(res, "forward/stop");
+}
+
+export interface ForwardRig { exe: string; data: string }
+
+export const forwardRigs = (signal?: AbortSignal) =>
+  get<Record<Platform, ForwardRig[]>>("/forward-rigs", signal);
+
+export async function saveForwardRigs(
+  next: Record<Platform, { exe: string; data?: string }[]>,
+): Promise<Record<Platform, ForwardRig[]>> {
+  const res = await fetch(`${BRIDGE}/forward-rigs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(next),
+  });
+  if (!res.ok) await failWith(res, "forward-rigs");
+  return res.json();
 }

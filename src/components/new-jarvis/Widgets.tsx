@@ -44,7 +44,8 @@ export type WidgetId =
   | "findmy"
   | "remote"
   | "cookconnect"
-  | "viralstudio";
+  | "viralstudio"
+  | "ealab";
 
 /**
  * Every widget, in the order a homepage that has never been arranged shows
@@ -64,6 +65,7 @@ export const WIDGETS: { id: WidgetId; label: string }[] = [
   { id: "calendar", label: "Calendar" },
   { id: "improvements", label: "Improvements" },
   { id: "queue", label: "In Queue" },
+  { id: "ealab", label: "EA Lab (drop an EA)" },
   { id: "findmy", label: "Find My Life" },
   { id: "remote", label: "Jarvis Remote" },
   { id: "ship", label: "Push to main" },

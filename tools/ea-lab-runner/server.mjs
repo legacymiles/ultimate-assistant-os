@@ -68,6 +68,8 @@ import { join, basename, extname, dirname, resolve as resolvePath } from "node:p
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
+import { createAccountStore } from "./accounts.mjs";
+import { createForward } from "./forward.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UI = join(HERE, "ui");
@@ -420,6 +422,100 @@ async function compileEa(ea) {
   return { file: basename(out), path: kept };
 }
 
+// ----- accounts and forward tests --------------------------------------------
+// The sheet half of EA Lab. Backtesting measures a bot against the past;
+// everything below this line is about a bot facing a live feed on a real
+// account, which is the only thing that settles the argument.
+
+const accounts = createAccountStore(ROOT);
+
+/**
+ * Terminals set aside for forward tests. NEVER the rig: a forward test has to
+ * stay open for days and the rig is closed before and after every backtest, so
+ * sharing them would mean one dropped file in the inbox silently killing a
+ * fortnight of forward data.
+ */
+function loadForwardRigs() {
+  const cfg = readJson(CONFIG, {});
+  const out = { mt4: [], mt5: [] };
+  for (const p of ["mt4", "mt5"]) {
+    for (const r of cfg.forwardRigs?.[p] ?? []) {
+      if (r?.exe && existsSync(r.exe) && !same(r.exe, rigs[p]?.exe ?? "")) out[p].push(r);
+    }
+  }
+  return out;
+}
+let forwardRigs = loadForwardRigs();
+
+function saveForwardRigs(next) {
+  const cfg = readJson(CONFIG, {});
+  cfg.forwardRigs = next;
+  writeFileSync(CONFIG, JSON.stringify(cfg, null, 2));
+  forwardRigs = loadForwardRigs();
+}
+
+/**
+ * Compile the reporter EA for one terminal, with that terminal's own
+ * MetaEditor and includes. Cached per terminal: the source never changes, so
+ * recompiling it on every forward test would just be 1.2 seconds of nothing.
+ */
+const reporterCache = new Map();
+async function compileReporter(platform, terminal) {
+  const key = `${platform}:${terminal.exe}`.toLowerCase();
+  const hit = reporterCache.get(key);
+  if (hit && existsSync(hit.file)) return hit;
+
+  const P = PLATFORMS[platform];
+  const src = join(HERE, "reporter", `EaLabReporter${P.source}`);
+  if (!existsSync(src)) return { error: `the reporter source ${basename(src)} is missing from the runner folder` };
+
+  let editor = null;
+  try {
+    const found = readdirSync(dirname(terminal.exe)).find((f) => f.toLowerCase() === P.editor);
+    if (found) editor = join(dirname(terminal.exe), found);
+  } catch {}
+  if (!editor) return { error: `MetaEditor was not found next to ${terminal.exe}` };
+
+  const dir = join(BUILD, `reporter-${platform}`);
+  try { rmSync(dir, { recursive: true, force: true }); } catch {}
+  mkdirSync(dir, { recursive: true });
+  const copy = join(dir, basename(src));
+  copyFileSync(src, copy);
+  const log = join(dir, "compile.log");
+
+  const ran = await runProgram(editor, [
+    sw("/compile:", copy), sw("/log:", log), sw("/inc:", join(terminal.data, P.mql)),
+  ], 180_000);
+  if (ran.error) return { error: `could not start MetaEditor: ${ran.error}` };
+
+  const out = join(dir, `EaLabReporter${P.compiled}`);
+  const text = readText(log);
+  const errors = Number(text.match(/Result:\s*(\d+)\s*error/i)?.[1] ?? 0);
+  if (!existsSync(out) || errors > 0) {
+    return { error: text ? explainCompileLog(text) : "MetaEditor wrote no log" };
+  }
+  const made = { file: out, path: out };
+  reporterCache.set(key, made);
+  return made;
+}
+
+const forward = createForward({
+  root: ROOT,
+  platforms: PLATFORMS,
+  forwardRigs: () => forwardRigs,
+  accounts,
+  compileReporter,
+});
+
+/** Does this EA have anything trustworthy measured? The real-money gate asks. */
+function eaIsRated(eaId) {
+  if (!existsSync(RUNS)) return false;
+  return readdirSync(RUNS).some((f) => {
+    const r = readJson(join(RUNS, f), null);
+    return r && r.eaId === eaId && r.sample === "out-of-sample" && !r.error;
+  });
+}
+
 // ----- running a test -------------------------------------------------------
 const fmtDate = (ms) => {
   const d = new Date(ms);
@@ -752,6 +848,9 @@ const server = http.createServer(async (req, res) => {
       library: Object.keys(loadLibrary()).length,
       queue: queue.length + (working ? 1 : 0),
       lastFailure,
+      accounts: accounts.list().length,
+      forward: forward.list().filter((t) => t.status === "running").length,
+      forwardRigs: { mt4: forwardRigs.mt4.length, mt5: forwardRigs.mt5.length },
     });
   }
 
@@ -829,6 +928,107 @@ const server = http.createServer(async (req, res) => {
   if (path.startsWith("/job/")) {
     const job = jobs.get(path.slice("/job/".length));
     return job ? json(res, 200, job) : json(res, 404, { error: "no such job" });
+  }
+
+  // ----- accounts ------------------------------------------------------------
+  // Nothing below ever returns a password. `accounts.list()` is built from an
+  // allow-list of safe fields, so a field added later cannot leak by default.
+
+  if (path === "/accounts" && req.method === "GET") {
+    return json(res, 200, {
+      accounts: accounts.list(),
+      states: accounts.states(),
+      samples: accounts.allSamples(),
+    });
+  }
+
+  if (path === "/accounts" && req.method === "POST") {
+    const body = await readBody(req);
+    // Only a NEW account has to carry a login and a server. A partial update —
+    // "save my notes", "rename it" — must not be made to resend everything,
+    // because an edit form that silently requires the whole row is how a
+    // password gets retyped into a field it did not need to be in.
+    const existing = body.id ? accounts.get(body.id) : null;
+    if (!existing && (!String(body.login ?? "").trim() || !String(body.server ?? "").trim())) {
+      return json(res, 400, { error: "A new account needs at least a login number and a server." });
+    }
+    return json(res, 200, accounts.put(body));
+  }
+
+  if (path === "/accounts" && req.method === "DELETE") {
+    const id = url.searchParams.get("id");
+    if (!id) return json(res, 400, { error: "id required" });
+    accounts.remove(id);
+    return json(res, 200, { ok: true });
+  }
+
+  if (path === "/accounts/arm" && req.method === "POST") {
+    const { id, on } = await readBody(req);
+    const a = accounts.get(id);
+    if (!a) return json(res, 404, { error: "no such account" });
+    return json(res, 200, accounts.put({ id, armedUntil: on === false ? 0 : Date.now() + 60 * 60 * 1000 }));
+  }
+
+  if (path === "/accounts/verify" && req.method === "POST") {
+    const { id } = await readBody(req);
+    const a = accounts.get(id);
+    if (!a) return json(res, 404, { error: "no such account" });
+    return json(res, 200, await forward.verify(a));
+  }
+
+  // ----- forward tests --------------------------------------------------------
+
+  if (path === "/forward" && req.method === "GET") return json(res, 200, forward.list());
+
+  if (path === "/forward" && req.method === "POST") {
+    const body = await readBody(req);
+    const account = accounts.get(body.accountId);
+    const ea = loadLibrary()[body.eaId];
+    if (!account) return json(res, 404, { error: "no such account" });
+    if (!ea) return json(res, 404, { error: "no such EA" });
+    const out = await forward.start({
+      account, ea,
+      symbol: body.symbol || "EURUSD",
+      timeframe: body.timeframe || "H1",
+      rated: eaIsRated(ea.id),
+    });
+    return out.error ? json(res, 409, out) : json(res, 200, out);
+  }
+
+  if (path === "/forward/stop" && req.method === "POST") {
+    const { id } = await readBody(req);
+    const out = forward.stop(id);
+    return out.error ? json(res, 404, out) : json(res, 200, out);
+  }
+
+  // Terminals set aside for forward tests, as opposed to the backtest rig.
+  if (path === "/forward-rigs" && req.method === "GET") return json(res, 200, forwardRigs);
+
+  if (path === "/forward-rigs" && req.method === "POST") {
+    const body = await readBody(req);
+    const next = { mt4: [], mt5: [] };
+    for (const p of ["mt4", "mt5"]) {
+      for (const r of body[p] ?? []) {
+        if (!r?.exe || !existsSync(r.exe)) continue;
+        if (same(r.exe, rigs[p]?.exe ?? "")) {
+          return json(res, 409, {
+            error: "That terminal is already the backtest rig. A forward test has to stay open for days, "
+              + "and the rig is closed before and after every backtest — pick a different one.",
+          });
+        }
+        // Resolve the data folder rather than assuming it sits beside the exe:
+        // only a /portable install does, and getting it wrong means the
+        // reporter is written where the terminal will never look for it.
+        let data = r.data;
+        if (!data) {
+          const known = (await findRigs()).find((k) => same(k.exe, r.exe));
+          data = known?.data || dirname(r.exe);
+        }
+        next[p].push({ exe: r.exe, data });
+      }
+    }
+    saveForwardRigs(next);
+    return json(res, 200, forwardRigs);
   }
 
   return json(res, 404, { error: "not found" });
