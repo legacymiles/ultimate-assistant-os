@@ -31,8 +31,11 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 ## Features
 
 - **A model on your own graphics card (Dec 16 2026)** — the chat model menu gained a fourth
-  group, "On your own GPU · free", holding the abliterated GGUF models installed in Bionic (LM
-  Studio, renamed in Dec 2026). They cost nothing, refuse nothing and send nothing off the
+  group, "On your own GPU · free", holding whatever abliterated GGUF models are installed in
+  Bionic (LM Studio, renamed in Dec 2026) — the two curated entries lead with their own reasons
+  to pick them, and anything else Bionic reports is listed after them (`localModelsToShow`), so
+  installing a third model needs no code change. Whether a discovered one can be shown a picture
+  comes from Bionic calling it a "vlm", never from a guess. They cost nothing, refuse nothing and send nothing off the
   machine. Wired like the Claude-plan pick because it has the same shape: this server cannot
   reach `127.0.0.1`, so the browser does the asking (`src/lib/new-jarvis/localLlm.ts`) and
   `provider.ts` refuses to bill OpenRouter for a `local:` id. The brain ladder gained a `local`

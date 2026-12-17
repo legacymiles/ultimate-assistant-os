@@ -1,5 +1,14 @@
 [
  {
+  "id": "33591d9a:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "Show every local model Bionic is holding, not just the curated two",
+  "detail": "The local group was a fixed list of two, which is wrong the moment a third GGUF is installed: localStatus() already asked Bionic what it had, and the menu threw the answer away. localModelsToShow() now merges them - the curated entries keep their hand-written reasons and lead, and anything else Bion",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "26fc72aa:websites",
   "date": "2026-12-16",
   "slug": "websites",
