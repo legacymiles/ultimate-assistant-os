@@ -20,5 +20,15 @@
 // readers announce it as an action with no destination.
 // ---------------------------------------------------------------------------
 
-/** Jarvis's App plugins page — every app's home now that the hub grid is gone. */
+/** Jarvis's App plugins page — the shelf every app sits on. */
 export const JARVIS_PLUGINS = "/apps/jarvis?tab=plugins";
+
+/**
+ * The homepage: Jarvis's Home pane — the greeting, the starred apps and the
+ * widgets. `/` lands here (owner, 2026-12-16), and so does the PWA.
+ *
+ * It is `/apps/jarvis` with no hash on purpose: the shell's default tab is the
+ * Dashboard and the Dashboard's default pane is Home, so a bare address is
+ * already the homepage and nothing has to be re-read from the URL.
+ */
+export const JARVIS_HOME = "/apps/jarvis";

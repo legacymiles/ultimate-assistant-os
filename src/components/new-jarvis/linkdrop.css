@@ -1,0 +1,341 @@
+/* ---------------------------------------------------------------------------
+   Link drops — the paste box on a widget and the confirm popup it opens.
+
+   Sizes follow the house standard's floor rather than the old widget scale:
+   the box is something you type a real address into on a phone, so its target
+   is 44px, and the popup's buttons are 44px too. Colours are the Deck's own
+   HUD tokens, so a drop box on a widget reads as part of the widget rather
+   than as a form dropped on top of one.
+   --------------------------------------------------------------------------- */
+
+.ld {
+  margin-top: 10px;
+}
+
+.ld-box {
+  display: flex;
+  gap: 8px;
+}
+.ld-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 11px;
+  background: var(--color-panel-2);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+.ld-box input::placeholder {
+  color: var(--color-ink-faint);
+}
+.ld-box input:focus-visible {
+  outline: 2px solid var(--hud);
+  outline-offset: 1px;
+  border-color: var(--hud);
+}
+.ld-box input:disabled {
+  opacity: 0.6;
+}
+.ld-box button {
+  flex: none;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid var(--hud-dim);
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--hud) 14%, transparent);
+  color: var(--hud);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+.ld-box button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--hud) 24%, transparent);
+}
+.ld-box button:disabled {
+  opacity: 0.45;
+}
+
+/* The line under the box. It says where the link lands — the whole promise of
+   the box — so it is a sentence at a readable size, not a hint. */
+.ld-goes {
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+
+/* ----- the popup ---------------------------------------------------------- */
+
+.ld-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(5 6 10 / 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.ld-modal {
+  position: fixed;
+  z-index: 81;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(580px, calc(100vw - 24px));
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--hud-dim);
+  border-radius: 20px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-panel) 97%, #000), var(--color-canvas));
+  box-shadow:
+    0 40px 110px -40px #000,
+    0 0 0 1px var(--hud-faint),
+    0 0 90px -50px var(--hud);
+  animation: ld-in 0.18s ease-out;
+}
+@keyframes ld-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld-modal {
+    animation: none;
+  }
+}
+
+.ld-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px 19px 14px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+.ld-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #0a0b0f;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ld-headtext {
+  min-width: 0;
+  flex: 1;
+}
+.ld-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--hud);
+}
+.ld-head h2 {
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+.ld-src {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--color-ink-faint);
+  overflow-wrap: anywhere;
+}
+.ld-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--color-ink-faint);
+}
+.ld-x:hover {
+  color: var(--color-ink);
+  background: var(--color-panel-2);
+}
+
+.ld-body {
+  display: flex;
+  gap: 15px;
+  padding: 16px 19px;
+}
+.ld-thumb {
+  flex: none;
+  width: 172px;
+  height: 134px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 13px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1b1f2b, #11141d);
+}
+.ld-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ld-meta {
+  min-width: 0;
+  flex: 1;
+}
+.ld-meta ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+}
+.ld-meta li {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+.ld-meta li::before {
+  content: "·";
+  margin-right: 7px;
+  color: var(--hud);
+}
+.ld-plain {
+  font-size: 12.5px;
+  color: var(--color-ink-muted);
+}
+.ld-more {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--hud);
+}
+
+.ld-where {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 19px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-panel-2);
+}
+.ld-wl {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--color-ink-faint);
+}
+.ld-dest {
+  font-size: 13px;
+  color: var(--color-ink);
+}
+.ld-cats {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ld-cat {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-canvas);
+  color: var(--color-ink-muted);
+  font-size: 12.5px;
+}
+.ld-cat:hover {
+  color: var(--color-ink);
+}
+.ld-cat.is-on {
+  border-color: var(--hud-dim);
+  background: color-mix(in oklab, var(--hud) 14%, transparent);
+  color: var(--hud);
+  font-weight: 600;
+}
+
+.ld-err {
+  margin: 10px 19px 0;
+  font-size: 12px;
+  color: var(--hud-amber, #ffb547);
+}
+
+.ld-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px 19px 18px;
+}
+.ld-open {
+  font-size: 12.5px;
+  color: var(--hud);
+  text-decoration: none;
+  border-bottom: 1px solid var(--hud-dim);
+}
+.ld-acts {
+  margin-left: auto;
+  display: flex;
+  gap: 9px;
+}
+.ld-btn {
+  min-height: 44px;
+  padding: 11px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ld-btn:hover {
+  color: var(--color-ink);
+  border-color: var(--color-ink-faint);
+}
+.ld-btn--go {
+  border-color: var(--hud-dim);
+  background: color-mix(in oklab, var(--hud) 17%, transparent);
+  color: var(--hud);
+}
+.ld-btn--go:hover {
+  background: color-mix(in oklab, var(--hud) 26%, transparent);
+  border-color: var(--hud);
+}
+.ld-btn:disabled {
+  opacity: 0.5;
+}
+
+/* On a phone the popup is a sheet off the bottom: thumb-height buttons, and
+   nothing important under the browser's own chrome. */
+@media (max-width: 640px) {
+  .ld-modal {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    max-height: 92dvh;
+    transform: none;
+    border-radius: 20px 20px 0 0;
+    animation: ld-up 0.2s ease-out;
+  }
+  @keyframes ld-up {
+    from {
+      transform: translateY(14px);
+      opacity: 0;
+    }
+  }
+  .ld-body {
+    flex-direction: column;
+  }
+  .ld-thumb {
+    width: 100%;
+    height: 160px;
+  }
+  .ld-acts {
+    width: 100%;
+  }
+  .ld-acts .ld-btn {
+    flex: 1;
+  }
+}

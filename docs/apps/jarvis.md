@@ -2,7 +2,16 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-16 — a bill due on the calendar shows the link to the site you
+Record reviewed: 2026-12-16 — The homepage. `/` lands on it (it went to App plugins, a shelf of
+every app, which is not where a day starts), and it leads the Dashboard instead of hiding under
+"More dashboard views"; it is called Home, not the Deck. Starred apps are real tiles carrying each
+app's own animated icon, when it was last opened, and a line when it takes pasted links. Every
+widget can be dragged by a handle into the order you want, kept across your devices. And the
+paste box the YouTube widget had is now on every app that takes a link — Cook Connect, Viral
+Studio Content — with the part that was missing from it: nothing saves silently. A pasted link is
+read by the destination app's own reader and a popup shows what it found and where it is going,
+to keep, skip, or open in the app.
+Also 2026-12-16: a bill due on the calendar shows the link to the site you
 pay it on, when you have saved one on the bill, so paying it is one tap from the day you are
 looking at. Before that, 2026-12-15: Forms is a tab (More › Toolbox › Forms): the browser extension can
 be installed again, the answers it saves out of the applications you fill in have somewhere to be
@@ -30,6 +39,27 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **The homepage (Dec 16 2026)** — `/` redirects to it (`src/app/page.tsx`, `JARVIS_HOME` in
+  `src/lib/nav.ts`) and it is the Dashboard's first pane (`DashboardPanel.tsx`, pane id `deck`,
+  labelled **Home**). App plugins is still a tap away in the rail and is still where an app's back
+  button goes — "back" out of an app means the shelf it came from.
+  - **Link drops.** `src/lib/new-jarvis/linkdrop/destinations.ts` is the registry of apps that take
+    a pasted link, and `src/components/new-jarvis/LinkDrop.tsx` is the box and the popup. Three
+    beats every time: the link is pulled out of whatever was pasted (share sheets paste a sentence
+    around it), the DESTINATION APP'S OWN reader is called, and a popup shows what came back with
+    the one choice that app needs — Viral Studio's four categories, Cook Connect's screen.
+  - **Where "Keep it" writes** is `saves` in the registry, and the popup says which in words.
+    Viral Studio and YouTube videos save in the popup through the app's own functions
+    (`addClip`/`saveBoard`, `useLibrary().save`). Cook Connect opens its real Add a recipe with the
+    link in it, because its save needs its cookbook, its Supabase session and its "Recipes found"
+    tray — a second way to write a recipe is the one that would drift.
+  - **Every reader has a ceiling** (`READ_MS`): a route that hangs leaves the popup opening on what
+    the address itself says, rather than a box stuck on "Reading…".
+  - **Drag to rearrange.** `src/lib/new-jarvis/widgetOrder.ts` (pure, tested) with the order saved
+    in `jarvis-widgets:v1` and synced. The widgets are placed with CSS `order` rather than
+    re-rendered in sequence, so a drag never unmounts one — a half-typed link survives it.
+  - **Starred apps** carry the catalog's own `AnimatedIcon`, when the app was last opened, and
+    "Takes links" where it has a drop box.
 - **A model on your own graphics card (Dec 16 2026)** — the chat model menu gained a fourth
   group, "On your own GPU · free", holding whatever abliterated GGUF models are installed in
   Bionic (LM Studio, renamed in Dec 2026) — the two curated entries lead with their own reasons
@@ -46,7 +76,6 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   so reading that one reports every model as cold while one is answering. The models cannot be
   deployed: they are 2.7 GB and 18.3 GB of GGUF on one laptop's GPU, and a Cloudflare Worker has
   neither a GPU nor a route to that machine.
-
 - **Undo after a save (Dec 9 2026)** — the interview and the capture sheet both leave a bar
   saying what was kept, with an Undo beside it. It is built on the profile tree's own write
   marks (`undoWrite`), so it puts those fields back and leaves anything written since alone; a
@@ -1052,6 +1081,25 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A pasted link is never saved without being shown first.** The box reads; the popup saves. If
+  `LinkDrop`'s submit ever writes directly — the shape the YouTube widget used to have — the whole
+  point of the feature goes with it: the owner asked for the popup so a recipe cannot land in the
+  wrong place without them seeing it.
+- **There is one save path per destination.** Viral Studio's clips go through `addClip`/`saveBoard`
+  and YouTube's through `useLibrary().save`; Cook Connect's go through its own Add a recipe screen.
+  Writing a recipe row from `LinkDrop` would be a second way to write a recipe, and the second way
+  is the one nobody updates.
+- **A reader that hangs must still produce a popup.** `askJson`'s AbortController is what makes
+  that true. Without it the box sits on "Reading…" for ever and the link is simply lost.
+- **A widget is never unmounted to reorder it.** `WidgetSlot` sets CSS `order`; the widgets stay
+  where they are in `Deck.tsx`. Rebuilding the grid as a list in order would throw away a
+  half-typed link in a paste box and close an open photo every time anything moved.
+- **A widget added later still appears for someone who already arranged theirs.** `orderedWidgets`
+  appends what the saved order does not name, and drops what no longer exists. Without that, every
+  future widget would be invisible to everyone who had ever dragged one.
+- **`/` lands on Home.** It pointed at App plugins until 2026-12-16 and the owner's complaint was
+  exactly that. The redirect, the Dashboard's default pane and the Home label are one feature;
+  changing one without the others puts it back.
 - **Bionic answers on port 1235, not 1234.** Every LM Studio doc prints 1234; Bionic moved it.
   Pointing at 1234 reports the PC as off while it is sitting there answering.
 - **`max_tokens` for a local model stays at or above 2000** (`MIN_TOKENS` in `localLlm.ts`).
@@ -1703,6 +1751,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/inboxSync.test.ts`
 - `src/lib/new-jarvis/keySetup.test.ts`
 - `src/lib/new-jarvis/launcher.test.ts`
+- `src/lib/new-jarvis/linkdrop/destinations.test.ts`
 - `src/lib/new-jarvis/liveChat.test.ts`
 - `src/lib/new-jarvis/persist.test.ts`
 - `src/lib/new-jarvis/plainErrors.test.ts`
@@ -1722,6 +1771,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/wake.test.ts`
 - `src/lib/new-jarvis/watchRules.test.ts`
 - `src/lib/new-jarvis/web.test.ts`
+- `src/lib/new-jarvis/widgetOrder.test.ts`
 - `src/lib/new-jarvis/workbench.test.ts`
 - `src/lib/passwords/crypto.test.ts`
 - `src/lib/passwords/vault.test.ts`

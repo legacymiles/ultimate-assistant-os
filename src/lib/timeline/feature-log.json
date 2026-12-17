@@ -18,6 +18,33 @@
   "source": "git"
  },
  {
+  "id": "c297768c:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "A Home page you land on, with link boxes on the widgets",
+  "detail": "bighomieai.com opened on App plugins, which is a shelf of apps, not where a day starts. `/` now lands on the widget homepage, and the pane that was called Deck is called Home.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c297768c:youtube-videos",
+  "date": "2026-12-16",
+  "slug": "youtube-videos",
+  "title": "A Home page you land on, with link boxes on the widgets",
+  "detail": "bighomieai.com opened on App plugins, which is a shelf of apps, not where a day starts. `/` now lands on the widget homepage, and the pane that was called Deck is called Home.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c297768c:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "A Home page you land on, with link boxes on the widgets",
+  "detail": "bighomieai.com opened on App plugins, which is a shelf of apps, not where a day starts. `/` now lands on the widget homepage, and the pane that was called Deck is called Home.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c2d7c0a9:websites",
   "date": "2026-12-16",
   "slug": "websites",

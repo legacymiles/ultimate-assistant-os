@@ -1,19 +1,21 @@
 import { redirect } from "next/navigation";
-import { JARVIS_PLUGINS } from "@/lib/nav";
+import { JARVIS_HOME } from "@/lib/nav";
 
 // ---------------------------------------------------------------------------
-// The hub's front page is retired (owner's call, 2026-11-25).
+// `/` is a redirect, not a page.
 //
-// It was "Explore the workshop": a gallery of whatever had not yet moved into
-// Jarvis. In practice nobody started a day there — every app was opened from
-// Jarvis's App plugins page — and the only time it appeared was when an app's
-// back button threw you out to it, which is the thing it was removed for.
+// The old front page ("Explore the workshop") was retired 2026-11-25 and `/`
+// pointed at App plugins instead. That was wrong (owner, 2026-12-16): App
+// plugins is a shelf of every app, not somewhere a day starts, so opening
+// bighomieai.com meant landing in a list and navigating out of it.
 //
-// So `/` is now a redirect, not a page. The apps it still held moved into
-// PLUGIN_SLUGS (src/lib/studio/plugins.ts), so nothing lost its front door.
-// Old links, bookmarks and the PWA start_url all land on App plugins.
+// `/` now lands on the homepage — Jarvis's Home pane: the greeting, the
+// starred apps, and the widgets with their paste boxes. App plugins is still
+// one tap away in the rail, and still the fallback a back button uses
+// (JARVIS_PLUGINS in lib/nav.ts), because "back" out of an app means the shelf
+// it came from.
 // ---------------------------------------------------------------------------
 
 export default function Page() {
-  redirect(JARVIS_PLUGINS);
+  redirect(JARVIS_HOME);
 }
