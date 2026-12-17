@@ -2,7 +2,7 @@
 
 Route: `/apps/video-director` · Category: Video · Live
 
-Record reviewed: 2026-12-16
+Record reviewed: 2026-12-17
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -62,8 +62,16 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
   WATCHES the whole file — Nemotron Nano Omni first, which also HEARS it, then Gemma 4 and any other
   free video model; the list is read live from OpenRouter's catalogue (`rankFreeModels`), so a model
   leaving the free tier is skipped (Muse Ember did on 2026-12-16 and broke the old frame read).
-  A busy model gets a second try, a thin answer moves to the next model, and only all of them
-  failing is an error that names what each did. When the upload or every video model fails, the
+  A busy, failing or thin-answering model gets a second try before the next one, and only all
+  of them failing is an error that names what each did. **The slow steps (watch, read, write) stream
+  their reply** — the route answers at once and sends a space every 5 s until the result — because a
+  free model took 111 s to watch the owner's 4 MB phone video, and a request that sends nothing for
+  ~100 s is cut off on the live site (the phone got an error page while the model was still
+  working). The browser tries the whole read once more by itself before it says no, and labels the
+  model that actually answered (the provider can hand a request to a sibling). **Model menu**: the
+  one pick every Jarvis chat shares (`useChatModel` + `new-jarvis/ModelPicker`) sits under Watch and
+  in the chat; empty = free models; a cloud pick that can do the job goes first (watch, read and
+  write), a Claude-plan pick reads the frames on the PC first. When the upload or every video model fails, the
   browser's own read is the fallback: every real cut (frame-difference, adaptive threshold), a
   frame per shot, blank phone frames dropped, ONE labelled contact sheet of ≤ 12 frames to the
   Claude plan on the PC or the route's `read` action (live free vision list). Measuring in the
@@ -98,7 +106,10 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
 - Reverse Engineer never claims frames it didn't read: a failed read says why, shows 0 frames and
   writes nothing. It never claims sound was heard unless an audio-capable model watched the file.
 - A video added on a phone (including an HEVC .MOV with no file type) is uploaded, watched whole
-  and gets a system prompt without the laptop; a model leaving the free tier never stops the read. A reply split into side-by-side JSON objects still reads as words.
+  and gets a system prompt without the laptop; a model leaving the free tier never stops the read.
+- Watch, read and write stream their reply (route.ts `slow()`): never turn them back into one
+  plain JSON response — a slow free model then hits the ~100 s cut-off on the live site.
+- The chat right after a write knows the workflow it wrote (never asks the owner to paste it). A reply split into side-by-side JSON objects still reads as words.
 - Reverse Engineer saves only media under the owner's own `lab/<new id>/` or `lab/re-inbox/` folders, and a written
   skill that fails `lintSkill` is refused (422), not saved.
 

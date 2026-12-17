@@ -2486,7 +2486,7 @@ video.dance-tile__player { object-fit: cover; }
 }
 
 /* ---------------------------------------------------------------------------
-   Personas Studio. Motion language: snappy and springy — things land with a
+   Content Creator Studio. Motion language: snappy and springy — things land with a
    small overshoot and settle; nothing loops except a breakout's slow pulse.
    Each persona carries its own hue in --ps-hue (set on its row / workspace).
    The app is purple (owner's ask): the brand tokens and the glow colour are

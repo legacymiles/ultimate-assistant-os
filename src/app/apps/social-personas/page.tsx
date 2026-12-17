@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Social Personas grew into Personas Studio. Old links (and bookmarks) land
+// Social Personas grew into Content Creator Studio. Old links (and bookmarks) land
 // in the new app with their query intact.
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = new URLSearchParams();

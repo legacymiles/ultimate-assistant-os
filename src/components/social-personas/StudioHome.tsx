@@ -71,7 +71,7 @@ export function StudioHome({
           e.currentTarget.style.removeProperty("--ps-y");
         }}
       >
-        <h1 className="ps-title ps-hero-title mx-auto max-w-3xl font-bold">Personas Studio</h1>
+        <h1 className="ps-title ps-hero-title mx-auto max-w-3xl font-bold">Content Creator Studio</h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-ink-muted sm:text-base">
           Every creator persona you run, in one place: what to post today, a calendar that posts for you, and how each video is doing.
         </p>

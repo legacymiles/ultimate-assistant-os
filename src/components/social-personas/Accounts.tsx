@@ -282,6 +282,9 @@ function SignIn({
       updateItem(item.id, { title: `${PLATFORM_NAME[account.platform]} · @${account.handle}` });
       setItemFields(item.id, fields);
     } else {
+      // "Personas Studio" here is a FOLDER PATH, not the app's name. The app was
+      // renamed to Content Creator Studio; this string must not follow it, or
+      // every sign-in already filed under this folder is orphaned.
       const { folderId } = ensureFolderPath(["Personas Studio", persona.name]);
       id = createItem({
         title: `${PLATFORM_NAME[account.platform]} · @${account.handle}`,

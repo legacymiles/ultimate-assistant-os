@@ -114,7 +114,7 @@ export function AgentsTab({ m, focus, onFocus }: { m: MoneyAgents; focus: string
             {needsPersona(open, m.personas) && (
               <p className="mas-note" style={{ marginBottom: 12 }}>
                 This agent has nowhere to post yet. Pick a persona in its settings below — it posts through that persona&rsquo;s accounts in
-                Personas Studio.
+                Content Creator Studio.
               </p>
             )}
             <AgentWorkspace key={open.id} m={m} agent={open} onClose={() => onFocus(null)} />

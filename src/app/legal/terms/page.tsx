@@ -1,16 +1,16 @@
 import { LegalPage } from "../LegalPage";
 
-export const metadata = { title: "Terms of Service · Ultimate Assistant OS", description: "The terms for using Personas Studio with your social accounts." };
+export const metadata = { title: "Terms of Service · Ultimate Assistant OS", description: "The terms for using Content Creator Studio with your social accounts." };
 
 export default function Page() {
   return (
     <LegalPage title="Terms of Service" updated="October 19, 2026">
-      <p>By connecting a social account to Personas Studio you agree to these terms.</p>
+      <p>By connecting a social account to Content Creator Studio you agree to these terms.</p>
       <h2>Your accounts, your content</h2>
       <ul>
         <li>You connect only accounts you own or are allowed to manage.</li>
         <li>You own what you post. You&apos;re responsible for it following each platform&apos;s rules and the law.</li>
-        <li>Personas Studio posts only what you schedule or tell it to post now.</li>
+        <li>Content Creator Studio posts only what you schedule or tell it to post now.</li>
       </ul>
       <h2>The platforms&apos; rules</h2>
       <p>

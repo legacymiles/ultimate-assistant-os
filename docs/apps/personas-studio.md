@@ -1,8 +1,12 @@
-# Personas Studio
+# Content Creator Studio
 
 Route: `/apps/personas-studio` · Category: AI · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-17
+
+Renamed from **Personas Studio** on 2026-12-17. The slug, routes, API paths, storage bucket, the
+`social-personas:v1` data key and the Recall credential folder path all keep the old name on
+purpose — renaming any of them would strand saved personas or orphan saved sign-ins.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -17,6 +21,18 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **Posts and drafts moved into their own tables** (2026-12-17) — the whole board used to be one
+  JSON blob in `app_state`: every persona, every post, every stat snapshot, every draft. Settings-shaped
+  data stays there, because the instant localStorage read is why the studio opens with no spinner.
+  Row-shaped data that grows without bound now lives in `persona_posts`, `persona_drafts`,
+  `persona_draft_variants`, `persona_assets` and `persona_samples` — RLS on, no policy, service role
+  only. The dedupe `mergePosts` did in memory is now a unique index. **The blob is still the read
+  path**; nothing reads the tables yet, and the blob's copy of posts and drafts has NOT been removed.
+- **A one-time import you can run twice** (2026-12-17) — `POST /api/social-personas/import` reads the
+  saved board straight from `app_state` and writes its posts and drafts as rows, keeping every id, so a
+  second run changes nothing and a run that failed half way is finished by running it again. `GET` on the
+  same route says whether it has run and how many rows are actually in each table.
+
 - **Social Personas grows into a full content studio** — Every persona in one place: profile overview, accounts on TikTok, Instagram, YouTube, Facebook and X with their usernames and sign-ins (Recall logins, sealed by the vault — never in the persona blob)…
 - **A Daily Dancer, and a deletion that sticks** — The studio opens with Barry and nothing else, which is one persona doing one job. Daily Dancer is the second: a dance a day, taught like a mirror, with the character document and content plan written…
 - **A link on every step, so nobody hunts through a console** — Each platform's guide opened with one link and then left you to find the rest by sidebar name inside TikTok's, Meta's and Google's portals — consoles most people see once. YouTube already linked all …
@@ -30,6 +46,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **The board controller is shared with Video Studio** (`src/components/social-personas/useBoard.ts`,
   Nov 30 2026): one board in memory, one account sync, one queue poll. A draft may carry `videoId`,
   `hubIdeaId` and `recipe` from Video Studio; keep them on every save.
+- **The folder path `["Personas Studio", <persona name>]`** in `Accounts.tsx` is DATA, not the app's
+  name. It is where every account sign-in is filed in Recall. The app was renamed; this string was not,
+  and must not be.
+- **The `social-personas:v1` key** keeps its old name for the same reason — renaming it strands every
+  saved persona. It is exported from `src/lib/social-personas/key.ts` so the server can read it without
+  pulling the browser Supabase client into a `server-only` module.
+- **The import never approves anything.** `draftToRow` writes `approved_at: null` whatever stage the
+  draft is in, so the approval gate starts closed.
+
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
 ## Requested, not built yet
@@ -62,6 +87,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/social-personas/chat` | owner's sign-in |
 | POST | `/api/social-personas/disconnect` | owner's sign-in |
 | POST | `/api/social-personas/ideas` | owner's sign-in |
+| GET POST | `/api/social-personas/import` | owner's sign-in |
 | POST | `/api/social-personas/inbox` | owner's sign-in |
 | POST | `/api/social-personas/inbox/reply` | owner's sign-in |
 | POST | `/api/social-personas/inbox/suggest` | owner's sign-in |
@@ -78,8 +104,15 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Data & database rules
 
-- Saved data `social-personas:v1` — `src/lib/social-personas/store.ts`
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/social-personas/server/connectors.ts`, `src/lib/social-personas/server/platformKeys.ts`, `src/lib/social-personas/server/queue.ts` +1 more
+- Table `app_state` (public.app_state) · RLS on — used in `src/lib/social-personas/server/tables.ts`
+  - policy public.app_state · app_state_all — for all using (user_id = auth.uid()) with check (user_id = auth.uid())
+- Table `persona_assets` (public.persona_assets) · RLS on — used in `src/lib/social-personas/server/tables.ts`
+- Table `persona_draft_variants` (public.persona_draft_variants) · RLS on — used in `src/lib/social-personas/server/tables.ts`
+- Table `persona_drafts` (public.persona_drafts) · RLS on — used in `src/lib/social-personas/server/tables.ts`
+- Table `persona_posts` (public.persona_posts) · RLS on — used in `src/lib/social-personas/server/tables.ts`
+- Table `persona_samples` (public.persona_samples) · RLS on — used in `src/lib/social-personas/server/tables.ts`
+- Saved data `social-personas:v1` — `src/lib/social-personas/key.ts`
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/social-personas/server/connectors.ts`, `src/lib/social-personas/server/importBlob.ts`, `src/lib/social-personas/server/platformKeys.ts` +2 more
 
 ### Keys & outside services
 
@@ -88,9 +121,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `FACEBOOK_APP_SECRET` — `src/lib/social-personas/server/connectors.ts`
 - `INSTAGRAM_APP_ID` — `src/lib/social-personas/server/connectors.ts`
 - `INSTAGRAM_APP_SECRET` — `src/lib/social-personas/server/connectors.ts`
+- `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/social-personas/server/tables.ts`
 - `PERSONAS_TICK_TOKEN` — `src/app/api/social-personas/publish/tick/route.ts`
 - `SOCIAL_OAUTH_ORIGIN` — `src/lib/social-personas/server/http.ts`
-- `SOCIAL_PERSONAS_DATA_DIR` — `src/lib/social-personas/server/connectors.ts`, `src/lib/social-personas/server/platformKeys.ts` +2 more
+- `SOCIAL_PERSONAS_DATA_DIR` — `src/lib/social-personas/server/connectors.ts`, `src/lib/social-personas/server/importBlob.ts` +3 more
+- `SUPABASE_SERVICE_ROLE_KEY` — `src/lib/social-personas/server/tables.ts`
 - `TIKTOK_CLIENT_KEY` — `src/lib/social-personas/server/connectors.ts`
 - `TIKTOK_CLIENT_SECRET` — `src/lib/social-personas/server/connectors.ts`
 - `YOUTUBE_CLIENT_ID` — `src/lib/social-personas/server/connectors.ts`
@@ -107,5 +142,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/social-personas/learn.test.ts`
 - `src/lib/social-personas/logic.test.ts`
 - `src/lib/social-personas/queue.test.ts`
+- `src/lib/social-personas/rows.test.ts`
 - `src/lib/social-personas/studio.test.ts`
 <!-- code:end -->

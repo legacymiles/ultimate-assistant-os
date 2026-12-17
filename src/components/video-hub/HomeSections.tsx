@@ -373,7 +373,7 @@ function StarterChannels({ onAdded, flash }: { onAdded: (id: string) => void; fl
     setBusy(null);
     if (!r.ok) return flash(r.error ?? "That channel couldn't be set up.", true);
     onAdded(r.id);
-    flash(`${s.name} is a channel now. It's also in Personas Studio, where you connect its accounts.`);
+    flash(`${s.name} is a channel now. It's also in Content Creator Studio, where you connect its accounts.`);
     const g = await generateIdeas(r.id);
     if (!g.ok) flash(g.error, true);
   };
@@ -399,7 +399,7 @@ function StarterChannels({ onAdded, flash }: { onAdded: (id: string) => void; fl
           <li key={p.id} style={hueStyle(p.hue)}>
             <span>
               <b>{p.name}</b>
-              <small>{p.niche || p.nickname}. Already in Personas Studio.</small>
+              <small>{p.niche || p.nickname}. Already in Content Creator Studio.</small>
             </span>
             <Btn
               size="sm"
@@ -453,7 +453,7 @@ function AddChannelSheet({ onClose, onAdded, flash }: { onClose: () => void; onA
     <Sheet title="Add a channel" onClose={onClose}>
       {free.length > 0 && (
         <div className="hm-listbox">
-          <p className="vh-field-l">From Personas Studio</p>
+          <p className="vh-field-l">From Content Creator Studio</p>
           {free.map((p) => (
             <button key={p.id} type="button" className="hm-line" style={hueStyle(p.hue)} disabled={busy} onClick={() => void saveChannel(p.id, { on: true }).then((r) => (r.ok ? done(p.id, p.name) : flash(r.error, true)))}>
               <b>{p.name}</b>
@@ -598,7 +598,7 @@ function ChannelSheet({ id, onClose, flash }: { id: string; onClose: () => void;
         {p ? `Niche: ${p.niche || "not set"}. Audience: ${p.audience || "not set"}. ` : ""}
         Its voice, accounts and character document are in{" "}
         <a className="hm-link" href="/apps/personas-studio">
-          Personas Studio
+          Content Creator Studio
         </a>
         .
       </p>

@@ -703,7 +703,7 @@ export const PROJECTS: CatalogProject[] = [
   },
   {
     slug: "personas-studio",
-    title: "Personas Studio",
+    title: "Content Creator Studio",
     tag: "Run every creator persona — ideas, auto-posting, analytics",
     category: "AI",
     overview:
@@ -739,7 +739,7 @@ export const PROJECTS: CatalogProject[] = [
       "clipping campaign: the web is searched for live ones, its rate per 1,000 views, minimums, budget " +
       "and rules ride with every clip. Your PC makes the files through In Queue (link-to-video, ffmpeg, " +
       "burned captions, faceless-explainer), each one comes back to Approve, and nothing posts until you " +
-      "say yes — then it lands in Personas Studio, ready or scheduled on the persona's own accounts. A " +
+      "say yes — then it lands in Content Creator Studio, ready or scheduled on the persona's own accounts. A " +
       "conveyor shows the whole pipeline from Idea to Posted; Earnings puts the money that arrived next " +
       "to what the views say it should be, per agent and per video, and all of it shows in Financial " +
       "Bible's Money Plays room. Its Radar tab is the market side: this week's news read for the most " +

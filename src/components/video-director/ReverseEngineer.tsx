@@ -14,6 +14,8 @@ import { BorderBeam } from "../magicui/border-beam";
 import { MultiStepLoader, type LoadingState } from "../aceternity/multi-step-loader";
 import { askBrain, cloudBrain, FREE_BRAIN_MODEL, planBrain, type WireMessage } from "@/lib/jarvis-brain";
 import { useWake } from "@/lib/jarvis-chat/useWake";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
+import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { CATEGORIES } from "@/lib/video-director/workflows";
 import { api, mediaUrl, newId, storeFile } from "@/lib/video-director/client";
 import {
@@ -127,6 +129,9 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     }
   }, [st]);
 
+  // The newest state, for work that outlives the render it started in (the chat right after a write).
+  const latest = useRef(st);
+  latest.current = st;
   const patch = useCallback((p: Partial<Saved> | ((s: Saved) => Partial<Saved>)) => setSt((s) => ({ ...s, ...(typeof p === "function" ? p(s) : p) })), []);
 
   const addLinks = () => {
@@ -250,7 +255,13 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       toStep(3);
       const keys = ok.map((it) => it.key).filter((k): k is string => Boolean(k));
       setDetail(keys.length === ok.length ? "A free model is watching the whole video — sound and all" : `${frames.length} frames to the reader`);
-      const r = await readVideos(first, keys.length === ok.length ? keys : [], frames, wake.plan, setDetail);
+      let r = await readVideos(first, keys.length === ok.length ? keys : [], frames, wake.plan, model, setDetail);
+      if (!r.teardown) {
+        // One more full try before saying no: free models are busy one minute and free the next.
+        setDetail("First try didn't get through — trying again in a few seconds…");
+        await new Promise((res) => setTimeout(res, 8_000));
+        r = await readVideos(first, keys.length === ok.length ? keys : [], frames, wake.plan, model, setDetail);
+      }
       if (!r.teardown) {
         setUnseen(r.unseen ?? "The video couldn't be read.");
         patch({ watched: first.map((w) => ({ ...w, framesRead: 0 })), read: null, readBy: r.by, turns: [], draft: null, edited: null, focus: [] });
@@ -269,7 +280,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       setRestored(false);
       // One press: video in, system prompt out. The chat is there to change it.
       await write(base, ok);
-      void say("I've watched it and written a first workflow from it. Tell me what to change — or what you want to make with it.", base);
+      void say("You watched it and wrote the workflow on my screen. In two or three lines: what makes this video work, and what would you change in the system prompt to recreate it better?", base);
     } catch (e) {
       setFailedAt((e as { at?: number }).at ?? stepRef.current);
       setErr(e instanceof Error ? e.message : "The videos couldn't be watched.");
@@ -279,6 +290,8 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
 
   // --- chat (the one harness) --------------------------------------------------------
   const wake = useWake();
+  // The one model pick every Jarvis chat shares. Empty = free by default.
+  const { model, setModel } = useChatModel();
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
   const [note, setNote] = useState("");
@@ -296,12 +309,16 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     setText("");
     setThinking(true);
     setNote("");
-    const system = [RE_DOCTRINE, teardownText(s0.read, s0.watched), `WHAT WAS ACTUALLY SEEN: ${seenLine(s0.watched)}`, st.focus.length ? `The owner marked shots ${st.focus.join(", ")} as the ones to build around.` : "", RE_REPLY_FORMAT].filter(Boolean).join("\n\n");
+    // The workflow already written (it is written straight after the watch), so the agent talks about IT.
+    const d = latest.current.draft;
+    const e = latest.current.edited;
+    const drafted = d ? `THE WORKFLOW YOU ALREADY WROTE FROM THIS VIDEO (the owner sees it on screen; suggest changes to it, never ask them to paste it): "${e?.name ?? d.name}" — ${e?.tagline ?? d.tagline}\nSYSTEM PROMPT: ${(e?.skill?.systemPrompt ?? d.skill.systemPrompt).slice(0, 1800)}` : "";
+    const system = [RE_DOCTRINE, teardownText(s0.read, s0.watched), `WHAT WAS ACTUALLY SEEN: ${seenLine(s0.watched)}`, drafted, st.focus.length ? `The owner marked shots ${st.focus.join(", ")} as the ones to build around.` : "", RE_REPLY_FORMAT].filter(Boolean).join("\n\n");
     const history: WireMessage[] = turns.slice(-20).map((t) => ({ role: t.role === "you" ? "user" : "assistant", content: t.text }));
     try {
       const answer = await askBrain({
-        model: FREE_BRAIN_MODEL,
-        prefer: "plan",
+        model: model || FREE_BRAIN_MODEL,
+        prefer: model ? undefined : "plan",
         planReachable: wake.plan,
         onNote: setNote,
         plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000 }),
@@ -330,7 +347,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     setDetail(b.turns.length ? "The agent is writing from what it watched and your conversation" : "The agent is writing the system prompt from what it watched");
     try {
       const slim = b.watched.map((w) => ({ ...w, shots: w.shots.map(({ start, end }) => ({ start, end })) }));
-      const r = await api.reverse<{ workflow: DirectorWorkflow; filled: string[]; by: string }>({ action: "write", sources: slim, teardown: b.read, conversation: conversationText(b.turns), brief: b.brief || (b.turns.length ? "" : DEFAULT_BRIEF), focus: b.focus });
+      const r = await api.reverse<{ workflow: DirectorWorkflow; filled: string[]; by: string }>({ action: "write", sources: slim, teardown: b.read, conversation: conversationText(b.turns), brief: b.brief || (b.turns.length ? "" : DEFAULT_BRIEF), focus: b.focus, model });
       toStep(1);
       patch({ draft: r.workflow, edited: { name: r.workflow.name, tagline: r.workflow.tagline, cta: r.workflow.cta, category: r.workflow.category, intake: r.workflow.intake, skill: r.workflow.skill }, filled: r.by === "ai" ? r.filled : r.filled.length ? r.filled : ["everything"] });
       await new Promise((res) => setTimeout(res, 300));
@@ -541,6 +558,11 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
           </button>
           <span className="vd-status">Uploaded to your private storage and watched whole by a free model — then the system prompt is written for you. Nothing is posted anywhere.</span>
         </div>
+        <div className="vd-re-brain">
+          <span className="vd-field-label" style={{ margin: 0 }}>Model that watches and writes</span>
+          <ModelPicker value={model} onChange={setModel} />
+          <span className="vd-status">{model ? "Your pick goes first; free models step in if it can't do the job." : "Free models by default — pick any model, or your Claude plan, from the menu."}</span>
+        </div>
         {busy && (
           <MultiStepLoader loading loadingStates={steps.map((s, i) => (i === step ? { ...s, detail } : s))} value={step} failed={failedAt} />
         )}
@@ -605,8 +627,12 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
               </button>
             </form>
             <p className="vd-status" style={{ margin: "0 18px 14px" }}>
-              <Cpu size={15} aria-hidden /> Jarvis chat harness · {wake.plan ? "your Claude plan (PC), free model as backup" : "a free model (your PC's Claude isn't reachable)"}
+              <Cpu size={15} aria-hidden /> Jarvis chat harness · {model ? "your pick, with free models as backup" : wake.plan ? "your Claude plan (PC), free model as backup" : "a free model (your PC's Claude isn't reachable)"}
             </p>
+            <div className="vd-re-brain" style={{ margin: "0 18px 16px" }}>
+              <span className="vd-field-label" style={{ margin: 0 }}>Model</span>
+              <ModelPicker value={model} onChange={setModel} up />
+            </div>
           </section>
 
           <section className="vd-re-tear" aria-label="What the agent saw">
@@ -800,7 +826,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
  * server moves past any model that answers thinly, so the read only fails
  * when every free model failed — and then it says what each did.
  */
-async function readVideos(sources: WatchedSource[], keys: string[], frames: { ref: string; at: number; url: string }[], planReachable: boolean, onNote: (s: string) => void): Promise<{ teardown: Teardown | null; by: string; whole: boolean; unseen?: string }> {
+async function readVideos(sources: WatchedSource[], keys: string[], frames: { ref: string; at: number; url: string }[], planReachable: boolean, pick: string, onNote: (s: string) => void): Promise<{ teardown: Teardown | null; by: string; whole: boolean; unseen?: string }> {
   const pics = frames.slice(0, MAX_READ_FRAMES);
   const framesOk = pics.length >= MIN_READ_FRAMES;
   if (!keys.length && !framesOk) return { teardown: null, by: "", whole: false, unseen: `The video couldn't be uploaded, and only ${pics.length} clear frame${pics.length === 1 ? "" : "s"} could be taken from it here — at least ${MIN_READ_FRAMES} are needed to say anything true. Try again on Wi-Fi, or a shorter clip.` };
@@ -814,11 +840,26 @@ async function readVideos(sources: WatchedSource[], keys: string[], frames: { re
   const slim = sources.map((w) => ({ title: w.title, platform: w.platform, durationSec: w.durationSec, caption: w.caption }));
   const watchIt = cloudBrain({
     url: "/api/video-director/reverse",
-    body: { action: "watch", keys, sources: slim },
-    timeoutMs: 290_000,
-    read: (d) => ((reader = String(d.model ?? "")), (whole = true), { text: JSON.stringify(d.teardown ?? {}) }),
+    body: { action: "watch", keys, sources: slim, model: pick },
+    // The route streams its answer, so a slow free model is waited for, not cut off.
+    timeoutMs: 600_000,
+    read: (d) => {
+      if (d.failed) throw new Error(String(d.error ?? "The watcher didn't answer."));
+      reader = String(d.model ?? "");
+      whole = true;
+      return { text: JSON.stringify(d.teardown ?? {}) };
+    },
   });
-  const readIt = cloudBrain({ url: "/api/video-director/reverse", body: { action: "read", videos: sources.length, text, sheet }, timeoutMs: 260_000, read: (d) => ((reader = String(d.model ?? "")), { text: String(d.text ?? "") }) });
+  const readIt = cloudBrain({
+    url: "/api/video-director/reverse",
+    body: { action: "read", videos: sources.length, text, sheet, model: pick },
+    timeoutMs: 480_000,
+    read: (d) => {
+      if (d.failed) throw new Error(String(d.error ?? "The frame reader didn't answer."));
+      reader = String(d.model ?? "");
+      return { text: String(d.text ?? "") };
+    },
+  });
   const cloud = async (rung: Parameters<typeof watchIt>[0]) => {
     if (keys.length) {
       try {
@@ -832,9 +873,10 @@ async function readVideos(sources: WatchedSource[], keys: string[], frames: { re
   };
   try {
     const answer = await askBrain({
-      model: FREE_BRAIN_MODEL,
-      // The whole video beats 12 frames of it; the plan reads frames when there is no upload.
-      prefer: keys.length ? "cloud" : "plan",
+      model: pick && !/^claude-subscription/.test(pick) ? pick : FREE_BRAIN_MODEL,
+      // The whole video beats 12 frames of it; the plan reads frames when there is no upload,
+      // or first when the owner picked their Claude plan in the model menu.
+      prefer: /^claude-subscription/.test(pick) && framesOk ? "plan" : keys.length ? "cloud" : "plan",
       planReachable: planReachable && framesOk,
       freeBackstop: false,
       onNote,
@@ -846,7 +888,7 @@ async function readVideos(sources: WatchedSource[], keys: string[], frames: { re
     if (!teardown) return { teardown: null, by, whole: false, unseen: `${by} answered, but too thinly to build on. Nothing was written — press Watch again.` };
     return { teardown, by, whole: answer.brain !== "plan" && whole };
   } catch (e) {
-    return { teardown: null, by: "", whole: false, unseen: `Every free model was tried and none could read it: ${e instanceof Error ? e.message : "no answer."} Nothing was written — press Watch again in a minute.` };
+    return { teardown: null, by: "", whole: false, unseen: `It couldn't be read this time. ${e instanceof Error ? e.message : "Nothing answered."} Nothing was written — press Watch again.` };
   }
 }
 

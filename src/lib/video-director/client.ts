@@ -14,6 +14,8 @@ async function json<T>(res: Response): Promise<T> {
   const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!data) throw new Error(res.status === 504 ? "That took too long and the site gave up. Try again." : `The site answered ${res.status}.`);
   if (!res.ok) throw Object.assign(new Error(data.error ?? `The site answered ${res.status}.`), { data });
+  // A streamed slow step that failed still arrives as 200, with failed:true.
+  if ((data as { failed?: boolean }).failed) throw Object.assign(new Error(data.error ?? "That couldn't be done."), { data });
   return data;
 }
 

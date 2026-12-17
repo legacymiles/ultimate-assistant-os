@@ -64,7 +64,7 @@ thing to make is an **agent**, and the blueprint carries its kit:
 
 - **Role and goal** — who it is, and a target it can be measured against ("two paying website
   clients this month"), never a promised income.
-- **Tools** — what it uses, the owner's own first (Money Agent Studio, Personas Studio, Client
+- **Tools** — what it uses, the owner's own first (Money Agent Studio, Content Creator Studio, Client
   Review, Game Studio, App Builder, link-to-video, apify, website-redesigner, seo-audit…), each
   marked ready or "needs setting up".
 - **Websites & resources** — the marketplaces and platforms it works from, real addresses only.

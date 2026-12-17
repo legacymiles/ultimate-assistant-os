@@ -45,11 +45,11 @@ import type { CalendarEvent } from "@/lib/recall/calendar/types";
 
 type Pane = "dashboard" | "deck" | "memory" | "profile" | "personas" | "improve" | "queue";
 
-// Personas Studio, mounted whole as the Personas pane. Loaded only when the
+// Content Creator Studio, mounted whole as the Personas pane. Loaded only when the
 // pane is opened, so the Dashboard doesn't carry the Studio's weight.
 const PersonasStudio = dynamic(() => import("../social-personas/SocialPersonas").then((m) => m.PersonasStudio), {
   ssr: false,
-  loading: () => <div className="p-4 text-xs text-ink-faint">Opening Personas Studio…</div>,
+  loading: () => <div className="p-4 text-xs text-ink-faint">Opening Content Creator Studio…</div>,
 });
 
 const PANES: { id: Pane; label: string; icon: keyof typeof Icon }[] = [

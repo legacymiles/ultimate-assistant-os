@@ -6,11 +6,12 @@
 
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { seedDancer } from "./daily-dancer";
+import { BOARD_KEY } from "./key";
 import { aboutMeTemplate, suggestUsername } from "./logic";
 import { seedPersona } from "./seed";
 import { DEFAULT_LEARN, type Board, type Persona } from "./types";
 
-export const KEY = "social-personas:v1";
+export const KEY = BOARD_KEY;
 
 const EMPTY: Board = { version: 1, personas: [], nicknameOrder: [] };
 

@@ -48,14 +48,14 @@ function withoutSampleFollowers(board: Board): Board {
 
 type SyncLine = { ok: boolean; text: string };
 
-/** Read one connected account and fold what came back into its channel, the same way Personas Studio does. */
+/** Read one connected account and fold what came back into its channel, the same way Content Creator Studio does. */
 async function pullAccount(personaId: string, a: Account): Promise<SyncLine> {
   if (!a.connectionId) return { ok: false, text: "Not connected." };
   const r = await api.sync(a.connectionId);
   if (!r.ok) {
     if (r.extra?.reconnect) {
       mutatePersona(personaId, (p) => ({ ...p, accounts: p.accounts.map((x) => (x.id === a.id ? { ...x, connectionId: undefined } : x)) }));
-      return { ok: false, text: `${r.error} Reconnect it in Personas Studio.` };
+      return { ok: false, text: `${r.error} Reconnect it in Content Creator Studio.` };
     }
     return { ok: false, text: r.error };
   }
@@ -178,7 +178,7 @@ export function AnalyticsPage({ flash }: PageProps) {
           title="No channels yet"
           action={
             <Link className="vh-btn is-hot is-md" href={STUDIO}>
-              Make a channel in Personas Studio
+              Make a channel in Content Creator Studio
             </Link>
           }
         >
@@ -289,7 +289,7 @@ export function AnalyticsPage({ flash }: PageProps) {
               </section>
 
               <div className="vh-sec an-two">
-                <Ranked title="Top formats" rows={h.formats.map((r) => ({ ...r, name: r.name.charAt(0).toUpperCase() + r.name.slice(1) }))} empty="No post has a format label yet. Personas Studio adds one when it analyses a post." />
+                <Ranked title="Top formats" rows={h.formats.map((r) => ({ ...r, name: r.name.charAt(0).toUpperCase() + r.name.slice(1) }))} empty="No post has a format label yet. Content Creator Studio adds one when it analyses a post." />
                 <Ranked
                   title="Top workflows"
                   rows={h.workflows.map((r) => ({ ...r, name: itemById(r.name, imported)?.name ?? r.name }))}
@@ -458,7 +458,7 @@ function Accounts({ personas, lines }: { personas: Persona[]; lines: Record<stri
         <h2>Accounts</h2>
         <span className="vh-mut">{all.length ? `${on} connected, ${all.length - on} listed only` : "None listed"}</span>
         <Link className="vh-btn is-plain is-sm vh-end an-link" href={STUDIO}>
-          <Icon.Link width={13} height={13} /> Connect in Personas Studio
+          <Icon.Link width={13} height={13} /> Connect in Content Creator Studio
         </Link>
       </div>
       {all.length === 0 ? (

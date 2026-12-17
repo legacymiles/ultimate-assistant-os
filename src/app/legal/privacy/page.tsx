@@ -1,12 +1,12 @@
 import { LegalPage } from "../LegalPage";
 
-export const metadata = { title: "Privacy Policy · Ultimate Assistant OS", description: "What Personas Studio reads from connected social accounts and how it is kept." };
+export const metadata = { title: "Privacy Policy · Ultimate Assistant OS", description: "What Content Creator Studio reads from connected social accounts and how it is kept." };
 
 export default function Page() {
   return (
     <LegalPage title="Privacy Policy" updated="October 19, 2026">
       <p>
-        Personas Studio is a tool inside Ultimate Assistant OS that helps a creator plan, post and measure content for the social accounts they
+        Content Creator Studio is a tool inside Ultimate Assistant OS that helps a creator plan, post and measure content for the social accounts they
         connect. This page explains what it reads, why, and how it is kept.
       </p>
       <h2>What we read</h2>

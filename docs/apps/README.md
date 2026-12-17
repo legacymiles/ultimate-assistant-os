@@ -21,7 +21,7 @@
 | **Text Inbox** | `/apps/text-inbox` | An iPhone Shortcut automation sends each text from the people you pick, and Jarvis drafts a reply in your voice — your own words about how you text, plus every reply you rewrite… |
 | **Find My Life** | `/apps/find-my-life` | Your phone, laptop, Meta glasses, car, keys and wallet in one place, on a live radar with you in the middle. |
 | **Contradicting** | `/apps/contradicting` | A clip-on recorder (the Omi pendant, or the Omi app on your phone) streams what was said, and Contradicting keeps each person's words with the exact time. |
-| **Personas Studio** | `/apps/personas-studio` | A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. |
+| **Content Creator Studio** | `/apps/personas-studio` | A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. |
 | **24/7 Queue** | `/apps/queue-247` | The central nervous system of the hub: tell Jarvis what you want in plain words and it becomes real background work on your own server, still running with the laptop off and the… |
 
 ## Image (2)
