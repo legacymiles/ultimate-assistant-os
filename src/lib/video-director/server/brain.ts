@@ -47,11 +47,18 @@ const judgeModel = () => process.env.VIDEO_DIRECTOR_JUDGE_MODEL || FREE_BRAIN_MO
  * can take the input. Read live from the catalogue, because the free list
  * changes under us and a single named model is a single point of failure.
  */
-async function freeModels(need: "video" | "image" | "text", prefer: string[], pin = ""): Promise<string[]> {
+async function freeModels(need: "video" | "image" | "text", prefer: string[], pin = "", pick = ""): Promise<string[]> {
   const pinned = pin.split(",").map((m) => m.trim()).filter(Boolean);
-  const live = rankFreeModels(await listModels().catch(() => []), need, prefer);
-  return [...new Set([...pinned, ...(live.length ? live : prefer)])];
+  const all = await listModels().catch(() => []);
+  // The owner's own pick from the chat's model menu goes first when it can do
+  // this job (a cloud id that takes this kind of input). Their pick, their call.
+  const picked = all.find((m) => m.id === pick && (need === "text" || m.input.includes(need)));
+  const live = rankFreeModels(all, need, prefer).filter((m) => !(need === "video" && NO_VIDEO_LINKS.includes(m)));
+  return [...new Set([...(picked ? [picked.id] : []), ...pinned, ...(live.length ? live : prefer)])];
 }
+
+/** Listed as taking video, but refuses a video by link (404 "No endpoints found that support video URLs"). */
+const NO_VIDEO_LINKS = ["nvidia/nemotron-3.5-super-vl:free"];
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const short = (model: string) => model.split("/").pop() ?? model;
@@ -62,7 +69,7 @@ const short = (model: string) => model.split("/").pop() ?? model;
  * own time limit; a thin answer moves on instead of ending the job. Throws only
  * when every model was tried, naming what each did.
  */
-async function firstGood<T>(models: string[], o: { body: (model: string) => Record<string, unknown>; accept: (text: string, model: string) => T | null; totalMs: number; eachMs: number }): Promise<{ value: T; model: string }> {
+async function firstGood<T>(models: string[], o: { body: (model: string) => Record<string, unknown>; accept: (text: string, model: string, asked: string) => T | null; totalMs: number; eachMs: number }): Promise<{ value: T; model: string }> {
   const deadline = Date.now() + o.totalMs;
   const why: string[] = [];
   for (const model of models) {
@@ -71,21 +78,30 @@ async function firstGood<T>(models: string[], o: { body: (model: string) => Reco
       if (left < 8_000) throw new Error(`ran out of time (${why.join("; ") || "nothing answered"})`);
       try {
         const res = await aiFetch({ method: "POST", body: JSON.stringify({ model, task: { app: "video-director" }, ...o.body(model) }), signal: AbortSignal.timeout(Math.min(o.eachMs, left)) });
-        if (res.status === 429 && attempt === 0) {
-          await wait(3_000);
+        // Busy or a passing server fault: one more try a moment later.
+        if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+          await wait(4_000);
           continue;
         }
         if (!res.ok) {
           why.push(`${short(model)}: ${res.status === 429 ? "busy" : res.status}`);
           break;
         }
-        const words = String((await res.json())?.choices?.[0]?.message?.content ?? "").trim();
-        const value = words ? o.accept(words, model) : null;
-        if (value) return { value, model };
+        const body = (await res.json()) as { model?: string; choices?: { message?: { content?: string } }[] };
+        const words = String(body?.choices?.[0]?.message?.content ?? "").trim();
+        // The provider can hand a request to a sibling model (a free model that
+        // refuses video links passes it on): name the one that actually answered.
+        const answered = typeof body?.model === "string" && body.model ? body.model : model;
+        const value = words ? o.accept(words, answered, model) : null;
+        if (value) return { value, model: answered };
+        // Free models answer differently each time: a thin answer gets one more go.
+        if (attempt === 0) continue;
         why.push(`${short(model)}: ${words ? "answer too thin" : "empty answer"}`);
       } catch (err) {
         const name = (err as Error).name;
-        why.push(`${short(model)}: ${name === "TimeoutError" || name === "AbortError" ? "too slow" : (err as Error).message}`);
+        const slowOne = name === "TimeoutError" || name === "AbortError";
+        if (attempt === 0 && !slowOne) continue;
+        why.push(`${short(model)}: ${slowOne ? "too slow" : (err as Error).message}`);
       }
       break;
     }
@@ -94,8 +110,8 @@ async function firstGood<T>(models: string[], o: { body: (model: string) => Reco
 }
 
 /** One JSON answer from the lab's writer, trying each free writer in turn. Throws when none answered. */
-async function askJson(system: string, user: string, temperature: number, maxTokens: number, timeoutMs: number, _effort?: string): Promise<unknown> {
-  const models = await freeModels("text", WRITERS, process.env.VIDEO_DIRECTOR_MODEL || "");
+async function askJson(system: string, user: string, temperature: number, maxTokens: number, timeoutMs: number, _effort?: string, pick = ""): Promise<unknown> {
+  const models = await freeModels("text", WRITERS, process.env.VIDEO_DIRECTOR_MODEL || "", pick);
   const { value } = await firstGood(models.slice(0, 6), {
     body: () => ({
       temperature,
@@ -111,7 +127,7 @@ async function askJson(system: string, user: string, temperature: number, maxTok
       return v && typeof v === "object" ? (v as object) : null;
     },
     totalMs: timeoutMs,
-    eachMs: Math.min(timeoutMs, 120_000),
+    eachMs: Math.min(timeoutMs, 200_000),
   });
   return value;
 }
@@ -235,9 +251,9 @@ function intakeFrom(raw: unknown, fallback: IntakeSlot[]): IntakeSlot[] {
  * uploads. A thin answer moves to the next model; only all of them failing is a
  * failure.
  */
-export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "title" | "platform" | "durationSec" | "caption">[]): Promise<{ teardown: Teardown; model: string; heard: boolean }> {
+export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "title" | "platform" | "durationSec" | "caption">[], pick = ""): Promise<{ teardown: Teardown; model: string; heard: boolean }> {
   if (!aiReady()) throw new Error("No AI key is set on the site, so nothing could watch the video.");
-  const models = await freeModels("video", VIDEO_READERS, process.env.VIDEO_DIRECTOR_WATCH_MODELS || "");
+  const models = await freeModels("video", VIDEO_READERS, process.env.VIDEO_DIRECTOR_WATCH_MODELS || "", pick);
   try {
     const { value, model } = await firstGood(models, {
       body: (model) => ({
@@ -249,9 +265,11 @@ export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "
           { role: "user", content: [{ type: "text", text: watchRequestText(sources, hearsAudio(model)) }, ...urls.map((url) => ({ type: "video_url", video_url: { url } }))] },
         ],
       }),
-      accept: (text, model) => cleanTeardown(jsonFrom(text), { heard: hearsAudio(model) }),
-      totalMs: 270_000,
-      eachMs: 150_000,
+      // "Heard" only when the model that answered could hear AND was asked to listen.
+      accept: (text, answered, asked) => cleanTeardown(jsonFrom(text), { heard: hearsAudio(answered) && hearsAudio(asked) }),
+      // The reply is streamed (route.ts slow()), so nothing cuts this off early.
+      totalMs: 540_000,
+      eachMs: 200_000,
     });
     return { teardown: value, model, heard: Boolean(value.heard) };
   } catch (err) {
@@ -264,9 +282,9 @@ export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "
  * video itself couldn't be handed over (not uploaded, or every video model was
  * busy). Same rule: a thin answer is not the end, the next model gets it.
  */
-export async function readSheet(videos: number, text: string, sheet: string): Promise<{ text: string; model: string }> {
+export async function readSheet(videos: number, text: string, sheet: string, pick = ""): Promise<{ text: string; model: string }> {
   if (!aiReady()) throw new Error("No AI key is set on the site, so nothing could look at the frames.");
-  const models = await freeModels("image", FRAME_READERS, process.env.VIDEO_DIRECTOR_READ_MODELS || "");
+  const models = await freeModels("image", FRAME_READERS, process.env.VIDEO_DIRECTOR_READ_MODELS || "", pick);
   try {
     const { value, model } = await firstGood(models, {
       body: () => ({
@@ -279,8 +297,8 @@ export async function readSheet(videos: number, text: string, sheet: string): Pr
         ],
       }),
       accept: (words) => (cleanTeardown(jsonFrom(words)) ? words : null),
-      totalMs: 240_000,
-      eachMs: 90_000,
+      totalMs: 420_000,
+      eachMs: 120_000,
     });
     return { text: value, model };
   } catch (err) {
@@ -293,7 +311,7 @@ export async function readSheet(videos: number, text: string, sheet: string): Pr
  * the 22 starters. Thin fields are completed from the nearest starter and
  * listed — never silently. Not saved here: the owner edits it first.
  */
-export async function reverseWorkflow(input: { sources: WatchedSource[]; teardown: Teardown; conversation: string; brief: string; focus: string[] }, id: string): Promise<Authored> {
+export async function reverseWorkflow(input: { sources: WatchedSource[]; teardown: Teardown; conversation: string; brief: string; focus: string[] }, id: string, pick = ""): Promise<Authored> {
   const { sources, teardown, conversation, brief, focus } = input;
   const base = closestStarter(`${teardown.format} ${brief} ${teardown.structure.join(" ")}`);
   const now = new Date().toISOString();
@@ -320,7 +338,10 @@ export async function reverseWorkflow(input: { sources: WatchedSource[]; teardow
       `TEARDOWN (what was watched):\n${teardownText(teardown, sources).slice(0, 5500)}\n\n${focus.length ? `THE OWNER MARKED THESE SHOTS AS THE ONES TO BUILD AROUND: ${focus.join(", ")}\n\n` : ""}${brief ? `AGREED BRIEF:\n${brief}\n\n` : ""}CONVERSATION:\n${conversation || "(the owner didn't add anything — follow the teardown)"}\n\nA NEARBY SPECIALIST, for the level of detail expected (do not copy its content):\n${JSON.stringify({ systemPrompt: base.skill.systemPrompt, method: base.skill.method, h3: base.skill.h3 }).slice(0, 2500)}\n\nJSON: ${SKILL_SHAPE}`,
       0.5,
       6500,
-      180_000,
+      // Streamed by the route, so the writer gets the time a free model needs.
+      420_000,
+      undefined,
+      pick,
     )) as Record<string, any>;
     const { skill, filled } = skillFrom(out ?? {}, starterSkill());
     return { workflow: shell(skill, out ?? {}), research: [], filled, by: "ai" };

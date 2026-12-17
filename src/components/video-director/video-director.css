@@ -573,3 +573,7 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 @media (max-width: 640px) {
   .vd-re-sys-head .vd-btn { width: 100%; justify-content: center; min-height: 52px; }
 }
+
+/* The model menu (the one pick every Jarvis chat shares), labelled and in plain sight. */
+.vd-re-brain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+.vd-re-brain .vd-status { flex-basis: 100%; }

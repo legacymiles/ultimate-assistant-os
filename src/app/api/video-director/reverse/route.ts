@@ -44,6 +44,45 @@ function sourcesFrom(raw: unknown): WatchedSource[] {
 }
 
 const DRAFT_ID = /^my-[a-z0-9-]{2,60}$/;
+
+/**
+ * A slow step's answer, streamed. Free models can take minutes to watch a
+ * video or write a skill, and a request that sends nothing for that long is
+ * cut off between here and the phone — on 2026-12-17 the live site answered
+ * the owner's phone with an error page while the model was still working,
+ * though the same video read fine in 59 s on its own. So the reply starts at
+ * once and a space is sent every few seconds (JSON allows leading spaces), and
+ * the real answer — or {failed, error} — closes it.
+ */
+function slow(work: () => Promise<unknown>): Response {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(c) {
+      const send = (t: string) => {
+        try {
+          c.enqueue(enc.encode(t));
+        } catch {
+          /* the browser went away; the work finishes quietly */
+        }
+      };
+      send(" ");
+      const beat = setInterval(() => send(" "), 5_000);
+      try {
+        send(JSON.stringify(await work()));
+      } catch (e) {
+        send(JSON.stringify({ failed: true, error: e instanceof Error ? e.message : "That couldn't be done." }));
+      } finally {
+        clearInterval(beat);
+        try {
+          c.close();
+        } catch {
+          /* already closed */
+        }
+      }
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" } });
+}
 const BUCKET = "video-director";
 /** The same folder name the media route files this owner's uploads under. */
 const safeUid = (uid: string) => uid.replace(/[^a-z0-9_-]/gi, "") || "local";
@@ -60,10 +99,10 @@ export async function POST(req: Request) {
       const keys = (Array.isArray(b.keys) ? b.keys : []).map(String).filter((k: string) => k.startsWith(inbox) && !k.includes("..")).slice(0, 5);
       if (!keys.length) return fail(400, "The video didn't finish uploading, so there's nothing to watch.");
       if (!isRemoteConfigured()) return fail(409, "This site has no file storage, so the video can't be handed to a watcher.");
-      const urls = await Promise.all(keys.map((k: string) => signedBlobUrl(BUCKET, k, 1800)));
+      const urls = await Promise.all(keys.map((k: string) => signedBlobUrl(BUCKET, k, 3600)));
       if (urls.some((u) => !u)) return fail(409, "The uploaded video couldn't be found in storage.");
-      const out = await watchVideos(urls as string[], sourcesFrom(b.sources));
-      return Response.json(out);
+      const pick = typeof b.model === "string" ? b.model.slice(0, 120) : "";
+      return slow(() => watchVideos(urls as string[], sourcesFrom(b.sources), pick));
     }
 
     if (b.action === "read") {
@@ -71,8 +110,8 @@ export async function POST(req: Request) {
       if (!withinRate(`vd-re-read:${uid}`, 12, 10 * 60_000)) return tooMany("video reads");
       const sheet = String(b.sheet ?? "");
       if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(sheet) || sheet.length > 2_000_000) return fail(400, "The contact sheet of frames didn't come through.");
-      const out = await readSheet(Math.max(1, Math.min(5, Number(b.videos) || 1)), String(b.text ?? ""), sheet);
-      return Response.json({ text: out.text, model: out.model });
+      const pick = typeof b.model === "string" ? b.model.slice(0, 120) : "";
+      return slow(() => readSheet(Math.max(1, Math.min(5, Number(b.videos) || 1)), String(b.text ?? ""), sheet, pick));
     }
 
     if (b.action === "write") {
@@ -83,8 +122,11 @@ export async function POST(req: Request) {
       const words = (teardown.format || "reversed").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "reversed";
       const id = `my-${words}-${crypto.randomUUID().slice(0, 4)}`;
       const focus = (Array.isArray(b.focus) ? b.focus.map(String) : []).filter((r: string) => /^\d+\.\d+$/.test(r)).slice(0, 8);
-      const made = await reverseWorkflow({ sources, teardown, conversation: String(b.conversation ?? "").slice(0, 8000), brief: String(b.brief ?? "").slice(0, 1500), focus }, id);
-      return Response.json({ workflow: made.workflow, filled: made.filled, by: made.by, lint: lintSkill(made.workflow.skill) });
+      const pick = typeof b.model === "string" ? b.model.slice(0, 120) : "";
+      return slow(async () => {
+        const made = await reverseWorkflow({ sources, teardown, conversation: String(b.conversation ?? "").slice(0, 8000), brief: String(b.brief ?? "").slice(0, 1500), focus }, id, pick);
+        return { workflow: made.workflow, filled: made.filled, by: made.by, lint: lintSkill(made.workflow.skill) };
+      });
     }
 
     if (b.action === "save") {
