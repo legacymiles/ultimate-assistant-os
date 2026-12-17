@@ -28,6 +28,14 @@ export function originHref(kind: SiteSourceKind): string | null {
       return "/apps/money-agent-studio";
     case "trading":
       return "/apps/trading-studio?section=terminals";
+    case "ai-ranking":
+      return "/apps/ai-rankings";
+    case "built-app":
+      return "/apps/app-builder";
+    case "supplier":
+      return "/apps/financial-bible";
+    case "queue-app":
+      return "/apps/queue-247";
     default:
       return null;
   }
@@ -46,6 +54,14 @@ export function originLabel(kind: SiteSourceKind): string | null {
       return "Open the agent";
     case "trading":
       return "Open Terminals";
+    case "ai-ranking":
+      return "Open AI Rankings";
+    case "built-app":
+      return "Open App Builder";
+    case "supplier":
+      return "Open the plan";
+    case "queue-app":
+      return "Open the queue";
     default:
       return null;
   }

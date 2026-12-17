@@ -36,6 +36,8 @@ import { billSources } from "./bills";
 import { personaSources } from "./personas";
 import { moneySources } from "./money";
 import { tradingSources } from "./trading";
+import { prefill, readSaved } from "./saved";
+import type { SavedSourceItem } from "./collect";
 import type { MoneySourceItem } from "./collect";
 import { KEY as MONEY_KEY } from "@/lib/money-agents/store";
 import type { BillSourceItem, ClientSiteSourceItem, PersonaSourceItem } from "./collect";
@@ -87,6 +89,10 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
   const [clientSites, setClientSites] = useState<ClientSiteSourceItem[]>([]);
   const [personas, setPersonas] = useState<PersonaSourceItem[]>([]);
   const [money, setMoney] = useState<MoneySourceItem[]>([]);
+  const [local, setLocal] = useState<SavedSourceItem[]>([]);
+  const [remote, setRemote] = useState<SavedSourceItem[]>([]);
+  const saved = useMemo(() => [...local, ...remote], [local, remote]);
+  const described = useMemo(() => prefill(saved), [saved]);
   const [notes, setNotes] = useState<string[]>([]);
   const [data, setData] = useState<WebsitesData>(() => store.getWebsitesData());
   const [ready, setReady] = useState(false);
@@ -104,6 +110,7 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
     setBills(billSources(localDate(new Date())));
     setPersonas(personaSources());
     setMoney(moneySources());
+    setLocal(readSaved());
     setData(store.getWebsitesData());
   }, [nonce]);
 
@@ -150,6 +157,7 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
           lists?: ListSourceItem[];
           memories?: MemorySourceItem[];
           clientSites?: ClientSiteSourceItem[];
+          saved?: SavedSourceItem[];
           notes?: string[];
           error?: string;
         };
@@ -157,6 +165,7 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
         setLists(body.lists ?? []);
         setMemories(body.memories ?? []);
         setClientSites(body.clientSites ?? []);
+        setRemote(body.saved ?? []);
         setNotes(body.error ? [body.error] : body.notes ?? []);
       } catch {
         if (alive) setNotes(["Could not reach the server, so only this device's folders are in the library."]);
@@ -183,18 +192,24 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
         personas,
         money,
         trading: tradingSources(),
+        saved,
         inbox,
       }),
-    [recall, lists, memories, profile, bills, clientSites, personas, money, inbox],
+    [recall, lists, memories, profile, bills, clientSites, personas, money, saved, inbox],
   );
 
-  const sites = useMemo(() => mergeAll(records, data), [records, data]);
+  // What a source already says about its site sits under the AI cache, which
+  // wins once a page has really been read.
+  const sites = useMemo(
+    () => mergeAll(records, { ...data, enrichment: { ...described, ...data.enrichment } }),
+    [records, data, described],
+  );
 
   // ----- the background index ---------------------------------------------
 
   const queue = useMemo(
-    () => records.filter((r) => !data.enrichment[r.key]).map((r) => r.key),
-    [records, data.enrichment],
+    () => records.filter((r) => !data.enrichment[r.key] && !described[r.key]).map((r) => r.key),
+    [records, data.enrichment, described],
   );
   const queueRef = useRef<string[]>([]);
   queueRef.current = queue;

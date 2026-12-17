@@ -32,6 +32,13 @@ export type SiteSourceKind =
   | "persona" // a social account belonging to one of the owner's personas
   | "money" // a campaign or clip source on a money agent
   | "trading" // a tool Trading Studio runs
+  | "ai-ranking"
+  | "profile-app"
+  | "built-app"
+  | "supplier"
+  | "toolkit"
+  | "queue-app"
+  | "record"
   | "inbox"; // a message link
 
 /**
@@ -63,6 +70,13 @@ export const SAVED_KINDS: SiteSourceKind[] = [
   "persona",
   "money",
   "trading",
+  "ai-ranking",
+  "profile-app",
+  "built-app",
+  "supplier",
+  "toolkit",
+  "queue-app",
+  "record",
 ];
 
 export function isSavedKind(kind: SiteSourceKind): boolean {
@@ -84,6 +98,13 @@ export const SOURCE_WHERE: Record<SiteSourceKind, string> = {
   persona: "Personas",
   money: "Money Agents",
   trading: "Trading Studio",
+  "ai-ranking": "AI Rankings",
+  "profile-app": "Profiles",
+  "built-app": "App Builder",
+  supplier: "Financial Bible",
+  toolkit: "Toolkit",
+  "queue-app": "24/7 Queue",
+  record: "Life Record",
   inbox: "Inbox",
 };
 
@@ -102,6 +123,13 @@ export const SOURCE_DETAIL: Record<SiteSourceKind, string> = {
   persona: "A persona's account",
   money: "A money agent's campaign or source",
   trading: "A trading tool",
+  "ai-ranking": "A ranked tool or model",
+  "profile-app": "A profile page",
+  "built-app": "An app you built",
+  supplier: "A supplier",
+  toolkit: "A tool in your Toolkit",
+  "queue-app": "A connected app",
+  record: "Your Life Record",
   inbox: "Message link",
 };
 

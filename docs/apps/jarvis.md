@@ -649,6 +649,13 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
 
+- **AI Rankings and the rest of Jarvis in Websites (17 Dec 2026)** — the owner: *"ai rankings app
+  also?"* Added: AI Rankings (the board and your own tools), Profiles pages (never secret or
+  never-for-AI rows), App Builder (live, code, redesign source), Financial Bible suppliers, the
+  Toolkit, the Life Record (never sensitive fields) and the 24/7 Queue's connected apps
+  (`src/lib/websites/saved.ts`). Sites a source already describes are not sent to AI to be read.
+  `check:websites` now also requires every saved key, table and server document in the app records
+  to be named in `scripts/websites-stores.mjs`, read or not, with the reason.
 - **New sites announce themselves (16 Dec 2026)** — a site that arrives in Websites after the
   first look on this device is marked **New**, animates in (Magic UI Animated List) and wears a
   shine border (Magic UI Shine Border) until it is opened, starred or edited
@@ -1409,8 +1416,7 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   derived, so a store that is not in `CollectInput` is a store whose websites do not exist as far
   as the owner can tell — and nothing says so. When a new field anywhere holds an address the
   owner typed, add it there with its own `SiteSourceKind`, and to `SAVED_KINDS` if the field's JOB
-  is to hold an address. Known and still NOT covered: Client Review projects
-  (`repo`/`previewUrl`/`liveUrl`) and Personas accounts (`url`).
+  is to hold an address.
 
 - **Anything the owner saves onto a PROFILE bill goes in `overrides`, never onto the bill.** A
   profile bill is rebuilt from the profile on every read, so `updateBill` cannot hold it — the
