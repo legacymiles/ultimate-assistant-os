@@ -39,6 +39,19 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Features
 
+- **Willie's own copy: its own address and its own repo** (2026-12-16). Client work does not
+  live on bighomieai.com. The game is exported to a standalone Next.js app — private repo
+  `legacymiles/gods-army`, live at https://gods-army.playgods.workers.dev (Cloudflare Worker
+  `gods-army`; the account's free name was renamed from `jackstaxx25` to `playgods` so the link
+  carries no owner name). `tools/client-export/gods-army/export.mjs <repo folder>` writes it: the
+  game code unchanged except its paths (the game is at `/` there, and `/apps/gods-army` links
+  forward to it), plus a small shell from `template/` — Google sign-in page, auth callback,
+  session middleware, Cloudflare config, README, and `docs/original-brief.md` (Willie's brief,
+  word for word). The game is still built and play-tested here; after a change, re-export, commit,
+  push and `npm run deploy` in `C:\Users\honey\Projects\gods-army`. Its client folder is
+  Website Studio › My websites › God's Army (client Willie), holding the repo, address, Worker and
+  the brief. Measured: the export typechecks, passes all 215 game tests on its own, and the live
+  address plays a match.
 - **The fighter you pick is the fighter you deploy as** (2026-12-15) — the headline bug. The two v2
   warriors loaded FIRST and the per-fighter soldier was only their fallback, so every fighter on a
   side was the same body with a different tint: pick the praying mantis, deploy as the bear. Each
@@ -310,6 +323,9 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 
 ## Must keep working
 
+- `node tools/client-export/gods-army/export.mjs <folder>` produces an app that passes
+  `npx tsc --noEmit` and `npm test` with no edits; a new hub import in the game means adding that
+  file to the export list, or the client copy stops building.
 - Picking a fighter in `POSTER_BUILT` deploys its poster body (`soldier:you` wears `WarriorAngel` /
   `WarriorDemon`); any fighter without one still gets its normal soldier, never a gap.
 - `/apps/gods-army/poster` redirects to `/apps/gods-army`, keeping its query.
