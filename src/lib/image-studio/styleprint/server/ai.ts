@@ -21,7 +21,7 @@
 
 import "server-only";
 
-import sharp from "sharp";
+import { imageSize, samplePixels } from "@/lib/images/server/pixels";
 import { aiConfigured } from "@/lib/ai/provider";
 import { VISION_MODEL } from "@/lib/ai/models";
 import { extractResult, type Part } from "@/lib/image-studio/prompt";
@@ -98,11 +98,9 @@ export function colourName(r: number, g: number, b: number): string {
 
 async function measure(dataUrl: string): Promise<Measured> {
   const buf = Buffer.from(dataUrl.split(",")[1] ?? "", "base64");
-  const meta = await sharp(buf).metadata();
-  const w = meta.width ?? 1;
-  const h = meta.height ?? 1;
+  const { width: w, height: h } = await imageSize(buf);
   const orientation = w / h > 1.15 ? "wide landscape frame" : h / w > 1.15 ? "upright portrait frame" : "square frame";
-  const { data } = await sharp(buf).resize(4, 4, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const data = await samplePixels(buf, 4, 4);
   const palette = new Set<string>();
   const lums: number[] = [];
   for (let i = 0; i < data.length; i += 3) {

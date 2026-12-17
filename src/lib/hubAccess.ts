@@ -190,8 +190,16 @@ export const STYLEPRINT_PUBLIC = [
  */
 export const GODS_ARMY_PUBLIC = ["/apps/gods-army", "/api/gods-army", "/game-studio/assets"];
 
+/**
+ * Jarvis Remote: household members are not the owner. Every route under the API
+ * resolves the person and their role itself (src/lib/jarvis-remote/server/auth.ts);
+ * only the hub's owner can start a home, everyone else needs an invite.
+ */
+export const REMOTE_PUBLIC = ["/apps/jarvis-remote", "/api/jarvis-remote"];
+
 const PUBLIC_PREFIXES = [
   PUBLIC_HOME,
+  ...REMOTE_PUBLIC,
   "/api/fno",
   ...CLIENT_REVIEW_PUBLIC,
   LEGAL_PAGES,

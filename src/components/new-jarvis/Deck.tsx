@@ -86,6 +86,7 @@ import { ShipExpanded, ShipWidget } from "./ShipWidget";
 import { useShip } from "@/lib/client-review/useShip";
 import { YouTubeVideosExpanded, YouTubeVideosWidget } from "../youtube-videos/YouTubeVideosWidget";
 import { FindMyLifeExpanded, FindMyLifeWidget } from "../find-my-life/FindMyLifeWidget";
+import { RemoteGlance } from "../jarvis-remote/RemoteWidget";
 import { IphoneExpanded, IphoneWidget, type IphoneTab } from "../iphone-hub/IphoneWidget";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
 import { useIdeas } from "@/lib/new-jarvis/useIdeas";
@@ -779,6 +780,13 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
                 {/* This widget is more than its box — it also shows the four
                     newest saves — so it stays, and only the box stands down. */}
                 <YouTubeVideosWidget showDrop={!starred.has("youtube-videos")} onExpand={() => setExpanded("youtube")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("remote") && (
+              <WidgetSlot id="remote" label="Jarvis Remote" prefs={widgets}>
+                <Widget title="Jarvis Remote" icon="Target" onExpand={() => window.open("/apps/jarvis-remote", "_blank", "noopener")} status="Switch things around you">
+                  <RemoteGlance limit={5} />
+                </Widget>
               </WidgetSlot>
             )}
             {!widgets.hidden.has("findmy") && (

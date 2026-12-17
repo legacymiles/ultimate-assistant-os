@@ -648,6 +648,23 @@ export const PROJECTS: CatalogProject[] = [
     hue: [160, 195],
   },
   {
+    slug: "jarvis-remote",
+    title: "Jarvis Remote",
+    tag: "One remote for the things around you",
+    category: "Utilities",
+    overview:
+      "Your lights, TVs, speakers, fans, thermostats and plugs on one remote, from your phone or laptop. Scan finds what's " +
+      "nearby through your laptop helper (Roku, Sonos, Samsung TV, Philips Hue, WiZ, Kasa, Yeelight) and through brand accounts " +
+      "that work with the laptop off (SwitchBot, including infrared remotes, Govee and LIFX). Every device can show a picture " +
+      "so you never switch the wrong thing, or point your camera at it. Rooms, scenes, schedules at a time or sunset, plain-words " +
+      "commands, household invites with per-room access, energy use, one-tap phone tiles, and a helper that names the add-on " +
+      "for anything that can't connect.",
+    status: "live",
+    appUrl: "/apps/jarvis-remote",
+    iconStyle: "rings",
+    hue: [170, 260],
+  },
+  {
     slug: "find-my-life",
     title: "Find My Life",
     tag: "Every device and thing you own, on one radar",
@@ -1269,6 +1286,8 @@ export function getProject(slug: string): CatalogProject | null {
  * panel. Neither is wanted, so they keep the animated icon instead.
  */
 const UNPREVIEWABLE = new Set([
+  // The owner's home: framing it would show their devices and poll them.
+  "jarvis-remote",
   // The owner's live task board; it polls the queue every few seconds.
   "queue-247",
   // The owner's prompting research; the page polls the lab and nudges its agent.
@@ -1281,6 +1300,7 @@ const UNPREVIEWABLE = new Set([
   "video-director",
   "dashboard",
   "find-my-life",
+  "jarvis-remote",
   "profiles",
   "iphone-notes",
   "text-inbox",

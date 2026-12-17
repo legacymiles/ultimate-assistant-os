@@ -39,6 +39,7 @@ export const PLUGIN_SLUGS = [
   "image-studio",
   "viral-studio-content",
   "gods-eye-view",
+  "jarvis-remote",
   "game-studio",
   "ai-rankings",
   "cook-connect",

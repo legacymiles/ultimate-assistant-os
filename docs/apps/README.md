@@ -2,7 +2,7 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-52 projects — 52 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+53 projects — 53 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
 ## AI (15)
 
@@ -80,10 +80,11 @@
 | **BuildFlip 2** | `/apps/buildflip-2` | Paste the link to a build you saw — TikTok, Instagram, Pinterest — or just say what you want to make, and about fifty seconds later you have the plan and the money. |
 | **God's Army** | `/apps/gods-army` | An online arena shooter built for a client, around one mechanic nothing else has: a fighter is rendered from the viewer's side. |
 
-## Utilities (6)
+## Utilities (7)
 
 | App | Route | What it is |
 |---|---|---|
+| **Jarvis Remote** | `/apps/jarvis-remote` | Your lights, TVs, speakers, fans, thermostats and plugs on one remote, from your phone or laptop. |
 | **Expert Advisor World** | `/apps/ea-world` | Several studios behind one front door, the way Jarvis Audio Studio is — Analyze, Vault and Bench, each its own application, sharing a palette and a store, and each carrying an a… |
 | **EA Lab** | `/apps/ea-lab` | A bench where a MetaTrader Expert Advisor stops being a claim and becomes a measurement. |
 | **Trading Studio** | `/apps/trading-studio` | Six trading tools that used to be six apps, behind one switcher the way Jarvis Audio Studio holds its three — each still the app it was, each with its own accent so where you ar… |

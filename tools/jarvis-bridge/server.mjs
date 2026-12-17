@@ -50,6 +50,7 @@ import * as brain from "./brain.mjs";
 import * as local from "./local.mjs";
 import * as rclone from "./rclone.mjs";
 import * as face from "./face.mjs";
+import * as remote from "./remote/agent.mjs";
 import * as ownFace from "./own-face.mjs";
 import http from "node:http";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -193,6 +194,11 @@ const ROUTES = {
 
   // Alex's live face (LiveTalking on this PC): the Chat, Realtime and TikTok
   // agents all need it, and the page starts it through here. See face.mjs.
+  // Jarvis Remote: link this laptop to a home so it can find and switch devices.
+  "POST /remote/status": () => remote.status(),
+  "POST /remote/link": (b) => remote.link(b),
+  "POST /remote/unlink": () => remote.unlink(),
+
   "POST /face/status": () => face.status(),
   "POST /face/start": () => face.start(),
   "POST /face/stop": () => face.stop(),
@@ -627,6 +633,8 @@ server.on("error", (e) => {
 });
 
 server.listen(PORT, "127.0.0.1", async () => {
+  // Jarvis Remote: if this laptop is linked to a home, start asking for work.
+  remote.start();
   // Only now, with the port ours: see AGENTS_SECRET above.
   try {
     writeFileSync(AGENTS_SECRET_FILE, AGENTS_SECRET, { encoding: "utf8", mode: 0o600 });

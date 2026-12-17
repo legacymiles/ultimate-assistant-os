@@ -930,6 +930,21 @@ export function NewJarvis() {
         };
       }
 
+      if (tool === "home_remote") {
+        const res = await fetch("/api/jarvis-remote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "say", text: String(args.command ?? "") }),
+        });
+        const out = (await res.json().catch(() => ({}))) as { error?: string; result?: { said?: string; failed?: string[] }; view?: { demo?: boolean } };
+        if (!res.ok) throw new Error(out.error ?? "The remote didn't answer.");
+        return {
+          done: out.result?.said,
+          ...(out.result?.failed?.length ? { failed: out.result.failed } : {}),
+          ...(out.view?.demo ? { note: "This is the practice home, so nothing real switched. Say so, and that Jarvis Remote › Connect links their devices." } : {}),
+        };
+      }
+
       if (tool === "app_builder") {
         // Every new app goes through App Builder (the owner's rule). The
         // turn's own attachments — a typed message's, or Camera Autopilot's
