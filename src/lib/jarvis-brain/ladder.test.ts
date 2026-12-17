@@ -295,3 +295,59 @@ describe("askBrain", () => {
     expect(out.fast).toBe("rule");
   });
 });
+
+describe("askBrain and the local rung", () => {
+  const reply = (text: string): BrainReply => ({ text });
+  /** A rung that must not be reached. Typed, because vi.fn() is not a RungRunner. */
+  const unused: RungRunner = async () => {
+    throw new Error("this rung should not have been used");
+  };
+
+  it("runs a local pick on the local runner, not the cloud one", () => {
+    // The bug this guards: the dispatcher handled "plan" and "free" and let
+    // everything else fall to cloud, so a reachable local pick would have been
+    // answered by the cloud while the picker still said "my GPU" — paid credit
+    // spent under a label promising free, which is worse than not offering it.
+    const local: RungRunner = vi.fn(async () => reply("from the GPU"));
+    const cloud: RungRunner = vi.fn(async () => reply("from the cloud"));
+    return askBrain({
+      model: LOCAL,
+      localReachable: true,
+      planReachable: false,
+      plan: unused,
+      local,
+      cloud,
+    }).then((a) => {
+      expect(a.text).toBe("from the GPU");
+      expect(a.brain).toBe("local");
+      expect(cloud).not.toHaveBeenCalled();
+    });
+  });
+
+  it("steps to the cloud, out loud, when no local runner was given", async () => {
+    // A surface that never wired one must not silently bill the cloud under a
+    // local label: the rung fails and the step-down note says it changed.
+    const cloud: RungRunner = vi.fn(async () => reply("from the cloud"));
+    const a = await askBrain({ model: LOCAL, localReachable: true, planReachable: false, plan: unused, cloud });
+    expect(a.text).toBe("from the cloud");
+    expect(a.brain).not.toBe("local");
+    expect(a.note).not.toBe("");
+  });
+
+  it("hands the runner the model Bionic answers to, not the hub's prefixed id", async () => {
+    // "local:huihui-…" is this hub's id. Sending it to Bionic is a 404.
+    const seen: string[] = [];
+    await askBrain({
+      model: LOCAL,
+      localReachable: true,
+      planReachable: false,
+      plan: unused,
+      local: async (rung) => {
+        seen.push(rung.model);
+        return reply("ok");
+      },
+      cloud: unused,
+    });
+    expect(seen).toEqual(["huihui-qwen3.5-4b-abliterated"]);
+  });
+});

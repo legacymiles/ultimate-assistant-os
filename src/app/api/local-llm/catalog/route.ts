@@ -13,10 +13,17 @@ import { LOCAL_BASE_URL, LOCAL_MODELS, LOCAL_PREFIX, localModel } from "@/lib/ne
 //
 // So this route hands a browser what it needs to do the asking itself —
 // exactly the split the Claude-on-your-plan pick already uses (see the comment
-// at src/lib/ai/provider.ts:606). A page fetches this, then talks to
-// `baseUrl` directly with src/lib/new-jarvis/localLlm.ts. A page NOT running on
-// the owner's PC gets the same catalogue and simply finds nothing listening,
-// which is the honest answer rather than a hung request.
+// at src/lib/ai/provider.ts:606). A page fetches this, then asks through the
+// PC bridge with src/lib/new-jarvis/localLlm.ts. A page NOT on the owner's PC
+// gets the same catalogue and simply finds no bridge, which is the honest
+// answer rather than a hung request.
+//
+// It asks the BRIDGE, not Bionic. Bionic sends no CORS headers at all, so a
+// tab cannot reach 127.0.0.1:1235 however correct the address is — measured
+// 16 Dec 2026, after this route first shipped pointing straight at it. The
+// route therefore publishes the bridge path; `bionic` below is recorded only
+// because it is the address the bridge itself dials, and is useful when the
+// owner is debugging Bionic by hand.
 //
 // Owner/sign-in gated by middleware with the rest of the hub. Nothing secret
 // is served: these are public model names and a loopback address.
@@ -26,8 +33,15 @@ export const dynamic = "force-dynamic";
 
 export function GET() {
   return NextResponse.json({
-    /** Where the browser asks. Loopback: only a tab on that PC can use it. */
-    baseUrl: LOCAL_BASE_URL,
+    /**
+     * The bridge route a tab posts to. Relative to the bridge's own origin
+     * (127.0.0.1:42020), which only a tab on that PC can reach.
+     */
+    ask: "brain/local",
+    /** The bridge route that lists what Bionic currently holds. */
+    list: "brain/local/list",
+    /** Where the BRIDGE dials Bionic. Not reachable from a page — see above. */
+    bionic: LOCAL_BASE_URL,
     /** The id prefix this hub uses for a local pick, e.g. "local:qwen…". */
     prefix: LOCAL_PREFIX,
     /**
