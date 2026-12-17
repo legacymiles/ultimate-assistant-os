@@ -1,5 +1,23 @@
 [
  {
+  "id": "dc3f34d4:video-director",
+  "date": "2026-12-16",
+  "slug": "video-director",
+  "title": "Reverse Engineer watches the whole video from a phone and writes the system prompt in one press",
+  "detail": "A phone upload failed because the only frame reader, Muse Ember, left the free tier. Now the original is uploaded first and a free model watches the whole file (Nano Omni hears it too), chosen live from the free catalogue, retrying busy models and moving past thin answers. Frames stay as the fallbac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dc3f34d4:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Reverse Engineer watches the whole video from a phone and writes the system prompt in one press",
+  "detail": "A phone upload failed because the only frame reader, Muse Ember, left the free tier. Now the original is uploaded first and a free model watches the whole file (Nano Omni hears it too), chosen live from the free catalogue, retrying busy models and moving past thin answers. Frames stay as the fallbac",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ddb1035d:websites",
   "date": "2026-12-16",
   "slug": "websites",
