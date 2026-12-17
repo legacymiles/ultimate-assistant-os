@@ -442,6 +442,8 @@ export function classify(op: BridgeOp): Verdict {
     case "hub/persona_create":
     case "hub/persona_update":
     case "hub/persona_sample_add":
+    case "hub/persona_pillars_set":
+    case "hub/persona_plan":
       return free(summarisePersona(route.slice(4), args) ?? "Change a channel in Content Creator Studio.");
 
     case "hub/app_builder":

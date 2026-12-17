@@ -160,6 +160,8 @@ export const PURPOSES: Purpose[] = [
       "persona_create",
       "persona_update",
       "persona_sample_add",
+      "persona_pillars_set",
+      "persona_plan",
       "get_video_studio",
       "video_channel_setup",
       "video_ideas_generate",
