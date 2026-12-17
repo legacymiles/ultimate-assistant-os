@@ -1,5 +1,50 @@
 [
  {
+  "id": "92c0f742:money-agents",
+  "date": "2026-12-17",
+  "slug": "money-agents",
+  "title": "Renamed from Personas Studio, and its posts and drafts moved into their own tables",
+  "detail": "Phase 0 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md. Nothing visible changes but the name — the studio still reads from the board blob, and nothing reads the new tables yet.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92c0f742:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "Renamed from Personas Studio, and its posts and drafts moved into their own tables",
+  "detail": "Phase 0 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md. Nothing visible changes but the name — the studio still reads from the board blob, and nothing reads the new tables yet.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92c0f742:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "Renamed from Personas Studio, and its posts and drafts moved into their own tables",
+  "detail": "Phase 0 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md. Nothing visible changes but the name — the studio still reads from the board blob, and nothing reads the new tables yet.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92c0f742:video-hub",
+  "date": "2026-12-17",
+  "slug": "video-hub",
+  "title": "Renamed from Personas Studio, and its posts and drafts moved into their own tables",
+  "detail": "Phase 0 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md. Nothing visible changes but the name — the studio still reads from the board blob, and nothing reads the new tables yet.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92c0f742:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Renamed from Personas Studio, and its posts and drafts moved into their own tables",
+  "detail": "Phase 0 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md. Nothing visible changes but the name — the studio still reads from the board blob, and nothing reads the new tables yet.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2dc676e4:video-director",
   "date": "2026-12-17",
   "slug": "video-director",
