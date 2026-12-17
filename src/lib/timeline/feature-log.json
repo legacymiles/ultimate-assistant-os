@@ -1,5 +1,41 @@
 [
  {
+  "id": "25521e64:jarvis-remote",
+  "date": "2026-12-17",
+  "slug": "jarvis-remote",
+  "title": "One remote for the lights, TVs, fans and plugs around you",
+  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "25521e64:find-my-life",
+  "date": "2026-12-17",
+  "slug": "find-my-life",
+  "title": "One remote for the lights, TVs, fans and plugs around you",
+  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "25521e64:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "One remote for the lights, TVs, fans and plugs around you",
+  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "25521e64:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "One remote for the lights, TVs, fans and plugs around you",
+  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "93e09b75:jarvis",
   "date": "2026-12-17",
   "slug": "jarvis",
