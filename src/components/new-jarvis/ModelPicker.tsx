@@ -12,7 +12,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { Popover } from "../Popover";
-import { AUTO_MODEL, CHAT_MODELS, groupedChatModels, isModelId, modelLabel, type ChatModel } from "@/lib/new-jarvis/chatModels";
+import {
+  AUTO_MODEL,
+  CHAT_MODELS,
+  groupedChatModels,
+  isModelId,
+  localModelsToShow,
+  modelLabel,
+  type ChatModel,
+} from "@/lib/new-jarvis/chatModels";
 import { localStatus, type LocalStatus } from "@/lib/new-jarvis/localLlm";
 
 interface Listed {
@@ -168,7 +176,12 @@ export function ModelPicker({
                   )}
                 </div>
                 {g.note && <p className="px-2 pb-1 text-[10px] leading-snug text-ink-faint">{g.note}</p>}
-                <ul>{g.items.map(option)}</ul>
+                {/* The local group is the one list that is not fixed: the owner
+                    installs and removes GGUFs in Bionic whenever they like, so
+                    what it holds right now is added to the curated two. Before
+                    the probe answers this is just `g.items`, which is why the
+                    menu is never empty while it waits. */}
+                <ul>{(g.route === "local" ? localModelsToShow(local?.models ?? []) : g.items).map(option)}</ul>
               </div>
             ))}
           </div>

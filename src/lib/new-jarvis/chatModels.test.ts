@@ -10,6 +10,7 @@ import {
   isModelId,
   isSubscription,
   localModel,
+  localModelsToShow,
   modelLabel,
   subscriptionModel,
 } from "./chatModels";
@@ -76,6 +77,30 @@ describe("the chat's Claude lineup", () => {
       expect(localModel(m.id)).toBe(m.id.slice("local:".length));
       expect(localModel(m.id)).not.toContain(":");
     }
+  });
+
+  it("offers a model installed in Bionic that nobody curated", () => {
+    const shown = localModelsToShow([
+      // Already curated: must not appear twice.
+      { id: "huihui-qwen3.5-4b-abliterated" },
+      // New since this list was written.
+      { id: "some-new-model-7b", sees: false },
+      { id: "a-vision-one-12b", sees: true },
+    ]);
+    expect(shown).toHaveLength(LOCAL_MODELS.length + 2);
+    const ids = shown.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain("local:some-new-model-7b");
+    // Bionic says which can see; guessing "yes" sends a photo to a blind model.
+    expect(shown.find((m) => m.id === "local:a-vision-one-12b")!.reads).toEqual(["text", "image"]);
+    expect(shown.find((m) => m.id === "local:some-new-model-7b")!.reads).toEqual(["text"]);
+    for (const m of shown) expect(m.route).toBe("local");
+  });
+
+  it("falls back to the curated list when nothing has been discovered yet", () => {
+    // What the menu shows while the probe is still out, or on a device that
+    // will never reach the PC at all. Never empty.
+    expect(localModelsToShow([])).toEqual(LOCAL_MODELS);
   });
 
   it("keeps the local and subscription prefixes from colliding", () => {
