@@ -1,5 +1,41 @@
 [
  {
+  "id": "381846e3:ea-world",
+  "date": "2026-12-17",
+  "slug": "ea-world",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "381846e3:image-studio",
+  "date": "2026-12-17",
+  "slug": "image-studio",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "381846e3:images",
+  "date": "2026-12-17",
+  "slug": "images",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "381846e3:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "92c0f742:money-agents",
   "date": "2026-12-17",
   "slug": "money-agents",
