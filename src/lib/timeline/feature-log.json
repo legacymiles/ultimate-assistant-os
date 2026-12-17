@@ -1,5 +1,41 @@
 [
  {
+  "id": "07bd8baa:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Log the bridge-routed local model, and correct the record",
+  "detail": "Logs the edit and regenerates the records snapshot. The record said the local group holds the models \"installed in Bionic\", which was true of the intent and silent on the part that decides whether any of it works: WHERE the page asks. It now says the bridge, and why a direct fetch cannot work.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73e1d784:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "Colour on every screen, pick any style into the mixer, and nothing that spends money",
+  "detail": "The owner's words, after opening it: \"the background is completely black boring and basic again that is forbidden put it in the rules\", \"the buttons and workflows need to work\", \"why are u using gemini 3.1 flash ? is it free? u are not supposed to spend any openroutter credits without asking\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73e1d784:images",
+  "date": "2026-12-16",
+  "slug": "images",
+  "title": "Colour on every screen, pick any style into the mixer, and nothing that spends money",
+  "detail": "The owner's words, after opening it: \"the background is completely black boring and basic again that is forbidden put it in the rules\", \"the buttons and workflows need to work\", \"why are u using gemini 3.1 flash ? is it free? u are not supposed to spend any openroutter credits without asking\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73e1d784:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Colour on every screen, pick any style into the mixer, and nothing that spends money",
+  "detail": "The owner's words, after opening it: \"the background is completely black boring and basic again that is forbidden put it in the rules\", \"the buttons and workflows need to work\", \"why are u using gemini 3.1 flash ? is it free? u are not supposed to spend any openroutter credits without asking\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6ec0a0fb:local-llm",
   "date": "2026-12-16",
   "slug": "local-llm",
