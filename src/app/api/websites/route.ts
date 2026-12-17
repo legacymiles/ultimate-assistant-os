@@ -5,8 +5,9 @@ import { NextResponse } from "next/server";
 //
 // Stages:
 //   "sources" — the URL-holding places that only the server can read: the
-//               Lists board and Jarvis's memory. The client adds its own two
-//               (folders, inbox) and derives the library from all four.
+//               Lists board, Jarvis's memory and the client projects. The
+//               client adds its own (folders, inbox, bills, personas) and
+//               derives the library from all of them.
 //   "enrich"  — fetch each page, have the model write down what it offers, and
 //               mirror the result into jarvis_memories so the library is
 //               searchable BY MEANING. Batched, because this is the expensive
@@ -27,7 +28,13 @@ import { adminCaller, getBoard } from "@/lib/recall/lists/store";
 import { listMemories, memoryContext, saveMemories } from "@/lib/jarvis/server/memory";
 import { embedOne } from "@/lib/jarvis/server/embed";
 import { rrf } from "@/lib/jarvis/rank";
-import type { ListSourceItem, MemorySourceItem } from "@/lib/websites/collect";
+import type {
+  ClientSiteSourceItem,
+  ListSourceItem,
+  MemorySourceItem,
+} from "@/lib/websites/collect";
+import { readIndex, readProject } from "@/lib/client-review/store";
+import { clientSiteSourcesFrom } from "@/lib/websites/clientSites";
 import type { WebsiteEnrichment } from "@/lib/websites/types";
 import {
   ENRICH_SYSTEM,
@@ -77,17 +84,19 @@ export async function POST(req: Request) {
 // ----- Stage: sources ------------------------------------------------------
 
 /**
- * The two places the browser cannot see. Both are best-effort: a library that
- * refuses to open because the Lists board is unconfigured would be absurd.
+ * The places the browser cannot see. All best-effort: a library that refuses
+ * to open because the Lists board is unconfigured would be absurd.
  */
 async function serverSources(): Promise<{
   lists: ListSourceItem[];
   memories: MemorySourceItem[];
+  clientSites: ClientSiteSourceItem[];
   notes: string[];
 }> {
   const notes: string[] = [];
   let lists: ListSourceItem[] = [];
   let memories: MemorySourceItem[] = [];
+  let clientSites: ClientSiteSourceItem[] = [];
 
   try {
     const board = await getBoard(await adminCaller());
@@ -126,7 +135,24 @@ async function serverSources(): Promise<{
     notes.push("Memory could not be read, so remembered links are missing from the library.");
   }
 
-  return { lists, memories, notes };
+  try {
+    clientSites = await clientSiteSources();
+  } catch {
+    notes.push("Client projects could not be read, so client sites are missing from the library.");
+  }
+
+  return { lists, memories, clientSites, notes };
+}
+
+/** Every client website. What counts is decided in lib/websites/clientSites. */
+async function clientSiteSources(): Promise<ClientSiteSourceItem[]> {
+  const index = await readIndex();
+  const out: ClientSiteSourceItem[] = [];
+  for (const row of index.projects) {
+    if (row.archived || row.appSlug) continue;
+    out.push(...clientSiteSourcesFrom(row, await readProject(row.id)));
+  }
+  return out;
 }
 
 // ----- Stage: enrich -------------------------------------------------------

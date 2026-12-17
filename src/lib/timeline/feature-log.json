@@ -1,5 +1,32 @@
 [
  {
+  "id": "ddb1035d:websites",
+  "date": "2026-12-16",
+  "slug": "websites",
+  "title": "Websites picks up client sites, personas, money agents and trading tools",
+  "detail": "The owner, after the bills gap: \"yes add client review sites and personas accounts too anything else ? this should be looking for new apps etc to see if they should be synced\" and \"add money agent studio and trading studio also\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ddb1035d:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Websites picks up client sites, personas, money agents and trading tools",
+  "detail": "The owner, after the bills gap: \"yes add client review sites and personas accounts too anything else ? this should be looking for new apps etc to see if they should be synced\" and \"add money agent studio and trading studio also\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d32a6ad:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Log the local-model discovery, and say so in the record",
+  "detail": "Logs the edit and regenerates the records snapshot. The record's Features entry said the local group \"holds the abliterated GGUF models installed in Bionic\", which was the intent and not the behaviour: the list was fixed at two. It now describes what actually ships - the curated entries lead, anythi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "33591d9a:jarvis",
   "date": "2026-12-16",
   "slug": "jarvis",

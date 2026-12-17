@@ -12,6 +12,8 @@
 //   Lists        → a list item's link
 //   Memory       → jarvis_memories rows whose content or meta carry a URL
 //   Bills        → the website a bill is paid on (typed here or in a profile)
+//   Client Review → a client's live site, its preview and its repo
+//   Personas     → each persona's account on each platform
 //   Inbox        → a message's link
 //
 // It is a pure function of its inputs, so the whole thing is unit tested with
@@ -63,6 +65,54 @@ export interface BillSourceItem {
   at?: string;
 }
 
+/**
+ * A website belonging to a client's project: where it is live, the preview the
+ * client is shown, or its repo. The owner set these by hand, once per client.
+ *
+ * Per-VERSION preview URLs are deliberately left out. They are build output —
+ * one per build, superseded within the hour — and a library that filled up
+ * with them would bury the handful of addresses that matter.
+ */
+export interface ClientSiteSourceItem {
+  id: string;
+  url: string;
+  /** The project's name — "Rosa's Bakery". */
+  project: string;
+  clientName?: string | null;
+  /** "Live", "Preview", "Code" — which of the project's addresses this is. */
+  which: string;
+  at?: string;
+}
+
+/** One social account of one of the owner's personas. */
+export interface PersonaSourceItem {
+  id: string;
+  url: string;
+  /** The persona's name — "Alex". */
+  persona: string;
+  platform: string;
+  handle?: string | null;
+  at?: string;
+}
+
+/** An address typed into a money agent. */
+export interface MoneySourceItem {
+  id: string;
+  url: string;
+  /** The agent's name. */
+  agent: string;
+  /** "Campaign", "Campaign content", "Clips from". */
+  what: string;
+  at?: string;
+}
+
+/** A tool Trading Studio runs. */
+export interface TradingSourceItem {
+  id: string;
+  url: string;
+  name: string;
+}
+
 export interface InboxSourceItem {
   id: string;
   app: string;
@@ -93,6 +143,10 @@ export interface CollectInput {
   memories?: MemorySourceItem[];
   profile?: ProfileSourceItem[];
   bills?: BillSourceItem[];
+  clientSites?: ClientSiteSourceItem[];
+  personas?: PersonaSourceItem[];
+  money?: MoneySourceItem[];
+  trading?: TradingSourceItem[];
   inbox?: InboxSourceItem[];
 }
 
@@ -275,6 +329,72 @@ function fromBills(items: BillSourceItem[]): Found[] {
   return out;
 }
 
+function fromClientSites(items: ClientSiteSourceItem[]): Found[] {
+  const out: Found[] = [];
+  for (const c of items) {
+    if (!parseWebUrl(c.url)) continue;
+    out.push({
+      url: c.url,
+      tags: ["client site"],
+      source: {
+        kind: "client-site",
+        id: c.id,
+        label: c.clientName ? `${c.clientName} › ${c.project}` : c.project,
+        title: `${c.project} — ${c.which}`,
+        note: c.clientName ? `${c.which} site for ${c.clientName}` : undefined,
+        at: c.at,
+      },
+    });
+  }
+  return out;
+}
+
+function fromPersonas(items: PersonaSourceItem[]): Found[] {
+  const out: Found[] = [];
+  for (const p of items) {
+    if (!parseWebUrl(p.url)) continue;
+    out.push({
+      url: p.url,
+      tags: ["persona", p.platform].filter(Boolean),
+      source: {
+        kind: "persona",
+        id: p.id,
+        label: p.persona,
+        title: `${p.persona} on ${p.platform}`,
+        note: p.handle ? `${p.handle}` : undefined,
+        at: p.at,
+      },
+    });
+  }
+  return out;
+}
+
+function fromMoney(items: MoneySourceItem[]): Found[] {
+  const out: Found[] = [];
+  for (const m of items) {
+    if (!parseWebUrl(m.url)) continue;
+    out.push({
+      url: m.url,
+      tags: ["money agent"],
+      source: { kind: "money", id: m.id, label: m.agent, title: `${m.agent} — ${m.what}`, note: m.what, at: m.at },
+    });
+  }
+  return out;
+}
+
+function fromTrading(items: TradingSourceItem[]): Found[] {
+  const out: Found[] = [];
+  for (const t of items) {
+    if (!parseWebUrl(t.url)) continue;
+    out.push({
+      url: t.url,
+      tags: ["trading"],
+      source: { kind: "trading", id: t.id, label: "Trading Studio", title: t.name },
+    });
+  }
+  return out;
+}
+
 function fromInbox(items: InboxSourceItem[]): Found[] {
   const out: Found[] = [];
   for (const msg of items) {
@@ -348,6 +468,10 @@ export function collectWebsites(input: CollectInput): WebsiteRecord[] {
     ...fromMemories(input.memories ?? []),
     ...fromProfile(input.profile ?? []),
     ...fromBills(input.bills ?? []),
+    ...fromClientSites(input.clientSites ?? []),
+    ...fromPersonas(input.personas ?? []),
+    ...fromMoney(input.money ?? []),
+    ...fromTrading(input.trading ?? []),
     ...fromInbox(input.inbox ?? []),
   ];
 

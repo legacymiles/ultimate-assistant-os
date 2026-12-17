@@ -33,7 +33,13 @@ import {
 } from "./collect";
 import { profileSources, recallProfileSources } from "./profile";
 import { billSources } from "./bills";
-import type { BillSourceItem } from "./collect";
+import { personaSources } from "./personas";
+import { moneySources } from "./money";
+import { tradingSources } from "./trading";
+import type { MoneySourceItem } from "./collect";
+import { KEY as MONEY_KEY } from "@/lib/money-agents/store";
+import type { BillSourceItem, ClientSiteSourceItem, PersonaSourceItem } from "./collect";
+import { KEY as PERSONAS_KEY } from "@/lib/social-personas/store";
 import { BILLS_CHANGED, BILLS_KEY } from "@/lib/bills/store";
 import { localDate } from "@/lib/jarvis/brief";
 import { mergeAll } from "./merge";
@@ -78,6 +84,9 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
   const [memories, setMemories] = useState<MemorySourceItem[]>([]);
   const [profile, setProfile] = useState<ProfileSourceItem[]>([]);
   const [bills, setBills] = useState<BillSourceItem[]>([]);
+  const [clientSites, setClientSites] = useState<ClientSiteSourceItem[]>([]);
+  const [personas, setPersonas] = useState<PersonaSourceItem[]>([]);
+  const [money, setMoney] = useState<MoneySourceItem[]>([]);
   const [notes, setNotes] = useState<string[]>([]);
   const [data, setData] = useState<WebsitesData>(() => store.getWebsitesData());
   const [ready, setReady] = useState(false);
@@ -93,6 +102,8 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
     setRecall(getRecallData());
     setProfile(profileSources(loadLocal<DashboardStore>(PROFILE_KEY, emptyStore())));
     setBills(billSources(localDate(new Date())));
+    setPersonas(personaSources());
+    setMoney(moneySources());
     setData(store.getWebsitesData());
   }, [nonce]);
 
@@ -122,6 +133,9 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
   // And a website saved on a bill on the phone reaches this device the same
   // way the bill itself does.
   useRemotePull(BILLS_KEY, () => setBills(billSources(localDate(new Date()))));
+  // A persona's account saved on another device reaches the library the same way.
+  useRemotePull(PERSONAS_KEY, () => setPersonas(personaSources()));
+  useRemotePull(MONEY_KEY, () => setMoney(moneySources()));
 
   useEffect(() => {
     let alive = true;
@@ -135,12 +149,14 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
         const body = (await res.json()) as {
           lists?: ListSourceItem[];
           memories?: MemorySourceItem[];
+          clientSites?: ClientSiteSourceItem[];
           notes?: string[];
           error?: string;
         };
         if (!alive) return;
         setLists(body.lists ?? []);
         setMemories(body.memories ?? []);
+        setClientSites(body.clientSites ?? []);
         setNotes(body.error ? [body.error] : body.notes ?? []);
       } catch {
         if (alive) setNotes(["Could not reach the server, so only this device's folders are in the library."]);
@@ -163,9 +179,13 @@ export function useWebsites(inbox: InboxSourceItem[] = []): WebsitesState {
         // opens — which is Recall's records — as well as the Four-Cs intake.
         profile: [...profile, ...recallProfileSources(recall.profiles)],
         bills,
+        clientSites,
+        personas,
+        money,
+        trading: tradingSources(),
         inbox,
       }),
-    [recall, lists, memories, profile, bills, inbox],
+    [recall, lists, memories, profile, bills, clientSites, personas, money, inbox],
   );
 
   const sites = useMemo(() => mergeAll(records, data), [records, data]);

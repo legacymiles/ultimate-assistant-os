@@ -28,6 +28,10 @@ export type SiteSourceKind =
   | "memory-text" // a URL written inside a remembered note
   | "profile" // a URL in the owner's profile
   | "bill" // the website a bill is paid on
+  | "client-site" // a client's website: live, preview or its repo
+  | "persona" // a social account belonging to one of the owner's personas
+  | "money" // a campaign or clip source on a money agent
+  | "trading" // a tool Trading Studio runs
   | "inbox"; // a message link
 
 /**
@@ -53,6 +57,12 @@ export const SAVED_KINDS: SiteSourceKind[] = [
   // A bill's website is as deliberate as a saved login: the owner typed it in
   // so they could go back to it every month.
   "bill",
+  // A client's website and a persona's account are the owner's working sites.
+  // Nobody typed them by accident and both are gone back to constantly.
+  "client-site",
+  "persona",
+  "money",
+  "trading",
 ];
 
 export function isSavedKind(kind: SiteSourceKind): boolean {
@@ -70,6 +80,10 @@ export const SOURCE_WHERE: Record<SiteSourceKind, string> = {
   "memory-text": "Memory",
   profile: "Profile",
   bill: "Bills",
+  "client-site": "Client Review",
+  persona: "Personas",
+  money: "Money Agents",
+  trading: "Trading Studio",
   inbox: "Inbox",
 };
 
@@ -84,6 +98,10 @@ export const SOURCE_DETAIL: Record<SiteSourceKind, string> = {
   "memory-text": "Mentioned in a memory",
   profile: "Your profile",
   bill: "Where you pay a bill",
+  "client-site": "A client's website",
+  persona: "A persona's account",
+  money: "A money agent's campaign or source",
+  trading: "A trading tool",
   inbox: "Message link",
 };
 
