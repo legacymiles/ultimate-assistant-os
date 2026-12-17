@@ -36,11 +36,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import "./deck.css";
 import { HudField, Reactor } from "./HudField";
+import { StarredPosters } from "./Posters";
 
 import { studioPlugins } from "@/lib/studio/plugins";
-import { PROJECTS } from "@/lib/catalog";
-import { AnimatedIcon } from "../hub/AnimatedIcon";
-import { DROPS } from "@/lib/new-jarvis/linkdrop/destinations";
 import { ago, noteLaunch, toggleFavorite, useLauncher } from "@/lib/new-jarvis/launcher";
 import {
   AUTOPILOT_CHANGED,
@@ -339,22 +337,22 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
   const bySlug = useMemo(() => new Map(plugins.map((p) => [p.slug, p])), [plugins]);
   const favorites = launcher.favorites.map((s) => bySlug.get(s)).filter(Boolean) as typeof plugins;
   /**
-   * The catalog entry behind a starred app, for its own animated icon.
+   * Which apps actually HAVE a poster, for deciding where each link box lives.
    *
-   * The tiles used to be two letters on a coloured square, which told you
-   * nothing and looked the same for every app — the owner asked for real
-   * tiles (2026-12-16). Every app in the catalog already has an icon style
-   * and a pair of hues that the hub drew with; this is that art, reused.
+   * Taken from `favorites` above and not from `launcher.favorites`: the two
+   * disagree, because an app can be starred and still not be in
+   * `studioPlugins()` — YouTube videos is in `WIDGET_SLUGS`, so it is off App
+   * plugins and has no plugin entry to resolve. Reading the raw stars made its
+   * widget stand its box down for a poster that was never drawn, and the box
+   * disappeared off the page entirely. Measured on the real page, not guessed.
    */
-  const catalogBySlug = useMemo(() => new Map(PROJECTS.map((p) => [p.slug, p])), []);
-  /** When each starred app was last opened, for the tile's second line. */
+  const starred = useMemo(() => new Set(favorites.map((p) => p.slug)), [favorites]);
+  /** When each starred app was last opened, for the billboard's kicker. */
   const lastOpened = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of launcher.recent) if (r.kind === "app" && !m.has(r.id)) m.set(r.id, Date.parse(r.at));
     return m;
   }, [launcher.recent]);
-  /** Starred apps that take a pasted link, so the tile can say so. */
-  const dropSlugs = useMemo(() => new Set(DROPS.map((d) => d.slug)), []);
 
   // ---- the queue ----------------------------------------------------------
   const [queue, setQueue] = useState<PendingPhoto[]>([]);
@@ -565,46 +563,7 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
         {/* launcher */}
         <section aria-label="Favorites">
           {favorites.length ? (
-            <ul className="deck-favs">
-              {favorites.map((p) => {
-                const cat = catalogBySlug.get(p.slug);
-                const at = lastOpened.get(p.slug);
-                return (
-                  <li key={p.slug} className="deck-fav">
-                    <a
-                      href={p.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => noteLaunch("app", p.slug, p.title)}
-                      className="deck-fav__a deck-tilt"
-                      style={{ ["--h" as string]: p.hue }}
-                      {...tilt(10)}
-                    >
-                      {cat ? (
-                        <AnimatedIcon project={cat} size={46} className="deck-fav__icon" />
-                      ) : (
-                        <span className="deck-glyph" aria-hidden>
-                          {p.title.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
-                        </span>
-                      )}
-                      <span className="deck-fav__name">{p.title}</span>
-                      <span className="deck-fav__sub">
-                        {at ? `opened ${ago(new Date(at).toISOString())}` : p.tag || cat?.category || "Not opened yet"}
-                      </span>
-                      {dropSlugs.has(p.slug) && <span className="deck-fav__drop">Takes links</span>}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => toggleFavorite(p.slug)}
-                      aria-label={`Unpin ${p.title}`}
-                      className="deck-fav__star"
-                    >
-                      <Icon.Star width={13} height={13} fill="currentColor" aria-hidden />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <StarredPosters favorites={favorites} lastOpened={lastOpened} onUnstar={toggleFavorite} />
           ) : (
             <button type="button" onClick={() => go("plugins")} className="text-[12px] text-ink-muted hover:text-ink">
               <Icon.Star width={12} height={12} className="mr-1 inline" aria-hidden />
@@ -770,12 +729,17 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
                 />
               </WidgetSlot>
             )}
-            {!widgets.hidden.has("cookconnect") && (
+            {/* The owner's rule (2026-12-17): a link box shows up in exactly
+                one place. Starred apps carry theirs on their poster at the top
+                of the page, so these widgets stand down while the app is
+                starred — and come back the moment it is unstarred, rather than
+                the ability to paste a link disappearing with the star. */}
+            {!widgets.hidden.has("cookconnect") && !starred.has("cook-connect") && (
               <WidgetSlot id="cookconnect" label="Cook Connect" prefs={widgets}>
                 <DropWidget dest="cook-connect" onExpand={() => window.open("/apps/cook-connect", "_blank", "noopener")} />
               </WidgetSlot>
             )}
-            {!widgets.hidden.has("viralstudio") && (
+            {!widgets.hidden.has("viralstudio") && !starred.has("viral-studio-content") && (
               <WidgetSlot id="viralstudio" label="Viral Studio Content" prefs={widgets}>
                 <DropWidget dest="viral-studio" onExpand={() => window.open("/apps/viral-studio-content", "_blank", "noopener")} />
               </WidgetSlot>
@@ -812,7 +776,9 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
             )}
             {!widgets.hidden.has("youtube") && (
               <WidgetSlot id="youtube" label="YouTube videos" prefs={widgets}>
-                <YouTubeVideosWidget onExpand={() => setExpanded("youtube")} />
+                {/* This widget is more than its box — it also shows the four
+                    newest saves — so it stays, and only the box stands down. */}
+                <YouTubeVideosWidget showDrop={!starred.has("youtube-videos")} onExpand={() => setExpanded("youtube")} />
               </WidgetSlot>
             )}
             {!widgets.hidden.has("findmy") && (

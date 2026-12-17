@@ -22,7 +22,7 @@ import { YouTubeVideosApp } from "./YouTubeVideosApp";
 import { PLATFORM_LABEL, instantThumb } from "@/lib/youtube-videos/links";
 import { useLibrary } from "@/lib/youtube-videos/useLibrary";
 
-export function YouTubeVideosWidget({ onExpand }: { onExpand: () => void }) {
+export function YouTubeVideosWidget({ onExpand, showDrop = true }: { onExpand: () => void; showDrop?: boolean }) {
   const lib = useLibrary();
   const latest = lib.videos.slice(0, 4);
   return (
@@ -39,7 +39,9 @@ export function YouTubeVideosWidget({ onExpand }: { onExpand: () => void }) {
       status={(lib.videos.length ? `${lib.videos.length} saved · tap for the full list and picks for you` : "Paste a YouTube or social video link to save it for later")}
     >
       <div className="ytv-mini">
-        <LinkDrop dest="youtube-videos" />
+        {/* Hidden while this app is starred: the box is on its poster at the
+            top of Home instead, so it is never on the page twice. */}
+        {showDrop && <LinkDrop dest="youtube-videos" />}
         {latest.length > 0 ? (
           <ul className="ytv-mini-strip">
             {latest.map((v) => (

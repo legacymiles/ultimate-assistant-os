@@ -2,7 +2,16 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-17 — The memory connector stopped taking the whole site down. To an MCP
+Record reviewed: 2026-12-17 — Starred apps lead Home as promo posters. The one you starred first
+is a billboard across the page with its name set huge and a light running round its paste box;
+the rest are tall poster cards under it, each with its own box. The first two carry real key art
+— Cook Connect is two pairs of hands over a cast-iron skillet with a playing card going down,
+Viral Studio Content a dancer mid-spin in magenta and cyan — both drawn free on the owner's own
+graphics card, with the title set over them in CSS, never in the picture. Every other app's art
+is drawn from its own two colours, so an app starred tomorrow has a finished poster the moment
+you star it. And a link box is now in exactly one place: on the poster while the app has one,
+back in its own widget when it does not — the owner's "i dont want to see it on the page 2 times".
+Also 2026-12-17: The memory connector stopped taking the whole site down. To an MCP
 client a GET on `/api/jarvis/memory/mcp` is the request to open the server-to-client stream; it
 answered with a JSON status blob instead, which reads as a stream that opened and died, so every
 Claude Desktop reconnected about twice a second for ever. That was 86,601 requests in 24 hours,
@@ -10,7 +19,7 @@ Claude Desktop reconnected about twice a second for ever. That was 86,601 reques
 to reply — and it put the isolate over its 128 MB often enough to answer 503 on every page,
 `/apps/jarvis` included, in bursts from 2026-12-15 19:00 UTC. The endpoint now answers GET with
 405 as the MCP spec says, and the Memory tab's probe moved to `/api/jarvis/memory/status`.
-Before that, 2026-12-16 — the homepage. `/` lands on it (it went to App plugins, a shelf of
+Before that, 2026-12-16: The homepage. `/` lands on it (it went to App plugins, a shelf of
 every app, which is not where a day starts), and it leads the Dashboard instead of hiding under
 "More dashboard views"; it is called Home, not the Deck. Starred apps are real tiles carrying each
 app's own animated icon, when it was last opened, and a line when it takes pasted links. Every
@@ -47,6 +56,41 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Starred apps as promo posters (Dec 17 2026)** — `src/components/new-jarvis/Posters.tsx` +
+  `posters.css`, with the pure half in `src/lib/new-jarvis/poster.ts` (tested). The first starred
+  app is a 16:7 **billboard** — title at up to 64px, the app's category and when it was last
+  opened, and its paste box laid over the art with the real `@magicui/border-beam`
+  (`src/components/magicui/border-beam.tsx`, cyan `#3be3ff`) running round it. The rest are 2:3
+  **spines** in a four-across grid, each with a compact box.
+  - **The art is drawn, not painted**, and this is the point rather than a shortcut: no app in the
+    catalog has a picture, every one has two hues and an `iconStyle`, so a poster can exist the
+    instant an app is starred — which is what "for every starred widget added from now on" needs.
+    Each `iconStyle` has its own figure in CSS (`.pm--orbit`, `--rings`, `--pulse`, `--waves`,
+    `--mesh`, `--aurora`), over layered hue gradients with a grid and grain.
+  - **Painted key art beats drawn art where it exists** (`PAINTED` in `poster.ts`). Cook Connect
+    and Viral Studio Content are painted; every other app keeps the drawn art, so the set can be
+    painted one at a time and a newly starred app is never a blank card.
+    - **Two cuts, not one cropped.** `posterArt(project, "wide" | "tall")`. A 16:7 billboard
+      cropped to a 2:3 spine keeps a seventh of the picture, so each shape is composed and drawn
+      separately: `public/posters/<slug>-{wide,tall}.webp`.
+    - **Made free, locally**, with the `promo-poster` skill — Flux 2 Klein on WanGP through
+      `tools/wangp-image/server.mjs` (~18s a picture once warm), three seeds drawn and one kept,
+      about 70 kB each as webp. No paid image model is used for these.
+    - **The title is never in the picture.** Diffusion models mangle letters; every prompt ends
+      `no text, no letters, no logo` and leaves a named empty corner that the CSS title lands in.
+    - **The billboard's picture loads eagerly** (`fetchPriority="high"`) because it is the page's
+      largest element; the spines stay lazy.
+  - **An app that takes no links** still gets a poster; it says "Opens the app — takes no links"
+    where the box would be, so a poster never looks half-built.
+  - **The box lives in exactly one place.** `dropLivesOnPoster` is the rule: starred → on the
+    poster; not starred → back in its own widget (`Deck.tsx` gates the Cook Connect and Viral
+    Studio slots, and passes `showDrop` to the YouTube widget, which keeps its newest-four strip
+    either way). Starring an app therefore moves the box, and never takes it away.
+  - **One box, three sizes** — `LinkDrop`'s `size` prop (`widget` · `board` · `spine`). The
+    reading, the ceiling and the confirm popup are identical in all three; a spine hides the
+    "where it goes" line to stay compact but never hides an error note.
+  - **On a phone** the billboard's art goes 5:4 and its words move below it, and the spines become
+    one 16:9 card per row.
 - **The homepage (Dec 16 2026)** — `/` redirects to it (`src/app/page.tsx`, `JARVIS_HOME` in
   `src/lib/nav.ts`) and it is the Dashboard's first pane (`DashboardPanel.tsx`, pane id `deck`,
   labelled **Home**). App plugins is still a tap away in the rail and is still where an app's back
@@ -66,8 +110,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   - **Drag to rearrange.** `src/lib/new-jarvis/widgetOrder.ts` (pure, tested) with the order saved
     in `jarvis-widgets:v1` and synced. The widgets are placed with CSS `order` rather than
     re-rendered in sequence, so a drag never unmounts one — a half-typed link survives it.
-  - **Starred apps** carry the catalog's own `AnimatedIcon`, when the app was last opened, and
-    "Takes links" where it has a drop box.
+  - **Starred apps** were tiles carrying the catalog's own `AnimatedIcon`; since Dec 17 2026 they
+    are the promo posters above, and the tile row is gone.
 - **A model on your own graphics card (Dec 16 2026)** — the chat model menu gained a fourth
   group, "On your own GPU · free". It asks through the PC bridge (`brain/local`,
   `brain/local/list`), NOT Bionic directly: Bionic sends no CORS header at all, so a tab cannot
@@ -1105,6 +1149,22 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   server-to-client SSE stream, and any body at all reads as a stream that opened and died, so the
   client reconnects immediately and never stops. The last time this was a JSON blob it was 96% of
   all traffic to the site and 503'd every page. Status belongs at `/api/jarvis/memory/status`.
+- **A link box is on the page once, never twice, and never zero times.** Both halves of
+  `dropLivesOnPoster` matter. Deleting the Cook Connect / Viral Studio widget slots outright would
+  look tidier and would mean an unstarred app has no box anywhere; leaving them unconditional puts
+  the box on screen twice, which is the thing the owner asked to be rid of.
+- **A `PAINTED` entry always has its file on disk.** A named picture that is not there renders as
+  a hole and nothing else in the build would catch it, so `poster.test.ts` checks the files exist.
+- **The two painted shapes stay two pictures.** Pointing `wide` and `tall` at one file turns a
+  composed poster into a detail of a poster — tested.
+- **A poster needs no image file.** `posterArt` must keep working from `hue` + `iconStyle` alone.
+  The moment a poster depends on a painted file, starring a new app gives a blank card until
+  somebody renders one — and "for every starred widget added from now on" stops being true.
+- **A starred app that takes no links still shows a finished poster.** The "takes no links" line
+  is what fills that space; without it the card ends in a gap that reads as a loading state.
+- **The border beam is the real Magic UI component.** `src/components/magicui/border-beam.tsx`,
+  with `data-component` on its root and its reduced-motion still — the design check counts it. A
+  hand-rolled conic-gradient imitation would pass the eye and fail the check.
 - **A local model is asked through the bridge, never straight from the page.** Bionic sends no
   `Access-Control-Allow-Origin`, so a direct fetch is blocked by the browser before Bionic sees
   it — measured, while `curl` got 200 from the same URL. Bionic's `--cors` flag would fix it by
@@ -1788,6 +1848,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/liveChat.test.ts`
 - `src/lib/new-jarvis/persist.test.ts`
 - `src/lib/new-jarvis/plainErrors.test.ts`
+- `src/lib/new-jarvis/poster.test.ts`
 - `src/lib/new-jarvis/queue.test.ts`
 - `src/lib/new-jarvis/queueBuild.test.ts`
 - `src/lib/new-jarvis/reactor.test.ts`

@@ -339,3 +339,66 @@
     flex: 1;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The same box at three sizes (2026-12-17). The reading and the saving do not
+   change — only how big it is, because a starred app now shows it across a
+   billboard or on a 2:3 spine instead of only inside a widget.
+   --------------------------------------------------------------------------- */
+
+/* On the billboard: laid over the artwork, so it carries its own dark plate
+   and the border is left to the beam running round it. */
+.ld--board .ld-box {
+  background: rgba(9, 11, 16, 0.93);
+  border-color: rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 6px;
+  backdrop-filter: blur(10px);
+}
+.ld--board .ld-box input {
+  height: 40px;
+  font-size: 13px;
+  padding: 0 11px;
+}
+.ld--board .ld-box button {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 10px;
+  background: var(--hud, #3be3ff);
+  color: #04222b;
+  border: 0;
+}
+.ld--board .ld-box button:disabled {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--color-ink-faint);
+}
+.ld--board .ld-goes {
+  margin-top: 9px;
+  font-size: 11px;
+  color: #aeb7c6;
+}
+
+/* On a spine: a chip, with no explanatory line — the poster above it has
+   already said which app this is. */
+.ld--spine .ld-box input {
+  height: 31px;
+  font-size: 11px;
+  padding: 0 9px;
+}
+.ld--spine .ld-box button {
+  height: 31px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+.ld--spine .ld-goes {
+  display: none;
+}
+/* ...unless it has something to say: a note replaces `goes` in the same
+   element, and a note swallowed is an error swallowed. */
+.ld--spine .ld-goes[data-note="1"] {
+  display: block;
+  margin-top: 7px;
+  font-size: 10.5px;
+}

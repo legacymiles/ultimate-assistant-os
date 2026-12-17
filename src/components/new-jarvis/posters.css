@@ -1,0 +1,372 @@
+/* ---------------------------------------------------------------------------
+   Starred apps as promo posters — the "Billboard" the owner picked.
+
+   Every colour here comes from the app's own --h1/--h2 hue pair, set on the
+   art by Posters.tsx. Nothing is hard-coded per app, which is what lets an app
+   starred tomorrow have a finished poster with no work.
+   --------------------------------------------------------------------------- */
+
+.pt {
+  margin-bottom: 22px;
+}
+
+/* ----- the billboard ------------------------------------------------------ */
+
+.pt-board {
+  position: relative;
+  border: 1px solid var(--color-line);
+  border-radius: 26px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.pt-art {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  background:
+    radial-gradient(70% 120% at 14% 18%, hsl(var(--h1) 94% 58% / 0.7), transparent 58%),
+    radial-gradient(60% 110% at 88% 84%, hsl(var(--h2) 95% 54% / 0.62), transparent 60%),
+    conic-gradient(from 200deg at 62% 28%, hsl(var(--h2) 75% 24% / 0.55), transparent 42%),
+    linear-gradient(150deg, hsl(var(--h1) 60% 10%), hsl(var(--h2) 55% 6%));
+}
+
+/* A fine grid and a little grain: the two things that stop a gradient
+   reading as "a gradient" rather than as printed artwork. */
+.pt-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(hsl(var(--h1) 60% 74% / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--h1) 60% 74% / 0.07) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mix-blend-mode: overlay;
+}
+
+.pt-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.26;
+  mix-blend-mode: overlay;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 0.5px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+
+.pt-art--painted img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pt-art--painted::before,
+.pt-art--painted::after {
+  content: none;
+}
+
+/* Darkened from the left so the title and the box stay readable over any art. */
+.pt-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgba(5, 6, 10, 0.93) 6%, rgba(5, 6, 10, 0.56) 42%, transparent 72%);
+}
+
+/* ----- the figure --------------------------------------------------------- */
+
+.pm {
+  position: absolute;
+  pointer-events: none;
+}
+.pm span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--h2) 92% 76% / 0.38);
+}
+
+.pt-motif {
+  right: 7%;
+  top: 50%;
+  width: 330px;
+  height: 330px;
+  transform: translateY(-50%);
+}
+
+.pm--orbit span:nth-child(2),
+.pm--rings span:nth-child(2) {
+  inset: 14%;
+  border-color: hsl(var(--h1) 92% 74% / 0.38);
+}
+.pm--orbit span:nth-child(3),
+.pm--rings span:nth-child(3) {
+  inset: 29%;
+  border-color: hsl(var(--h2) 96% 82% / 0.5);
+}
+.pm--orbit span:nth-child(4),
+.pm--rings span:nth-child(4) {
+  inset: 44%;
+  border: 0;
+  background: radial-gradient(circle, hsl(var(--h1) 96% 76% / 0.85), transparent 64%);
+}
+/* Orbit is rings knocked off-centre, the way its icon is. */
+.pm--orbit span:nth-child(2) { translate: 6% -4%; }
+.pm--orbit span:nth-child(3) { translate: -5% 6%; }
+
+/* Pulse and waves are bands rather than rings. */
+.pm--pulse span,
+.pm--waves span {
+  border-radius: 0;
+  border: 0;
+  inset: auto 0 0;
+  height: 2px;
+  background: hsl(var(--h2) 95% 74% / 0.5);
+}
+.pm--pulse span:nth-child(1), .pm--waves span:nth-child(1) { bottom: 22%; }
+.pm--pulse span:nth-child(2), .pm--waves span:nth-child(2) { bottom: 37%; background: hsl(var(--h1) 95% 72% / 0.5); }
+.pm--pulse span:nth-child(3), .pm--waves span:nth-child(3) { bottom: 52%; height: 3px; }
+.pm--pulse span:nth-child(4), .pm--waves span:nth-child(4) {
+  bottom: 30%;
+  height: 46%;
+  background: radial-gradient(60% 50% at 50% 50%, hsl(var(--h1) 96% 74% / 0.5), transparent 70%);
+}
+
+/* Mesh is a lattice; aurora is soft drifting light. */
+.pm--mesh span {
+  border-radius: 6px;
+  inset: 16%;
+  rotate: 45deg;
+}
+.pm--mesh span:nth-child(2) { inset: 28%; rotate: 30deg; border-color: hsl(var(--h1) 92% 74% / 0.4); }
+.pm--mesh span:nth-child(3) { inset: 40%; rotate: 15deg; }
+.pm--mesh span:nth-child(4) { inset: 52%; rotate: 0deg; border-color: hsl(var(--h2) 96% 84% / 0.55); }
+
+.pm--aurora span {
+  border: 0;
+  border-radius: 50%;
+  filter: blur(18px);
+  background: hsl(var(--h2) 95% 62% / 0.4);
+}
+.pm--aurora span:nth-child(2) { inset: 18% 10% 32% 30%; background: hsl(var(--h1) 95% 60% / 0.4); }
+.pm--aurora span:nth-child(3) { inset: 36% 26% 14% 12%; }
+.pm--aurora span:nth-child(4) { inset: 46%; background: hsl(var(--h1) 96% 76% / 0.5); filter: blur(10px); }
+
+/* ----- billboard copy ----------------------------------------------------- */
+
+.pt-copy {
+  position: absolute;
+  left: 40px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 620px;
+}
+
+.pt-kind {
+  display: inline-block;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 5px 12px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(6px);
+}
+
+.pt-title {
+  display: block;
+  font-size: clamp(30px, 4.6vw, 64px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.94;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.pt-title:hover {
+  color: #fff;
+}
+
+.pt-tag {
+  color: #cfd6e4;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.pt-open {
+  display: inline-block;
+  margin-top: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+}
+.pt-open:hover {
+  border-color: var(--hud);
+  color: var(--hud);
+}
+
+/* The drop box over the art. position:relative so the beam, which is
+   absolutely positioned to its parent, runs this box's own border. */
+.pt-drop--board {
+  position: relative;
+  margin-top: 22px;
+  max-width: 520px;
+  border-radius: 15px;
+}
+
+/* ----- the unpin star ----------------------------------------------------- */
+
+.pt-unstar {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--hud-amber, #ffb547);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.pt-unstar:hover {
+  border-color: var(--hud-amber, #ffb547);
+}
+.pt-unstar--sm {
+  top: 9px;
+  right: 9px;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+}
+
+/* ----- spines ------------------------------------------------------------- */
+
+.pt-spines {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pt-spine {
+  position: relative;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--color-panel) 84%, transparent);
+}
+.pt-spine:hover {
+  border-color: hsl(var(--h1, 220) 80% 55% / 0.5);
+}
+
+.pt-spine__a {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  /* The name is absolutely positioned over the art, so the art's own box has
+     to be what it measures from. Without this it anchored to the whole card
+     and landed on top of the paste box underneath. */
+  position: relative;
+}
+
+.pt-spine .pt-art {
+  aspect-ratio: 2 / 3;
+}
+.pt-spine .pt-art::before {
+  background-size: 20px 20px;
+}
+
+.pt-spine .pt-motif {
+  right: auto;
+  left: 50%;
+  top: 42%;
+  width: 120px;
+  height: 120px;
+  transform: translate(-50%, -50%);
+}
+
+.pt-shade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 60%;
+  background: linear-gradient(to top, rgba(6, 7, 11, 0.94), transparent);
+}
+
+.pt-spine__name {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 12px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: var(--color-ink);
+}
+
+.pt-spine__open {
+  padding: 10px;
+  font-size: 11px;
+  color: var(--color-ink-faint);
+  text-align: center;
+}
+
+.pt-drop--spine {
+  padding: 9px 10px;
+}
+
+/* ----- phone -------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .pt-spines {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  /* A 16:7 strip on a phone is a letterbox with nothing in it: the art goes
+     square and the words sit under it rather than over it. */
+  .pt-board .pt-art {
+    aspect-ratio: 5 / 4;
+  }
+  .pt-veil {
+    background: linear-gradient(to top, rgba(5, 6, 10, 0.95) 24%, rgba(5, 6, 10, 0.45) 62%, transparent 86%);
+  }
+  .pt-copy {
+    position: static;
+    transform: none;
+    max-width: none;
+    padding: 0 14px 16px;
+    margin-top: -46px;
+  }
+  .pt-motif {
+    width: 200px;
+    height: 200px;
+    right: 4%;
+    top: 42%;
+  }
+  .pt-drop--board {
+    max-width: none;
+  }
+  .pt-spines {
+    grid-template-columns: 1fr;
+  }
+  .pt-spine .pt-art {
+    aspect-ratio: 16 / 9;
+  }
+  .pt-spine .pt-motif {
+    width: 150px;
+    height: 150px;
+  }
+}
