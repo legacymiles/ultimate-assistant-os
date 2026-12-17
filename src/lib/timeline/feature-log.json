@@ -1,5 +1,14 @@
 [
  {
+  "id": "1b0e26b6:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "Stop the lobby's heartbeat piling up, so a long night cannot lag",
+  "detail": "Measured, not guessed: Supabase presence keeps one entry per track() call and APPENDS rather than replacing -- six tracks in six seconds left five entries for one key -- and every entry is re-broadcast to every browser on every sync. The lobby's 25-second refresh would therefore have grown each room",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f8a665bf:gods-army",
   "date": "2026-12-16",
   "slug": "gods-army",
