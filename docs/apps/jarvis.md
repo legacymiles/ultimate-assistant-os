@@ -620,6 +620,10 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
 
+- **New sites announce themselves (16 Dec 2026)** — a site that arrives in Websites after the
+  first look on this device is marked **New**, animates in (Magic UI Animated List) and wears a
+  shine border (Magic UI Shine Border) until it is opened, starred or edited
+  (`src/lib/websites/arrivals.ts`). What was already there is treated as known.
 - **Money Agent Studio and Trading Studio in Websites (16 Dec 2026)** — the owner: *"add money
   agent studio and trading studio also. . i dont use them much but come on dude."* A money
   agent's campaign page, campaign content and clip sources, and Trading Studio's three terminal

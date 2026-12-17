@@ -30,6 +30,9 @@ import { HoverEffectGrid } from "../aceternity/card-hover-effect";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "../ui/drawer";
 import { Spotlight } from "../aceternity/spotlight";
 import { SiteCard } from "./SiteCard";
+import { AnimatedListItem } from "../magicui/animated-list";
+import { ShineBorder } from "../magicui/shine-border";
+import { useArrivals } from "@/lib/websites/useArrivals";
 import { WebsitesChat } from "./WebsitesChat";
 import { useWebsites } from "@/lib/websites/useWebsites";
 import type { InboxSourceItem } from "@/lib/websites/collect";
@@ -92,6 +95,9 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
     () => (filter.showMentioned ? lib.sites : lib.sites.filter((s) => s.saved)),
     [lib.sites, filter.showMentioned],
   );
+  // Over the whole library, not the filtered view, so changing a filter never
+  // makes a row look new.
+  const fresh = useArrivals(lib.ready, lib.sites, lib.data.overrides);
   const categories = useMemo(
     () => categoryTree(sites, lib.data.customCategories),
     [sites, lib.data.customCategories],
@@ -400,18 +406,40 @@ export function Websites({ inbox }: { inbox?: InboxSourceItem[] }) {
                 keyOf={(site) => site.key}
                 /* One slab per row — the console reads as a list, not a wall. */
                 className="grid-cols-1"
-                render={(site, hovered) => (
-                  <SiteCard
-                    site={site}
-                    hovered={hovered}
-                    onOpen={lib.visit}
-                    onFavorite={lib.favorite}
-                    onSave={lib.override}
-                    onReindex={lib.reindex}
-                    onCategory={(category) => go("all", { category, subcategory: null })}
-                    categories={lib.data.customCategories}
-                  />
-                )}
+                render={(site, hovered) => {
+                  const isNew = fresh.has(site.key);
+                  const card = (
+                    <SiteCard
+                      site={site}
+                      hovered={hovered}
+                      isNew={isNew}
+                      onOpen={lib.visit}
+                      onFavorite={lib.favorite}
+                      onSave={lib.override}
+                      onReindex={lib.reindex}
+                      onCategory={(category) => go("all", { category, subcategory: null })}
+                      categories={lib.data.customCategories}
+                    />
+                  );
+                  if (!isNew) return card;
+                  // The item alone, not AnimatedList: that reverses its
+                  // children, which would undo the chosen sort.
+                  return (
+                    <div data-component="@magicui/animated-list">
+                      <AnimatedListItem>
+                        <div className="relative rounded-3xl">
+                          {card}
+                          <ShineBorder
+                            borderWidth={2}
+                            duration={8}
+                            shineColor={["#6366f1", "#00cae0", "#a855f7"]}
+                            dataComponent="@magicui/shine-border"
+                          />
+                        </div>
+                      </AnimatedListItem>
+                    </div>
+                  );
+                }}
               />
             )}
           </div>
