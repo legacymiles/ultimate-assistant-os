@@ -1,5 +1,131 @@
 [
  {
+  "id": "ff231e3c:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "A post can be made in Director Chat, and the clip comes back",
+  "detail": "The door that was missing. Video Director Chat could always shoot something; it had no way of being TOLD what this channel is, who is in it, or what it looks and sounds like.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ff231e3c:video-director",
+  "date": "2026-12-17",
+  "slug": "video-director",
+  "title": "A post can be made in Director Chat, and the clip comes back",
+  "detail": "The door that was missing. Video Director Chat could always shoot something; it had no way of being TOLD what this channel is, who is in it, or what it looks and sounds like.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ff231e3c:jarvis-chat",
+  "date": "2026-12-17",
+  "slug": "jarvis-chat",
+  "title": "A post can be made in Director Chat, and the clip comes back",
+  "detail": "The door that was missing. Video Director Chat could always shoot something; it had no way of being TOLD what this channel is, who is in it, or what it looks and sounds like.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ff231e3c:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "A post can be made in Director Chat, and the clip comes back",
+  "detail": "The door that was missing. Video Director Chat could always shoot something; it had no way of being TOLD what this channel is, who is in it, or what it looks and sounds like.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d0810684:jarvis-chat",
+  "date": "2026-12-17",
+  "slug": "jarvis-chat",
+  "title": "Register the pillars and plan tools on the content lane",
+  "detail": "The two tools the agent gained with pillars — persona_pillars_set and persona_plan — need their confirm-card wording in actions.ts and a place on the lane in purposes.ts, or they reach the dispatch as an unknown route.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d0810684:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "Register the pillars and plan tools on the content lane",
+  "detail": "The two tools the agent gained with pillars — persona_pillars_set and persona_plan — need their confirm-card wording in actions.ts and a place on the lane in purposes.ts, or they reach the dispatch as an unknown route.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7296919a:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "Content pillars, a month calendar, and an approved schedule",
+  "detail": "Pillars with a share each (Teach 30 / Prove 25 / Entertain 30 / Invite 15 to start), so the plan can say \"you are four Teach posts behind\" instead of only counting posts. Plan the next N in one pass, slotted by the same nextBestSlot the buttons use — and deliberately NOT scheduled: a batch plan crea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7296919a:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Content pillars, a month calendar, and an approved schedule",
+  "detail": "Pillars with a share each (Teach 30 / Prove 25 / Entertain 30 / Invite 15 to start), so the plan can say \"you are four Teach posts behind\" instead of only counting posts. Plan the next N in one pass, slotted by the same nextBestSlot the buttons use — and deliberately NOT scheduled: a batch plan crea",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5d60cdb:jarvis-chat",
+  "date": "2026-12-17",
+  "slug": "jarvis-chat",
+  "title": "An agent you can talk to, that can actually start a channel",
+  "detail": "A dock on every screen of the studio. One harness, one lane — JarvisChatDock with the new \"content\" purpose, so npm run check:chats still passes with 9 lanes and there is no second chat loop, no second set of gates and no second brain fallback to dead-end in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5d60cdb:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "An agent you can talk to, that can actually start a channel",
+  "detail": "A dock on every screen of the studio. One harness, one lane — JarvisChatDock with the new \"content\" purpose, so npm run check:chats still passes with 9 lanes and there is no second chat loop, no second set of gates and no second brain fallback to dead-end in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5d60cdb:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "An agent you can talk to, that can actually start a channel",
+  "detail": "A dock on every screen of the studio. One harness, one lane — JarvisChatDock with the new \"content\" purpose, so npm run check:chats still passes with 9 lanes and there is no second chat loop, no second set of gates and no second brain fallback to dead-end in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b5d60cdb:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "An agent you can talk to, that can actually start a channel",
+  "detail": "A dock on every screen of the studio. One harness, one lane — JarvisChatDock with the new \"content\" purpose, so npm run check:chats still passes with 9 lanes and there is no second chat loop, no second set of gates and no second brain fallback to dead-end in.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7163a01b:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "The persona is a profile now — voice samples, voice notes and a look book",
+  "detail": "Phase 1 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7163a01b:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "The persona is a profile now — voice samples, voice notes and a look book",
+  "detail": "Phase 1 of docs/superpowers/specs/2026-12-17-content-creator-studio-design.md.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2af98142:projects-timeline",
   "date": "2026-12-17",
   "slug": "projects-timeline",
