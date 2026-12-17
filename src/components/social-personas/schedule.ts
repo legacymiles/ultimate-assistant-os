@@ -6,7 +6,8 @@
 // a reminder when the time comes. Returns the draft with fresh results.
 
 import { blockingReason } from "@/lib/social-personas/preflight";
-import { captionFor, withResult } from "@/lib/social-personas/studio";
+import { effective } from "@/lib/social-personas/variants";
+import { withResult } from "@/lib/social-personas/studio";
 import { canAutoPost, type Draft, type Persona } from "@/lib/social-personas/types";
 import { api, type PublicJob, type ScheduleRequest } from "./api";
 
@@ -54,7 +55,10 @@ export async function pushSchedule(
       connectionId: a.connectionId!,
       platform: a.platform as ScheduleRequest["platform"],
       title: d.title,
-      caption: captionFor(d, a.platform),
+      // What this account actually posts: its own version where it has one,
+      // the base everywhere else. Same function the preview and pre-flight
+      // read, so what was on screen is what gets sent.
+      caption: effective(p, d, a.id).caption,
       media: d.media,
       runAt: d.scheduledAt ?? new Date().toISOString(),
     }));

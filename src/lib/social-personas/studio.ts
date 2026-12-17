@@ -85,6 +85,31 @@ export function captionFor(draft: Pick<Draft, "caption" | "hashtags" | "title">,
     if (next.length > limit) break;
     text = next;
   }
+  return cutCaption(text, limit);
+}
+
+/**
+ * The caption as a platform receives it, UNCUT.
+ *
+ * captionFor() is what actually goes out, and it trims to the limit — so it
+ * can never report an overflow. This composes the same text and leaves it
+ * long, so previewFor can say "97 characters too long" instead of silently
+ * showing the trimmed version as if it were the whole post.
+ */
+export function composeCaption(draft: Pick<Draft, "caption" | "title" | "hashtags">): string {
+  const body = (draft.caption || draft.title).trim();
+  const tags = draft.hashtags.filter(Boolean).map((t) => `#${t.replace(/^#/, "")}`);
+  if (!tags.length) return body;
+  return body ? `${body}\n\n${tags.join(" ")}` : tags.join(" ");
+}
+
+/**
+ * Trim a caption to a platform’s limit, on a word where there is one.
+ *
+ * Exported so the variants layer cuts exactly the way `captionFor` does. Two
+ * cutting rules would mean the preview and the post disagreeing by a word.
+ */
+export function cutCaption(text: string, limit: number): string {
   if (text.length <= limit) return text;
   const cut = text.slice(0, limit - 1);
   const space = cut.lastIndexOf(" ");

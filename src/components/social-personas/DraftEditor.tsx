@@ -22,6 +22,7 @@ import { preflightAll } from "@/lib/social-personas/preflight";
 import { mediaState, renderLabel } from "@/lib/social-personas/handoff";
 import { openInDirector } from "@/lib/social-personas/toDirector";
 import { PostPreview } from "./PostPreview";
+import { VariantsSection } from "./VariantsSection";
 import { blocker } from "./schedule";
 import type { TabProps } from "./Workspace";
 
@@ -252,6 +253,14 @@ export function DraftEditor({
                 {d.render?.note ? " — " + d.render.note : ""}
               </p>
             )}
+
+            {/* One post, every platform (F11). Under the words it varies from,
+                above the outline, because it is about the caption. */}
+            <VariantsSection
+              persona={persona}
+              draft={{ ...d, hashtags: parseHashtags(tags) }}
+              onChange={(next) => set({ variants: next.variants })}
+            />
 
             <Field label="Outline / shot list" hint="one beat per line">
               <textarea rows={4} className={inputCls + " resize-y font-mono text-xs"} value={d.outline.join("\n")} onChange={(e) => set({ outline: e.target.value.split("\n") })} />

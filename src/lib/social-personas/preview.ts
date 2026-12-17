@@ -19,7 +19,9 @@
 // whole job of this module is to measure the overflow that cut would hide.
 // ---------------------------------------------------------------------------
 
+import { composeCaption } from "./studio";
 import { CAPTION_LIMIT, type Draft, type Persona, type SocialPlatform } from "./types";
+import { intended } from "./variants";
 
 export interface PlatformSpec {
   platform: SocialPlatform;
@@ -110,21 +112,6 @@ export interface Preview {
   warnings: string[];
 }
 
-/**
- * The caption as a platform receives it, UNCUT.
- *
- * captionFor() is what actually goes out, and it trims to the limit — so it
- * can never report an overflow. This composes the same text and leaves it
- * long, so previewFor can say "97 characters too long" instead of silently
- * showing the trimmed version as if it were the whole post.
- */
-export function composeCaption(draft: Draft, _spec?: PlatformSpec): string {
-  const body = (draft.caption || draft.title).trim();
-  const tags = draft.hashtags.filter(Boolean).map((t) => `#${t.replace(/^#/, "")}`);
-  if (!tags.length) return body;
-  return body ? `${body}\n\n${tags.join(" ")}` : tags.join(" ");
-}
-
 /** Cut to a length without splitting a word, and without flattening the text. */
 function head(text: string, max: number): string {
   const line = text.split("\n")[0] ?? "";
@@ -137,7 +124,10 @@ function head(text: string, max: number): string {
 export function previewFor(draft: Draft, persona: Persona, platform: SocialPlatform): Preview {
   const spec = PLATFORM_SPECS[platform];
   const account = persona.accounts.find((a) => a.platform === platform) ?? null;
-  const caption = composeCaption(draft, spec);
+  // This account’s own version where it has one. The preview must agree with
+  // what is actually sent, or it is worse than no preview — and `intended` is
+  // the uncut text, which is what lets this say "97 characters too long".
+  const caption = account ? intended(draft, account.id) : composeCaption(draft);
   const over = Math.max(0, caption.length - spec.captionMax);
   const title = spec.showsTitle ? draft.title.trim() : null;
   const titleOver = spec.titleMax && title ? Math.max(0, title.length - spec.titleMax) : 0;
@@ -173,3 +163,10 @@ export function platformsFor(persona: Persona): SocialPlatform[] {
   const have = new Set(persona.accounts.map((a) => a.platform));
   return order.filter((p) => have.has(p));
 }
+
+/**
+ * Re-exported so the preview’s own callers keep one import. It LIVES in
+ * studio.ts beside `captionFor`, because the two are the same composition —
+ * one cut to the limit, one not — and keeping them apart is how they drift.
+ */
+export { composeCaption };

@@ -24,13 +24,13 @@ const post = (over: Partial<Draft> = {}): Draft =>
 
 describe("composeCaption", () => {
   it("puts the hashtags under the caption where they belong", () => {
-    const out = composeCaption(post({ hashtags: ["diy", "tools"] }), PLATFORM_SPECS.tiktok);
+    const out = composeCaption(post({ hashtags: ["diy", "tools"] }));
     expect(out).toBe("Most people tie this wrong.\n\n#diy #tools");
   });
 
   it("does not double a # the owner already typed", () => {
-    expect(composeCaption(post({ hashtags: ["#diy"] }), PLATFORM_SPECS.tiktok)).toContain("#diy");
-    expect(composeCaption(post({ hashtags: ["#diy"] }), PLATFORM_SPECS.tiktok)).not.toContain("##");
+    expect(composeCaption(post({ hashtags: ["#diy"] }))).toContain("#diy");
+    expect(composeCaption(post({ hashtags: ["#diy"] }))).not.toContain("##");
   });
 
   it("composes exactly the text the post actually goes out with", () => {
@@ -38,7 +38,7 @@ describe("composeCaption", () => {
     // the platform really receives. Under the limit they must be identical.
     const d = post({ caption: "Most people tie this wrong.", hashtags: ["diy", "tools"] });
     for (const platform of SOCIAL_PLATFORMS) {
-      const composed = composeCaption(d, PLATFORM_SPECS[platform]);
+      const composed = composeCaption(d);
       expect(composed.length).toBeLessThanOrEqual(CAPTION_LIMIT[platform]);
       expect(captionFor(d, platform)).toBe(composed);
     }
@@ -46,12 +46,12 @@ describe("composeCaption", () => {
 
   it("falls back to the title when there is no caption, exactly as the real one does", () => {
     const d = post({ caption: "", hashtags: [] });
-    expect(composeCaption(d, PLATFORM_SPECS.tiktok)).toBe("Three knots");
+    expect(composeCaption(d)).toBe("Three knots");
     expect(captionFor(d, "tiktok")).toBe("Three knots");
   });
 
   it("is just the tags when there is no caption and no title", () => {
-    expect(composeCaption(post({ title: "", caption: "", hashtags: ["diy"] }), PLATFORM_SPECS.tiktok)).toBe("#diy");
+    expect(composeCaption(post({ title: "", caption: "", hashtags: ["diy"] }))).toBe("#diy");
   });
 });
 

@@ -196,6 +196,26 @@ export const STAGES: { id: Stage; label: string }[] = [
   { id: "posted", label: "Posted" },
 ];
 
+/**
+ * One platform’s own version of a post.
+ *
+ * An OVERRIDE, not a copy: a field left out follows the base draft, so fixing
+ * the caption once still reaches every platform that is not holding its own
+ * version. `edited` marks the ones the owner wrote by hand, which regeneration
+ * must never touch — silently replacing a hand-written caption is the one
+ * failure that would make this feature worse than not having it.
+ */
+export interface DraftVariant {
+  accountId: string;
+  caption?: string;
+  hashtags?: string[];
+  firstComment?: string;
+  /** Seconds into the video this platform’s cut starts and ends. */
+  trimStart?: number;
+  trimEnd?: number;
+  edited: boolean;
+}
+
 export interface DraftMedia {
   /** Storage key on the server (bucket social-personas-media). */
   key: string;
@@ -270,6 +290,8 @@ export interface Draft {
   approvedAt?: string;
   /** The recurring series it is an episode of. */
   seriesId?: string;
+  /** One entry per account that has its own version of this post (variants.ts). */
+  variants?: DraftVariant[];
   /**
    * The clip being made for this post, in Video Director Chat (handoff.ts).
    * `media` is what actually goes out; this is only how the slot knows to say

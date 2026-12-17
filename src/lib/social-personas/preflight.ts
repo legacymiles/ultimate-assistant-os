@@ -18,7 +18,8 @@
 // ---------------------------------------------------------------------------
 
 import { canAutoPublish, modeOf } from "./approval";
-import { composeCaption, PLATFORM_SPECS } from "./preview";
+import { PLATFORM_SPECS } from "./preview";
+import { intended } from "./variants";
 import { CAPTION_LIMIT, canAutoPost, type Draft, type Persona, type SocialPlatform } from "./types";
 
 export type ProblemCode =
@@ -102,7 +103,10 @@ export function preflight(persona: Persona, draft: Draft, accountId: string, now
     out.push({ code: "no-media", short: "add a video", message: `${label} needs a video or picture — there is none on this post yet.`, platform, blocking: true, kind: "problem" });
   }
 
-  const caption = composeCaption(draft);
+  // This account’s own version where it has one, AS WRITTEN. Checking the base
+  // would pass a post whose X variant is 500 characters over; checking the cut
+  // version would never find anything, because the cut always fits.
+  const caption = intended(draft, accountId);
   const limit = CAPTION_LIMIT[platform];
   if (caption.length > limit) {
     out.push({
