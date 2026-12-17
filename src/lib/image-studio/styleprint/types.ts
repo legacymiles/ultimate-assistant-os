@@ -283,8 +283,14 @@ export interface Me {
   local: boolean;
   ai: boolean;
   plan: { id: string; label: string; aiPerDay: number | null; aiUsedToday: number };
-  /** What can draw right now, so the UI can say so instead of spinning. */
-  lanes: { localUp: boolean; paidKeyed: boolean };
+  /**
+   * What can draw right now, so the UI can say so instead of spinning.
+   *
+   * `paidKeyed` is "a key exists"; `paidAllowed` is "the owner said a picture
+   * may cost money" (ALLOW_PAID_IMAGES). They are separate because treating a
+   * key as permission is exactly what spent credit nobody agreed to.
+   */
+  lanes: { localUp: boolean; paidKeyed: boolean; paidAllowed: boolean };
 }
 
 /**

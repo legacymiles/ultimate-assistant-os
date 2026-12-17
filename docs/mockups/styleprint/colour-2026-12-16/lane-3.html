@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Styleprint — Chromatic</title>
+<meta name="mockup-label" content="Chromatic">
+<meta name="mockup-reading" content="Turns the gallery into colour: a living @react-bits/Aurora-TS-TW mesh drifts behind the whole page and every row gets its own full-bleed saturated block — amber #c2740f, teal #0d5f63, violet #4a2a8c, rose #8c2250 — with the section title set 88px over the colour and the cards floating on it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#fff; --ink-2:rgba(255,255,255,.8); --ink-3:rgba(255,255,255,.66);
+  --accent:#ffc84d; --accent-ink:#231500;
+  --edge:rgba(255,255,255,.16); --edge-top:rgba(255,255,255,.3);
+  --display:"Instrument Serif",Georgia,serif; --sans:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",monospace;
+}
+html,body{background:#120a1e}
+body{font-family:var(--sans);font-size:17px;line-height:1.6;color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;position:relative;overflow-x:hidden}
+
+/* THE CHANGE — @react-bits/Aurora: a living colour mesh under the whole page */
+.mesh{position:fixed;inset:-20vmax;z-index:0;pointer-events:none;overflow:hidden}
+.mesh i{position:absolute;display:block;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;opacity:.8}
+.mesh i:nth-child(1){width:70vmax;height:52vmax;left:-10%;top:-12%;background:radial-gradient(circle,#ff9d2e,transparent 66%);animation:m1 26s ease-in-out infinite alternate}
+.mesh i:nth-child(2){width:62vmax;height:60vmax;left:46%;top:-6%;background:radial-gradient(circle,#a855f7,transparent 66%);animation:m2 31s ease-in-out infinite alternate}
+.mesh i:nth-child(3){width:66vmax;height:54vmax;left:8%;top:46%;background:radial-gradient(circle,#14b8c4,transparent 66%);animation:m3 23s ease-in-out infinite alternate}
+.mesh i:nth-child(4){width:58vmax;height:50vmax;left:52%;top:56%;background:radial-gradient(circle,#f43f8a,transparent 66%);animation:m4 29s ease-in-out infinite alternate}
+@keyframes m1{to{transform:translate3d(14%,10%,0) scale(1.2)}}
+@keyframes m2{to{transform:translate3d(-16%,12%,0) scale(1.25)}}
+@keyframes m3{to{transform:translate3d(12%,-12%,0) scale(1.18)}}
+@keyframes m4{to{transform:translate3d(-12%,-10%,0) scale(1.22)}}
+@media(prefers-reduced-motion:reduce){.mesh i{animation:none}}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:900;opacity:.03;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:96px 1fr;min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:18px 10px;
+  background:linear-gradient(180deg,rgba(255,157,46,.3),rgba(168,85,247,.3),rgba(20,184,196,.26));
+  backdrop-filter:blur(26px) saturate(180%);border-right:1px solid var(--edge)}
+.rail a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px;border-radius:14px;color:var(--ink-2);font-size:15px;min-height:60px;justify-content:center}
+.rail a.on{background:#fff;color:#231500;font-weight:600}
+.rail svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7}
+.rail .sp{flex:1}
+
+.main{min-width:0}
+.top{display:flex;align-items:center;gap:18px;padding:16px 34px;position:sticky;top:0;z-index:40;
+  background:linear-gradient(110deg,rgba(60,24,80,.74),rgba(10,70,80,.7));backdrop-filter:blur(28px) saturate(180%);border-bottom:1px solid var(--edge)}
+.brand{font-family:var(--display);font-size:25px;letter-spacing:-.02em}
+.tag{font-family:var(--mono);font-size:15px;color:var(--ink-2);padding:5px 11px;border:1px solid var(--edge-top);border-radius:999px;background:rgba(255,255,255,.12)}
+.search{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.17);border:1px solid var(--edge-top);color:var(--ink-2);font-size:16px}
+.search svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}
+.btn{display:inline-flex;align-items:center;height:48px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid var(--edge-top);font-size:16px;font-weight:500}
+.av{width:44px;height:44px;border-radius:999px;background:linear-gradient(140deg,#ffc84d,#f43f8a);display:grid;place-items:center;color:#231500;font-weight:700}
+
+.band{position:relative;padding:60px 34px}
+.band>.inner{max-width:1340px}
+.b-hero{background:linear-gradient(135deg,rgba(194,116,15,.55),rgba(140,34,80,.4) 55%,rgba(74,42,140,.42))}
+.b-feat{background:linear-gradient(100deg,#c2740f,rgba(194,116,15,.3))}
+.b-made{background:linear-gradient(100deg,#0d5f63,rgba(13,95,99,.3))}
+.b-staff{background:linear-gradient(100deg,#4a2a8c,rgba(74,42,140,.3))}
+.b-all{background:linear-gradient(100deg,#8c2250,rgba(140,34,80,.3))}
+
+.kick{font-family:var(--mono);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:#ffe3a8}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(3.25rem,6.4vw,5.8rem);line-height:.94;letter-spacing:-.03em;margin:14px 0 18px}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,5vw,5.5rem);line-height:.98;letter-spacing:-.03em}
+.lede{font-size:19px;color:var(--ink-2);max-width:66ch}
+.primary{margin-top:30px;display:inline-flex;align-items:center;gap:11px;height:62px;padding:0 36px;border-radius:999px;
+  background:#fff;color:#231500;font-size:18px;font-weight:700;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.primary svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2.2}
+
+.frail{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:46px}
+.fcard{padding:22px;border-radius:20px;border:1px solid var(--edge-top);backdrop-filter:blur(18px)}
+.fcard:nth-child(1){background:rgba(255,157,46,.4)}
+.fcard:nth-child(2){background:rgba(20,184,196,.4)}
+.fcard:nth-child(3){background:rgba(168,85,247,.4)}
+.fcard:nth-child(4){background:rgba(244,63,138,.4)}
+.fcard .ft{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;margin-bottom:7px}
+.fcard svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:2}
+.fcard p{font-size:15px;color:var(--ink-2);line-height:1.5}
+.note{margin-top:22px;display:flex;gap:9px;align-items:center;padding:16px 22px;border-radius:16px;font-size:16px;background:rgba(255,255,255,.2);border:1px solid var(--edge-top)}
+
+.shead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
+.shead p{font-size:16px;color:var(--ink-2);max-width:40ch;text-align:right}
+.hero{position:relative;border-radius:26px;overflow:hidden;border:2px solid rgba(255,255,255,.28);box-shadow:0 40px 100px rgba(0,0,0,.55)}
+.hero img{display:block;width:100%;height:430px;object-fit:cover}
+.hero .cap{position:absolute;left:0;right:0;bottom:0;padding:28px;background:linear-gradient(0deg,rgba(40,16,8,.95),rgba(40,16,8,.4) 60%,transparent)}
+.hero h3{font-family:var(--display);font-size:38px;font-weight:400;letter-spacing:-.02em}
+.hero p{font-size:16px;color:var(--ink-2);margin-top:6px;max-width:72ch}
+.row{display:flex;gap:12px;margin-top:20px}
+.ghost{display:inline-flex;align-items:center;height:52px;padding:0 24px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid var(--edge-top);font-size:16px;font-weight:600}
+
+.strip{display:flex;gap:14px;overflow:hidden;margin-top:24px}
+.sit{width:154px;flex:0 0 auto}
+.sit img{width:154px;height:192px;object-fit:cover;border-radius:16px;border:2px solid rgba(255,255,255,.26)}
+.sit span{display:block;font-size:15px;color:var(--ink-2);margin-top:8px}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:24px}
+.card{position:relative;border-radius:22px;overflow:hidden;border:2px solid rgba(255,255,255,.26);background:rgba(255,255,255,.14);
+  backdrop-filter:blur(14px);box-shadow:0 26px 60px rgba(0,0,0,.45)}
+.card .art{position:relative}
+.card img{display:block;width:100%;height:276px;object-fit:cover}
+.card .glow{position:absolute;inset:0;background:radial-gradient(72% 62% at 50% 112%,var(--tint),transparent 72%);opacity:.6;mix-blend-mode:screen}
+.card .over{padding:16px 18px 19px}
+.card .over b{display:block;font-size:17px;font-weight:700}
+.card .over em{display:block;font-style:normal;font-size:15px;color:var(--ink-2);margin-top:4px}
+.card .rank{position:absolute;top:12px;left:12px;font-family:var(--mono);font-size:15px;padding:5px 11px;border-radius:999px;background:#fff;color:#231500;font-weight:600}
+.badges{display:flex;gap:7px;margin-top:12px}
+.badge{font-size:15px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.26);color:#fff}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.chip{height:46px;display:inline-flex;align-items:center;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.17);border:1px solid var(--edge-top);font-size:16px}
+.chip.on{background:#fff;color:#231500;font-weight:700;border-color:transparent}
+footer{padding:34px;max-width:1340px;display:flex;justify-content:space-between;color:var(--ink-2);font-size:15px;border-top:1px solid var(--edge)}
+</style>
+</head>
+<body>
+<div class="mesh" aria-hidden="true" data-component="@react-bits/Aurora-TS-TW"><i></i><i></i><i></i><i></i></div>
+<div class="shell">
+  <nav class="rail">
+    <a class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-3.5 5.5L8 15l3.5-5.5z"/></svg>Explore</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Create</a>
+    <a><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="17" r="2"/></svg>Mixer</a>
+    <a><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/></svg>Mine</a>
+    <a><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>Favorites</a>
+    <a><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
+    <span class="sp"></span>
+    <a><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19h-20"/></svg>Reports</a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <span class="brand">Styleprint</span>
+      <span class="tag">Image Studio</span>
+      <span class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search styles, creators, looks…</span>
+      <span class="btn">My styles</span>
+      <span class="av">J</span>
+    </header>
+
+    <section class="band b-hero"><div class="inner">
+      <span class="kick">Explore</span>
+      <h1>Styles other people built</h1>
+      <p class="lede">Every Styleprint here is a reusable look — light, lens, colour, grain and all. Open one to see exactly what it does, generate with it, mix it with another, or remix it into something of your own.</p>
+      <a class="primary"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Create a Styleprint</a>
+      <div class="frail">
+        <div class="fcard"><span class="ft"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Create a Styleprint</span><p>Upload a picture you like and read its look</p></div>
+        <div class="fcard"><span class="ft"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Style Mixer</span><p>Blend two or more looks into a brand-new one</p></div>
+        <div class="fcard"><span class="ft"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/></svg>Open any style</span><p>See all 14 fields before you use it</p></div>
+        <div class="fcard"><span class="ft"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/></svg>Favorites</span><p>Keep the looks you reach for</p></div>
+      </div>
+      <div class="note"><b>Both drawers are up.</b>&nbsp;Run it then share it on your PC, free, with the owner's own card.</div>
+    </div></section>
+
+    <section class="band b-feat"><div class="inner">
+      <div class="shead"><h2>Featured</h2><p>Neon Underground — picked by the studio this week</p></div>
+      <div class="hero">
+        <img src="http://localhost:3300/styleprint/neon-underground-1.webp" alt="">
+        <div class="cap">
+          <h3>Neon Underground</h3>
+          <p>A singer at a microphone on a small stage. Grainy mid-phrase. Generated with this style, free, on the owner's own card.</p>
+          <div class="row"><span class="ghost">Open Neon Underground</span><span class="ghost">Generate in this style</span></div>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card" style="--tint:rgba(255,157,46,.95)"><div class="art"><img src="http://localhost:3300/styleprint/sodium-hour-1.webp" alt=""><span class="glow"></span><span class="rank">01</span></div><div class="over"><b>Sodium Hour</b><em>Film · 412 uses</em><div class="badges"><span class="badge">Film</span><span class="badge">Warm</span></div></div></article>
+        <article class="card" style="--tint:rgba(20,184,196,.95)"><div class="art"><img src="http://localhost:3300/styleprint/cibachrome-gloss-1.webp" alt=""><span class="glow"></span><span class="rank">02</span></div><div class="over"><b>Cibachrome Gloss</b><em>Photography · 388 uses</em><div class="badges"><span class="badge">Photography</span><span class="badge">Saturated</span></div></div></article>
+        <article class="card" style="--tint:rgba(168,85,247,.95)"><div class="art"><img src="http://localhost:3300/styleprint/neon-underground-1.webp" alt=""><span class="glow"></span><span class="rank">03</span></div><div class="over"><b>Neon Underground</b><em>Music · 356 uses</em><div class="badges"><span class="badge">Music</span><span class="badge">Night</span></div></div></article>
+        <article class="card" style="--tint:rgba(244,63,138,.95)"><div class="art"><img src="http://localhost:3300/styleprint/cross-process-club-1.webp" alt=""><span class="glow"></span><span class="rank">04</span></div><div class="over"><b>Cross Process Club</b><em>Music · 301 uses</em><div class="badges"><span class="badge">Music</span><span class="badge">Shifted</span></div></div></article>
+      </div>
+    </div></section>
+
+    <section class="band b-made"><div class="inner">
+      <div class="shead"><h2>Made with these styles</h2><p>Every picture here was generated by a style in this library. Open one to see which.</p></div>
+      <div class="strip">
+        <span class="sit"><img src="http://localhost:3300/styleprint/cross-process-club-1.webp" alt=""><span>Cross Process Club</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/corner-camera-1.webp" alt=""><span>Corner Camera</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/glass-render-1.webp" alt=""><span>Glass Render</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/crt-rephotograph-1.webp" alt=""><span>CRT Re-Photograph</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/fog-fable-1.webp" alt=""><span>Fog Fable</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/riso-two-colour-1.webp" alt=""><span>Risograph Two Colour</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/paparazzi-1.webp" alt=""><span>Paparazzi Long Lens</span></span>
+        <span class="sit"><img src="http://localhost:3300/styleprint/sodium-hour-1.webp" alt=""><span>Sodium Hour</span></span>
+      </div>
+    </div></section>
+
+    <section class="band b-staff"><div class="inner">
+      <div class="shead"><h2>Staff picks</h2><p>What the studio reaches for</p></div>
+      <div class="grid">
+        <article class="card" style="--tint:rgba(248,232,152,.95)"><div class="art"><img src="http://localhost:3300/styleprint/aerochrome-false-1.webp" alt=""><span class="glow"></span></div><div class="over"><b>Aerochrome False</b><em>Experimental · 288 uses</em><div class="badges"><span class="badge">Experimental</span><span class="badge">Infrared</span></div></div></article>
+        <article class="card" style="--tint:rgba(168,200,216,.95)"><div class="art"><img src="http://localhost:3300/styleprint/cold-luxury-1.webp" alt=""><span class="glow"></span></div><div class="over"><b>Cold Luxury</b><em>Fashion · 264 uses</em><div class="badges"><span class="badge">Fashion</span><span class="badge">Cool</span></div></div></article>
+        <article class="card" style="--tint:rgba(255,157,46,.95)"><div class="art"><img src="http://localhost:3300/styleprint/direct-flash-1.webp" alt=""><span class="glow"></span></div><div class="over"><b>Direct Flash Night</b><em>Photography · 240 uses</em><div class="badges"><span class="badge">Photography</span><span class="badge">Flash</span></div></div></article>
+        <article class="card" style="--tint:rgba(20,184,196,.95)"><div class="art"><img src="http://localhost:3300/styleprint/catalog-plate-1.webp" alt=""><span class="glow"></span></div><div class="over"><b>Catalogue Plate</b><em>Fashion · 219 uses</em><div class="badges"><span class="badge">Fashion</span><span class="badge">Clean</span></div></div></article>
+      </div>
+    </div></section>
+
+    <section class="band b-all"><div class="inner">
+      <div class="shead"><h2>Everything</h2><p>All 40 styles, filtered how you like</p></div>
+      <div class="chips"><span class="chip on">All 40</span><span class="chip">Photography 11</span><span class="chip">Portrait 6</span><span class="chip">Fashion 5</span><span class="chip">Film 6</span><span class="chip">Music 5</span><span class="chip">Experimental 7</span><span class="chip">Trending now</span></div>
+    </div></section>
+    <footer><span>Styleprint</span><span>Practice Styles · Creators · Reports</span></footer>
+  </div>
+</div>
+</body>
+</html>

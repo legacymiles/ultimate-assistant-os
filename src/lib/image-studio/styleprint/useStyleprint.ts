@@ -144,7 +144,7 @@ export function useStyleprint() {
         ),
 
       /** Talk to the picture agent: the style is set, this decides the subject. */
-      brief: (body: { styleprintId: string; message: string; past?: { role: "user" | "agent"; text: string }[] }) =>
+      brief: (body: { styleprintId: string; message: string; past?: { role: "user" | "agent"; text: string }[]; images?: string[]; brain?: string }) =>
         run("brief", () => call<{ reply: string; subject: string; ideas: string[]; offline?: boolean }>("/brief", { method: "POST", body: JSON.stringify(body) })),
 
       /** One image. A batch of four is four calls — see the generate route. */

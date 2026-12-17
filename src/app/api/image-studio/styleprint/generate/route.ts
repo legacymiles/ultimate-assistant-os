@@ -1,7 +1,8 @@
 import { aiConfigured } from "@/lib/ai/provider";
+import { paidImagesAllowed } from "@/lib/ai/images";
 import { extractResult, type Part } from "@/lib/image-studio/prompt";
 import { chat } from "@/lib/image-studio/server";
-import { drawFreeFirst, localUp } from "@/lib/images/server/draw";
+import { drawFreeFirst, localBusy, localUp } from "@/lib/images/server/draw";
 import { canSee, errorResponse, HttpError, newId, num, readJson } from "@/lib/image-studio/styleprint/server/access";
 import { addGeneration, countUse, getDraft, getStyleprint, previewKey, putDraft, putStyleprint } from "@/lib/image-studio/styleprint/server/store";
 import { spendGate } from "@/lib/image-studio/styleprint/server/quota";
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
     // ----- the model -------------------------------------------------------
     const up = await localUp().catch(() => false);
     const asked = modelById(settings.modelId);
-    const model = pickModel(settings.modelId, { localUp: up, paidKeyed: aiConfigured() });
+    const model = pickModel(settings.modelId, { localUp: up, paidKeyed: aiConfigured(), paidAllowed: paidImagesAllowed() });
     if (!model) {
       throw new HttpError(
         503,
@@ -99,7 +100,12 @@ export async function POST(req: Request) {
         seed: (Date.now() % 100000) + variant,
       });
       if (!free) {
-        throw new HttpError(503, "The drawer on your PC stopped answering mid-way. Start WanGP in Pinokio and try again.");
+        // One picture at a time is the drawer's own rule, and it answers 429
+        // for it. Reported as "stopped answering", that reads as broken and
+        // sends people to Pinokio to restart a thing that is working.
+        throw (await localBusy())
+          ? new HttpError(503, "Your PC is already drawing a picture — WanGP draws one at a time. Give it a moment and press Generate again.")
+          : new HttpError(503, "The drawer on your PC stopped answering mid-way. Start WanGP in Pinokio and try again.");
       }
       image = free.image;
       lane = free.lane === "local" ? "Flux 2 Klein on your PC" : "free lane";

@@ -27,6 +27,7 @@
 // ---------------------------------------------------------------------------
 
 import { BridgeError, call } from "@/lib/new-jarvis/bridge";
+import { askLocal } from "@/lib/new-jarvis/localLlm";
 import { plainCloudError, plainBridgeError, plainSiteError } from "@/lib/new-jarvis/plainErrors";
 import type { StepResponse, WireMessage } from "@/lib/new-jarvis/runner";
 import { exhaustedMessage, isAbort, ladder, stepNote, type BrainId, type LadderOptions, type Rung } from "./ladder";
@@ -62,6 +63,16 @@ export interface AskBrainOptions extends LadderOptions {
    */
   free?: RungRunner;
   /**
+   * A model on the owner's own graphics card, through Bionic on their PC.
+   *
+   * It has NO default, unlike `free`. Falling back to `cloud` here would be a
+   * lie rather than a fallback: the rung exists to answer on their hardware,
+   * for nothing, and quietly spending cloud credit while the picker still says
+   * "my GPU" is worse than not offering it. With no runner the rung is skipped
+   * and the ladder steps to the cloud OUT LOUD, with a note saying so.
+   */
+  local?: RungRunner;
+  /**
    * Fired the moment the ladder steps down.
    *
    * Separate from the `note` on the answer because a long turn should SAY it
@@ -86,7 +97,15 @@ export async function askBrain(o: AskBrainOptions): Promise<BrainAnswer> {
   for (let i = 0; i < rungs.length; i += 1) {
     const rung = rungs[i];
     try {
-      const runner = rung.brain === "plan" ? o.plan : rung.brain === "free" ? (o.free ?? o.cloud) : o.cloud;
+      const runner =
+        rung.brain === "plan"
+          ? o.plan
+          : rung.brain === "local"
+            ? o.local
+            : rung.brain === "free"
+              ? (o.free ?? o.cloud)
+              : o.cloud;
+      if (!runner) throw new Error("No model on this PC is set up to answer.");
       const reply = await runner(rung);
       const last = failures[failures.length - 1];
       return { ...reply, brain: rung.brain, note: last ? stepNote(last.rung, rung, last.why) : "" };
@@ -154,6 +173,40 @@ export function planBrain(o: PlanBrainOptions): RungRunner {
     )) as BrainReply;
 }
 
+/**
+ * A model on the owner's own graphics card, through Bionic on their PC.
+ *
+ * Same door as planBrain — the bridge — because Bionic itself sends no CORS
+ * headers and a tab cannot reach it at all. See `localLlm.ts`.
+ *
+ * It answers with plain text and no tools. That is a property of the models,
+ * not a shortcut: a 4B abliterated build does not drive this app's tool
+ * protocol reliably, and a half-followed tool call is worse than none. A turn
+ * that needs tools belongs on a rung that has them.
+ */
+export function localBrain(o: {
+  system?: string;
+  messages: WireMessage[];
+  maxTokens?: number;
+  signal?: AbortSignal;
+}): RungRunner {
+  return async (rung) => {
+    const answer = await askLocal({
+      model: rung.model,
+      messages: [
+        ...(o.system ? [{ role: "system" as const, content: o.system }] : []),
+        ...o.messages.map((m) => ({
+          role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
+          content: typeof m.content === "string" ? m.content : JSON.stringify(m.content),
+        })),
+      ],
+      ...(o.maxTokens === undefined ? {} : { maxTokens: o.maxTokens }),
+      signal: o.signal,
+    });
+    return { text: answer.text, model: rung.model };
+  };
+}
+
 export interface CloudBrainOptions {
   /** The route that thinks. Defaults to the generic one, which any page can use. */
   url?: string;
@@ -205,6 +258,8 @@ export interface AskJarvisTextOptions {
   model?: string;
   /** Is the PC agent up and paired? A page that never checks should pass false. */
   planReachable?: boolean;
+  /** Is Bionic answering on this PC? Same rule: a page that never checks passes false. */
+  localReachable?: boolean;
   prefer?: BrainId;
   /** Point at another route when the page has one of its own. */
   cloud?: Omit<CloudBrainOptions, "messages" | "signal">;
@@ -225,7 +280,9 @@ export async function askJarvisText(o: AskJarvisTextOptions): Promise<{ text: st
     planReachable: o.planReachable ?? false,
     prefer: o.prefer,
     onNote: o.onNote,
+    localReachable: o.localReachable ?? false,
     plan: planBrain({ system, messages, raw: true, signal: o.signal, timeoutMs: o.timeoutMs }),
+    local: localBrain({ system, messages, signal: o.signal }),
     cloud: cloudBrain({ ...(o.cloud ?? {}), body: { system, raw: true, ...(o.cloud?.body ?? {}) }, messages, signal: o.signal, timeoutMs: o.timeoutMs }),
   });
   return { text: String(answer.text ?? "").trim(), brain: answer.brain, model: String(answer.model ?? ""), note: answer.note };

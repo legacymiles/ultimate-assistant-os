@@ -32,7 +32,12 @@ import type {
   ClientSiteSourceItem,
   ListSourceItem,
   MemorySourceItem,
+  SavedSourceItem,
 } from "@/lib/websites/collect";
+import { readBoard } from "@/lib/ai-rankings/boardServer";
+import { listExternalApps } from "@/lib/queue247/server/store";
+import { signedIn } from "@/lib/queue247/server/auth";
+import { queueDb } from "@/lib/queue247/server/db";
 import { readIndex, readProject } from "@/lib/client-review/store";
 import { clientSiteSourcesFrom } from "@/lib/websites/clientSites";
 import type { WebsiteEnrichment } from "@/lib/websites/types";
@@ -91,6 +96,7 @@ async function serverSources(): Promise<{
   lists: ListSourceItem[];
   memories: MemorySourceItem[];
   clientSites: ClientSiteSourceItem[];
+  saved: SavedSourceItem[];
   notes: string[];
 }> {
   const notes: string[] = [];
@@ -141,7 +147,46 @@ async function serverSources(): Promise<{
     notes.push("Client projects could not be read, so client sites are missing from the library.");
   }
 
-  return { lists, memories, clientSites, notes };
+  const saved: SavedSourceItem[] = [];
+  try {
+    for (const m of (await readBoard()).models) {
+      saved.push({
+        id: `model:${m.id}`,
+        kind: "ai-ranking",
+        url: m.url,
+        title: m.name,
+        label: "AI Rankings",
+        note: m.maker,
+        at: m.addedAt,
+        about: { category: "AI & automation", summary: m.summary },
+      });
+    }
+  } catch {
+    notes.push("AI Rankings could not be read, so its models are missing from the library.");
+  }
+
+  // Outside apps connected to the 24/7 Queue. Signed out (a local preview) means
+  // there are none, which is not worth a note.
+  try {
+    const who = await signedIn();
+    if (!("error" in who)) {
+      for (const a of await listExternalApps(queueDb(), who.uid)) {
+        if (!a.url) continue;
+        saved.push({
+          id: `queue-app:${a.id}`,
+          kind: "queue-app",
+          url: a.url,
+          title: a.name,
+          label: "24/7 Queue",
+          note: a.description || undefined,
+        });
+      }
+    }
+  } catch {
+    notes.push("Connected queue apps could not be read.");
+  }
+
+  return { lists, memories, clientSites, saved, notes };
 }
 
 /** Every client website. What counts is decided in lib/websites/clientSites. */

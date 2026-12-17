@@ -28,14 +28,15 @@
 // being discovered months later by the owner looking for a site that is not
 // there.
 //
-// What this does NOT catch: an address held somewhere other than a types.ts
-// field — a hard-coded string, a loose object. Those are review's job. This
-// catches the way it has actually gone wrong.
+// The second half (scripts/websites-stores.mjs) covers every saved store, so an
+// app that keeps addresses somewhere other than a types.ts field is asked about
+// too.
 // ---------------------------------------------------------------------------
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { READ, SKIPPED, storesIn } from "./websites-stores.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LIB = path.join(ROOT, "src", "lib");
@@ -106,15 +107,9 @@ const REGISTRY = {
   "types.ts": { kind: NOT, why: "A shared row shape with no store of its own." },
 
   // ----- Judged NOT a website; say so out loud so it can be argued with -----
-  "ai-rankings/types.ts": {
-    kind: NOT,
-    why: "A catalogued product's home page. A directory the owner reads, not sites they saved — worth revisiting if they say otherwise.",
-  },
-  "app-builder/types.ts": {
-    kind: NOT,
-    why: "A draft project's repo and preview. They become a client project (a source) once opened in Client Review; before that they are scaffolding.",
-  },
-  "bible/types.ts": { kind: NOT, why: "A citation inside a Financial Bible room." },
+  "ai-rankings/types.ts": { kind: SOURCE, why: "Every tool and model on the board has a page." },
+  "app-builder/types.ts": { kind: SOURCE, why: "Where a built app is live, its code, and the site redesigned." },
+  "bible/types.ts": { kind: SOURCE, why: "A supplier's page." },
   "seed-content/financial-bible/types.ts": { kind: NOT, why: "A citation in shipped seed content, not the owner's own." },
   "skills/types.ts": { kind: NOT, why: "Where a skill was published from." },
   "video-studio/types.ts": { kind: NOT, why: "An engine's documentation link, shipped with the code." },
@@ -197,7 +192,24 @@ if (stale.length) {
   console.error("");
 }
 
+// ----- every saved store, from the app records --------------------------------
+
+const stores = storesIn(JSON.parse(readFileSync(path.join(ROOT, "src", "lib", "timeline", "app-records.json"), "utf8")));
+const named = new Set([...Object.keys(READ), ...Object.values(SKIPPED).flat()]);
+const unnamed = [...stores].filter((name) => !named.has(name)).sort();
+
+if (unnamed.length) {
+  bad = true;
+  console.error("\nWebsites: an app saves something here and nobody said whether it holds websites.\n");
+  for (const name of unnamed) console.error(`  ${name}`);
+  console.error(`
+  If the owner types or keeps addresses in it, wire it into the library
+  (src/lib/websites/saved.ts) and add it to READ in scripts/websites-stores.mjs.
+  Otherwise add it under the reason it is not read, in SKIPPED.
+`);
+}
+
 if (bad) process.exit(1);
 
 const sources = Object.values(REGISTRY).filter((e) => e.kind === SOURCE).length;
-console.log(`Websites sources are current (${seen.size} stores hold addresses · ${sources} are read by the library).`);
+console.log(`Websites sources are current (${stores.size} saved stores named · ${seen.size} type files hold addresses · ${sources} of those are read).`);

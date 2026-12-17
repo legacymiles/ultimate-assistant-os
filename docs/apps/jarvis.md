@@ -2,7 +2,15 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-16 — The homepage. `/` lands on it (it went to App plugins, a shelf of
+Record reviewed: 2026-12-17 — The memory connector stopped taking the whole site down. To an MCP
+client a GET on `/api/jarvis/memory/mcp` is the request to open the server-to-client stream; it
+answered with a JSON status blob instead, which reads as a stream that opened and died, so every
+Claude Desktop reconnected about twice a second for ever. That was 86,601 requests in 24 hours,
+96% of all traffic to this site, each one waking a Worker that had to load the whole route module
+to reply — and it put the isolate over its 128 MB often enough to answer 503 on every page,
+`/apps/jarvis` included, in bursts from 2026-12-15 19:00 UTC. The endpoint now answers GET with
+405 as the MCP spec says, and the Memory tab's probe moved to `/api/jarvis/memory/status`.
+Before that, 2026-12-16 — the homepage. `/` lands on it (it went to App plugins, a shelf of
 every app, which is not where a day starts), and it leads the Dashboard instead of hiding under
 "More dashboard views"; it is called Home, not the Deck. Starred apps are real tiles carrying each
 app's own animated icon, when it was last opened, and a line when it takes pasted links. Every
@@ -61,7 +69,10 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   - **Starred apps** carry the catalog's own `AnimatedIcon`, when the app was last opened, and
     "Takes links" where it has a drop box.
 - **A model on your own graphics card (Dec 16 2026)** — the chat model menu gained a fourth
-  group, "On your own GPU · free", holding whatever abliterated GGUF models are installed in
+  group, "On your own GPU · free". It asks through the PC bridge (`brain/local`,
+  `brain/local/list`), NOT Bionic directly: Bionic sends no CORS header at all, so a tab cannot
+  reach 127.0.0.1:1235 however right the address is. The group holds whatever GGUF models are
+  installed in
   Bionic (LM Studio, renamed in Dec 2026) — the two curated entries lead with their own reasons
   to pick them, and anything else Bionic reports is listed after them (`localModelsToShow`), so
   installing a third model needs no code change. Whether a discovered one can be shown a picture
@@ -649,6 +660,13 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
 
+- **AI Rankings and the rest of Jarvis in Websites (17 Dec 2026)** — the owner: *"ai rankings app
+  also?"* Added: AI Rankings (the board and your own tools), Profiles pages (never secret or
+  never-for-AI rows), App Builder (live, code, redesign source), Financial Bible suppliers, the
+  Toolkit, the Life Record (never sensitive fields) and the 24/7 Queue's connected apps
+  (`src/lib/websites/saved.ts`). Sites a source already describes are not sent to AI to be read.
+  `check:websites` now also requires every saved key, table and server document in the app records
+  to be named in `scripts/websites-stores.mjs`, read or not, with the reason.
 - **New sites announce themselves (16 Dec 2026)** — a site that arrives in Websites after the
   first look on this device is marked **New**, animates in (Magic UI Animated List) and wears a
   shine border (Magic UI Shine Border) until it is opened, starred or edited
@@ -1077,9 +1095,24 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **24/7 agents that carry on where the last machine left off** — Work that needs a MACHINE -- Flux on Pinokio, a Blender render, an Unreal build -- could only be asked for while the PC was awake. From a phone, or with Pinokio unreachable, it was a dead end.
 - **A workbench in the chat — coding agents, GitHub, Vercel, Supabase, MCP, CLIs** — The chat could browse, read and run, but it could not hand a multi-file job to an agent that writes, tests and commits, and it had no way to reach the services an app actually ships through. Both are…
 - **Stop gating the push, stop refusing in silence, remember the act** — Three failures from one real build, in order of what they cost.
+- **The memory connector answers GET with 405, and the setup probe has its own path** — The MCP endpoint doubled as the status probe for the Memory tab's "Same memory everywhere" card, which meant a GET returned a JSON body. MCP clients take a GET on the endpoint as "open the stream", so …
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 
 ## Must keep working
+
+- **GET on `/api/jarvis/memory/mcp` must stay a 405 with no body.** It is not a free place to
+  hang a health check. MCP clients read a GET on the server endpoint as a request to open the
+  server-to-client SSE stream, and any body at all reads as a stream that opened and died, so the
+  client reconnects immediately and never stops. The last time this was a JSON blob it was 96% of
+  all traffic to the site and 503'd every page. Status belongs at `/api/jarvis/memory/status`.
+- **A local model is asked through the bridge, never straight from the page.** Bionic sends no
+  `Access-Control-Allow-Origin`, so a direct fetch is blocked by the browser before Bionic sees
+  it — measured, while `curl` got 200 from the same URL. Bionic's `--cors` flag would fix it by
+  letting every website the owner visits reach their local models; the bridge costs nothing.
+- **The local rung has no cloud fallback runner.** Falling back silently would spend cloud credit
+  under a picker still saying "my GPU". With no runner it fails and the ladder steps down out loud.
+- **The local rung never calls the server to prepare a turn.** That posted the messages to the hub
+  before the GPU saw them, under a heading promising "nothing leaves the machine".
 
 - **A pasted link is never saved without being shown first.** The box reads; the popup saves. If
   `LinkDrop`'s submit ever writes directly — the shape the YouTube widget used to have — the whole
@@ -1409,8 +1442,7 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   derived, so a store that is not in `CollectInput` is a store whose websites do not exist as far
   as the owner can tell — and nothing says so. When a new field anywhere holds an address the
   owner typed, add it there with its own `SiteSourceKind`, and to `SAVED_KINDS` if the field's JOB
-  is to hold an address. Known and still NOT covered: Client Review projects
-  (`repo`/`previewUrl`/`liveUrl`) and Personas accounts (`url`).
+  is to hold an address.
 
 - **Anything the owner saves onto a PROFILE bill goes in `overrides`, never onto the bill.** A
   profile bill is rebuilt from the profile on every read, so `updateBill` cannot hold it — the
@@ -1512,6 +1544,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/jarvis/memory/rules/export` | owner's sign-in |
 | POST | `/api/jarvis/memory/save` | owner's sign-in |
 | POST | `/api/jarvis/memory/search` | owner's sign-in |
+| GET | `/api/jarvis/memory/status` | per-account key (no session) |
 | GET POST | `/api/jarvis/memory/sync` | owner's sign-in |
 | GET POST DELETE | `/api/jarvis/memory/vault` | owner's sign-in |
 | GET DELETE | `/api/jarvis/record/capture` | owner's sign-in |

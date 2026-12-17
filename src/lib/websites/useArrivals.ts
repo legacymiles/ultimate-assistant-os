@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { arrivals } from "./arrivals";
 
 /** Device-local on purpose: "new" means new to the screen in front of you. */
-const KEY = "websites:known:v1";
+// v2: AI Rankings and the other stores joined the library at once, and a
+// hundred rows lighting up together would say nothing. Bump again whenever new
+// sources are added.
+const KEY = "websites:known:v2";
 
 export function useArrivals(
   ready: boolean,

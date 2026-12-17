@@ -110,6 +110,11 @@ const TOKEN_AUTH_PATHS = new Set([
   // from the environment, so the session gate has nothing to add — it only
   // turned every client's first call into "Sign in to use this endpoint."
   "/api/jarvis/memory/mcp",
+  // The setup probe the Memory tab's card reads before anyone has a token --
+  // booleans only, never a secret. It used to be the GET on the MCP endpoint
+  // above, which an MCP client reads as "open the stream", so it reconnected
+  // for ever. It has its own path now and keeps the same open access.
+  "/api/jarvis/memory/status",
   // The skill store for scripts/skill-sync.mjs on the PC and VPS — same token
   // and same pinned account as the memory MCP above, verified in the route.
   "/api/jarvis/skills",

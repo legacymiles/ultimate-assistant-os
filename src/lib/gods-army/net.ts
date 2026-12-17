@@ -17,6 +17,7 @@ import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/supabase/config";
 import type { ChatMsg } from "./chat";
 import type { Input, MatchState } from "./engine";
+import type { OpenGame } from "./lobby";
 import type { ModeId } from "./modes";
 
 let client: SupabaseClient | null = null;
@@ -53,7 +54,13 @@ export interface Member {
   fighterId: string;
   team: number;
   host: boolean;
+  /**
+   * Pressed Start. The match begins when half the room or more has (see
+   * lobby.ts `startVote`) — the host does not own the start button.
+   */
   ready: boolean;
+  /** The host's choice: fill empty seats with bots. Ignored on anyone else. */
+  bots?: boolean;
 }
 
 /** What the host sends, trimmed to what a client has to draw. */
@@ -194,11 +201,108 @@ export function snapshot(s: MatchState): Snapshot {
   };
 }
 
+/** What everyone is told when a match begins. */
+export interface StartCfg {
+  modeId: ModeId;
+  mapId: string;
+  seed: string;
+  /** Fill the empty seats with bots. The room agreed this before starting. */
+  bots?: boolean;
+}
+
+// --- the lobby ------------------------------------------------------------
+//
+// One shared presence channel that every room's host sits on while its room is
+// open, and that anyone browsing can read. Presence is the whole mechanism:
+// nothing is written down, so a game leaves the list the moment its host
+// disconnects and there is no table of dead rooms to tidy. The list the UI
+// draws is openGames() in lobby.ts, which also drops anything stale in case a
+// laptop slept with the tab open.
+
+const LOBBY = "gods-army:lobby";
+
+/** Watch the open games. Returns a handle; close it when the view goes away. */
+export function watchLobby(onGames: (games: OpenGame[]) => void): { close(): void } {
+  const supabase = sb();
+  if (!supabase) {
+    onGames([]);
+    return { close() {} };
+  }
+  // A watcher reads presence without tracking anything: browsing the lobby
+  // never puts you in it, so the list is rooms and only rooms.
+  const channel = supabase.channel(LOBBY, { config: { presence: { key: `w${Math.random().toString(36).slice(2, 9)}` } } });
+  const read = () => {
+    const state = channel.presenceState() as Record<string, { game?: OpenGame }[]>;
+    const rows: OpenGame[] = [];
+    for (const key of Object.keys(state)) {
+      // The LAST entry, never [0]: see `newest` below — a second track() on the
+      // same key appends, so [0] is whatever that key first said.
+      const metas = state[key];
+      const g = metas?.[metas.length - 1]?.game;
+      if (g && typeof g.code === "string") rows.push(g);
+    }
+    onGames(rows);
+  };
+  channel.on("presence", { event: "sync" }, read).subscribe();
+  return {
+    close() {
+      void channel.unsubscribe();
+    },
+  };
+}
+
+/**
+ * Announce a room to the lobby, and keep the row current.
+ *
+ * Only the host announces, so a four-person room is one row. `update` is safe
+ * to call on every render: it re-tracks, which is how the player count and the
+ * "in a match" flag stay live for everyone reading the list.
+ */
+export function announceRoom(game: OpenGame): { update(next: OpenGame): void; close(): void } {
+  const supabase = sb();
+  if (!supabase) return { update() {}, close() {} };
+  const channel = supabase.channel(LOBBY, { config: { presence: { key: `room:${game.code}` } } });
+  let current = game;
+  let live = false;
+  // What the room last SAID, ignoring the clock. Every track() appends a
+  // presence entry that every browser receives on the next sync (measured
+  // 2026-12-16; see STALE_MS in lobby.ts), so re-announcing an unchanged room
+  // is pure weight on everyone else's connection. A refresh that only moves
+  // `at` still has to go out, or the room goes stale and drops off the list —
+  // but it goes out on the four-minute tick, not on every render.
+  const said = (g: OpenGame) => JSON.stringify({ ...g, at: 0 });
+  let lastSaid = said(game);
+  let lastAt = 0;
+  const say = (g: OpenGame) => {
+    current = g;
+    lastSaid = said(g);
+    lastAt = Date.now();
+    void channel.track({ game: g });
+  };
+  channel.subscribe((status) => {
+    if (status !== "SUBSCRIBED") return;
+    live = true;
+    say(current);
+  });
+  return {
+    update(next) {
+      current = next;
+      if (!live) return;
+      const changed = said(next) !== lastSaid;
+      // 3.5 minutes, so the 4-minute tick always gets through.
+      if (changed || Date.now() - lastAt > 210_000) say(next);
+    },
+    close() {
+      void channel.unsubscribe();
+    },
+  };
+}
+
 export interface RoomHandlers {
   onMembers?: (members: Member[]) => void;
   onSnapshot?: (snap: Snapshot) => void;
   onInput?: (id: string, input: Input) => void;
-  onStart?: (cfg: { modeId: ModeId; mapId: string; seed: string }) => void;
+  onStart?: (cfg: StartCfg) => void;
   onChat?: (msg: ChatMsg) => void;
   onStatus?: (status: "connecting" | "open" | "closed" | "offline") => void;
 }
@@ -211,7 +315,7 @@ export interface Room {
   setMe(patch: Partial<Member>): void;
   sendInput(input: Input): void;
   sendSnapshot(snap: Snapshot): void;
-  start(cfg: { modeId: ModeId; mapId: string; seed: string }): void;
+  start(cfg: StartCfg): void;
   /**
    * Say something to the room. A team message is sent to everyone and filtered
    * on arrival by `visibleTo`; the sender decides who it is for, so nobody has
@@ -269,7 +373,15 @@ export function joinRoom(
     const state = channel.presenceState() as Record<string, { joinedAt?: number; member?: Member }[]>;
     const rows: { joinedAt: number; member: Member }[] = [];
     for (const key of Object.keys(state)) {
-      const entry = state[key]?.[0];
+      // `newest`, not [0]. Supabase presence keeps one meta per track() call and
+      // APPENDS: calling track() again to update yourself — which is exactly
+      // what setMe does when you press Start — leaves the first meta in place,
+      // so [0] is frozen at whatever you said when you joined. Reading [0] made
+      // every vote invisible: the room showed "Not ready" however many times
+      // anybody pressed the button, and no match could ever start. Caught on
+      // 2026-12-16 by printing the raw presence state in a live room.
+      const metas = state[key];
+      const entry = metas?.[metas.length - 1];
       if (entry?.member) rows.push({ joinedAt: entry.joinedAt ?? 0, member: entry.member });
     }
     rows.sort((a, b) => a.joinedAt - b.joinedAt || a.member.id.localeCompare(b.member.id));
@@ -291,7 +403,7 @@ export function joinRoom(
       handlers.onInput?.(p.id, p.input);
     })
     .on("broadcast", { event: "start" }, ({ payload }) => {
-      handlers.onStart?.(payload as { modeId: ModeId; mapId: string; seed: string });
+      handlers.onStart?.(payload as StartCfg);
     })
     .on("broadcast", { event: "chat" }, ({ payload }) => {
       handlers.onChat?.(payload as ChatMsg);

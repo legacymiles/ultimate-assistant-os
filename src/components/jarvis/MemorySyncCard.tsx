@@ -4,7 +4,7 @@
 // The card that makes "one memory everywhere" something the owner can set up
 // without reading a README.
 //
-// It reads /api/jarvis/memory/mcp (booleans only, no secrets) and either shows
+// It reads /api/jarvis/memory/status (booleans only, no secrets) and either shows
 // the three connect targets with copy buttons, or says exactly which
 // environment variable is still missing. The token is never displayed: the
 // owner pastes it in, it goes to the clipboard with the command, and this
@@ -71,9 +71,11 @@ export function MemorySyncCard() {
 
   useEffect(() => {
     setOrigin(window.location.origin);
-    fetch("/api/jarvis/memory/mcp")
+    fetch("/api/jarvis/memory/status")
       .then((r) => r.json())
-      .then(setStatus)
+      // Anything but the shape this card reads is treated as "no answer", so a
+      // gate or an error page can never throw on status.config below.
+      .then((j) => setStatus(j && typeof j === "object" && j.config ? (j as Status) : null))
       .catch(() => setStatus(null));
   }, []);
 

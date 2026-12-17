@@ -23,7 +23,7 @@ import "server-only";
 
 import sharp from "sharp";
 import { aiConfigured } from "@/lib/ai/provider";
-import { REWRITE_MODEL } from "@/lib/image-studio/agents";
+import { VISION_MODEL } from "@/lib/ai/models";
 import { extractResult, type Part } from "@/lib/image-studio/prompt";
 import { chat } from "@/lib/image-studio/server";
 import { parseJsonLoose, salvageString } from "@/lib/image-studio/inspire/server/ai";
@@ -31,7 +31,24 @@ import { cleanSpec, emptySpec, specIsUsable, applyEdit } from "../spec";
 import { draftMix, explainMix, type MixPlan } from "../mix";
 import { CATEGORIES, FACETS, FACET_BY_ID, FACET_IDS, type Category, type FacetId, type StyleSpec, type StyleprintVersion } from "../types";
 
-const MODEL = () => process.env.IMAGE_STUDIO_STYLEPRINT_MODEL || process.env.IMAGE_STUDIO_INSPIRE_MODEL || process.env.IMAGE_STUDIO_REWRITE_MODEL || REWRITE_MODEL;
+/**
+ * The brain, and why it is the free one.
+ *
+ * This used to fall through to Image Studio's REWRITE_MODEL, which is
+ * anthropic/claude-sonnet-5 — paid, on the owner's OpenRouter balance, for
+ * every Style Director turn, every mix fuse and every picture-agent reply.
+ * Calls that CARRY A PICTURE were already safe, because provider.ts pins a free
+ * reader in front of anything with an image in it; the text-only ones were not,
+ * and nothing on screen said so. The owner's rule (16 Dec 2026): free models by
+ * default, paid only when they ask.
+ *
+ * VISION_MODEL is the right free rung rather than a text-only one: analyse()
+ * hands it photographs, it has a real JSON mode, and the router would pin it
+ * there anyway — so naming it here means the whole app runs on one brain
+ * instead of two that disagree. IMAGE_STUDIO_STYLEPRINT_MODEL still overrides
+ * it for anyone who wants to pay deliberately.
+ */
+const MODEL = () => process.env.IMAGE_STUDIO_STYLEPRINT_MODEL || VISION_MODEL;
 
 const FACET_BRIEF = FACETS.map((f) => `  "${f.id}": ${f.prompt}`).join("\n");
 
@@ -40,9 +57,9 @@ Describe only HOW it was made and how it looks, so the style can be applied to a
 Wrong: "a woman in a red slip dress on a Paris balcony at dusk".
 Right: "low evening sun raking across the frame from one side, deep shadow on the opposite cheek".`;
 
-async function ask(system: string, user: string | Part[], maxTokens = 1600, temperature = 0.3): Promise<string> {
+async function ask(system: string, user: string | Part[], maxTokens = 1600, temperature = 0.3, model = MODEL()): Promise<string> {
   const json = await chat(
-    MODEL(),
+    model,
     [
       { role: "system", content: system },
       { role: "user", content: user },
@@ -51,7 +68,7 @@ async function ask(system: string, user: string | Part[], maxTokens = 1600, temp
     110_000,
   );
   const out = extractResult(json).text;
-  if (!out.trim()) console.warn("[styleprint] empty answer from", MODEL(), JSON.stringify(json).slice(0, 700));
+  if (!out.trim()) console.warn("[styleprint] empty answer from", model, JSON.stringify(json).slice(0, 700));
   return out;
 }
 
@@ -437,6 +454,7 @@ export async function brief(
   style: { name: string; description: string; category: string },
   message: string,
   past: { role: "user" | "agent"; text: string }[] = [],
+  opts: { images?: string[]; model?: string } = {},
 ): Promise<BriefResult> {
   if (!aiConfigured()) {
     return {
@@ -451,20 +469,30 @@ export async function brief(
     .slice(-6)
     .map((t) => `${t.role === "user" ? "They said" : "You said"}: ${t.text}`)
     .join("\n");
-  const user = [
+  const images = (opts.images ?? []).filter((u) => /^data:image\//i.test(u)).slice(0, 3);
+  const said = [
     `The style they picked: ${style.name} (${style.category}) — ${style.description}`,
     conversation ? `Earlier in this conversation:\n${conversation}` : "",
+    images.length
+      ? `They attached ${images.length === 1 ? "a picture" : `${images.length} pictures`}. Read ONLY what is IN it — who, where, what is happening — and make that the subject. Say nothing about its light, colour, grain or camera: ${style.name} owns all of that and is applied on top.`
+      : "",
     `They said: ${message}`,
   ]
     .filter(Boolean)
     .join("\n\n");
+  // A picture in the turn means the user content must be parts, not a string.
+  // provider.ts pins a FREE reader in front of anything carrying an image, so
+  // attaching one cannot quietly cost more than not attaching one.
+  const user: string | Part[] = images.length
+    ? [{ type: "text", text: said }, ...images.map((url) => ({ type: "image_url" as const, image_url: { url } }))]
+    : said;
   try {
     // 1600, not 700. The router can send this to a free reasoning model, and
     // one of those spent every one of 700 tokens thinking, returned content:
     // null with finish_reason "length", and the person got a canned sentence
     // back as if it had worked. A short answer costs nothing extra; a budget
     // too small to reach the answer costs the whole call.
-    const text = await ask(BRIEF_SYSTEM, user, 1600, 0.6);
+    const text = await ask(BRIEF_SYSTEM, user, 1600, 0.6, opts.model || MODEL());
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const subject = (typeof parsed?.subject === "string" ? parsed.subject : salvageString(text, "subject")).trim().slice(0, 300);
     const reply = (typeof parsed?.reply === "string" ? parsed.reply : salvageString(text, "reply")).trim().slice(0, 600);

@@ -113,6 +113,20 @@ export interface TradingSourceItem {
   name: string;
 }
 
+/** One saved address from any of the stores read in saved.ts. */
+export interface SavedSourceItem {
+  id: string;
+  kind: SiteSourceKind;
+  url: string;
+  title: string;
+  /** Where it sits, in the owner's words. */
+  label: string;
+  note?: string;
+  at?: string;
+  /** Set when the source already describes the site. */
+  about?: { category: string; subcategory?: string; summary: string };
+}
+
 export interface InboxSourceItem {
   id: string;
   app: string;
@@ -147,6 +161,7 @@ export interface CollectInput {
   personas?: PersonaSourceItem[];
   money?: MoneySourceItem[];
   trading?: TradingSourceItem[];
+  saved?: SavedSourceItem[];
   inbox?: InboxSourceItem[];
 }
 
@@ -395,6 +410,19 @@ function fromTrading(items: TradingSourceItem[]): Found[] {
   return out;
 }
 
+function fromSaved(items: SavedSourceItem[]): Found[] {
+  const out: Found[] = [];
+  for (const s of items) {
+    if (!parseWebUrl(s.url)) continue;
+    out.push({
+      url: s.url,
+      tags: [],
+      source: { kind: s.kind, id: s.id, label: s.label, title: s.title, note: s.note, at: s.at },
+    });
+  }
+  return out;
+}
+
 function fromInbox(items: InboxSourceItem[]): Found[] {
   const out: Found[] = [];
   for (const msg of items) {
@@ -472,6 +500,7 @@ export function collectWebsites(input: CollectInput): WebsiteRecord[] {
     ...fromPersonas(input.personas ?? []),
     ...fromMoney(input.money ?? []),
     ...fromTrading(input.trading ?? []),
+    ...fromSaved(input.saved ?? []),
     ...fromInbox(input.inbox ?? []),
   ];
 

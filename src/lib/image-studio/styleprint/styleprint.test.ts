@@ -190,15 +190,35 @@ describe("the model registry", () => {
   });
 
   it("marks a lane not ready, with a reason, instead of hiding it", () => {
-    const list = availableModels({ localUp: false, paidKeyed: true });
+    const list = availableModels({ localUp: false, paidKeyed: true, paidAllowed: true });
     const local = list.find((m) => m.lane === "local")!;
     expect(local.ready).toBe(false);
     expect(local.why).toMatch(/WanGP/);
     expect(list).toHaveLength(MODELS.length);
   });
 
+  // The owner's rule, 16 Dec 2026: a key is not permission to spend it. Every
+  // paid model stays visible and stays off until ALLOW_PAID_IMAGES says so, and
+  // the reason it gives names the switch rather than blaming a missing key.
+  it("a paid model is off even with a key, until paid images are allowed", () => {
+    const list = availableModels({ localUp: true, paidKeyed: true });
+    const paid = list.filter((m) => m.lane === "paid");
+    expect(paid.length).toBeGreaterThan(0);
+    for (const m of paid) {
+      expect(m.ready).toBe(false);
+      expect(m.why).toMatch(/ALLOW_PAID_IMAGES/);
+      expect(m.why).not.toMatch(/OPENROUTER_API_KEY/);
+    }
+    expect(list.filter((m) => m.ready).every((m) => m.lane === "local")).toBe(true);
+  });
+
+  it("pickModel never reaches a paid model without permission, even when nothing else can draw", () => {
+    expect(pickModel("gemini-image", { localUp: false, paidKeyed: true })).toBeNull();
+    expect(pickModel("gemini-image", { localUp: true, paidKeyed: true })?.id).toBe("flux2-klein");
+  });
+
   it("pickModel falls back to anything that can actually draw", () => {
-    expect(pickModel("flux2-klein", { localUp: false, paidKeyed: true })?.lane).toBe("paid");
+    expect(pickModel("flux2-klein", { localUp: false, paidKeyed: true, paidAllowed: true })?.lane).toBe("paid");
     expect(pickModel("flux2-klein", { localUp: true, paidKeyed: false })?.id).toBe("flux2-klein");
     expect(pickModel("nope", { localUp: false, paidKeyed: false })).toBeNull();
   });

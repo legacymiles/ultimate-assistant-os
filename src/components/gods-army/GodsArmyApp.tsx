@@ -46,15 +46,19 @@ import { SHOP_BY_ID, type Payout } from "@/lib/gods-army/economy";
 import { CALLSIGNS, ROSTER, fighter } from "@/lib/gods-army/roster";
 import { MAPS } from "@/lib/gods-army/maps";
 import { MODES, gameMode, type ModeId } from "@/lib/gods-army/modes";
+import { openGames, seatsFor, startBlockedBecause, startVote, type OpenGame } from "@/lib/gods-army/lobby";
 import { addChat, mayChat, makeChat, type ChatMsg, type ChatScope } from "@/lib/gods-army/chat";
 import { outcomeFor, type MatchOptions } from "@/lib/gods-army/engine";
 import {
+  announceRoom,
   joinRoom,
   makeRoomCode,
   netAvailable,
   roomLink,
+  watchLobby,
   type Member,
   type Room,
+  type StartCfg,
 } from "@/lib/gods-army/net";
 import "./gods-army.css";
 
@@ -136,10 +140,24 @@ export default function GodsArmyApp() {
     "connecting" | "open" | "closed" | "offline" | null
   >(null);
   const [members, setMembers] = useState<Member[]>([]);
+  // Open games anyone can join without a code — see lib/gods-army/lobby.ts.
+  const [games, setGames] = useState<OpenGame[]>([]);
+  // Fill the empty seats with bots. The HOST's choice is the room's; on your
+  // own it is simply yours, which is what "play against bots" means here.
+  const [wantBots, setWantBots] = useState(true);
+  // What the match is being started with, read by startMatch after the room
+  // has agreed — a ref because the deploy screen runs between the two.
+  const botsRef = useRef(true);
+  // Declared BEFORE anything reads it. `myTeam` below used to come first, and
+  // `const` is not hoisted: the moment presence put anybody in `members` —
+  // which is the first thing that happens when you open a room, since it puts
+  // YOU in it — the find() callback ran against a meId that did not exist yet
+  // and the whole screen fell over to "This page hit a problem". Online rooms
+  // could not be used at all. Caught on 2026-12-16 by opening one.
+  const meId = useRef<string>(`u${Math.random().toString(36).slice(2, 9)}`);
   // You always play as side 0; in the lobby you are whichever side the room
   // seated you on, and -1 until it has.
   const myTeam = stage === "match" ? 0 : (members.find((m) => m.id === meId.current)?.team ?? -1);
-  const meId = useRef<string>(`u${Math.random().toString(36).slice(2, 9)}`);
 
   const controls = useControls(stage === "match");
   const isHost = useCallback(() => {
@@ -191,6 +209,46 @@ export default function GodsArmyApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The open-games list, live, while you are looking at Battle and not already
+  // in a room. Nothing is polled: Supabase presence pushes every change.
+  useEffect(() => {
+    if (view !== "battle" || stage !== "lobby" || roomCode) {
+      setGames([]);
+      return;
+    }
+    const w = watchLobby(setGames);
+    return () => w.close();
+  }, [view, stage, roomCode]);
+
+  // Your room, announced to that list — only by its host, so one row per room.
+  const hostNow = isHost();
+  useEffect(() => {
+    if (!roomCode || !hostNow || !netAvailable()) return;
+    const info = () => ({
+      code: roomCode,
+      host: profile.handle || "A player",
+      modeId,
+      mapId,
+      players: Math.max(1, members.length),
+      max: seatsFor(modeId),
+      playing: stage === "match",
+      bots: wantBots,
+      at: Date.now(),
+    });
+    const a = announceRoom(info());
+    // Four minutes, not twenty-five seconds: every refresh APPENDS a presence
+    // entry that every browser then receives (see STALE_MS in lobby.ts). Real
+    // changes — someone joins, the mode changes, the match starts — go out at
+    // once through `info()` below; this only keeps the room from going stale.
+    const tick = window.setInterval(() => a.update(info()), 240_000);
+    a.update(info());
+    return () => {
+      window.clearInterval(tick);
+      a.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomCode, hostNow, modeId, mapId, members.length, stage, wantBots, profile.handle]);
+
   // Weaker machines drop the shadows and the bloom rather than the frame rate.
   useEffect(() => {
     if (typeof navigator === "undefined") return;
@@ -212,9 +270,11 @@ export default function GodsArmyApp() {
         onStatus: setRoomStatus,
         onSnapshot: (snap) => sinkRegistry.apply?.(snap),
         onInput: (id, input) => sinkRegistry.input?.(id, input),
-        onStart: (cfg) => {
+        onStart: (cfg: StartCfg) => {
           setModeId(cfg.modeId);
           setMapId(cfg.mapId);
+          botsRef.current = cfg.bots !== false;
+          setWantBots(cfg.bots !== false);
           setStage("deploy");
         },
       },
@@ -271,9 +331,12 @@ export default function GodsArmyApp() {
       const lo = activeLoadout(profile);
       const weapon = lo.weaponId ? SHOP_BY_ID[lo.weaponId] : null;
 
-      // Real people in the room take the first seats; bots fill the rest.
+      // Real people in the room take the first seats; bots fill the rest —
+      // unless the room agreed to play people only, in which case the sides are
+      // just as big as the people present (lib/gods-army/lobby.ts `seating`).
       const humans = members.filter((m) => m.id !== meId.current);
-      const seats = mode.freeForAll ? 5 : mode.perTeam * 2 - 1;
+      const full = mode.freeForAll ? 5 : mode.perTeam * 2 - 1;
+      const seats = botsRef.current ? full : Math.min(full, humans.length);
       const others: MatchOptions["others"] = [];
 
       humans.slice(0, seats).forEach((h, i) => {
@@ -367,6 +430,50 @@ export default function GodsArmyApp() {
   }, [match.phase, match.endedAt, match.stateRef, profile, setProfile, logEvent, modeId, mapId]);
 
   const state = match.stateRef.current;
+  // --- starting: half the room or more, never the host alone ---------------
+  //
+  // Everyone has a Start button. Pressing it tracks `ready` on your own member
+  // row, which every browser in the room sees; when the count reaches half
+  // (lobby.ts `votesNeeded`) the HOST broadcasts the one start that puts
+  // everybody into the same match with the same seed. The host counts the votes
+  // because the host already runs the simulation — it is not a veto, and a host
+  // who has not voted still starts the match for everyone else.
+  const iVoted = members.find((m) => m.id === meId.current)?.ready ?? false;
+  const [soloVote, setSoloVote] = useState(false);
+  const vote = startVote(members, soloVote);
+  const startBlocked = startBlockedBecause(members, wantBots);
+
+  const pressStart = useCallback(() => {
+    unlockAudio();
+    const r = roomRef.current;
+    if (!r || members.length === 0) {
+      // On your own (or offline): nothing to agree with, so this is the match.
+      setSoloVote(true);
+      botsRef.current = wantBots;
+      setStage("deploy");
+      return;
+    }
+    r.setMe({ ready: !iVoted });
+  }, [members.length, iVoted, wantBots]);
+
+  useEffect(() => {
+    if (stage !== "lobby" || !vote.go || startBlocked || members.length === 0) return;
+    const r = roomRef.current;
+    if (!r || !isHost()) return;
+    botsRef.current = wantBots;
+    r.start({ modeId, mapId, seed: String(Date.now()), bots: wantBots });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vote.go, startBlocked, stage, members.length, modeId, mapId, wantBots]);
+
+  // A new round needs a fresh show of hands, so nobody is dragged into the
+  // next match by a button they pressed ten minutes ago.
+  useEffect(() => {
+    if (stage !== "lobby") return;
+    setSoloVote(false);
+    if (iVoted) roomRef.current?.setMe({ ready: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, round]);
+
   const mode = gameMode(modeId);
   const overlayRef = match.overlayRef as React.RefObject<Overlay>;
 
@@ -384,9 +491,21 @@ export default function GodsArmyApp() {
       join: (c: string) => openRoom(c),
       leave: leaveRoom,
       link: roomCode ? roomLink(roomCode) : null,
+      // The open games anyone can join without a code.
+      games: openGames(games, Date.now(), roomCode),
+      // The show of hands, and the room's bots choice.
+      vote,
+      iVoted: members.length === 0 ? soloVote : iVoted,
+      startBlocked,
+      bots: wantBots,
+      setBots: (on: boolean) => {
+        setWantBots(on);
+        if (roomRef.current && isHost()) roomRef.current.setMe({ bots: on });
+      },
+      canSetBots: !roomCode || isHost(),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [roomCode, roomStatus, members, modeId, mapId],
+    [roomCode, roomStatus, members, modeId, mapId, games, vote.line, vote.go, iVoted, soloVote, startBlocked, wantBots],
   );
 
   // The roster sheet Game Studio's visual QA captures: ?lineup=holy | fallen.
@@ -566,13 +685,7 @@ export default function GodsArmyApp() {
             mapId={mapId}
             setModeId={setModeId}
             setMapId={setMapId}
-            onPlay={() => {
-              unlockAudio();
-              if (roomRef.current && isHost()) {
-                roomRef.current.start({ modeId, mapId, seed: String(Date.now()) });
-              }
-              setStage("deploy");
-            }}
+            onPlay={pressStart}
             net={lobby}
             chat={{ messages: chat, me: meId.current, team: myTeam, onSay: say }}
           />

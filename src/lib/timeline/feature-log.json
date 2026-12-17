@@ -1,5 +1,140 @@
 [
  {
+  "id": "bb8ae239:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "Stop the memory connector reconnecting twice a second and crashing the site",
+  "detail": "bighomieai.com answered Cloudflare 1102 (HTTP 503) on every endpoint at once, in bursts, from 2026-12-15 19:00 UTC — 1,015 of them, `/apps/jarvis` included.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb8ae239:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Stop the memory connector reconnecting twice a second and crashing the site",
+  "detail": "bighomieai.com answered Cloudflare 1102 (HTTP 503) on every endpoint at once, in bursts, from 2026-12-15 19:00 UTC — 1,015 of them, `/apps/jarvis` included.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "07bd8baa:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Log the bridge-routed local model, and correct the record",
+  "detail": "Logs the edit and regenerates the records snapshot. The record said the local group holds the models \"installed in Bionic\", which was true of the intent and silent on the part that decides whether any of it works: WHERE the page asks. It now says the bridge, and why a direct fetch cannot work.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73e1d784:image-studio",
+  "date": "2026-12-16",
+  "slug": "image-studio",
+  "title": "Colour on every screen, pick any style into the mixer, and nothing that spends money",
+  "detail": "The owner's words, after opening it: \"the background is completely black boring and basic again that is forbidden put it in the rules\", \"the buttons and workflows need to work\", \"why are u using gemini 3.1 flash ? is it free? u are not supposed to spend any openroutter credits without asking\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73e1d784:images",
+  "date": "2026-12-16",
+  "slug": "images",
+  "title": "Colour on every screen, pick any style into the mixer, and nothing that spends money",
+  "detail": "The owner's words, after opening it: \"the background is completely black boring and basic again that is forbidden put it in the rules\", \"the buttons and workflows need to work\", \"why are u using gemini 3.1 flash ? is it free? u are not supposed to spend any openroutter credits without asking\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "73e1d784:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Colour on every screen, pick any style into the mixer, and nothing that spends money",
+  "detail": "The owner's words, after opening it: \"the background is completely black boring and basic again that is forbidden put it in the rules\", \"the buttons and workflows need to work\", \"why are u using gemini 3.1 flash ? is it free? u are not supposed to spend any openroutter credits without asking\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6ec0a0fb:local-llm",
+  "date": "2026-12-16",
+  "slug": "local-llm",
+  "title": "Your own GPU answers through the PC bridge, so the browser can reach it",
+  "detail": "The local-model lane shipped this morning could never have worked. It fetched Bionic at 127.0.0.1:1235 straight from the page, and Bionic sends no Access-Control-Allow-Origin header at all, so the browser refused every request before Bionic saw it - while curl got 200 from the same URL at the same m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6ec0a0fb:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "Your own GPU answers through the PC bridge, so the browser can reach it",
+  "detail": "The local-model lane shipped this morning could never have worked. It fetched Bionic at 127.0.0.1:1235 straight from the page, and Bionic sends no Access-Control-Allow-Origin header at all, so the browser refused every request before Bionic saw it - while curl got 200 from the same URL at the same m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6ec0a0fb:jarvis-brain",
+  "date": "2026-12-16",
+  "slug": "jarvis-brain",
+  "title": "Your own GPU answers through the PC bridge, so the browser can reach it",
+  "detail": "The local-model lane shipped this morning could never have worked. It fetched Bionic at 127.0.0.1:1235 straight from the page, and Bionic sends no Access-Control-Allow-Origin header at all, so the browser refused every request before Bionic saw it - while curl got 200 from the same URL at the same m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2b44e67d:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Record the lobby heartbeat rule",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f38843bb:websites",
+  "date": "2026-12-16",
+  "slug": "websites",
+  "title": "Websites picks up AI Rankings and every other place a site is saved",
+  "detail": "The owner: \"ai rankings app also?\" Rather than find the next missing app one at a time, every saved store was gone through. Added: AI Rankings (the board and the owner's own tools), Profiles pages (never secret or never-for-AI rows), App Builder, Financial Bible suppliers, the Toolkit, the Life Reco",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f38843bb:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Websites picks up AI Rankings and every other place a site is saved",
+  "detail": "The owner: \"ai rankings app also?\" Rather than find the next missing app one at a time, every saved store was gone through. Added: AI Rankings (the board and the owner's own tools), Profiles pages (never secret or never-for-AI rows), App Builder, Financial Bible suppliers, the Toolkit, the Life Reco",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0e4c712c:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Log God's Army's lobby and majority start",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a03393e6:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "Stop the lobby's heartbeat piling up, so a long night cannot lag",
+  "detail": "Measured, not guessed: Supabase presence keeps one entry per track() call and APPENDS rather than replacing -- six tracks in six seconds left five entries for one key -- and every entry is re-broadcast to every browser on every sync. The lobby's 25-second refresh would therefore have grown each room",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "886dc3c0:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "A real lobby people can join, and half the room starts the match",
+  "detail": "Willie's first question about his own copy was \"I don't see a way for real people to play; this is just bots.\" Play with people now leads the Battle screen.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dc3f34d4:video-director",
   "date": "2026-12-16",
   "slug": "video-director",

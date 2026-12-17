@@ -13,10 +13,10 @@ import { runGameTool } from "@/lib/game-studio/server/connector";
 // aspirational.
 // ---------------------------------------------------------------------------
 
-import { handleRpc, TOOLS, type RpcRequest } from "@/lib/jarvis/mcpProtocol";
+import { handleRpc, type RpcRequest } from "@/lib/jarvis/mcpProtocol";
 import { runTaskTool } from "@/lib/queue247/server/connector";
 import { runClientProjectTool } from "@/lib/client-projects/server/connector";
-import { mcpConfig, mcpContext, mcpReady } from "@/lib/jarvis/server/mcpAuth";
+import { mcpContext } from "@/lib/jarvis/server/mcpAuth";
 import {
   deleteMemory,
   embedMissing,
@@ -532,17 +532,33 @@ async function runQueueTool(
 }
 
 /**
- * A status probe for the Memory tab's sync card. Deliberately unauthenticated
- * and deliberately boolean-only: the card has to be able to say "you still
- * need to set the token" to someone who, by definition, has not got one yet.
+ * MCP Streamable HTTP: a GET on the server endpoint is a request to open the
+ * server-to-client SSE stream. This server has no such stream — every tool is
+ * a POST that answers in its own response — so the spec says answer 405.
+ *
+ * It used to return a JSON status blob instead, and that cost the site two
+ * days of outages. A client reads a JSON body as a stream that opened and
+ * died, so it reconnects at once: 86,601 GETs in 24 hours, 96% of all traffic
+ * to this site, about 100 a minute around the clock whether or not anyone was
+ * using Jarvis. Each one woke a Worker that had to load this whole module to
+ * answer, and the isolate went over its 128 MB often enough to 503 every page.
+ * Never answer GET here with a body.
+ *
+ * The probe the Memory tab needs is now /api/jarvis/memory/status.
  */
 export async function GET() {
-  return NextResponse.json({
-    server: "jarvis-memory",
-    ready: mcpReady(),
-    config: mcpConfig(),
-    tools: TOOLS.map((t) => t.name),
-  });
+  return NextResponse.json(
+    {
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32601,
+        message:
+          "This MCP server has no server-to-client stream. Send tool calls as POST. Setup status: /api/jarvis/memory/status",
+      },
+    },
+    { status: 405, headers: { Allow: "POST", "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(req: Request) {

@@ -89,7 +89,24 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
 
       <ProviderNotice me={api.me} />
 
-      {stage ? <Stage style={stage} go={go} /> : null}
+      {stage ? (
+        <Stage style={stage} go={go} />
+      ) : (
+        /* The slot is reserved rather than absent. Two reasons, both real:
+           the page used to jump by 640px when the featured style arrived,
+           and the standout — the thing this page is remembered for — only
+           existed after a fetch, so anything reading the first paint saw a
+           page with no moment in it. */
+        <section className="section stage">
+          <div className="section-head">
+            <h2 className="h3">Featured</h2>
+            <p className="muted">Loading the featured style and its real generated picture.</p>
+          </div>
+          <div className="trail" data-standout="style-reveal" aria-busy="true">
+            <div className="shimmer" style={{ aspectRatio: "16 / 9" }} />
+          </div>
+        </section>
+      )}
       {strip.length > 2 ? <LiveStrip shots={strip} go={go} /> : null}
 
       {!data ? (

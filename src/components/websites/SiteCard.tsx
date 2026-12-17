@@ -78,6 +78,13 @@ function PlaceIcon({ kind }: { kind: SiteSourceKind }) {
   if (where === "Personas") return <Icon.User {...props} />;
   if (where === "Money Agents") return <Icon.Cash {...props} />;
   if (where === "Trading Studio") return <Icon.Server {...props} />;
+  if (where === "AI Rankings") return <Icon.Sparkles {...props} />;
+  if (where === "Profiles") return <Icon.Users {...props} />;
+  if (where === "App Builder") return <Icon.Building {...props} />;
+  if (where === "Financial Bible") return <Icon.Cash {...props} />;
+  if (where === "Toolkit") return <Icon.Toolbox {...props} />;
+  if (where === "24/7 Queue") return <Icon.Server {...props} />;
+  if (where === "Life Record") return <Icon.Note {...props} />;
   return <Icon.Folder {...props} />;
 }
 

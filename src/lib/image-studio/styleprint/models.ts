@@ -11,6 +11,18 @@
 //            that path is not wired, and half-wiring it would quietly produce
 //            pictures that ignore the reference (see src/lib/images/server/draw.ts).
 //   paid   — the hub's AI provider. Costs money, carries references.
+//
+// A PAID MODEL IS OFF UNLESS THE OWNER SWITCHES IT ON (their rule, 16 Dec 2026:
+// "only use flux or free image models unless I tell u otherwise especially
+// setting up website APIs that charge me"). Having a key is not consent — it is
+// what made this leak possible in the first place, since every other app in the
+// hub treats OPENROUTER_API_KEY as permission. So `paidAllowed` is its own
+// switch — the hub's existing ALLOW_PAID_IMAGES (src/lib/ai/images.ts
+// paidImagesAllowed), which already meant exactly this and which Styleprint
+// simply never asked. Default off, and pickModel can never land on a paid
+// model without it. The model stays in the list, greyed with the reason,
+// because a missing model reads as a bug and a greyed one reads as a choice
+// the owner has not made yet.
 // ---------------------------------------------------------------------------
 
 export type Lane = "local" | "paid";
@@ -96,10 +108,17 @@ export function modelById(id: string | undefined): ImageModel | null {
  * hiding them: "the model I wanted is missing" is a worse experience than
  * "the model I wanted says it needs WanGP started".
  */
-export function availableModels(state: { localUp: boolean; paidKeyed: boolean }): ImageModel[] {
+export function availableModels(state: { localUp: boolean; paidKeyed: boolean; paidAllowed?: boolean }): ImageModel[] {
   return MODELS.map((m) => {
     if (m.lane === "local" && !state.localUp) {
       return { ...m, ready: false, why: "The drawer on your PC isn't answering. Start WanGP in Pinokio to draw free." };
+    }
+    if (m.lane === "paid" && !state.paidAllowed) {
+      return {
+        ...m,
+        ready: false,
+        why: `Paid image models are switched off, so nothing here can charge you. Everything draws free on your own card instead. Set ALLOW_PAID_IMAGES=1 in .env.local to turn this one on — it costs ${m.cost.toLowerCase()}.`,
+      };
     }
     if (m.lane === "paid" && !state.paidKeyed) {
       return { ...m, ready: false, why: "This needs an AI key. Add OPENROUTER_API_KEY in Connections." };
@@ -109,7 +128,7 @@ export function availableModels(state: { localUp: boolean; paidKeyed: boolean })
 }
 
 /** The best model a caller can use, or null when nothing can draw. */
-export function pickModel(id: string | undefined, state: { localUp: boolean; paidKeyed: boolean }): ImageModel | null {
+export function pickModel(id: string | undefined, state: { localUp: boolean; paidKeyed: boolean; paidAllowed?: boolean }): ImageModel | null {
   const list = availableModels(state);
   const wanted = list.find((m) => m.id === id);
   if (wanted?.ready) return wanted;
