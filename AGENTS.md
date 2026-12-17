@@ -250,3 +250,97 @@ Vercel, project-linked, from GitHub `main`.
 - **Never a white page.** Every crash goes through the error boundary and gets logged
   (`src/lib/site-errors/`). Every error a user can see is in plain English.
 - **Mobile matters.** Every app is used on a phone. Check narrow widths.
+
+---
+
+## 8. The look gate — three stops, none of them optional
+
+This section exists because the same failure happened dozens of times: an app ships
+technically correct, visually black and generic, and the owner has to ask for it to be made
+better. The rules for the look were already written in `CLAUDE.md`, and they were skipped
+anyway. So they are restated here as **stops** — points where you hand control back — and one
+of them is enforced by a script.
+
+**Why it always lands on black.** The token set starts at `--color-canvas: #0a0b0f`. An agent
+that does not *choose* a direction inherits near-black by default, every single time. "I used
+the house tokens" is not a design decision; it is the absence of one.
+
+**How to choose one without a rewrite.** Remap the hub's own tokens inside the app's own
+scope, the way `.popover-panel` already does in `globals.css` and `src/components/ea-lab/
+ea-lab.css` now does for EA Lab:
+
+```css
+[data-my-app] {
+  --color-canvas: …; --color-panel: …; --color-line: …;
+  --color-ink: …; --color-ink-muted: …; --color-brand: …;
+}
+```
+
+Every existing `text-ink` / `border-line` / `bg-panel` class in that app then resolves to the
+new palette. One block, no class rewrite, and it cannot leak into the other 51 apps. There is
+no excuse left for inheriting the default.
+
+### Stop 1 — mockups, before any code
+
+Any work that changes what a screen looks like: build the mockups **first**, then **stop and
+wait for the owner to pick one**. Three coded directions (`website-edit-mockups`), real
+HTML/CSS, the change actually made in each.
+
+- **Inferring the pick is the same as skipping the step.** Accepting features is not picking a
+  look. A pick is the owner naming a lane, in their own words, in their own message.
+- **At least one of the three must not be dark.** Three shades of black is one mockup shown
+  three times.
+- The only skips are the owner's own words: "quick", "rough", "no mockups", "just do it".
+
+### Stop 2 — the gate, before you report
+
+`jury` and the design check are **run**, and their real numbers printed in the report — the
+before number as well as the after, because "8/10" means nothing without what it was. Saying
+"I did not run them" is not an honest alternative to running them — it is the step, skipped,
+with a note attached. Two rounds of fixing, then escalate; never report a fail as done.
+
+Running them:
+
+```bash
+node tools/jarvis-bridge/design-check.mjs <url> --mode build --src src/components/<app>
+node "$HOME/.claude/skills/jury/scripts/audit.mjs" <url>
+```
+
+- The design check needs its own browser once per machine: `npm install && npx playwright
+  install chromium` inside `tools/jarvis-bridge`.
+- **Pass `--src src/components/<app>`.** Without it the check scans the whole repo and fails
+  you for a placeholder image in somebody else's `docs/` folder.
+- It reads into shadow DOM, so in dev it reports Next.js's own dev-tools button as an
+  unlabelled control. That one is not yours and does not ship.
+- Gradient-filled text (`background-clip: text`) computes as `rgba(0,0,0,0)` and every
+  contrast checker calls it unreadable. Use `color: #fff; -webkit-text-fill-color:
+  transparent;` — a real fallback, and the warning goes with it.
+- `jury`'s score comes from a **critic that has not seen the code**: give a fresh agent the
+  screenshots and the picked mockup, tell it what is environment (dev badges, scratch data,
+  the shared shell) so it does not deduct for those, and take the number it gives you.
+
+### Stop 3 — `npm run check:look`, before you commit
+
+Part of `npm run verify`. Every app's own components must carry at least one
+`data-standout` and one real `data-component` (a sourced Magic UI / Aceternity / React Bits /
+21st.dev piece), which is the house standard's floor made mechanical. Apps that predate the
+check are listed in `scripts/check-look.mjs` as legacy and are exempt **until they are
+touched** — rebuild one and it comes off the list.
+
+### What the owner reads as basic
+
+A centred card grid on a near-black page · default type at one size and weight · rounded boxes
+with a faint shadow as the only depth · everything the same visual weight · a feature the owner
+has to hunt for · no motion, or motion on everything.
+
+### Three traps this gate caught the first time it ran
+
+- **`embedded` does not mean "drop the heading".** A shell prop that removes a wordmark was
+  read as removing the `h1` too, and the page shipped with no heading at all — no first
+  element, and nothing for a screen reader. Suppress a title only for a shell that prints its
+  own.
+- **A fix inside one app often belongs in the shell.** EA Lab could not pass the 44px, 8px and
+  15px floors while sitting under a studio shell that broke all three. Fix it where it lives
+  (`src/components/studio-home/`), say which other apps that changes, and move on.
+- **Never draw a chart with no data behind it.** An empty state that invents a shape is a lie
+  on a screen the owner makes decisions from. Draw nothing, and say what would fill it.
