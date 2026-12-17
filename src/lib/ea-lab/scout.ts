@@ -31,7 +31,12 @@ export interface Candidate {
   source: CandidateSource;
   /** Out-of-sample rating, 0-100. Null when nothing trustworthy is measured. */
   score: number | null;
-  /** Why it cannot be rated at all, when it cannot. */
+  /**
+   * Why it must NEVER be run — a file that will not compile, content that was
+   * refused. Not "why it cannot be rated yet": unrated is the reason to
+   * backtest something, and feeding a rating's own blocked line in here once
+   * held back an entire library and left the scout with nothing to recommend.
+   */
   blocked?: string;
   /** Peak unhedged exposure as a multiple of the base lot. */
   nakedMultiple: number | null;
@@ -90,6 +95,51 @@ export function heldBack(c: Candidate): string | null {
   if (c.strategy === "manual-tool") return "A panel or tool, not an autonomous strategy.";
   if (c.source === "telegram" && !c.evidence?.hasFile) return "No runnable file was posted, only claims.";
   return null;
+}
+
+/**
+ * What the scout needs from one EA on the bench. Declared structurally, like
+ * BotFacts in ./sheet, so this file stays pure and a test can build one by
+ * hand without the client's fetch layer.
+ */
+export interface LibraryFacts {
+  id: string;
+  name: string;
+  /** Null when nothing trustworthy has been measured — NOT a reason to skip it. */
+  score: number | null;
+  /** Set only when the file itself cannot be run, e.g. it will not compile. */
+  compileError?: string | null;
+  nakedMultiple: number | null;
+  riskScore: number | null;
+  strategy: string | null;
+  quality: string | null;
+  tested: boolean;
+  forwardTested: boolean;
+  forwardRunning: boolean;
+  addedAt: number;
+}
+
+/**
+ * One bench EA as a candidate. The only thing that blocks it outright is a
+ * file that cannot be compiled; everything a rating refuses to score is a job
+ * for the scout, not a disqualification.
+ */
+export function libraryCandidate(f: LibraryFacts): Candidate {
+  return {
+    id: f.id,
+    name: f.name,
+    source: "library",
+    score: f.score,
+    blocked: f.compileError ? `Will not compile: ${f.compileError}` : undefined,
+    nakedMultiple: f.nakedMultiple,
+    riskScore: f.riskScore,
+    strategy: f.strategy,
+    quality: f.quality,
+    tested: f.tested,
+    forwardTested: f.forwardTested,
+    forwardRunning: f.forwardRunning,
+    addedAt: f.addedAt,
+  };
 }
 
 /** The evidence score for something that came out of a group chat, 0-40. */

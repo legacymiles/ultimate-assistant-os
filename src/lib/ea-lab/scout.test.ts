@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { dailyPicks, assess, heldBack, dayKey, type Candidate } from "./scout";
+import { dailyPicks, assess, heldBack, dayKey, type Candidate,
+  libraryCandidate,
+  type LibraryFacts,
+} from "./scout";
 import { foldCandidates, claimedReturnPct, isVerifiedLink, eaNameOf, isEaFile, parseMessage, type RawMessage } from "./telegram";
 
 const NOW = 1_700_000_000_000;
@@ -181,5 +184,48 @@ describe("dayKey timezone convention", () => {
     expect(dayKey(twoAm)).toBe("2026-12-17");
     expect(dayKey(twoAm, -300)).toBe("2026-12-16");
     expect(dayKey(twoAm, 60)).toBe("2026-12-17");
+  });
+});
+
+describe("libraryCandidate — the seam that once silenced the scout", () => {
+  const facts = (over: Partial<LibraryFacts> = {}): LibraryFacts => ({
+    id: "ea1",
+    name: "Fresh drop",
+    score: null,
+    nakedMultiple: null,
+    riskScore: null,
+    strategy: null,
+    quality: null,
+    tested: false,
+    forwardTested: false,
+    forwardRunning: false,
+    addedAt: Date.now(),
+    ...over,
+  });
+
+  it("does not hold back an EA merely because nothing has been measured", () => {
+    // The bug this exists for: rating.blocked says "Not tested yet." for every
+    // fresh EA, that line was passed through as `blocked`, and the scout held
+    // back a whole library of twenty and recommended nothing at all.
+    const c = libraryCandidate(facts());
+    expect(c.blocked).toBeUndefined();
+    expect(heldBack(c)).toBeNull();
+  });
+
+  it("recommends backtesting an untested library EA", () => {
+    const out = dailyPicks([libraryCandidate(facts())], Date.now());
+    expect(out.held).toHaveLength(0);
+    expect(out.picks).toHaveLength(1);
+    expect(out.picks[0].action).toBe("backtest");
+  });
+
+  it("holds back a file that will not compile, because that one truly cannot run", () => {
+    const c = libraryCandidate(facts({ compileError: "'OrderSend' - wrong parameters count" }));
+    expect(heldBack(c)).toContain("Will not compile");
+  });
+
+  it("still holds back what is genuinely dangerous", () => {
+    const c = libraryCandidate(facts({ tested: true, score: 70, nakedMultiple: 231 }));
+    expect(heldBack(c)).toContain("231×");
   });
 });

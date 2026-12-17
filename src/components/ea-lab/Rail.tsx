@@ -32,6 +32,9 @@ export function Rail({ current, counts, onPick }: {
             onClick={() => onPick(s.id)}
             aria-current={on ? "page" : undefined}
             title={s.hint}
+            // Without this the accessibility tree announced the hint alone —
+            // "what to try, and why" with no mention of the picks.
+            aria-label={`${s.label} — ${s.hint}`}
             className={`flex shrink-0 items-center gap-2.5 rounded-xl border px-4 py-2.5 text-[14px] font-medium transition ${
               on
                 ? "border-brand/45 bg-brand/15 text-ink shadow-[0_0_22px_-8px_var(--color-brand)]"

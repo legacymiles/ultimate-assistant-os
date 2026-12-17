@@ -17,7 +17,7 @@ import {
 import type { TradingAccount, AccountState } from "@/lib/ea-lab/accounts";
 import type { AccountSample, PaperRun } from "@/lib/ea-lab/live";
 import { paperStatus, DEFAULT_PAPER_POLICY, claimVsResult } from "@/lib/ea-lab/live";
-import { dailyPicks, type Candidate, type ScoutResult } from "@/lib/ea-lab/scout";
+import { dailyPicks, libraryCandidate, type Candidate, type ScoutResult } from "@/lib/ea-lab/scout";
 import type { ModelQuality } from "@/lib/ea-lab/types";
 
 /**
@@ -108,12 +108,13 @@ export function useLab(): Lab {
       const paper = paperStatus(runs, v.ea.id, DEFAULT_PAPER_POLICY, Date.now());
       const naked = best?.exposure.maxNakedLots ?? null;
       const base = best?.exposure.baseLot ?? 0;
-      return {
+      // rating.blocked is deliberately NOT passed as blocked: "Not tested yet"
+      // is the reason to back the thing, not to skip it.
+      return libraryCandidate({
         id: v.ea.id,
         name: v.ea.name,
-        source: "library",
         score: v.rating.score,
-        blocked: v.rating.blocked,
+        compileError: v.ea.compileError,
         nakedMultiple: naked !== null && base > 0 ? naked / base : null,
         riskScore: best?.exposure.riskScore ?? null,
         strategy: v.classification?.strategy ?? null,
@@ -122,7 +123,7 @@ export function useLab(): Lab {
         forwardTested: paper.verdict === "passed" || paper.verdict === "failed",
         forwardRunning: paper.verdict === "running",
         addedAt: v.ea.addedAt,
-      };
+      });
     });
     return dailyPicks(candidates, Date.now(), { tzOffsetMinutes: tz });
   }, [views, forward, tz]);

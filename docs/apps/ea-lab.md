@@ -128,6 +128,10 @@ the pipeline, `BorderBeam` on each of the day's two picks and on whatever is run
 - No route, type or export may carry a trading password out of the PC.
 - Editing one field of an account must not clear its saved password.
 - The runner must never parse a report; parsing stays in `src/lib/ea-lab/report.ts`.
+- **An untested EA must stay eligible for the scout's backtest pick.** `Candidate.blocked` means
+  "must never be run", not "cannot be rated yet". Passing a rating's own blocked line through it
+  once held back a library of twenty and left the scout recommending nothing at all; the mapping
+  now goes through `libraryCandidate()`, which blocks only on a compile failure, and a test guards it.
 
 ## Requested, not built yet
 
