@@ -4,3 +4,9 @@
 declare module "lzma" {
   export function decompress(data: number[] | Uint8Array): number[] | string;
 }
+
+// The decoder file the route imports directly, so it can be bundled.
+declare module "lzma/src/lzma_worker.js" {
+  const worker: { LZMA_WORKER: { decompress(data: number[] | Uint8Array): number[] | string } };
+  export default worker;
+}

@@ -52,6 +52,8 @@ const steps = [
   // --quiet-fail: a missing git history (a shallow CI clone) must not fail a deploy.
   ["node", ["scripts/timeline-log.mjs", "--quiet-fail"]],
   ["node", ["scripts/build-retry.mjs"]],
+  // Keeps the Worker under Cloudflare's upload limit. Must sit between these two.
+  ["node", ["scripts/cf-strip-manifests.mjs"]],
   ["npx", ["opennextjs-cloudflare", "build", "--skipNextBuild"]],
 ];
 

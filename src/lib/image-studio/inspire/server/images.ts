@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import sharp from "sharp";
+import { BadImageError, dominantColour, imageSize, toWebp } from "@/lib/images/server/pixels";
 import { SEED, SEED_DIR, seedSize } from "../seed";
 import tints from "../seed-tints.json";
 import { extractChips } from "../extract";
@@ -76,20 +76,16 @@ export async function ingest(id: string, dataUrl: string): Promise<Ingested> {
   if (!m) throw new HttpError(400, "That isn't an image file.");
   const buf = Buffer.from(m[1], "base64");
   if (buf.length > MAX_BYTES) throw new HttpError(413, "That image is over 12 MB. Use a smaller one.");
-  let meta: sharp.Metadata;
-  try {
-    meta = await sharp(buf).metadata();
-  } catch {
-    throw new HttpError(400, "That file couldn't be opened as an image.");
-  }
-  if (!meta.width || !meta.height) throw new HttpError(400, "That file couldn't be opened as an image.");
-  if (meta.width * meta.height > 40_000_000) throw new HttpError(413, "That image is too large to process.");
-  const base = sharp(buf).rotate();
-  const full = await base.clone().resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
-  const thumb = await base.clone().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 74 }).toBuffer();
-  const { dominant } = await sharp(full.data).stats();
-  await putImageBytes(id, full.data, thumb);
-  return { width: full.info.width, height: full.info.height, tint: `rgb(${dominant.r} ${dominant.g} ${dominant.b})` };
+  const size = await imageSize(buf).catch((err) => {
+    if (err instanceof BadImageError) throw new HttpError(400, err.message);
+    throw err;
+  });
+  if (size.width * size.height > 40_000_000) throw new HttpError(413, "That image is too large to process.");
+  const full = await toWebp(buf, { width: 2048, height: 2048, quality: 84 });
+  const thumb = await toWebp(buf, { width: 480, quality: 74 });
+  const dominant = await dominantColour(thumb.data);
+  await putImageBytes(id, full.data, thumb.data);
+  return { width: full.width, height: full.height, tint: `rgb(${dominant.r} ${dominant.g} ${dominant.b})` };
 }
 
 export function fileUrl(id: string, thumb = false): string {

@@ -1,37 +1,37 @@
 [
  {
-  "id": "25521e64:jarvis-remote",
+  "id": "381846e3:ea-world",
   "date": "2026-12-17",
-  "slug": "jarvis-remote",
-  "title": "One remote for the lights, TVs, fans and plugs around you",
-  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
-  "group": "core",
-  "source": "git"
- },
- {
-  "id": "25521e64:find-my-life",
-  "date": "2026-12-17",
-  "slug": "find-my-life",
-  "title": "One remote for the lights, TVs, fans and plugs around you",
-  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "slug": "ea-world",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "25521e64:jarvis",
+  "id": "381846e3:image-studio",
   "date": "2026-12-17",
-  "slug": "jarvis",
-  "title": "One remote for the lights, TVs, fans and plugs around you",
-  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "slug": "image-studio",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "25521e64:projects-timeline",
+  "id": "381846e3:images",
+  "date": "2026-12-17",
+  "slug": "images",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "381846e3:projects-timeline",
   "date": "2026-12-17",
   "slug": "projects-timeline",
-  "title": "One remote for the lights, TVs, fans and plugs around you",
-  "detail": "Scan through brand accounts (SwitchBot, Govee, LIFX) and a PC helper (Roku, Sonos, Samsung, Hue, WiZ, Kasa, Yeelight), a picture per device, camera pick, rooms, scenes, schedules, household invites, energy, phone tiles, a Dashboard widget, a chat tool and a practice home until a real device arrives.",
+  "title": "Fix the 11 routes that never loaded on the live site",
+  "detail": "A Cloudflare Worker cannot load native code or a require() built at run time, so ten Image Studio routes (sharp) and the Replay tick route (lzma) answered 500 before running a line.",
   "group": "supporting",
   "source": "git"
  },

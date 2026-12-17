@@ -26,6 +26,14 @@
     "binding": "ASSETS"
   },
 
+  // Cloudflare's image service: Image Studio resizes and converts uploads and
+  // generated pictures with it, because a Worker cannot load sharp. See
+  // src/lib/images/server/pixels.ts. Takes no room in the Worker. The free
+  // allowance is 5,000 transformations a month; a saved picture uses three.
+  "images": {
+    "binding": "IMAGES"
+  },
+
   // The Worker calling itself, which the adapter needs for cached routes.
   // The service name must equal "name" above.
   "services": [
@@ -77,9 +85,6 @@
   // "r2_buckets" with NEXT_INC_CACHE_R2_BUCKET — Next.js's incremental cache.
   //   This site renders per-viewer and signed-in, so there is almost nothing to
   //   cache between people. Add it only if a public page is ever made static.
-  //
-  // "images" with the IMAGES binding — nothing here imports next/image
-  //   (checked: zero files), so the optimizer has no work to do.
   //
   // "limits": { "cpu_ms": ... } — only valid on Workers Paid. The free plan
   //   allows 10ms of CPU per request, which server-rendering this site exceeds.

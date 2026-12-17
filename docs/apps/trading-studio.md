@@ -24,6 +24,8 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- **Replay loads real ticks on the live site** (`/api/ea-replay/ticks`). The live site is a Cloudflare Worker, so the LZMA decoder must be bundled: import `lzma/src/lzma_worker.js` directly, never `lzma`, whose index finds that file with a `require()` built at run time and takes the whole route down.
+
 ## Requested, not built yet
 
 _Nothing waiting._

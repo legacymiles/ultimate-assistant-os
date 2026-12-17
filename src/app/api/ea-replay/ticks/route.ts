@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import * as LZMA from "lzma";
+// The decoder file itself, not the package: the package's index finds this file
+// with a require() built at run time, which a Cloudflare Worker cannot do.
+import lzmaWorker from "lzma/src/lzma_worker.js";
 import { detectScale, hourUrl, hoursBetween, parseHour, type RawTick } from "@/lib/ea-replay/dukascopy";
 import { instrumentById } from "@/lib/ea-replay/instruments";
 import { encodeTicks, type TickSeries } from "@/lib/ea-replay/types";
@@ -86,7 +88,7 @@ async function fetchHour(duka: string, hourStart: number, inst: NonNullable<Retu
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const buf = new Uint8Array(await res.arrayBuffer());
       if (buf.byteLength === 0) return []; // an empty hour: market closed
-      const out = LZMA.decompress(buf);
+      const out = lzmaWorker.LZMA_WORKER.decompress(buf);
       const bytes = typeof out === "string" ? new Uint8Array(Buffer.from(out, "utf8")) : Uint8Array.from(out, (b) => b & 0xff);
       return parseHour(bytes, hourStart, detectScale(bytes, inst));
     } catch (e) {

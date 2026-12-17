@@ -2,7 +2,7 @@
 
 Route: `/apps/image-studio` · Category: Image · Live
 
-Record reviewed: 2026-12-16
+Record reviewed: 2026-12-17
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -33,7 +33,7 @@ A studio of specialist image agents, each an expert in one look. Nostalgia turns
 
 ### Styleprint
 
-- **Visual DNA extraction** — upload up to four references of one look and a vision model reads fourteen characteristics out of them: lighting, contrast, colour, camera, lens, composition, texture, motion, technique, background, flaws, mood, subject treatment and the signature detail. `cleanSpec()` (`src/lib/image-studio/styleprint/spec.ts`) runs over every answer before it is stored: unknown fields are dropped, text is capped, and `scrubSubject()` removes anything that named the picture's subject — wardrobe, a particular place, a named person, a particular prop — and says which phrases it took out. Three anti-copy rules are present in every spec's negatives and cannot be edited away, so a style describes a look and never the photograph it was read from. With no AI key it measures what sharp can measure (shape, exposure, contrast, palette), fills those four fields, and says so instead of pretending.
+- **Visual DNA extraction** — upload up to four references of one look and a vision model reads fourteen characteristics out of them: lighting, contrast, colour, camera, lens, composition, texture, motion, technique, background, flaws, mood, subject treatment and the signature detail. `cleanSpec()` (`src/lib/image-studio/styleprint/spec.ts`) runs over every answer before it is stored: unknown fields are dropped, text is capped, and `scrubSubject()` removes anything that named the picture's subject — wardrobe, a particular place, a named person, a particular prop — and says which phrases it took out. Three anti-copy rules are present in every spec's negatives and cannot be edited away, so a style describes a look and never the photograph it was read from. With no AI key it measures what the pixels alone can say (shape, exposure, contrast, palette), fills those four fields, and says so instead of pretending.
 - **Style Director** — one instruction in your own words ("colder, and keep the grain") changes only the fields it touches. The answer carries a field-by-field diff: changed rows are marked and show what they used to say. `applyEdit()` never overwrites — every edit mints a new version and keeps the old one, on a draft and on a saved style alike, capped at 30.
 - **Proof on three subjects** — three fixed, deliberately unrelated subjects (a night street, someone getting into a car, a close portrait). If the look holds on all three it is a style rather than a copy of one picture. Changing the look clears the proofs, because three pictures of a style that no longer exists are worse than none.
 - **Approve before save** — a draft lives in its own table (`styleprint_drafts`), is never listed, published or reachable by another account, and is deleted the moment it is approved. The gate is the schema, not a flag, so no query can leak an unapproved style by forgetting a filter.
@@ -68,6 +68,9 @@ A studio of specialist image agents, each an expert in one look. Nostalgia turns
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
 
+- **No native module in a server route.** The live site is a Cloudflare Worker, which cannot load one: a single `import sharp` anywhere in a route's imports kills the whole route before it runs (ten Image Studio routes answered 500 that way). All server-side picture work goes through `src/lib/images/server/pixels.ts`: Cloudflare's Images binding (`IMAGES` in `wrangler.jsonc`) on the Worker and in `next dev`, sharp only on a plain Node host, loaded so no bundler can follow it.
+- Every stored picture is still a still webp, at most 2048 px plus a 480 px thumbnail, turned the right way up with its metadata (GPS, camera serial) gone, and a file that is not a picture is refused with a plain sentence.
+- The Images binding's free allowance is 5,000 transformations a month (a saved picture uses three, a no-key colour reading one). When it runs out the screen says so instead of blaming the file.
 - Inspire Explore loads for a signed-out visitor and shows the starter set even if the database tables are missing.
 - `/apps/image-studio` and `/api/image-studio/{rewrite,generate}` stay owner-only; only `/apps/image-studio/inspire` and `/api/image-studio/inspire/*` are public (`INSPIRE_PUBLIC` in `src/lib/hubAccess.ts`).
 - A private image's file is never served to anyone but its owner (and the studio owner).
