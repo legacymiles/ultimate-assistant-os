@@ -61,7 +61,10 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   - **Starred apps** carry the catalog's own `AnimatedIcon`, when the app was last opened, and
     "Takes links" where it has a drop box.
 - **A model on your own graphics card (Dec 16 2026)** — the chat model menu gained a fourth
-  group, "On your own GPU · free", holding whatever abliterated GGUF models are installed in
+  group, "On your own GPU · free". It asks through the PC bridge (`brain/local`,
+  `brain/local/list`), NOT Bionic directly: Bionic sends no CORS header at all, so a tab cannot
+  reach 127.0.0.1:1235 however right the address is. The group holds whatever GGUF models are
+  installed in
   Bionic (LM Studio, renamed in Dec 2026) — the two curated entries lead with their own reasons
   to pick them, and anything else Bionic reports is listed after them (`localModelsToShow`), so
   installing a third model needs no code change. Whether a discovered one can be shown a picture
@@ -1087,6 +1090,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 
 ## Must keep working
+
+- **A local model is asked through the bridge, never straight from the page.** Bionic sends no
+  `Access-Control-Allow-Origin`, so a direct fetch is blocked by the browser before Bionic sees
+  it — measured, while `curl` got 200 from the same URL. Bionic's `--cors` flag would fix it by
+  letting every website the owner visits reach their local models; the bridge costs nothing.
+- **The local rung has no cloud fallback runner.** Falling back silently would spend cloud credit
+  under a picker still saying "my GPU". With no runner it fails and the ladder steps down out loud.
+- **The local rung never calls the server to prepare a turn.** That posted the messages to the hub
+  before the GPU saw them, under a heading promising "nothing leaves the machine".
 
 - **A pasted link is never saved without being shown first.** The box reads; the popup saves. If
   `LinkDrop`'s submit ever writes directly — the shape the YouTube widget used to have — the whole

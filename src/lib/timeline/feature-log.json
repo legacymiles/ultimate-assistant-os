@@ -1,5 +1,41 @@
 [
  {
+  "id": "6ec0a0fb:local-llm",
+  "date": "2026-12-16",
+  "slug": "local-llm",
+  "title": "Your own GPU answers through the PC bridge, so the browser can reach it",
+  "detail": "The local-model lane shipped this morning could never have worked. It fetched Bionic at 127.0.0.1:1235 straight from the page, and Bionic sends no Access-Control-Allow-Origin header at all, so the browser refused every request before Bionic saw it - while curl got 200 from the same URL at the same m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6ec0a0fb:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "Your own GPU answers through the PC bridge, so the browser can reach it",
+  "detail": "The local-model lane shipped this morning could never have worked. It fetched Bionic at 127.0.0.1:1235 straight from the page, and Bionic sends no Access-Control-Allow-Origin header at all, so the browser refused every request before Bionic saw it - while curl got 200 from the same URL at the same m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6ec0a0fb:jarvis-brain",
+  "date": "2026-12-16",
+  "slug": "jarvis-brain",
+  "title": "Your own GPU answers through the PC bridge, so the browser can reach it",
+  "detail": "The local-model lane shipped this morning could never have worked. It fetched Bionic at 127.0.0.1:1235 straight from the page, and Bionic sends no Access-Control-Allow-Origin header at all, so the browser refused every request before Bionic saw it - while curl got 200 from the same URL at the same m",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2b44e67d:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Record the lobby heartbeat rule",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f38843bb:websites",
   "date": "2026-12-16",
   "slug": "websites",
