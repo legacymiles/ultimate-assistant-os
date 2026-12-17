@@ -54,6 +54,8 @@ const NOT_DESIGN = new Set([
   "rea-to-workflow",
   // Video and mobile. The Redesigner skins a website; neither of these is one.
   "promo-video",
+  // Poster art for a card, drawn on the GPU - an image, not a look a page is redesigned into.
+  "promo-poster",
   "supercut",
   "expo-design-system",
 ]);
