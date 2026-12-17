@@ -236,7 +236,11 @@ export default function GodsArmyApp() {
       at: Date.now(),
     });
     const a = announceRoom(info());
-    const tick = window.setInterval(() => a.update(info()), 25_000);
+    // Four minutes, not twenty-five seconds: every refresh APPENDS a presence
+    // entry that every browser then receives (see STALE_MS in lobby.ts). Real
+    // changes — someone joins, the mode changes, the match starts — go out at
+    // once through `info()` below; this only keeps the room from going stale.
+    const tick = window.setInterval(() => a.update(info()), 240_000);
     a.update(info());
     return () => {
       window.clearInterval(tick);
