@@ -19,6 +19,7 @@ import { useStyleprint } from "@/lib/image-studio/styleprint/useStyleprint";
 import { HOUSE_HUE, roomHue } from "@/lib/image-studio/styleprint/room";
 import { Icon, Mark, type IconName } from "./icons";
 import { ExploreView } from "./ExploreView";
+import { Aurora } from "./Aurora";
 import "./styleprint.css";
 
 // Explore is what you land on, so it ships with the shell. The other eight
@@ -169,6 +170,9 @@ export default function StyleprintApp() {
       <a className="skip-link" href="#sp-main">
         Skip to the page
       </a>
+      {/* Mounted here, once, rather than per view: it sits behind every screen
+          and costs one composited layer instead of eleven. */}
+      <Aurora />
       <div className="shell">
         <nav className="rail" aria-label="Styleprint">
           {/* The mark is a mark, not a control: an icon-only button is a

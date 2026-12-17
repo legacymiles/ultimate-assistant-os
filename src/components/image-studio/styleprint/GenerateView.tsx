@@ -19,7 +19,7 @@ import { summarise } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import type { Screen } from "./StyleprintApp";
-import { Empty, Field, FeatureRail, Lit, ProviderNotice } from "./parts";
+import { Empty, Field, FeatureRail, Lit, ProviderNotice, StyleCard } from "./parts";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
 import { PictureAgent } from "./PictureAgent";
@@ -128,6 +128,35 @@ export function GenerateView({ api, go, id }: { api: StyleprintApi; go: (s: Scre
       <div className="split-2">
         <Lit label="generation-desk">
         <section className="panel">
+          {/* The owner's note, 16 Dec 2026: "on the explore tab when users are
+              selecting a style ... it should show the grid card as they are
+              prompting ... users probably forgot what they selected." So the
+              card they picked from the wall is the card they keep, in full,
+              pinned while they write — not a 48px swatch at the bottom of the
+              other column where it was. */}
+          <div className="picked">
+            <div className="picked-card">
+              <StyleCard style={style} onOpen={(sid) => go({ at: "style", id: sid })} />
+            </div>
+            <div className="picked-body">
+              <p className="kicker">Drawing in</p>
+              <h2 className="h3">{style.name}</h2>
+              <p className="muted">
+                Every picture below carries this style, version {style.version}. You decide what is in the frame; it decides the light, the lens, the colour and the grain.
+              </p>
+              <div className="row">
+                <button className="btn btn-sm" type="button" onClick={() => go({ at: "explore" })}>
+                  <Icon name="explore" size={16} />
+                  <span>Pick a different style</span>
+                </button>
+                <button className="btn btn-sm" type="button" onClick={() => go({ at: "mixer", seed: style.id })}>
+                  <Icon name="mixer" size={16} />
+                  <span>Mix it with another</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <h2 className="h4">What to draw</h2>
           <PictureAgent api={api} style={style} subject={prompt} onSubject={setPrompt} />
           <Field label="The subject" hint="the agent fills this in — edit it freely">
@@ -274,7 +303,7 @@ export function GenerateView({ api, go, id }: { api: StyleprintApi; go: (s: Scre
           <div className="row" style={{ marginTop: 16 }}>
             <Swatch look={lookFor(style)} seed={seedOf(style.id)} className="sw-chip" />
             <p className="muted">
-              Every picture here carries {style.name} v{style.version}. Change the style and the old pictures stay as they were.
+              Change {style.name} after today and these pictures stay exactly as they are — each one is pinned to the version that drew it.
             </p>
           </div>
         </section>

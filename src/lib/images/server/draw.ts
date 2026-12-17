@@ -119,6 +119,26 @@ export async function localUp(force = false): Promise<boolean> {
   return up;
 }
 
+/**
+ * Is the PC's drawer up but already drawing something?
+ *
+ * Asked only when a draw has just failed, so it is deliberately uncached: the
+ * difference between "WanGP isn't running" and "WanGP is drawing someone
+ * else's picture" is the difference between a setup problem and waiting
+ * thirty seconds, and telling a person the first when it is the second sends
+ * them to Pinokio for nothing.
+ */
+export async function localBusy(): Promise<boolean> {
+  try {
+    const res = await fetch(`${LOCAL_URL}/health`, { signal: AbortSignal.timeout(HEALTH_MS), cache: "no-store" });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { ok?: boolean; busy?: boolean };
+    return Boolean(data.ok && data.busy);
+  } catch {
+    return false;
+  }
+}
+
 /** Can the PC's drawer start from a picture? Asked after `localUp`. */
 export async function localTakesRefs(): Promise<boolean> {
   await localUp();

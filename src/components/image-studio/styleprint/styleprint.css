@@ -12,18 +12,36 @@
    --------------------------------------------------------------------------- */
 
 .sp-root {
-  --field: #06080c;
-  --field-2: #0a0d12;
+  /* --field is kept as the DARKEST point of the grade, because a dozen rules
+     use it for a solid chip or a thumb border where a gradient makes no
+     sense. The page itself never shows it on its own any more. */
+  --field: #0e1a2b;
+  --field-2: #1a1226;
+  /* "Graded gallery" — the owner's pick, 16 Dec 2026, over two other
+     directions. No black anywhere: the page is one long plum-to-navy grade,
+     and each section sits on its own tinted band. The three faint room lights
+     that shipped before ticked the house rule on paper and still read as flat
+     black on screen, which is what got the rule rewritten with numbers in it
+     (house-standard 2c). */
+  --grade: linear-gradient(170deg, #1f1430 0%, #1a1226 22%, #141b2e 52%, #0e1a2b 76%, #161228 100%);
+  /* The four band hues, in the order the sections use them. */
+  --tint-1: 245, 183, 61;   /* amber  — the accent's own hue */
+  --tint-2: 53, 200, 200;   /* teal */
+  --tint-3: 139, 92, 246;   /* violet */
+  --tint-4: 236, 72, 153;   /* rose */
   --glass: rgba(255, 255, 255, 0.045);
   --glass-hi: rgba(255, 255, 255, 0.075);
   --edge-top: rgba(255, 255, 255, 0.10);
   --edge: rgba(255, 255, 255, 0.06);
   --edge-2: rgba(255, 255, 255, 0.13);
   --ink: rgba(255, 255, 255, 0.94);
-  --ink-2: rgba(255, 255, 255, 0.64);
-  /* 0.44 measured at 4.3:1 on the field — under AA, by a hair, on every faint
-     label in the app. 0.54 reads at ~6:1 and still sits clearly below --ink-2. */
-  --ink-3: rgba(255, 255, 255, 0.54);
+  /* Both raised on 16 Dec 2026, when the field stopped being near-black.
+     0.54 measured 6:1 on #06080c and only 3.86:1 on the brightest point of
+     the grade — the ground got lighter, so white ink got harder to read, and
+     the quiet label was the one that fell under AA. Measured again after:
+     6.20:1 and 5.06:1 on that same worst pixel. */
+  --ink-2: rgba(255, 255, 255, 0.72);
+  --ink-3: rgba(255, 255, 255, 0.62);
   --accent: oklch(0.80 0.15 75);
   --accent-dim: oklch(0.80 0.15 75 / 0.16);
   --accent-ink: #1a1203;
@@ -54,12 +72,19 @@
   color-scheme: dark;
   min-height: 100dvh;
   position: relative;
+  /* clip, not hidden: `hidden` would make this a scroll container and kill
+     the sticky rail and topbar. It is here because a fixed, full-viewport
+     layer (the aurora, and the bands' full-bleed ::before) measures against
+     the layout viewport, which on a phone is a few px wider than the content
+     box — four pixels of sideways scroll, which the design check fails and a
+     thumb finds instantly. */
+  overflow-x: clip;
   /* The room a dark page needs. A flat near-black field under glass is the
      grey-plastic failure the house standard names, and it is what "a bit
      boring" means when someone says it about a dark app. So: three slow
      lights, drifting, and --room — the hue of whatever you are looking at —
      is one of them. Open a cold style and the room goes cold. */
-  background: var(--field);
+  background: #151024 var(--grade) fixed;
   color: var(--ink);
   font-family: var(--sans);
   font-size: 17px;
@@ -76,9 +101,9 @@
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(42vmax 32vmax at 78% 6%, oklch(0.80 0.15 var(--room, 75) / 0.17), transparent 64%),
-    radial-gradient(38vmax 30vmax at 10% 86%, oklch(0.66 0.13 calc(var(--room, 75) + 170) / 0.13), transparent 62%),
-    radial-gradient(52vmax 40vmax at 52% 48%, oklch(0.52 0.08 calc(var(--room, 75) - 40) / 0.08), transparent 70%);
+    radial-gradient(42vmax 32vmax at 78% 6%, oklch(0.80 0.15 var(--room, 75) / 0.42), transparent 64%),
+    radial-gradient(38vmax 30vmax at 10% 86%, oklch(0.66 0.14 calc(var(--room, 75) + 170) / 0.36), transparent 62%),
+    radial-gradient(52vmax 40vmax at 52% 48%, oklch(0.52 0.10 calc(var(--room, 75) - 40) / 0.24), transparent 70%);
   filter: blur(22px);
   animation: sp-drift 54s var(--spring) infinite alternate;
   transition: background 1.2s linear;
@@ -87,6 +112,101 @@
   0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
   50%  { transform: translate3d(3%, 2%, 0) scale(1.06); }
   100% { transform: translate3d(-1%, 3%, 0) scale(1.02); }
+}
+
+/* ----- the aurora ----------------------------------------------------------
+   @aceternity/aurora-background, restyled: four blurred ribbons drifting
+   behind everything, each one taking its hue from --room so the open style
+   still colours the whole room. Fixed and pointer-transparent; one composited
+   layer for the whole app. */
+/* `.sp-root > *` below sets position:relative on every direct child, and it
+   comes later in this file, so this selector has to out-rank it rather than
+   tie with it. */
+.sp-root > .aurora {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  overflow: hidden; contain: strict;
+}
+.aurora i {
+  position: absolute; display: block; border-radius: 50%;
+  filter: blur(90px); opacity: 0.5; mix-blend-mode: screen;
+  will-change: transform;
+}
+.aurora-1 { width: 58%; height: 86%; left: -10%; top: -26%; background: radial-gradient(circle, oklch(0.78 0.16 var(--room, 75)), transparent 68%); animation: sp-au1 26s ease-in-out infinite alternate; }
+.aurora-2 { width: 50%; height: 80%; left: 32%; top: -18%; background: radial-gradient(circle, oklch(0.60 0.18 calc(var(--room, 75) + 215)), transparent 68%); animation: sp-au2 31s ease-in-out infinite alternate; }
+.aurora-3 { width: 46%; height: 84%; left: 60%; top: 8%; background: radial-gradient(circle, oklch(0.72 0.14 calc(var(--room, 75) + 110)), transparent 68%); animation: sp-au3 23s ease-in-out infinite alternate; }
+.aurora-4 { width: 54%; height: 72%; left: 8%; top: 46%; background: radial-gradient(circle, oklch(0.62 0.17 calc(var(--room, 75) - 55)), transparent 70%); animation: sp-au1 35s ease-in-out infinite alternate-reverse; }
+@keyframes sp-au1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9%, 7%, 0) scale(1.16); } }
+@keyframes sp-au2 { from { transform: translate3d(0, 0, 0) scale(1.08); } to { transform: translate3d(-11%, 10%, 0) scale(0.94); } }
+@keyframes sp-au3 { from { transform: translate3d(0, 0, 0) scale(0.96); } to { transform: translate3d(-8%, -9%, 0) scale(1.14); } }
+@media (prefers-reduced-motion: reduce) {
+  .aurora i { animation: none; }
+}
+
+/* ----- the bands -----------------------------------------------------------
+   Each section sits on its own full-bleed tint, cycling amber → teal →
+   violet → rose. The negative inline inset is the same trick the topbar uses
+   to escape --main's padding; the band is a ::before so no markup changed and
+   every view got this at once. "0 sections of identical ground" is a pass
+   line in house-standard 2c, and four tints across a long page is how it is
+   met without the page turning into a paint chart. */
+.main > section { position: relative; }
+.main > section::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -56px; bottom: -56px;
+  left: clamp(-20px, -3vw, -48px); right: clamp(-20px, -3vw, -48px);
+  pointer-events: none;
+  /* Two layers, because one is not enough on a long section. The horizontal
+     one is the band's own hue; the vertical one walks toward the NEXT band's
+     hue down its length. The "Everything" wall is 6,600px tall — a third of
+     the page on one flat tint measured as a 0.033 chroma spread, which is the
+     even-wash line in house-standard 2c failing honestly. */
+  background:
+    linear-gradient(188deg, transparent 26%, rgba(var(--band-2, var(--tint-2)), calc(var(--band-a, 0.26) * 0.85)) 100%),
+    linear-gradient(100deg, rgba(var(--band, var(--tint-1)), var(--band-a, 0.26)), rgba(var(--band, var(--tint-1)), calc(var(--band-a, 0.26) * 0.55)) 54%, rgba(var(--band, var(--tint-1)), calc(var(--band-a, 0.26) * 0.3)));
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+/* The strength alternates as well as the hue. Four hues at one even strength
+   measured as a 0.009 chroma spread — technically four colours, visually one
+   wash, which is the second line of the pass table in house-standard 2c and
+   the reason it is there. */
+.main > section:nth-of-type(odd)::before { --band-a: 0.46; }
+.main > section:nth-of-type(even)::before { --band-a: 0.14; }
+.main > section:nth-of-type(4n + 1) { --band: var(--tint-1); --band-2: var(--tint-3); }
+.main > section:nth-of-type(4n + 2) { --band: var(--tint-2); --band-2: var(--tint-4); }
+.main > section:nth-of-type(4n + 3) { --band: var(--tint-3); --band-2: var(--tint-1); }
+.main > section:nth-of-type(4n + 4) { --band: var(--tint-4); --band-2: var(--tint-2); }
+/* A panel is its own glass surface and already has a ground; a band under it
+   would be two layers of tint reading as one muddy one. */
+.main > section.panel::before { display: none; }
+
+/* On a phone the column is narrower than one band's gradient was written for,
+   so its far end arrived almost colourless and the 112px gaps between
+   sections showed bare grade: measured 8/12 points with colour and a 0.039
+   spread, both sitting on the floor. Stronger bands, and a mask that fades
+   over 6% instead of 14%, so consecutive bands meet rather than leave a
+   neutral strip. */
+@media (max-width: 900px) {
+  .main > section::before {
+    top: -72px; bottom: -72px;
+    mask-image: linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
+  }
+  .main > section:nth-of-type(odd)::before { --band-a: 0.46; }
+  .main > section:nth-of-type(even)::before { --band-a: 0.20; }
+}
+
+/* The hero gets the warmest of the four, across its whole width, so the first
+   screen is never the flattest one. */
+.page-head { position: relative; }
+.page-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40px clamp(-20px, -3vw, -48px) -28px;
+  pointer-events: none;
+  background: linear-gradient(150deg, rgba(var(--tint-1), 0.2), rgba(var(--tint-4), 0.14) 52%, transparent 86%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
 }
 .sp-root > * { position: relative; z-index: 1; }
 
@@ -132,7 +252,8 @@ small, .small { font-size: 15px; }
   position: sticky; top: 0; height: 100dvh; z-index: 50;
   display: flex; flex-direction: column; gap: 4px; align-items: stretch;
   padding: 20px 10px; border-right: 1px solid var(--edge);
-  background: linear-gradient(to bottom, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
+  background: linear-gradient(180deg, rgba(var(--tint-1), 0.13), rgba(var(--tint-3), 0.15), rgba(var(--tint-2), 0.11));
+  backdrop-filter: blur(24px) saturate(160%);
   backdrop-filter: blur(24px) saturate(140%);
 }
 .rail-mark { display: grid; place-items: center; height: 56px; margin-bottom: 16px; }
@@ -160,7 +281,7 @@ small, .small { font-size: 15px; }
   position: sticky; top: 0; z-index: 40;
   display: flex; align-items: center; gap: 16px; min-height: 84px;
   margin: 0 clamp(-20px, -3vw, -48px) 0; padding: 14px clamp(20px, 3vw, 48px);
-  background: linear-gradient(to bottom, rgba(6,8,12,0.96), rgba(6,8,12,0.78));
+  background: linear-gradient(110deg, rgba(43, 26, 66, 0.93), rgba(22, 36, 58, 0.88));
   backdrop-filter: blur(18px) saturate(130%);
   backdrop-filter: blur(20px); border-bottom: 1px solid var(--edge);
 }
@@ -638,7 +759,9 @@ small, .small { font-size: 15px; }
        bar's own padding. Measured at 4.6px, then 6.6px; 14px is the first
        value that keeps every neighbour clear of the 8px floor. */
     padding: 14px 10px; border-radius: 22px;
-    background: rgba(8,10,15,0.97); backdrop-filter: blur(24px) saturate(140%);
+    /* Tinted like the rail it replaces: at 0.97 black this was the one
+       flat-black object left on a phone screen. */
+    background: linear-gradient(120deg, rgba(43, 26, 66, 0.96), rgba(22, 36, 58, 0.95)); backdrop-filter: blur(24px) saturate(160%);
     border: 1px solid var(--edge-2); box-shadow: 0 24px 50px -16px rgba(0,0,0,0.8);
   }
   .tabbar .rail-item { min-width: 0; justify-content: center; padding: 8px 4px; }
@@ -768,6 +891,28 @@ button.tag { cursor: pointer; font: inherit; font-size: 15px; }
 .bench-body { flex: 1; min-width: 0; }
 .bench-title { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; margin-bottom: 8px; }
 .bench-title span { font-family: var(--mono); color: var(--accent); }
+
+/* The bench slot IS the way to change it, so it looks like a control and says
+   so in a word. 48px of swatch with no label was the hidden feature. */
+.bench-pick {
+  display: grid; gap: 4px; justify-items: center; width: 76px; flex: 0 0 auto;
+  padding: 6px; border-radius: 14px; border: 1px solid var(--edge-2); background: var(--glass);
+  transition: background 180ms var(--spring), border-color 180ms var(--spring), transform 180ms var(--spring);
+}
+.bench-pick:hover, .bench-pick:focus-visible { background: var(--glass-hi); border-color: var(--accent); transform: translateY(-2px); }
+.bench-pick img, .bench-pick .sw { width: 62px; height: 62px; object-fit: cover; border-radius: 10px; display: block; }
+.bench-pick > span { font-size: 15px; color: var(--ink-2); }
+
+/* Draw a picture with the fused mix, and keep it. */
+.mix-draw { display: grid; gap: 12px; align-items: end; grid-template-columns: minmax(0, 1fr) auto; }
+.mix-shot { max-width: 360px; }
+.mix-shot figcaption { display: flex; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 720px) {
+  .mix-draw { grid-template-columns: 1fr; }
+  .bench-pick { width: 66px; }
+  .bench-pick img, .bench-pick .sw { width: 52px; height: 52px; }
+}
 .sw-chip { width: 58px; height: 58px; flex: none; border-radius: var(--r-ctrl); overflow: hidden; }
 
 /* ----- drafts, history, creators --------------------------------------------- */
@@ -949,6 +1094,13 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
 /* ----- the reveal ---------------------------------------------------------- */
 .trail { position: relative; border-radius: var(--r-panel); overflow: hidden; border: 1px solid var(--edge); background: #04060a; box-shadow: inset 0 1px 0 var(--edge-top), 0 40px 70px -50px rgba(0,0,0,1); }
 .trail .trail-canvas { display: block; width: 100%; height: clamp(300px, 40vw, 520px); touch-action: pan-y; }
+/* #04060a is right UNDER a photograph and wrong while there isn't one: the
+   reserved featured slot was a black rectangle at the top of the page, which
+   is the exact thing the no-black-page rule is about. */
+.trail[aria-busy="true"] {
+  background: linear-gradient(118deg, rgba(var(--tint-1), 0.26), rgba(var(--tint-3), 0.22) 52%, rgba(var(--tint-2), 0.2));
+}
+.trail[aria-busy="true"] .shimmer { background: rgba(255, 255, 255, 0.04); }
 .trail-hint {
   position: absolute; z-index: 3; left: 16px; top: 16px; margin: 0;
   padding: 9px 15px; border-radius: 999px; font-size: 16px; color: var(--ink);
@@ -985,8 +1137,15 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
 .lens-note { font-size: 15px; color: var(--ink-3); margin-top: 10px; }
 
 /* ----- the wall arrives as you scroll -------------------------------------- */
+/* The max-height is not a design choice: a full-page screenshot is taken by
+   stretching the viewport to the whole document, and in a viewport taller than
+   the page every card's view() range collapses at progress 0 — opacity 0. The
+   page was fine; every capture of it was a column of black holes, which made
+   the screenshots useless for judging exactly the thing they are taken to
+   judge. No real window is 2200px tall, so this only switches the entrance off
+   where it was lying. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) and (max-height: 2200px) {
     .grid > * {
       animation: sp-rise linear both;
       animation-timeline: view();
@@ -1028,8 +1187,91 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
 .bubble.is-thinking { opacity: 0.72; }
 .agent-ideas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 15px; }
 .agent-offline { display: flex; align-items: flex-start; gap: 7px; }
-.agent-ask { display: flex; gap: 10px; align-items: center; }
-.agent-ask .input { flex: 1; min-width: 0; }
+.agent-ask { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.agent-ask .input { flex: 1; min-width: 220px; }
+.bubble p { margin: 0; }
+
+/* ----- the pick-a-style popup ---------------------------------------------
+   Every style, as pictures, searchable. It replaced a capped list of twelve
+   name-only pills: you cannot choose a look by reading its name. */
+.sheet-back {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px;
+  background: rgba(3, 4, 7, 0.74); backdrop-filter: blur(10px);
+  animation: sp-fade 220ms var(--expo) both;
+}
+@keyframes sp-fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet {
+  width: min(1180px, 100%); max-height: min(88dvh, 940px); display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr); gap: 18px;
+  padding: 24px; border-radius: 26px; border: 1px solid var(--edge-2);
+  background: linear-gradient(170deg, var(--field-2), var(--field));
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.66), inset 0 1px 0 var(--edge-top);
+  animation: sp-lift 300ms var(--expo) both;
+}
+@keyframes sp-lift { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.sheet-head > div { display: grid; gap: 6px; }
+.sheet-filters { display: grid; gap: 12px; }
+.sheet-body { overflow-y: auto; padding-right: 6px; }
+.grid-pick { grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 18px; }
+.pick-slot { display: grid; gap: 10px; align-content: start; }
+.pick-slot .btn { width: 100%; justify-content: center; }
+.pick-slot.is-taken { opacity: 0.56; }
+
+@media (max-width: 720px) {
+  .sheet-back { padding: 0; align-items: end; }
+  .sheet { max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 20px 16px; }
+  .grid-pick { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-back, .sheet { animation: none; }
+}
+
+/* ----- the style you picked, kept on screen while you write ---------------
+   The owner, 16 Dec 2026: the wall is a wall of pictures, and by the time you
+   are typing a subject you have scrolled away from the one you chose. So the
+   real card comes with you, at card size, not as a chip. */
+.picked {
+  display: grid; grid-template-columns: minmax(180px, 230px) 1fr; gap: 20px; align-items: start;
+  padding: 16px; border-radius: var(--r-panel); border: 1px solid var(--edge-2);
+  background: linear-gradient(135deg, var(--glass-hi), var(--glass));
+}
+.picked-card .card { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42); }
+/* Card-sized, not wall-sized. At full card height the pinned block was 532px
+   — more than half the viewport, above the box you are meant to be typing in,
+   which is its own kind of in-the-way. */
+.picked-card .card-img, .picked-card .sw { height: 196px; object-fit: cover; }
+.picked-card .card-uses { display: none; }
+.picked-body { display: grid; gap: 10px; align-content: start; }
+.picked-body .row { gap: 10px; flex-wrap: wrap; }
+
+@media (min-width: 1100px) {
+  /* Pinned, so it survives a long prompt panel without a second scrollbar. */
+  .picked { position: sticky; top: 16px; z-index: 3; backdrop-filter: blur(18px) saturate(140%); }
+  .picked-card { width: 196px; }
+}
+@media (max-width: 720px) {
+  .picked { grid-template-columns: 1fr; }
+  .picked-card { max-width: 260px; }
+}
+
+/* The brain picker. Free is first and free is the default (brains.ts); the
+   price rides on the option itself, so nobody picks a paid one by accident. */
+.agent-brain { display: grid; grid-template-columns: auto minmax(220px, 1fr); gap: 8px 12px; align-items: center; }
+.agent-brain label { font-size: 15px; color: var(--ink-2); }
+.agent-brain .muted { grid-column: 2; font-size: 15px; }
+
+/* What you attached, before it is sent, each one removable. */
+.agent-tray { display: flex; gap: 10px; flex-wrap: wrap; }
+.agent-shot { display: grid; gap: 7px; justify-items: center; }
+.agent-shot img { width: 92px; height: 92px; object-fit: cover; border-radius: 12px; border: 1px solid var(--edge-2); background: var(--glass); }
+.bubble-shots { display: flex; gap: 6px; margin-bottom: 8px; }
+.bubble-shots img { width: 62px; height: 62px; object-fit: cover; border-radius: 10px; border: 1px solid var(--edge-2); }
+
+@media (max-width: 720px) {
+  .agent-brain { grid-template-columns: 1fr; }
+  .agent-brain .muted { grid-column: 1; }
+}
 @media (max-width: 560px) { .agent-ask { flex-direction: column; align-items: stretch; } }
 
 /* The slider's flattened side. These numbers are the CSS twin of the shader's
