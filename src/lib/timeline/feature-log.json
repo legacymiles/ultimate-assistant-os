@@ -1,5 +1,41 @@
 [
  {
+  "id": "1ced873c:projects-timeline",
+  "date": "2026-12-16",
+  "slug": "projects-timeline",
+  "title": "Willie's own copy, exported to its own repo and address",
+  "detail": "tools/client-export/gods-army/export.mjs writes the game as a standalone Next.js app (login, session, Cloudflare config, README, the original brief) into its own private repo, legacymiles/gods-army, live at https://gods-army.playgods.workers.dev. The game is still built here; re-export after a chang",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bdb5bb79:local-llm",
+  "date": "2026-12-16",
+  "slug": "local-llm",
+  "title": "Think with a model on your own GPU, free and uncensored",
+  "detail": "Adds a \"local\" route beside the Claude plan: the two abliterated GGUF models in Bionic (LM Studio, renamed) show up in every chat model picker and answer on the owner's own graphics card, costing nothing and sending nothing off the machine.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bdb5bb79:jarvis",
+  "date": "2026-12-16",
+  "slug": "jarvis",
+  "title": "Think with a model on your own GPU, free and uncensored",
+  "detail": "Adds a \"local\" route beside the Claude plan: the two abliterated GGUF models in Bionic (LM Studio, renamed) show up in every chat model picker and answer on the owner's own graphics card, costing nothing and sending nothing off the machine.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bdb5bb79:jarvis-brain",
+  "date": "2026-12-16",
+  "slug": "jarvis-brain",
+  "title": "Think with a model on your own GPU, free and uncensored",
+  "detail": "Adds a \"local\" route beside the Claude plan: the two abliterated GGUF models in Bionic (LM Studio, renamed) show up in every chat model picker and answer on the owner's own graphics card, costing nothing and sending nothing off the machine.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "5d61197e:gods-army",
   "date": "2026-12-16",
   "slug": "gods-army",
