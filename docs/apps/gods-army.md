@@ -355,6 +355,9 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   lobby list and the room's member list. Reading `[0]` silently freezes every player's state at the
   moment they joined.
 - `meId` stays declared above every line that reads it in `GodsArmyApp.tsx`.
+- The host re-announces its room only when the room actually changes, plus once every four
+  minutes. Every `track()` APPENDS an entry that every browser then receives, so a fast heartbeat
+  grows the payload all evening and becomes the lag it was meant to prevent.
 - Half the room or more starts the match (`votesNeeded`), and the host never gets a veto.
 - Picking a fighter in `POSTER_BUILT` deploys its poster body (`soldier:you` wears `WarriorAngel` /
   `WarriorDemon`); any fighter without one still gets its normal soldier, never a gap.
