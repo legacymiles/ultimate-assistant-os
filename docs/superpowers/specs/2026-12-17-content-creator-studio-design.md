@@ -294,8 +294,23 @@ apply button and no second manual pass.
    the existing writer and slotter. Also, unasked but inside the same screen: an agent you can
    talk to in the studio (one harness, `content` lane), which can start a channel — nothing could
    before, since every video_* tool begins by FINDING one.
-3. **Posting** — F10, F11. The gate and the variants, server-enforced.
-4. **The video round trip** — F8, F9.
+3. ✅ **Posting** — F10 done, F11 part done. Shipped 2026-12-17: `approvalMode` per channel and
+   `approvedAt` per post, enforced by the SERVER in both places — the schedule route refuses an
+   unapproved post, and `runDue` (the one publish path, so the tick and "post now" both) asks again
+   at the moment of posting and holds the job 15 minutes with the reason on it, because approval
+   can be withdrawn after queueing. Approval state on every slot. `preflight.ts` is now the one
+   place that knows what is wrong with a post, and `blocker()` delegates to it instead of keeping
+   a second copy. **Still open from F11:** per-account variants (`persona_draft_variants` exists,
+   unused) — one caption today, pre-flight already names the platform and the overflow.
+4. ✅ **The video round trip** — F8, F9. Shipped 2026-12-17: `handoff.ts` `personaBrief` (pure,
+   tested) hands a post to Director Chat with cast, look book, voice and aspect filled in;
+   `toDirector.ts` creates the Production with `sourceDraft` and marks the draft rendering before
+   navigating; Director shows a banner on any production that came from a post, and
+   `/api/social-personas/attach` copies the clip into the personas bucket so the post gets an
+   ordinary media key. The slot is written through the studio’s own `mutatePersona`, so it updates
+   on the existing poll — no second poller, no reload, no manual upload. Sending the clip is a
+   press, deliberately: a production renders several shots and only the owner knows which is the
+   post.
 5. **Voice cloning on the PC** — F2's clone half, through the bridge.
 
 Remaining depth (weekly report, hook lab, swipe file, repurposing) goes to Backlog cards and the

@@ -13,6 +13,7 @@ import { replaceCast, setRefRole, skillText, stageFor, tokenFor } from "@/lib/vi
 import { patchShot, shotByLabel } from "@/lib/video-director/protocol";
 import { api, looksOf, mediaUrl, newId, renderShots, shrinkImage, storeFile } from "@/lib/video-director/client";
 import type { CastMember, DirectorWorkflow, Production, ProductionShot, RefRole } from "@/lib/video-director/types";
+import { sendClipToPost } from "@/lib/social-personas/toDirector";
 import { DirectorChat, type ChatHandle } from "./DirectorChat";
 import { FeatureRail, scoreColor } from "./parts";
 
@@ -181,6 +182,8 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
         <span className="vd-status" aria-live="polite">{saving === "saving" ? "Saving…" : saving === "saved" ? "Saved" : saving === "error" ? "Not saved — retrying on next change" : ""}</span>
       </header>
 
+      {p.sourceDraft && <SendToPost p={p} />}
+
       <FeatureRail
         page="production"
         className="vd-ws-rail"
@@ -242,6 +245,62 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
         </section>
       </div>
     </div>
+  );
+}
+
+/**
+ * This production was started from a post in Content Creator Studio, so the
+ * finished clip has somewhere to go. Shown as a banner rather than hidden in
+ * the Clips tab: the whole point of the hand-off is that the owner does not
+ * have to remember to carry the file back.
+ *
+ * Sending is a press, not automatic. A production usually renders several
+ * shots and only the owner knows which one is the post; auto-attaching the
+ * newest would quietly put a test render on a scheduled post.
+ */
+function SendToPost({ p }: { p: Production }) {
+  const done = p.scenes.flatMap((s) => s.shots).filter((s) => s.clipKey);
+  const [pick, setPick] = useState("");
+  const [state, setState] = useState<"" | "sending" | "sent" | string>("");
+  const source = p.sourceDraft!;
+  const chosen = done.find((s) => s.id === pick) ?? done[done.length - 1];
+
+  return (
+    <section className="vd-source-post" aria-label="The post this is for">
+      <p>
+        Made for <strong>{source.title}</strong> in Content Creator Studio.
+        {done.length === 0 ? " Render a shot and you can send it straight to the post." : ""}
+      </p>
+      {done.length > 1 && (
+        <label>
+          Which clip
+          <select value={chosen?.id ?? ""} onChange={(e) => setPick(e.target.value)}>
+            {done.map((s) => (
+              <option key={s.id} value={s.id}>
+                Shot {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {chosen && state !== "sent" && (
+        <button
+          type="button"
+          className="vd-btn solid"
+          disabled={state === "sending"}
+          onClick={() => {
+            setState("sending");
+            void sendClipToPost(source, p.id, chosen.clipKey!)
+              .then(() => setState("sent"))
+              .catch((e) => setState(e instanceof Error ? e.message : "It could not be sent."));
+          }}
+        >
+          {state === "sending" ? "Sending…" : "Send this clip to the post"}
+        </button>
+      )}
+      {state === "sent" && <strong>On the post — it shows on the calendar slot.</strong>}
+      {state && state !== "sending" && state !== "sent" && <span className="vd-warn">{state}</span>}
+    </section>
   );
 }
 

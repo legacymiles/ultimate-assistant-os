@@ -577,3 +577,32 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 /* The model menu (the one pick every Jarvis chat shares), labelled and in plain sight. */
 .vd-re-brain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
 .vd-re-brain .vd-status { flex-basis: 100%; }
+
+/* The post this production was started from, in Content Creator Studio.
+   Sits above the feature rail because carrying the finished clip back is
+   the whole reason the hand-off exists — it is not a detail. */
+.vd-source-post {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--vd-edge-hi);
+  border-radius: 14px;
+  background: var(--vd-field);
+  color: var(--vd-ink-2);
+  font-size: 13px;
+}
+.vd-source-post p { margin: 0; flex: 1 1 240px; }
+.vd-source-post strong { color: var(--vd-ink); }
+.vd-source-post label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.vd-source-post select {
+  padding: 6px 10px;
+  border: 1px solid var(--vd-edge-hi);
+  border-radius: 10px;
+  background: var(--vd-panel);
+  color: var(--vd-ink);
+  font: inherit;
+}
+.vd-source-post .vd-warn { color: #ffd4a8; flex-basis: 100%; }

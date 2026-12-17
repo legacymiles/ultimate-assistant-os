@@ -270,6 +270,12 @@ export interface Draft {
   approvedAt?: string;
   /** The recurring series it is an episode of. */
   seriesId?: string;
+  /**
+   * The clip being made for this post, in Video Director Chat (handoff.ts).
+   * `media` is what actually goes out; this is only how the slot knows to say
+   * "rendering" or why it failed, read by the board's existing poll.
+   */
+  render?: { productionId: string; state: "rendering" | "ready" | "failed"; startedAt: string; note?: string };
   /** Video Studio: the library video this is, the hub idea it came from, and what it is made with. */
   videoId?: string;
   hubIdeaId?: string;

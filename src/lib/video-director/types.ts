@@ -213,6 +213,13 @@ export interface Production {
   notes: string;
   /** Cover picture for the library. */
   cover?: string;
+  /**
+   * The post this was started from, in Content Creator Studio. Set by that
+   * app's hand-off (social-personas/toDirector.ts) and never by Director
+   * itself; it is what lets a finished clip find its way back to a calendar
+   * slot instead of sitting in the library waiting to be noticed.
+   */
+  sourceDraft?: { personaId: string; draftId: string; title: string };
 }
 
 export interface ProductionSummary {

@@ -19,6 +19,8 @@ import { api, type PublicJob, type Status } from "./api";
 import { Btn, PlatformDot, inputCls } from "./bits";
 import { approvalQuestion, approvalState, approve, modeOf, unapprove } from "@/lib/social-personas/approval";
 import { preflightAll } from "@/lib/social-personas/preflight";
+import { mediaState, renderLabel } from "@/lib/social-personas/handoff";
+import { openInDirector } from "@/lib/social-personas/toDirector";
 import { PostPreview } from "./PostPreview";
 import { blocker } from "./schedule";
 import type { TabProps } from "./Workspace";
@@ -53,6 +55,7 @@ export function DraftEditor({
   const dirtySchedule = useRef(false);
   // Approving something that will then post on its own is asked once, in words.
   const [askApprove, setAskApprove] = useState(false);
+  const [toDirector, setToDirector] = useState<string>("");
 
   // Results arrive from the queue while the editor is open; show them.
   useEffect(() => setD((cur) => ({ ...cur, results: draft.results, stage: draft.stage })), [draft.results, draft.stage]);
@@ -240,6 +243,16 @@ export function DraftEditor({
               );
             })()}
 
+            {toDirector && toDirector !== "going" && (
+              <p className="rounded-md border border-amber-400/40 bg-amber-500/5 px-2 py-1.5 text-[11.5px] text-amber-100">{toDirector}</p>
+            )}
+            {mediaState(d) !== "none" && !d.media && (
+              <p className="text-[11.5px] text-ink-muted">
+                Video: {renderLabel(mediaState(d))}
+                {d.render?.note ? " — " + d.render.note : ""}
+              </p>
+            )}
+
             <Field label="Outline / shot list" hint="one beat per line">
               <textarea rows={4} className={inputCls + " resize-y font-mono text-xs"} value={d.outline.join("\n")} onChange={(e) => set({ outline: e.target.value.split("\n") })} />
             </Field>
@@ -361,14 +374,33 @@ export function DraftEditor({
               Delete
             </button>
           )}
-          <span className="ml-auto flex gap-2">
+          {/* Wraps because a post can carry four actions at once (make the
+              video, approve, post now, done) and a phone is 390 px wide. */}
+          <span className="ml-auto flex flex-wrap justify-end gap-2">
+            {/* Making the video is the obvious next thing for a post with no
+                clip, so it is a button on the post, not a trip to another app
+                to start from nothing. */}
+            {d.stage !== "posted" && mediaState(d) !== "ready" && (
+              <Btn
+                disabled={toDirector === "going"}
+                title="Open this post in Director Chat with this channel's cast, look book and voice already filled in"
+                onClick={() => {
+                  setToDirector("going");
+                  void openInDirector({ persona, draft: { ...d, hashtags: parseHashtags(tags) } }).catch((e) =>
+                    setToDirector(e instanceof Error ? e.message : "Director Chat couldn't be opened."),
+                  );
+                }}
+              >
+                <Icon.Film width={12} height={12} /> {toDirector === "going" ? "Opening…" : "Make it in Director Chat"}
+              </Btn>
+            )}
             {d.stage !== "posted" && modeOf(persona) !== "none" && (
               approvalState(persona, d) === "approved" ? (
                 <Btn onClick={() => void onCommit(unapprove(d))} title="Withdraw approval. Anything queued will be held at posting time.">
                   Approved ✓ — undo
                 </Btn>
               ) : (
-                <Btn primary onClick={() => setAskApprove(true)}>
+                <Btn className="!border-amber-400/60 !bg-amber-500/15 !text-amber-100" onClick={() => setAskApprove(true)}>
                   Approve
                 </Btn>
               )

@@ -21,6 +21,22 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **Make it in Director Chat** (2026-12-17) — a post hands itself to Video Director Chat with
+  this channel’s cast, look book, voice and shape already filled in: `handoff.ts` `personaBrief`
+  (pure, tested) builds the brief, `toDirector.ts` turns it into a Production carrying
+  `sourceDraft`, and the browser goes to it. The aspect comes from the accounts THIS post is going
+  to, tie going to the tallest, because a 9:16 clip crops into a 1:1 slot while the reverse loses
+  the subject’s head. No role mapping: a persona’s `AssetRole` IS Director’s `RefRole`, asserted
+  at compile time.
+- **The clip comes back to the slot** (2026-12-17) — Director shows a banner on any production that
+  came from a post, with **Send this clip to the post**. `/api/social-personas/attach` copies the
+  bytes from the `video-director` bucket into `social-personas-media` server-side, so the post
+  ends up with an ordinary media key; the draft is then written through the same `mutatePersona`
+  the studio itself uses, so the calendar updates on the existing poll — no second poller, no
+  reload, no manual upload.
+- **Every slot says where its video is** (2026-12-17) — none · rendering · ready · failed, read off
+  the draft’s own `render` field. A post being shot right now no longer reads the same as one
+  nobody has started.
 - **An approved schedule** (2026-12-17) — `approvalMode` per channel (`none` · `optional` ·
   `required`) and `approvedAt` per post, in `src/lib/social-personas/approval.ts`. **The server
   enforces it**, in both places that matter: `/api/social-personas/schedule` refuses an unapproved
@@ -95,6 +111,18 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A clip is copied into the personas bucket, never pointed at.** Publishing reads
+  `social-personas-media` and only that; a post pointing at a `video-director` key looks right on
+  every screen and fails at the one moment that matters.
+- **Sending the clip back is a press, not automatic.** A production usually renders several shots
+  and only the owner knows which one is the post — auto-attaching the newest would quietly put a
+  test render on a scheduled post.
+- **The hand-off fetches the look book itself.** A brief that arrives with an empty cast is the
+  failure this door exists to avoid, so `openInDirector` loads samples and assets when the screen
+  did not pass them, and still opens Director Chat if that read fails.
+- **A ref’s `thumb` is a signed URL that lasts an hour; its `key` is what survives.** Faces are
+  good for the render being started now; a production reopened days later needs re-signing rather
+  than silently losing them.
 - **The approval gate is server-side and asked twice.** A UI-only gate is not a gate. If
   `runDue` ever stops calling `approvalRefusal`, an unapproved post goes out.
 - **When the board blob cannot be read, the gate ALLOWS** (no service key, or a non-uuid uid in
@@ -172,6 +200,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | Methods | Route | Who can call it |
 |---|---|---|
 | POST | `/api/social-personas/analyze` | owner's sign-in |
+| POST | `/api/social-personas/attach` | owner's sign-in |
 | POST | `/api/social-personas/brain` | owner's sign-in |
 | POST | `/api/social-personas/chat` | owner's sign-in |
 | POST | `/api/social-personas/disconnect` | owner's sign-in |
@@ -218,6 +247,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `SUPABASE_SERVICE_ROLE_KEY` — `src/lib/social-personas/server/tables.ts`
 - `TIKTOK_CLIENT_KEY` — `src/lib/social-personas/server/connectors.ts`
 - `TIKTOK_CLIENT_SECRET` — `src/lib/social-personas/server/connectors.ts`
+- `VIDEO_DIRECTOR_MEDIA_DIR` — `src/app/api/social-personas/attach/route.ts`
 - `YOUTUBE_CLIENT_ID` — `src/lib/social-personas/server/connectors.ts`
 - `YOUTUBE_CLIENT_SECRET` — `src/lib/social-personas/server/connectors.ts`
 - AI calls through `src/lib/ai/provider.ts` — `src/lib/social-personas/server/ai.ts`
@@ -230,6 +260,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/social-personas/approval.test.ts`
 - `src/lib/social-personas/calendar.test.ts`
+- `src/lib/social-personas/handoff.test.ts`
 - `src/lib/social-personas/inbox.test.ts`
 - `src/lib/social-personas/jarvisTools.test.ts`
 - `src/lib/social-personas/learn.test.ts`

@@ -27,6 +27,7 @@ import { PillarBar } from "./PillarBar";
 import { PillarsSheet } from "./PillarsSheet";
 import { ApprovalRow } from "./ApprovalRow";
 import { approvalLabel, approvalState, modeOf } from "@/lib/social-personas/approval";
+import { mediaState, renderLabel } from "@/lib/social-personas/handoff";
 import type { PublicJob, Status } from "./api";
 import { Btn, PlatformDot } from "./bits";
 import { DraftEditor } from "./DraftEditor";
@@ -449,7 +450,13 @@ function Chip({
             · {approvalLabel(approvalState(persona, d))}
           </span>
         )}
-        {!d.media && !posted && <span className="text-[10px] text-ink-faint">· no video</span>}
+        {/* Was "no video" either way; a post being shot right now should not
+            read the same as one nobody has started (F9). */}
+        {!posted && mediaState(d) !== "ready" && (
+          <span className={"text-[10px] " + (mediaState(d) === "rendering" ? "text-sky-300/90" : mediaState(d) === "failed" ? "text-rose-300/90" : "text-ink-faint")}>
+            · {renderLabel(mediaState(d))}
+          </span>
+        )}
         <span className="ml-auto">{posted ? <span className="text-[10px] font-semibold text-emerald-400">posted</span> : d.scheduledAt ? <ResultBadge d={d} /> : null}</span>
       </div>
     </button>
