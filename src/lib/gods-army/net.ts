@@ -264,15 +264,33 @@ export function announceRoom(game: OpenGame): { update(next: OpenGame): void; cl
   const channel = supabase.channel(LOBBY, { config: { presence: { key: `room:${game.code}` } } });
   let current = game;
   let live = false;
+  // What the room last SAID, ignoring the clock. Every track() appends a
+  // presence entry that every browser receives on the next sync (measured
+  // 2026-12-16; see STALE_MS in lobby.ts), so re-announcing an unchanged room
+  // is pure weight on everyone else's connection. A refresh that only moves
+  // `at` still has to go out, or the room goes stale and drops off the list —
+  // but it goes out on the four-minute tick, not on every render.
+  const said = (g: OpenGame) => JSON.stringify({ ...g, at: 0 });
+  let lastSaid = said(game);
+  let lastAt = 0;
+  const say = (g: OpenGame) => {
+    current = g;
+    lastSaid = said(g);
+    lastAt = Date.now();
+    void channel.track({ game: g });
+  };
   channel.subscribe((status) => {
     if (status !== "SUBSCRIBED") return;
     live = true;
-    void channel.track({ game: current });
+    say(current);
   });
   return {
     update(next) {
       current = next;
-      if (live) void channel.track({ game: current });
+      if (!live) return;
+      const changed = said(next) !== lastSaid;
+      // 3.5 minutes, so the 4-minute tick always gets through.
+      if (changed || Date.now() - lastAt > 210_000) say(next);
     },
     close() {
       void channel.unsubscribe();

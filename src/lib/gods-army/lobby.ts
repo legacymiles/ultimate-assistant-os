@@ -50,13 +50,21 @@ export interface OpenGame {
 /**
  * How long an announcement is trusted.
  *
- * Presence usually removes a room the instant its host disconnects. A laptop
- * that sleeps with the tab open is the case it does not cover: the socket
- * survives long enough to leave a game in the list that nobody is in. Two
- * minutes is longer than the 30 s refresh and short enough that a sleeping host
- * is gone before anyone clicks it.
+ * Presence removes a room the instant its host disconnects, so this is only a
+ * guard for the case it does not cover: a laptop that sleeps with the tab open,
+ * whose socket survives long enough to leave a game nobody is in.
+ *
+ * Ten minutes, not two, because of what the refresh costs. Supabase presence
+ * keeps one entry per `track()` call and APPENDS rather than replacing —
+ * measured on 2026-12-16: six tracks in six seconds left five entries for one
+ * key — and every entry is re-broadcast to every browser on every sync. A
+ * 25-second heartbeat would therefore grow the room's payload all evening and
+ * end as the lag it was meant to prevent. The host re-announces only when
+ * something about the room actually changes, plus once every four minutes to
+ * keep this window open, so a long night costs about fifteen entries an hour
+ * instead of a hundred and forty.
  */
-export const STALE_MS = 120_000;
+export const STALE_MS = 600_000;
 
 /** Seats for real people in a mode — what the lobby counts "3 / 6" against. */
 export function seatsFor(modeId: ModeId): number {
