@@ -1,5 +1,77 @@
 [
  {
+  "id": "b2945ae6:ea-lab",
+  "date": "2026-12-17",
+  "slug": "ea-lab",
+  "title": "The Signal Floor look the owner picked, and the gate it now passes",
+  "detail": "Three coded mockups were shown (Daylight Ledger, Trading Desk, Signal Floor) and the owner picked Signal Floor by name. This builds that one.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2945ae6:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "The Signal Floor look the owner picked, and the gate it now passes",
+  "detail": "Three coded mockups were shown (Daylight Ledger, Trading Desk, Signal Floor) and the owner picked Signal Floor by name. This builds that one.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b2945ae6:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "The Signal Floor look the owner picked, and the gate it now passes",
+  "detail": "Three coded mockups were shown (Daylight Ledger, Trading Desk, Signal Floor) and the owner picked Signal Floor by name. This builds that one.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "963d65d4:ea-lab",
+  "date": "2026-12-17",
+  "slug": "ea-lab",
+  "title": "An untested bot is the scout's job, not something it hides",
+  "detail": "Running the finished page found it: with twenty freshly adopted EAs the scout recommended nothing and listed all twenty under \"held back — Not tested yet.\" That is the one answer it exists not to give.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "963d65d4:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "An untested bot is the scout's job, not something it hides",
+  "detail": "Running the finished page found it: with twenty freshly adopted EAs the scout recommended nothing and listed all twenty under \"held back — Not tested yet.\" That is the one answer it exists not to give.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fd4e63aa:ea-lab",
+  "date": "2026-12-17",
+  "slug": "ea-lab",
+  "title": "Trading accounts, forward tests on a live demo, and the daily two picks",
+  "detail": "The owner's spreadsheet of MT4/MT5 logins becomes a sheet inside the app, with one rule the shape of the code enforces: the password never leaves the PC. TradingAccount has no password field at all, so nothing the hub stores or syncs can carry one; the runner seals it AES-256-GCM in C:\\EA-Lab\\accoun",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fd4e63aa:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "Trading accounts, forward tests on a live demo, and the daily two picks",
+  "detail": "The owner's spreadsheet of MT4/MT5 logins becomes a sheet inside the app, with one rule the shape of the code enforces: the password never leaves the PC. TradingAccount has no password field at all, so nothing the hub stores or syncs can carry one; the runner seals it AES-256-GCM in C:\\EA-Lab\\accoun",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fd4e63aa:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Trading accounts, forward tests on a live demo, and the daily two picks",
+  "detail": "The owner's spreadsheet of MT4/MT5 logins becomes a sheet inside the app, with one rule the shape of the code enforces: the password never leaves the PC. TradingAccount has no password field at all, so nothing the hub stores or syncs can carry one; the runner seals it AES-256-GCM in C:\\EA-Lab\\accoun",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f2c92b03:personas-studio",
   "date": "2026-12-17",
   "slug": "personas-studio",
