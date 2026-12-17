@@ -1,5 +1,23 @@
 [
  {
+  "id": "bb8ae239:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "Stop the memory connector reconnecting twice a second and crashing the site",
+  "detail": "bighomieai.com answered Cloudflare 1102 (HTTP 503) on every endpoint at once, in bursts, from 2026-12-15 19:00 UTC — 1,015 of them, `/apps/jarvis` included.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb8ae239:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Stop the memory connector reconnecting twice a second and crashing the site",
+  "detail": "bighomieai.com answered Cloudflare 1102 (HTTP 503) on every endpoint at once, in bursts, from 2026-12-15 19:00 UTC — 1,015 of them, `/apps/jarvis` included.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "07bd8baa:projects-timeline",
   "date": "2026-12-17",
   "slug": "projects-timeline",
