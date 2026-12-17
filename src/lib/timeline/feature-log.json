@@ -1,5 +1,23 @@
 [
  {
+  "id": "a03393e6:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "Stop the lobby's heartbeat piling up, so a long night cannot lag",
+  "detail": "Measured, not guessed: Supabase presence keeps one entry per track() call and APPENDS rather than replacing -- six tracks in six seconds left five entries for one key -- and every entry is re-broadcast to every browser on every sync. The lobby's 25-second refresh would therefore have grown each room",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "886dc3c0:gods-army",
+  "date": "2026-12-16",
+  "slug": "gods-army",
+  "title": "A real lobby people can join, and half the room starts the match",
+  "detail": "Willie's first question about his own copy was \"I don't see a way for real people to play; this is just bots.\" Play with people now leads the Battle screen.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "dc3f34d4:video-director",
   "date": "2026-12-16",
   "slug": "video-director",
