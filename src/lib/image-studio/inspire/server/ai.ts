@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import sharp from "sharp";
+import { imageSize, samplePixels } from "@/lib/images/server/pixels";
 import { aiConfigured } from "@/lib/ai/provider";
 import { REWRITE_MODEL } from "@/lib/image-studio/agents";
 import { extractResult, type Part } from "@/lib/image-studio/prompt";
@@ -216,12 +216,9 @@ Each analysis field is one short sentence, or "" when it does not apply. 8–16 
 /** What can be measured without a vision model: shape, light and colour. */
 async function measure(dataUrl: string): Promise<{ orientation: string; palette: string[]; bright: string }> {
   const buf = Buffer.from(dataUrl.split(",")[1] ?? "", "base64");
-  const img = sharp(buf);
-  const meta = await img.metadata();
-  const w = meta.width ?? 1;
-  const h = meta.height ?? 1;
+  const { width: w, height: h } = await imageSize(buf);
   const orientation = w / h > 1.15 ? "landscape" : h / w > 1.15 ? "portrait" : "square";
-  const { data } = await sharp(buf).resize(3, 3, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const data = await samplePixels(buf, 3, 3);
   const palette = new Set<string>();
   let lum = 0;
   for (let i = 0; i < data.length; i += 3) {
@@ -249,7 +246,7 @@ export function colourName(r: number, g: number, b: number): string {
 
 /**
  * What can be said about a picture with no model at all: its shape, its
- * exposure and its colours, measured with sharp.
+ * exposure and its colours, measured from its pixels.
  *
  * Shared by the no-key path and the last resort below, because a model that
  * refuses must leave the screen with something true on it rather than a dead
