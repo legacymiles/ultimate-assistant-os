@@ -2,7 +2,15 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-16 — The homepage. `/` lands on it (it went to App plugins, a shelf of
+Record reviewed: 2026-12-17 — The memory connector stopped taking the whole site down. To an MCP
+client a GET on `/api/jarvis/memory/mcp` is the request to open the server-to-client stream; it
+answered with a JSON status blob instead, which reads as a stream that opened and died, so every
+Claude Desktop reconnected about twice a second for ever. That was 86,601 requests in 24 hours,
+96% of all traffic to this site, each one waking a Worker that had to load the whole route module
+to reply — and it put the isolate over its 128 MB often enough to answer 503 on every page,
+`/apps/jarvis` included, in bursts from 2026-12-15 19:00 UTC. The endpoint now answers GET with
+405 as the MCP spec says, and the Memory tab's probe moved to `/api/jarvis/memory/status`.
+Before that, 2026-12-16 — the homepage. `/` lands on it (it went to App plugins, a shelf of
 every app, which is not where a day starts), and it leads the Dashboard instead of hiding under
 "More dashboard views"; it is called Home, not the Deck. Starred apps are real tiles carrying each
 app's own animated icon, when it was last opened, and a line when it takes pasted links. Every
@@ -1087,10 +1095,16 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **24/7 agents that carry on where the last machine left off** — Work that needs a MACHINE -- Flux on Pinokio, a Blender render, an Unreal build -- could only be asked for while the PC was awake. From a phone, or with Pinokio unreachable, it was a dead end.
 - **A workbench in the chat — coding agents, GitHub, Vercel, Supabase, MCP, CLIs** — The chat could browse, read and run, but it could not hand a multi-file job to an agent that writes, tests and commits, and it had no way to reach the services an app actually ships through. Both are…
 - **Stop gating the push, stop refusing in silence, remember the act** — Three failures from one real build, in order of what they cost.
+- **The memory connector answers GET with 405, and the setup probe has its own path** — The MCP endpoint doubled as the status probe for the Memory tab's "Same memory everywhere" card, which meant a GET returned a JSON body. MCP clients take a GET on the endpoint as "open the stream", so …
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 
 ## Must keep working
 
+- **GET on `/api/jarvis/memory/mcp` must stay a 405 with no body.** It is not a free place to
+  hang a health check. MCP clients read a GET on the server endpoint as a request to open the
+  server-to-client SSE stream, and any body at all reads as a stream that opened and died, so the
+  client reconnects immediately and never stops. The last time this was a JSON blob it was 96% of
+  all traffic to the site and 503'd every page. Status belongs at `/api/jarvis/memory/status`.
 - **A local model is asked through the bridge, never straight from the page.** Bionic sends no
   `Access-Control-Allow-Origin`, so a direct fetch is blocked by the browser before Bionic sees
   it — measured, while `curl` got 200 from the same URL. Bionic's `--cors` flag would fix it by
@@ -1530,6 +1544,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/jarvis/memory/rules/export` | owner's sign-in |
 | POST | `/api/jarvis/memory/save` | owner's sign-in |
 | POST | `/api/jarvis/memory/search` | owner's sign-in |
+| GET | `/api/jarvis/memory/status` | per-account key (no session) |
 | GET POST | `/api/jarvis/memory/sync` | owner's sign-in |
 | GET POST DELETE | `/api/jarvis/memory/vault` | owner's sign-in |
 | GET DELETE | `/api/jarvis/record/capture` | owner's sign-in |

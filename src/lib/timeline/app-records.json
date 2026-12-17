@@ -4,7 +4,7 @@
   "title": "Jarvis",
   "route": "/apps/jarvis",
   "category": "AI",
-  "reviewed": "2026-12-16",
+  "reviewed": "2026-12-17",
   "seeded": null,
   "whatItDoes": "Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into \"Done\" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.",
   "features": [
@@ -96,9 +96,11 @@
    "24/7 agents that carry on where the last machine left off — Work that needs a MACHINE -- Flux on Pinokio, a Blender render, an Unreal build -- could only be asked for while the PC was awake. From a phone, or with Pinokio unreachable, it was a dead end.",
    "A workbench in the chat — coding agents, GitHub, Vercel, Supabase, MCP, CLIs — The chat could browse, read and run, but it could not hand a multi-file job to an agent that writes, tests and commits, and it had no way to reach the services an app actually ships through. Both are…",
    "Stop gating the push, stop refusing in silence, remember the act — Three failures from one real build, in order of what they cost.",
+   "The memory connector answers GET with 405, and the setup probe has its own path — The MCP endpoint doubled as the status probe for the Memory tab's \"Same memory everywhere\" card, which meant a GET returned a JSON body. MCP clients take a GET on the endpoint as \"open the stream\", so …",
    "Refresh arena scores daily, and show what a filter hides — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…"
   ],
   "mustKeep": [
+   "GET on `/api/jarvis/memory/mcp` must stay a 405 with no body. It is not a free place to hang a health check. MCP clients read a GET on the server endpoint as a request to open the server-to-client SSE stream, and any body at all reads as a stream that opened and died, so the client reconnects immediately and never stops. The last time this was a JSON blob it was 96% of all traffic to the site and 503'd every page. Status belongs at `/api/jarvis/memory/status`.",
    "A local model is asked through the bridge, never straight from the page. Bionic sends no `Access-Control-Allow-Origin`, so a direct fetch is blocked by the browser before Bionic sees it — measured, while `curl` got 200 from the same URL. Bionic's `--cors` flag would fix it by letting every website the owner visits reach their local models; the bridge costs nothing.",
    "The local rung has no cloud fallback runner. Falling back silently would spend cloud credit under a picker still saying \"my GPU\". With no runner it fails and the ladder steps down out loud.",
    "The local rung never calls the server to prepare a turn. That posted the messages to the hub before the GPU saw them, under a heading promising \"nothing leaves the machine\".",
@@ -499,6 +501,14 @@
      ],
      "access": "owner",
      "file": "src/app/api/jarvis/memory/search/route.ts"
+    },
+    {
+     "path": "/api/jarvis/memory/status",
+     "methods": [
+      "GET"
+     ],
+     "access": "token",
+     "file": "src/app/api/jarvis/memory/status/route.ts"
     },
     {
      "path": "/api/jarvis/memory/sync",
