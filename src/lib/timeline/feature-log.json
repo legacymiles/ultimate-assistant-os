@@ -1,5 +1,50 @@
 [
  {
+  "id": "f2c92b03:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "The headline figures count up",
+  "detail": "The design check wants one standout and one real sourced component on every view, and the studio had neither on the home and no component anywhere. Fixed with something that earns its place rather than a sticker: Magic UI's Number Ticker on the figures both views lead with.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f2c92b03:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "The headline figures count up",
+  "detail": "The design check wants one standout and one real sourced component on every view, and the studio had neither on the home and no component anywhere. Fixed with something that earns its place rather than a sticker: Magic UI's Number Ticker on the figures both views lead with.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "930194e6:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "Make this channel's voice, on your own PC",
+  "detail": "The last piece the owner asked for — \"voice note upload for referencing and voice cloning\". Referencing shipped in phase 1; this is cloning.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "930194e6:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Make this channel's voice, on your own PC",
+  "detail": "The last piece the owner asked for — \"voice note upload for referencing and voice cloning\". Referencing shipped in phase 1; this is cloning.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "05520257:personas-studio",
+  "date": "2026-12-17",
+  "slug": "personas-studio",
+  "title": "One post, a version per platform",
+  "detail": "A caption that fits TikTok is 400 characters too long for X, so the post now carries a version per account — as an OVERRIDE, never a copy, so fixing the base still reaches every platform that is not holding its own words.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ff231e3c:personas-studio",
   "date": "2026-12-17",
   "slug": "personas-studio",
