@@ -6560,6 +6560,189 @@
   }
  },
  {
+  "slug": "jarvis-remote",
+  "title": "Jarvis Remote",
+  "route": "/apps/jarvis-remote",
+  "category": "Utilities",
+  "reviewed": "2026-12-17",
+  "seeded": null,
+  "whatItDoes": "Your lights, TVs, speakers, fans, thermostats and plugs on one remote, from your phone or laptop. Scan finds what's nearby through your laptop helper (Roku, Sonos, Samsung TV, Philips Hue, WiZ, Kasa, Yeelight) and through brand accounts that work with the laptop off (SwitchBot, including infrared remotes, Govee and LIFX). Every device can show a picture so you never switch the wrong thing, or point your camera at it. Rooms, scenes, schedules at a time or sunset, plain-words commands, household invites with per-room access, energy use, one-tap phone tiles, and a helper that names the add-on for anything that can't connect.",
+  "features": [
+   "Scan: brand accounts straight from the site; Wi-Fi devices through the laptop helper",
+   "A picture per device: your own photo, a product photo you pick, or a drawing of its kind",
+   "Camera tab: point at a thing and it highlights the matching device",
+   "A remote per device with only the buttons it has, including \"Blink it\"",
+   "Rooms, scenes (four ready made plus your own), schedules by time, sunset or sunrise",
+   "Plain-words commands, typed or spoken, and from Jarvis chat (`home_remote`)",
+   "Make it smart: names the add-on for a thing that can't connect",
+   "Household invites with everything or named rooms; who-did-what log",
+   "Energy from metering plugs; phone tiles for iPhone Shortcuts",
+   "Dashboard widget and a \"Smart things at home\" list on Find My Life",
+   "A labelled practice home until the first real device appears"
+  ],
+  "mustKeep": [
+   "A member only sees and switches what was shared with them",
+   "Brand keys never reach the browser",
+   "The laptop helper only calls out; nothing on the internet calls into the home network",
+   "With no keys and no laptop the practice home still works",
+   "A practice device is never presented as a real one"
+  ],
+  "requested": [
+   "Google/Nest, Chromecast, LG, Ecobee, Tuya, Broadlink, Kasa power strips",
+   "Native phone widgets; billing"
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/jarvis-remote",
+     "access": "public"
+    }
+   ],
+   "folders": [
+    "src/app/api/jarvis-remote/",
+    "src/components/jarvis-remote/",
+    "src/lib/jarvis-remote/"
+   ],
+   "api": [
+    {
+     "path": "/api/jarvis-remote",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/jarvis-remote/route.ts"
+    },
+    {
+     "path": "/api/jarvis-remote/helper",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/jarvis-remote/helper/route.ts"
+    },
+    {
+     "path": "/api/jarvis-remote/identify",
+     "methods": [
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/jarvis-remote/identify/route.ts"
+    },
+    {
+     "path": "/api/jarvis-remote/photo",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/jarvis-remote/photo/route.ts"
+    },
+    {
+     "path": "/api/jarvis-remote/run",
+     "methods": [
+      "GET"
+     ],
+     "access": "token",
+     "file": "src/app/api/jarvis-remote/run/route.ts"
+    },
+    {
+     "path": "/api/jarvis-remote/tick",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/jarvis-remote/tick/route.ts"
+    }
+   ],
+   "signIn": [
+    {
+     "what": "Google sign-in — one tap + button (src/lib/auth/google.ts)",
+     "files": [
+      "src/components/jarvis-remote/JarvisRemoteApp.tsx"
+     ]
+    },
+    {
+     "what": "Needs a signed-in user (requireUser / auth.getUser)",
+     "files": [
+      "src/lib/jarvis-remote/server/auth.ts"
+     ]
+    },
+    {
+     "what": "Owner-only check (requireOwner / isOwner)",
+     "files": [
+      "src/lib/jarvis-remote/server/auth.ts"
+     ]
+    }
+   ],
+   "tables": [
+    {
+     "name": "server_docs",
+     "defined": [
+      "public.server_docs"
+     ],
+     "rls": true,
+     "policies": [],
+     "files": [
+      "src/lib/jarvis-remote/server/store.ts"
+     ]
+    }
+   ],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [],
+   "serverDocs": [
+    "src/lib/jarvis-remote/server/store.ts"
+   ],
+   "env": [
+    {
+     "what": "HUB_OWNER_EMAILS",
+     "files": [
+      "src/lib/jarvis-remote/server/auth.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+     "files": [
+      "src/lib/jarvis-remote/server/auth.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_SUPABASE_URL",
+     "files": [
+      "src/lib/jarvis-remote/server/auth.ts",
+      "src/lib/jarvis-remote/server/store.ts"
+     ]
+    },
+    {
+     "what": "PERSONAS_TICK_TOKEN",
+     "files": [
+      "src/app/api/jarvis-remote/tick/route.ts"
+     ]
+    },
+    {
+     "what": "SUPABASE_SERVICE_ROLE_KEY",
+     "files": [
+      "src/lib/jarvis-remote/server/store.ts"
+     ]
+    }
+   ],
+   "ai": [
+    "src/app/api/jarvis-remote/identify/route.ts"
+   ],
+   "callers": [
+    {
+     "what": ".github/workflows/personas-tick.yml calls /api/jarvis-remote, /api/jarvis-remote/tick",
+     "files": [
+      ".github/workflows/personas-tick.yml"
+     ]
+    }
+   ],
+   "tests": [
+    "src/lib/jarvis-remote/engine.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "find-my-life",
   "title": "Find My Life",
   "route": "/apps/find-my-life",

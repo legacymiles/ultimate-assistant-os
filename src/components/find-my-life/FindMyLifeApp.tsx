@@ -29,6 +29,7 @@ import {
   type Fix,
 } from "@/lib/find-my-life/engine";
 import { KINDS, KIND_BY_ID, SOURCE_SHORT, TAGS, type Kind, type TagBrand } from "@/lib/find-my-life/kinds";
+import { RemoteGlance, useGlance } from "@/components/jarvis-remote/RemoteWidget";
 import { startRinging, thisDeviceGuess, useFindMyLife } from "@/lib/find-my-life/useFindMyLife";
 import { Battery, DeviceDetail } from "./DeviceDetail";
 import { KindIcon } from "./KindIcon";
@@ -100,6 +101,14 @@ export function FindMyLifeApp({ embedded = false }: { embedded?: boolean }) {
 
   const doc = f.view?.doc;
   const devices = useMemo(() => (doc ? sortDevices(doc.devices) : []), [doc]);
+  // The smart devices are all in one place, so they show as one blip at home.
+  const glance = useGlance().view;
+  const homeBlip = useMemo(() => {
+    const at = glance?.home.location;
+    if (!glance || glance.demo || !at || !glance.home.devices.length) return null;
+    const now = new Date().toISOString();
+    return { id: "jr-home", name: `Smart home (${glance.home.devices.length})`, kind: "other" as const, createdAt: now, fixes: [{ ...at, at: now, source: "manual" as const }] };
+  }, [glance]);
   const me = devices.find((d) => d.id === f.thisId);
   // The radar's middle: where you are, else your phone, else anything located.
   const center: Fix | null = useMemo(() => {
@@ -232,7 +241,7 @@ export function FindMyLifeApp({ embedded = false }: { embedded?: boolean }) {
                 </div>
                 {mode === "radar" ? (
                   <>
-                    <Radar devices={devices} center={center} selectedId={selected} onSelect={pick} heading={heading} onPing={() => void f.load()} allClear={allClear} />
+                    <Radar devices={homeBlip ? [...devices, homeBlip] : devices} center={center} selectedId={selected} onSelect={(id) => (id === "jr-home" ? window.open("/apps/jarvis-remote", "_blank", "noopener") : pick(id))} heading={heading} onPing={() => void f.load()} allClear={allClear} />
                     <div className="fml-radar-legend" aria-label="Colours">
                       <span data-f="live">
                         <i /> Live
@@ -279,6 +288,10 @@ export function FindMyLifeApp({ embedded = false }: { embedded?: boolean }) {
                     />
                   </section>
                 )}
+                <section className="fml-panel" aria-label="Smart things at home" style={{ padding: 14 }}>
+                  <h2 style={{ fontSize: 17, margin: "0 0 8px" }}>Smart things at home</h2>
+                  <RemoteGlance limit={4} />
+                </section>
                 <section className="fml-panel fml-list" aria-label="Your things">
                   <div className="fml-list-head">
                     <label className="sr-only-fml" htmlFor="fml-filter">

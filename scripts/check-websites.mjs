@@ -54,6 +54,7 @@ const SOURCE = "source";
 const NOT = "not-a-website";
 
 const REGISTRY = {
+  "jarvis-remote/types.ts": { kind: NOT, why: "a picture of a device, kept as a data: URL" },
   // ----- Read by the library ------------------------------------------------
   "recall/types.ts": {
     kind: SOURCE,

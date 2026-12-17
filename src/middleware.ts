@@ -43,6 +43,11 @@ const TOKEN_AUTH_PATHS = new Set([
   // Find My Life's background ping (iPhone Shortcuts has no session). The
   // per-account key in the URL is checked in the route.
   "/api/find-my-life/ping",
+  // Jarvis Remote: the laptop helper (per-home key), the iPhone Shortcut tiles
+  // (per-person key) and the schedule tick. Each route verifies its own.
+  "/api/jarvis-remote/helper",
+  "/api/jarvis-remote/run",
+  "/api/jarvis-remote/tick",
   // iPhone Notes' Shortcut ("Notes to Jarvis") has no session either. The
   // per-account key in the URL is checked in the route; it only stores notes,
   // and nothing it stores runs without the owner's Approve.

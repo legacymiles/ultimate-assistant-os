@@ -42,6 +42,7 @@ export type WidgetId =
   | "ship"
   | "youtube"
   | "findmy"
+  | "remote"
   | "cookconnect"
   | "viralstudio";
 
@@ -64,6 +65,7 @@ export const WIDGETS: { id: WidgetId; label: string }[] = [
   { id: "improvements", label: "Improvements" },
   { id: "queue", label: "In Queue" },
   { id: "findmy", label: "Find My Life" },
+  { id: "remote", label: "Jarvis Remote" },
   { id: "ship", label: "Push to main" },
 ];
 

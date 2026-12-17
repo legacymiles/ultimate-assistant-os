@@ -431,6 +431,10 @@ export function classify(op: BridgeOp): Verdict {
     case "hub/video_channel_setup":
       return gate("act", summariseHub(route.slice(4), args) ?? "Change Video Studio.", "A video with a time on a channel that auto-posts goes out then by itself.");
 
+    case "hub/home_remote":
+      // Switching a light or a TV is instantly reversible, like any remote.
+      return free(`Home remote: “${truncate(String(args.command ?? ""), 60)}”.`);
+
     case "hub/app_builder":
       // Only opens a draft project in App Builder; every real step after it
       // (features, the build) is the owner's own tap there.

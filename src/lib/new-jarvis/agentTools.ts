@@ -695,6 +695,18 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "home_remote",
+    kind: "hub",
+    route: "hub/home_remote",
+    description:
+      "Jarvis Remote: switch things in the owner's home — lights, TVs, speakers, fans, thermostats, plugs, curtains and scenes. Use it for any request like “turn off the living room lights”, “set the thermostat to 70”, “volume up on the TV” or “movie night”. Pass one short plain command naming the device, room or kind and what to do. It replies with what changed, or why it couldn't (say that to the owner as is).",
+    parameters: {
+      type: "object",
+      properties: { command: str("One plain command, e.g. “turn off the bedroom lights”.") },
+      required: ["command"],
+    },
+  },
+  {
     name: "app_builder",
     kind: "hub",
     route: "hub/app_builder",

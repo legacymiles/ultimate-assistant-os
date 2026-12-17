@@ -31,3 +31,12 @@ jobs:
           auth=()
           if [ -n "$TOKEN" ]; then auth=(-H "Authorization: Bearer $TOKEN"); fi
           curl -fsS --max-time 280 -X POST "${auth[@]}" "$SITE/api/video-hub/tick" || echo "idea tick failed; next run retries"
+      - name: Run due Jarvis Remote schedules
+        if: always()
+        env:
+          TOKEN: ${{ secrets.PERSONAS_TICK_TOKEN }}
+          SITE: ${{ vars.PERSONAS_SITE_URL || 'https://bighomieai.com' }}
+        run: |
+          auth=()
+          if [ -n "$TOKEN" ]; then auth=(-H "Authorization: Bearer $TOKEN"); fi
+          curl -fsS --max-time 70 -X POST "${auth[@]}" "$SITE/api/jarvis-remote/tick" || echo "remote tick failed; next run retries"

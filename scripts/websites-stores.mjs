@@ -88,6 +88,8 @@ export const SKIPPED = {
     "src/lib/site-errors/store.ts", "src/lib/social-personas/server/connectors.ts",
     "src/lib/social-personas/server/platformKeys.ts", "src/lib/social-personas/server/queue.ts",
     "src/lib/stdsafe/store.ts",
+    // Jarvis Remote: devices, rooms, keys and pictures. It keeps no web addresses.
+    "src/lib/jarvis-remote/server/store.ts", "server_docs",
   ],
 };
 
