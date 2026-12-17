@@ -213,6 +213,38 @@ export interface DraftResult {
   at: string;
 }
 
+/**
+ * Whether a channel needs the owner to approve a post before it auto-publishes.
+ * Absent means "none" — today s behaviour — on purpose; see approval.ts.
+ */
+export type ApprovalMode = "none" | "optional" | "required";
+
+// --- content pillars -------------------------------------------------------
+
+/**
+ * What a channel keeps coming back to, with the share of its posting it is
+ * meant to hold. The share is what turns a pillar from a tag into something
+ * the calendar can be measured against. Rules and maths: pillars.ts.
+ */
+export interface Pillar {
+  id: string;
+  name: string;
+  /** Why this pillar exists for this channel, in the owner's own words. */
+  why: string;
+  /** Whole percent. Across a persona's pillars these sum to 100. */
+  share: number;
+}
+
+export type Cadence = "weekly" | "twice-weekly" | "monthly";
+
+/** A named recurring slot inside a pillar — "Friday fix-it", "Monday myth". */
+export interface Series {
+  id: string;
+  name: string;
+  pillarId: string;
+  cadence: Cadence;
+}
+
 /** One piece of content being made: idea → script → … → posted. */
 export interface Draft {
   id: string;
@@ -229,6 +261,15 @@ export interface Draft {
   scheduledAt: string | null;
   media: DraftMedia | null;
   ideaId?: string;
+  /** The pillar this post belongs to. Absent = filed under none. */
+  pillarId?: string;
+  /**
+   * When the owner approved this post. Absent = not approved. Checked again by
+   * the publish tick, not only when it is scheduled (approval.ts).
+   */
+  approvedAt?: string;
+  /** The recurring series it is an episode of. */
+  seriesId?: string;
   /** Video Studio: the library video this is, the hub idea it came from, and what it is made with. */
   videoId?: string;
   hubIdeaId?: string;
@@ -425,6 +466,15 @@ export interface Persona {
   /** One line: "Rap music videos", "Baby growth diary"… */
   niche: string;
   contentTypes: string[];
+  /**
+   * What this channel keeps coming back to. Optional because every persona that
+   * existed before pillars did has none, and a channel with no pillars still
+   * plans, posts and generates ideas exactly as it always did.
+   */
+  pillars?: Pillar[];
+  series?: Series[];
+  /** Does a post here need approving before it posts itself? Absent = "none". */
+  approvalMode?: ApprovalMode;
   audience: string;
   tone: string;
   goals: string;

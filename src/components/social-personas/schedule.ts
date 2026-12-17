@@ -5,6 +5,7 @@
 // queue job (replacing any earlier one — never a second post), the rest get
 // a reminder when the time comes. Returns the draft with fresh results.
 
+import { blockingReason } from "@/lib/social-personas/preflight";
 import { captionFor, withResult } from "@/lib/social-personas/studio";
 import { canAutoPost, type Draft, type Persona } from "@/lib/social-personas/types";
 import { api, type PublicJob, type ScheduleRequest } from "./api";
@@ -13,15 +14,16 @@ export function autoAccounts(p: Persona, d: Draft) {
   return p.accounts.filter((a) => d.accountIds.includes(a.id) && a.connectionId && a.canPost && canAutoPost(a.platform));
 }
 
-/** Why an account in this draft can't auto-post yet, or null when it can. */
+/**
+ * Why an account in this draft can't auto-post yet, or null when it can.
+ *
+ * The rules themselves now live in src/lib/social-personas/preflight.ts, which
+ * the editor's full list and the server read too. This is the one-word form of
+ * the same answer — it used to be a second copy, which is how "add a video"
+ * and the editor's own idea of readiness drifted apart.
+ */
 export function blocker(p: Persona, d: Draft, accountId: string): string | null {
-  const a = p.accounts.find((x) => x.id === accountId);
-  if (!a) return "account removed";
-  if (!canAutoPost(a.platform)) return "reminder";
-  if (!a.connectionId) return "connect to auto-post";
-  if (!a.canPost) return "reconnect for auto-post";
-  if (!d.media && a.platform !== "facebook") return "add a video";
-  return null;
+  return blockingReason(p, d, accountId);
 }
 
 export async function pushSchedule(

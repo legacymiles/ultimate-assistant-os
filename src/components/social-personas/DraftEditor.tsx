@@ -17,6 +17,9 @@ import { captionFor, parseHashtags, withResult } from "@/lib/social-personas/stu
 import { CAPTION_LIMIT, PLATFORM_NAME, STAGES, UPLOAD_URL, type Draft, type Post } from "@/lib/social-personas/types";
 import { api, type PublicJob, type Status } from "./api";
 import { Btn, PlatformDot, inputCls } from "./bits";
+import { approvalQuestion, approvalState, approve, modeOf, unapprove } from "@/lib/social-personas/approval";
+import { preflightAll } from "@/lib/social-personas/preflight";
+import { PostPreview } from "./PostPreview";
 import { blocker } from "./schedule";
 import type { TabProps } from "./Workspace";
 
@@ -48,6 +51,8 @@ export function DraftEditor({
   const [link, setLink] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const dirtySchedule = useRef(false);
+  // Approving something that will then post on its own is asked once, in words.
+  const [askApprove, setAskApprove] = useState(false);
 
   // Results arrive from the queue while the editor is open; show them.
   useEffect(() => setD((cur) => ({ ...cur, results: draft.results, stage: draft.stage })), [draft.results, draft.stage]);
@@ -204,6 +209,37 @@ export function DraftEditor({
             <Field label="Hashtags">
               <input className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => set({ hashtags: parseHashtags(tags) })} placeholder="#rap #newmusic" />
             </Field>
+            {/* The same post, as each channel will really show it. It sits with
+                the words rather than in a tab of its own: a preview you have to
+                go and find is a preview nobody checks before approving. */}
+            <PostPreview draft={{ ...d, hashtags: parseHashtags(tags) }} persona={persona} />
+
+            {/* Everything that would stop this going out, in one list, from the
+                same rules the server checks. A problem found here is a post that
+                does not fail silently in the queue tonight. */}
+            {(() => {
+              const problems = preflightAll(persona, { ...d, hashtags: parseHashtags(tags) });
+              if (!problems.length || d.stage === "posted") return null;
+              return (
+                <section className="space-y-1" aria-label="Before this can post">
+                  <h4 className="text-xs font-semibold">Before this can post</h4>
+                  <ul className="space-y-1">
+                    {problems.map((p, i) => (
+                      <li
+                        key={`${p.code}-${p.platform ?? i}`}
+                        className={
+                          "rounded-md border px-2 py-1.5 text-[11.5px] leading-snug " +
+                          (p.kind === "expected" ? "border-line-soft bg-black/20 text-ink-muted" : "border-amber-400/40 bg-amber-500/5 text-amber-100")
+                        }
+                      >
+                        {p.message}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })()}
+
             <Field label="Outline / shot list" hint="one beat per line">
               <textarea rows={4} className={inputCls + " resize-y font-mono text-xs"} value={d.outline.join("\n")} onChange={(e) => set({ outline: e.target.value.split("\n") })} />
             </Field>
@@ -326,6 +362,17 @@ export function DraftEditor({
             </button>
           )}
           <span className="ml-auto flex gap-2">
+            {d.stage !== "posted" && modeOf(persona) !== "none" && (
+              approvalState(persona, d) === "approved" ? (
+                <Btn onClick={() => void onCommit(unapprove(d))} title="Withdraw approval. Anything queued will be held at posting time.">
+                  Approved ✓ — undo
+                </Btn>
+              ) : (
+                <Btn primary onClick={() => setAskApprove(true)}>
+                  Approve
+                </Btn>
+              )
+            )}
             {anyAuto && d.stage !== "posted" && (
               <Btn disabled={busy === "now" || uploading != null} onClick={() => void postNow()} title="Send to every auto-post account right now">
                 <Icon.Send width={12} height={12} /> {busy === "now" ? "Posting…" : "Post now"}
@@ -337,6 +384,28 @@ export function DraftEditor({
           </span>
         </div>
       </div>
+
+      {askApprove && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm space-y-3 rounded-2xl border border-line bg-panel p-4">
+            <p className="text-sm leading-snug">{approvalQuestion(d, anyAuto)}</p>
+            <div className="flex justify-end gap-2">
+              <Btn onClick={() => setAskApprove(false)}>Not yet</Btn>
+              <Btn
+                primary
+                onClick={() => {
+                  setAskApprove(false);
+                  // Approving something already dated schedules it on the spot —
+                  // that is what makes it an approved SCHEDULE rather than a flag.
+                  void onCommit(approve({ ...d, hashtags: parseHashtags(tags) }));
+                }}
+              >
+                Approve
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -4,9 +4,15 @@ import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
 import { PERSONA_TOOLS, isPersonaTool, summarisePersona } from "./jarvisTools";
 
 describe("the studio's own tools", () => {
-  it("knows its three and nothing else", () => {
-    expect(PERSONA_TOOLS.map((t) => t.name)).toEqual(["persona_create", "persona_update", "persona_sample_add"]);
-    expect(isPersonaTool("persona_create")).toBe(true);
+  it("knows its own and nothing else", () => {
+    expect(PERSONA_TOOLS.map((t) => t.name)).toEqual([
+      "persona_create",
+      "persona_update",
+      "persona_sample_add",
+      "persona_pillars_set",
+      "persona_plan",
+    ]);
+    expect(isPersonaTool("persona_plan")).toBe(true);
     expect(isPersonaTool("video_plan")).toBe(false);
     expect(isPersonaTool("")).toBe(false);
   });
@@ -16,11 +22,26 @@ describe("the studio's own tools", () => {
     expect(required.persona_create).toEqual(["name"]);
     expect(required.persona_update).toEqual(["persona"]);
     expect(required.persona_sample_add).toEqual(["persona", "text"]);
+    expect(required.persona_pillars_set).toEqual(["persona", "pillars"]);
+    expect(required.persona_plan).toEqual(["persona"]);
   });
 
   it("tells the model not to invent facts about a business", () => {
     const create = PERSONA_TOOLS.find((t) => t.name === "persona_create")!;
     expect(create.description).toMatch(/never invent/i);
+  });
+
+  it("promises, in the planner's own description, that it schedules nothing", () => {
+    // The model reads this. If it ever starts believing persona_plan posts,
+    // it will tell the owner their week is live when it is not.
+    const plan = PERSONA_TOOLS.find((t) => t.name === "persona_plan")!;
+    expect(plan.description).toMatch(/UNAPPROVED/);
+    expect(plan.description).toMatch(/never schedules or posts/i);
+  });
+
+  it("says that setting pillars replaces the whole set", () => {
+    const set = PERSONA_TOOLS.find((t) => t.name === "persona_pillars_set")!;
+    expect(set.description).toMatch(/REPLACES/);
   });
 
   it("cannot publish anything — posting stays a button", () => {
@@ -42,6 +63,20 @@ describe("summarisePersona — the words on the confirm card", () => {
     expect(summarisePersona("persona_update", { persona: "Barry", voice: "short bars", audience: "" })).toBe(
       "Update Barry: voice.",
     );
+  });
+
+  it("names the pillars being set, and warns when none were", () => {
+    expect(summarisePersona("persona_pillars_set", { persona: "Barry", pillars: [{ name: "Teach" }, { name: "Prove" }] })).toBe(
+      "Set Barry's pillars to Teach, Prove.",
+    );
+    expect(summarisePersona("persona_pillars_set", { persona: "Barry", pillars: "nonsense" })).toContain("(none)");
+  });
+
+  it("says how many posts a plan makes, and that none go out", () => {
+    expect(summarisePersona("persona_plan", { persona: "Barry", count: 14 })).toBe(
+      "Plan 14 posts for Barry — unapproved, nothing scheduled.",
+    );
+    expect(summarisePersona("persona_plan", { persona: "Barry" })).toContain("7 posts");
   });
 
   it("makes an off-brand sample unmistakable", () => {

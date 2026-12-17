@@ -78,6 +78,43 @@ export const PERSONA_TOOLS: PersonaToolSpec[] = [
   },
 ];
 
+// Added with phase 2: the planning half. Same rule as above — none of these
+// can post. persona_plan puts posts ON the calendar as unapproved ideas; the
+// approval that makes one go out is a button.
+PERSONA_TOOLS.push(
+  {
+    name: "persona_pillars_set",
+    description:
+      "Set what a channel keeps coming back to: 3-5 pillars, each with why it exists and the share of posting it should hold. Shares are scaled to 100% on save, so rough numbers are fine. This REPLACES the channel's pillars, so send the whole set, not one.",
+    parameters: {
+      type: "object",
+      properties: {
+        persona: str("Its name or id."),
+        pillars: {
+          type: "array",
+          description: "The whole set, 1-8 of them.",
+          items: {
+            type: "object",
+            properties: { name: str("Short name, e.g. Teach."), why: str("Why it exists for this channel."), share: { type: "number", description: "Percent of posting." } },
+            required: ["name"],
+          },
+        },
+      },
+      required: ["persona", "pillars"],
+    },
+  },
+  {
+    name: "persona_plan",
+    description:
+      "Plan a channel's next posts in one pass: written, balanced across its pillars, and slotted into its own best hours with nothing double-booked. Every post lands as an UNAPPROVED idea on the calendar — this never schedules or posts anything.",
+    parameters: {
+      type: "object",
+      properties: { persona: str("Its name or id."), count: { type: "number", description: "How many posts, 1-30. Default 7." } },
+      required: ["persona"],
+    },
+  },
+);
+
 const NAMES = PERSONA_TOOLS.map((t) => t.name);
 
 export const isPersonaTool = (name: string) => NAMES.includes(name);
@@ -96,6 +133,12 @@ export function summarisePersona(tool: string, a: Record<string, unknown>): stri
     }
     case "persona_sample_add":
       return `Save a writing sample for ${s("persona")}${s("label") === "off" ? " (as an example of how NOT to sound)" : ""}.`;
+    case "persona_pillars_set": {
+      const list = Array.isArray(a.pillars) ? (a.pillars as Array<{ name?: string }>).map((p) => p?.name).filter(Boolean) : [];
+      return `Set ${s("persona")}'s pillars to ${list.length ? list.join(", ") : "(none)"}.`;
+    }
+    case "persona_plan":
+      return `Plan ${Number(a.count) || 7} posts for ${s("persona")} — unapproved, nothing scheduled.`;
     default:
       return null;
   }

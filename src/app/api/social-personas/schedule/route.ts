@@ -1,5 +1,6 @@
 import { loadConnection } from "@/lib/social-personas/server/connectors";
 import { body, fail, viewerUid } from "@/lib/social-personas/server/http";
+import { approvalRefusal } from "@/lib/social-personas/server/approvalGate";
 import { runDue, schedule } from "@/lib/social-personas/server/queue";
 import { jobId, type Job } from "@/lib/social-personas/queue";
 import { canAutoPost } from "@/lib/social-personas/types";
@@ -55,6 +56,15 @@ export async function POST(req: Request) {
       updatedAt: now,
     });
   }
+  // Nothing reaches the queue unapproved where the channel asks for approval.
+  // Checked per draft rather than per job: one draft going to four accounts is
+  // one approval, not four.
+  for (const draftId of new Set(jobs.map((j) => j.draftId))) {
+    const job = jobs.find((j) => j.draftId === draftId)!;
+    const refusal = await approvalRefusal(uid, job.personaId, draftId);
+    if (refusal) return fail(400, refusal);
+  }
+
   const res = await schedule(uid, jobs);
   if (!res.ok) return fail(503, "The server couldn't save the schedule. Set SUPABASE_SERVICE_ROLE_KEY on the live site, then try again.");
   const sent = b?.now ? await runDue(uid, { limit: jobs.length }) : [];

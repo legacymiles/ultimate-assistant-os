@@ -21,6 +21,37 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **An approved schedule** (2026-12-17) — `approvalMode` per channel (`none` · `optional` ·
+  `required`) and `approvedAt` per post, in `src/lib/social-personas/approval.ts`. **The server
+  enforces it**, in both places that matter: `/api/social-personas/schedule` refuses an unapproved
+  post with a plain-English 400, and `runDue` — the one publish path, so the tick and "post now"
+  both — asks AGAIN at the moment of posting and holds the job 15 minutes with the reason on it.
+  Approval can be withdrawn after queueing, which is why it is asked twice. Shown on every
+  calendar slot and set in `ApprovalRow.tsx` above the calendar, not in a settings sheet.
+- **Pre-flight, one list, same rules everywhere** (2026-12-17) — `preflight.ts`: account gone, not
+  connected, needs reconnecting, no video, caption over `CAPTION_LIMIT` (and by how much, naming
+  the platform), no caption, a term off the persona's never-list, not approved. `blocker()` in
+  `schedule.ts` now delegates to it instead of keeping a second copy of the rules, and the editor
+  shows the whole list under the words.
+
+- **Content pillars, with a share each** (2026-12-17) — 3-5 things a channel keeps coming back to
+  (`Pillar { id, name, why, share }` in types.ts, rules in `src/lib/social-personas/pillars.ts`).
+  The strip above the calendar (`PillarBar.tsx`) reads out what is starved in one line, and each
+  pillar shows planned-against-target; clicking one fades the rest on the calendar. Edited in
+  `PillarsSheet.tsx`, where shares are the owner's until Save and are scaled to 100% then, never
+  while they type. Recurring series (`Series`, weekly / twice-weekly / monthly) live there too.
+- **A month view** (2026-12-17) — `MonthGrid.tsx` over `calendar.ts` (six fixed rows, Monday-first,
+  so paging never reflows the grid). Same drag, same drop handlers as the week: one scheduling path.
+- **Plan the next 7 or 14 posts in one press** (2026-12-17) — `weekPlan.ts` `planBatch` balances the
+  batch across pillars (`writingOrder`), slots each one with the existing `nextBestSlot` so the
+  persona's proven hours and the two-hour spacing rule are obeyed, and writes the words with the
+  same `api.ideas` the Ideas tab uses (heuristic when there is no AI key). **Every post lands as an
+  unapproved `idea` and nothing is scheduled.**
+- **Per-platform preview** (2026-12-17) — `PostPreview.tsx` over `preview.ts`: the post as TikTok,
+  Instagram, YouTube, Facebook or X will show it, with a channel switcher on the post itself, the
+  first line before "more", the shape, whether it plays silent, and a plain-English list of what
+  that channel will do to it.
+
 - **An agent you can talk to, in the studio** (2026-12-17) — a dock on every screen of the app
   (`JarvisChatDock purpose="content"`). It starts channels, describes them, teaches a voice from
   an example, writes ideas, plans a week and puts posts on the calendar, and takes pictures and
@@ -64,6 +95,23 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The approval gate is server-side and asked twice.** A UI-only gate is not a gate. If
+  `runDue` ever stops calling `approvalRefusal`, an unapproved post goes out.
+- **When the board blob cannot be read, the gate ALLOWS** (no service key, or a non-uuid uid in
+  local dev) and logs it. Refusing everything there would stop posting for anyone whose board the
+  server cannot see — a worse failure than falling back to the screens' own gate.
+- **A channel with no `approvalMode` reads as `none`** — today's behaviour. Flipping existing
+  channels to `required` would silently freeze posts that are already queued and dated.
+- **A never-list hit never blocks a post.** `avoid` is prose, not a word list; blocking on it
+  would stop posts over the word "no". It is a warning with the term quoted.
+- **A batch plan never schedules anything.** Publishing is driven by Job rows (`queue.ts`), which
+  only `pushSchedule` creates, so a planned draft carrying `scheduledAt` with no job cannot go out.
+  `weekPlan.test.ts` holds the stage and the empty results; the absence of jobs is structural.
+- **The preview must agree with what is actually sent.** `PLATFORM_SPECS.captionMax` IS
+  `CAPTION_LIMIT`, and `composeCaption` composes exactly what `captionFor` delivers, minus the cut
+  (which is how the overflow can be counted at all). A test asserts both for every platform.
+- **A persona with no pillars still works** exactly as before — planning, posting and ideas all
+  carry on; `pillars` and `series` are optional for every persona that existed before them.
 - **The studio chat is the ONE harness, never a second loop** — `npm run check:chats` fails the
   build otherwise. It is `JarvisChatPane`/`JarvisChatDock` with the `content` lane in
   `src/lib/jarvis-chat/purposes.ts`. A lane changes what it reaches for FIRST and never what it
@@ -180,12 +228,18 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Tests
 
+- `src/lib/social-personas/approval.test.ts`
+- `src/lib/social-personas/calendar.test.ts`
 - `src/lib/social-personas/inbox.test.ts`
 - `src/lib/social-personas/jarvisTools.test.ts`
 - `src/lib/social-personas/learn.test.ts`
 - `src/lib/social-personas/logic.test.ts`
+- `src/lib/social-personas/pillars.test.ts`
+- `src/lib/social-personas/preflight.test.ts`
+- `src/lib/social-personas/preview.test.ts`
 - `src/lib/social-personas/profile.test.ts`
 - `src/lib/social-personas/queue.test.ts`
 - `src/lib/social-personas/rows.test.ts`
 - `src/lib/social-personas/studio.test.ts`
+- `src/lib/social-personas/weekPlan.test.ts`
 <!-- code:end -->

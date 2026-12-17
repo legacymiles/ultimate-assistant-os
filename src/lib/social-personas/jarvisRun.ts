@@ -14,7 +14,10 @@
 // ---------------------------------------------------------------------------
 
 import { boardNow, commitBoard, mutatePersona } from "@/components/social-personas/useBoard";
-import { newPersona } from "./logic";
+import { api } from "@/components/social-personas/api";
+import { localDay, newPersona } from "./logic";
+import { normalizeShares } from "./pillars";
+import { planBatch } from "./weekPlan";
 import { upsertPersona } from "./store";
 import type { Persona } from "./types";
 
@@ -128,6 +131,38 @@ export async function runPersonaTool(name: string, a: Record<string, unknown>): 
       return label === "on"
         ? `Saved as an example of how ${persona.name} sounds.`
         : `Saved as an example of how ${persona.name} must NOT sound.`;
+    }
+
+    case "persona_pillars_set": {
+      const persona = find(s(a, "persona"));
+      const raw = Array.isArray(a.pillars) ? (a.pillars as Array<Record<string, unknown>>) : [];
+      const pillars = normalizeShares(
+        raw
+          .map((p, i) => ({
+            id: `p_${Date.now().toString(36)}${i}`,
+            name: typeof p.name === "string" ? p.name.trim() : "",
+            why: typeof p.why === "string" ? p.why.trim() : "",
+            share: typeof p.share === "number" ? p.share : 0,
+          }))
+          .filter((p) => p.name)
+          .slice(0, 8),
+      );
+      if (!pillars.length) throw new Error("That didn't name any pillars.");
+      // A series whose pillar is gone is an orphan, so the set is replaced whole.
+      mutatePersona(persona.id, (p) => ({ ...p, pillars, series: [] }));
+      return `${persona.name} now posts ${pillars.map((p) => `${p.share}% ${p.name}`).join(", ")}.`;
+    }
+
+    case "persona_plan": {
+      const persona = find(s(a, "persona"));
+      const count = Math.max(1, Math.min(30, Math.floor(Number(a.count) || 7)));
+      // The same writer the Ideas tab and the Plan button use, so a planned
+      // post reads the same whoever asked for it. No key → its heuristic.
+      const written = await api.ideas(persona, { day: localDay(), count });
+      const words = written.ok ? written.data.ideas.map((i) => ({ title: i.title, hook: i.hook, caption: i.caption, outline: i.outline })) : [];
+      const { drafts, reading } = planBatch(persona, { count, written: words });
+      mutatePersona(persona.id, (p) => ({ ...p, drafts: [...drafts, ...p.drafts] }));
+      return written.ok ? reading : `${reading} (The words are still to write: ${written.error})`;
     }
 
     default:

@@ -17,7 +17,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { localDay } from "@/lib/social-personas/logic";
 import { addDays, bestHour, bestTimes, draftsOn, newDraft, nextBestSlot, scheduleOnDay, sortDrafts, weekDays } from "@/lib/social-personas/studio";
-import { STAGES, type Draft, type Stage } from "@/lib/social-personas/types";
+import { STAGES, type ApprovalMode, type Draft, type Pillar, type Series, type Stage } from "@/lib/social-personas/types";
+import { monthGrid, shiftMonth } from "@/lib/social-personas/calendar";
+import { pillarBalance, writingOrder } from "@/lib/social-personas/pillars";
+import { planBatch } from "@/lib/social-personas/weekPlan";
+import { api } from "./api";
+import { MonthGrid } from "./MonthGrid";
+import { PillarBar } from "./PillarBar";
+import { PillarsSheet } from "./PillarsSheet";
+import { ApprovalRow } from "./ApprovalRow";
+import { approvalLabel, approvalState, modeOf } from "@/lib/social-personas/approval";
 import type { PublicJob, Status } from "./api";
 import { Btn, PlatformDot } from "./bits";
 import { DraftEditor } from "./DraftEditor";
@@ -25,11 +34,16 @@ import { autoAccounts, blocker, pushSchedule } from "./schedule";
 import { ResultBadge } from "./StudioHome";
 import type { TabProps } from "./Workspace";
 
-type View = "calendar" | "pipeline";
+type View = "week" | "month" | "pipeline";
 
 export function PlanTab(props: TabProps & { status: Status | null; applyJobs: (jobs: PublicJob[]) => void; focusId: string | null; clearFocus: () => void }) {
   const { persona, mutate, flash, applyJobs, focusId, clearFocus } = props;
-  const [view, setView] = useState<View>("calendar");
+  const [view, setView] = useState<View>("week");
+  // The month being paged through, independent of the week's own cursor.
+  const [monthAt, setMonthAt] = useState(() => new Date());
+  const [pillarsOpen, setPillarsOpen] = useState(false);
+  const [focusPillar, setFocusPillar] = useState<string | null>(null);
+  const [planning, setPlanning] = useState(false);
   // A rolling week from today: on a Sunday a Monday-first week is six days of
   // past, which is no use for planning.
   const [start, setStart] = useState(() => startOfToday());
@@ -108,13 +122,60 @@ export function PlanTab(props: TabProps & { status: Status | null; applyJobs: (j
     setEditing(d.id);
   };
 
+  const grid = monthGrid(monthAt);
+  const monthDays = new Date(monthAt.getFullYear(), monthAt.getMonth() + 1, 0).getDate();
+  const windowFrom = view === "month" ? `${grid.month}-01` : days[0];
+  const windowDays = view === "month" ? monthDays : 7;
+
+  /**
+   * Plan the next stretch in one press.
+   *
+   * The words come from the SAME writer the Ideas tab uses (api.ideas), which
+   * falls back to its own heuristic when there is no AI key — so this works
+   * with nothing configured (R4), it just writes more plainly.
+   *
+   * The pillar on each draft comes from writingOrder, not from the model: the
+   * order is deterministic and balanced, and the model is asked to follow it
+   * but is not trusted to. Everything lands as an unapproved idea.
+   */
+  const planNext = async () => {
+    const count = windowDays === 7 ? 7 : 14;
+    setPlanning(true);
+    try {
+      const pillars = persona.pillars ?? [];
+      const balance = pillarBalance(pillars, persona.drafts, { from: windowFrom, days: windowDays });
+      const order = writingOrder(pillars, balance, count);
+      const direction = pillars.length
+        ? `One post per pillar in this order, so the stretch comes out balanced: ${order.map((x, i) => `${i + 1}. ${x?.name ?? "any"}`).join(", ")}.`
+        : undefined;
+
+      const written = await api.ideas(persona, { day: today, count, direction, previous: persona.drafts.slice(0, 20).map((d) => d.title).filter(Boolean) });
+      const words = written.ok
+        ? written.data.ideas.map((i) => ({ title: i.title, hook: i.hook, caption: i.caption, outline: i.outline }))
+        : [];
+      if (!written.ok) flash(`${written.error} Planning the slots anyway — the words are yours to write.`, true);
+
+      const { drafts: planned, reading } = planBatch(persona, { count, written: words, windowDays });
+      mutate(persona.id, (x) => ({ ...x, drafts: [...planned, ...x.drafts] }));
+      flash(reading);
+    } finally {
+      setPlanning(false);
+    }
+  };
+
+  const savePillars = (next: { pillars: Pillar[]; series: Series[] }) => {
+    mutate(persona.id, (x) => ({ ...x, pillars: next.pillars, series: next.series }));
+    setPillarsOpen(false);
+    setFocusPillar((id) => (id && next.pillars.some((pp) => pp.id === id) ? id : null));
+  };
+
   const editingDraft = persona.drafts.find((d) => d.id === editing) ?? null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-line p-0.5" role="tablist" aria-label="View">
-          {(["calendar", "pipeline"] as View[]).map((v) => (
+          {(["week", "month", "pipeline"] as View[]).map((v) => (
             <button
               key={v}
               role="tab"
@@ -126,7 +187,7 @@ export function PlanTab(props: TabProps & { status: Status | null; applyJobs: (j
             </button>
           ))}
         </div>
-        {view === "calendar" && (
+        {view === "week" && (
           <div className="flex items-center gap-1 text-xs">
             <button className="rounded p-1 text-ink-muted hover:bg-panel-2 hover:text-ink" onClick={() => setStart(addDays(start, -7))} aria-label="Previous week">
               <Icon.Chevron width={14} height={14} className="rotate-180" />
@@ -165,7 +226,63 @@ export function PlanTab(props: TabProps & { status: Status | null; applyJobs: (j
         </div>
       )}
 
-      {view === "calendar" ? (
+      {view !== "pipeline" && (
+        <ApprovalRow
+          persona={persona}
+          onMode={(m: ApprovalMode) => mutate(persona.id, (p) => ({ ...p, approvalMode: m }))}
+          onShowWaiting={() => {
+            const waiting = persona.drafts.find((d) => !d.approvedAt && d.scheduledAt && d.stage !== "posted");
+            if (waiting) setEditing(waiting.id);
+          }}
+        />
+      )}
+
+      {view !== "pipeline" && (
+        <PillarBar
+          persona={persona}
+          from={windowFrom}
+          days={windowDays}
+          busy={planning}
+          onEdit={() => setPillarsOpen(true)}
+          onPlan={() => void planNext()}
+          onFocus={setFocusPillar}
+          focused={focusPillar}
+        />
+      )}
+
+      {view === "month" && (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{grid.label}</h3>
+            <div className="flex gap-1">
+              <button type="button" onClick={() => setMonthAt((d) => shiftMonth(d, -1))} className="rounded-lg border border-line px-2.5 py-1 text-xs">
+                ← Earlier
+              </button>
+              <button type="button" onClick={() => setMonthAt(new Date())} className="rounded-lg border border-line px-2.5 py-1 text-xs">
+                This month
+              </button>
+              <button type="button" onClick={() => setMonthAt((d) => shiftMonth(d, 1))} className="rounded-lg border border-line px-2.5 py-1 text-xs">
+                Later →
+              </button>
+            </div>
+          </div>
+          <MonthGrid
+            grid={grid}
+            persona={persona}
+            today={today}
+            dragId={dragId}
+            over={over}
+            setOver={setOver}
+            onDrop={drop}
+            onOpen={setEditing}
+            onCreate={(day) => create({ scheduledAt: scheduleOnDay(newDraft(), day, hour), stage: "idea" })}
+            onDragStart={setDragId}
+            focusedPillar={focusPillar}
+          />
+        </div>
+      )}
+
+      {view === "week" ? (
         <>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-7">
             {days.map((day) => {
@@ -204,7 +321,7 @@ export function PlanTab(props: TabProps & { status: Status | null; applyJobs: (j
                     )}
                     {!isPast && (
                       <button
-                        className="ml-auto rounded p-0.5 text-ink-faint opacity-0 transition hover:bg-panel-2 hover:text-ink focus:opacity-100 group-hover:opacity-100"
+                        className="ml-auto rounded p-0.5 text-ink-faint transition hover:bg-panel-2 hover:text-ink"
                         aria-label={`New post on ${day}`}
                         onClick={() => create({ scheduledAt: scheduleOnDay(newDraft(), day, hour), stage: "idea" })}
                       >
@@ -267,6 +384,15 @@ export function PlanTab(props: TabProps & { status: Status | null; applyJobs: (j
           suggestSlot={() => nextBestSlot(persona)}
         />
       )}
+
+      {pillarsOpen && (
+        <PillarsSheet
+          pillars={persona.pillars ?? []}
+          series={persona.series ?? []}
+          onClose={() => setPillarsOpen(false)}
+          onSave={savePillars}
+        />
+      )}
     </div>
   );
 }
@@ -316,6 +442,13 @@ function Chip({
       <div className="line-clamp-2 font-medium text-ink">{d.title || "Untitled post"}</div>
       <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 whitespace-nowrap">
         <span className="text-[10px] text-ink-faint">{STAGES.find((s) => s.id === d.stage)?.label}</span>
+        {/* Approval state on every slot (F10): a calendar that does not show it
+            is a calendar the owner has to open each post to trust. */}
+        {!posted && modeOf(persona) !== "none" && (
+          <span className={"text-[10px] " + (d.approvedAt ? "text-emerald-300/80" : "text-amber-300/90")}>
+            · {approvalLabel(approvalState(persona, d))}
+          </span>
+        )}
         {!d.media && !posted && <span className="text-[10px] text-ink-faint">· no video</span>}
         <span className="ml-auto">{posted ? <span className="text-[10px] font-semibold text-emerald-400">posted</span> : d.scheduledAt ? <ResultBadge d={d} /> : null}</span>
       </div>

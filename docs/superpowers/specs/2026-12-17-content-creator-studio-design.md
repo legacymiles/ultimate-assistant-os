@@ -285,10 +285,15 @@ Change: `title` in `src/lib/catalog.ts` → "Content Creator Studio"; `tag` to m
 Each phase deploys and is usable on its own. The owner sees progress on a page refresh; there is no
 apply button and no second manual pass.
 
-0. **Rename + migration + import.** No visible change but the title. Verified live before anything
+0. ✅ **Rename + migration + import.** No visible change but the title. Verified live before anything
    reads from the new tables.
-1. **The persona profile card** — F1, F3, F4 (voice notes stored and transcribed; cloning not yet).
-2. **Planning** — F5, F6, F7. This is the headline bar; it is where Stage 4 scores.
+1. ✅ **The persona profile card** — F1, F3, F4 (voice notes stored and transcribed; cloning not yet).
+2. ✅ **Planning** — F5, F6, F7. This is the headline bar; it is where Stage 4 scores.
+   Shipped 2026-12-17: pillars with shares + a starved read-out, a month view on the same drag
+   handlers as the week, per-platform preview on the post itself, and "plan the next 7/14" using
+   the existing writer and slotter. Also, unasked but inside the same screen: an agent you can
+   talk to in the studio (one harness, `content` lane), which can start a channel — nothing could
+   before, since every video_* tool begins by FINDING one.
 3. **Posting** — F10, F11. The gate and the variants, server-enforced.
 4. **The video round trip** — F8, F9.
 5. **Voice cloning on the PC** — F2's clone half, through the bridge.

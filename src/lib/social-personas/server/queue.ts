@@ -15,6 +15,7 @@ import "server-only";
 import path from "node:path";
 import { readDoc, writeDoc } from "@/lib/server/docStore";
 import { afterAttempt, dueJobs, prune, upsertJobs, cancelJobs, type Job } from "../queue";
+import { approvalRefusal } from "./approvalGate";
 import { loadConnection } from "./connectors";
 import { publish } from "./publish";
 
@@ -68,6 +69,25 @@ export async function runDue(uid: string, { limit = 3, budgetMs = 45_000 } = {})
     const locked: Job = { ...job, status: "publishing", lockedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     jobs = jobs.map((j) => (j.id === job.id ? locked : j));
     if (!(await writeJobs(uid, jobs))) break;
+
+    // The gate, asked again at the moment of posting. Approval can be taken
+    // back after a job is queued, and this is the only check that sees that.
+    // A held job is pushed 15 minutes out with the reason on it rather than
+    // cancelled: approving it re-queues it at its real time, and leaving it
+    // due would make this loop pick the same job every tick.
+    const refusal = await approvalRefusal(job.uid, job.personaId, job.draftId);
+    if (refusal) {
+      const held: Job = {
+        ...locked,
+        status: "queued",
+        lockedAt: undefined,
+        note: refusal,
+        runAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      await writeJobs(uid, (await readJobs(uid)).map((j) => (j.id === job.id ? held : j)));
+      continue;
+    }
 
     let next: Job;
     try {
