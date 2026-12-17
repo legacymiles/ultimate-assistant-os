@@ -21,6 +21,7 @@ import { UpdatesPanel } from "../jarvis/UpdatesPanel";
 import { ListsBoard } from "../recall/lists/ListsBoard";
 import { WatchesEditor } from "./WatchesEditor";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
+import { moveWidget, nudgeWidget, orderedWidgets } from "@/lib/new-jarvis/widgetOrder";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { UPDATE_COLOR, UPDATE_LABEL, localDay } from "@/lib/jarvis/updates";
 import type { UpdatesApi } from "@/lib/jarvis/useUpdates";
@@ -30,19 +31,40 @@ import { eventStart, type CalendarEvent } from "@/lib/recall/calendar/types";
 import { notificationPermission, notificationsAvailable, requestNotifications } from "@/lib/recall/calendar/reminders";
 import { BirthdaysEditor } from "../birthdays/BirthdaysEditor";
 
-export type WidgetId = "notifications" | "todo" | "camera" | "iphone" | "calendar" | "improvements" | "queue" | "ship" | "youtube" | "findmy";
+export type WidgetId =
+  | "notifications"
+  | "todo"
+  | "camera"
+  | "iphone"
+  | "calendar"
+  | "improvements"
+  | "queue"
+  | "ship"
+  | "youtube"
+  | "findmy"
+  | "cookconnect"
+  | "viralstudio";
 
+/**
+ * Every widget, in the order a homepage that has never been arranged shows
+ * them. Someone who has dragged theirs keeps their own order; this list is
+ * what a new widget is appended to (see widgetOrder.ts).
+ */
 export const WIDGETS: { id: WidgetId; label: string }[] = [
-  { id: "notifications", label: "Notifications" },
-  { id: "todo", label: "To-do" },
   { id: "camera", label: "Camera Autopilot" },
   { id: "iphone", label: "iPhone (Notes + Texts)" },
+  // The three link drops sit together, high up: the owner asked for them
+  // because the link is already on the clipboard when the homepage opens.
+  { id: "cookconnect", label: "Cook Connect (paste a recipe)" },
+  { id: "viralstudio", label: "Viral Studio Content (paste a clip)" },
+  { id: "youtube", label: "YouTube videos (paste a video)" },
+  { id: "notifications", label: "Notifications" },
+  { id: "todo", label: "To-do" },
   { id: "calendar", label: "Calendar" },
   { id: "improvements", label: "Improvements" },
   { id: "queue", label: "In Queue" },
-  { id: "ship", label: "Push to main" },
-  { id: "youtube", label: "YouTube videos" },
   { id: "findmy", label: "Find My Life" },
+  { id: "ship", label: "Push to main" },
 ];
 
 // ----- which widgets show ----------------------------------------------------
@@ -50,27 +72,80 @@ export const WIDGETS: { id: WidgetId; label: string }[] = [
 const PREFS_KEY = "jarvis-widgets:v1";
 const PREFS_CHANGED = "jarvis-widgets-changed";
 
-function readHidden(): WidgetId[] {
-  const p = loadLocal<{ hidden?: unknown }>(PREFS_KEY, {});
-  return Array.isArray(p.hidden) ? (p.hidden.filter((x) => WIDGETS.some((w) => w.id === x)) as WidgetId[]) : [];
+interface Prefs {
+  hidden: WidgetId[];
+  /** The arrangement, when the owner has dragged one. Repaired on read. */
+  order: WidgetId[];
 }
 
-export function useWidgetPrefs(): { hidden: Set<WidgetId>; toggle: (id: WidgetId) => void } {
-  const [hidden, setHidden] = useState<WidgetId[]>([]);
+const isWidget = (x: unknown): x is WidgetId => WIDGETS.some((w) => w.id === x);
+
+function readPrefs(): Prefs {
+  const p = loadLocal<{ hidden?: unknown; order?: unknown }>(PREFS_KEY, {});
+  return {
+    hidden: Array.isArray(p.hidden) ? (p.hidden.filter(isWidget) as WidgetId[]) : [],
+    order: Array.isArray(p.order) ? (p.order.filter(isWidget) as WidgetId[]) : [],
+  };
+}
+
+const ALL_IDS = WIDGETS.map((w) => w.id);
+
+export interface WidgetPrefs {
+  hidden: Set<WidgetId>;
+  toggle: (id: WidgetId) => void;
+  /** Every widget, hidden ones included, in the arrangement to draw. */
+  order: WidgetId[];
+  /** Drop `from` where `to` is. */
+  move: (from: WidgetId, to: WidgetId) => void;
+  /** One step left or right, for the handle's arrow keys. */
+  nudge: (id: WidgetId, delta: -1 | 1) => void;
+  /** Back to the order the app ships. */
+  resetOrder: () => void;
+  /** Whether anything has been dragged — the Reset button only shows then. */
+  arranged: boolean;
+}
+
+export function useWidgetPrefs(): WidgetPrefs {
+  const [prefs, setPrefs] = useState<Prefs>({ hidden: [], order: [] });
   useEffect(() => {
-    const read = () => setHidden(readHidden());
+    const read = () => setPrefs(readPrefs());
     read();
     window.addEventListener(PREFS_CHANGED, read);
     return () => window.removeEventListener(PREFS_CHANGED, read);
   }, []);
-  useRemotePull(PREFS_KEY, () => setHidden(readHidden()));
-  const toggle = useCallback((id: WidgetId) => {
-    const cur = readHidden();
-    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
-    saveSynced(PREFS_KEY, { hidden: next });
+  useRemotePull(PREFS_KEY, () => setPrefs(readPrefs()));
+
+  const write = useCallback((next: Partial<Prefs>) => {
+    const cur = readPrefs();
+    saveSynced(PREFS_KEY, { ...cur, ...next });
     window.dispatchEvent(new Event(PREFS_CHANGED));
   }, []);
-  return { hidden: useMemo(() => new Set(hidden), [hidden]), toggle };
+
+  const toggle = useCallback(
+    (id: WidgetId) => {
+      const cur = readPrefs().hidden;
+      write({ hidden: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
+    },
+    [write],
+  );
+
+  // Repaired every render rather than on write: a widget added in a later
+  // release has to appear for someone who arranged theirs before it existed.
+  const order = useMemo(() => orderedWidgets(ALL_IDS, prefs.order), [prefs.order]);
+
+  const move = useCallback((from: WidgetId, to: WidgetId) => write({ order: moveWidget(order, from, to) }), [order, write]);
+  const nudge = useCallback((id: WidgetId, delta: -1 | 1) => write({ order: nudgeWidget(order, id, delta) }), [order, write]);
+  const resetOrder = useCallback(() => write({ order: [] }), [write]);
+
+  return {
+    hidden: useMemo(() => new Set(prefs.hidden), [prefs.hidden]),
+    toggle,
+    order,
+    move,
+    nudge,
+    resetOrder,
+    arranged: prefs.order.length > 0,
+  };
 }
 
 // ----- frames ------------------------------------------------------------------
@@ -306,6 +381,95 @@ export function Widget({
       <div className="mt-2 min-h-0 flex-1">{children}</div>
       {status && <p className="mt-2 truncate text-[10.5px] text-ink-faint">{status}</p>}
     </section>
+  );
+}
+
+/**
+ * One cell of the homepage grid, which can be dragged to another place in it.
+ *
+ * The widgets themselves are left exactly where they are in Deck.tsx and
+ * ordered with CSS `order`, rather than being pulled out into a list and
+ * re-rendered in sequence. That is the whole trick: a widget keeps its own
+ * state across a drag (a half-typed link in a paste box, an open photo),
+ * because React never unmounts and remounts it — only its number changes.
+ *
+ * The card underneath is already a button that opens the widget, so the grip
+ * is what starts a drag and nothing else does: `draggable` is switched on by
+ * pressing the grip and off again when the drag ends. Without that, every
+ * drag on a card's empty space became a drag of the card.
+ *
+ * The grip is also a real button with arrow keys on it, so the grid can be
+ * rearranged without a pointer — a drag handle that only works with a mouse
+ * is a feature half the ways in.
+ */
+export function WidgetSlot({
+  id,
+  label,
+  prefs,
+  span2,
+  children,
+}: {
+  id: WidgetId;
+  label: string;
+  prefs: WidgetPrefs;
+  span2?: boolean;
+  children: React.ReactNode;
+}) {
+  const [grabbed, setGrabbed] = useState(false);
+  const [over, setOver] = useState(false);
+  const index = prefs.order.indexOf(id);
+  const place = index < 0 ? WIDGETS.length : index;
+
+  return (
+    <div
+      className={`deck-slot ${span2 ? "md:col-span-2" : ""} ${grabbed ? "is-dragging" : ""} ${over ? "is-over" : ""}`}
+      style={{ order: place }}
+      draggable={grabbed}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/jarvis-widget", id);
+      }}
+      onDragEnd={() => {
+        setGrabbed(false);
+        setOver(false);
+      }}
+      onDragOver={(e) => {
+        // Only a widget drag — a link or a file dragged across the grid is
+        // somebody else's business, and must not light a drop target up.
+        if (!e.dataTransfer.types.includes("text/jarvis-widget")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        const from = e.dataTransfer.getData("text/jarvis-widget");
+        setOver(false);
+        if (!from || from === id) return;
+        e.preventDefault();
+        prefs.move(from as WidgetId, id);
+      }}
+    >
+      <button
+        type="button"
+        className="deck-grip"
+        aria-label={`Move ${label}. Arrow keys to move it, or drag.`}
+        title={`Move ${label}`}
+        onPointerDown={() => setGrabbed(true)}
+        onPointerUp={() => setGrabbed(false)}
+        onBlur={() => setGrabbed(false)}
+        onClick={stop}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          e.stopPropagation();
+          prefs.nudge(id, e.key === "ArrowRight" ? 1 : -1);
+        }}
+      >
+        <Icon.Grip width={14} height={14} aria-hidden />
+      </button>
+      {children}
+    </div>
   );
 }
 

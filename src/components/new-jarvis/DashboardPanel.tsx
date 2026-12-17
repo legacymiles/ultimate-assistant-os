@@ -53,12 +53,13 @@ const PersonasStudio = dynamic(() => import("../social-personas/SocialPersonas")
 });
 
 const PANES: { id: Pane; label: string; icon: keyof typeof Icon }[] = [
-  // The owner's full Jarvis dashboard: the memory core and the dense grid of
-  // what is actually known. It was deleted with the old shell; it is the
-  // dashboard the owner meant, so it leads again.
+  // Home leads, and it is where every door into Jarvis now lands (owner,
+  // 2026-12-16: "when i go to bighomieai it takes me to the app plugins which
+  // is wrong — it should take me to the homepage with my widgets"). It is the
+  // Deck under the hood; "Deck" was a name only this file used.
+  { id: "deck", label: "Home", icon: "Home" },
+  // The dense grid of everything Jarvis actually knows. It led until Home did.
   { id: "dashboard", label: "Dashboard", icon: "Grid" },
-  // The Deck is the quick launcher: favorites, last used, and the widgets.
-  { id: "deck", label: "Deck", icon: "Home" },
   // Memory holds the web of everything Jarvis knows (the Map, which replaced
   // the old vault-only Brain tab) and the list of memories behind it.
   { id: "memory", label: "Memory", icon: "Database" },
@@ -133,7 +134,7 @@ export function DashboardPanel({
   keysBridge,
   ask,
 }: Props) {
-  const [pane, setPane] = useState<Pane>("dashboard");
+  const [pane, setPane] = useState<Pane>("deck");
   /** Memory: the web, or the list. */
   const [memoryFace, setMemoryFace] = useState<"map" | "list">("map");
   /** Bumped when a screen scan writes, to remount the profile beneath it. */
@@ -174,7 +175,8 @@ export function DashboardPanel({
       if (id === "improve") return setPane("improve");
       if (id === "queue") return setPane("queue");
       if (id === "deck") return setPane("deck");
-      if (id === "dashboard" || id === "home") return setPane("dashboard");
+      if (id === "home") return setPane("deck");
+      if (id === "dashboard") return setPane("dashboard");
       go(id);
     },
     [go],
@@ -359,14 +361,14 @@ function PaneSwitcher({
   const Cur = Icon[current.icon];
   return (
     <div className="relative flex shrink-0 items-center gap-1 border-b border-line-soft px-3 py-1.5">
-      {pane !== "dashboard" && (
+      {pane !== "deck" && (
         <button
           type="button"
-          onClick={() => onPane("dashboard")}
+          onClick={() => onPane("deck")}
           className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-ink-muted transition hover:text-ink"
         >
           <Icon.ArrowLeft width={11} height={11} aria-hidden />
-          Dashboard
+          Home
         </button>
       )}
       <span className="inline-flex items-center gap-1.5 px-1.5 py-1 text-[11px] font-medium text-ink">

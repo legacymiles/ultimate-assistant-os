@@ -81,6 +81,17 @@ export const Icon = {
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   ),
+  /** The six-dot drag handle, for anything that can be rearranged. */
+  Grip: (p: SVGProps<SVGSVGElement>) => (
+    <svg {...base(p)}>
+      <circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  ),
   Chevron: (p: SVGProps<SVGSVGElement>) => (
     <svg {...base(p)}>
       <path d="m9 18 6-6-6-6" />

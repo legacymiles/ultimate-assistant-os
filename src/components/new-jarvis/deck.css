@@ -798,3 +798,176 @@ p > .deck-conf {
   background: var(--color-panel-2);
   border: 1px solid var(--color-line);
 }
+
+/* ---------------------------------------------------------------------------
+   Starred apps (2026-12-16).
+
+   Was: a 150px card with the app's initials on a coloured square — the same
+   shape for every app, telling you only what you already knew. Now the tile
+   carries the app's own animated icon from the catalog, its name, when it was
+   last opened, and, when it takes pasted links, a line saying so.
+   --------------------------------------------------------------------------- */
+
+.deck-favs {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.deck-fav {
+  position: relative;
+  flex: none;
+  width: 200px;
+}
+
+.deck-fav__a {
+  display: block;
+  height: 100%;
+  padding: 15px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--color-panel) 80%, transparent);
+  backdrop-filter: blur(6px);
+  text-decoration: none;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.deck-fav__a:hover,
+.deck-fav__a:focus-visible {
+  border-color: var(--hud-dim);
+  box-shadow: 0 0 0 1px var(--hud-faint), 0 16px 48px -32px var(--hud);
+}
+
+.deck-fav__icon {
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.deck-fav__name {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-ink);
+}
+
+.deck-fav__sub {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--color-ink-faint);
+}
+
+/* Said in words, not an icon: a tile you can paste onto has to announce it. */
+.deck-fav__drop {
+  display: inline-block;
+  margin-top: 9px;
+  padding: 2px 8px;
+  border: 1px solid var(--hud-dim);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--hud);
+}
+
+.deck-fav__star {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #fcd34d;
+  opacity: 0.75;
+  transition: opacity 0.15s ease;
+}
+.deck-fav__star:hover,
+.deck-fav__star:focus-visible {
+  opacity: 1;
+  background: color-mix(in oklab, var(--color-panel-2) 90%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   A widget's cell, and the handle that moves it.
+
+   The cell is only a wrapper: the widget inside keeps its own look, so it has
+   to fill the cell or the grid rows go ragged. The handle sits over the
+   card's top edge, visible at rest (the Obvious Features Law — a control that
+   appears on hover is a control a phone never shows) and brighter on hover.
+   --------------------------------------------------------------------------- */
+
+.deck-slot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.deck-slot > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.deck-grip {
+  position: absolute;
+  z-index: 3;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 22px;
+  border-radius: 7px;
+  color: var(--color-ink-faint);
+  cursor: grab;
+  opacity: 0.55;
+  touch-action: none;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease;
+}
+.deck-grip:hover,
+.deck-grip:focus-visible {
+  opacity: 1;
+  color: var(--hud);
+  background: color-mix(in oklab, var(--color-panel-2) 92%, transparent);
+}
+.deck-grip:focus-visible {
+  outline: 2px solid var(--hud);
+  outline-offset: 1px;
+}
+.deck-grip:active {
+  cursor: grabbing;
+}
+
+.deck-slot.is-dragging {
+  opacity: 0.6;
+}
+.deck-slot.is-dragging .deck-grip {
+  opacity: 1;
+  color: var(--hud);
+}
+/* The cell a dragged widget would land in. An outline rather than a moved
+   card: the grid does not reflow until the drop, so a preview that pretended
+   otherwise would be a lie about where it is going. */
+.deck-slot.is-over::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 2;
+  border: 2px dashed var(--hud);
+  border-radius: 17px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-fav__a,
+  .deck-grip {
+    transition: none;
+  }
+}

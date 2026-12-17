@@ -38,6 +38,9 @@ import "./deck.css";
 import { HudField, Reactor } from "./HudField";
 
 import { studioPlugins } from "@/lib/studio/plugins";
+import { PROJECTS } from "@/lib/catalog";
+import { AnimatedIcon } from "../hub/AnimatedIcon";
+import { DROPS } from "@/lib/new-jarvis/linkdrop/destinations";
 import { ago, noteLaunch, toggleFavorite, useLauncher } from "@/lib/new-jarvis/launcher";
 import {
   AUTOPILOT_CHANGED,
@@ -71,6 +74,7 @@ import {
   Widget,
   WidgetPicker,
   WidgetSheet,
+  WidgetSlot,
   SheetPortal,
   useTopEscape,
   useWidgetPrefs,
@@ -78,6 +82,7 @@ import {
   type WidgetId,
 } from "./Widgets";
 import { ImprovementsExpanded, ImprovementsWidget } from "./Improvements";
+import { DropWidget } from "./LinkDrop";
 import { QueueExpanded, QueueWidget } from "./QueueWidget";
 import { ShipExpanded, ShipWidget } from "./ShipWidget";
 import { useShip } from "@/lib/client-review/useShip";
@@ -333,6 +338,23 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
   const plugins = useMemo(() => studioPlugins(), []);
   const bySlug = useMemo(() => new Map(plugins.map((p) => [p.slug, p])), [plugins]);
   const favorites = launcher.favorites.map((s) => bySlug.get(s)).filter(Boolean) as typeof plugins;
+  /**
+   * The catalog entry behind a starred app, for its own animated icon.
+   *
+   * The tiles used to be two letters on a coloured square, which told you
+   * nothing and looked the same for every app — the owner asked for real
+   * tiles (2026-12-16). Every app in the catalog already has an icon style
+   * and a pair of hues that the hub drew with; this is that art, reused.
+   */
+  const catalogBySlug = useMemo(() => new Map(PROJECTS.map((p) => [p.slug, p])), []);
+  /** When each starred app was last opened, for the tile's second line. */
+  const lastOpened = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of launcher.recent) if (r.kind === "app" && !m.has(r.id)) m.set(r.id, Date.parse(r.at));
+    return m;
+  }, [launcher.recent]);
+  /** Starred apps that take a pasted link, so the tile can say so. */
+  const dropSlugs = useMemo(() => new Set(DROPS.map((d) => d.slug)), []);
 
   // ---- the queue ----------------------------------------------------------
   const [queue, setQueue] = useState<PendingPhoto[]>([]);
@@ -543,33 +565,45 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
         {/* launcher */}
         <section aria-label="Favorites">
           {favorites.length ? (
-            <ul className="flex gap-2 overflow-x-auto pb-1">
-              {favorites.map((p) => (
-                <li key={p.slug} className="relative w-[150px] shrink-0">
-                  <a
-                    href={p.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => noteLaunch("app", p.slug, p.title)}
-                    className="deck-tile deck-tilt"
-                    style={{ ["--h" as string]: p.hue, minHeight: 78 }}
-                    {...tilt(12)}
-                  >
-                    <span className="deck-glyph" aria-hidden>
-                      {p.title.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
-                    </span>
-                    <span className="block truncate text-[12.5px] font-semibold text-ink">{p.title}</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => toggleFavorite(p.slug)}
-                    aria-label={`Unpin ${p.title}`}
-                    className="absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-md text-amber-300 opacity-70 hover:opacity-100"
-                  >
-                    <Icon.Star width={12} height={12} fill="currentColor" aria-hidden />
-                  </button>
-                </li>
-              ))}
+            <ul className="deck-favs">
+              {favorites.map((p) => {
+                const cat = catalogBySlug.get(p.slug);
+                const at = lastOpened.get(p.slug);
+                return (
+                  <li key={p.slug} className="deck-fav">
+                    <a
+                      href={p.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => noteLaunch("app", p.slug, p.title)}
+                      className="deck-fav__a deck-tilt"
+                      style={{ ["--h" as string]: p.hue }}
+                      {...tilt(10)}
+                    >
+                      {cat ? (
+                        <AnimatedIcon project={cat} size={46} className="deck-fav__icon" />
+                      ) : (
+                        <span className="deck-glyph" aria-hidden>
+                          {p.title.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+                        </span>
+                      )}
+                      <span className="deck-fav__name">{p.title}</span>
+                      <span className="deck-fav__sub">
+                        {at ? `opened ${ago(new Date(at).toISOString())}` : p.tag || cat?.category || "Not opened yet"}
+                      </span>
+                      {dropSlugs.has(p.slug) && <span className="deck-fav__drop">Takes links</span>}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(p.slug)}
+                      aria-label={`Unpin ${p.title}`}
+                      className="deck-fav__star"
+                    >
+                      <Icon.Star width={13} height={13} fill="currentColor" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <button type="button" onClick={() => go("plugins")} className="text-[12px] text-ink-muted hover:text-ink">
@@ -610,11 +644,18 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
 
         {/* widgets */}
         <section aria-label="Widgets">
-          <div className="mb-2 flex items-center justify-end px-1">
+          <div className="mb-2 flex items-center justify-end gap-3 px-1">
+            <p className="text-[11.5px] text-ink-faint">Drag a widget by its handle to rearrange</p>
+            {widgets.arranged && (
+              <button type="button" onClick={widgets.resetOrder} className="text-[11.5px] text-ink-muted underline-offset-2 hover:text-ink hover:underline">
+                Reset order
+              </button>
+            )}
             <WidgetPicker hidden={widgets.hidden} toggle={widgets.toggle} />
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {!widgets.hidden.has("camera") && (
+              <WidgetSlot id="camera" label="Camera Autopilot" prefs={widgets} span2>
               <Widget
                 title="Camera Autopilot"
                 icon="Camera"
@@ -717,23 +758,68 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
                   <p className="py-8 text-center text-[11.5px] text-ink-muted">All caught up. New photos land here with my guess for where they go.</p>
                 )}
               </Widget>
+              </WidgetSlot>
             )}
             {!widgets.hidden.has("iphone") && (
-              <IphoneWidget
-                onExpand={(tab) => {
-                  setIphoneTab(tab);
-                  setExpanded("iphone");
-                }}
-              />
+              <WidgetSlot id="iphone" label="iPhone" prefs={widgets}>
+                <IphoneWidget
+                  onExpand={(tab) => {
+                    setIphoneTab(tab);
+                    setExpanded("iphone");
+                  }}
+                />
+              </WidgetSlot>
             )}
-            {!widgets.hidden.has("notifications") && <NotificationsWidget updates={updates} onExpand={() => setExpanded("notifications")} />}
-            {!widgets.hidden.has("todo") && <TodoWidget onExpand={() => setExpanded("todo")} />}
-            {!widgets.hidden.has("calendar") && <CalendarWidget events={events} onExpand={() => setExpanded("calendar")} />}
-            {!widgets.hidden.has("improvements") && <ImprovementsWidget ideas={ideas} onExpand={() => setExpanded("improvements")} />}
-            {!widgets.hidden.has("queue") && <QueueWidget queue={inQueue} ship={ship} onExpand={() => setExpanded("queue")} />}
-            {!widgets.hidden.has("ship") && <ShipWidget ship={ship} onExpand={() => setExpanded("ship")} />}
-            {!widgets.hidden.has("youtube") && <YouTubeVideosWidget onExpand={() => setExpanded("youtube")} />}
-            {!widgets.hidden.has("findmy") && <FindMyLifeWidget onExpand={() => setExpanded("findmy")} />}
+            {!widgets.hidden.has("cookconnect") && (
+              <WidgetSlot id="cookconnect" label="Cook Connect" prefs={widgets}>
+                <DropWidget dest="cook-connect" onExpand={() => window.open("/apps/cook-connect", "_blank", "noopener")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("viralstudio") && (
+              <WidgetSlot id="viralstudio" label="Viral Studio Content" prefs={widgets}>
+                <DropWidget dest="viral-studio" onExpand={() => window.open("/apps/viral-studio-content", "_blank", "noopener")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("notifications") && (
+              <WidgetSlot id="notifications" label="Notifications" prefs={widgets}>
+                <NotificationsWidget updates={updates} onExpand={() => setExpanded("notifications")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("todo") && (
+              <WidgetSlot id="todo" label="To-do" prefs={widgets}>
+                <TodoWidget onExpand={() => setExpanded("todo")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("calendar") && (
+              <WidgetSlot id="calendar" label="Calendar" prefs={widgets}>
+                <CalendarWidget events={events} onExpand={() => setExpanded("calendar")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("improvements") && (
+              <WidgetSlot id="improvements" label="Improvements" prefs={widgets}>
+                <ImprovementsWidget ideas={ideas} onExpand={() => setExpanded("improvements")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("queue") && (
+              <WidgetSlot id="queue" label="In Queue" prefs={widgets}>
+                <QueueWidget queue={inQueue} ship={ship} onExpand={() => setExpanded("queue")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("ship") && (
+              <WidgetSlot id="ship" label="Push to main" prefs={widgets}>
+                <ShipWidget ship={ship} onExpand={() => setExpanded("ship")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("youtube") && (
+              <WidgetSlot id="youtube" label="YouTube videos" prefs={widgets}>
+                <YouTubeVideosWidget onExpand={() => setExpanded("youtube")} />
+              </WidgetSlot>
+            )}
+            {!widgets.hidden.has("findmy") && (
+              <WidgetSlot id="findmy" label="Find My Life" prefs={widgets}>
+                <FindMyLifeWidget onExpand={() => setExpanded("findmy")} />
+              </WidgetSlot>
+            )}
           </div>
           {widgets.hidden.size === WIDGETS.length && (
             <p className="px-1 text-[11.5px] text-ink-faint">Every widget is hidden — turn some back on from Widgets above.</p>
