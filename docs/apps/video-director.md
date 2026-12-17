@@ -109,7 +109,9 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
   and gets a system prompt without the laptop; a model leaving the free tier never stops the read.
 - Watch, read and write stream their reply (route.ts `slow()`): never turn them back into one
   plain JSON response — a slow free model then hits the ~100 s cut-off on the live site.
-- The chat right after a write knows the workflow it wrote (never asks the owner to paste it). A reply split into side-by-side JSON objects still reads as words.
+- The chat right after a write knows the workflow it wrote (never asks the owner to paste it).
+- A chat reply with a slip in its JSON (a stray quote, a cut-off ending) still shows as words, never braces (`parseReReply`).
+- **Slow steps only work because the Worker is under its memory limit.** Until 2026-12-17 the whole site was over it and Cloudflare killed every request still running after ~30 s (`exceededMemory`; no request in 9 days ran past 26.5 s). Fixed by `scripts/cf-strip-manifests.mjs` in the build. If watch/write fail again at ~31–35 s, check `exceededMemory` in the Worker analytics first. A reply split into side-by-side JSON objects still reads as words.
 - Reverse Engineer saves only media under the owner's own `lab/<new id>/` or `lab/re-inbox/` folders, and a written
   skill that fails `lintSkill` is refused (422), not saved.
 

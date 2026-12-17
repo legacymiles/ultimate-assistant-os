@@ -129,6 +129,20 @@ describe("parseReReply", () => {
   it("reads JSON, fenced JSON and plain words", () => {
     expect(parseReReply('{"say":"Got it","questions":["Your face?"],"ready":true,"brief":"A POV skit"}')).toEqual({ say: "Got it", questions: ["Your face?"], ready: true, brief: "A POV skit" });
     expect(parseReReply('```json\n{"say":"Hi"}\n```').say).toBe("Hi");
+  });
+
+  it("reads the words out of a model's slightly broken JSON instead of showing braces", () => {
+    // Real reply from the live site, 2026-12-17: a stray quote after the questions list.
+    const broken = '{"say":"It works because the POV text sets the contract.","questions":["Keep the nine beats?","Will the user bring a song?"]","ready":false,"brief":""}';
+    const r = parseReReply(broken);
+    expect(r.say).toBe("It works because the POV text sets the contract.");
+    expect(r.questions).toEqual(["Keep the nine beats?", "Will the user bring a song?"]);
+    expect(r.ready).toBe(false);
+    // Cut off mid-way (a token limit): the words so far, still not braces.
+    const cut = parseReReply('{"say":"Swap your face in","questions":["Which song?"],"ready":true,"brief":"A POV skit that keeps');
+    expect(cut.say).toBe("Swap your face in");
+    expect(cut.ready).toBe(true);
+    expect(cut.questions).toEqual(["Which song?"]);
     expect(parseReReply("Just words.")).toEqual({ say: "Just words.", questions: [], ready: false, brief: "" });
   });
   it("never puts raw JSON on screen when the shape is odd", () => {

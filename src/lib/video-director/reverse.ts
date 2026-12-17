@@ -447,7 +447,33 @@ export function parseReReply(text: string): ReReply {
     const questions = l(o.questions, 3, 300);
     if (say || questions.length) return { say, questions, ready: o.ready === true, brief: s(o.brief, 1500) };
   }
+  // A free model's JSON often has one slip (a stray quote, a cut-off ending) that makes the whole
+  // thing unparseable. The words are still in it: pull them out rather than show braces.
+  const str = (key: string) => {
+    const m = raw.match(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`));
+    if (!m) return "";
+    try {
+      return s(JSON.parse(`"${m[1]}"`), 3000);
+    } catch {
+      return s(m[1].replace(/\\n/g, "\n").replace(/\\"/g, '"'), 3000);
+    }
+  };
+  const said = str("say") || str("message") || str("text");
+  if (said) {
+    const block = raw.match(/"questions"\s*:\s*\[([\s\S]*?)(?:\]\s*[,"}]|$)/)?.[1] ?? "";
+    const questions = [...block.matchAll(/"((?:[^"\\]|\\.)+)"/g)].map((m) => str2(m[1])).filter((q) => q.length > 3).slice(0, 3);
+    return { say: said, questions, ready: /"ready"\s*:\s*true/.test(raw), brief: str("brief").slice(0, 1500) };
+  }
   return { say: raw.slice(0, 3000), questions: [], ready: false, brief: "" };
+}
+
+/** A string body from inside a JSON string literal, with its escapes undone. */
+function str2(body: string): string {
+  try {
+    return s(JSON.parse(`"${body}"`), 300);
+  } catch {
+    return s(body.replace(/\\n/g, " ").replace(/\\"/g, '"'), 300);
+  }
 }
 
 /** The conversation, for the writer: the owner's words carry the most weight. */
