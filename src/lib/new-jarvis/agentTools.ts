@@ -37,6 +37,7 @@ export interface AgentTool {
 
 import { FIELD_BY_KEY } from "@/lib/jarvis/record/types";
 import { HUB_TOOLS } from "@/lib/video-hub/tools";
+import { PERSONA_TOOLS } from "@/lib/social-personas/jarvisTools";
 
 const str = (description: string) => ({ type: "string", description });
 
@@ -741,6 +742,16 @@ export const AGENT_TOOLS: AgentTool[] = [
   // a whole skill (get_video_skill) needs the Studio chat's forms and renders,
   // so that one stays there; video_deck hands the owner over to it.
   ...HUB_TOOLS.filter((t) => t.name !== "get_video_skill").map<AgentTool>((t) => ({
+    name: t.name,
+    kind: "hub",
+    route: `hub/${t.name}`,
+    description: t.description,
+    parameters: t.parameters,
+  })),
+  // Content Creator Studio: starting a channel and describing it. Video
+  // Studio's tools above cover its ideas, plan and calendar over the same
+  // board — these are the ones that MAKE a persona, which none of those can.
+  ...PERSONA_TOOLS.map<AgentTool>((t) => ({
     name: t.name,
     kind: "hub",
     route: `hub/${t.name}`,

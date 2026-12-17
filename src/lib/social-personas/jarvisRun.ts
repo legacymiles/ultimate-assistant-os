@@ -1,0 +1,136 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// Jarvis's hands on a persona: the confirmed half of jarvisTools.ts.
+//
+// Runs in the owner's browser for the same reason Video Studio's do: the board
+// lives here. Every one of these goes through the SAME functions the buttons
+// call — newPersona, upsertPersona, mutatePersona on the shared controller — so
+// a channel started by chat is indistinguishable from one started by hand, and
+// it lands in the same synced blob with the same normalisation.
+//
+// Writing samples are the exception: they are rows in persona_samples, not part
+// of the blob, so that one goes through the same API the profile screen uses.
+// ---------------------------------------------------------------------------
+
+import { boardNow, commitBoard, mutatePersona } from "@/components/social-personas/useBoard";
+import { newPersona } from "./logic";
+import { upsertPersona } from "./store";
+import type { Persona } from "./types";
+
+const s = (a: Record<string, unknown>, k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
+
+function list(a: Record<string, unknown>, k: string): string[] | undefined {
+  const v = a[k];
+  if (!Array.isArray(v)) return undefined;
+  const out = v.filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim());
+  return out.length ? out : undefined;
+}
+
+/**
+ * Find a persona the way a person would name one: by id, then exact name, then
+ * handle, then a partial name.
+ *
+ * It throws with the names that DO exist rather than a bare "not found" — the
+ * model's next turn is then a correction instead of a second failed guess.
+ */
+function find(name: string): Persona {
+  const personas = boardNow().personas;
+  const want = name.trim().toLowerCase();
+  const hit =
+    personas.find((p) => p.id === name) ??
+    personas.find((p) => p.name.toLowerCase() === want) ??
+    personas.find((p) => p.username.toLowerCase() === want.replace(/^@/, "")) ??
+    personas.find((p) => p.name.toLowerCase().includes(want));
+  if (!hit) {
+    const have = personas.map((p) => p.name).join(", ");
+    throw new Error(have ? `There's no channel called "${name}". There is: ${have}.` : `There are no channels yet. Make one first.`);
+  }
+  return hit;
+}
+
+/** The profile fields a tool call carried, as a patch. Absent ≠ empty. */
+function patch(a: Record<string, unknown>): Partial<Persona> {
+  const out: Partial<Persona> = {};
+  const map: Array<[string, keyof Persona]> = [
+    ["handle", "username"],
+    ["shelf", "nickname"],
+    ["purpose", "overview"],
+    ["niche", "niche"],
+    ["audience", "audience"],
+    ["voice", "tone"],
+    ["goals", "goals"],
+    ["never", "avoid"],
+  ];
+  for (const [from, to] of map) {
+    if (typeof a[from] === "string") {
+      const v = s(a, from);
+      // An empty string is how the owner CLEARS a field, so it is kept — but a
+      // field the model simply did not mention never appears here at all.
+      (out as Record<string, unknown>)[to] = from === "handle" ? v.replace(/^@/, "") : v;
+    }
+  }
+  const types = list(a, "content_types");
+  if (types) out.contentTypes = types;
+  return out;
+}
+
+export async function runPersonaTool(name: string, a: Record<string, unknown>): Promise<string> {
+  switch (name) {
+    case "persona_create": {
+      const title = s(a, "name");
+      if (!title) throw new Error("A channel needs a name.");
+      const already = boardNow().personas.find((p) => p.name.toLowerCase() === title.toLowerCase());
+      // D5: the same channel twice is the bug, not two channels with one name.
+      if (already) throw new Error(`There's already a channel called "${already.name}". Update that one instead.`);
+
+      const persona = newPersona({ name: title, ...patch(a) });
+      commitBoard(upsertPersona(boardNow(), persona));
+
+      const missing = [
+        !persona.overview && !persona.niche ? "what it is for" : "",
+        !persona.audience ? "who it is for" : "",
+        !persona.tone ? "how it talks" : "",
+        !persona.avoid ? "what it must never do" : "",
+      ].filter(Boolean);
+      return [
+        `${persona.name} is now a channel in Content Creator Studio.`,
+        missing.length ? `Still blank: ${missing.join(", ")} — captions get sharper once those are filled in.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+
+    case "persona_update": {
+      const persona = find(s(a, "persona"));
+      const next = patch(a);
+      const renamed = s(a, "name");
+      if (renamed) next.name = renamed;
+      if (!Object.keys(next).length) throw new Error("That didn't say what to change.");
+      mutatePersona(persona.id, (p) => ({ ...p, ...next }));
+      return `${renamed || persona.name} updated: ${Object.keys(next).join(", ")}.`;
+    }
+
+    case "persona_sample_add": {
+      const persona = find(s(a, "persona"));
+      const text = s(a, "text");
+      if (!text) throw new Error("There was nothing in that sample to save.");
+      const label = s(a, "label") === "off" ? "off" : "on";
+      const res = await fetch("/api/social-personas/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ persona: persona.id, sample: { text, label, source: "pasted" } }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(typeof body?.error === "string" ? body.error : "Couldn't save that sample.");
+      }
+      return label === "on"
+        ? `Saved as an example of how ${persona.name} sounds.`
+        : `Saved as an example of how ${persona.name} must NOT sound.`;
+    }
+
+    default:
+      throw new Error(`There is no persona tool called ${name}.`);
+  }
+}

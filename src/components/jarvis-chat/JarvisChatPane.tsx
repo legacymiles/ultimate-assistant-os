@@ -32,12 +32,23 @@ import { AnimatedShinyText } from "../magicui/animated-shiny-text";
 import { MagicCard } from "../magicui/magic-card";
 import { BorderBeam } from "../magicui/border-beam";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
+import { askJarvisText } from "@/lib/jarvis-brain";
 import { mine, stepLine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
-import { laneChips, purposeById, type PurposeId } from "@/lib/jarvis-chat/purposes";
+import { laneChips, purposeById, purposeNote, type PurposeId } from "@/lib/jarvis-chat/purposes";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { wakeLine } from "@/lib/jarvis-chat/wake";
 import type { Block } from "@/lib/new-jarvis/types";
+
+/** A picture as a data URL, or "" when the browser could not read it. */
+function asDataUrl(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
 
 export interface JarvisChatPaneProps {
   /** Which lane this page is. See src/lib/jarvis-chat/purposes.ts. */
@@ -61,17 +72,42 @@ export interface JarvisChatPaneProps {
    * land twice.
    */
   ask?: { text: string; at: number };
+  /**
+   * Answer here when there is no agent to borrow.
+   *
+   * Without this a studio opened as its own page files EVERY turn in In
+   * Queue, including "who is this channel for?" — which is the same dead end
+   * as the old "Claude isn't signed in on this PC", with a working cloud
+   * brain one call away. With it, questions get answered on the spot and only
+   * work that needs the PC is filed.
+   */
+  brainWhenAlone?: boolean;
   className?: string;
 }
 
 const BEAM_TO = "#8b7bff";
 
-export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent = "#47e8ff", ask, className = "" }: JarvisChatPaneProps) {
+export function JarvisChatPane({
+  purpose: id,
+  queueFolder = "app:jarvis",
+  accent = "#47e8ff",
+  ask,
+  brainWhenAlone = false,
+  className = "",
+}: JarvisChatPaneProps) {
   const purpose = purposeById(id);
   const wake = useWake();
   const [chat, setChat] = useState<LiveChat | null>(null);
   const [text, setText] = useState("");
   const [filed, setFiled] = useState("");
+  // Pictures for the next turn. The agent takes them as a drop; with no agent
+  // they ride along to In Queue, where Claude Code can open them.
+  const [files, setFiles] = useState<File[]>([]);
+  // What a brain answered when there was no agent to borrow. Held here rather
+  // than in liveChat because no run exists to hang it on.
+  const [alone, setAlone] = useState<{ text: string; note: string } | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const pick = useRef<HTMLInputElement | null>(null);
   // The words this pane sent, so it can claim its own blocks out of the one
   // shared stack (liveChat.mine explains why text+time and not an id).
   const sentRef = useRef<{ text: string; at: number }[]>([]);
@@ -99,21 +135,50 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
     if (!t) return;
     setText("");
     setFiled("");
-    if (!borrowed) {
-      // No agent on this page. File it where Claude Code picks it up, and say
-      // which folder — a job that vanished is worse than one that waited.
-      try {
-        const state = await fileRequest(queueFolder, `${purpose.title}: ${t}`);
-        setFiled(state === "filed" ? `Filed in In Queue (${queueFolder}).` : `Already waiting in In Queue (${queueFolder}).`);
-      } catch (e) {
-        setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
-      }
+    setAlone(null);
+
+    if (borrowed) {
+      sentRef.current.push({ text: t, at: Date.now() });
+      setSentN((n) => n + 1);
+      askJarvis({ text: t, files, send: true, mode: purpose.mode, purpose: purpose.id });
+      setFiles([]);
       return;
     }
-    sentRef.current.push({ text: t, at: Date.now() });
-    setSentN((n) => n + 1);
-    askJarvis({ text: t, send: true, mode: purpose.mode, purpose: purpose.id });
-  }, [borrowed, purpose.id, purpose.mode, purpose.title, queueFolder, text]);
+
+    // No agent on this page, and two different jobs hide behind that:
+    //
+    //  - a QUESTION, which a cloud brain answers right here.
+    //  - WORK, which needs the PC and goes to In Queue, pictures included.
+    //
+    // Attached pictures decide which it is: a turn carrying them is material
+    // to work from, not a question, so it is filed where it can be opened.
+    if (brainWhenAlone && !files.length) {
+      setThinking(true);
+      try {
+        const answer = await askJarvisText({
+          prompt: t,
+          system: `${purposeNote(purpose)}\n\nYou are answering from inside the studio with no agent on this page, so you cannot run tools this turn. Answer properly anyway. If doing it needs the owner's PC, say so in one short line and tell them to attach it or send it to In Queue — never refuse, and never say this is not what this chat is for.`,
+        });
+        setAlone({ text: answer.text, note: answer.note });
+        return;
+      } catch (e) {
+        // Every brain failed. Fall through and file it rather than leave them
+        // holding an error with nothing done.
+        setFiled(e instanceof Error ? `${e.message} Filing it in In Queue instead.` : "No brain answered. Filing it in In Queue instead.");
+      } finally {
+        setThinking(false);
+      }
+    }
+
+    try {
+      const images = (await Promise.all(files.map(asDataUrl))).filter(Boolean);
+      const state = await fileRequest(queueFolder, `${purpose.title}: ${t}`, images);
+      setFiled(state === "filed" ? `Filed in In Queue (${queueFolder}).` : `Already waiting in In Queue (${queueFolder}).`);
+      setFiles([]);
+    } catch (e) {
+      setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
+    }
+  }, [borrowed, brainWhenAlone, files, purpose, queueFolder, text]);
 
   const asleep = wakeLine(wake);
 
@@ -247,11 +312,33 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
       {latest?.answer && <p className="text-[12.5px] leading-relaxed whitespace-pre-wrap">{latest.answer}</p>}
       {latest?.error && <p className="text-[11.5px] leading-snug text-ink-muted">{latest.error}</p>}
       {filed && <p className="text-[11.5px] text-ink-muted">{filed}</p>}
-      {!borrowed && !filed && (
+      {thinking && <p className="text-[11.5px] text-ink-muted">Thinking…</p>}
+      {alone?.note && <p className="text-[11px] leading-snug text-ink-muted">{alone.note}</p>}
+      {alone?.text && <p className="text-[12.5px] leading-relaxed whitespace-pre-wrap">{alone.text}</p>}
+      {!borrowed && !filed && !alone && !thinking && (
         <p className="text-[11px] leading-snug text-ink-muted">
-          Jarvis isn&apos;t open on this page, so there&apos;s no agent to borrow. What you send goes to In Queue and Claude Code
-          picks it up.
+          {brainWhenAlone
+            ? "Jarvis isn't open on this page, so there's no agent to borrow. Questions are answered right here; anything that needs your PC — or any picture you attach — goes to In Queue."
+            : "Jarvis isn't open on this page, so there's no agent to borrow. What you send goes to In Queue and Claude Code picks it up."}
         </p>
+      )}
+
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {files.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded border border-line-soft px-1.5 py-0.5 text-[11px] text-ink-muted">
+              <span className="max-w-[12rem] truncate">{f.name}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${f.name}`}
+                onClick={() => setFiles((list) => list.filter((_, n) => n !== i))}
+                className="text-ink-muted hover:text-ink"
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
 
       <div className="relative rounded-lg border border-line-soft bg-black/20">
@@ -274,16 +361,39 @@ export function JarvisChatPane({ purpose: id, queueFolder = "app:jarvis", accent
         />
         <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
           <span className="text-[10.5px] text-ink-muted">
-            {working ? "working…" : borrowed ? "Enter to send" : "goes to In Queue"}
+            {working || thinking ? "working…" : borrowed ? "Enter to send" : brainWhenAlone ? "Enter to ask" : "goes to In Queue"}
           </span>
-          <button
-            type="button"
-            onClick={() => void send()}
-            disabled={!text.trim()}
-            className="rounded border border-line-soft px-2.5 py-1 text-[11.5px] disabled:opacity-40"
-          >
-            Send
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => pick.current?.click()}
+              className="rounded border border-line-soft px-2 py-1 text-[11.5px] text-ink-muted hover:text-ink"
+            >
+              + Picture
+            </button>
+            <input
+              ref={pick}
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const chosen = Array.from(e.target.files ?? []);
+                // Clearing the value is what makes picking the same file twice work.
+                e.target.value = "";
+                // Six is the agent's own ceiling (askEvent MAX_FILES).
+                if (chosen.length) setFiles((list) => [...list, ...chosen].slice(0, 6));
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => void send()}
+              disabled={!text.trim() || thinking}
+              className="rounded border border-line-soft px-2.5 py-1 text-[11.5px] disabled:opacity-40"
+            >
+              Send
+            </button>
+          </div>
         </div>
       </div>
     </section>

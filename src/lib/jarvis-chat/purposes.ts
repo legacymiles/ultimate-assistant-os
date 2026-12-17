@@ -21,7 +21,16 @@
 
 import type { Mode } from "@/lib/new-jarvis/types";
 
-export type PurposeId = "main" | "video" | "website" | "library" | "notes" | "bills" | "onboarding" | "build-lab";
+export type PurposeId =
+  | "main"
+  | "video"
+  | "website"
+  | "library"
+  | "notes"
+  | "bills"
+  | "onboarding"
+  | "build-lab"
+  | "content";
 
 export interface Purpose {
   id: PurposeId;
@@ -129,6 +138,40 @@ export const PURPOSES: Purpose[] = [
       "work_decide",
       "work_finish",
       "work_list",
+    ],
+  },
+  {
+    // Content Creator Studio. Deliberately NOT the video lane: that one makes
+    // the footage, this one decides what a channel is for, who it talks to,
+    // what it says this week and when it goes out. They share tools because in
+    // this hub a channel IS a persona and a planned video IS its draft
+    // (src/lib/video-hub/catalog.ts), so there is one board underneath and no
+    // second set of ideas to keep in step.
+    id: "content",
+    title: "Content chat",
+    tagline: "Who the channel is, what it posts, and when.",
+    placeholder: "\"Start a channel for my barber shop\" · \"Plan next week for Barry\"…",
+    mode: "do",
+    specialty:
+      "the owner's channels and personas — starting one and giving it a purpose, an audience and a voice, teaching it how it writes from real examples, turning a picture or a clip into ideas, writing captions in that persona's own voice, planning a week or a month, and putting posts on the calendar for approval",
+    lane: ["start a channel", "ideas for a persona", "write it in their voice", "plan the week", "schedule a post"],
+    tools: [
+      ...COMMON,
+      "persona_create",
+      "persona_update",
+      "persona_sample_add",
+      "get_video_studio",
+      "video_channel_setup",
+      "video_ideas_generate",
+      "video_idea_decide",
+      "video_plan",
+      "video_plan_update",
+      "video_fill_calendar",
+      "video_library_update",
+      "video_deck",
+      // Posting is the one thing this lane never does by itself: a draft
+      // reaches the calendar and waits for the owner's approval, which is a
+      // button and not a tool. Nothing here can publish.
     ],
   },
   {

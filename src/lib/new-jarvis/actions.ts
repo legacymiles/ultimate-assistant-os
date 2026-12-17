@@ -14,6 +14,7 @@
 // What gets confirmed is the small set of clicks that cannot be undone.
 // ---------------------------------------------------------------------------
 
+import { summarisePersona } from "@/lib/social-personas/jarvisTools";
 import { summariseHub } from "@/lib/video-hub/tools";
 
 export type Risk = "read" | "act" | "grave";
@@ -434,6 +435,14 @@ export function classify(op: BridgeOp): Verdict {
     case "hub/home_remote":
       // Switching a light or a TV is instantly reversible, like any remote.
       return free(`Home remote: “${truncate(String(args.command ?? ""), 60)}”.`);
+
+    // Making or describing a channel is undoable from the studio, so it is
+    // not gated. Writing samples are not either: they change how the next
+    // caption SOUNDS, never whether one goes out.
+    case "hub/persona_create":
+    case "hub/persona_update":
+    case "hub/persona_sample_add":
+      return free(summarisePersona(route.slice(4), args) ?? "Change a channel in Content Creator Studio.");
 
     case "hub/app_builder":
       // Only opens a draft project in App Builder; every real step after it

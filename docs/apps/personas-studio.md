@@ -21,6 +21,14 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **An agent you can talk to, in the studio** (2026-12-17) — a dock on every screen of the app
+  (`JarvisChatDock purpose="content"`). It starts channels, describes them, teaches a voice from
+  an example, writes ideas, plans a week and puts posts on the calendar, and takes pictures and
+  clips with the message. ONE harness: inside Jarvis it borrows the single agent and really does
+  the work; opened as its own page it answers from the cloud and files PC work — and anything
+  with a picture attached — in In Queue `app:personas-studio`. It cannot post: a draft reaches
+  the calendar and waits for Approve, which is a button and not a tool.
+
 - **The persona is a profile** (2026-12-17) — Overview leads with one card: who it is, then
   Purpose, Audience, Voice and Never, which are the SAME four blocks the AI is handed, so there
   is no second place to keep in step. A completeness ring and a list of what is missing, each
@@ -55,6 +63,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm** — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …
 
 ## Must keep working
+
+- **The studio chat is the ONE harness, never a second loop** — `npm run check:chats` fails the
+  build otherwise. It is `JarvisChatPane`/`JarvisChatDock` with the `content` lane in
+  `src/lib/jarvis-chat/purposes.ts`. A lane changes what it reaches for FIRST and never what it
+  can do: asking it to push to GitHub still works, after it says once that it is stepping out of
+  the studio's lane.
+- **Nothing in the chat can publish.** `jarvisTools.test.ts` fails if a tool here ever gains a
+  posting verb. Approval is the owner's button.
 
 - **The voice card is the one string every generation reads**
   (`src/lib/social-personas/profile.ts` `voiceCard`): the `NEVER:` line is never dropped and
@@ -165,6 +181,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Tests
 
 - `src/lib/social-personas/inbox.test.ts`
+- `src/lib/social-personas/jarvisTools.test.ts`
 - `src/lib/social-personas/learn.test.ts`
 - `src/lib/social-personas/logic.test.ts`
 - `src/lib/social-personas/profile.test.ts`

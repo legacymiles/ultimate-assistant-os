@@ -132,6 +132,7 @@ import { ApprovalPopup } from "./ApprovalPopup";
 import { memoryFromProposal, pendingApprovals, withoutProposal } from "@/lib/new-jarvis/approvals";
 import { isDashboardTool, runDashboardTool } from "@/lib/jarvis/dashboardBridge";
 import { isHubTool as isVideoHubTool } from "@/lib/video-hub/tools";
+import { isPersonaTool } from "@/lib/social-personas/jarvisTools";
 import { captureToRecord, FieldStash } from "@/lib/new-jarvis/capture";
 import { savedFields } from "@/lib/new-jarvis/savedFields";
 import { getRecord } from "@/lib/jarvis/record/store";
@@ -1182,6 +1183,11 @@ export function NewJarvis() {
           throw new Error(names.length ? `No birthday saved for "${String(args.name ?? "")}". Saved: ${names.join(", ")}.` : "There are no birthdays saved yet.");
         }
         return { removed: `${possessive(gone.name)} birthday` };
+      }
+
+      if (isPersonaTool(tool)) {
+        const { runPersonaTool } = await import("@/lib/social-personas/jarvisRun");
+        return { done: await runPersonaTool(tool, args) };
       }
 
       if (isVideoHubTool(tool)) {

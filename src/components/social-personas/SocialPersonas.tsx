@@ -26,6 +26,7 @@ import { PLATFORM_NAME, type ConnectablePlatform, type Draft, type Persona, type
 import { api, type Status } from "./api";
 import { useBoard } from "./useBoard";
 import { StudioHome } from "./StudioHome";
+import { JarvisChatDock } from "../jarvis-chat/JarvisChatDock";
 import { ConnectSetup } from "./ConnectSetup";
 import { PersonaForm } from "./PersonaForm";
 import { Workspace, type TabId } from "./Workspace";
@@ -178,6 +179,20 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
           />
         )}
       </div>
+
+      {/* The studio's own agent. One harness, one lane: it reaches first for
+          channels, personas, ideas, the plan and the calendar, and it still
+          holds every other power Jarvis has (src/lib/jarvis-chat/purposes.ts).
+          Inside Jarvis it borrows the one agent and really does the work; as
+          its own page it answers from the cloud and files PC work and attached
+          pictures in In Queue. Never a second chat loop — npm run check:chats. */}
+      <JarvisChatDock
+        purpose="content"
+        queueFolder="app:personas-studio"
+        accent="#a78bfa"
+        brainWhenAlone
+        label="Ask Jarvis — channels, ideas, the plan"
+      />
 
       {form && (
         <PersonaForm
