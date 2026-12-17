@@ -309,5 +309,38 @@ export function dailyPicks(
     }
   }
 
-  return { day, picks, runnersUp: scored.filter((p) => !picks.includes(p)).slice(0, 8), held };
+  return { day, picks: distinguishPicks(picks), runnersUp: scored.filter((p) => !picks.includes(p)).slice(0, 8), held };
+}
+
+/**
+ * Two picks that need the same thing get the same sentence, word for word —
+ * "Nothing measured yet, and nothing about it rules it out." Shown side by
+ * side that reads as a bug and gives the owner no way to choose between them,
+ * so each one says what sets IT apart: its strategy, or how long it has been
+ * sitting in the library unmeasured.
+ *
+ * Pure, and it only ADDS a line: it never edits or removes a reason, because
+ * every other line is a measured fact and this one is not.
+ */
+export function distinguishPicks(picks: readonly Pick[]): Pick[] {
+  if (picks.length < 2) return [...picks];
+  const openers = picks.map((p) => p.why[0] ?? "");
+  const clash = openers.some((o, i) => o && openers.indexOf(o) !== i);
+  if (!clash) return [...picks];
+
+  const newest = Math.max(...picks.map((p) => p.candidate.addedAt ?? 0));
+  const oldest = Math.min(...picks.map((p) => p.candidate.addedAt ?? 0));
+  return picks.map((p) => {
+    const c = p.candidate;
+    const bits: string[] = [];
+    if (c.strategy && c.strategy !== "unknown") bits.push(`filed as ${c.strategy}`);
+    if (newest !== oldest && (c.addedAt ?? 0) === newest) bits.push("the newest thing in the library");
+    else if (newest !== oldest && (c.addedAt ?? 0) === oldest) bits.push("the longest it has sat unmeasured");
+    if (c.quality) bits.push(`last seen at ${c.quality}`);
+    if (!bits.length) return p;
+    const line = `Picked over the rest because it is ${bits.join(", ")}.`;
+    // First, not last: the shared sentence underneath is the same on both
+    // cards, so a difference buried below it is a difference nobody reads.
+    return p.why.includes(line) ? p : { ...p, why: [line, ...p.why] };
+  });
 }

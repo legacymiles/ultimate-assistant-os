@@ -1,0 +1,158 @@
+/* ---------------------------------------------------------------------------
+   Signal Floor — EA Lab's own palette.
+   The owner picked this direction from three coded mockups on 2026-12-17,
+   after calling the previous version "another boring black page". The cause
+   was structural: the hub's tokens start at --color-canvas #0a0b0f, so any
+   screen that does not choose a palette inherits near-black. This file is EA
+   Lab choosing one.
+
+   Scoped to [data-ea-lab] so it cannot leak into the other 51 apps. Nothing
+   here overrides a global token; the components read --ea-* instead.
+   --------------------------------------------------------------------------- */
+
+[data-ea-lab] {
+  --ea-field: #141034;
+  --ea-field-2: #221652;
+  --ea-ink: #f1edff;
+  --ea-mute: #aea2dd;
+  --ea-faint: #9c92cc;
+  --ea-violet: #8b6bff;
+  --ea-cyan: #39e3ff;
+  --ea-mag: #ff5ca8;
+  --ea-lime: #7cf5a8;
+  --ea-amber: #ffc861;
+
+  --ea-glass: rgba(255, 255, 255, 0.055);
+  --ea-glass-2: rgba(255, 255, 255, 0.085);
+  --ea-line: rgba(170, 150, 255, 0.17);
+  --ea-line-2: rgba(170, 150, 255, 0.1);
+
+  /* Remap the hub's own tokens inside this app only, the way .popover-panel
+     in globals.css already does. Every existing text-ink / border-line /
+     bg-panel class in these components then resolves to Signal Floor, so the
+     palette is one block rather than a rewrite of eight files — and it cannot
+     reach the other 51 apps, because it is scoped to this attribute. */
+  --color-canvas: #141034;
+  --color-panel: rgba(255, 255, 255, 0.055);
+  --color-panel-2: rgba(255, 255, 255, 0.085);
+  --color-elevated: #1f1750;
+  --color-line: rgba(170, 150, 255, 0.17);
+  --color-line-soft: rgba(170, 150, 255, 0.1);
+  --color-ink: #f1edff;
+  --color-ink-muted: #aea2dd;
+  --color-ink-faint: #9c92cc;
+  --color-brand: #8b6bff;
+  --color-brand-2: #7857ff;
+  --color-brand-press: #5c3cff;
+  --color-accent: #39e3ff;
+  --color-accent-2: #1fc7e6;
+
+  color: var(--ea-ink);
+  /* The field itself: three glows over a vertical lift, not a flat colour. */
+  background:
+    radial-gradient(76% 52% at 12% -4%, rgba(139, 107, 255, 0.45), transparent 64%),
+    radial-gradient(60% 46% at 92% 2%, rgba(57, 227, 255, 0.22), transparent 68%),
+    radial-gradient(50% 40% at 62% 100%, rgba(255, 92, 168, 0.14), transparent 70%),
+    linear-gradient(180deg, var(--ea-field-2), var(--ea-field) 46%);
+  background-attachment: local;
+}
+
+/* Glass: one rule, so every panel in the app is the same material. */
+[data-ea-lab] .ea-glass {
+  background: var(--ea-glass);
+  border: 1px solid var(--ea-line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+[data-ea-lab] .ea-glass-2 {
+  background: var(--ea-glass-2);
+  border: 1px solid var(--ea-line);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* The heading, lit from the right. */
+[data-ea-lab] .ea-title {
+  background: linear-gradient(96deg, #fff 30%, var(--ea-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: #ffffff;
+  -webkit-text-fill-color: transparent;
+}
+
+/* A figure on the equity wall. The gradient is what makes 92px readable
+   against a lit field instead of a slab of flat white. */
+[data-ea-lab] .ea-figure {
+  font-size: 92px;
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+  animation: ea-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-ea-lab] .ea-figure-sm {
+  font-size: 38px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  color: var(--ea-faint);
+}
+[data-ea-lab] .ea-tint-cyan,
+[data-ea-lab] .ea-tint-violet,
+[data-ea-lab] .ea-tint-mag,
+[data-ea-lab] .ea-tint-lime {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: #ffffff;
+  -webkit-text-fill-color: transparent;
+}
+[data-ea-lab] .ea-tint-cyan { background-image: linear-gradient(140deg, #fff, var(--ea-cyan)); }
+[data-ea-lab] .ea-tint-violet { background-image: linear-gradient(140deg, #fff, var(--ea-violet)); }
+[data-ea-lab] .ea-tint-mag { background-image: linear-gradient(140deg, #fff, var(--ea-mag)); }
+[data-ea-lab] .ea-tint-lime { background-image: linear-gradient(140deg, #fff, var(--ea-lime)); }
+
+@keyframes ea-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The primary action, everywhere in the app. */
+[data-ea-lab] .ea-key {
+  background: linear-gradient(120deg, var(--ea-violet), #5c3cff);
+  box-shadow: 0 10px 28px -12px var(--ea-violet);
+  color: #fff;
+}
+[data-ea-lab] .ea-key:hover { filter: brightness(1.08); }
+
+/* A lit rail chip. Large on purpose: the Obvious Features Law. */
+[data-ea-lab] .ea-chip-on {
+  background: rgba(139, 107, 255, 0.24);
+  border-color: rgba(170, 150, 255, 0.55);
+  box-shadow: 0 0 34px -10px var(--ea-violet);
+  color: #fff;
+}
+
+/* A sticky table head has to be opaque or the rows show through the glass. */
+[data-ea-lab] .ea-thead {
+  background: #1a1340;
+}
+
+/* 92px is right for a wall four columns wide; stacked on a phone it turns one
+   figure into a screenful, so the wall stops being a wall. */
+@media (max-width: 1023px) {
+  [data-ea-lab] .ea-figure {
+    font-size: 44px;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+  }
+  /* The empty words ("no readings", "none yet") share the cell with a
+     two-line eyebrow, so they have to fit two-up without breaking. */
+  [data-ea-lab] .ea-figure-sm {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ea-lab] .ea-figure { animation: none; }
+}

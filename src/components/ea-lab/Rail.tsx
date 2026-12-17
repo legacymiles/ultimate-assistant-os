@@ -22,7 +22,7 @@ export function Rail({ current, counts, onPick }: {
   onPick: (s: Section) => void;
 }) {
   return (
-    <nav aria-label="EA Lab sections" className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3">
+    <nav aria-label="EA Lab sections" data-rail="ea-lab" className="flex shrink-0 flex-wrap gap-2.5 px-4 pb-5">
       {SECTIONS.map((s) => {
         const on = current === s.id;
         const n = counts[s.id];
@@ -31,22 +31,27 @@ export function Rail({ current, counts, onPick }: {
             key={s.id}
             onClick={() => onPick(s.id)}
             aria-current={on ? "page" : undefined}
-            title={s.hint}
-            // Without this the accessibility tree announced the hint alone —
-            // "what to try, and why" with no mention of the picks.
-            aria-label={`${s.label} — ${s.hint}`}
-            className={`flex shrink-0 items-center gap-2.5 rounded-xl border px-4 py-2.5 text-[14px] font-medium transition ${
+            // The hint used to be a tooltip, so the accessibility tree had to
+            // be given an aria-label to announce anything useful. Now that it
+            // is printed under the label, an aria-label would only override
+            // what is already on screen — a name nobody can see.
+            // Large on purpose: the Obvious Features Law. A rail the owner has
+            // to look for is the same as a feature that is not there.
+            className={`flex shrink-0 items-center gap-2.5 rounded-[15px] border px-3.5 py-3 text-[15px] font-semibold transition ${
               on
-                ? "border-brand/45 bg-brand/15 text-ink shadow-[0_0_22px_-8px_var(--color-brand)]"
-                : "border-line bg-white/[0.03] text-ink-muted hover:bg-white/[0.07] hover:text-ink"
+                ? "ea-chip-on"
+                : "ea-glass text-ink-muted hover:text-ink"
             }`}
           >
-            <span aria-hidden className="grid h-[22px] w-[22px] place-items-center rounded-md bg-white/[0.07] text-[12px]">
+            <span aria-hidden className="grid h-[26px] w-[26px] place-items-center rounded-[9px] bg-white/[0.08] text-[15px]">
               {s.icon}
             </span>
-            {s.label}
+            <span className="flex flex-col items-start leading-tight">
+              {s.label}
+              <span className="hidden text-[15px] font-normal text-ink-faint xl:block">{s.hint}</span>
+            </span>
             {n !== undefined && (
-              <span className="rounded-md bg-white/[0.06] px-1.5 font-mono text-[11.5px] tabular-nums text-ink-faint">
+              <span className={`rounded-[7px] px-[7px] py-1 font-mono text-[15px] font-semibold tabular-nums ${on ? "bg-white/20 text-white" : "bg-white/10 text-ink-muted"}`}>
                 {n}
               </span>
             )}

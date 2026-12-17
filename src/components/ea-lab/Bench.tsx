@@ -40,14 +40,14 @@ export function Banner({ tone, onClose, children }: {
   return (
     <div
       role="status"
-      className={`flex shrink-0 items-start gap-3 border-b px-3 py-2 text-[12.5px] leading-relaxed ${
+      className={`flex shrink-0 items-start gap-3 border-b px-3 py-2 text-[15px] leading-relaxed ${
         tone === "ok" ? "border-green-500/25 bg-green-500/[0.07] text-ink-muted" : "border-red-500/25 bg-red-500/[0.07] text-ink-muted"
       }`}
     >
       <span className={`mt-[7px] h-[7px] w-[7px] shrink-0 rounded-full ${tone === "ok" ? "bg-green-500" : "bg-red-500"}`} aria-hidden />
       <p className="min-w-0 flex-1">{children}</p>
       {onClose && (
-        <button onClick={onClose} className="shrink-0 font-mono text-[11.5px] text-ink-faint transition hover:text-ink">
+        <button onClick={onClose} className="shrink-0 font-mono text-[15px] text-ink-faint transition hover:text-ink">
           dismiss
         </button>
       )}
@@ -70,8 +70,8 @@ export function Sidebar({ counts, filter, onFilter, inbox, waiting }: {
     "trend", "mean-reversion", "arbitrage", "news", "manual-tool", "unknown",
   ];
   return (
-    <nav className="hidden w-[210px] shrink-0 flex-col overflow-auto bg-panel md:flex">
-      <div className="px-3 py-2 text-[10.5px] font-medium uppercase tracking-wide text-ink-muted">
+    <nav className="hidden w-[210px] shrink-0 flex-col overflow-auto bg-white/[0.03] md:flex">
+      <div className="px-3 py-2 text-[15px] font-medium uppercase tracking-wide text-ink-muted">
         Strategy
       </div>
       <ul>
@@ -83,12 +83,12 @@ export function Sidebar({ counts, filter, onFilter, inbox, waiting }: {
             <li key={k}>
               <button
                 onClick={() => onFilter(k)}
-                className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-[12px] transition ${
+                className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-[15px] transition ${
                   on ? "bg-elevated text-ink shadow-[inset_2px_0_0_0_var(--color-brand)]" : "text-ink-muted hover:bg-panel-2 hover:text-ink"
                 }`}
               >
                 <span className="truncate">{k === "all" ? "All EAs" : STRATEGY_LABEL[k]}</span>
-                <span className="ml-2 shrink-0 font-mono text-[11.5px] tabular-nums text-ink-faint">{n}</span>
+                <span className="ml-2 shrink-0 font-mono text-[15px] tabular-nums text-ink-faint">{n}</span>
               </button>
             </li>
           );
@@ -96,11 +96,11 @@ export function Sidebar({ counts, filter, onFilter, inbox, waiting }: {
       </ul>
 
       <div className="mt-auto border-t border-line px-3 py-2">
-        <div className="text-[10.5px] font-medium uppercase tracking-wide text-ink-muted">Drop folder</div>
-        <p className="mt-1 break-all font-mono text-[11.5px] leading-relaxed text-ink-faint">
+        <div className="text-[15px] font-medium uppercase tracking-wide text-ink-muted">Drop folder</div>
+        <p className="mt-1 break-all font-mono text-[15px] leading-relaxed text-ink-faint">
           {inbox ?? "C:\\EA-Lab\\inbox"}
         </p>
-        <p className="mt-1.5 text-[12px] leading-relaxed text-ink-muted">
+        <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">
           {waiting > 0
             ? `${waiting} file${waiting === 1 ? "" : "s"} waiting to be taken in.`
             : "Or use Upload EA. An .ex4, .ex5, .mq4 or .mq5 dropped in this folder is taken in and tested the same way."}
@@ -128,13 +128,13 @@ export function Table({ rows, selected, onSelect, sort, onSort }: {
   sort: SortKey; onSort: (k: SortKey) => void;
 }) {
   return (
-    <table className="w-full table-fixed border-collapse text-[12px] md:min-w-[720px]">
-      <thead className="sticky top-0 z-10 bg-panel-2">
+    <table className="w-full table-fixed border-collapse text-[15px] md:min-w-[720px]">
+      <thead className="ea-thead sticky top-0 z-10">
         <tr className="border-b border-line">
           {COLS.map((c) => (
             <th
               key={c.label}
-              className={`px-2 py-1.5 text-left text-[10.5px] font-medium uppercase tracking-wide text-ink-muted ${c.className}`}
+              className={`px-2 py-1.5 text-left text-[15px] font-medium uppercase tracking-wide text-ink-muted ${c.className}`}
             >
               {c.key ? (
                 <button
@@ -168,14 +168,14 @@ export function Table({ rows, selected, onSelect, sort, onSort }: {
                 <div className="flex items-center gap-2">
                   <span className="truncate font-medium text-ink">{v.ea.name}</span>
                   {v.ea.platform === "mt5" && (
-                    <span className="shrink-0 rounded bg-sky-500/15 px-1 font-mono text-[9.5px] uppercase text-sky-300">
+                    <span className="shrink-0 rounded bg-sky-500/15 px-1 font-mono text-[15px] uppercase text-sky-300">
                       mt5
                     </span>
                   )}
                   {v.ea.kind === "source" && (
                     <span
                       title={v.ea.compileError ?? "Source: compiled by the runner before each test"}
-                      className={`shrink-0 rounded px-1 font-mono text-[9.5px] uppercase ${
+                      className={`shrink-0 rounded px-1 font-mono text-[15px] uppercase ${
                         v.ea.compileError ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400"
                       }`}
                     >
@@ -191,9 +191,9 @@ export function Table({ rows, selected, onSelect, sort, onSort }: {
               </td>
               <td className="px-2 py-1.5 text-right">
                 {v.rating.score === null ? (
-                  <span className="font-mono text-[11.5px] text-ink-faint">—</span>
+                  <span className="font-mono text-[15px] text-ink-faint">—</span>
                 ) : (
-                  <span className={`font-mono text-[11.5px] tabular-nums ${
+                  <span className={`font-mono text-[15px] tabular-nums ${
                     v.rating.score >= 60 ? "text-green-400"
                       : v.rating.score >= 35 ? "text-amber-400" : "text-red-400"
                   }`}>
@@ -201,12 +201,12 @@ export function Table({ rows, selected, onSelect, sort, onSort }: {
                   </span>
                 )}
               </td>
-              <td className="hidden px-2 py-1.5 text-right font-mono text-[11.5px] tabular-nums text-ink-muted sm:table-cell">
+              <td className="hidden px-2 py-1.5 text-right font-mono text-[15px] tabular-nums text-ink-muted sm:table-cell">
                 {run && Number.isFinite(run.metrics.maxDrawdownPct)
                   ? `${run.metrics.maxDrawdownPct.toFixed(1)}%` : "—"}
               </td>
               {/* The column no MetaTrader report prints. */}
-              <td className="px-2 py-1.5 text-right font-mono text-[11.5px] tabular-nums">
+              <td className="px-2 py-1.5 text-right font-mono text-[15px] tabular-nums">
                 {naked === undefined ? (
                   <span className="text-ink-faint">—</span>
                 ) : (
@@ -215,7 +215,7 @@ export function Table({ rows, selected, onSelect, sort, onSort }: {
                   </span>
                 )}
               </td>
-              <td className="hidden px-2 py-1.5 text-right font-mono text-[11.5px] tabular-nums sm:table-cell">
+              <td className="hidden px-2 py-1.5 text-right font-mono text-[15px] tabular-nums sm:table-cell">
                 {run ? (
                   <span className={run.exposure.riskScore >= 70 ? "text-red-400"
                     : run.exposure.riskScore >= 40 ? "text-amber-400" : "text-ink-muted"}>
@@ -223,14 +223,14 @@ export function Table({ rows, selected, onSelect, sort, onSort }: {
                   </span>
                 ) : <span className="text-ink-faint">—</span>}
               </td>
-              <td className="hidden px-2 py-1.5 text-right font-mono text-[11.5px] tabular-nums text-ink-muted md:table-cell">
+              <td className="hidden px-2 py-1.5 text-right font-mono text-[15px] tabular-nums text-ink-muted md:table-cell">
                 {run?.metrics.trades ?? "—"}
               </td>
               <td className="hidden px-2 py-1.5 xl:table-cell">
                 {tier < 0 ? (
-                  <span className="font-mono text-[11.5px] text-ink-faint">not tested</span>
+                  <span className="font-mono text-[15px] text-ink-faint">not tested</span>
                 ) : (
-                  <span className={`font-mono text-[11.5px] ${tier === 0 ? "text-red-400" : tier === 1 ? "text-amber-400" : "text-ink-muted"}`}>
+                  <span className={`font-mono text-[15px] ${tier === 0 ? "text-red-400" : tier === 1 ? "text-amber-400" : "text-ink-muted"}`}>
                     {TIER_LABEL[tier]}
                   </span>
                 )}
@@ -256,23 +256,23 @@ export function Skeleton() {
 }
 
 export function BridgeDown() {
-  const code = "mt-1 w-fit rounded-md bg-canvas px-2 py-1 font-mono text-[11.5px] text-ink ring-1 ring-inset ring-line";
+  const code = "mt-1 w-fit rounded-md bg-canvas px-2 py-1 font-mono text-[15px] text-ink ring-1 ring-inset ring-line";
   return (
     <div className="px-6 py-12">
-      <p className="text-[13px] leading-relaxed text-ink">
+      <p className="text-[15px] leading-relaxed text-ink">
         The EA Lab runner is not running on this computer.
       </p>
-      <p className="mt-2 max-w-[65ch] text-[13px] leading-relaxed text-ink-muted">
+      <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
         Backtests run on the machine that has MetaTrader, your VPS, through a small runner. This
         page can only reach a runner on the same computer it is open on, at{" "}
-        <span className="font-mono text-[11.5px]">{BRIDGE}</span>.
+        <span className="font-mono text-[15px]">{BRIDGE}</span>.
       </p>
-      <ol className="mt-4 max-w-[65ch] list-decimal space-y-2.5 pl-5 text-[13px] leading-relaxed text-ink-muted">
+      <ol className="mt-4 max-w-[65ch] list-decimal space-y-2.5 pl-5 text-[15px] leading-relaxed text-ink-muted">
         <li>
           On the VPS, install Node.js (nodejs.org, the LTS version) if it is not there yet.
         </li>
         <li>
-          Copy the <span className="font-mono text-[11.5px] text-ink">tools\ea-lab-runner</span> folder
+          Copy the <span className="font-mono text-[15px] text-ink">tools\ea-lab-runner</span> folder
           onto the VPS and double-click
           <div className={code}>install-autostart.cmd</div>
           It starts the runner now and every time the VPS signs in.
@@ -315,13 +315,13 @@ export function RigPicker({ machine, onChosen, onClose }: {
   };
 
   return (
-    <section className="border-b border-line bg-panel px-4 py-4">
+    <section className="border-b border-line bg-white/[0.03] px-4 py-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[13px] font-semibold text-ink">
+          <h2 className="text-[15px] font-semibold text-ink">
             Test terminals{machine ? ` on ${machine}` : ""}
           </h2>
-          <p className="mt-1 max-w-[70ch] text-[12.5px] leading-relaxed text-ink-muted">
+          <p className="mt-1 max-w-[70ch] text-[15px] leading-relaxed text-ink-muted">
             Pick one MT4 install for MT4 EAs and one MT5 install for MT5 EAs. The runner closes and
             restarts the chosen terminal for every test, so pick ones you are{" "}
             <span className="text-ink">not trading on</span>: a spare copy logged into a demo account,
@@ -329,7 +329,7 @@ export function RigPicker({ machine, onChosen, onClose }: {
           </p>
         </div>
         {onClose && (
-          <button onClick={onClose} className="shrink-0 font-mono text-[11.5px] text-ink-faint transition hover:text-ink">
+          <button onClick={onClose} className="shrink-0 font-mono text-[15px] text-ink-faint transition hover:text-ink">
             close
           </button>
         )}
@@ -343,11 +343,11 @@ export function RigPicker({ machine, onChosen, onClose }: {
           const label = p.toUpperCase();
           return (
             <div key={p} className="mt-4">
-              <div className="text-[10.5px] font-medium uppercase tracking-wide text-ink-muted">
+              <div className="text-[15px] font-medium uppercase tracking-wide text-ink-muted">
                 MetaTrader {p === "mt4" ? "4" : "5"} <span className="text-ink-faint">· tests {p === "mt4" ? ".ex4 / .mq4" : ".ex5 / .mq5"}</span>
               </div>
               {mine.length === 0 ? (
-                <p className="mt-1.5 max-w-[70ch] text-[12.5px] leading-relaxed text-amber-400">
+                <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-amber-400">
                   No {label} install found. Install MetaTrader {p === "mt4" ? "4" : "5"} (any broker&apos;s build), log in to
                   a demo account once so it creates its data folder, then reopen this panel.
                 </p>
@@ -357,24 +357,24 @@ export function RigPicker({ machine, onChosen, onClose }: {
                     <li key={r.exe} className={`flex items-center gap-3 px-3 py-2 ${r.chosen ? "bg-elevated" : ""}`}>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-[12.5px] font-medium text-ink">{r.name}</span>
+                          <span className="truncate text-[15px] font-medium text-ink">{r.name}</span>
                           {r.running && (
-                            <span className="shrink-0 rounded bg-amber-500/15 px-1 font-mono text-[9.5px] uppercase text-amber-400">
+                            <span className="shrink-0 rounded bg-amber-500/15 px-1 font-mono text-[15px] uppercase text-amber-400">
                               open now
                             </span>
                           )}
                         </div>
-                        <div className="truncate font-mono text-[11px] text-ink-faint">
+                        <div className="truncate font-mono text-[15px] text-ink-faint">
                           {r.exe} · {r.experts} EA{r.experts === 1 ? "" : "s"}
                         </div>
                       </div>
                       {r.chosen ? (
-                        <span className="shrink-0 px-3 py-1.5 font-mono text-[11.5px] text-green-400">testing with this</span>
+                        <span className="shrink-0 px-3 py-1.5 font-mono text-[15px] text-green-400">testing with this</span>
                       ) : (
                         <button
                           onClick={() => pick(r)}
                           disabled={saving !== null}
-                          className="shrink-0 rounded-md px-3 py-1.5 text-[12px] text-ink ring-1 ring-inset ring-line transition hover:bg-elevated disabled:opacity-40"
+                          className="shrink-0 rounded-md px-3 py-1.5 text-[15px] text-ink ring-1 ring-inset ring-line transition hover:bg-elevated disabled:opacity-40"
                         >
                           {saving === r.exe ? "Saving…" : "Test with this"}
                         </button>
@@ -387,7 +387,7 @@ export function RigPicker({ machine, onChosen, onClose }: {
           );
         })
       )}
-      {error && <p className="mt-2 text-[12.5px] text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-[15px] text-red-400">{error}</p>}
     </section>
   );
 }
@@ -395,24 +395,24 @@ export function RigPicker({ machine, onChosen, onClose }: {
 export function Empty({ inbox, hasAny, onUpload }: { inbox?: string; hasAny: boolean; onUpload: () => void }) {
   return (
     <div className="px-6 py-12">
-      <p className="text-[13px] leading-relaxed text-ink">
+      <p className="text-[15px] leading-relaxed text-ink">
         {hasAny ? "Nothing matches that filter." : "No Expert Advisors yet."}
       </p>
       {!hasAny && (
         <>
-          <p className="mt-2 max-w-[65ch] text-[13px] leading-relaxed text-ink-muted">
+          <p className="mt-2 max-w-[65ch] text-[15px] leading-relaxed text-ink-muted">
             Upload an EA, or drag one anywhere onto this page:{" "}
-            <span className="font-mono text-[11.5px]">.ex4</span> and{" "}
-            <span className="font-mono text-[11.5px]">.ex5</span> are backtested as they are,{" "}
-            <span className="font-mono text-[11.5px]">.mq4</span> and{" "}
-            <span className="font-mono text-[11.5px]">.mq5</span> source is compiled first. All of
+            <span className="font-mono text-[15px]">.ex4</span> and{" "}
+            <span className="font-mono text-[15px]">.ex5</span> are backtested as they are,{" "}
+            <span className="font-mono text-[15px]">.mq4</span> and{" "}
+            <span className="font-mono text-[15px]">.mq5</span> source is compiled first. All of
             it happens without MetaTrader being touched by hand. Files dropped in{" "}
-            <span className="font-mono text-[11.5px] text-ink">{inbox ?? "C:\\EA-Lab\\inbox"}</span>{" "}
+            <span className="font-mono text-[15px] text-ink">{inbox ?? "C:\\EA-Lab\\inbox"}</span>{" "}
             are taken in the same way.
           </p>
           <button
             onClick={onUpload}
-            className="mt-4 rounded-md bg-brand px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-brand-2"
+            className="mt-4 rounded-md bg-brand px-3 py-1.5 text-[15px] font-medium text-white transition hover:bg-brand-2"
           >
             Upload EA
           </button>

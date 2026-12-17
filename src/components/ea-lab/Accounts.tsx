@@ -40,8 +40,8 @@ const KIND_NOTE: Record<AccountKind, string> = {
   prop: "A funded or challenge account. The bench will never forward test on it: its rules are invisible here and breaking one costs the account.",
 };
 
-const field = "w-full rounded-lg border border-line bg-black/30 px-3 py-2 text-[13.5px] text-ink outline-none placeholder:text-ink-faint focus:border-brand";
-const label = "block text-[12px] font-medium text-ink-muted";
+const field = "w-full rounded-lg border border-line bg-black/30 px-3 py-2 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand";
+const label = "block text-[15px] font-medium text-ink-muted";
 
 export function AccountForm({ draft, onChange, onSave, onCancel, busy }: {
   draft: Draft;
@@ -56,7 +56,7 @@ export function AccountForm({ draft, onChange, onSave, onCancel, busy }: {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); onSave(); }}
-      className="rounded-2xl border border-line bg-panel/70 p-5 backdrop-blur-xl"
+      className="ea-glass rounded-[20px] p-[22px]"
     >
       <h3 className="text-[15.5px] font-semibold text-ink">{editing ? "Edit account" : "Add an account"}</h3>
 
@@ -89,7 +89,7 @@ export function AccountForm({ draft, onChange, onSave, onCancel, busy }: {
               const server = e.target.value;
               onChange({ ...draft, server, kind: draft.id ? draft.kind : guessKind(server, draft.broker) });
             }} />
-          <p className="mt-1 text-[12px] text-ink-faint">Exactly as the broker writes it, or the terminal will not find it.</p>
+          <p className="mt-1 text-[15px] text-ink-faint">Exactly as the broker writes it, or the terminal will not find it.</p>
         </div>
         <div>
           <label className={label} htmlFor="acct-login">Account number</label>
@@ -108,14 +108,14 @@ export function AccountForm({ draft, onChange, onSave, onCancel, busy }: {
         <div className="mt-1.5 flex flex-wrap gap-2">
           {(["demo", "real", "prop"] as const).map((k) => (
             <button key={k} type="button" onClick={() => set("kind", k)}
-              className={`rounded-lg border px-3.5 py-2 text-[13.5px] capitalize transition ${
+              className={`rounded-lg border px-3.5 py-2 text-[15px] capitalize transition ${
                 draft.kind === k ? "border-brand/50 bg-brand/15 text-ink" : "border-line text-ink-muted hover:text-ink"
               }`}>
               {k}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-ink-muted">{KIND_NOTE[draft.kind]}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{KIND_NOTE[draft.kind]}</p>
       </fieldset>
 
       <div className="mt-4">
@@ -124,7 +124,7 @@ export function AccountForm({ draft, onChange, onSave, onCancel, busy }: {
         </label>
         <input id="acct-password" type="password" autoComplete="off" className={`${field} mt-1`}
           value={draft.password} onChange={(e) => set("password", e.target.value)} />
-        <p className="mt-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2 text-[12.5px] leading-relaxed text-ink-muted">
+        <p className="mt-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2 text-[15px] leading-relaxed text-ink-muted">
           This goes to the EA Lab runner on this PC and stops there. It is encrypted on disk, and the website has no
           route that can receive it — the account record it syncs has no password field at all.
         </p>
@@ -138,11 +138,11 @@ export function AccountForm({ draft, onChange, onSave, onCancel, busy }: {
 
       <div className="mt-5 flex gap-2.5">
         <button type="submit" disabled={busy}
-          className="rounded-xl bg-brand px-4 py-2.5 text-[13.5px] font-medium text-white transition hover:bg-brand-2 disabled:opacity-40">
+          className="ea-key rounded-[13px] px-5 py-3 text-[15px] font-semibold transition disabled:opacity-40">
           {busy ? "Saving…" : editing ? "Save changes" : "Add account"}
         </button>
         <button type="button" onClick={onCancel}
-          className="rounded-xl border border-line px-4 py-2.5 text-[13.5px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink">
+          className="rounded-xl border border-line px-4 py-2.5 text-[15px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink">
           Cancel
         </button>
       </div>
@@ -164,30 +164,30 @@ export function AccountActions({ account, onEdit, onVerify, onArm, onDelete, bus
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button onClick={onEdit} className="rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink">
+      <button onClick={onEdit} className="rounded-lg border border-line px-3 py-1.5 text-[15px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink">
         Edit
       </button>
       <button onClick={onVerify} disabled={busy || !account.hasPassword}
         title={account.hasPassword ? "Start a terminal, sign in, and prove it worked" : "No password saved"}
-        className="rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink disabled:opacity-40">
+        className="rounded-lg border border-line px-3 py-1.5 text-[15px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink disabled:opacity-40">
         {checking ? "Checking sign-in…" : "Check sign-in"}
       </button>
       {account.kind === "real" && (
         <button onClick={() => onArm(!armed)} disabled={busy}
-          className={`rounded-lg border px-3 py-1.5 text-[13px] transition ${
+          className={`rounded-lg border px-3 py-1.5 text-[15px] transition ${
             armed ? "border-amber-500/45 bg-amber-500/15 text-amber-300" : "border-line text-ink-muted hover:bg-white/[0.07] hover:text-ink"
           }`}>
           {armed ? "Armed — disarm" : "Arm for an hour"}
         </button>
       )}
       {confirming ? (
-        <span className="flex items-center gap-2 text-[13px] text-ink-muted">
+        <span className="flex items-center gap-2 text-[15px] text-ink-muted">
           Delete {account.label}?
           <button onClick={onDelete} className="rounded-lg border border-rose-500/45 bg-rose-500/15 px-3 py-1.5 text-rose-300">Yes, delete</button>
           <button onClick={() => setConfirming(false)} className="rounded-lg border border-line px-3 py-1.5">Keep it</button>
         </span>
       ) : (
-        <button onClick={() => setConfirming(true)} className="rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink-faint transition hover:text-rose-300">
+        <button onClick={() => setConfirming(true)} className="rounded-lg border border-line px-3 py-1.5 text-[15px] text-ink-faint transition hover:text-rose-300">
           Delete
         </button>
       )}

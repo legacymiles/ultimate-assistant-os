@@ -21,20 +21,39 @@ export function Pipeline({ legs }: { legs: Leg[] }) {
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
 
   return (
-    <div ref={container} className="relative hidden shrink-0 items-center gap-0 px-4 pb-3 md:flex">
+    <div className="hidden shrink-0 px-4 pb-4 md:block">
+      {/* One glass rail rather than loose pills: on the picked look every
+          surface is the same material, and unframed chips read as leftovers. */}
+      <div ref={container} data-component="@magicui/animated-beam" className="ea-glass relative rounded-[14px] px-[18px] py-4">
+        <div className="mb-3.5 font-mono text-[15px] font-semibold uppercase tracking-[0.17em] text-[var(--ea-faint)]">
+          Where a file gets to
+        </div>
+        <div className="flex items-center">
       {legs.map((leg, i) => (
         <div key={leg.label} className="flex min-w-0 flex-1 items-center last:flex-none">
           <div
             ref={(el) => { nodes.current[i] = el; }}
-            className={`z-10 shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12.5px] transition ${
-              leg.active
-                ? "border-teal-400/45 bg-teal-400/12 text-ink"
-                : "border-line bg-white/[0.03] text-ink-muted"
+            className={`z-10 flex shrink-0 items-center gap-2 whitespace-nowrap pr-3 text-[15px] ${
+              leg.active ? "font-semibold text-[var(--ea-cyan)]" : "text-ink-muted"
             }`}
           >
+            <span
+              aria-hidden
+              className={`h-[9px] w-[9px] rounded-full ${
+                leg.active
+                  ? "bg-[var(--ea-cyan)] shadow-[0_0_10px_var(--ea-cyan)]"
+                  : "bg-transparent ring-1 ring-[var(--ea-line)]"
+              }`}
+            />
             {leg.label}
           </div>
-          {i < legs.length - 1 && <div className="h-px min-w-[18px] flex-1 bg-line-soft" aria-hidden />}
+          {i < legs.length - 1 && (
+            <div
+              className="mr-3 h-px min-w-[18px] flex-1"
+              style={{ background: "rgba(170,150,255,.28)" }}
+              aria-hidden
+            />
+          )}
         </div>
       ))}
 
@@ -50,11 +69,13 @@ export function Pipeline({ legs }: { legs: Leg[] }) {
             curvature={0}
             duration={3}
             pathOpacity={0}
-            gradientStartColor="#2dd4bf"
-            gradientStopColor="#5b8cff"
+            gradientStartColor="#39E3FF"
+            gradientStopColor="#8B6BFF"
           />
         ) : null,
       )}
+        </div>
+      </div>
     </div>
   );
 }

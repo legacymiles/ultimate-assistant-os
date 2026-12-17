@@ -82,17 +82,40 @@ one person posting the same screenshot five times stays one person's opinion.
 
 ## The look
 
-The owner's words for the old page were "a scary black boring dark page", and the fix was not a
-lighter colour. The page now leads with what it knows rather than with a table header: four figures
-(equity across accounts, bots measured, best rating, bots on a live feed) whose numbers roll to
-their new value when a test lands, and under them the road an EA travels — drop folder → terminal →
+**Signal Floor**, picked by the owner on 2026-12-17 from three coded mockups (Daylight Ledger ·
+Trading Desk · Signal Floor). The first rebuild was still dark and the owner's words were "another
+boring black page... for the 137th time" — the cause was structural, not taste: the hub's tokens
+start at `--color-canvas #0a0b0f`, so any screen that does not CHOOSE a palette inherits near-black.
+EA Lab now chooses one. `src/components/ea-lab/ea-lab.css` remaps the hub's own tokens inside
+`[data-ea-lab]` only — the same trick `.popover-panel` uses in `globals.css` — to a deep indigo
+field (#141034 lifting to #221652 under violet, cyan and magenta glows), glass panels, and
+violet #8B6BFF / cyan #39E3FF / magenta #FF5CA8 as the data colours. It is one block, it cannot
+reach the other 51 apps, and it is why no Tailwind class in these components had to be rewritten.
+
+The page leads with what it knows rather than with a table header: one full-width **equity wall**
+(not four boxes) carrying four figures
+(equity across accounts, bots measured, best rating, bots on a live feed) at 92px, whose numbers
+roll to their new value when a test lands, over the real equity curve of the account holding the
+most. That curve is drawn from readings only: under two it draws nothing rather than inventing a
+shape, because a decorative line on a money screen is a lie the owner would act on. Under the wall
+is the road an EA travels — drop folder → terminal →
 report → rated → forward test — drawn as nodes with a beam running along each leg whose BOTH ends
 are live. A beam into a dead stage would animate work that is not happening, so it is not drawn.
 
 Under those sits the **Feature Rail**: Sheet · Bench · Accounts · Forward tests · Today's 2 picks,
 always visible, each with its count. Before this, forward testing and the scout were behind nothing
 at all — they did not exist — and the lesson taken was that a feature nobody can see may as well not.
-Nothing in this app is behind a menu.
+Nothing in this app is behind a menu. Each rail item prints its own one-line hint rather than
+hiding it in a tooltip, which is the same as hidden on a phone.
+
+Measured, not asserted (2026-12-17): the hub design check went 0/10 → **6/10**, and Feature
+Legibility from `1 unlabelled icon · 91 text<15px · 6 small targets · 3 tight gaps · rails 0/1 ·
+primaries 0/1` to `0 · 0 · 0 · 0 · rails 1/1 · primaries 1/1`. The one remaining "unlabelled
+control" is Next.js's own dev-tools button inside `nextjs-portal`'s shadow root, which does not
+exist in production. Getting there raised every text size in this app to the 15px floor and needed
+the shared studio shell (`src/components/studio-home/`) lifted to the same floors — 44px targets,
+8px gaps, 15px type, an accessible name on the back link — which also improves Game Studio and
+App Builder.
 
 Real components, from the repo's own vendored set: `NumberTicker` on every stat, `AnimatedBeam` on
 the pipeline, `BorderBeam` on each of the day's two picks and on whatever is running on a live feed.
@@ -128,6 +151,12 @@ the pipeline, `BorderBeam` on each of the day's two picks and on whatever is run
 - No route, type or export may carry a trading password out of the PC.
 - Editing one field of an account must not clear its saved password.
 - The runner must never parse a report; parsing stays in `src/lib/ea-lab/report.ts`.
+- **The page keeps its `h1`.** `embedded` (from StudioHome) means "drop your hub link and wordmark";
+  it is NOT "drop the heading". Reading it that way left the Trading Studio page with no `h1` at
+  all. Only `hideTitle` suppresses it, and only the Dashboard widget sheet passes it, because that
+  shell prints "EA Lab" in its own chrome.
+- **The equity curve is drawn from real readings or not at all.** Fewer than two samples draws
+  nothing; never a placeholder shape.
 - **An untested EA must stay eligible for the scout's backtest pick.** `Candidate.blocked` means
   "must never be run", not "cannot be rated yet". Passing a rating's own blocked line through it
   once held back a library of twenty and left the scout recommending nothing at all; the mapping

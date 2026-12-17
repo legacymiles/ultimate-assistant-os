@@ -162,7 +162,7 @@ export function EaLabExpanded({ onClose }: { onClose: () => void }) {
         </a>
       }
     >
-      <EaLab embedded />
+      <EaLab embedded hideTitle />
     </WidgetSheet>
   );
 }

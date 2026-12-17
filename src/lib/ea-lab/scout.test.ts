@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dailyPicks, assess, heldBack, dayKey, type Candidate,
+import { dailyPicks, distinguishPicks, assess, heldBack, dayKey, type Candidate,
   libraryCandidate,
   type LibraryFacts,
 } from "./scout";
@@ -227,5 +227,57 @@ describe("libraryCandidate — the seam that once silenced the scout", () => {
   it("still holds back what is genuinely dangerous", () => {
     const c = libraryCandidate(facts({ tested: true, score: 70, nakedMultiple: 231 }));
     expect(heldBack(c)).toContain("231×");
+  });
+});
+
+describe("distinguishPicks", () => {
+  const base = (id: string, over: Partial<Candidate> = {}): Candidate => ({
+    id, name: id, source: "library", score: null, tested: false,
+    forwardTested: false, forwardRunning: false, addedAt: 1_000,
+    nakedMultiple: null, riskScore: null, strategy: null, quality: null,
+    ...over,
+  });
+
+  it("adds nothing when the two picks already read differently", () => {
+    const picks = dailyPicks(
+      [base("a", { score: 70, tested: true }), base("b")],
+      Date.UTC(2026, 11, 17),
+    ).picks;
+    expect(picks).toHaveLength(2);
+    // Different actions, so different openers: no extra line is needed.
+    expect(picks.every((p) => !p.why.some((w) => w.startsWith("Picked over the rest")))).toBe(true);
+  });
+
+  it("separates two picks that would otherwise give the same reason", () => {
+    const picks = dailyPicks(
+      [
+        base("a", { strategy: "scalper", addedAt: 9_000 }),
+        base("b", { strategy: "grid", addedAt: 1_000 }),
+      ],
+      Date.UTC(2026, 11, 17),
+    ).picks;
+    expect(picks).toHaveLength(2);
+    const texts = picks.map((p) => p.why.join(" | "));
+    expect(texts[0]).not.toEqual(texts[1]);
+    expect(texts.every((t) => t.includes("Picked over the rest because it is"))).toBe(true);
+  });
+
+  it("leads with what sets the pick apart, and keeps every measured reason", () => {
+    const picks = dailyPicks([base("a", { strategy: "scalper" }), base("b", { strategy: "grid" })], 0).picks;
+    for (const p of picks) {
+      // The distinguishing line is FIRST: buried under a sentence both cards
+      // share, a difference is one nobody reads.
+      expect(p.why[0]).toMatch(/^Picked over the rest because it is /);
+      // and nothing measured was edited or dropped to make room for it.
+      expect(p.why).toContain(
+        "Nothing measured yet, and nothing about it rules it out. One out-of-sample run settles it.",
+      );
+    }
+  });
+
+  it("leaves a single pick alone", () => {
+    expect(distinguishPicks([]).length).toBe(0);
+    const one = dailyPicks([base("a")], 0).picks;
+    expect(distinguishPicks(one)).toEqual(one);
   });
 });

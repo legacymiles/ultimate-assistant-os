@@ -16,6 +16,8 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useMemo, useRef, useState } from "react";
+
+import "./ea-lab.css";
 import type { DragEvent } from "react";
 import {
   scan, queueTest, upload, saveAccount, deleteAccount, armAccount, verifyAccount,
@@ -60,16 +62,24 @@ const asPaperRun = (t: {
 });
 
 /**
- * @param embedded Mounted as Trading Studio's Lab section: the switcher above
- *   already names it, so the wordmark goes. The runner readout and its buttons
- *   stay — those are the instrument, not the identity, and a bench that will
- *   not say whether its runner is up is no use inside a shell either.
+ * @param embedded Mounted inside a shell (Trading Studio's Lab section, or the
+ *   Dashboard widget sheet) rather than on its own. The runner readout and its
+ *   buttons stay either way — those are the instrument, not the identity, and
+ *   a bench that will not say whether its runner is up is no use inside a
+ *   shell either.
+ * @param hideTitle Only for a shell that prints "EA Lab" in its OWN chrome —
+ *   the widget sheet does. Trading Studio does not: its tab strip is a label,
+ *   not a heading, so suppressing the title there left the whole page without
+ *   an h1 and took away the first element of the look the owner picked.
  */
-export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
+export function EaLab({ embedded = false, hideTitle = false }: { embedded?: boolean; hideTitle?: boolean } = {}) {
   const lab = useLab();
   const { views, hp, down, accounts: accountList, states, samples, forward, scout, refresh, tz } = lab;
 
-  const [section, setSection] = useState<Section>("sheet");
+  // Opens on the picks, not the sheet: an empty spreadsheet is a worse first
+  // screen than two recommendations with their reasons, and the scout is the
+  // only part of this app that tells the owner what to do next.
+  const [section, setSection] = useState<Section>("scout");
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -198,21 +208,27 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
         decimals: 2,
         detail: main
           ? `${reporting} account${reporting === 1 ? "" : "s"} reporting${currencies.length > 1 ? `, plus ${currencies.length - 1} other currency` : ""}${t.stale ? ` · ${t.stale} stale` : ""}`
-          : "No account has reported in yet",
+          : "Add one under Accounts — the password stays on this computer",
         empty: "no readings",
       },
       {
         key: "tested",
-        label: "Bots measured",
+        label: "Bots rated",
         value: views === null ? null : rated.length,
-        detail: `${views?.length ?? 0} in the library · ${hp?.waiting ?? 0} waiting in the inbox`,
+        detail: views === null
+          ? "Reading the library…"
+          : rated.length === 0
+            ? `None of the ${views.length} in the library has been measured yet${(hp?.waiting ?? 0) > 0 ? ` · ${hp?.waiting} waiting in the inbox` : ""}`
+            : `of ${views.length} in the library${(hp?.waiting ?? 0) > 0 ? ` · ${hp?.waiting} waiting in the inbox` : ""}`,
         empty: "—",
       },
       {
         key: "best",
         label: "Best rating",
         value: best,
-        detail: best === null ? "Nothing rated yet" : "Out-of-sample, after the naked-exposure penalty",
+        detail: best === null
+          ? "Drop an EA on this page, or in the inbox folder, to get one"
+          : "Out-of-sample, after the naked-exposure penalty",
         tone: best === null ? undefined : best >= 60 ? "good" : best >= 40 ? "warn" : "bad",
         empty: "none yet",
       },
@@ -220,11 +236,25 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
         key: "live",
         label: "On a live feed",
         value: liveNow,
-        detail: passed > 0 ? `${passed} cleared for real money` : "None has cleared paper trading yet",
+        detail: passed > 0
+          ? `${passed} cleared for real money`
+          : "A bot clears paper trading first — start one under Forward tests",
         tone: liveNow > 0 ? "good" : undefined,
       },
     ];
   }, [accountList, states, views, forward, paper, hp]);
+
+  // The line behind the wall: the equity readings of the account holding the
+  // most, newest last. Real readings only — Sparkline draws nothing under two.
+  const spark = useMemo(() => {
+    let best: { id: string; equity: number } | null = null;
+    for (const [id, st] of states) {
+      const eq = st.equity;
+      if (typeof eq === "number" && (!best || eq > best.equity)) best = { id, equity: eq };
+    }
+    if (!best) return [];
+    return (samples.get(best.id) ?? []).map((x) => x.equity);
+  }, [states, samples]);
 
   const pipeline = useMemo(() => [
     { label: "Drop folder", active: (hp?.waiting ?? 0) > 0 },
@@ -406,9 +436,7 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
   const failure = hp?.lastFailure;
 
   return (
-    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-canvas text-ink" {...dropProps}>
-      {/* The glow that stops this reading as a black rectangle. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(90%_100%_at_18%_0%,rgba(99,102,241,0.17),transparent_68%),radial-gradient(70%_90%_at_88%_6%,rgba(45,212,191,0.11),transparent_70%)]" />
+    <div data-ea-lab className="relative flex h-[100dvh] flex-col overflow-hidden" {...dropProps}>
 
       <input
         ref={fileInput}
@@ -421,7 +449,7 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <LabHeader
-          embedded={embedded}
+          hideTitle={hideTitle}
           hp={hp}
           down={down}
           busy={busy}
@@ -437,7 +465,7 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
           </Banner>
         )}
 
-        <Stats stats={stats} />
+        <Stats stats={stats} spark={spark} />
         <Pipeline legs={pipeline} />
         <Rail
           current={section}
@@ -452,10 +480,10 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
         />
 
         {dragging && (
-          <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-brand bg-canvas/85">
+          <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-[22px] border-2 border-dashed border-[var(--ea-violet)] bg-[#141034]/85 backdrop-blur-sm">
             <div className="text-center">
               <p className="text-[17px] font-semibold text-ink">Drop to upload and test</p>
-              <p className="mt-1 font-mono text-[12px] text-ink-muted">.ex4 · .ex5 tested · .mq4 · .mq5 compiled, then tested</p>
+              <p className="mt-1 font-mono text-[15px] text-ink-muted">.ex4 · .ex5 tested · .mq4 · .mq5 compiled, then tested</p>
             </div>
           </div>
         )}
@@ -466,14 +494,14 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
           <div className="flex min-h-0 flex-1 border-t border-line">
             <Sidebar counts={counts} filter={filter} onFilter={setFilter} inbox={hp?.inbox} waiting={hp?.waiting ?? 0} />
             <main className="flex min-w-0 flex-1 flex-col border-x border-line">
-              <div className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-3 py-2">
+              <div className="flex shrink-0 items-center gap-2 border-b border-line bg-white/[0.03] px-3 py-2">
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter by name"
-                  className="min-w-0 flex-1 rounded-lg border border-line bg-black/30 px-3 py-1.5 text-[13.5px] text-ink outline-none placeholder:text-ink-faint focus:border-brand"
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-black/30 px-3 py-1.5 text-[15px] text-ink outline-none placeholder:text-ink-faint focus:border-brand"
                 />
-                <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-faint">{rows.length}</span>
+                <span className="shrink-0 font-mono text-[15px] tabular-nums text-ink-faint">{rows.length}</span>
               </div>
               <div className="min-h-0 flex-1 overflow-auto">
                 {needsRig && (
@@ -490,7 +518,7 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
                 )}
               </div>
             </main>
-            <aside className="hidden w-[380px] shrink-0 overflow-auto bg-panel lg:block">
+            <aside className="hidden w-[380px] shrink-0 overflow-auto bg-white/[0.03] lg:block">
               <DetailPanel view={current} busy={busy} onTest={testEa} />
             </aside>
           </div>
@@ -518,16 +546,16 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
                 ) : (
                   <button
                     onClick={() => setDraft(emptyDraft())}
-                    className="rounded-xl bg-brand px-4 py-2.5 text-[13.5px] font-medium text-white transition hover:bg-brand-2"
+                    className="ea-key rounded-[13px] px-5 py-3 text-[15px] font-semibold transition"
                   >
                     Add a trading account
                   </button>
                 )}
 
                 {accountList.length === 0 && !draft && (
-                  <div className="rounded-2xl border border-line bg-panel/70 p-8 text-center backdrop-blur-xl">
+                  <div className="ea-glass rounded-[20px] p-8 text-center">
                     <p className="text-[15px] font-medium text-ink">No accounts yet.</p>
-                    <p className="mx-auto mt-2 max-w-prose text-[13.5px] leading-relaxed text-ink-muted">
+                    <p className="mx-auto mt-2 max-w-prose text-[15px] leading-relaxed text-ink-muted">
                       This replaces the spreadsheet of logins. The difference: the password is sealed on this computer
                       with a key only this machine holds, and the website has no route that could ever receive one.
                       Add a demo account first — forward tests run there freely.
@@ -538,26 +566,26 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
                 {sortAccounts(accountList).map((a) => {
                   const s = states.get(a.id);
                   return (
-                    <article key={a.id} className="rounded-2xl border border-line bg-panel/70 p-5 backdrop-blur-xl">
+                    <article key={a.id} className="ea-glass rounded-[20px] p-[22px]">
                       <div className="flex flex-wrap items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <h3 className="flex items-center gap-2 text-[16px] font-semibold tracking-tight text-ink">
                             {a.label}
-                            <span className="rounded-md bg-white/[0.07] px-1.5 font-mono text-[10.5px] uppercase text-ink-muted">
+                            <span className="rounded-md bg-white/[0.07] px-1.5 font-mono text-[15px] uppercase text-ink-muted">
                               {a.kind}
                             </span>
                           </h3>
-                          <div className="mt-1 font-mono text-[12px] text-ink-faint">
+                          <div className="mt-1 font-mono text-[15px] text-ink-faint">
                             {a.platform.toUpperCase()} · {a.login} · {a.server}
                             {a.broker ? ` · ${a.broker}` : ""}
                           </div>
-                          {a.notes && <p className="mt-2 text-[13.5px] leading-relaxed text-ink-muted">{a.notes}</p>}
+                          {a.notes && <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{a.notes}</p>}
                         </div>
                         <div className="shrink-0 text-right">
                           <div className="text-[20px] font-semibold tabular-nums text-ink">
                             {s ? `${s.equity.toFixed(2)} ${a.currency}` : "—"}
                           </div>
-                          <div className="mt-0.5 text-[12px] text-ink-faint">
+                          <div className="mt-0.5 text-[15px] text-ink-faint">
                             {s?.error ? s.error : s ? "equity, last reading" : "not signed in yet"}
                           </div>
                         </div>
@@ -595,26 +623,26 @@ export function EaLab({ embedded = false }: { embedded?: boolean } = {}) {
 
 // ----- header ---------------------------------------------------------------
 
-function LabHeader({ hp, down, busy, embedded, onScan, onUpload, onTerminals }: {
-  hp: Health | null; down: boolean; busy: boolean; embedded?: boolean;
+function LabHeader({ hp, down, busy, hideTitle, onScan, onUpload, onTerminals }: {
+  hp: Health | null; down: boolean; busy: boolean; hideTitle?: boolean;
   onScan: () => void; onUpload: () => void; onTerminals: () => void;
 }) {
   const noRig = hp !== null && !hp.rigs.mt4.present && !hp.rigs.mt5.present;
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 px-4 pb-4 pt-5">
-      {!embedded && (
+      {!hideTitle && (
         <div className="min-w-0">
-          <h1 className="text-[27px] font-semibold leading-none tracking-tight text-ink">EA Lab</h1>
-          <p className="mt-1.5 text-[13.5px] text-ink-muted">
+          <h1 className="ea-title text-[34px] font-[680] leading-[0.95] tracking-[-0.04em] sm:text-[46px]">EA Lab</h1>
+          <p className="mt-2 text-[15px] text-ink-muted">
             Where an Expert Advisor stops being a claim.
           </p>
         </div>
       )}
       <div className="ml-auto flex flex-wrap items-center gap-2.5">
         {/* A dot never carries the meaning alone: every state says why, in words. */}
-        <span className="flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-[13px]">
+        <span className="ea-glass flex min-h-[46px] items-center gap-2 rounded-[11px] px-3.5 text-[15px]">
           <span
-            className={`h-[8px] w-[8px] rounded-full ${down ? "bg-rose-500" : hp?.queue ? "bg-amber-500" : "bg-emerald-500"}`}
+            className={`h-[8px] w-[8px] rounded-full ${down ? "bg-rose-400 shadow-[0_0_10px_#fb7185]" : hp?.queue ? "bg-[var(--ea-amber)] shadow-[0_0_10px_var(--ea-amber)]" : "bg-[var(--ea-lime)] shadow-[0_0_10px_var(--ea-lime)]"}`}
             aria-hidden
           />
           <span className={down ? "text-rose-300" : "text-ink-muted"}>
@@ -628,11 +656,11 @@ function LabHeader({ hp, down, busy, embedded, onScan, onUpload, onTerminals }: 
           <button
             onClick={onTerminals}
             title="Choose the MT4 and MT5 installs used for testing"
-            className="hidden items-center gap-2.5 rounded-xl border border-line px-3 py-2 text-[13px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink md:flex"
+            className="ea-glass hidden min-h-[46px] items-center gap-2.5 rounded-[11px] px-3.5 text-[15px] text-ink-muted transition hover:text-ink md:flex"
           >
             {(["mt4", "mt5"] as const).map((p) => (
               <span key={p} className="flex items-center gap-1.5">
-                <span className={`h-[7px] w-[7px] rounded-full ${hp.rigs[p].present ? "bg-emerald-500" : "bg-ink-faint"}`} aria-hidden />
+                <span className={`h-[7px] w-[7px] rounded-full ${hp.rigs[p].present ? "bg-[var(--ea-lime)] shadow-[0_0_8px_var(--ea-lime)]" : "bg-ink-faint"}`} aria-hidden />
                 {p.toUpperCase()}
                 <span className="sr-only">{hp.rigs[p].present ? " ready" : " not set"}</span>
               </span>
@@ -642,14 +670,15 @@ function LabHeader({ hp, down, busy, embedded, onScan, onUpload, onTerminals }: 
         <button
           onClick={onScan}
           disabled={busy || down}
-          className="hidden rounded-xl border border-line px-3.5 py-2 text-[13.5px] text-ink-muted transition hover:bg-white/[0.07] hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 sm:block"
+          className="ea-glass min-h-[46px] rounded-[11px] px-4 text-[15px] text-ink-muted transition hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
         >
           Scan drop folder
         </button>
         <button
           onClick={onUpload}
           disabled={busy || down}
-          className="rounded-xl bg-brand px-4 py-2 text-[13.5px] font-medium text-white transition hover:bg-brand-2 disabled:cursor-not-allowed disabled:opacity-40"
+          data-primary
+          className="ea-key min-h-[56px] rounded-[13px] px-6 text-[16px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Working…" : "Upload EA"}
         </button>

@@ -8909,6 +8909,8 @@
    "No route, type or export may carry a trading password out of the PC.",
    "Editing one field of an account must not clear its saved password.",
    "The runner must never parse a report; parsing stays in `src/lib/ea-lab/report.ts`.",
+   "The page keeps its `h1`. `embedded` (from StudioHome) means \"drop your hub link and wordmark\"; it is NOT \"drop the heading\". Reading it that way left the Trading Studio page with no `h1` at all. Only `hideTitle` suppresses it, and only the Dashboard widget sheet passes it, because that shell prints \"EA Lab\" in its own chrome.",
+   "The equity curve is drawn from real readings or not at all. Fewer than two samples draws nothing; never a placeholder shape.",
    "An untested EA must stay eligible for the scout's backtest pick. `Candidate.blocked` means \"must never be run\", not \"cannot be rated yet\". Passing a rating's own blocked line through it once held back a library of twenty and left the scout recommending nothing at all; the mapping now goes through `libraryCandidate()`, which blocks only on a compile failure, and a test guards it."
   ],
   "requested": [

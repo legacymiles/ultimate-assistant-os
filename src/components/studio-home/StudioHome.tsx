@@ -176,7 +176,7 @@ export function StudioHome<Id extends string>({
           </a>
 
           <header className="sh-bar" ref={bar}>
-            <Link href={back.href} className="sh-back">
+            <Link href={back.href} className="sh-back" aria-label={`Back to ${back.label}`}>
               <Icon.ArrowLeft width={14} height={14} aria-hidden />
               <span>{back.label}</span>
             </Link>
