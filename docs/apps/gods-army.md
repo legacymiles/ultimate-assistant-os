@@ -312,6 +312,31 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   `Paladin_J_Nordstrom_Helmet`, so the bear, bigfoot, gnome and rhino were a head floating over
   wings and a rifle. Only the node named exactly `Helm` is hidden now.
 
+- **A real lobby anyone can join, and majority rules the start** (2026-12-16) — Willie's first
+  question about his own copy was "I don't see a way for real people to play; this is just bots."
+  Play with people now leads the Battle screen: **Open games** lists every room whose host is
+  sitting in it, live, with host, mode, map, whether it is using bots and how full it is — one tap
+  joins, no code needed; a room code and a join link still work for a private game. Rooms announce
+  themselves over one shared Supabase presence channel (`gods-army:lobby`) that hosts track and
+  browsers only read, so browsing the list never puts you in it, and a room whose host has gone
+  quiet for two minutes drops off by itself. **Who you play against** is two large choices —
+  *People and bots* (bots fill every empty seat, so a match starts at once) or *People only* (no
+  bots; the teams are as big as the people present) — set by the host for the room and by you when
+  playing alone. Starting is a show of hands, never the host's alone: everybody has the Start
+  button, pressing it marks you ready for the whole room to see, and the match begins as soon as
+  **half the room or more** has pressed it — 1 of 2, 2 of 3, 2 of 4. The host broadcasts the one
+  start (it already runs the simulation) but has no veto, and a people-only match refuses to start
+  with fewer than two people and says so on the button. Each round needs a fresh show of hands.
+  Rules are pure and tested (`src/lib/gods-army/lobby.ts`, 15 tests).
+- **Fixed: online rooms crashed the whole page** (2026-12-16) — found by opening one. `meId` was
+  read one line above where it was created, and `const` is not hoisted, so the moment presence put
+  anybody in the room — which is the first thing that happens, since it puts *you* in it — the
+  screen fell over to "This page hit a problem". Online play could not be used at all.
+- **Fixed: nobody could ever be ready** (2026-12-16) — Supabase presence keeps one entry per
+  `track()` call and **appends**, so updating yourself leaves the first entry in place. Both
+  readers took `[0]`, which is frozen at what you said when you joined: every vote was invisible
+  and no match could have started. They read the newest entry now.
+
 - **Talking to each other** — real chat, not the kill feed's canned lines. In the lobby a room has
   a log and a field with an Everyone / Team only switch; in a match, Enter opens a one-line field
   (Shift+Enter for everyone), lines fade off the left of the screen after nine seconds, and **V**
@@ -326,6 +351,11 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
 - `node tools/client-export/gods-army/export.mjs <folder>` produces an app that passes
   `npx tsc --noEmit` and `npm test` with no edits; a new hub import in the game means adding that
   file to the export list, or the client copy stops building.
+- Presence readers take the **newest** entry (`metas[metas.length - 1]`), never `[0]`: both the
+  lobby list and the room's member list. Reading `[0]` silently freezes every player's state at the
+  moment they joined.
+- `meId` stays declared above every line that reads it in `GodsArmyApp.tsx`.
+- Half the room or more starts the match (`votesNeeded`), and the host never gets a veto.
 - Picking a fighter in `POSTER_BUILT` deploys its poster body (`soldier:you` wears `WarriorAngel` /
   `WarriorDemon`); any fighter without one still gets its normal soldier, never a gap.
 - `/apps/gods-army/poster` redirects to `/apps/gods-army`, keeping its query.
@@ -425,6 +455,7 @@ issues live there, and every check below is proven by `tools/game-qa/playtest.mj
   only, plus TXT `resend._domainkey`. The domain's **Zoho Mail** records — three MX, the SPF and
   `zmail._domainkey` — were left alone, and Resend's optional receiving MX was deliberately NOT added,
   because it would take over inbound mail for the domain.
+- **Voice chat in a room.** Text chat and the call wheel are built; talking is not.
 - **Real friends list.** Crew still shows the seeded demo friends; real friends/follows between
   accounts are not built. Faith is still earned in the browser (the match runs there), so a modified
   client can inflate its own Faith — the server only clamps and validates it.
@@ -506,6 +537,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/gods-army/chat.test.ts`
 - `src/lib/gods-army/engine.test.ts`
 - `src/lib/gods-army/fort.test.ts`
+- `src/lib/gods-army/lobby.test.ts`
 - `src/lib/gods-army/objectives.test.ts`
 - `src/lib/gods-army/spawn.test.ts`
 - `src/lib/gods-army/territory.test.ts`
