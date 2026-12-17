@@ -1,5 +1,7 @@
 "use client";
 
+import { NumberTicker } from "@/components/ui/number-ticker";
+import { compact } from "@/lib/social-personas/studio";
 import { useState } from "react";
 
 import type { SocialPlatform } from "@/lib/social-personas/types";
@@ -108,3 +110,30 @@ export function Btn({
 
 export const inputCls =
   "w-full rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-brand focus:ring-2 focus:ring-brand/30";
+
+/**
+ * A headline figure that counts up to itself.
+ *
+ * Magic UI's Number Ticker, on the numbers the studio leads with. It exists
+ * for a reason beyond motion: these tiles change while you watch — a post
+ * lands, followers move — and a figure that slides is a figure you notice
+ * changed, where a figure that swaps is one you read as static.
+ *
+ * `compact` renders 48,200 as "48.2K", which a raw ticker cannot do, so the
+ * number and its suffix are split: the ticker runs on 48.2 and the K is
+ * written beside it. Under 1,000 there is no suffix and it ticks whole.
+ */
+export function TickNumber({ value, className }: { value: number; className?: string }) {
+  if (!value) return <span className={className}>—</span>;
+  const text = compact(value);
+  const m = /^([\d.,]+)([A-Za-z]*)$/.exec(text);
+  if (!m) return <span className={className}>{text}</span>;
+  const n = Number(m[1].replace(/,/g, ""));
+  const decimals = m[1].includes(".") ? 1 : 0;
+  return (
+    <span className={className} data-component="@magicui/number-ticker">
+      <NumberTicker value={n} decimalPlaces={decimals} className="tabular-nums text-inherit" />
+      {m[2]}
+    </span>
+  );
+}

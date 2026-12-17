@@ -21,6 +21,13 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **The figures count up** (2026-12-17) — `TickNumber` in `bits.tsx` puts Magic UI’s Number
+  Ticker on the headline numbers of both the home KPI row and the persona desk. Not decoration:
+  those tiles move while you watch (a post lands, followers change), and a figure that slides is
+  one you notice changed. `compact` renders 48,200 as "48.2K", which a raw ticker cannot, so the
+  number and its suffix are split — the ticker runs on 48.2 and the K sits beside it. The home
+  hero (the light that leans toward the pointer) now carries `data-standout`.
+
 - **Make this channel’s voice** (2026-12-17) — `voiceClone.ts` (pure, 13 tests) +
   `MakeTheVoice` in `VoiceLookSheet.tsx`. The hub cannot clone a voice and does not pretend to:
   it hands the owner’s PC a precise job through In Queue (`app:personas-studio`) naming every
@@ -131,6 +138,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Every view keeps one `data-standout` and one real `data-component`.** Measured in the live
+  DOM, not assumed: the home has 1 standout + 3 tickers, the persona desk 1 + 2. An unmarked
+  standout reads to the design check as none.
 - **A voice is never cloned from a note nobody marked.** `reference` means listen to it;
   `clone-source` is the owner saying it may be copied. `cloneReadiness` counts only the second
   kind and names what is missing — a clone built from a reference note would be a copy nobody

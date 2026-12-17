@@ -14,7 +14,7 @@ import type { PublicJob, Status } from "./api";
 import { AboutMeTab } from "./AboutMe";
 import { AnalyticsTab } from "./AnalyticsTab";
 import { LearningTab } from "./Learning";
-import { Avatar, Btn } from "./bits";
+import { Avatar, Btn, TickNumber } from "./bits";
 import { InboxTab } from "./InboxTab";
 import { loadInboxCache } from "./inboxCache";
 import { OverviewTab } from "./OverviewTab";
@@ -154,7 +154,7 @@ export function Workspace({
 function Stat({ k, v }: { k: string; v: number }) {
   return (
     <div>
-      <dd className="text-base font-bold tabular-nums text-ink">{v ? compact(v) : "—"}</dd>
+      <dd><TickNumber value={v} className="text-base font-bold tabular-nums text-ink" /></dd>
       <dt>{k}</dt>
     </div>
   );
