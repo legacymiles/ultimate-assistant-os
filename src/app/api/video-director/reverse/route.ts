@@ -1,16 +1,20 @@
 import { addVersion, emptyFolder, lintSkill, skillDiff } from "@/lib/video-director/director";
 import { cleanTeardown, mergeDraft, type WatchedSource } from "@/lib/video-director/reverse";
-import { readSheet, reverseWorkflow } from "@/lib/video-director/server/brain";
+import { readSheet, reverseWorkflow, watchVideos } from "@/lib/video-director/server/brain";
+import { isRemoteConfigured, signedBlobUrl } from "@/lib/server/blobStore";
 import { changeLab, changeWorkflows } from "@/lib/video-director/server/store";
 import { body, fail, tooMany, viewerUid, withinRate } from "@/lib/social-personas/server/http";
 import type { DirectorWorkflow, RefItem } from "@/lib/video-director/types";
 
-// Reverse Engineer's server half. The videos are fetched (the shared
-// /api/video-knowledge/fetch), cut and read in the browser — the frames go
-// through the one Jarvis harness (askBrain: the owner's Claude plan, else a
-// free vision model) — so this route only writes the workflow and saves it.
+// Reverse Engineer's server half. The browser fetches or takes the videos and
+// uploads each original to the owner's private storage; then the reading goes
+// through the one Jarvis harness (askBrain): the owner's Claude plan when this
+// tab is on their PC, else this route — first a free model that WATCHES the
+// uploaded file itself (the path that works the same from a phone), else a
+// contact sheet of frames to a free vision model.
 //
-// POST {action:"read", videos, text, sheet}                → the free vision model's words (the harness's cloud rung)
+// POST {action:"watch", keys, sources}                     → a teardown from a model that watched the files
+// POST {action:"read", videos, text, sheet}                → the free vision model's words on a contact sheet
 // POST {action:"write", sources, teardown, conversation, brief, focus}
 //                                                         → a DRAFT workflow (not saved) + what was filled in
 // POST {action:"save", draft, edited, refs, image?, preview?}
@@ -40,6 +44,9 @@ function sourcesFrom(raw: unknown): WatchedSource[] {
 }
 
 const DRAFT_ID = /^my-[a-z0-9-]{2,60}$/;
+const BUCKET = "video-director";
+/** The same folder name the media route files this owner's uploads under. */
+const safeUid = (uid: string) => uid.replace(/[^a-z0-9_-]/gi, "") || "local";
 
 export async function POST(req: Request) {
   const uid = await viewerUid();
@@ -47,6 +54,18 @@ export async function POST(req: Request) {
   if (!b) return fail(400, "That request wasn't readable.");
 
   try {
+    if (b.action === "watch") {
+      if (!withinRate(`vd-re-watch:${uid}`, 12, 10 * 60_000)) return tooMany("video reads");
+      const inbox = `${safeUid(uid)}/lab/re-inbox/`;
+      const keys = (Array.isArray(b.keys) ? b.keys : []).map(String).filter((k: string) => k.startsWith(inbox) && !k.includes("..")).slice(0, 5);
+      if (!keys.length) return fail(400, "The video didn't finish uploading, so there's nothing to watch.");
+      if (!isRemoteConfigured()) return fail(409, "This site has no file storage, so the video can't be handed to a watcher.");
+      const urls = await Promise.all(keys.map((k: string) => signedBlobUrl(BUCKET, k, 1800)));
+      if (urls.some((u) => !u)) return fail(409, "The uploaded video couldn't be found in storage.");
+      const out = await watchVideos(urls as string[], sourcesFrom(b.sources));
+      return Response.json(out);
+    }
+
     if (b.action === "read") {
       // The harness's cloud rung (askBrain → cloudBrain with this url): a free vision model, given time to look.
       if (!withinRate(`vd-re-read:${uid}`, 12, 10 * 60_000)) return tooMany("video reads");
@@ -90,7 +109,7 @@ export async function POST(req: Request) {
           : addVersion(base, { version: 1, at: new Date().toISOString(), reason: `${workflow.createdFrom ?? "Reverse engineered"}`, diff: skillDiff(null, workflow.skill), skill: workflow.skill });
         return {
           ...withV1,
-          references: refs.map((r) => ({ id: String(r.id).slice(0, 40), name: String(r.name).slice(0, 80), kind: r.kind === "video" ? "video" : "image", role: "inspiration", ...(typeof r.key === "string" && r.key.startsWith(`${uid.replace(/[^a-z0-9_-]/gi, "") || "local"}/lab/${workflow.id}/`) ? { key: r.key } : {}), ...(typeof r.thumb === "string" && r.thumb.startsWith("data:image/") && r.thumb.length < 80_000 ? { thumb: r.thumb } : {}), ...(r.note ? { note: String(r.note).slice(0, 300) } : {}) })),
+          references: refs.map((r) => ({ id: String(r.id).slice(0, 40), name: String(r.name).slice(0, 80), kind: r.kind === "video" ? "video" : "image", role: "inspiration", ...(typeof r.key === "string" && !r.key.includes("..") && (r.key.startsWith(`${safeUid(uid)}/lab/${workflow.id}/`) || r.key.startsWith(`${safeUid(uid)}/lab/re-inbox/`)) ? { key: r.key } : {}), ...(typeof r.thumb === "string" && r.thumb.startsWith("data:image/") && r.thumb.length < 80_000 ? { thumb: r.thumb } : {}), ...(r.note ? { note: String(r.note).slice(0, 300) } : {}) })),
         };
       });
       return Response.json({ workflow });

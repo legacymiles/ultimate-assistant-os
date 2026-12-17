@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STARTER_WORKFLOWS } from "./workflows";
+import { rankFreeModels, shotsFromTeardown, watchRequestText, watchSystem, hearsAudio } from "./reverse";
 import { capShots, cardPrompt, cleanIntake, cleanTeardown, findCuts, framesFor, loopShot, MAX_SOURCES, MIN_READ_FRAMES, mergeDraft, parseReReply, readRequestText, readSystem, sampleStep, seenLine, splitLinks, type WatchedSource } from "./reverse";
 
 const src = (over: Partial<WatchedSource> = {}): WatchedSource => ({
@@ -163,5 +164,75 @@ describe("card + loop", () => {
     const p = cardPrompt("Night Drive POV", null);
     expect(p).toContain("Night Drive POV");
     expect(p).toContain("no text, no logos");
+  });
+});
+
+describe("watching the whole video (the phone path)", () => {
+  const raw = {
+    format: "night drive music video",
+    structure: ["hook", "drive", "drop"],
+    shots: [
+      { start: "0:00", end: "0:02.5", framing: "close-up", move: "push in", action: "hands on wheel" },
+      { ref: "2", start: 2.5, end: 6, framing: "wide", action: "car passes" },
+      { at: "6s", framing: "aerial" },
+    ],
+  };
+
+  it("keeps shots a video model numbered plainly or not at all, with their times", () => {
+    const t = cleanTeardown(raw, { heard: true })!;
+    expect(t.heard).toBe(true);
+    expect(t.shots.map((x) => x.ref)).toEqual(["1.1", "1.2", "1.3"]);
+    expect(t.shots[0]).toMatchObject({ start: 0, end: 2.5 });
+    expect(t.shots[2].start).toBe(6);
+  });
+
+  it("never claims the sound was heard unless the model could hear", () => {
+    expect(cleanTeardown(raw)!.heard).toBeUndefined();
+  });
+
+  it("cuts a video the browser couldn't measure from the model's own shot times", () => {
+    const t = cleanTeardown(raw)!;
+    expect(shotsFromTeardown(t, 1, 10)).toEqual([
+      { start: 0, end: 2.5 },
+      { start: 2.5, end: 6 },
+      { start: 6, end: 10 },
+    ]);
+    expect(shotsFromTeardown(t, 2, 10)).toEqual([]);
+  });
+
+  it("says the whole video was watched and heard, not a frame count", () => {
+    const line = seenLine([src({ watchedWhole: true, heard: true, framesRead: 0 })]);
+    expect(line).toContain("Watched the whole video start to finish");
+    expect(line).toContain("heard the sound");
+    expect(line).not.toContain("audio not heard");
+  });
+
+  it("tells a model that hears to listen, and one that can't to say it inferred", () => {
+    expect(watchSystem(1, true)).toContain("Listen to the audio");
+    expect(watchSystem(1, false)).toContain("cannot hear");
+    expect(watchRequestText([{ title: "A", platform: "Upload", durationSec: 31.4 }], true)).toContain('"start":0');
+    expect(hearsAudio("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free")).toBe(true);
+    expect(hearsAudio("google/gemma-4-31b-it:free")).toBe(false);
+  });
+});
+
+describe("rankFreeModels — the free list changes under us", () => {
+  const m = (id: string, input: string[], price = 0, created = 0) => ({ id, input, promptPrice: price, completionPrice: price, created });
+  const live = [
+    m("meta/muse-ember-1.1", ["text", "image"], 0.07),
+    m("google/gemma-4-31b-it:free", ["text", "image", "video"], 0, 5),
+    m("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", ["text", "audio", "image", "video"], 0, 3),
+    m("new/vision:free", ["text", "image"], 0, 9),
+    m("z-ai/glm-5.3:free", ["text"], 0, 7),
+  ];
+
+  it("drops a model that stopped being free, keeps the preferred order, then adds any other free model", () => {
+    expect(rankFreeModels(live, "video", ["meta/muse-ember-1.1:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"])).toEqual(["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-31b-it:free"]);
+    expect(rankFreeModels(live, "image", [])).toEqual(["new/vision:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]);
+    expect(rankFreeModels(live, "text", ["z-ai/glm-5.3:free"])[0]).toBe("z-ai/glm-5.3:free");
+  });
+
+  it("never offers a paid model", () => {
+    expect(rankFreeModels(live, "text").some((id) => !id.endsWith(":free"))).toBe(false);
   });
 });

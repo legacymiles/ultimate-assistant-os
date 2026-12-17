@@ -565,3 +565,11 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 @media (prefers-reduced-motion: reduce) {
   .vd *, .vd *::before, .vd *::after { animation: none !important; transition: none !important; }
 }
+
+/* The system prompt, first thing in the written workflow, with its Copy button. */
+.vd-re-sysbox { margin: 6px 0 26px; padding: 18px; border-radius: 22px; border: 1px solid rgba(251, 35, 194, 0.35); background: linear-gradient(160deg, rgba(251, 35, 194, 0.08), rgba(123, 92, 255, 0.06)); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset; }
+.vd-re-sys-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.vd-re-sys-head .vd-re-h4 { font-size: 19px; }
+@media (max-width: 640px) {
+  .vd-re-sys-head .vd-btn { width: 100%; justify-content: center; min-height: 52px; }
+}

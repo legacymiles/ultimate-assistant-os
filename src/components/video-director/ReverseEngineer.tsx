@@ -8,7 +8,7 @@
 // from the source, and it is saved beside the starters with v1 in Skill Lab.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Cpu, FileVideo, FlaskConical, Link2, Loader2, MessageSquareText, Plus, Save, ScanSearch, Send, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Cpu, FileVideo, FlaskConical, Link2, Loader2, MessageSquareText, Plus, Save, ScanSearch, Send, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
 import { AnimatedBeam } from "../magicui/animated-beam";
 import { BorderBeam } from "../magicui/border-beam";
 import { MultiStepLoader, type LoadingState } from "../aceternity/multi-step-loader";
@@ -20,6 +20,7 @@ import {
   cardPrompt,
   conversationText,
   cleanTeardown,
+  DEFAULT_BRIEF,
   framesFor,
   jsonFrom,
   loopShot,
@@ -31,6 +32,7 @@ import {
   RE_DOCTRINE,
   RE_REPLY_FORMAT,
   seenLine,
+  shotsFromTeardown,
   SLOT_KINDS,
   SLOT_LABEL,
   splitLinks,
@@ -39,7 +41,7 @@ import {
   type Teardown,
   type WatchedSource,
 } from "@/lib/video-director/reverse";
-import { cardPicture, contactSheet, fetchLinkVideo, loopClip, measure, stills, toJpeg, type LoadedVideo, type Measured } from "@/lib/video-director/watch";
+import { cardPicture, contactSheet, fetchLinkVideo, isBlankFrame, loopClip, measure, stills, toJpeg, type LoadedVideo, type Measured } from "@/lib/video-director/watch";
 import type { CategoryId, DirectorWorkflow, IntakeSlot, RefItem, SlotKind } from "@/lib/video-director/types";
 import { CAT_ICON, FeatureRail } from "./parts";
 
@@ -55,11 +57,14 @@ interface Item {
   file?: File;
   video?: LoadedVideo;
   error?: string;
+  /** Where the original was uploaded for the watcher. */
+  key?: string;
+  uploadNote?: string;
 }
 
 type Phase = "idle" | "watch" | "write" | "save";
 
-const WATCH_STEPS: LoadingState[] = [{ text: "Getting the videos" }, { text: "Finding every cut" }, { text: "Taking a frame per shot" }, { text: "Reading the frames" }];
+const WATCH_STEPS: LoadingState[] = [{ text: "Getting and uploading the videos" }, { text: "Finding every cut" }, { text: "Taking a frame per shot" }, { text: "Watching the whole video" }];
 const WRITE_STEPS: LoadingState[] = [{ text: "Writing the director's skill" }, { text: "Building the requirements screen" }, { text: "Cutting the hover loop" }, { text: "Drawing the card on your GPU" }];
 const SAVE_STEPS: LoadingState[] = [{ text: "Filing the original videos" }, { text: "Filing the card and loop" }, { text: "Saving the workflow + Skill Lab v1" }];
 
@@ -142,9 +147,10 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
   const addFiles = (files: FileList | null) => {
     if (!files) return;
     const add: Item[] = [...files]
-      .filter((f) => f.type.startsWith("video/"))
+      // Some phones and browsers give a .MOV no type at all — the name is enough.
+      .filter((f) => f.type.startsWith("video/") || /\.(mov|mp4|m4v|webm|3gp|mkv|avi|hevc)$/i.test(f.name))
       .slice(0, 5)
-      .map((f) => ({ id: newId("src"), kind: "file", name: f.name, platform: "Upload", file: f, ...(f.size > MAX_FILE ? { error: "Over 60 MB — it will be watched but not filed as an original." } : {}) }));
+      .map((f) => ({ id: newId("src"), kind: "file", name: f.name, platform: "Upload", file: typed(f), ...(f.size > MAX_FILE ? { error: "Over 60 MB — it will be watched but not filed as an original." } : {}) }));
     if (!add.length) setErr("Those weren't video files.");
     setItems((have) => [...have, ...add].slice(0, 5));
   };
@@ -173,22 +179,45 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
           loaded.push({ ...it, error: e instanceof Error ? e.message : "It couldn't be fetched." });
         }
       }
-      setItems(loaded);
       const ok = loaded.filter((x) => x.video);
-      if (!ok.length) throw Object.assign(new Error("None of the videos could be fetched. Download one on your phone and drop the file in instead."), { at: 0 });
+      if (!ok.length) {
+        setItems(loaded);
+        throw Object.assign(new Error("None of the videos could be fetched. Download one on your phone and drop the file in instead."), { at: 0 });
+      }
+
+      // The original goes to the owner's private storage first. The watcher
+      // reads it from there, so a phone, a laptop or a link all get the same
+      // read — nothing depends on this browser's video player.
+      for (const [i, it] of ok.entries()) {
+        if (it.key) continue;
+        setDetail(`Uploading video ${i + 1} of ${ok.length} so it can be watched whole`);
+        try {
+          it.key = await storeFile("lab", `re-inbox/${it.id}`, `original.${extOf(it.video!.blob, it.name)}`, it.video!.blob);
+        } catch {
+          it.uploadNote = "Couldn't be uploaded — it will be read from frames instead.";
+        }
+      }
+      setItems(loaded);
 
       toStep(1);
       const measured: Measured[] = [];
       for (const [i, it] of ok.entries()) {
         setDetail(`Video ${i + 1} of ${ok.length}`);
-        measured.push(await measure(it.video!.url, (p) => setDetail(`Video ${i + 1} of ${ok.length} — ${Math.round(p * 100)}%`)));
+        // A phone's player can stall or hand back black frames. Measuring is a
+        // bonus, never the gate: the uploaded video is still watched whole.
+        measured.push(
+          await within(measure(it.video!.url, (p) => setDetail(`Video ${i + 1} of ${ok.length} — ${Math.round(p * 100)}%`)), 120_000).catch(() => ({ durationSec: 0, width: 0, height: 0, shots: [] })),
+        );
       }
 
       toStep(2);
-      const thumbs: string[][] = [];
+      const thumbs: (string | undefined)[][] = [];
       for (const [i, it] of ok.entries()) {
         setDetail(`Video ${i + 1}: ${measured[i].shots.length} shots`);
-        thumbs.push(await stills(it.video!.url, measured[i].shots.map((s) => s.start + (s.end - s.start) / 2), 320));
+        const got = measured[i].shots.length ? await within(stills(it.video!.url, measured[i].shots.map((s) => s.start + (s.end - s.start) / 2), 320), 90_000).catch(() => [] as string[]) : [];
+        const keep: (string | undefined)[] = [];
+        for (const f of got) keep.push((await isBlankFrame(f)) ? undefined : f);
+        thumbs.push(measured[i].shots.map((_, j) => keep[j]));
       }
       const pick = framesFor(measured.map((m) => m.shots));
       const frames: { ref: string; at: number; url: string }[] = [];
@@ -197,13 +226,14 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
         // The shot's own middle frame is already taken; only the extra moments are new looks.
         const mids = measured[v].shots.map((s) => Math.round((s.start + (s.end - s.start) / 2) * 100) / 100);
         const extra = plan.filter((p) => p.at !== mids[p.shot]);
-        const extraPics = extra.length ? await stills(ok[v].video!.url, extra.map((p) => p.at), 320) : [];
+        const extraPics = extra.length ? await within(stills(ok[v].video!.url, extra.map((p) => p.at), 320), 90_000).catch(() => [] as string[]) : [];
         for (const p of plan) {
           const k = extra.indexOf(p);
-          frames.push({ ref: `${v + 1}.${p.shot + 1}`, at: p.at, url: k >= 0 ? extraPics[k] : thumbs[v][p.shot] });
+          const url = k >= 0 ? extraPics[k] : thumbs[v][p.shot];
+          if (url && !(k >= 0 && (await isBlankFrame(url)))) frames.push({ ref: `${v + 1}.${p.shot + 1}`, at: p.at, url });
         }
       }
-      const watched: WatchedSource[] = ok.map((it, i) => ({
+      const first: WatchedSource[] = ok.map((it, i) => ({
         id: it.id,
         title: it.video!.title,
         platform: it.video!.platform,
@@ -212,23 +242,34 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
         durationSec: measured[i].durationSec,
         width: measured[i].width,
         height: measured[i].height,
-        shots: measured[i].shots.map((s, j) => ({ ...s, thumb: thumbs[i][j] })),
-        framesRead: pick[i].length,
+        shots: measured[i].shots.map((s, j) => ({ ...s, ...(thumbs[i][j] ? { thumb: thumbs[i][j] } : {}) })),
+        framesRead: frames.filter((f) => f.ref.startsWith(`${i + 1}.`)).length,
+        ...(it.key ? { key: it.key } : {}),
       }));
 
       toStep(3);
-      setDetail(`${frames.length} frames to the reader — ${wake.plan ? "your Claude plan first" : "a free vision model"}`);
-      const r = await readFrames(watched, frames, wake.plan, setDetail);
+      const keys = ok.map((it) => it.key).filter((k): k is string => Boolean(k));
+      setDetail(keys.length === ok.length ? "A free model is watching the whole video — sound and all" : `${frames.length} frames to the reader`);
+      const r = await readVideos(first, keys.length === ok.length ? keys : [], frames, wake.plan, setDetail);
       if (!r.teardown) {
-        setUnseen(r.unseen ?? "The frames couldn't be read.");
-        // Nothing was read, so nothing is claimed as watched.
-        patch({ watched: watched.map((w) => ({ ...w, framesRead: 0 })), read: null, readBy: r.by, turns: [], draft: null, edited: null, focus: [] });
+        setUnseen(r.unseen ?? "The video couldn't be read.");
+        patch({ watched: first.map((w) => ({ ...w, framesRead: 0 })), read: null, readBy: r.by, turns: [], draft: null, edited: null, focus: [] });
         throw Object.assign(new Error(r.unseen ?? "Nothing was written."), { at: 3 });
       }
-      patch({ watched, read: r.teardown, readBy: r.by, turns: [], brief: "", ready: false, draft: null, edited: null, focus: [] });
+      // A video the browser couldn't cut gets its shots from the model that watched it.
+      const watched = first.map((w, i) => {
+        const whole = r.whole ? { watchedWhole: true, ...(r.teardown!.heard ? { heard: true } : {}) } : {};
+        if (w.shots.length > 1) return { ...w, ...whole };
+        const dur = w.durationSec || Math.max(0, ...r.teardown!.shots.map((x) => x.end ?? x.start ?? 0));
+        const shots = shotsFromTeardown(r.teardown!, i + 1, dur);
+        return { ...w, ...whole, durationSec: w.durationSec || dur, ...(shots.length ? { shots } : {}) };
+      });
+      const base = { watched, read: r.teardown, turns: [] as ReTurn[], brief: "", focus: [] as string[] };
+      patch({ ...base, readBy: r.by, ready: false, draft: null, edited: null });
       setRestored(false);
-      setPhase("idle");
-      void say("I've added the videos. Tell me what makes this work, then ask me what you need to know.", { watched, read: r.teardown, turns: [] });
+      // One press: video in, system prompt out. The chat is there to change it.
+      await write(base, ok);
+      void say("I've watched it and written a first workflow from it. Tell me what to change — or what you want to make with it.", base);
     } catch (e) {
       setFailedAt((e as { at?: number }).at ?? stepRef.current);
       setErr(e instanceof Error ? e.message : "The videos couldn't be watched.");
@@ -278,25 +319,27 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
   };
 
   // --- write --------------------------------------------------------------------------
-  const write = async () => {
-    if (!st.read) return;
+  type Base = Pick<Saved, "watched" | "read" | "turns" | "brief" | "focus">;
+  const write = async (b: Base = st, have: Item[] = items) => {
+    if (!b.read) return;
     setErr("");
     setSaved(null);
     setFailedAt(undefined);
     setPhase("write");
     toStep(0);
-    setDetail("The agent is writing from the teardown and your conversation");
+    setDetail(b.turns.length ? "The agent is writing from what it watched and your conversation" : "The agent is writing the system prompt from what it watched");
     try {
-      const slim = st.watched.map((w) => ({ ...w, shots: w.shots.map(({ start, end }) => ({ start, end })) }));
-      const r = await api.reverse<{ workflow: DirectorWorkflow; filled: string[]; by: string }>({ action: "write", sources: slim, teardown: st.read, conversation: conversationText(st.turns), brief: st.brief, focus: st.focus });
+      const slim = b.watched.map((w) => ({ ...w, shots: w.shots.map(({ start, end }) => ({ start, end })) }));
+      const r = await api.reverse<{ workflow: DirectorWorkflow; filled: string[]; by: string }>({ action: "write", sources: slim, teardown: b.read, conversation: conversationText(b.turns), brief: b.brief || (b.turns.length ? "" : DEFAULT_BRIEF), focus: b.focus });
       toStep(1);
       patch({ draft: r.workflow, edited: { name: r.workflow.name, tagline: r.workflow.tagline, cta: r.workflow.cta, category: r.workflow.category, intake: r.workflow.intake, skill: r.workflow.skill }, filled: r.by === "ai" ? r.filled : r.filled.length ? r.filled : ["everything"] });
       await new Promise((res) => setTimeout(res, 300));
       toStep(2);
-      await makeLoop();
+      await makeLoop(b, have);
       toStep(3);
-      await makeCard(r.workflow.name);
+      await makeCard(r.workflow.name, b);
       setPhase("idle");
+      setTimeout(() => document.getElementById("vd-re-draft-h")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
     } catch (e) {
       setFailedAt(stepRef.current);
       setErr(e instanceof Error ? e.message : "The workflow couldn't be written.");
@@ -304,11 +347,11 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     }
   };
 
-  const videoFor = (sourceIndex: number) => items.find((i) => i.id === st.watched[sourceIndex]?.id)?.video;
+  const videoFor = (b: Base, have: Item[], sourceIndex: number) => have.find((i) => i.id === b.watched[sourceIndex]?.id)?.video;
 
-  const makeLoop = async () => {
-    const shot = loopShot(st.watched, st.focus);
-    const v = shot ? videoFor(shot.source) : undefined;
+  const makeLoop = async (b: Base = st, have: Item[] = items) => {
+    const shot = loopShot(b.watched, b.focus);
+    const v = shot ? videoFor(b, have, shot.source) : undefined;
     if (!shot || !v) {
       setLoop({ note: "No video file in this session to cut a loop from (re-add the video to get one)." });
       return;
@@ -316,30 +359,30 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     setLoop({ busy: true });
     setDetail(`Recording ${(shot.end - shot.start).toFixed(1)}s from shot ${shot.source + 1}`);
     try {
-      const blob = await loopClip(v.url, shot.start, shot.end);
+      const blob = await within(loopClip(v.url, shot.start, shot.end), 60_000);
       setLoop(blob ? { blob, url: URL.createObjectURL(blob) } : { note: "This browser can't record a loop — the card stays still." });
     } catch (e) {
       setLoop({ note: e instanceof Error ? e.message : "The loop couldn't be cut." });
     }
   };
 
-  const bestFrame = () => {
-    for (const ref of st.focus) {
-      const [a, b] = ref.split(".").map(Number);
-      const t = st.watched[a - 1]?.shots[b - 1]?.thumb;
+  const bestFrame = (b: Base) => {
+    for (const ref of b.focus) {
+      const [x, y] = ref.split(".").map(Number);
+      const t = b.watched[x - 1]?.shots[y - 1]?.thumb;
       if (t) return t;
     }
-    const first = st.watched[0];
+    const first = b.watched[0];
     if (!first) return undefined;
-    const long = [...first.shots].sort((x, y) => y.end - y.start - (x.end - x.start))[0];
-    return long?.thumb ?? first.shots.find((s) => s.thumb)?.thumb;
+    const long = [...first.shots].filter((s) => s.thumb).sort((p, q) => q.end - q.start - (p.end - p.start))[0];
+    return long?.thumb;
   };
 
-  const makeCard = async (name: string) => {
+  const makeCard = async (name: string, b: Base = st) => {
     setCard({ busy: true, note: "Asking your GPU for the card picture…" });
-    const frame = bestFrame();
+    const frame = bestFrame(b);
     try {
-      const blob = await cardPicture(cardPrompt(name, st.read), frame, (n) => {
+      const blob = await cardPicture(cardPrompt(name, b.read), frame, (n) => {
         setDetail(n);
         setCard((c) => ({ ...c, note: n }));
       });
@@ -347,8 +390,8 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     } catch (e) {
       if (frame) {
         const blob = await toJpeg(frame);
-        setCard({ blob, url: URL.createObjectURL(blob), from: "frame", note: `${e instanceof Error ? e.message : "The GPU picture failed"} Using a frame from the video for now — press Redraw when the renderer is running.` });
-      } else setCard({ note: e instanceof Error ? e.message : "No card picture yet." });
+        setCard({ blob, url: URL.createObjectURL(blob), from: "frame", note: `${e instanceof Error ? e.message : "The GPU picture failed"} Using a frame from the video for now — press Redraw when your laptop's renderer is running.` });
+      } else setCard({ note: `${e instanceof Error ? e.message : "No card picture yet."} Press Redraw when your laptop's renderer is running.` });
     }
   };
 
@@ -363,10 +406,12 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
     try {
       const refs: RefItem[] = [];
       for (const [i, w] of st.watched.entries()) {
-        const v = videoFor(i);
+        const v = videoFor(st, items, i);
         const thumb = w.shots.find((s) => s.thumb)?.thumb;
         const base: RefItem = { id: newId("ref"), name: (w.title || `Original ${i + 1}`).slice(0, 80), kind: "video", role: "inspiration", ...(thumb && thumb.length < 80_000 ? { thumb } : {}), ...(w.url ? { note: w.url } : {}) };
-        if (v && v.blob.size <= MAX_FILE) {
+        // Already uploaded for the watch: filed as it is, not sent twice.
+        if (w.key) base.key = w.key;
+        else if (v && v.blob.size <= MAX_FILE) {
           setDetail(`Original ${i + 1} of ${st.watched.length}`);
           const ext = v.blob.type.includes("webm") ? "webm" : "mp4";
           base.key = await storeFile("lab", `${d.id}/originals`, `source-${i + 1}.${ext}`, v.blob);
@@ -389,6 +434,22 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       setErr(e instanceof Error ? e.message : "It couldn't be saved.");
       setTimeout(() => setPhase("idle"), 2400);
     }
+  };
+
+  const [copied, setCopied] = useState(false);
+  const copySystem = async () => {
+    const text = st.edited?.skill?.systemPrompt ?? st.draft?.skill.systemPrompt ?? "";
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Older phones: select the box so the owner can copy by hand.
+      const box = document.getElementById("vd-re-sys") as HTMLTextAreaElement | null;
+      box?.focus();
+      box?.select();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const startOver = () => {
@@ -422,7 +483,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
         page="reverse"
         items={[
           { icon: Link2, label: "Paste any video link", line: "YouTube, TikTok, Instagram, Facebook, X — or a file", onClick: () => document.getElementById("vd-re-links")?.focus() },
-          { icon: ScanSearch, label: "Watched for real", line: "Every cut found, a frame per shot read" },
+          { icon: ScanSearch, label: "Watched for real", line: "The whole video, sound too — from your phone or laptop" },
           { icon: MessageSquareText, label: "Talk it through", line: "The agent asks what you want before writing" },
           { icon: Wand2, label: "A whole workflow", line: "Skill, requirements screen and card, then tested" },
         ]}
@@ -453,7 +514,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
             <button type="button" className="vd-btn" onClick={() => fileIn.current?.click()} disabled={items.length >= 5}>
               <Upload size={16} aria-hidden /> Add video files
             </button>
-            <input ref={fileIn} type="file" accept="video/*" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
+            <input ref={fileIn} type="file" accept="video/*,.mov,.mp4,.m4v,.webm" multiple hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
           </div>
         </div>
         {items.length > 0 && (
@@ -465,7 +526,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
                   <b>
                     {i + 1}. {it.video?.title || it.name}
                   </b>
-                  <span>{it.error ? <em className="vd-note" style={{ fontStyle: "normal" }}>{it.error}</em> : it.video ? `${it.video.platform} · fetched` : `${it.platform} · waiting to be watched`}</span>
+                  <span>{it.error ? <em className="vd-note" style={{ fontStyle: "normal" }}>{it.error}</em> : it.uploadNote ? <em className="vd-note" style={{ fontStyle: "normal" }}>{it.uploadNote}</em> : it.video ? `${it.video.platform} · ${it.key ? "uploaded" : "fetched"}` : `${it.platform} · waiting to be watched`}</span>
                 </div>
                 <button type="button" className="vd-btn" aria-label={`Remove ${it.name}`} disabled={busy} onClick={() => setItems((have) => have.filter((x) => x.id !== it.id))}>
                   <X size={16} aria-hidden /> Remove
@@ -478,7 +539,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
           <button type="button" className="vd-cta" data-primary disabled={!items.length || busy} onClick={() => void watch()}>
             {phase === "watch" ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <ScanSearch size={18} aria-hidden />} {st.read ? "Watch again" : `Watch ${items.length > 1 ? "them" : "it"}`}
           </button>
-          <span className="vd-status">Fetched by the shared link downloader, cut and read in this browser. Nothing is posted anywhere.</span>
+          <span className="vd-status">Uploaded to your private storage and watched whole by a free model — then the system prompt is written for you. Nothing is posted anywhere.</span>
         </div>
         {busy && (
           <MultiStepLoader loading loadingStates={steps.map((s, i) => (i === step ? { ...s, detail } : s))} value={step} failed={failedAt} />
@@ -557,7 +618,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
                 {st.read.hook && (<><dt>Hook</dt><dd>{st.read.hook}</dd></>)}
                 {st.read.pacing && (<><dt>Pacing</dt><dd>{st.read.pacing}</dd></>)}
                 {st.read.look && (<><dt>Look</dt><dd>{st.read.look}</dd></>)}
-                {st.read.sound && (<><dt>Sound</dt><dd>{st.read.sound} <em className="vd-re-inferred">inferred from frames — not heard</em></dd></>)}
+                {st.read.sound && (<><dt>Sound</dt><dd>{st.read.sound} <em className="vd-re-inferred">{st.read.heard ? "heard" : "inferred from the picture — not heard"}</em></dd></>)}
                 {st.read.pattern && (<><dt>Shared pattern</dt><dd>{st.read.pattern}</dd></>)}
               </dl>
               {st.read.whatMakesItWork.length > 0 && (
@@ -604,7 +665,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
               ))}
             </div>
             <div className="vd-act-row" style={{ marginTop: 18 }}>
-              <button type="button" className="vd-cta" data-primary disabled={busy || thinking} onClick={() => void write()}>
+              <button type="button" className="vd-cta" data-primary disabled={busy || thinking} onClick={() => void write(st, items)}>
                 {phase === "write" ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <Wand2 size={18} aria-hidden />} {st.draft ? "Write it again" : "Write the workflow"}
               </button>
               <span className="vd-status">{st.ready ? "The agent has what it needs." : "You can write it now, or answer the agent first."}</span>
@@ -620,16 +681,31 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
             {st.filled.length > 0 && <span className="vd-badge below-bar">Filled from the nearest starter: {st.filled.join(", ")}</span>}
           </h3>
 
+          <div className="vd-re-sysbox" data-standout-secondary>
+            <div className="vd-re-sys-head">
+              <label htmlFor="vd-re-sys" className="vd-re-h4" style={{ margin: 0 }}>
+                The system prompt — recreates videos like this one
+              </label>
+              <button type="button" className="vd-btn solid" onClick={() => void copySystem()}>
+                {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />} {copied ? "Copied" : "Copy the system prompt"}
+              </button>
+            </div>
+            <div className="vd-box">
+              <textarea id="vd-re-sys" style={{ minHeight: 240 }} value={edited.skill?.systemPrompt ?? ""} onChange={(e) => setEdited({ skill: { ...(edited.skill ?? st.draft!.skill), systemPrompt: e.target.value.slice(0, 4000) } })} />
+            </div>
+            <p className="vd-status">Edit it here, or tell the agent what to change and press Write it again. Save to Quick Starts to direct new videos with it.</p>
+          </div>
+
           <div className="vd-re-draft-grid">
             <div>
               <CardPreview name={edited.name ?? st.draft.name} category={(edited.category ?? st.draft.category) as CategoryId} image={card.url ?? st.draft.image} loop={loop.url} building={!saved} />
               <p className="vd-status" style={{ marginTop: 10 }}>{card.busy ? <Loader2 size={15} className="vd-spin" aria-hidden /> : <Sparkles size={15} aria-hidden />} {card.note ?? "No card picture yet."}</p>
               <p className="vd-status">{loop.busy ? "Cutting the hover loop…" : loop.url ? "Hover the card: a loop cut from the original plays." : loop.note ?? ""}</p>
               <div className="vd-act-row" style={{ marginTop: 10 }}>
-                <button type="button" className="vd-btn" disabled={card.busy || busy} onClick={() => void makeCard(edited.name ?? st.draft!.name)}>
+                <button type="button" className="vd-btn" disabled={card.busy || busy} onClick={() => void makeCard(edited.name ?? st.draft!.name, st)}>
                   <Sparkles size={15} aria-hidden /> Redraw the card
                 </button>
-                <button type="button" className="vd-btn" disabled={loop.busy || busy} onClick={() => void makeLoop()}>
+                <button type="button" className="vd-btn" disabled={loop.busy || busy} onClick={() => void makeLoop(st, items)}>
                   <FileVideo size={15} aria-hidden /> Recut the loop
                 </button>
               </div>
@@ -665,11 +741,6 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
             <IntakePreview name={edited.name ?? ""} cta={edited.cta ?? ""} slots={edited.intake ?? []} />
           </div>
 
-          <h4 className="vd-re-h4" style={{ marginTop: 26 }}>The director&apos;s system prompt</h4>
-          <div className="vd-box">
-            <label htmlFor="vd-re-sys" className="sr-only">System prompt</label>
-            <textarea id="vd-re-sys" style={{ minHeight: 220 }} value={edited.skill?.systemPrompt ?? ""} onChange={(e) => setEdited({ skill: { ...(edited.skill ?? st.draft!.skill), systemPrompt: e.target.value.slice(0, 4000) } })} />
-          </div>
           <div className="vd-re-skill">
             <div>
               <b>Method</b>
@@ -719,37 +790,90 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
 }
 
 /**
- * The frames → the teardown, through the one Jarvis harness: the owner's Claude
- * plan on the PC first (free, sees pictures), a free vision model when it can't.
- * Fewer than MIN_READ_FRAMES frames, or an answer that says too little, gives NO
- * teardown — and says so — rather than a guess.
+ * The videos → the teardown, through the one Jarvis harness (askBrain).
+ *
+ * With the originals uploaded, the cloud rung is a free model that WATCHES the
+ * whole file — and Nano Omni hears it — so a phone gets the same read as the
+ * laptop. It goes first, because it sees every frame and the sound; the owner's
+ * Claude plan reads the key frames when the video couldn't be handed over.
+ * Inside the cloud rung, a failed watch falls back to the frames, and the
+ * server moves past any model that answers thinly, so the read only fails
+ * when every free model failed — and then it says what each did.
  */
-async function readFrames(sources: WatchedSource[], frames: { ref: string; at: number; url: string }[], planReachable: boolean, onNote: (s: string) => void): Promise<{ teardown: Teardown | null; read: number; by: string; unseen?: string }> {
+async function readVideos(sources: WatchedSource[], keys: string[], frames: { ref: string; at: number; url: string }[], planReachable: boolean, onNote: (s: string) => void): Promise<{ teardown: Teardown | null; by: string; whole: boolean; unseen?: string }> {
   const pics = frames.slice(0, MAX_READ_FRAMES);
-  if (pics.length < MIN_READ_FRAMES) return { teardown: null, read: 0, by: "", unseen: `Only ${pics.length} frame${pics.length === 1 ? "" : "s"} could be taken — at least ${MIN_READ_FRAMES} are needed to say anything true about the video.` };
+  const framesOk = pics.length >= MIN_READ_FRAMES;
+  if (!keys.length && !framesOk) return { teardown: null, by: "", whole: false, unseen: `The video couldn't be uploaded, and only ${pics.length} clear frame${pics.length === 1 ? "" : "s"} could be taken from it here — at least ${MIN_READ_FRAMES} are needed to say anything true. Try again on Wi-Fi, or a shorter clip.` };
   const system = readSystem(sources.length);
-  const sheet = await contactSheet(pics);
+  const sheet = framesOk ? await contactSheet(pics) : "";
   const order = pics.map((f, k) => `tile ${k + 1} = shot ${f.ref} at ${f.at.toFixed(1)}s`).join("; ");
   const text = `${readRequestText(sources)}\n\nThe picture is a contact sheet of ${pics.length} key frames, left to right, top to bottom, each labelled: ${order}.`;
   const messages = [{ role: "user", content: [{ type: "text", text }, { type: "image_url", image_url: { url: sheet } }] }] as WireMessage[];
   let reader = "";
+  let whole = false;
+  const slim = sources.map((w) => ({ title: w.title, platform: w.platform, durationSec: w.durationSec, caption: w.caption }));
+  const watchIt = cloudBrain({
+    url: "/api/video-director/reverse",
+    body: { action: "watch", keys, sources: slim },
+    timeoutMs: 290_000,
+    read: (d) => ((reader = String(d.model ?? "")), (whole = true), { text: JSON.stringify(d.teardown ?? {}) }),
+  });
+  const readIt = cloudBrain({ url: "/api/video-director/reverse", body: { action: "read", videos: sources.length, text, sheet }, timeoutMs: 260_000, read: (d) => ((reader = String(d.model ?? "")), { text: String(d.text ?? "") }) });
+  const cloud = async (rung: Parameters<typeof watchIt>[0]) => {
+    if (keys.length) {
+      try {
+        return await watchIt(rung);
+      } catch (e) {
+        if (!framesOk) throw e;
+        onNote(`${e instanceof Error ? e.message : "The watcher didn't answer."} Reading the key frames instead…`);
+      }
+    }
+    return readIt(rung);
+  };
   try {
     const answer = await askBrain({
       model: FREE_BRAIN_MODEL,
-      prefer: "plan",
-      planReachable,
+      // The whole video beats 12 frames of it; the plan reads frames when there is no upload.
+      prefer: keys.length ? "cloud" : "plan",
+      planReachable: planReachable && framesOk,
+      freeBackstop: false,
       onNote,
       plan: planBrain({ system, messages, raw: true, timeoutMs: 240_000 }),
-      // This app's own route: the shared cloud route gives a whole ladder 50 s, too short to look at a picture.
-      cloud: cloudBrain({ url: "/api/video-director/reverse", body: { action: "read", videos: sources.length, text, sheet }, timeoutMs: 250_000, read: (d) => ((reader = String(d.model ?? "")), { text: String(d.text ?? "") }) }),
+      cloud,
     });
-    const by = answer.brain === "plan" ? "your Claude plan (PC)" : `a free vision model (${reader || FREE_BRAIN_MODEL})`;
-    const teardown = cleanTeardown(jsonFrom(String(answer.text ?? "")));
-    if (!teardown) return { teardown: null, read: pics.length, by, unseen: `${by} looked but didn't say enough to trust. Nothing was written — watch again, or add another video.` };
-    return { teardown, read: pics.length, by };
+    const by = answer.brain === "plan" ? "your Claude plan (PC)" : whole ? `a free model that watched${/omni/i.test(reader) ? " and heard" : ""} the whole video (${reader})` : `a free vision model (${reader || "free"})`;
+    const teardown = whole ? cleanTeardown(JSON.parse(String(answer.text ?? "{}")), { heard: /omni/i.test(reader) }) : cleanTeardown(jsonFrom(String(answer.text ?? "")));
+    if (!teardown) return { teardown: null, by, whole: false, unseen: `${by} answered, but too thinly to build on. Nothing was written — press Watch again.` };
+    return { teardown, by, whole: answer.brain !== "plan" && whole };
   } catch (e) {
-    return { teardown: null, read: 0, by: "", unseen: `No brain could read the frames: ${e instanceof Error ? e.message : "it didn't answer."} Nothing was written.` };
+    return { teardown: null, by: "", whole: false, unseen: `Every free model was tried and none could read it: ${e instanceof Error ? e.message : "no answer."} Nothing was written — press Watch again in a minute.` };
   }
+}
+
+/** A video file with its type filled in from its name, so storage and the watcher know what it is. */
+function typed(f: File): File {
+  if (f.type) return f;
+  const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
+  const type = ext === "mov" || ext === "hevc" ? "video/quicktime" : ext === "webm" ? "video/webm" : ext === "m4v" ? "video/x-m4v" : "video/mp4";
+  return new File([f], f.name, { type, lastModified: f.lastModified });
+}
+
+/** The file type storage files an original under. */
+function extOf(blob: Blob, name: string): string {
+  const fromName = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["mp4", "webm", "mov", "m4v"].includes(fromName)) return fromName;
+  return blob.type.includes("quicktime") ? "mov" : blob.type.includes("webm") ? "webm" : blob.type.includes("m4v") ? "m4v" : "mp4";
+}
+
+/** A step that may hang on a phone's video player gets a limit instead of a spinner forever. */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("That took too long on this device.")), ms);
+    p.then(
+      (v) => (clearTimeout(t), resolve(v)),
+      (e) => (clearTimeout(t), reject(e)),
+    );
+  });
 }
 
 function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }) {

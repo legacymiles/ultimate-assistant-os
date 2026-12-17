@@ -11,28 +11,93 @@
 
 import "server-only";
 
+import { listModels } from "@/lib/ai/models";
 import { aiFetch } from "@/lib/ai/provider";
 import { FREE_BRAIN_MODEL } from "@/lib/jarvis-brain/ladder";
 import { parseJsonLoose } from "@/lib/social-import/understand";
 import { aiReady } from "@/lib/social-personas/server/ai";
 import { searchWeb } from "@/lib/web/fetchPublic";
 import { cleanScores, closestWorkflow, lintSkill } from "../director";
-import { readSystem, teardownText, type Teardown, type WatchedSource } from "../reverse";
+import {
+  cleanTeardown,
+  FRAME_READERS,
+  hearsAudio,
+  jsonFrom,
+  rankFreeModels,
+  readSystem,
+  teardownText,
+  VIDEO_READERS,
+  watchRequestText,
+  watchSystem,
+  WRITERS,
+  type Teardown,
+  type WatchedSource,
+} from "../reverse";
 import { RUBRIC_IDS, RUBRIC_LABEL, STARTER_WORKFLOWS } from "../workflows";
 import type { CategoryId, DirectorSkill, DirectorWorkflow, IntakeSlot, RubricScore } from "../types";
 
 // Free by default (owner's rule: no paid OpenRouter calls without asking). A
 // free model named by hand is only ever backed up by other FREE models in
 // aiFetch, so nothing here can spend. Point these at a paid id only on purpose.
-const textModel = () => process.env.VIDEO_DIRECTOR_MODEL || FREE_BRAIN_MODEL;
 const judgeModel = () => process.env.VIDEO_DIRECTOR_JUDGE_MODEL || FREE_BRAIN_MODEL;
 
-/** One JSON answer from the lab's text model. Throws on any failure. */
+/**
+ * Today's free models for a job, best first: the owner's own pin (an env list),
+ * then the preferred ones that are still free, then any other free model that
+ * can take the input. Read live from the catalogue, because the free list
+ * changes under us and a single named model is a single point of failure.
+ */
+async function freeModels(need: "video" | "image" | "text", prefer: string[], pin = ""): Promise<string[]> {
+  const pinned = pin.split(",").map((m) => m.trim()).filter(Boolean);
+  const live = rankFreeModels(await listModels().catch(() => []), need, prefer);
+  return [...new Set([...pinned, ...(live.length ? live : prefer)])];
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const short = (model: string) => model.split("/").pop() ?? model;
+
+/**
+ * Ask each model in turn until one gives an answer `accept` takes. A busy
+ * model (429) gets one more try a moment later; a slow one hands over at its
+ * own time limit; a thin answer moves on instead of ending the job. Throws only
+ * when every model was tried, naming what each did.
+ */
+async function firstGood<T>(models: string[], o: { body: (model: string) => Record<string, unknown>; accept: (text: string, model: string) => T | null; totalMs: number; eachMs: number }): Promise<{ value: T; model: string }> {
+  const deadline = Date.now() + o.totalMs;
+  const why: string[] = [];
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const left = deadline - Date.now();
+      if (left < 8_000) throw new Error(`ran out of time (${why.join("; ") || "nothing answered"})`);
+      try {
+        const res = await aiFetch({ method: "POST", body: JSON.stringify({ model, task: { app: "video-director" }, ...o.body(model) }), signal: AbortSignal.timeout(Math.min(o.eachMs, left)) });
+        if (res.status === 429 && attempt === 0) {
+          await wait(3_000);
+          continue;
+        }
+        if (!res.ok) {
+          why.push(`${short(model)}: ${res.status === 429 ? "busy" : res.status}`);
+          break;
+        }
+        const words = String((await res.json())?.choices?.[0]?.message?.content ?? "").trim();
+        const value = words ? o.accept(words, model) : null;
+        if (value) return { value, model };
+        why.push(`${short(model)}: ${words ? "answer too thin" : "empty answer"}`);
+      } catch (err) {
+        const name = (err as Error).name;
+        why.push(`${short(model)}: ${name === "TimeoutError" || name === "AbortError" ? "too slow" : (err as Error).message}`);
+      }
+      break;
+    }
+  }
+  throw new Error(why.join("; ") || "no free model was available");
+}
+
+/** One JSON answer from the lab's writer, trying each free writer in turn. Throws when none answered. */
 async function askJson(system: string, user: string, temperature: number, maxTokens: number, timeoutMs: number, _effort?: string): Promise<unknown> {
-  const res = await aiFetch({
-    method: "POST",
-    body: JSON.stringify({
-      model: textModel(),
+  const models = await freeModels("text", WRITERS, process.env.VIDEO_DIRECTOR_MODEL || "");
+  const { value } = await firstGood(models.slice(0, 6), {
+    body: () => ({
       temperature,
       max_tokens: maxTokens,
       response_format: { type: "json_object" },
@@ -40,12 +105,15 @@ async function askJson(system: string, user: string, temperature: number, maxTok
         { role: "system", content: system },
         { role: "user", content: user },
       ],
-      task: { app: "video-director" },
     }),
-    signal: AbortSignal.timeout(timeoutMs),
+    accept: (text) => {
+      const v = parseJsonLoose(text) ?? jsonFrom(text);
+      return v && typeof v === "object" ? (v as object) : null;
+    },
+    totalMs: timeoutMs,
+    eachMs: Math.min(timeoutMs, 120_000),
   });
-  if (!res.ok) throw new Error(`The model answered ${res.status}.`);
-  return parseJsonLoose(String((await res.json())?.choices?.[0]?.message?.content ?? ""));
+  return value;
 }
 
 const str = (v: unknown, max = 2000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -160,62 +228,64 @@ function intakeFrom(raw: unknown, fallback: IntakeSlot[]): IntakeSlot[] {
 // --- Reverse Engineer -------------------------------------------------------------
 
 /**
- * Free vision models for the frame read, fastest first. Measured 2026-12-15 on
- * one contact sheet: Muse Ember answered right in ~4 s; the Gemma pair are good
- * but often rate-limited; Nemotron (the brain ladder's free rung) hung past two
- * minutes. VIDEO_DIRECTOR_READ_MODELS (comma list) overrides.
+ * The video itself → a teardown, by a free model that WATCHES the file (and,
+ * for Nano Omni, hears it). This is the path that works the same from a phone:
+ * the browser only uploads; nothing depends on the phone's video player giving
+ * back real frames. `urls` are short-lived signed links to the owner's own
+ * uploads. A thin answer moves to the next model; only all of them failing is a
+ * failure.
  */
-const readModels = () =>
-  (process.env.VIDEO_DIRECTOR_READ_MODELS || "meta/muse-ember-1.1:free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free," + FREE_BRAIN_MODEL)
-    .split(",")
-    .map((m) => m.trim())
-    .filter(Boolean);
+export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "title" | "platform" | "durationSec" | "caption">[]): Promise<{ teardown: Teardown; model: string; heard: boolean }> {
+  if (!aiReady()) throw new Error("No AI key is set on the site, so nothing could watch the video.");
+  const models = await freeModels("video", VIDEO_READERS, process.env.VIDEO_DIRECTOR_WATCH_MODELS || "");
+  try {
+    const { value, model } = await firstGood(models, {
+      body: (model) => ({
+        temperature: 0.2,
+        max_tokens: 7000,
+        reasoning: { effort: "low" },
+        messages: [
+          { role: "system", content: watchSystem(urls.length, hearsAudio(model)) },
+          { role: "user", content: [{ type: "text", text: watchRequestText(sources, hearsAudio(model)) }, ...urls.map((url) => ({ type: "video_url", video_url: { url } }))] },
+        ],
+      }),
+      accept: (text, model) => cleanTeardown(jsonFrom(text), { heard: hearsAudio(model) }),
+      totalMs: 270_000,
+      eachMs: 150_000,
+    });
+    return { teardown: value, model, heard: Boolean(value.heard) };
+  } catch (err) {
+    throw new Error(`No free model could watch the video (${(err as Error).message}).`);
+  }
+}
 
 /**
- * The harness's cloud rung for Reverse Engineer's frame read: one contact
- * sheet to a FREE vision model, with the time a vision answer needs (the shared
- * /api/jarvis-brain route gives a whole ladder 50 s, ~12 s a model — too short
- * to look at a picture and write a teardown). Each model gets its own slice of
- * the time, so one that hangs hands over instead of eating the whole read.
- * Returns the model's words; the browser cleans them (cleanTeardown) and
- * refuses a thin answer.
+ * The frames path: one contact sheet to a free vision model. Used when the
+ * video itself couldn't be handed over (not uploaded, or every video model was
+ * busy). Same rule: a thin answer is not the end, the next model gets it.
  */
 export async function readSheet(videos: number, text: string, sheet: string): Promise<{ text: string; model: string }> {
   if (!aiReady()) throw new Error("No AI key is set on the site, so nothing could look at the frames.");
-  const deadline = Date.now() + 230_000;
-  const why: string[] = [];
-  for (const model of readModels()) {
-    const left = deadline - Date.now();
-    if (left < 10_000) break;
-    try {
-      const res = await aiFetch({
-        method: "POST",
-        body: JSON.stringify({
-          model,
-          temperature: 0.2,
-          // Reasoning models spend from the same budget before they write a word.
-          max_tokens: 6000,
-          reasoning: { effort: "low" },
-          task: { app: "video-director" },
-          messages: [
-            { role: "system", content: readSystem(videos) },
-            { role: "user", content: [{ type: "text", text: text.slice(0, 6000) }, { type: "image_url", image_url: { url: sheet } }] },
-          ],
-        }),
-        signal: AbortSignal.timeout(Math.min(75_000, left)),
-      });
-      if (!res.ok) {
-        why.push(`${model.split("/").pop()}: ${res.status}`);
-        continue;
-      }
-      const words = String((await res.json())?.choices?.[0]?.message?.content ?? "").trim();
-      if (words.length > 80) return { text: words, model };
-      why.push(`${model.split("/").pop()}: empty answer`);
-    } catch (err) {
-      why.push(`${model.split("/").pop()}: ${(err as Error).name === "TimeoutError" || (err as Error).name === "AbortError" ? "too slow" : (err as Error).message}`);
-    }
+  const models = await freeModels("image", FRAME_READERS, process.env.VIDEO_DIRECTOR_READ_MODELS || "");
+  try {
+    const { value, model } = await firstGood(models, {
+      body: () => ({
+        temperature: 0.2,
+        max_tokens: 6000,
+        reasoning: { effort: "low" },
+        messages: [
+          { role: "system", content: readSystem(videos) },
+          { role: "user", content: [{ type: "text", text: text.slice(0, 6000) }, { type: "image_url", image_url: { url: sheet } }] },
+        ],
+      }),
+      accept: (words) => (cleanTeardown(jsonFrom(words)) ? words : null),
+      totalMs: 240_000,
+      eachMs: 90_000,
+    });
+    return { text: value, model };
+  } catch (err) {
+    throw new Error(`No free vision model could read the frames (${(err as Error).message}).`);
   }
-  throw new Error(`No free vision model could read the frames (${why.join("; ") || "out of time"}).`);
 }
 
 /**

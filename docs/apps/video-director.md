@@ -2,7 +2,7 @@
 
 Route: `/apps/video-director` · Category: Video · Live
 
-Record reviewed: 2026-12-15
+Record reviewed: 2026-12-16
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -55,15 +55,26 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
 - **Reverse Engineer tab** (`?v=re`, `ReverseEngineer.tsx`, pure logic + tests
   `src/lib/video-director/reverse.ts`, browser side `watch.ts`, route
   `/api/video-director/reverse`) — paste up to 5 links (YouTube, TikTok, Instagram, Facebook, X —
-  fetched by the shared `/api/video-knowledge/fetch` downloader) or drop files. The browser finds
-  every real cut (frame-difference, adaptive threshold), takes a frame per shot (more through long
-  one-take shots), and sends ONE labelled contact sheet of ≤ 12 frames through the harness
-  (`askBrain`: Claude plan on the PC first, else the route's `read` action, which tries free vision
-  models fastest-first — Muse Ember, Gemma 4, Nemotron; `VIDEO_DIRECTOR_READ_MODELS` overrides).
-  It shows "What it saw" (sound always marked inferred — audio is never heard), a shot-by-shot
-  strip you tap to focus on, and a seen-line saying exactly how many frames were read and by which
-  model. Then the reverse-engineer agent talks it through in the Jarvis chat (≤ 3 questions,
-  quick-prompt pills) and "Write the workflow" produces the whole thing: system prompt, method, H3
+  fetched by the shared `/api/video-knowledge/fetch` downloader) or drop files (a phone's typeless
+  .MOV is taken by its name). **One press, video in, system prompt out — the same on a phone as on
+  the laptop:** each original is uploaded to private storage first (`lab/re-inbox/<id>/`), then the
+  harness (`askBrain`) hands the route's `watch` action short-lived signed links and a free model
+  WATCHES the whole file — Nemotron Nano Omni first, which also HEARS it, then Gemma 4 and any other
+  free video model; the list is read live from OpenRouter's catalogue (`rankFreeModels`), so a model
+  leaving the free tier is skipped (Muse Ember did on 2026-12-16 and broke the old frame read).
+  A busy model gets a second try, a thin answer moves to the next model, and only all of them
+  failing is an error that names what each did. When the upload or every video model fails, the
+  browser's own read is the fallback: every real cut (frame-difference, adaptive threshold), a
+  frame per shot, blank phone frames dropped, ONE labelled contact sheet of ≤ 12 frames to the
+  Claude plan on the PC or the route's `read` action (live free vision list). Measuring in the
+  browser is a bonus, never the gate; a video it couldn't cut gets its shots from the watcher's own
+  times. The workflow is then written at once with a default brief ("recreate videos like this"),
+  by the first free writer that answers (GLM 5.3, Nemotron Ultra, Gemma 4…), and the page scrolls to
+  **the system prompt, first in the draft with a Copy button**. It shows "What it saw" (sound marked
+  heard only when the watcher could hear), a shot-by-shot strip you tap to focus on, and a seen-line
+  saying exactly what was watched (the whole video, or N frames) and by which model. The
+  reverse-engineer agent then talks it through in the Jarvis chat (≤ 3 questions, quick-prompt
+  pills) and "Write it again" rewrites from the conversation: system prompt, method, H3
   strategy, scorecard, an editable requirements screen with live preview, name/tagline/button/
   group, a card picture drawn free on the GPU (Flux 2 Klein, falls back to the best frame and says
   so) and a hover loop cut from the original. Save files the originals, card, loop and stills in the
@@ -85,8 +96,10 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
   shot; the GPU card says plainly when the studio bridge is offline.
 - Lab attempts are numbered and never overwritten; the budget stops runs at the limit.
 - Reverse Engineer never claims frames it didn't read: a failed read says why, shows 0 frames and
-  writes nothing. A reply split into side-by-side JSON objects still reads as words.
-- Reverse Engineer saves only media under the owner's own `lab/<new id>/` folder, and a written
+  writes nothing. It never claims sound was heard unless an audio-capable model watched the file.
+- A video added on a phone (including an HEVC .MOV with no file type) is uploaded, watched whole
+  and gets a system prompt without the laptop; a model leaving the free tier never stops the read. A reply split into side-by-side JSON objects still reads as words.
+- Reverse Engineer saves only media under the owner's own `lab/<new id>/` or `lab/re-inbox/` folders, and a written
   skill that fails `lintSkill` is refused (422), not saved.
 
 ## Requested, not built yet
@@ -131,6 +144,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VIDEO_DIRECTOR_MEDIA_DIR` — `src/app/api/video-director/media/route.ts`
 - `VIDEO_DIRECTOR_MODEL` — `src/lib/video-director/server/brain.ts`
 - `VIDEO_DIRECTOR_READ_MODELS` — `src/lib/video-director/server/brain.ts`
+- `VIDEO_DIRECTOR_WATCH_MODELS` — `src/lib/video-director/server/brain.ts`
 - `VIDEO_HUB_DATA_DIR` — `src/lib/video-director/server/store.ts`
 - AI calls through `src/lib/ai/provider.ts` — `src/lib/video-director/server/brain.ts`
 

@@ -150,6 +150,12 @@ export interface WatchedSource {
   shots: (ShotCut & { thumb?: string })[];
   /** How many frames of this video the reader was actually shown. */
   framesRead: number;
+  /** True when a model watched the whole video file, not just frames from it. */
+  watchedWhole?: boolean;
+  /** True when that model could also hear it. */
+  heard?: boolean;
+  /** Where the original sits in storage once it has been uploaded (the server watches it from there). */
+  key?: string;
 }
 
 export interface TeardownShot {
@@ -158,6 +164,9 @@ export interface TeardownShot {
   framing: string;
   move: string;
   action: string;
+  /** Seconds, when the reader watched the video itself and said where the shot sits. */
+  start?: number;
+  end?: number;
 }
 
 export interface Teardown {
@@ -168,8 +177,10 @@ export interface Teardown {
   pacing: string;
   camera: string[];
   look: string;
-  /** What the frames suggest about sound; never claimed as heard. */
+  /** The sound: heard when `heard` is true, otherwise only what the frames suggest. */
   sound: string;
+  /** The reader listened to the audio itself. */
+  heard?: boolean;
   whatMakesItWork: string[];
   shots: TeardownShot[];
   /** Several videos: what they share. */
@@ -180,8 +191,15 @@ const s = (v: unknown, max = 600) => (typeof v === "string" ? v.trim().slice(0, 
 const l = (v: unknown, max = 10, each = 240) => (Array.isArray(v) ? v.map((x) => s(x, each)).filter(Boolean).slice(0, max) : []);
 
 /** A model's teardown, kept only where it actually said something. */
-export function cleanTeardown(raw: unknown): Teardown | null {
+export function cleanTeardown(raw: unknown, { heard = false } = {}): Teardown | null {
   const o = (raw ?? {}) as Record<string, unknown>;
+  const secs = (v: unknown) => {
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) return round(v);
+    // "0:12", "00:01:05" and "12.5s" are all how models write time.
+    const m = String(v ?? "").trim().match(/^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$|^(\d+(?:\.\d+)?)\s*s?$/i);
+    if (!m) return undefined;
+    return m[4] !== undefined ? round(Number(m[4])) : round(Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]));
+  };
   const t: Teardown = {
     format: s(o.format, 120),
     hook: s(o.hook, 300),
@@ -192,35 +210,127 @@ export function cleanTeardown(raw: unknown): Teardown | null {
     sound: s(o.sound, 300),
     whatMakesItWork: l(o.whatMakesItWork, 8),
     shots: (Array.isArray(o.shots) ? o.shots : [])
-      .map((x) => {
+      .map((x, i) => {
         const r = (x ?? {}) as Record<string, unknown>;
-        return { ref: s(r.ref, 8), framing: s(r.framing, 80), move: s(r.move, 80), action: s(r.action, 200) };
+        // A model that watched one video often numbers shots 1, 2, 3 — or not at all.
+        const given = s(r.ref, 8);
+        const ref = /^\d+\.\d+$/.test(given) ? given : /^\d+$/.test(given) ? `1.${given}` : given ? "" : `1.${i + 1}`;
+        const start = secs(r.start ?? r.at ?? r.from);
+        const end = secs(r.end ?? r.to);
+        return {
+          ref,
+          framing: s(r.framing, 80),
+          move: s(r.move ?? r.camera, 80),
+          action: s(r.action ?? r.subject, 200),
+          ...(start !== undefined ? { start } : {}),
+          ...(end !== undefined && (start === undefined || end > start) ? { end } : {}),
+        };
       })
-      .filter((x) => /^\d+\.\d+$/.test(x.ref) && (x.framing || x.move || x.action))
+      .filter((x) => x.ref && (x.framing || x.move || x.action))
       .slice(0, 40),
     pattern: s(o.pattern, 500) || undefined,
+    ...(heard ? { heard: true } : {}),
   };
   return t.format && (t.structure.length || t.camera.length || t.shots.length) ? t : null;
 }
 
 /** "Watched 14 frames from 2 videos · 19 shots found · …" — said, never implied. */
 export function seenLine(sources: WatchedSource[]): string {
-  const frames = sources.reduce((a, x) => a + x.framesRead, 0);
+  const n = sources.length;
+  const whole = sources.filter((x) => x.watchedWhole).length;
+  const heard = sources.filter((x) => x.heard).length;
+  const frames = sources.reduce((a, x) => a + (x.watchedWhole ? 0 : x.framesRead), 0);
   const shots = sources.reduce((a, x) => a + x.shots.length, 0);
   const captions = sources.filter((x) => x.caption).length;
   const parts = [
-    `Watched ${frames} frame${frames === 1 ? "" : "s"} from ${sources.length} video${sources.length === 1 ? "" : "s"}`,
-    `${shots} shot${shots === 1 ? "" : "s"} found by real cut detection`,
-    captions ? `read ${captions === sources.length ? "the post text" : `the post text of ${captions}`}` : "no post text to read",
-    "audio not heard — say what the sound does if it matters",
+    whole === n
+      ? `Watched ${n === 1 ? "the whole video" : `all ${n} videos`} start to finish`
+      : whole
+        ? `Watched ${whole} of ${n} videos whole, and ${frames} frames from the rest`
+        : `Watched ${frames} frame${frames === 1 ? "" : "s"} from ${n} video${n === 1 ? "" : "s"}`,
+    shots ? `${shots} shot${shots === 1 ? "" : "s"} found` : "",
+    captions ? `read ${captions === n ? "the post text" : `the post text of ${captions}`}` : "no post text to read",
+    heard === n ? "heard the sound" : heard ? `heard the sound of ${heard}` : "audio not heard — say what the sound does if it matters",
   ];
-  return parts.join(" · ");
+  return parts.filter(Boolean).join(" · ");
 }
 
 /** The reader's instructions. Same words whichever brain reads (the owner's Claude plan, else a free vision model). */
 export function readSystem(videos: number): string {
   return `You are a world-class video reverse engineer. You see a contact sheet of key frames from ${videos === 1 ? "a video" : `${videos} videos`}, in time order, each tile labelled with its shot reference and time. Describe ONLY what the frames and the cut timings show — framing, camera position and move (inferred from framing changes and the cut list), subject, action, setting, light, grade, on-screen graphics, edit rhythm — and what makes this format work. You cannot hear the audio: for "sound", say only what the frames suggest (captions on screen, a singer, dialogue framing) and say it is inferred. Never name or identify a real person.${videos > 1 ? " Several videos were given: write the pattern they share." : ""} Respond ONLY with minified JSON, no prose around it.`;
 }
+
+/**
+ * The reader's instructions when it gets the VIDEO FILES themselves (the path
+ * that works the same from a phone, because nothing is taken from the phone's
+ * own video player). A model that takes audio is told it can listen.
+ */
+export function watchSystem(videos: number, hears: boolean): string {
+  return `You are a world-class video reverse engineer. You are given ${videos === 1 ? "a video" : `${videos} videos`} to watch from start to finish. Describe ONLY what you actually see${hears ? " and hear" : ""} — every shot in order with where it starts and ends in seconds, framing, camera position and move, subject, action, setting, light, grade, on-screen text and graphics, edit rhythm — and what makes this format work.${hears ? " Listen to the audio: say what the sound does (music, voice-over, dialogue, effects, how the edit follows the beat)." : " You cannot hear the audio: for \"sound\", say only what the picture suggests and say it is inferred."} Never name or identify a real person.${videos > 1 ? " Several videos were given: number shots per video (1.1, 1.2, 2.1…) and write the pattern they share." : ""} Respond ONLY with minified JSON, no prose around it.`;
+}
+
+/** What goes with the video files: what is known about each, and the shape to answer in. */
+export function watchRequestText(sources: Pick<WatchedSource, "title" | "platform" | "durationSec" | "caption">[], hears: boolean): string {
+  const meta = sources
+    .map((x, i) => `${i + 1}. "${x.title || "Untitled"}" — ${x.platform}${x.durationSec ? `, ${Math.round(x.durationSec)}s` : ""}${x.caption ? `\n   Post text: "${x.caption.slice(0, 300)}"` : ""}`)
+    .join("\n");
+  return `VIDEOS (attached, in this order):\n${meta}\n\nJSON: {"format":"what kind of video, in a few words","hook":"how the first seconds grab","structure":["beat by beat"],"pacing":"","camera":["rules the camera follows"],"look":"light, grade, lens, texture","sound":"${hears ? "what the audio does" : "inferred from the picture only"}","whatMakesItWork":["the non-obvious things"],"shots":[{"ref":"1.1","start":0,"end":2.5,"framing":"","move":"","action":""}],"pattern":"only if several videos"}`;
+}
+
+/** Shots as cut times, from a teardown that said where each shot sits — for a video the browser could not measure. */
+export function shotsFromTeardown(t: Teardown, video: number, durationSec: number): ShotCut[] {
+  const mine = t.shots.filter((x) => x.ref.startsWith(`${video}.`) && x.start !== undefined).sort((a, b) => a.start! - b.start!);
+  const out: ShotCut[] = [];
+  for (const [i, x] of mine.entries()) {
+    const start = Math.max(0, x.start!);
+    const next = mine[i + 1]?.start;
+    const end = Math.min(durationSec || Infinity, x.end ?? next ?? durationSec);
+    if (Number.isFinite(end) && end > start) out.push({ start: round(start), end: round(end) });
+  }
+  return out;
+}
+
+export interface FreeModel {
+  id: string;
+  input: string[];
+  promptPrice: number;
+  completionPrice: number;
+  created?: number;
+}
+
+/**
+ * Today's free models that can take `need` ("video", "image" or "text"),
+ * best first: the preferred ids that are still free (in that order), then any
+ * other free model that can, newest first. Read live, because the free list
+ * changes under us — Muse Ember 1.1 left it on 2026-12-16 and took the whole
+ * read with it, since it was the only model asked.
+ */
+export function rankFreeModels(models: FreeModel[], need: "video" | "image" | "text", prefer: string[] = []): string[] {
+  const free = models.filter((m) => m.promptPrice === 0 && m.completionPrice === 0 && m.id.endsWith(":free") && (need === "text" || m.input.includes(need)));
+  const ids = new Set(free.map((m) => m.id));
+  const first = prefer.filter((id) => ids.has(id));
+  const rest = free
+    .filter((m) => !first.includes(m.id))
+    .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
+    .map((m) => m.id);
+  return [...first, ...rest];
+}
+
+/** Models known to watch a video by link, best first (measured 2026-12-16): Nano Omni also hears it. */
+export const VIDEO_READERS = ["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free"];
+/** Models that read a contact sheet of frames, best first. */
+export const FRAME_READERS = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "nvidia/nemotron-3.5-super-vl:free"];
+/** Free models that write the workflow (JSON answers), best first. */
+export const WRITERS = ["z-ai/glm-5.3:free", "nvidia/nemotron-3-ultra-550b-a55b:free", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"];
+/** Whether a model listens to a video's sound as well as watching it. */
+export const hearsAudio = (model: string) => /omni/i.test(model);
+
+/**
+ * What the writer is asked for when the owner has not said anything yet: the
+ * one-press path, "video in, system prompt out". The chat can still change it.
+ */
+export const DEFAULT_BRIEF =
+  "Make a workflow that recreates videos like this one with the user's own subject: keep its structure, pacing, camera rules, look and sound design; swap in whatever the user brings (their face, product, song or story). The director should be able to make a new video in this exact style from a one-line idea.";
 
 /** The words that go with the frames: what was measured about each video, and the shape to answer in. */
 export function readRequestText(sources: WatchedSource[]): string {
@@ -241,10 +351,10 @@ export function teardownText(t: Teardown, sources: WatchedSource[]): string {
     t.pacing && `PACING: ${t.pacing}`,
     t.camera.length && `CAMERA:\n- ${t.camera.join("\n- ")}`,
     t.look && `LOOK: ${t.look}`,
-    t.sound && `SOUND (inferred from frames, not heard): ${t.sound}`,
+    t.sound && `SOUND (${t.heard ? "heard" : "inferred from the picture, not heard"}): ${t.sound}`,
     t.whatMakesItWork.length && `WHAT MAKES IT WORK:\n- ${t.whatMakesItWork.join("\n- ")}`,
     t.pattern && `SHARED PATTERN: ${t.pattern}`,
-    t.shots.length && `SHOTS:\n${t.shots.map((x) => `- ${x.ref}: ${[x.framing, x.move, x.action].filter(Boolean).join(" · ")}`).join("\n")}`,
+    t.shots.length && `SHOTS:\n${t.shots.map((x) => `- ${x.ref}${x.start !== undefined ? ` (${x.start}s${x.end !== undefined ? `–${x.end}s` : ""})` : ""}: ${[x.framing, x.move, x.action].filter(Boolean).join(" · ")}`).join("\n")}`,
   ]
     .filter(Boolean)
     .join("\n");

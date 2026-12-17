@@ -270,3 +270,38 @@ export async function toJpeg(src: Blob | string): Promise<Blob> {
   if (typeof src !== "string") URL.revokeObjectURL(url);
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("The picture couldn't be saved."))), "image/jpeg", 0.88));
 }
+
+/**
+ * Is this frame blank — one flat colour (black, usually)? An iPhone's player
+ * can hand back black frames when a video is seeked but not played, and a
+ * contact sheet of black tiles reads as "nothing to say". Blank frames are
+ * dropped rather than sent; the video itself is still watched from storage.
+ */
+export async function isBlankFrame(dataUrl: string): Promise<boolean> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("unreadable"));
+      i.src = dataUrl;
+    });
+    const c = document.createElement("canvas");
+    c.width = 24;
+    c.height = 24;
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0, 24, 24);
+    const d = g.getImageData(0, 0, 24, 24).data;
+    let sum = 0;
+    let sq = 0;
+    const n = d.length / 4;
+    for (let k = 0; k < d.length; k += 4) {
+      const y = 0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2];
+      sum += y;
+      sq += y * y;
+    }
+    const mean = sum / n;
+    return sq / n - mean * mean < 12;
+  } catch {
+    return true;
+  }
+}

@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 const BUCKET = "video-director";
 const LOCAL = () => path.resolve(process.env.VIDEO_DIRECTOR_MEDIA_DIR || ".data/video-director-media");
 const PART = /^[a-z0-9][a-z0-9_.-]{0,80}$/i;
-const TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4" };
+const TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", m4v: "video/x-m4v", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4" };
 
 function keyOf(uid: string, scope: unknown, folder: unknown, name: unknown): string | null {
   const s = String(scope);
