@@ -52,6 +52,10 @@ const NOT_DESIGN = new Set([
   "website-edit-mockups",
   "jury",
   "rea-to-workflow",
+  // Picture-making, not page-making: this draws key art for a card. It names
+  // lenses, light and grades, which reads like a look, but there is no page it
+  // could ever restyle.
+  "promo-poster",
   // Video and mobile. The Redesigner skins a website; neither of these is one.
   "promo-video",
   "supercut",

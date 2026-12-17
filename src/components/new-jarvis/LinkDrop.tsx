@@ -66,7 +66,22 @@ interface Found {
   clip?: any;
 }
 
-export function LinkDrop({ dest, onSaved }: { dest: DropId; onSaved?: () => void }) {
+/**
+ * Where this box is standing. The reading and the saving are identical in all
+ * three — only the size changes, because the same box is now shown at three
+ * scales: in a widget, across a billboard, and on a spine.
+ */
+export type DropSize = "widget" | "board" | "spine";
+
+export function LinkDrop({
+  dest,
+  onSaved,
+  size = "widget",
+}: {
+  dest: DropId;
+  onSaved?: () => void;
+  size?: DropSize;
+}) {
   const d = dropById(dest);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -119,7 +134,7 @@ export function LinkDrop({ dest, onSaved }: { dest: DropId; onSaved?: () => void
   );
 
   return (
-    <div className="ld">
+    <div className={`ld ld--${size}`}>
       <form
         className="ld-box"
         onClick={stop}
@@ -153,7 +168,11 @@ export function LinkDrop({ dest, onSaved }: { dest: DropId; onSaved?: () => void
           {busy ? "Reading…" : "Save"}
         </button>
       </form>
-      <p className="ld-goes">{note ?? d.goes}</p>
+      {/* A spine hides this line to stay compact, but never hides a note:
+          an error swallowed is a link the owner thinks they saved. */}
+      <p className="ld-goes" data-note={note ? "1" : undefined}>
+        {note ?? d.goes}
+      </p>
 
       {found && (
         <LinkConfirm
