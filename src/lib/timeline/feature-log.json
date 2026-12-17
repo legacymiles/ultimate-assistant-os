@@ -1,5 +1,23 @@
 [
  {
+  "id": "2af98142:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "A chat reply with a slip in its JSON shows as words, not braces",
+  "detail": "Found on the live site: the model's reply had one stray quote, so the whole answer showed as raw JSON. The words are now pulled out of broken or cut-off replies. The record also notes that slow steps depend on the server staying under its memory limit.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2af98142:video-director",
+  "date": "2026-12-17",
+  "slug": "video-director",
+  "title": "A chat reply with a slip in its JSON shows as words, not braces",
+  "detail": "Found on the live site: the model's reply had one stray quote, so the whole answer showed as raw JSON. The words are now pulled out of broken or cut-off replies. The record also notes that slow steps depend on the server staying under its memory limit.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "92c0f742:money-agents",
   "date": "2026-12-17",
   "slug": "money-agents",
