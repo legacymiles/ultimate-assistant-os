@@ -531,3 +531,80 @@ export const PRESETS: PersonaPreset[] = [
     tone: "Motivating, no-nonsense",
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Writing samples and reference assets — the two halves of "how does this
+// persona sound, and what does it look like".
+//
+// Both are row-shaped and grow without bound (a voice note is megabytes), so
+// they live in persona_samples / persona_assets rather than the board blob.
+// See docs/superpowers/specs/2026-12-17-content-creator-studio-design.md.
+
+/** Whether a sample is how the persona SHOULD sound, or an example of how it should not. */
+export type SampleLabel = "on" | "off";
+
+export type SampleSource = "pasted" | "post" | "voice-note";
+
+/**
+ * One concrete example of how this persona writes.
+ *
+ * Concrete examples beat any list of adjectives — "witty, warm, a bit sarcastic"
+ * describes a thousand different writers. The off-brand ones are kept and
+ * labelled rather than deleted, because "not like this" is as useful to a model
+ * as "like this".
+ */
+export interface WritingSample {
+  id: string;
+  text: string;
+  label: SampleLabel;
+  source: SampleSource;
+  /** When the sample came from a real post, which one — so its numbers can be looked up. */
+  postId?: string;
+  /** The composite the learning loop computes, when this came from a post that has numbers. */
+  score?: number;
+  addedAt: string;
+}
+
+export type AssetKind = "voice" | "image" | "video" | "audio" | "font" | "colour";
+
+/**
+ * What the asset is FOR, as opposed to what it is.
+ *
+ * `clone-source` is a voice note the owner gave permission to clone from;
+ * `clone` is the voice model built out of it. Keeping them apart is what lets
+ * the app say "this voice was made from these three notes" instead of treating
+ * every audio file the same.
+ */
+export type AssetUse = "reference" | "clone-source" | "clone";
+
+/**
+ * The role vocabulary is Video Director Chat's `RefRole`, VERBATIM, so handing a
+ * persona's look book to a production needs no mapping layer. The two type
+ * assertions below fail the build if either side ever drifts.
+ */
+export type AssetRole =
+  | "character"
+  | "location"
+  | "object"
+  | "style"
+  | "inspiration"
+  | "music"
+  | "footage"
+  | "ask";
+
+/** One reference file: a voice note, a look-book picture, a clip, a font, a colour. */
+export interface PersonaAsset {
+  id: string;
+  kind: AssetKind;
+  role: AssetRole;
+  use: AssetUse;
+  /** Key in the persona-voice bucket. Empty for a colour, which is all meta. */
+  storageKey: string;
+  name: string;
+  mime: string;
+  bytes: number;
+  /** What a voice note says, once it has been written out. */
+  transcript?: string;
+  meta: Record<string, unknown>;
+  addedAt: string;
+}

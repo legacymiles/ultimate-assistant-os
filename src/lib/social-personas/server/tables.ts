@@ -15,9 +15,21 @@
 
 import "server-only";
 
+import path from "node:path";
+
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Board } from "../types";
-import type { DraftRow, PostRow } from "../rows";
+import { dataDir } from "@/lib/dances/dataDir";
+import type { Board, PersonaAsset, WritingSample } from "../types";
+import {
+  assetToRow,
+  rowToAsset,
+  rowToSample,
+  sampleToRow,
+  type AssetRow,
+  type DraftRow,
+  type PostRow,
+  type SampleRow,
+} from "../rows";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -149,4 +161,92 @@ export async function readBoardBlob(uid: string, key: string): Promise<Board | n
   if (error || !data) return null;
   const board = data.data as Board | null;
   return board && typeof board === "object" && Array.isArray(board.personas) ? board : null;
+}
+
+// --- writing samples and reference assets -----------------------------------
+//
+// Unlike posts and drafts, these two are read from the tables directly rather
+// than mirrored into the board blob. They are the only parts of a persona a
+// screen waits on, which is a deliberate trade: a voice note is megabytes and
+// a look book is dozens of pictures, and putting either in the blob would undo
+// the instant open that the blob exists for.
+
+/** Voice notes and cloned voices. Created by the phase 0 migration. */
+export const VOICE_BUCKET = "persona-voice";
+/**
+ * Where the file backend keeps these when there is no Storage — the same
+ * fallback every other media app here uses, so a keyless install still works
+ * end to end (checklist R4).
+ */
+export function assetDir(): string {
+  return path.join(dataDir(), ".persona-assets");
+}
+
+/** Look-book pictures and clips. Created on first use by ensureBucket. */
+export const LOOK_BUCKET = "persona-look";
+
+/** Newest first, like every other list in this app (checklist U6). */
+export async function listSamples(uid: string, personaId: string): Promise<WritingSample[]> {
+  const supabase = db();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("persona_samples")
+    .select("*")
+    .eq("user_id", uid)
+    .eq("persona_id", personaId)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error || !data) return [];
+  return (data as SampleRow[]).map(rowToSample);
+}
+
+export async function listAssets(uid: string, personaId: string): Promise<PersonaAsset[]> {
+  const supabase = db();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("persona_assets")
+    .select("*")
+    .eq("user_id", uid)
+    .eq("persona_id", personaId)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error || !data) return [];
+  return (data as AssetRow[]).map(rowToAsset);
+}
+
+export async function saveSample(uid: string, personaId: string, sample: WritingSample): Promise<WriteResult> {
+  const supabase = db();
+  if (!supabase) return NOT_CONNECTED;
+  return writeAll("persona_samples", [sampleToRow(uid, personaId, sample)], (batch) =>
+    supabase.from("persona_samples").upsert(batch, { onConflict: "id" }),
+  );
+}
+
+export async function saveAsset(uid: string, personaId: string, asset: PersonaAsset): Promise<WriteResult> {
+  const supabase = db();
+  if (!supabase) return NOT_CONNECTED;
+  return writeAll("persona_assets", [assetToRow(uid, personaId, asset)], (batch) =>
+    supabase.from("persona_assets").upsert(batch, { onConflict: "id" }),
+  );
+}
+
+/**
+ * Deletes are always scoped by user AND persona, never by id alone.
+ *
+ * The id is a client-supplied string. Scoping by it alone would mean a request
+ * naming someone else's row id deletes someone else's row — the service role
+ * has no RLS to stop it, so the scope IS the check.
+ */
+export async function removeSample(uid: string, personaId: string, id: string): Promise<boolean> {
+  const supabase = db();
+  if (!supabase) return false;
+  const { error } = await supabase.from("persona_samples").delete().eq("user_id", uid).eq("persona_id", personaId).eq("id", id);
+  return !error;
+}
+
+export async function removeAsset(uid: string, personaId: string, id: string): Promise<boolean> {
+  const supabase = db();
+  if (!supabase) return false;
+  const { error } = await supabase.from("persona_assets").delete().eq("user_id", uid).eq("persona_id", personaId).eq("id", id);
+  return !error;
 }

@@ -21,6 +21,19 @@ A content studio for people who run several creator personas at once — a rap c
 
 _Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
 
+- **The persona is a profile** (2026-12-17) — Overview leads with one card: who it is, then
+  Purpose, Audience, Voice and Never, which are the SAME four blocks the AI is handed, so there
+  is no second place to keep in step. A completeness ring and a list of what is missing, each
+  gap saying why it matters rather than "required". Replaced eight fields in a definition list.
+- **Writing samples** (2026-12-17) — paste what a persona has actually written, labelled
+  "sounds like it" or "does NOT sound like it". The off-brand ones are kept on purpose: "not
+  like this" is as useful to a model as "like this". `pickSamples` takes the newest few plus one
+  proven performer, because a voice changes but a post that worked is evidence.
+- **Voice notes** (2026-12-17) — record in the browser or upload audio, kept as the source a
+  cloned voice can be built from later. Nothing is cloned until asked for.
+- **Look book** (2026-12-17) — pictures and clips filed under Video Director Chat's own reference
+  roles, so a look book can be handed straight to a production with no mapping.
+
 - **Posts and drafts moved into their own tables** (2026-12-17) — the whole board used to be one
   JSON blob in `app_state`: every persona, every post, every stat snapshot, every draft. Settings-shaped
   data stays there, because the instant localStorage read is why the studio opens with no spinner.
@@ -43,6 +56,18 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The voice card is the one string every generation reads**
+  (`src/lib/social-personas/profile.ts` `voiceCard`): the `NEVER:` line is never dropped and
+  never truncated — when the card is over budget the examples go first. It is the guardrail the
+  persona posts under unattended. Do not run `clip()` over the finished card either; it
+  flattens whitespace and ran every label onto one line.
+- **Asset roles ARE Video Director Chat's `RefRole`**, verbatim.
+  `src/lib/social-personas/roleVocabulary.ts` has no runtime job: it exists so that adding a
+  role to one side and not the other fails `tsc` there instead of silently producing look-book
+  assets a production cannot read.
+- **Samples and assets are scoped by user AND persona on every query.** These tables have RLS on
+  with no policy and are read with the service role, so there is no row-level check behind the
+  route — the scope IS the authorization, and an id alone is client-supplied.
 - **The board controller is shared with Video Studio** (`src/components/social-personas/useBoard.ts`,
   Nov 30 2026): one board in memory, one account sync, one queue poll. A draft may carry `videoId`,
   `hubIdeaId` and `recipe` from Video Studio; keep them on every save.
@@ -94,6 +119,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST PUT DELETE | `/api/social-personas/media` | owner's sign-in |
 | GET | `/api/social-personas/oauth/[platform]/callback` | owner's sign-in |
 | GET | `/api/social-personas/oauth/[platform]/start` | owner's sign-in |
+| GET POST DELETE | `/api/social-personas/profile` | owner's sign-in |
 | GET POST | `/api/social-personas/publish/tick` | per-account key (no session) |
 | GET | `/api/social-personas/queue` | owner's sign-in |
 | POST | `/api/social-personas/schedule` | owner's sign-in |
@@ -141,6 +167,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/social-personas/inbox.test.ts`
 - `src/lib/social-personas/learn.test.ts`
 - `src/lib/social-personas/logic.test.ts`
+- `src/lib/social-personas/profile.test.ts`
 - `src/lib/social-personas/queue.test.ts`
 - `src/lib/social-personas/rows.test.ts`
 - `src/lib/social-personas/studio.test.ts`

@@ -6927,6 +6927,10 @@
   "seeded": null,
   "whatItDoes": "A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. Each persona holds its profile overview, niche and voice, plus its TikTok, Instagram, YouTube, Facebook and X accounts with their usernames and sign-ins (kept in the encrypted Jarvis vault). Connect an account with the platform's own login and its videos sync in with views, likes and comments, and every sync records each video's progress. Every morning each persona gets fresh, shootable ideas built on what's working; press Plan it and the idea becomes a post in a pipeline (idea → script → film → edit → ready) and a week calendar you drag posts onto. Scheduled posts go out on their own through the official APIs — Instagram reels and Facebook Page videos publish at the time, TikTok videos land in the creator's inbox to post with one tap — and anything a platform can't take by API becomes a reminder that copies the caption and opens the app. Analytics shows views per day, follower growth, every video's growth curve against the persona's own normal (breakouts flagged), the best hours to post, and which formats earn the most. Works offline with template ideas when no AI key is set.",
   "features": [
+   "The persona is a profile (2026-12-17) — Overview leads with one card: who it is, then Purpose, Audience, Voice and Never, which are the SAME four blocks the AI is handed, so there is no second place to keep in step. A completeness ring and a list of what is missing, each gap saying why it matters rather than \"required\". Replaced eight fields in a definition list.",
+   "Writing samples (2026-12-17) — paste what a persona has actually written, labelled \"sounds like it\" or \"does NOT sound like it\". The off-brand ones are kept on purpose: \"not like this\" is as useful to a model as \"like this\". `pickSamples` takes the newest few plus one proven performer, because a voice changes but a post that worked is evidence.",
+   "Voice notes (2026-12-17) — record in the browser or upload audio, kept as the source a cloned voice can be built from later. Nothing is cloned until asked for.",
+   "Look book (2026-12-17) — pictures and clips filed under Video Director Chat's own reference roles, so a look book can be handed straight to a production with no mapping.",
    "Posts and drafts moved into their own tables (2026-12-17) — the whole board used to be one JSON blob in `app_state`: every persona, every post, every stat snapshot, every draft. Settings-shaped data stays there, because the instant localStorage read is why the studio opens with no spinner. Row-shaped data that grows without bound now lives in `persona_posts`, `persona_drafts`, `persona_draft_variants`, `persona_assets` and `persona_samples` — RLS on, no policy, service role only. The dedupe `mergePosts` did in memory is now a unique index. The blob is still the read path; nothing reads the tables yet, and the blob's copy of posts and drafts has NOT been removed.",
    "A one-time import you can run twice (2026-12-17) — `POST /api/social-personas/import` reads the saved board straight from `app_state` and writes its posts and drafts as rows, keeping every id, so a second run changes nothing and a run that failed half way is finished by running it again. `GET` on the same route says whether it has run and how many rows are actually in each table.",
    "Social Personas grows into a full content studio — Every persona in one place: profile overview, accounts on TikTok, Instagram, YouTube, Facebook and X with their usernames and sign-ins (Recall logins, sealed by the vault — never in the persona blob)…",
@@ -6938,6 +6942,9 @@
    "Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …"
   ],
   "mustKeep": [
+   "The voice card is the one string every generation reads (`src/lib/social-personas/profile.ts` `voiceCard`): the `NEVER:` line is never dropped and never truncated — when the card is over budget the examples go first. It is the guardrail the persona posts under unattended. Do not run `clip()` over the finished card either; it flattens whitespace and ran every label onto one line.",
+   "Asset roles ARE Video Director Chat's `RefRole`, verbatim. `src/lib/social-personas/roleVocabulary.ts` has no runtime job: it exists so that adding a role to one side and not the other fails `tsc` there instead of silently producing look-book assets a production cannot read.",
+   "Samples and assets are scoped by user AND persona on every query. These tables have RLS on with no policy and are read with the service role, so there is no row-level check behind the route — the scope IS the authorization, and an id alone is client-supplied.",
    "The board controller is shared with Video Studio (`src/components/social-personas/useBoard.ts`, Nov 30 2026): one board in memory, one account sync, one queue poll. A draft may carry `videoId`, `hubIdeaId` and `recipe` from Video Studio; keep them on every save.",
    "The folder path `[\"Personas Studio\", <persona name>]` in `Accounts.tsx` is DATA, not the app's name. It is where every account sign-in is filed in Recall. The app was renamed; this string was not, and must not be.",
    "The `social-personas:v1` key keeps its old name for the same reason — renaming it strands every saved persona. It is exported from `src/lib/social-personas/key.ts` so the server can read it without pulling the browser Supabase client into a `server-only` module.",
@@ -7059,6 +7066,16 @@
      ],
      "access": "owner",
      "file": "src/app/api/social-personas/oauth/[platform]/start/route.ts"
+    },
+    {
+     "path": "/api/social-personas/profile",
+     "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+     ],
+     "access": "owner",
+     "file": "src/app/api/social-personas/profile/route.ts"
     },
     {
      "path": "/api/social-personas/publish/tick",
@@ -7313,6 +7330,7 @@
     "src/lib/social-personas/inbox.test.ts",
     "src/lib/social-personas/learn.test.ts",
     "src/lib/social-personas/logic.test.ts",
+    "src/lib/social-personas/profile.test.ts",
     "src/lib/social-personas/queue.test.ts",
     "src/lib/social-personas/rows.test.ts",
     "src/lib/social-personas/studio.test.ts"

@@ -13,7 +13,24 @@
 // you can prove that about in a test.
 // ---------------------------------------------------------------------------
 
-import type { Board, Draft, DraftMedia, DraftResult, Post, PostStats, SocialPlatform, Stage, StatSnapshot } from "./types";
+import type {
+  AssetKind,
+  AssetRole,
+  AssetUse,
+  Board,
+  Draft,
+  DraftMedia,
+  DraftResult,
+  PersonaAsset,
+  Post,
+  PostStats,
+  SampleLabel,
+  SampleSource,
+  SocialPlatform,
+  Stage,
+  StatSnapshot,
+  WritingSample,
+} from "./types";
 
 // --- small coercions --------------------------------------------------------
 //
@@ -290,4 +307,132 @@ export function planImport(uid: string, board: Board): ImportPlan {
     }
   }
   return { posts, drafts, personas: (board.personas ?? []).length };
+}
+
+// --- writing samples --------------------------------------------------------
+
+export interface SampleRow {
+  id: string;
+  user_id: string;
+  persona_id: string;
+  text: string;
+  label: SampleLabel;
+  source: SampleSource;
+  post_id: string | null;
+  score: number | null;
+  created_at: string | null;
+}
+
+const SAMPLE_LABELS: SampleLabel[] = ["on", "off"];
+const SAMPLE_SOURCES: SampleSource[] = ["pasted", "post", "voice-note"];
+
+/**
+ * One guard per enum column, each falling back to the column's own default.
+ *
+ * A check constraint rejects the whole batch, so a single stray value written
+ * by an older build would otherwise cost every row beside it.
+ */
+function oneOf<T extends string>(v: unknown, allowed: T[], fallback: T): T {
+  return typeof v === "string" && (allowed as string[]).includes(v) ? (v as T) : fallback;
+}
+
+export function sampleToRow(uid: string, personaId: string, s: WritingSample): SampleRow {
+  return {
+    id: s.id,
+    user_id: uid,
+    persona_id: personaId,
+    text: str(s.text),
+    label: oneOf(s.label, SAMPLE_LABELS, "on"),
+    source: oneOf(s.source, SAMPLE_SOURCES, "pasted"),
+    post_id: opt(s.postId) ?? null,
+    score: typeof s.score === "number" && Number.isFinite(s.score) ? s.score : null,
+    created_at: ts(s.addedAt),
+  };
+}
+
+export function rowToSample(r: SampleRow): WritingSample {
+  const s: WritingSample = {
+    id: str(r.id),
+    text: str(r.text),
+    label: oneOf(r.label, SAMPLE_LABELS, "on"),
+    source: oneOf(r.source, SAMPLE_SOURCES, "pasted"),
+    addedAt: ts(r.created_at) ?? new Date().toISOString(),
+  };
+  const postId = opt(r.post_id);
+  if (postId) s.postId = postId;
+  if (typeof r.score === "number" && Number.isFinite(r.score)) s.score = r.score;
+  return s;
+}
+
+// --- reference assets -------------------------------------------------------
+
+export interface AssetRow {
+  id: string;
+  user_id: string;
+  persona_id: string;
+  kind: AssetKind;
+  role: AssetRole;
+  use: AssetUse;
+  storage_key: string;
+  name: string;
+  mime: string;
+  bytes: number;
+  transcript: string | null;
+  meta: Record<string, unknown>;
+  created_at: string | null;
+}
+
+const ASSET_KINDS: AssetKind[] = ["voice", "image", "video", "audio", "font", "colour"];
+const ASSET_USES: AssetUse[] = ["reference", "clone-source", "clone"];
+const ASSET_ROLE_IDS: AssetRole[] = [
+  "character",
+  "location",
+  "object",
+  "style",
+  "inspiration",
+  "music",
+  "footage",
+  "ask",
+];
+
+function bag(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+export function assetToRow(uid: string, personaId: string, a: PersonaAsset): AssetRow {
+  return {
+    id: a.id,
+    user_id: uid,
+    persona_id: personaId,
+    kind: oneOf(a.kind, ASSET_KINDS, "image"),
+    // "ask" is the honest default: an asset whose role nobody set is one the
+    // app should ask about, not one it should guess a role for.
+    role: oneOf(a.role, ASSET_ROLE_IDS, "ask"),
+    use: oneOf(a.use, ASSET_USES, "reference"),
+    storage_key: str(a.storageKey),
+    name: str(a.name),
+    mime: str(a.mime),
+    bytes: typeof a.bytes === "number" && Number.isFinite(a.bytes) && a.bytes >= 0 ? Math.floor(a.bytes) : 0,
+    transcript: opt(a.transcript) ?? null,
+    meta: bag(a.meta),
+    created_at: ts(a.addedAt),
+  };
+}
+
+export function rowToAsset(r: AssetRow): PersonaAsset {
+  const a: PersonaAsset = {
+    id: str(r.id),
+    kind: oneOf(r.kind, ASSET_KINDS, "image"),
+    role: oneOf(r.role, ASSET_ROLE_IDS, "ask"),
+    use: oneOf(r.use, ASSET_USES, "reference"),
+    storageKey: str(r.storage_key),
+    name: str(r.name),
+    mime: str(r.mime),
+    bytes: typeof r.bytes === "number" && Number.isFinite(r.bytes) ? r.bytes : 0,
+    meta: bag(r.meta),
+    addedAt: ts(r.created_at) ?? new Date().toISOString(),
+  };
+  const transcript = opt(r.transcript);
+  if (transcript) a.transcript = transcript;
+  return a;
 }
