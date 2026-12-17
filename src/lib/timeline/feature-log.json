@@ -1,5 +1,23 @@
 [
  {
+  "id": "2dc676e4:video-director",
+  "date": "2026-12-17",
+  "slug": "video-director",
+  "title": "Reverse Engineer streams its slow steps so the live site can't cut them off, and gets the model menu",
+  "detail": "The owner's phone video took a free model 111 s to watch; the live site cuts off a request that sends nothing for ~100 s, so the phone got an error page while the model was still working. Watch, read and write now answer at once and keep the line open until the result. Each model gets a second try o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2dc676e4:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Reverse Engineer streams its slow steps so the live site can't cut them off, and gets the model menu",
+  "detail": "The owner's phone video took a free model 111 s to watch; the live site cuts off a request that sends nothing for ~100 s, so the phone got an error page while the model was still working. Watch, read and write now answer at once and keep the line open until the result. Each model gets a second try o",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "bb8ae239:jarvis",
   "date": "2026-12-17",
   "slug": "jarvis",
