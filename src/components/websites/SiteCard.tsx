@@ -26,6 +26,7 @@ import {
   type Website,
   type WebsiteOverride,
 } from "@/lib/websites/types";
+import { originHref, originLabel } from "@/lib/websites/origin";
 import { statusNote } from "@/lib/websites/enrich";
 import { faviconUrl } from "@/lib/websites/urlKey";
 import { relativeTime } from "@/lib/utils";
@@ -71,6 +72,12 @@ function PlaceIcon({ kind }: { kind: SiteSourceKind }) {
   if (where === "Memory") return <Icon.Database {...props} />;
   if (where === "Inbox") return <Icon.Inbox {...props} />;
   if (where === "Profile") return <Icon.Users {...props} />;
+  // A bill drawn as a folder is an icon that lies about where the address is.
+  if (where === "Bills") return <Icon.Wallet {...props} />;
+  if (where === "Client Review") return <Icon.Building {...props} />;
+  if (where === "Personas") return <Icon.User {...props} />;
+  if (where === "Money Agents") return <Icon.Cash {...props} />;
+  if (where === "Trading Studio") return <Icon.Server {...props} />;
   return <Icon.Folder {...props} />;
 }
 
@@ -267,16 +274,38 @@ export function SiteCard({
                 beside the name, not in the action rail. */}
             <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[15px] text-ink-faint">
               <span className="uppercase tracking-wider">{saved.length ? "Saved in" : "Found in"}</span>
-              {(saved.length ? saved : mentions).slice(0, 3).map((src) => (
-                <span
-                  key={`${src.kind}:${src.label}`}
-                  title={`${SOURCE_WHERE[src.kind]} — ${SOURCE_DETAIL[src.kind]}`}
-                  className="inline-flex items-center gap-2 text-ink-muted"
-                >
-                  <PlaceIcon kind={src.kind} />
-                  {src.label}
-                </span>
-              ))}
+              {(saved.length ? saved : mentions).slice(0, 3).map((src) => {
+                // Naming the source and not linking it leaves the owner to go
+                // and find the bill, the project or the persona by hand. Only
+                // kinds with a route that certainly exists become links.
+                const href = originHref(src.kind);
+                const label = originLabel(src.kind);
+                const inside = (
+                  <>
+                    <PlaceIcon kind={src.kind} />
+                    {src.label}
+                  </>
+                );
+                return href ? (
+                  <a
+                    key={`${src.kind}:${src.label}`}
+                    href={href}
+                    title={`${label} — ${SOURCE_WHERE[src.kind]}, ${SOURCE_DETAIL[src.kind]}`}
+                    className="-mx-1 inline-flex items-center gap-2 rounded-lg px-2 py-1 text-ink-muted underline decoration-line underline-offset-4 transition hover:bg-elevated hover:text-ink hover:decoration-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+                  >
+                    {inside}
+                    <span className="text-[13px] uppercase tracking-wider text-ink-faint">{label}</span>
+                  </a>
+                ) : (
+                  <span
+                    key={`${src.kind}:${src.label}`}
+                    title={`${SOURCE_WHERE[src.kind]} — ${SOURCE_DETAIL[src.kind]}`}
+                    className="inline-flex items-center gap-2 text-ink-muted"
+                  >
+                    {inside}
+                  </span>
+                );
+              })}
               {(saved.length ? saved : mentions).length > 3 && (
                 <span>+{(saved.length ? saved : mentions).length - 3} more</span>
               )}

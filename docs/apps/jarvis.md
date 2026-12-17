@@ -620,6 +620,31 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   two copies when the error was inventing the date at all. Both copies now have no day to be
   drawn on, so neither needs merging to disappear.
 
+- **Money Agent Studio and Trading Studio in Websites (16 Dec 2026)** — the owner: *"add money
+  agent studio and trading studio also. . i dont use them much but come on dude."* A money
+  agent's campaign page, campaign content and clip sources, and Trading Studio's three terminal
+  project pages (never their localhost addresses). Trading was missed because `check:websites`
+  only reads `types.ts` files and `TERMINALS` is declared in `terminals.ts` — **the check is not
+  proof that every app is covered.**
+- **Client sites, personas, and a check that catches the next missing store (16 Dec 2026)** —
+  the owner's follow-up to the bills gap: *"yes add client review sites and personas accounts too
+  anything else ? this should be looking for new apps etc to see if they should be synced."*
+  Two more sources: **client-site** (a client project's `liveUrl`, `previewUrl`, and its repo as a
+  github.com address, read server-side in `/api/websites` beside Lists and Memory — a VERSION's
+  own `siteUrl` is deliberately left out, being build output superseded within the hour) and
+  **persona** (each persona's account per platform, read from the `social-personas:v1` blob;
+  posts are left out — a persona has thousands and the library would answer "where is that site"
+  with a wall of TikToks). A row now LINKS back to what it came from (`src/lib/websites/origin.ts`,
+  pure + tested: a route only where one certainly exists, never a guess), with its own icon rather
+  than a folder. **The durable half is `npm run check:websites`** (in verify): it scans every
+  `src/lib/**/types.ts` for a field holding a web address and fails the build unless each is
+  classified in the script's REGISTRY as `source` or `not-a-website` **with the reason written
+  down** — 39 stores, 68 fields, all classified. A new app with an address field now stops the
+  build with the question instead of being discovered months later by the owner looking for a site
+  that is not there. Judged NOT websites and open to being overruled: AI Rankings (a directory the
+  owner reads), App Builder drafts (scaffolding until opened in Client Review), Financial Bible
+  citations, Game Studio play routes.
+
 - **A bill's website lands in Websites by itself (16 Dec 2026)** — the owner saved the SimpleFIN
   address on a bill, opened Jarvis › Websites and did not find it: *"it should be set up so any
   new website or app or existing when websites i enter are saved they are automatically saved
@@ -1323,6 +1348,11 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - **A row needs an amount and a schedule to be a bill.** "Gildan 5000 × 144 · $431.28 · Oct 30" is
   a purchase and must stay off the tab; "Shopify plan · $39.00 · Monthly" is a bill. Guessing the
   other way fills the calendar with things that are not bills.
+- **`npm run check:websites` must stay in verify.** It is the only thing standing between a new
+  app's address field and the silent gap the owner hit twice. Classify a new field in its REGISTRY
+  — and if it is a `source`, WIRE IT into `src/lib/websites/collect.ts` too: a registry entry alone
+  shows the owner nothing.
+
 - **Every place a URL can be SAVED is a source in `src/lib/websites/collect.ts`.** The library is
   derived, so a store that is not in `CollectInput` is a store whose websites do not exist as far
   as the owner can tell — and nothing says so. When a new field anywhere holds an address the

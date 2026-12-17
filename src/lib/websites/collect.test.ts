@@ -295,3 +295,65 @@ describe("collectWebsites — bills", () => {
     expect(out[0].sources.map((x) => x.kind).sort()).toEqual(["bill", "folder-website"]);
   });
 });
+
+describe("collectWebsites — client sites and personas", () => {
+  it("puts a client's live site, preview and code in the library", () => {
+    const out = collectWebsites({
+      clientSites: [
+        { id: "p1:live", url: "https://rosas-bakery.com", project: "Rosa's Bakery", clientName: "Rosa", which: "Live" },
+        { id: "p1:preview", url: "https://preview.rosas.vercel.app", project: "Rosa's Bakery", clientName: "Rosa", which: "Preview" },
+        { id: "p1:code", url: "https://github.com/legacymiles/rosas", project: "Rosa's Bakery", clientName: "Rosa", which: "Code" },
+      ],
+    });
+    expect(out).toHaveLength(3);
+    expect(out.every((r) => r.saved)).toBe(true);
+    expect(out.map((r) => r.sources[0].label)).toEqual([
+      "Rosa › Rosa's Bakery",
+      "Rosa › Rosa's Bakery",
+      "Rosa › Rosa's Bakery",
+    ]);
+  });
+
+  it("says which of a client's addresses a row is", () => {
+    const out = collectWebsites({
+      clientSites: [{ id: "p1:live", url: "https://rosas-bakery.com", project: "Rosa's Bakery", clientName: "Rosa", which: "Live" }],
+    });
+    expect(out[0].sources[0].title).toBe("Rosa's Bakery — Live");
+    expect(out[0].sources[0].note).toBe("Live site for Rosa");
+  });
+
+  it("puts a persona's account in the library, named by persona and platform", () => {
+    const out = collectWebsites({
+      // The @ is put on by personaSourcesFrom, which has its own test; collect
+      // takes the handle as given.
+      personas: [{ id: "x:1", url: "https://instagram.com/alex", persona: "Alex", platform: "instagram", handle: "@alex" }],
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0].saved).toBe(true);
+    expect(out[0].sources[0].title).toBe("Alex on instagram");
+    expect(out[0].sources[0].note).toBe("@alex");
+  });
+
+  it("refuses anything that is not http(s), from either", () => {
+    const out = collectWebsites({
+      clientSites: [{ id: "p1", url: "javascript:alert(1)", project: "X", which: "Live" }],
+      personas: [{ id: "x:1", url: "not a url", persona: "Alex", platform: "tiktok" }],
+    });
+    expect(out).toHaveLength(0);
+  });
+
+  it("is ONE row when a client's live site is also saved in a folder", () => {
+    const data: RecallData = {
+      folders: [folder("f1", "Clients")],
+      items: [item({ id: "i1", kind: "website", folderId: "f1", url: "https://rosas-bakery.com" })],
+      profiles: [],
+    };
+    const out = collectWebsites({
+      recall: data,
+      clientSites: [{ id: "p1:live", url: "https://rosas-bakery.com", project: "Rosa's Bakery", which: "Live" }],
+    });
+    expect(out).toHaveLength(1);
+    expect(out[0].sources.map((x) => x.kind).sort()).toEqual(["client-site", "folder-website"]);
+  });
+});
+
