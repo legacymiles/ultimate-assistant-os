@@ -5,7 +5,7 @@
 //   node flow.mjs signin            open a visible window to sign in, once
 //   node flow.mjs status            is it signed in, and on which plan
 //   node flow.mjs quota             what is left in each pool today
-//   node flow.mjs draw "<prompt>"   draw a set  (added after UI calibration)
+//   node flow.mjs draw "<prompt>"   draw a set: NB3 leads, 2.1 follows it
 //
 // Every command is safe to run with no account and no browser installed: they
 // report what is missing in a sentence instead of throwing a stack trace, since
@@ -13,10 +13,24 @@
 // to wait or to carry on with Flux 2.
 // ---------------------------------------------------------------------------
 
-import { PLANS } from "./flow-quota.mjs";
-import { summary } from "./flow-quota.mjs";
-import { FLOW_URL, close, openFlow, signedIn } from "./flow-profile.mjs";
-import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan } from "./flow-store.mjs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PLANS, POOLS, POOL_LABEL, record, remaining, summary } from "./flow-quota.mjs";
+import { LANES, planSet } from "./flow-set.mjs";
+import {
+  MODEL_RADIO,
+  assetUrls,
+  attachReference,
+  downloadAsset,
+  openComposer,
+  projectUrlOf,
+  setImageDefaults,
+  submitPrompt,
+  waitForNewAsset,
+} from "./flow-draw.mjs";
+import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
+import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan, saveLedger } from "./flow-store.mjs";
 
 const PLAN_LABEL = {
   [PLANS.NONE]: "no Google AI plan (20 NB3 · 400 NB2.1 a day)",
@@ -33,16 +47,15 @@ async function cmdStatus() {
   out(`Ledger:   ${LEDGER_PATH}`);
   out(`Plan:     ${PLAN_LABEL[plan()]}`);
   out("");
-  let page;
+  let cx;
   try {
-    page = await openFlow({ visible: false });
+    cx = await openContext({ visible: false });
   } catch (err) {
     out(`Browser:  cannot start — ${err.message}`);
     return 1;
   }
-  const url = page.url();
-  const inOk = await signedIn(page);
-  out(`Browser:  running off-screen, on ${url}`);
+  const inOk = await verifySignedIn(cx);
+  out(`Browser:  running off-screen, on ${cx.pages()[0]?.url() ?? "(no tab)"}`);
   out(inOk ? "Signed in: yes" : "Signed in: NO — run `node flow.mjs signin` and sign in by hand.");
   await close();
   return inOk ? 0 : 2;
@@ -65,9 +78,11 @@ async function cmdSignin() {
   out("  2. Get as far as Flow's own screen, where you could type a prompt.");
   out("  3. Leave the window open; this checks every 5s and closes itself.");
   out("");
+  let cx;
   let page;
   try {
     page = await openFlow({ visible: true });
+    cx = page.context();
   } catch (err) {
     out(`Could not start a browser: ${err.message}`);
     return 1;
@@ -76,15 +91,18 @@ async function cmdSignin() {
   const deadline = Date.now() + 15 * 60 * 1000;
   let was = null;
   while (Date.now() < deadline) {
-    const now = await signedIn(page).catch(() => false);
+    // Every tab, never just the first: Google's sign-in can finish in a tab it
+    // opened, and the first real run sat on /about saying "Waiting" while the
+    // owner was already signed in next door.
+    const now = await signedIn(cx).catch(() => false);
     if (now !== was) {
-      out(now ? "Signed in. Checking it sticks…" : `Waiting — currently on ${page.url()}`);
+      out(now ? "Signed in. Checking it sticks…" : `Waiting — tabs: ${cx.pages().map((p) => p.url()).join(", ")}`);
       was = now;
     }
     if (now) {
       // Confirm it is really the app and not a half-finished consent screen.
       await page.waitForTimeout(5000);
-      if (await signedIn(page).catch(() => false)) {
+      if (await signedIn(cx).catch(() => false)) {
         out("");
         out("Done. The profile is signed in and every later run is off-screen.");
         await close();
@@ -100,6 +118,139 @@ async function cmdSignin() {
   return 2;
 }
 
+function parseArgs(argv) {
+  const opts = { count: 1, outDir: process.cwd(), prompt: "", pin: null, size: "1k" };
+  const rest = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === "--count" || a === "-n") opts.count = Number(argv[++i]);
+    else if (a === "--out" || a === "-o") opts.outDir = argv[++i];
+    else if (a === "--model") opts.pin = { nb3: POOLS.NB3_1K, "2.1": POOLS.NB21, nb21: POOLS.NB21 }[String(argv[++i]).toLowerCase()] ?? null;
+    else if (a === "--size") opts.size = argv[++i];
+    else rest.push(a);
+  }
+  opts.prompt = rest.join(" ").trim();
+  return opts;
+}
+
+async function cmdDraw(argv) {
+  const opts = parseArgs(argv);
+  if (!opts.prompt) {
+    out('Nothing to draw. Try: node flow.mjs draw "a red fox in snow" --count 4 --out ./art');
+    return 1;
+  }
+
+  const now = Date.now();
+  let ledger = loadLedger();
+  const { steps, notes } = planSet({ count: opts.count, plan: plan(), ledger, now, size: opts.size, pin: opts.pin });
+  for (const n of notes) out(`note: ${n}`);
+
+  let cx;
+  try {
+    cx = await openContext({ visible: false });
+  } catch (err) {
+    out(`Cannot start the browser: ${err.message}`);
+    return 1;
+  }
+  if (!(await verifySignedIn(cx))) {
+    out("Not signed in. Run `node flow.mjs signin` first.");
+    return 2;
+  }
+
+  mkdirSync(opts.outDir, { recursive: true });
+  const page = cx.pages()[0] ?? (await cx.newPage());
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const saved = [];
+  let projectUrl = ledger.projectUrl || null;
+  let leadAsset = null;
+
+  for (const step of steps) {
+    const n = step.index + 1;
+    if (step.lane === LANES.WANGP) {
+      // Honest dead end rather than a silent no-op: WanGP is not wired into
+      // this CLI yet, and pretending otherwise would leave a gap in the set
+      // that nobody notices until they open the folder.
+      out(`${n}/${steps.length}  SKIPPED — ${step.why}. Draw this one with WanGP; jarvis-flow does not call it yet.`);
+      continue;
+    }
+
+    try {
+      await openComposer(page, { projectUrl });
+    } catch (err) {
+      out(`${n}/${steps.length}  FAILED — Flow's composer never appeared: ${err.message.split("\n")[0]}`);
+      continue;
+    }
+
+    let pool = step.pool;
+    if (projectUrl) {
+      const res = await setImageDefaults(page, { model: MODEL_RADIO[step.pool], outputs: 1 });
+      if (!res.applied) {
+        // Charge the pool that really drew it, not the one we wanted.
+        out(`    (could not set the model: ${res.why} — Flow used the project's default)`);
+      }
+      if (res.closed === false) {
+        out(`${n}/${steps.length}  FAILED — the settings panel would not close, so the composer stayed hidden.`);
+        continue;
+      }
+    } else {
+      out("    (first run: no project yet, so Flow's own default draws this one at x2)");
+    }
+
+    // The set's lead image, handed to every later prompt so 2.1 matches it.
+    if (step.reference && leadAsset) {
+      const ref = await attachReference(page, leadAsset);
+      if (!ref.attached) out(`    (no reference attached: ${ref.why} — this one may not match the lead)`);
+    }
+
+    const before = await assetUrls(page);
+    try {
+      await submitPrompt(page, opts.prompt);
+    } catch (err) {
+      out(`${n}/${steps.length}  FAILED to submit — ${err.message}`);
+      continue;
+    }
+
+    const url = await waitForNewAsset(page, before);
+    if (!url) {
+      out(`${n}/${steps.length}  FAILED — Flow produced no image in 4 minutes. Nothing charged to the ledger.`);
+      continue;
+    }
+
+    if (!projectUrl) {
+      projectUrl = projectUrlOf(page);
+      if (projectUrl) {
+        ledger = { ...ledger, projectUrl };
+        out(`    (project created and remembered: ${projectUrl})`);
+      }
+    }
+
+    if (!leadAsset) leadAsset = url;
+
+    let file;
+    try {
+      const { bytes, ext } = await downloadAsset(page, url);
+      file = join(opts.outDir, `flow-${stamp}-${String(n).padStart(2, "0")}.${ext}`);
+      writeFileSync(file, bytes);
+    } catch (err) {
+      out(`${n}/${steps.length}  drew, but saving failed — ${err.message}`);
+      continue;
+    }
+
+    // Only a success is charged. Flow does not count failures either.
+    ledger = record(ledger, pool, Date.now());
+    saveLedger(ledger);
+    saved.push(file);
+    const left = remaining(ledger, pool, plan(), Date.now());
+    out(`${n}/${steps.length}  ${POOL_LABEL[pool]} — ${step.why}`);
+    out(`      saved ${file}   (${left} left in that pool today)`);
+  }
+
+  out("");
+  out(saved.length ? `${saved.length} of ${steps.length} drawn into ${opts.outDir}` : "Nothing was drawn.");
+  await close();
+  return saved.length ? 0 : 1;
+}
+
 async function main() {
   const [cmd] = process.argv.slice(2);
   switch (cmd) {
@@ -110,16 +261,17 @@ async function main() {
     case "signin":
       return cmdSignin();
     case "draw":
-      out("`draw` is not wired yet — Flow's UI still needs calibrating against the live page.");
-      out(`Run \`node flow.mjs signin\` first, then ask Claude Code to finish it.`);
-      return 1;
+      return cmdDraw(process.argv.slice(3));
     default:
       out("jarvis-flow — draw with Nano Banana on your Flow quota.");
       out("");
       out("  node flow.mjs signin    sign in once, in a visible window");
       out("  node flow.mjs status    signed in? which plan? is the browser healthy?");
       out("  node flow.mjs quota     what is left in each pool today");
-      out("  node flow.mjs draw ...  draw a set (after calibration)");
+      out('  node flow.mjs draw "<prompt>" [--count N] [--out DIR] [--model nb3|2.1]');
+      out("");
+      out("  A set leads on Nano Banana 3 and continues on 2.1, with the lead");
+      out("  attached as a reference so the rest match it.");
       out("");
       out(`Flow: ${FLOW_URL}`);
       return cmd ? 1 : 0;
