@@ -1,5 +1,50 @@
 [
  {
+  "id": "2834fc79:app-builder",
+  "date": "2026-12-18",
+  "slug": "app-builder",
+  "title": "Every build Jarvis hands to Claude Code runs as the eight-phase dev company",
+  "detail": "The brief (masterPrompt) now carries a <dev_company> block and the In Queue line a short DEV_COMPANY_LINE: run app-pipeline's eight phases with its specialist agents and the ~/.claude/tools/dev-team checks, treat the features and look approved in App Builder as the owner's gates (no re-asking), and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2834fc79:jarvis-chat",
+  "date": "2026-12-18",
+  "slug": "jarvis-chat",
+  "title": "Every build Jarvis hands to Claude Code runs as the eight-phase dev company",
+  "detail": "The brief (masterPrompt) now carries a <dev_company> block and the In Queue line a short DEV_COMPANY_LINE: run app-pipeline's eight phases with its specialist agents and the ~/.claude/tools/dev-team checks, treat the features and look approved in App Builder as the owner's gates (no re-asking), and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2834fc79:jarvis",
+  "date": "2026-12-18",
+  "slug": "jarvis",
+  "title": "Every build Jarvis hands to Claude Code runs as the eight-phase dev company",
+  "detail": "The brief (masterPrompt) now carries a <dev_company> block and the In Queue line a short DEV_COMPANY_LINE: run app-pipeline's eight phases with its specialist agents and the ~/.claude/tools/dev-team checks, treat the features and look approved in App Builder as the owner's gates (no re-asking), and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2834fc79:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "Every build Jarvis hands to Claude Code runs as the eight-phase dev company",
+  "detail": "The brief (masterPrompt) now carries a <dev_company> block and the In Queue line a short DEV_COMPANY_LINE: run app-pipeline's eight phases with its specialist agents and the ~/.claude/tools/dev-team checks, treat the features and look approved in App Builder as the owner's gates (no re-asking), and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "2834fc79:website-studio",
+  "date": "2026-12-18",
+  "slug": "website-studio",
+  "title": "Every build Jarvis hands to Claude Code runs as the eight-phase dev company",
+  "detail": "The brief (masterPrompt) now carries a <dev_company> block and the In Queue line a short DEV_COMPANY_LINE: run app-pipeline's eight phases with its specialist agents and the ~/.claude/tools/dev-team checks, treat the features and look approved in App Builder as the owner's gates (no re-asking), and ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "10d77e01:motion-lab",
   "date": "2026-12-18",
   "slug": "motion-lab",
