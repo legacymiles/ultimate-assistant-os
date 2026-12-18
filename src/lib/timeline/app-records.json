@@ -2270,6 +2270,226 @@
   }
  },
  {
+  "slug": "discovery",
+  "title": "Discovery",
+  "route": "/apps/discovery",
+  "category": "Apps",
+  "reviewed": "2026-12-18",
+  "seeded": null,
+  "whatItDoes": "A map of your own area that is actually worth opening. Thirteen one-press modes — restaurants, shopping, events, date nights, family, kids, babies, adult activities, parks, free things, deals, gas, community resources — over one spine of places and events, where the same restaurant is one row however many people recommend it. Save absolutely anything and it files itself into fifteen collections that keep themselves; a California find saved on holiday is still on the shelf when you get home, even though it never clutters your Ohio feed. Birthday freebies are source-backed and sorted by what you must DO — an offer needing fourteen days' membership, fifteen days before your birthday, is the one thing on the list you will otherwise lose. The fuel planner works out the cheapest stop on your real driving route and what the detour costs you, with four answers instead of a price list. A rewards wallet encrypts your loyalty numbers and says plainly that nothing syncs, because none of those programmes publish a way for an app to read a balance. The local concierge answers from the listings on screen and admits when something is not there, rather than inventing a restaurant. Every single listing says who said so and when it was last checked — community, official or an automatic sweep — and a stale community resource shouts about it, because driving to a closed food pantry is the failure that matters. Works with no keys at all: places come from OpenStreetMap, routing from OSRM, fuel from drivers' own reports.",
+  "features": [],
+  "mustKeep": [
+   "No invented birthday freebies. `publishable()` runs on every write, the seed included. An offer with no source link must never appear.",
+   "No password field, anywhere in the wallet. `rejectSecrets` must keep refusing loudly, and there must be no column to write one into.",
+   "No fuel price presented as live. Every figure stays labelled as a driver's timestamped report or an EIA regional average. There is no \"live\" report kind, by design.",
+   "Nothing unverified reads as confirmed. `provenanceBadge` is computed from the source and the age of the last check — never a stored flag. Red is reserved for stale.",
+   "Adult-only listings never reach family, kids or baby reads. `audienceAllows` is enforced in `repo.filterAudience`, the map route and `buildShelves`.",
+   "A save is never hidden by a location filter. `inLocationScope` returns true for anywhere, saved and travel; collections apply no scope at all.",
+   "The app works with no keys. No Supabase → `.data/discovery` files. No `EIA_API_KEY` → user reports only. No `DISCOVERY_WALLET_KEY` → the wallet says so instead of storing anything.",
+   "Typing a town works as well as granting location, forever, on every screen. This broke once: the hook read a `center` field the map route never returned, so every town anybody typed answered \"we couldn't find it\" while the server had the right answer. `firstUsablePlace` is tested.",
+   "`/api/discovery/admin` stays owner-only in `hubAccess.ts` as well as in the route.",
+   "No screen may ever stay invisible. `Reveal` fades sections in on scroll, and where a browser throttles its rendering an IntersectionObserver callback never fires at all — measured, with a fresh observer on a fully on-screen element — which left every shelf below the fold at opacity 0. It now checks geometry on mount, listens to scroll, and shows unconditionally after four seconds. A reveal is decoration; the content under it is the app.",
+   "An absent number is not zero. `Number(null)` is `0`, so a visitor with no location was being placed at 0°N 0°E and told \"0 things within 25 miles\". `num` and `n` guard null, undefined and \"\" before converting, and a distance scope with no origin widens to \"anywhere\" rather than emptying.",
+   "The Event Scout never files a press release. An RSS post has a title and a date exactly like a listing does; the first real sweep brought back eighteen museum announcements. A one-off whose date has already passed is dropped, and a recurring event is never dropped for its first date.",
+   "Our faults are logged, the caller's are not. `errorResponse` sends 5xx and store-unreachable to `reportServer` under the route's own name, and the browser's fetch helper sends network failures and 5xx to `reportCaught`. A 400 stays out: filing valid rejections buries the real ones."
+  ],
+  "requested": [
+   "Age + audience gate (11 bands). The owner skipped it when picking features. Only the minimal `adultOnly` floor was kept, because toddler activities and nightlife share one database.",
+   "The Event Scout on a timer. It is built and works on real calendars, but the owner presses it. A scheduled sweep wants a cron caller and a rate-limit budget, and neither exists yet.",
+   "Ticketmaster. Wired, and off until `TICKETMASTER_API_KEY` is set. The key is free; the desk says so rather than pretending the source is unavailable.",
+   "Shopping & deal discovery beyond local offers (retail price tracking)."
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/discovery",
+     "access": "public"
+    }
+   ],
+   "folders": [
+    "src/app/api/discovery/",
+    "src/components/discovery/",
+    "src/lib/discovery/"
+   ],
+   "api": [
+    {
+     "path": "/api/discovery",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/route.ts"
+    },
+    {
+     "path": "/api/discovery/admin",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/discovery/admin/route.ts"
+    },
+    {
+     "path": "/api/discovery/birthday",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/birthday/route.ts"
+    },
+    {
+     "path": "/api/discovery/collections",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/collections/route.ts"
+    },
+    {
+     "path": "/api/discovery/community",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/community/route.ts"
+    },
+    {
+     "path": "/api/discovery/deals",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/deals/route.ts"
+    },
+    {
+     "path": "/api/discovery/events",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/events/route.ts"
+    },
+    {
+     "path": "/api/discovery/fuel",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/fuel/route.ts"
+    },
+    {
+     "path": "/api/discovery/map",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/map/route.ts"
+    },
+    {
+     "path": "/api/discovery/wallet",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "public",
+     "file": "src/app/api/discovery/wallet/route.ts"
+    }
+   ],
+   "signIn": [
+    {
+     "what": "Needs a signed-in user (requireUser / auth.getUser)",
+     "files": [
+      "src/app/api/discovery/birthday/route.ts",
+      "src/app/api/discovery/fuel/route.ts",
+      "src/app/api/discovery/map/route.ts",
+      "src/app/api/discovery/route.ts",
+      "src/app/api/discovery/wallet/route.ts",
+      "src/lib/discovery/server/access.ts"
+     ]
+    },
+    {
+     "what": "Owner-only check (requireOwner / isOwner)",
+     "files": [
+      "src/app/api/discovery/admin/route.ts",
+      "src/lib/discovery/server/access.ts"
+     ]
+    }
+   ],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [
+    {
+     "what": "discovery:where:v1",
+     "files": [
+      "src/lib/discovery/useDiscovery.ts"
+     ]
+    }
+   ],
+   "serverDocs": [],
+   "env": [
+    {
+     "what": "DISCOVERY_WALLET_KEY",
+     "files": [
+      "src/lib/discovery/server/wallet.ts"
+     ]
+    },
+    {
+     "what": "EIA_API_KEY",
+     "files": [
+      "src/lib/discovery/server/fuelPrices.ts",
+      "src/lib/discovery/server/sources.ts"
+     ]
+    },
+    {
+     "what": "HUB_OWNER_EMAILS",
+     "files": [
+      "src/lib/discovery/server/access.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_SUPABASE_URL",
+     "files": [
+      "src/lib/discovery/server/store.ts"
+     ]
+    },
+    {
+     "what": "SUPABASE_SERVICE_ROLE_KEY",
+     "files": [
+      "src/lib/discovery/server/store.ts"
+     ]
+    },
+    {
+     "what": "TICKETMASTER_API_KEY",
+     "files": [
+      "src/lib/discovery/server/eventScout.ts",
+      "src/lib/discovery/server/sources.ts"
+     ]
+    }
+   ],
+   "ai": [],
+   "callers": [],
+   "tests": [
+    "src/lib/discovery/birthday.test.ts",
+    "src/lib/discovery/classify.test.ts",
+    "src/lib/discovery/concierge.test.ts",
+    "src/lib/discovery/dedupe.test.ts",
+    "src/lib/discovery/eventScout.test.ts",
+    "src/lib/discovery/fuel.test.ts",
+    "src/lib/discovery/provenance.test.ts",
+    "src/lib/discovery/rank.test.ts",
+    "src/lib/discovery/scope.test.ts",
+    "src/lib/discovery/server/access.test.ts",
+    "src/lib/discovery/server/profile.test.ts",
+    "src/lib/discovery/server/wallet.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "viral-studio-content",
   "title": "Viral Studio Content",
   "route": "/apps/viral-studio-content",

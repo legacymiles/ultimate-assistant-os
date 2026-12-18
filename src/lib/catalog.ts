@@ -168,6 +168,33 @@ export const PROJECTS: CatalogProject[] = [
     hue: [315, 190],
   },
   {
+    slug: "discovery",
+    title: "Discovery",
+    tag: "Everything around you, on one map",
+    category: "Apps",
+    overview:
+      "A map of your own area that is actually worth opening. Thirteen one-press modes \u2014 restaurants, " +
+      "shopping, events, date nights, family, kids, babies, adult activities, parks, free things, deals, " +
+      "gas, community resources \u2014 over one spine of places and events, where the same restaurant is one " +
+      "row however many people recommend it. Save absolutely anything and it files itself into fifteen " +
+      "collections that keep themselves; a California find saved on holiday is still on the shelf when " +
+      "you get home, even though it never clutters your Ohio feed. Birthday freebies are source-backed " +
+      "and sorted by what you must DO \u2014 an offer needing fourteen days' membership, fifteen days before " +
+      "your birthday, is the one thing on the list you will otherwise lose. The fuel planner works out " +
+      "the cheapest stop on your real driving route and what the detour costs you, with four answers " +
+      "instead of a price list. A rewards wallet encrypts your loyalty numbers and says plainly that " +
+      "nothing syncs, because none of those programmes publish a way for an app to read a balance. The " +
+      "local concierge answers from the listings on screen and admits when something is not there, " +
+      "rather than inventing a restaurant. Every single listing says who said so and when it was last " +
+      "checked \u2014 community, official or an automatic sweep \u2014 and a stale community resource shouts " +
+      "about it, because driving to a closed food pantry is the failure that matters. Works with no " +
+      "keys at all: places come from OpenStreetMap, routing from OSRM, fuel from drivers' own reports.",
+    status: "live",
+    appUrl: "/apps/discovery",
+    iconStyle: "aurora",
+    hue: [178, 258],
+  },
+  {
     slug: "viral-studio-content",
     title: "Viral Studio Content",
     tag: "Paste it, hover it, keep it",

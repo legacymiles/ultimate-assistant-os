@@ -1,0 +1,513 @@
+/* ---------------------------------------------------------------------------
+   Discovery — the house look, applied once.
+
+   Large, minimal, glass, futuristic (house-standard). Everything is scoped
+   under .dsc so nothing here can leak into another app in the hub.
+
+   The palette is one deep teal-black ground with an aurora behind it and a
+   per-category hue that every marker, chip and card edge shares. A category's
+   hue is set on the element as --dsc-hue, so a restaurant pin and a restaurant
+   card are visibly the same thing without a second colour table.
+--------------------------------------------------------------------------- */
+
+.dsc {
+  --dsc-ink: #e8f4f7;
+  --dsc-dim: #8ea8b2;
+  --dsc-ground: #05090e;
+  --dsc-raise: rgba(255, 255, 255, 0.045);
+  --dsc-edge: rgba(255, 255, 255, 0.1);
+  --dsc-accent: #3fe0d0;
+  --dsc-accent-2: #7a8dff;
+  --dsc-warn: #ffb547;
+  --dsc-bad: #ff6b7a;
+  --dsc-hue: 178;
+  --dsc-rail: 272px;
+
+  color: var(--dsc-ink);
+  background: var(--dsc-ground);
+  min-height: 100dvh;
+  font-feature-settings: "ss01" 1, "cv11" 1;
+}
+
+@media (prefers-color-scheme: light) {
+  .dsc[data-theme="auto"] {
+    --dsc-ink: #0a1a20;
+    --dsc-dim: #4a6670;
+    --dsc-ground: #f2f7f8;
+    --dsc-raise: rgba(10, 26, 32, 0.04);
+    --dsc-edge: rgba(10, 26, 32, 0.1);
+  }
+}
+
+.dsc[data-theme="light"] {
+  --dsc-ink: #0a1a20;
+  --dsc-dim: #4a6670;
+  --dsc-ground: #f2f7f8;
+  --dsc-raise: rgba(10, 26, 32, 0.04);
+  --dsc-edge: rgba(10, 26, 32, 0.1);
+}
+
+/* The aurora. One element, fixed, behind everything, and it is the only thing
+   on the page that moves on its own — slowly, and off entirely for anyone who
+   asked for less motion. */
+.dsc-aurora {
+  position: fixed;
+  inset: -20% -10% auto -10%;
+  height: 70vh;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(45% 55% at 20% 20%, color-mix(in oklab, var(--dsc-accent) 26%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 80% 10%, color-mix(in oklab, var(--dsc-accent-2) 24%, transparent), transparent 70%);
+  filter: blur(60px);
+  opacity: 0.55;
+  animation: dsc-drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes dsc-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.12); }
+}
+
+/* Glass. One recipe, used everywhere, so nothing in the app is a plain box. */
+.dsc-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+  border: 1px solid var(--dsc-edge);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-radius: 20px;
+}
+
+.dsc[data-theme="light"] .dsc-glass,
+.dsc[data-theme="auto"] .dsc-glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.5));
+}
+
+/* ----- the Feature Rail -------------------------------------------------- */
+
+/* Shown from 1024px up. A Tailwind `hidden lg:flex` on the element loses to
+   this class on specificity ties, which put the phone bar on a laptop screen in
+   the first screenshot — so both bars decide their own visibility here, and the
+   `display` lives in the media query at the END of the rule, not before it. */
+.dsc-rail {
+  display: none;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: var(--dsc-rail);
+  flex: 0 0 var(--dsc-rail);
+  padding: 22px 16px;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  z-index: 3;
+}
+
+@media (min-width: 1024px) {
+  .dsc-rail { display: flex; }
+}
+
+.dsc-railbtn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dsc-dim);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.dsc-railbtn:hover {
+  color: var(--dsc-ink);
+  background: var(--dsc-raise);
+}
+
+.dsc-railbtn[aria-current="true"] {
+  color: var(--dsc-ink);
+  background: color-mix(in oklab, var(--dsc-accent) 14%, transparent);
+  border-color: color-mix(in oklab, var(--dsc-accent) 38%, transparent);
+}
+
+.dsc-railbtn svg { flex: 0 0 22px; }
+
+.dsc-railbtn small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.72;
+  margin-top: 2px;
+}
+
+/* ----- the phone bar ----------------------------------------------------- */
+
+/* The phone bar, hidden once the rail appears. Same ordering rule as the rail
+   above: the media query comes AFTER the rule it overrides. */
+.dsc-tabbar {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 40;
+  display: grid;
+  grid-auto-flow: column;
+  padding: 8px 6px;
+  gap: 2px;
+  border-radius: 22px;
+}
+
+@media (min-width: 1024px) {
+  .dsc-tabbar { display: none; }
+}
+
+.dsc-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--dsc-dim);
+  font-size: 10.5px;
+  font-weight: 650;
+  border-radius: 14px;
+  cursor: pointer;
+  min-height: 52px;
+}
+
+.dsc-tab[aria-current="true"] {
+  color: var(--dsc-ink);
+  background: color-mix(in oklab, var(--dsc-accent) 16%, transparent);
+}
+
+/* ----- type -------------------------------------------------------------- */
+
+.dsc-h1 {
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 1.03;
+  margin: 0;
+}
+
+.dsc-h2 {
+  font-size: clamp(20px, 2.4vw, 27px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.dsc-lede {
+  font-size: clamp(15px, 1.5vw, 18px);
+  color: var(--dsc-dim);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* ----- controls ---------------------------------------------------------- */
+
+.dsc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--dsc-edge);
+  background: var(--dsc-raise);
+  color: var(--dsc-dim);
+  font-size: 13.5px;
+  font-weight: 620;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.dsc-chip:hover { color: var(--dsc-ink); }
+
+.dsc-chip[aria-pressed="true"] {
+  color: #04121a;
+  background: color-mix(in oklab, hsl(var(--dsc-hue) 78% 62%) 92%, white);
+  border-color: transparent;
+}
+
+.dsc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 15px 24px;
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, var(--dsc-accent), var(--dsc-accent-2));
+  color: #03131a;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.dsc-btn:hover { filter: brightness(1.08); }
+.dsc-btn:active { transform: translateY(1px); }
+.dsc-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+
+.dsc-btn-quiet {
+  background: var(--dsc-raise);
+  border-color: var(--dsc-edge);
+  color: var(--dsc-ink);
+}
+
+.dsc-input {
+  width: 100%;
+  padding: 14px 16px;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1px solid var(--dsc-edge);
+  background: var(--dsc-raise);
+  color: var(--dsc-ink);
+  font-size: 15.5px;
+  outline: none;
+}
+
+.dsc-input:focus-visible {
+  border-color: color-mix(in oklab, var(--dsc-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--dsc-accent) 22%, transparent);
+}
+
+.dsc :focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--dsc-accent) 75%, transparent);
+  outline-offset: 2px;
+}
+
+/* ----- cards ------------------------------------------------------------- */
+
+.dsc-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--dsc-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1), border-color 220ms ease;
+}
+
+.dsc-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, hsl(var(--dsc-hue) 80% 62%) 45%, transparent);
+}
+
+.dsc-card::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, hsl(var(--dsc-hue) 85% 62%), transparent);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.dsc-card:hover::after { opacity: 0.9; }
+
+.dsc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: hsl(var(--dsc-badge-hue, 150) 70% 76%);
+  background: hsl(var(--dsc-badge-hue, 150) 70% 50% / 0.16);
+  border: 1px solid hsl(var(--dsc-badge-hue, 150) 70% 60% / 0.3);
+}
+
+/* ----- the map ----------------------------------------------------------- */
+
+.dsc-map {
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #060a10;
+}
+
+.dsc-map .leaflet-container { background: #060a10; font: inherit; }
+
+/* The dark map. OpenStreetMap only publishes a light raster tile, so the tile
+   PANE is inverted rather than the map: markers, popups and controls live in
+   their own panes and keep their real colours. */
+.dsc[data-theme="dark"] .dsc-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(192deg) brightness(0.86) contrast(1.06) saturate(0.5);
+}
+.dsc-map .leaflet-control-attribution { background: rgba(0, 0, 0, 0.55); color: #7f98a2; }
+.dsc-map .leaflet-control-attribution a { color: #9fb6bf; }
+
+.dsc-pin {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg);
+  border: 1.5px solid hsl(var(--pin-hue) 85% 72%);
+  background: hsl(var(--pin-hue) 70% 22%);
+  box-shadow: 0 0 0 4px hsl(var(--pin-hue) 85% 55% / 0.16), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.dsc-pin svg { transform: rotate(45deg); }
+
+.dsc-pin[data-dim="true"] { opacity: 0.62; border-style: dashed; }
+
+/* The floating concierge button: the one thing allowed to sit over the map. */
+.dsc-fab {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  min-height: 56px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--dsc-accent) 45%, transparent);
+  background: rgba(6, 14, 20, 0.82);
+  backdrop-filter: blur(16px);
+  color: var(--dsc-ink);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.dsc-fab::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dsc-accent);
+  box-shadow: 0 0 10px var(--dsc-accent);
+}
+
+/* ----- sheets ------------------------------------------------------------ */
+
+.dsc-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: end center;
+  background: rgba(2, 6, 10, 0.6);
+  backdrop-filter: blur(6px);
+  animation: dsc-fade 180ms ease both;
+}
+
+@media (min-width: 900px) {
+  .dsc-sheet { place-items: center; }
+}
+
+.dsc-sheet > div {
+  width: min(680px, 100%);
+  max-height: 88dvh;
+  overflow-y: auto;
+  animation: dsc-rise 240ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+@keyframes dsc-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dsc-rise { from { transform: translateY(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ----- scroll reveal ----------------------------------------------------- */
+
+.dsc-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 620ms cubic-bezier(0.2, 0.7, 0.3, 1), transform 620ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.dsc-reveal[data-shown="true"] { opacity: 1; transform: none; }
+
+/* ----- shelves ----------------------------------------------------------- */
+
+.dsc-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 1fr);
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+
+.dsc-shelf > * { scroll-snap-align: start; }
+
+@media (min-width: 1100px) {
+  .dsc-shelf { grid-auto-columns: minmax(280px, 1fr); }
+}
+
+/* ----- tables (the owner likes dense) ------------------------------------ */
+
+.dsc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+.dsc-table th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dsc-dim);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dsc-edge);
+  white-space: nowrap;
+}
+
+.dsc-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid color-mix(in oklab, var(--dsc-edge) 60%, transparent);
+  vertical-align: middle;
+}
+
+.dsc-table tbody tr:hover { background: var(--dsc-raise); }
+
+/* ----- misc -------------------------------------------------------------- */
+
+.dsc-scroll-x {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.dsc-scroll-x::-webkit-scrollbar { display: none; }
+
+.dsc-empty {
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--dsc-dim);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsc *,
+  .dsc-aurora {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+  .dsc-reveal { opacity: 1; transform: none; }
+}

@@ -120,6 +120,13 @@ const REGISTRY = {
   "dtf/types.ts": { kind: NOT, why: "A generated artwork file." },
   "buildflip-2/types.ts": { kind: NOT, why: "A listing's photos and its source listing page." },
   "friends-night-out/types.ts": { kind: NOT, why: "An event's page and poster, found by search for one night out." },
+  // Discovery is a directory of places the app found, not a list of sites the
+  // owner saved. Every address on a listing belongs to that listing — the
+  // venue's page, the offer, the rewards programme to sign up for, a photo —
+  // and lives beside it, exactly as a recipe's source link does. The owner's
+  // OWN saves here are places and events, not web addresses, so there is
+  // nothing for the websites library to show that the listing does not.
+  "discovery/types.ts": { kind: NOT, why: "A found listing's own page, poster, offer and signup link — the listing's, not the owner's." },
 };
 
 // ---------------------------------------------------------------------------
