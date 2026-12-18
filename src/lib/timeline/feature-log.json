@@ -1,5 +1,23 @@
 [
  {
+  "id": "524b1cd8:jarvis-brain",
+  "date": "2026-12-18",
+  "slug": "jarvis-brain",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "524b1cd8:video-director",
+  "date": "2026-12-18",
+  "slug": "video-director",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3437445e:motion-lab",
   "date": "2026-12-18",
   "slug": "motion-lab",
@@ -32,6 +50,24 @@
   "slug": "projects-timeline",
   "title": "A song becomes a 3D film that lands on every note",
   "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2e5bc12:jarvis-brain",
+  "date": "2026-12-18",
+  "slug": "jarvis-brain",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2e5bc12:video-director",
+  "date": "2026-12-18",
+  "slug": "video-director",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
   "group": "supporting",
   "source": "git"
  },
