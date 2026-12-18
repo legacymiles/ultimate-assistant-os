@@ -26,8 +26,9 @@ const MAX_REFS = 6;
 // technical layer the person never sees is applied the same way every time.
 //
 // Lanes, cheapest first: the owner's own PC (WanGP + Flux 2 Klein, free),
-// then the paid image model through the hub's provider. References need the
-// paid lane — WanGP's reference path is not wired (src/lib/images/server/draw.ts).
+// then the paid image model through the hub's provider. The owner's own tab
+// draws on the card for this route, references included (src/lib/images/pcDraw.ts):
+// it asks for a `plan`, draws, and posts the picture back as `image`.
 export async function POST(req: Request) {
   try {
     const body = await readJson(req);
@@ -45,9 +46,22 @@ export async function POST(req: Request) {
     const gate = await spendGate("generate");
     const size = { width: a.deliverable.width, height: a.deliverable.height };
 
+    // A tab that is going to draw this itself, on the owner's own card, asks
+    // what to draw first. Only this route knows how to turn chips into the
+    // final prompt; only the browser can reach the card (this runs on
+    // Cloudflare). Nothing is drawn, charged or stored by the plan call.
+    if (body.plan === 1 || body.plan === true) {
+      return Response.json({ plan: true, prompt: a.final, ...size, seed: Date.now() % 100000 + variant });
+    }
+    // ...and the picture it drew comes back here to be kept. Validated and
+    // re-encoded by `ingest` below like any other picture.
+    const drawnByTab = typeof body.image === "string" && /^data:image\/[a-z0-9.+-]+;base64,/i.test(body.image) ? body.image : "";
+
     let image: string | null = null;
     let lane = "";
-    const free = await drawFreeFirst({ prompt: a.final, purpose: "branded", ...size, seed: Date.now() % 100000 + variant, refs: refs.map((r) => r.dataUrl) });
+    const free = drawnByTab
+      ? { image: drawnByTab, lane: "local" as const }
+      : await drawFreeFirst({ prompt: a.final, purpose: "branded", ...size, seed: Date.now() % 100000 + variant, refs: refs.map((r) => r.dataUrl) });
     if (free) {
       image = free.image;
       lane = free.lane === "local" ? "Flux 2 Klein on your PC" : "free lane";

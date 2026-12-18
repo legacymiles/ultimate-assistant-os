@@ -478,7 +478,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
                   title="Which model draws it"
                   value={model?.id ?? ""}
                   onChange={setModelId}
-                  options={api.models.map((m) => ({ value: m.id, label: m.ready ? m.name : `${m.name} (off)` }))}
+                  options={api.models.map((m) => ({ value: m.id, label: m.ready || (m.lane === "local" && drawer?.up) ? m.name : `${m.name} (off)` }))}
                 />
               ) : null}
               {model ? <Chip title="Shape" value={aspect} onChange={setAspect} options={model.ratios.map((r) => ({ value: r, label: r }))} /> : null}

@@ -8,6 +8,8 @@ import { useRef, useState } from "react";
 import { RefreshCw, Shuffle, Wand2 } from "lucide-react";
 import type { Assembled } from "@/lib/image-studio/inspire/assemble";
 import type { InspireImage } from "@/lib/image-studio/inspire/types";
+import { drawOnMyPc } from "@/lib/images/pcDraw";
+import { probeLocalDrawer } from "@/lib/image-studio/styleprint/localDraw";
 import { api, urlToDataUrl } from "../api";
 import { useInspire } from "../store";
 import { Shot, Spinner } from "../ui";
@@ -54,7 +56,19 @@ export function Generate({ assembled }: { assembled: Assembled }) {
     if (!job) return false;
     patchSlot(runId, idx, { status: "drawing" });
     try {
-      const r = await api.post<{ image: InspireImage; lane: string }>("/generate", { ...job.body, variant: job.variants[idx] });
+      const body = { ...job.body, variant: job.variants[idx] };
+      // Free first, on the owner's own card, WITH the attached references. The
+      // server cannot reach that card and sends any reference to a paid model,
+      // so the tab asks what to draw, draws it, and hands the picture back to
+      // be kept. A drawer that is not reachable (phone, WanGP shut) falls
+      // through to the old path untouched.
+      let drawn: string | undefined;
+      if ((await probeLocalDrawer()).up) {
+        const plan = await api.post<{ plan?: boolean; prompt: string; width: number; height: number; seed: number }>("/generate", { ...body, plan: 1 });
+        const refs = ((job.body.refs as { dataUrl: string }[] | undefined) ?? []).map((x) => x.dataUrl);
+        drawn = plan.plan ? (await drawOnMyPc({ prompt: plan.prompt, width: plan.width, height: plan.height, seed: plan.seed, refs }))?.image : undefined;
+      }
+      const r = await api.post<{ image: InspireImage; lane: string }>("/generate", drawn ? { ...body, image: drawn } : body);
       upsertOwnImage(r.image);
       patchSlot(runId, idx, { status: "done", image: r.image }, r.lane);
       return true;

@@ -11,7 +11,8 @@ import { AGENTS, agentById } from "@/lib/image-studio/agents";
 import { loadGallery, saveGallery, type GalleryItem } from "@/lib/image-studio/gallery";
 import { dataUrlToBlob, deleteMedia, downscaleToDataUrl, getMedia, putMedia } from "@/lib/image-studio/media";
 import { isHeic, pickImageFiles } from "@/lib/image-studio/files";
-import { fallbackPrompt, MAX_REFS } from "@/lib/image-studio/prompt";
+import { aspectRatio, fallbackPrompt, generationText, MAX_REFS } from "@/lib/image-studio/prompt";
+import { drawOnMyPc, sizeForRatio } from "@/lib/images/pcDraw";
 import { uid } from "@/lib/utils";
 
 export function ImageStudio() {
@@ -69,7 +70,23 @@ export function ImageStudio() {
   const runJob = async (job: Job) => {
     setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...job, status: "running", message: "" } : j)));
     try {
-      const res = await generateOne({ agentId: job.agentId, prompt: job.prompt, refs: job.refs, variant: job.variant });
+      // Free first, on the owner's own card, WITH the attached pictures. The
+      // server route cannot reach that card (it runs on Cloudflare) and treats
+      // any request carrying a reference as a paid-model job, so a photo the
+      // owner attached never reached Flux. The tab can, so the tab draws; null
+      // means "drawer not reachable" and the old server path carries on.
+      const agent = agentById(job.agentId);
+      const onPc = agent
+        ? await drawOnMyPc({
+            prompt: generationText(agent, job.prompt, job.refs),
+            ...sizeForRatio(aspectRatio(agent.aspect)),
+            seed: job.variant,
+            refs: job.refs.map((r) => r.dataUrl),
+          })
+        : null;
+      const res = onPc
+        ? { image: onPc.image, model: "wangp/flux2_klein_4b", refusal: undefined, offline: false }
+        : await generateOne({ agentId: job.agentId, prompt: job.prompt, refs: job.refs, variant: job.variant });
       if (!res.image) {
         setJobs((prev) =>
           prev.map((j) => (j.id === job.id ? { ...j, status: "refused", message: res.refusal ?? "No image came back." } : j)),
