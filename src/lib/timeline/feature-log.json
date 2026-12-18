@@ -1,5 +1,23 @@
 [
  {
+  "id": "b7e83698:video-director",
+  "date": "2026-12-18",
+  "slug": "video-director",
+  "title": "A clip that stalls says so instead of spinning for ever",
+  "detail": "The helper on the PC can keep its port open and stop answering. Three calls to it had no deadline at all - the job, every status check and the file - so a clip sat on \"Rendering\" for ever: no message, nothing logged, nothing to press. Measured live today.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b7e83698:jarvis",
+  "date": "2026-12-18",
+  "slug": "jarvis",
+  "title": "A clip that stalls says so instead of spinning for ever",
+  "detail": "The helper on the PC can keep its port open and stop answering. Three calls to it had no deadline at all - the job, every status check and the file - so a clip sat on \"Rendering\" for ever: no message, nothing logged, nothing to press. Measured live today.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "836ff5e6:motion-lab",
   "date": "2026-12-18",
   "slug": "motion-lab",
