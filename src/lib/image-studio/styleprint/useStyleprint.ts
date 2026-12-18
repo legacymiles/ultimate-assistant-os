@@ -147,6 +147,26 @@ export function useStyleprint() {
       brief: (body: { styleprintId: string; message: string; past?: { role: "user" | "agent"; text: string }[]; images?: string[]; brain?: string }) =>
         run("brief", () => call<{ reply: string; subject: string; ideas: string[]; offline?: boolean }>("/brief", { method: "POST", body: JSON.stringify(body) })),
 
+      /**
+       * What to draw, without drawing it.
+       *
+       * The first half of a free local render: only the server can turn a
+       * style into a prompt, and only the browser can reach WanGP on the
+       * owner's own card (src/lib/image-studio/styleprint/localDraw.ts). This
+       * asks for the prompt and the pixel size; the tab draws it and posts the
+       * bytes back through `generate`. Nothing is charged or kept by this call.
+       */
+      planDraw: (body: Record<string, unknown>) =>
+        run("generate", () =>
+          call<{
+            plan: true;
+            prompt: { prompt: string; negative: string; blocks: { label: string; text: string }[] };
+            lane: string;
+            model: { id: string; name: string; lane: string };
+            draw: { width: number; height: number; negative: string; seed: number };
+          }>("/generate", { method: "POST", body: JSON.stringify({ ...body, plan: 1 }) }),
+        ),
+
       /** One image. A batch of four is four calls — see the generate route. */
       generate: (body: Record<string, unknown>) =>
         run("generate", () => call<{ image: Generation["images"][number]; generation?: Generation; draft?: StyleDraft; prompt: { prompt: string; negative: string; blocks: { label: string; text: string }[] }; lane: string; note?: string }>("/generate", { method: "POST", body: JSON.stringify(body) })),

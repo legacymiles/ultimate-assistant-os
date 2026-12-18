@@ -1,30 +1,109 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// The generation workspace.
+// The generation workspace — a CHAT, not a form.
 //
-// Your prompt + the style's spec + (optionally) a reference + the model you
-// chose. The controls shown are the ones THIS model honours and no others: a
-// negative-prompt box that the model ignores is a lie the interface tells, so
-// it is not rendered. A model that cannot run right now stays visible and says
-// why, rather than disappearing.
+// The owner, 17 Dec 2026: *"the page is like i am filling out a quesiionare
+// form instead of a prompt … it is a minimal chat interface where users can
+// add images and then u see the image. as u type the chatbar gets bigger …
+// there is pretty much 1 way this jarvis chat harness should look."*
 //
-// "What gets sent" shows the assembled prompt before you press the button,
-// because a style that works by magic is a style you cannot debug.
+// What this page used to be: a pinned 530px style card, a chat panel, then
+// "The subject" textarea, a Model radio group, a Shape select, a How-many
+// select, a negative-prompt input, a file input and a Generate button, each in
+// its own labelled row — eight controls stacked down the page before anything
+// could happen, with the results in a second column.
+//
+// What it is now, and what every other chat in the hub should become:
+//
+//   a slim style chip   — what you are drawing in, 44px tall, scrolling away
+//                         with the page. It was sticky and half a screen tall,
+//                         which is how it ended up "taking up the page even as
+//                         i scroll".
+//   one thread          — what you said, what the agent said, and the pictures
+//                         themselves, in the order they happened.
+//   one composer        — src/components/chat-shell/ChatComposer: a box that
+//                         grows as you type, pictures you can see before you
+//                         send them, and ONE dock row holding the model
+//                         pickers, the shape and the count as chips.
+//
+// The brain picker is the hub's own <ModelPicker>, reading the one universal
+// list in src/lib/new-jarvis/chatModels.ts — so a model the owner adds there
+// shows up here, which is the whole point of the complaint that started this.
+//
+// Sending draws. Attach a picture and the agent reads it into a subject first,
+// then draws that; "Write it for me" runs the agent on its own so the words
+// can be edited before anything is spent.
 // ---------------------------------------------------------------------------
 
-import { useEffect, useMemo, useState } from "react";
-import type { Generation, Styleprint } from "@/lib/image-studio/styleprint/types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Generation, StyleDraft, StyleSpec, Styleprint, StyleprintPreview } from "@/lib/image-studio/styleprint/types";
 import { summarise } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
+import { DEFAULT_BRAIN, brainCosts } from "@/lib/image-studio/styleprint/brains";
+import { drawLocally, probeLocalDrawer, type DrawerState } from "@/lib/image-studio/styleprint/localDraw";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
+import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import type { Screen } from "./StyleprintApp";
-import { Empty, Field, FeatureRail, Lit, ProviderNotice, StyleCard } from "./parts";
+import { FeatureRail, ProviderNotice } from "./parts";
 import { Icon } from "./icons";
 import { lookFor, seedOf, Swatch } from "./Swatch";
-import { PictureAgent } from "./PictureAgent";
 
 type Shot = Generation["images"][number] & { generationId?: string };
+
+/**
+ * The look this chat is drawing in — a saved Styleprint, or a Mixer draft.
+ *
+ * Both reach the same chat bar on purpose (owner, 17 Dec 2026: *"there should
+ * only be 1 place to enter a prompt. no questionarre."*). The Mixer used to
+ * carry its own "A picture of…" field and its own Draw button, which was a
+ * second prompt box with none of the chat's attachments, model picker or
+ * thread. Now it links here and this screen knows how to draw a draft.
+ */
+interface Drawable {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  spec: StyleSpec;
+  version: number;
+  cover?: StyleprintPreview;
+  look?: string;
+  /** False for a Mixer draft: it has no public page to link to yet. */
+  saved: boolean;
+}
+
+const fromStyle = (s: Styleprint): Drawable => ({
+  id: s.id,
+  name: s.name,
+  description: s.description,
+  category: s.category,
+  spec: s.spec,
+  version: s.version,
+  cover: s.examples?.[0] ?? s.previews?.[0],
+  look: s.look,
+  saved: true,
+});
+
+const fromDraft = (d: StyleDraft): Drawable => ({
+  id: d.id,
+  name: d.name || "Your mix",
+  description: d.description,
+  category: d.category,
+  spec: d.spec,
+  version: d.version,
+  cover: d.previews?.[0],
+  saved: false,
+});
+
+type Turn =
+  | { kind: "you"; text: string; shots: string[] }
+  | { kind: "agent"; text: string }
+  | { kind: "picture"; shot: Shot; lane: string }
+  | { kind: "trouble"; text: string };
+
+const MAX_SHOTS = 3;
 
 async function toDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -35,54 +114,173 @@ async function toDataUrl(file: File): Promise<string> {
   });
 }
 
-export function GenerateView({ api, go, id }: { api: StyleprintApi; go: (s: Screen) => void; id: string }) {
-  const [style, setStyle] = useState<Styleprint | null>(null);
-  const [prompt, setPrompt] = useState("");
+/** One compact dropdown for the dock: a label and a value, not a labelled row. */
+function Chip({ title, value, onChange, options }: { title: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  return (
+    <label className="sp-chip" title={title}>
+      <span className="sr-only">{title}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={title}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+export function GenerateView({ api, go, id, draft = false }: { api: StyleprintApi; go: (s: Screen) => void; id: string; draft?: boolean }) {
+  const [style, setStyle] = useState<Drawable | null>(null);
+  const [thread, setThread] = useState<Turn[]>([]);
+  const [text, setText] = useState("");
+  const [shots, setShots] = useState<string[]>([]);
+  const [busy, setBusy] = useState("");
   const [modelId, setModelId] = useState("");
+  const [brain, setBrain] = useState(DEFAULT_BRAIN);
   const [aspect, setAspect] = useState("");
   const [count, setCount] = useState(1);
-  const [negative, setNegative] = useState("");
-  const [reference, setReference] = useState("");
-  const [shots, setShots] = useState<Shot[]>([]);
-  const [pending, setPending] = useState(0);
-  const [sent, setSent] = useState<{ prompt: string; negative: string; blocks: { label: string; text: string }[] } | null>(null);
-  const [note, setNote] = useState("");
+  const [drawer, setDrawer] = useState<DrawerState | null>(null);
+  const [sent, setSent] = useState<{ blocks: { label: string; text: string }[]; negative: string } | null>(null);
+  const box = useRef<HTMLDivElement>(null);
 
-  const { detail } = api;
+  const { detail, draft: loadDraft } = api;
   useEffect(() => {
-    void detail(id).then((out) => out && setStyle(out.style));
-  }, [id, detail]);
+    setStyle(null);
+    if (draft) void loadDraft(id).then((out) => out && setStyle(fromDraft(out.draft)));
+    else void detail(id).then((out) => out && setStyle(fromStyle(out.style)));
+  }, [id, draft, detail, loadDraft]);
+
+  // Ask the owner's own card whether it is awake. This is what decides whether
+  // anything can be drawn at all on the live site, so it is asked on arrival
+  // and the answer is shown rather than discovered by pressing a dead button.
+  useEffect(() => {
+    void probeLocalDrawer().then(setDrawer);
+  }, []);
 
   const model = useMemo(() => api.models.find((m) => m.id === modelId) ?? api.models.find((m) => m.ready) ?? api.models[0] ?? null, [api.models, modelId]);
 
   useEffect(() => {
     if (model && !aspect) setAspect(model.ratios[0]);
-    if (model && !model.references && reference) setReference("");
-    if (model && !model.negative && negative) setNegative("");
     if (model && count > model.maxCount) setCount(model.maxCount);
-  }, [model, aspect, reference, negative, count]);
+  }, [model, aspect, count]);
 
-  const draw = async () => {
-    if (!style || !model || !prompt.trim()) return;
-    setPending(count);
-    setNote("");
-    const made: Shot[] = [];
-    for (let n = 0; n < count; n += 1) {
-      const out = await api.generate({
-        styleprintId: style.id,
-        prompt,
-        variant: n,
-        reference: reference || undefined,
-        settings: { modelId: model.id, aspect, count: 1, negative },
-      });
-      if (!out) break;
-      made.push({ ...out.image, generationId: out.generation?.id });
-      setShots([...made, ...shots]);
-      setSent(out.prompt);
-      if (out.note) setNote(out.note);
-      setPending(count - n - 1);
+  const push = (t: Turn) => setThread((all) => [...all, t]);
+
+  useEffect(() => {
+    requestAnimationFrame(() => box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" }));
+  }, [thread.length, busy]);
+
+  const attach = async (files: File[]) => {
+    const taken: string[] = [];
+    for (const f of files) {
+      if (f.size > 4_000_000) {
+        push({ kind: "trouble", text: `${f.name} is over 4 MB, so it was left out. A screenshot or a smaller export works.` });
+        continue;
+      }
+      try {
+        taken.push(await toDataUrl(f));
+      } catch {
+        push({ kind: "trouble", text: `${f.name} couldn't be read.` });
+      }
     }
-    setPending(0);
+    if (taken.length) setShots((s) => [...s, ...taken].slice(0, MAX_SHOTS));
+  };
+
+  /** The agent turns loose words (and any attached photo) into a real subject. */
+  const askAgent = async (said: string, pics: string[]): Promise<string> => {
+    if (!style) return said;
+    // A Mixer draft has no public page for the agent to be briefed on, so the
+    // words go through exactly as typed rather than failing with a reason
+    // nobody can act on.
+    if (draft) return said;
+    setBusy("Reading what you want…");
+    const past = thread.filter((t) => t.kind === "you" || t.kind === "agent").slice(-8).map((t) => ({ role: t.kind === "you" ? ("user" as const) : ("agent" as const), text: t.kind === "you" || t.kind === "agent" ? t.text : "" }));
+    const out = await api.brief({ styleprintId: style.id, message: said || "Make something from the picture I attached.", past, images: pics, brain });
+    if (!out) {
+      push({ kind: "trouble", text: "The agent didn't answer. Nothing was spent — your own words are being used as the subject." });
+      return said;
+    }
+    push({ kind: "agent", text: out.reply });
+    return out.subject || said;
+  };
+
+  /**
+   * One picture, end to end.
+   *
+   * The free lane lives on the owner's own card and only this TAB can reach
+   * it, so a local draw is: ask the server what to draw, draw it here, hand
+   * the bytes back to be stored. Anything else is one call as before.
+   */
+  const drawOne = async (subject: string, variant: number): Promise<boolean> => {
+    if (!style || !model) return false;
+    const live = await probeLocalDrawer(variant === 0);
+    setDrawer(live);
+    const base = {
+      ...(draft ? { draftId: style.id } : { styleprintId: style.id }),
+      prompt: subject,
+      variant,
+      localReady: live.up ? 1 : 0,
+      settings: { modelId: model.id, aspect, count: 1, negative: "" },
+    };
+
+    if (live.up) {
+      const plan = await api.planDraw(base);
+      if (!plan) return false;
+      if (plan.model.lane === "local") {
+        setBusy(`Drawing on your card${count > 1 ? ` — ${variant + 1} of ${count}` : ""}…`);
+        let drawn: { image: string };
+        try {
+          drawn = await drawLocally({ prompt: plan.prompt.prompt, negative: plan.draw.negative, width: plan.draw.width, height: plan.draw.height, seed: plan.draw.seed });
+        } catch (err) {
+          push({ kind: "trouble", text: err instanceof Error ? err.message : "The picture couldn't be drawn." });
+          return false;
+        }
+        setBusy("Keeping it…");
+        const kept = await api.generate({ ...base, image: drawn.image });
+        if (!kept) return false;
+        setSent(kept.prompt);
+        push({ kind: "picture", shot: { ...kept.image, generationId: kept.generation?.id }, lane: kept.lane });
+        return true;
+      }
+    }
+
+    setBusy(`Drawing${count > 1 ? ` — ${variant + 1} of ${count}` : ""}…`);
+    const out = await api.generate(base);
+    if (!out) return false;
+    setSent(out.prompt);
+    push({ kind: "picture", shot: { ...out.image, generationId: out.generation?.id }, lane: out.lane });
+    if (out.note) push({ kind: "agent", text: out.note });
+    return true;
+  };
+
+  const send = async () => {
+    const said = text.trim();
+    const pics = shots;
+    if ((!said && !pics.length) || busy || !style) return;
+    setText("");
+    setShots([]);
+    push({ kind: "you", text: said || "This, in this style.", shots: pics });
+
+    // A picture needs reading before it can be drawn from; plain words are the
+    // subject already, and sending them straight through is one fewer wait.
+    const subject = pics.length ? await askAgent(said, pics) : said;
+    if (!subject) {
+      setBusy("");
+      return;
+    }
+    for (let n = 0; n < count; n += 1) {
+      const ok = await drawOne(subject, n);
+      if (!ok) break;
+    }
+    setBusy("");
+  };
+
+  const writeItForMe = async () => {
+    if (busy || !style) return;
+    const subject = await askAgent(text.trim(), shots);
+    setBusy("");
+    if (subject) setText(subject);
   };
 
   if (!style) {
@@ -93,221 +291,196 @@ export function GenerateView({ api, go, id }: { api: StyleprintApi; go: (s: Scre
     );
   }
 
+  const cover = style.cover;
+  const costs = brainCosts(brain);
+  const blocked = !model?.ready && !drawer?.up;
+
   return (
     <>
-      <div className="page-head">
-        <div>
-          <p className="kicker">Generate · {style.name}</p>
-          <h1 className="h1">Your subject, this style</h1>
-          <p className="lede">{style.description || summarise(style.spec)}</p>
-        </div>
-        <button className="btn btn-sm" type="button" onClick={() => go({ at: "style", id: style.id })}>
-          <Icon name="eye" size={18} />
-          <span>See the full spec</span>
+      {/* The style you are drawing in: a chip, not a poster. It scrolls away
+          with everything else — it used to be sticky and half the viewport. */}
+      <div className="sp-stylebar">
+        <button
+          type="button"
+          className="sp-stylebar-id"
+          onClick={() => go(style.saved ? { at: "style", id: style.id } : { at: "mixer", seed: style.id })}
+          title={style.saved ? "See the full spec" : "Back to the Mixer"}
+        >
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl(cover.src, draft ? { draft: style.id } : { style: style.id })} alt="" style={{ background: cover.tint }} />
+          ) : (
+            <Swatch look={lookFor(style)} seed={seedOf(style.id)} className="sw-chip" />
+          )}
+          <span>
+            <b>{style.name}</b>
+            <small>v{style.version} · {style.description || summarise(style.spec)}</small>
+          </span>
         </button>
+        <div className="sp-stylebar-do">
+          <button className="btn btn-sm" type="button" onClick={() => go({ at: "explore" })}>
+            <Icon name="explore" size={16} />
+            <span>Different style</span>
+          </button>
+          <button className="btn btn-sm" type="button" onClick={() => go({ at: "mixer", seed: style.id })}>
+            <Icon name="mixer" size={16} />
+            <span>Mix</span>
+          </button>
+        </div>
       </div>
 
       <FeatureRail
         page="generate"
         features={[
-          { icon: "spark", label: "Talk to the agent", line: "Say what you want; it writes the subject, the style does the look" },
-          { icon: "upload", label: "Reference image", line: model?.references ? "Restyle a picture you already have" : "Needs a model that takes one" },
-          { icon: "eye", label: "See what gets sent", line: "The exact prompt, before you spend anything" },
-          { icon: "history", label: "History", line: "Every generation, re-runnable", onClick: () => go({ at: "history" }) },
+          { icon: "spark", label: "Say it, get it", line: "Type what you want and press send — the style does the look" },
+          { icon: "upload", label: "Add a picture", line: "Attach a photo and it draws what is in it, in this style" },
+          { icon: "eye", label: "See what gets sent", line: "The exact prompt, under the thread" },
+          { icon: "history", label: "History", line: "Every picture, re-runnable", onClick: () => go({ at: "history" }) },
         ]}
       />
 
       <ProviderNotice me={api.me} />
-      {note ? (
+
+      {/* The one honest line about whether anything can be drawn at all. This
+          page used to fail at the button with a 503 and no explanation. */}
+      {blocked ? (
         <div className="notice">
-          <Icon name="info" />
-          <p>{note}</p>
+          <Icon name="warn" />
+          <p>{drawer?.why || model?.why || "Nothing can draw right now."}</p>
         </div>
       ) : null}
 
-      <div className="split-2">
-        <Lit label="generation-desk">
-        <section className="panel">
-          {/* The owner's note, 16 Dec 2026: "on the explore tab when users are
-              selecting a style ... it should show the grid card as they are
-              prompting ... users probably forgot what they selected." So the
-              card they picked from the wall is the card they keep, in full,
-              pinned while they write — not a 48px swatch at the bottom of the
-              other column where it was. */}
-          <div className="picked">
-            <div className="picked-card">
-              <StyleCard style={style} onOpen={(sid) => go({ at: "style", id: sid })} />
-            </div>
-            <div className="picked-body">
-              <p className="kicker">Drawing in</p>
-              <h2 className="h3">{style.name}</h2>
-              <p className="muted">
-                Every picture below carries this style, version {style.version}. You decide what is in the frame; it decides the light, the lens, the colour and the grain.
+      <section className="panel sp-chat">
+        <div className="sp-thread" ref={box}>
+          {!thread.length ? (
+            <div className="sp-welcome">
+              <Icon name="spark" size={22} />
+              <p>
+                Say what you want a picture of — <b>&ldquo;my dog on a skateboard&rdquo;</b> — and press send. Or attach a photo and say &ldquo;this&rdquo;, and it draws what is in
+                it. <b>{style.name}</b> decides the light, the lens, the colour and the grain; you decide what is in the frame.
               </p>
-              <div className="row">
-                <button className="btn btn-sm" type="button" onClick={() => go({ at: "explore" })}>
-                  <Icon name="explore" size={16} />
-                  <span>Pick a different style</span>
-                </button>
-                <button className="btn btn-sm" type="button" onClick={() => go({ at: "mixer", seed: style.id })}>
-                  <Icon name="mixer" size={16} />
-                  <span>Mix it with another</span>
-                </button>
-              </div>
             </div>
-          </div>
-
-          <h2 className="h4">What to draw</h2>
-          <PictureAgent api={api} style={style} subject={prompt} onSubject={setPrompt} />
-          <Field label="The subject" hint="the agent fills this in — edit it freely">
-            <textarea
-              className="textarea"
-              rows={3}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="A woman stepping out of a taxi outside a chip shop"
-              aria-label="Your prompt"
-            />
-          </Field>
-
-          <div className="section-head">
-            <h3 className="h4">Model</h3>
-          </div>
-          <div className="choice">
-            {api.models.map((m) => (
-              <button key={m.id} type="button" className="choice-item" aria-checked={model?.id === m.id} role="radio" disabled={!m.ready} onClick={() => setModelId(m.id)}>
-                <Icon name={m.lane === "local" ? "check" : "globe"} />
-                <b>{m.name}</b>
-                <span>
-                  {m.cost} · {m.speed}
-                  {m.references ? " · takes a reference image" : ""}
-                </span>
-                {!m.ready && m.why ? <span className="why">{m.why}</span> : null}
-              </button>
-            ))}
-          </div>
-
-          {model ? (
-            <>
-              <Field label="Shape">
-                <select className="select" value={aspect} onChange={(e) => setAspect(e.target.value)}>
-                  {model.ratios.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="How many" hint={`up to ${model.maxCount}, drawn one at a time`}>
-                <select className="select" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-                  {Array.from({ length: model.maxCount }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              {model.negative ? (
-                <Field label="Anything to avoid" hint="this model takes a negative prompt">
-                  <input className="input" value={negative} onChange={(e) => setNegative(e.target.value)} placeholder="umbrellas, text, logos" />
-                </Field>
-              ) : (
-                <p className="muted">
-                  <Icon name="info" size={14} /> {model.name} takes no separate negative prompt, so the style&rsquo;s &ldquo;never&rdquo; list is written into the prompt itself. There
-                  is no box here because there is nothing for it to do.
-                </p>
-              )}
-
-              {model.references ? (
-                <Field label="Reference image" hint="optional — restyle a picture you have">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (file) setReference(await toDataUrl(file));
-                    }}
-                  />
-                </Field>
-              ) : (
-                <p className="muted">
-                  <Icon name="info" size={14} /> {model.name} draws from the prompt alone — it cannot take a reference image, so that control is not shown. Pick a model that can and
-                  it appears.
-                </p>
-              )}
-            </>
           ) : null}
 
-          <button className="btn" data-primary type="button" onClick={() => void draw()} disabled={!prompt.trim() || !model?.ready || pending > 0}>
-            <Icon name="spark" />
-            <span>{pending > 0 ? `Drawing… ${pending} to go` : count > 1 ? `Generate ${count} pictures` : "Generate"}</span>
-          </button>
-          <p className="muted">
-            {model?.lane === "local" ? "Drawn free on your own card. Nothing is charged." : `Charged to today's AI allowance — ${api.me?.plan.aiUsedToday ?? 0} used so far today.`}
-          </p>
+          {thread.map((t, i) => {
+            if (t.kind === "you") {
+              return (
+                <div className="sp-turn sp-you" key={i}>
+                  {t.shots.length ? (
+                    <span className="sp-turn-shots">
+                      {t.shots.map((src, n) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={n} src={src} alt="" />
+                      ))}
+                    </span>
+                  ) : null}
+                  <p>{t.text}</p>
+                </div>
+              );
+            }
+            if (t.kind === "agent") {
+              return (
+                <div className="sp-turn sp-agent" key={i}>
+                  <p>{t.text}</p>
+                </div>
+              );
+            }
+            if (t.kind === "trouble") {
+              return (
+                <div className="sp-turn sp-trouble" key={i}>
+                  <p>
+                    <Icon name="warn" size={14} /> {t.text}
+                  </p>
+                </div>
+              );
+            }
+            return (
+              <figure className="sp-made" key={i}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={t.shot.generationId ? imageUrl(t.shot.src, { generation: t.shot.generationId }) : imageUrl(t.shot.src, draft ? { draft: style.id } : { style: style.id })}
+                  alt={t.shot.subject}
+                  style={{ background: t.shot.tint }}
+                />
+                <figcaption>{t.lane}</figcaption>
+              </figure>
+            );
+          })}
 
-          {sent ? (
-            <details className="details">
-              <summary>See exactly what gets sent</summary>
-              {sent.blocks.map((b) => (
-                <div key={b.label}>
-                  <b>{b.label}</b>
-                  <p className="mono">{b.text}</p>
-                </div>
-              ))}
-              {sent.negative ? (
-                <div>
-                  <b>Negative prompt</b>
-                  <p className="mono">{sent.negative}</p>
-                </div>
+          {busy ? (
+            <div className="sp-turn sp-agent is-thinking">
+              <p>{busy}</p>
+            </div>
+          ) : null}
+        </div>
+
+        <ChatComposer
+          value={text}
+          onChange={setText}
+          onSend={() => void send()}
+          busy={Boolean(busy)}
+          attachments={shots}
+          onAttach={(files) => void attach(files)}
+          onRemoveAttachment={(n) => setShots(shots.filter((_, i) => i !== n))}
+          maxAttachments={MAX_SHOTS}
+          placeholder={`What should ${style.name} draw? A woman stepping out of a taxi outside a chip shop…`}
+          label={`What should ${style.name} draw?`}
+          sendLabel="Draw it"
+          controls={
+            <div className="sp-dock">
+              <ModelPicker value={brain} onChange={setBrain} up cloudOnly triggerLabel="Brain" />
+              {api.models.length > 1 ? (
+                <Chip
+                  title="Which model draws it"
+                  value={model?.id ?? ""}
+                  onChange={setModelId}
+                  options={api.models.map((m) => ({ value: m.id, label: m.ready ? m.name : `${m.name} (off)` }))}
+                />
               ) : null}
-            </details>
-          ) : null}
-        </section>
-        </Lit>
-
-        <section className="panel">
-          <div className="section-head">
-            <h2 className="h4">Results</h2>
-            {shots.length ? <span className="tag">{shots.length} this session</span> : null}
-          </div>
-          {!shots.length && pending === 0 ? (
-            <Empty
-              title="Nothing drawn yet"
-              line="Write what you want a picture of and press Generate. The style decides how it looks; you decide what is in it. Everything you make is kept in History, with the prompt and settings, so you can run it again."
-              icon="spark"
-              primary={false}
-            />
-          ) : (
-            <div className="grid grid-2">
-              {Array.from({ length: pending }, (_, n) => (
-                <div className="shimmer" key={`p${n}`} style={{ aspectRatio: "3 / 4" }} />
-              ))}
-              {shots.map((s) => (
-                <figure className="proof" key={s.src}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={s.generationId ? imageUrl(s.src, { generation: s.generationId }) : imageUrl(s.src, { style: style.id })}
-                    alt={s.subject}
-                    style={{ background: s.tint }}
-                  />
-                  <figcaption>
-                    <span>{s.model}</span>
-                  </figcaption>
-                </figure>
-              ))}
+              {model ? <Chip title="Shape" value={aspect} onChange={setAspect} options={model.ratios.map((r) => ({ value: r, label: r }))} /> : null}
+              {model ? (
+                <Chip
+                  title="How many"
+                  value={String(count)}
+                  onChange={(v) => setCount(Number(v))}
+                  options={Array.from({ length: model.maxCount }, (_, i) => ({ value: String(i + 1), label: `×${i + 1}` }))}
+                />
+              ) : null}
+              <button type="button" className="sp-chip sp-chip-btn" onClick={() => void writeItForMe()} disabled={Boolean(busy)} title="Let the agent write the subject, then edit it">
+                Write it for me
+              </button>
             </div>
-          )}
-          <div className="row" style={{ marginTop: 16 }}>
-            <Swatch look={lookFor(style)} seed={seedOf(style.id)} className="sw-chip" />
-            <p className="muted">
-              Change {style.name} after today and these pictures stay exactly as they are — each one is pinned to the version that drew it.
-            </p>
-          </div>
-        </section>
-      </div>
+          }
+          footnote={
+            <>
+              {drawer?.up
+                ? "Drawn free on your own card. Nothing is charged."
+                : model?.lane === "local"
+                  ? "Your PC isn't reachable from here, so nothing can be drawn yet — open Pinokio and start WanGP on this computer."
+                  : `Charged to today's AI allowance — ${api.me?.plan.aiUsedToday ?? 0} used so far today.`}
+              {costs ? " The brain you picked costs money per message; the free ones above it do the same job." : ""}
+            </>
+          }
+        />
+
+        {sent ? (
+          <details className="details">
+            <summary>See exactly what gets sent</summary>
+            {sent.blocks.map((b) => (
+              <div key={b.label}>
+                <b>{b.label}</b>
+                <p className="mono">{b.text}</p>
+              </div>
+            ))}
+            {sent.negative ? (
+              <div>
+                <b>Negative prompt</b>
+                <p className="mono">{sent.negative}</p>
+              </div>
+            ) : null}
+          </details>
+        ) : null}
+      </section>
     </>
   );
 }

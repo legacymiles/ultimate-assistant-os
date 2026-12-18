@@ -69,13 +69,24 @@ export async function POST(req: Request) {
     if (!subject) throw new HttpError(400, "Say what you want a picture of.");
 
     // ----- the model -------------------------------------------------------
-    const up = await localUp().catch(() => false);
+    //
+    // `localReady` is the owner's TAB saying it can reach WanGP on 127.0.0.1.
+    // It matters because this route cannot: the site runs on a Cloudflare
+    // Worker, so `localUp()` probes the worker's own loopback and has answered
+    // "no" for every request since the hub left Vercel — which is why
+    // Styleprint could never draw at all (owner, 17 Dec 2026: "i cant even
+    // generate a image on style print"). The browser is on the machine the
+    // card is in; it probes, draws, and posts the bytes back as `image`.
+    // See src/lib/image-studio/styleprint/localDraw.ts.
+    const byBrowser = body.localReady === 1 || body.localReady === true;
+    const drawnByTab = typeof body.image === "string" && /^data:image\/[a-z0-9.+-]+;base64,/i.test(body.image) ? body.image : "";
+    const up = byBrowser || (await localUp().catch(() => false));
     const asked = modelById(settings.modelId);
     const model = pickModel(settings.modelId, { localUp: up, paidKeyed: aiConfigured(), paidAllowed: paidImagesAllowed() });
     if (!model) {
       throw new HttpError(
         503,
-        "Nothing can draw right now: the drawer on your PC (WanGP in Pinokio) isn't answering and no AI key is set. Start WanGP, or add OPENROUTER_API_KEY in Connections.",
+        "Nothing can draw right now. Your PC draws these for free: open Pinokio and start WanGP on the computer you're sitting at, then press Generate again. (A phone can't draw — it has no graphics card to draw on.)",
       );
     }
     if (reference && !model.references) {
@@ -88,10 +99,38 @@ export async function POST(req: Request) {
 
     const rendered = render({ prompt: subject, spec, model, negative: settings.negative, hasReference: Boolean(reference) });
 
+    // ----- the plan, for a tab that is going to draw it itself --------------
+    //
+    // Only this route knows how to turn a style into a prompt, and only the
+    // browser can reach the card. So a local draw is two calls: this one says
+    // what to draw, the tab draws it, the next one stores it. Nothing is
+    // charged or kept here.
+    if (body.plan === 1 || body.plan === true) {
+      return Response.json({
+        plan: true,
+        prompt: rendered,
+        lane: model.lane,
+        model: { id: model.id, name: model.name, lane: model.lane },
+        draw: {
+          width: settings.width,
+          height: settings.height,
+          negative: rendered.negative,
+          seed: (Date.now() % 100000) + variant,
+        },
+      });
+    }
+
     // ----- draw ------------------------------------------------------------
     let image: string | null = null;
     let lane = "";
-    if (model.lane === "local") {
+    if (drawnByTab) {
+      // Drawn a moment ago on the owner's own card, by the tab, from the plan
+      // above. It is still validated and re-encoded by ingestPreview below
+      // like any other picture — nothing is trusted because of where it came
+      // from — and nothing is charged, because nothing was bought.
+      image = drawnByTab;
+      lane = "Flux 2 Klein on your PC";
+    } else if (model.lane === "local") {
       const free = await drawFreeFirst({
         prompt: rendered.prompt,
         purpose: "branded",

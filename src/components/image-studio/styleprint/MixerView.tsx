@@ -46,10 +46,6 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
   const [picking, setPicking] = useState("");
   // What the fused mix drew. Filed like any other generation, so it is in
   // History with its prompt the moment it exists.
-  const [mixSubject, setMixSubject] = useState("");
-  const [mixShot, setMixShot] = useState<{ src: string; subject: string; tint: string; model: string; generationId?: string } | null>(null);
-  const [drawing, setDrawing] = useState(false);
-  const [drawTrouble, setDrawTrouble] = useState("");
 
   const pool = useMemo(() => {
     const seen = new Map<string, Styleprint>();
@@ -98,9 +94,10 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
     if (was === now) return;
     setParts((p) => (p.some((x) => x.styleprintId === now) ? p : p.map((x) => (x.styleprintId === was ? { ...x, styleprintId: now } : x))));
     // The old fuse was of other styles. Keeping it on screen under a changed
-    // bench is the lie this screen must never tell.
+    // bench is the lie this screen must never tell. (It used to clear a drawn
+    // picture here too; the picture now lives in the chat, with the draft it
+    // was drawn from, so there is nothing stale left on this screen.)
     setDraft(null);
-    setMixShot(null);
   };
   const dropPart = (id: string) => setParts((p) => (p.length <= 2 ? p : setInfluence(p.filter((x) => x.styleprintId !== id), p.find((x) => x.styleprintId !== id)!.styleprintId, 50)));
 
@@ -121,19 +118,6 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
    * is saved" needed the button, not a new endpoint. It draws on whatever can
    * draw for free (models.ts), and it never touches the parents.
    */
-  const drawMix = async () => {
-    if (!draft || !mixSubject.trim()) return;
-    setDrawing(true);
-    setDrawTrouble("");
-    const out = await api.generate({ draftId: draft.id, prompt: mixSubject });
-    setDrawing(false);
-    if (!out) {
-      setDrawTrouble("Nothing was drawn, and nothing was spent. The banner above says what is up — usually WanGP on your PC needs starting.");
-      return;
-    }
-    setMixShot({ ...out.image, generationId: out.generation?.id });
-  };
-
   const keep = async () => {
     if (!draft) return;
     const out = await api.approve({ draftId: draft.id, name: name || draft.name, description: draft.description, category: draft.category, visibility });
@@ -324,48 +308,22 @@ export function MixerView({ api, go, seed }: { api: StyleprintApi; go: (s: Scree
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={draft.name} />
           </Field>
 
-          {/* The fuse makes a picture, and the picture is kept. Without this
-              the mix was fourteen paragraphs of prose and nothing to look at,
-              which is no way to judge whether two looks actually fused. */}
+          {/* ONE place to type a prompt (owner, 17 Dec 2026: "there should only
+              be 1 place to enter a prompt. no questionarre."). This panel used
+              to hold its own "A picture of…" field and its own Draw button — a
+              second, poorer prompt box with no attachments, no model picker and
+              no thread. The mix now opens in the same chat every other style
+              draws in; `#generate/draft:<id>` carries it there, and what it
+              draws is still filed in History against this draft. */}
           <div className="section-head">
             <h3 className="h4">See what it draws</h3>
-            <p className="muted">Drawn with the mix, filed in History with its prompt. The styles you mixed are still untouched.</p>
+            <p className="muted">Opens the same chat you draw every style in. Filed in History with its prompt; the styles you mixed stay untouched.</p>
           </div>
-          <div className="mix-draw">
-            <Field label="A picture of…" hint="anything — the mix decides how it looks">
-              <input
-                className="input"
-                value={mixSubject}
-                onChange={(e) => setMixSubject(e.target.value)}
-                placeholder="A man leaning on a car outside a petrol station at night"
-              />
-            </Field>
-            <button className="btn" type="button" onClick={() => void drawMix()} disabled={!mixSubject.trim() || drawing || api.busy === "generate"}>
-              <Icon name="spark" />
-              <span>{drawing ? "Drawing…" : "Draw it with this mix"}</span>
-            </button>
-          </div>
-          {drawTrouble ? (
-            <div className="notice" data-tone="warn">
-              <Icon name="warn" />
-              <p>{drawTrouble}</p>
-            </div>
-          ) : null}
-          {drawing ? <div className="shimmer" style={{ aspectRatio: "3 / 4", maxWidth: 320 }} /> : null}
-          {mixShot && !drawing ? (
-            <figure className="proof mix-shot">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={mixShot.generationId ? imageUrl(mixShot.src, { generation: mixShot.generationId }) : imageUrl(mixShot.src, { draft: draft.id })}
-                alt={mixShot.subject}
-                style={{ background: mixShot.tint }}
-              />
-              <figcaption>
-                <span>{mixShot.model}</span>
-                <span>Saved in History</span>
-              </figcaption>
-            </figure>
-          ) : null}
+          <button className="btn" data-primary type="button" onClick={() => go({ at: "generate", id: draft.id, draft: true })}>
+            <Icon name="spark" />
+            <span>Draw it with this mix</span>
+          </button>
+
           <div className="choice" role="radiogroup" aria-label="Who can see it">
             <button type="button" className="choice-item" role="radio" aria-checked={visibility === "private"} onClick={() => setVisibility("private")}>
               <Icon name="lock" />
