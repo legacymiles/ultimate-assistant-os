@@ -1,5 +1,86 @@
 [
  {
+  "id": "93305dc5:ai-live-studio",
+  "date": "2026-12-17",
+  "slug": "ai-live-studio",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:chat-shell",
+  "date": "2026-12-17",
+  "slug": "chat-shell",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:dtf-studio",
+  "date": "2026-12-17",
+  "slug": "dtf-studio",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:image-studio",
+  "date": "2026-12-17",
+  "slug": "image-studio",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:iphone-notes",
+  "date": "2026-12-17",
+  "slug": "iphone-notes",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:jarvis-chat",
+  "date": "2026-12-17",
+  "slug": "jarvis-chat",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:dashboard",
+  "date": "2026-12-17",
+  "slug": "dashboard",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "93305dc5:timeline-lab",
+  "date": "2026-12-17",
+  "slug": "timeline-lab",
+  "title": "One chat bar in every app, instead of ten hand-rolled ones",
+  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b2945ae6:ea-lab",
   "date": "2026-12-17",
   "slug": "ea-lab",
