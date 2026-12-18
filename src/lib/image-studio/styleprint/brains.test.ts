@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VISION_MODEL } from "@/lib/ai/models";
 import { CHAT_MODELS } from "@/lib/new-jarvis/chatModels";
-import { BRAINS, DEFAULT_BRAIN, brainById, brainCosts, brainToSend } from "./brains";
+import { BRAINS, DEFAULT_BRAIN, brainById, brainCosts, brainToSend, localModelName } from "./brains";
 
 // The owner's rule, 16 Dec 2026: nothing may spend their OpenRouter balance
 // without them choosing it. These tests are that rule, because a default that
@@ -65,11 +65,36 @@ describe("which brain writes the picture", () => {
   });
 
   // Neither can answer the server route that uses this pick.
-  it("never offers a brain that only the owner's PC could run", () => {
-    for (const b of BRAINS) {
-      expect(b.id.startsWith("claude-subscription")).toBe(false);
-      expect(b.id.startsWith("local:")).toBe(false);
+  // This test used to assert that `local:` brains were never offered, which is
+  // precisely the bug the owner reported twice ("why dont i see my 2 bionic
+  // llms"). Bionic IS reachable -- by the browser, through the PC bridge, the
+  // same way the free local draw works. What is genuinely unreachable is
+  // Claude Code on the PC, which answers a harness thread and not a brief.
+  it("offers the owner's own Bionic models, and never Claude Code on the PC", () => {
+    for (const b of BRAINS) expect(b.id.startsWith("claude-subscription")).toBe(false);
+
+    const bionic = BRAINS.filter((b) => b.local);
+    expect(bionic.length).toBeGreaterThan(0);
+    for (const b of bionic) {
+      expect(b.id.startsWith("local:")).toBe(true);
+      expect(b.free).toBe(true);
+      expect(localModelName(b.id)).toBeTruthy();
     }
+  });
+
+  it("every local model the hub knows is in the menu", () => {
+    const want = CHAT_MODELS.filter((m) => m.route === "local" && m.id).map((m) => m.id);
+    expect(want.length).toBeGreaterThan(0);
+    for (const id of want) expect(BRAINS.some((b) => b.id === id)).toBe(true);
+  });
+
+  it("a local pick is never handed to the server as a model id", () => {
+    const bionic = BRAINS.find((b) => b.local)!;
+    // The browser answers this one; if it ever reaches the route anyway, the
+    // route must get the free default, not a `local:` string to bill.
+    expect(brainToSend(bionic.id)).toBe(DEFAULT_BRAIN);
+    expect(brainToSend(bionic.id).startsWith("local:")).toBe(false);
+    expect(localModelName("openai/gpt-6-luna-pro")).toBeNull();
   });
 
   it("a paid brain the person picked on purpose is sent as picked", () => {
