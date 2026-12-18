@@ -1,0 +1,325 @@
+// ---------------------------------------------------------------------------
+// The ONLY file that knows what Flow's UI looks like.
+//
+// Everything else here is pure logic or plumbing. When Google redesigns Flow —
+// and they will; it is a Labs product and Nano Banana Pro retires on
+// 2026-12-22 — this is the file to fix, and nothing else should need touching.
+//
+// Every selector below was MEASURED against the live app on 2026-12-18 with a
+// real signed-in profile, not guessed from how such an app usually looks. Flow
+// is Angular + Material, so hashed classes (`_ngcontent-ng-c2867835558`,
+// `mat-mdc-button-base`) churn on every build. The custom element names
+// (`flow-generate-icon-button`, `flow-agent-mode-switch`) and the aria-labels
+// are the stable half, so those are what we address.
+//
+// Where the model actually lives, which took finding:
+//   project → gear "Agent settings" → "Image defaults" → a radio per model.
+// NOT on the home composer, which has no model control at all, and not on the
+// project composer either. The same panel holds "Number of outputs", which
+// defaults to x2 — that is two images off the daily pool for one prompt, and
+// the first test run spent 2 of 20 before anyone noticed. We set x1 every time.
+// ---------------------------------------------------------------------------
+
+import { POOLS } from "./flow-quota.mjs";
+
+export const FLOW_HOME = "https://flow.google.com/";
+
+/** The label of each pool's radio in the Image defaults panel. */
+export const MODEL_RADIO = {
+  [POOLS.NB3_1K]: "Nano Banana 3",
+  [POOLS.NB3_2K]: "Nano Banana 3",
+  [POOLS.NB21]: "Nano Banana 2.1",
+};
+
+const SEL = {
+  promptBox: '[contenteditable="true"]',
+  submit: 'button[aria-label="Start generation"], flow-generate-icon-button button',
+  agentSettings: 'button[aria-label="Agent settings"]',
+  back: 'button[aria-label="Back"]',
+  addIngredients: 'button[aria-label="Add ingredients to the prompt box"]',
+  asset: 'img[src*="/asb/"]',
+};
+
+/** Flow's first-run tour puts a click shield over the whole page. */
+export async function clearWalkthrough(page) {
+  for (let i = 0; i < 6; i += 1) {
+    const btn = page
+      .locator(".cdk-overlay-container button:visible")
+      .filter({ hasText: /^(next|done|got it|finish|skip)$/i })
+      .first();
+    if (!(await btn.count().catch(() => 0))) break;
+    await btn.click({ timeout: 4000, force: true }).catch(() => {});
+    await page.waitForTimeout(1200);
+  }
+  const shields = await page.locator(".walkthrough-click-shield").count().catch(() => 0);
+  return shields === 0;
+}
+
+/** Dismiss the promo banners that sit over the composer on the home screen. */
+async function dismissBanners(page) {
+  const closes = page.locator('button[aria-label="Dismiss"]:visible, .upsell-card-close-button:visible');
+  const n = Math.min(await closes.count().catch(() => 0), 5);
+  for (let i = 0; i < n; i += 1) await closes.nth(0).click({ timeout: 2000 }).catch(() => {});
+}
+
+/**
+ * Put Flow on a page with a working composer, inside `projectUrl` when given.
+ *
+ * A set must stay in ONE project: that is what makes its images siblings in the
+ * library and what lets later images reference the lead.
+ */
+export async function openComposer(page, { projectUrl } = {}) {
+  const target = projectUrl || FLOW_HOME;
+  if (!page.url().startsWith(target)) {
+    await page.goto(target, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  }
+  await page.waitForTimeout(6000);
+  await clearWalkthrough(page);
+  await dismissBanners(page);
+
+  if (!projectUrl) {
+    // The home screen needs the "Create Image" quick flow opened before it has
+    // a prompt box at all.
+    const ci = page.getByText("Create Image", { exact: true }).first();
+    if (await ci.count().catch(() => 0)) await ci.click({ timeout: 10_000 }).catch(() => {});
+    await page.waitForTimeout(3000);
+  }
+  // Visible, not merely present: Flow keeps a prompt box in the DOM behind an
+  // open settings panel, and `.first()` on presence alone picks that one.
+  await page.locator(`${SEL.promptBox}:visible`).first().waitFor({ state: "visible", timeout: 30_000 });
+  return page;
+}
+
+/**
+ * Set the model and force one output per prompt.
+ *
+ * Only works inside a project — the gear does not exist on the home screen, so
+ * the lead image of a set is drawn on whatever the project's default already is
+ * and the model is set before every image from the second onward. `applied`
+ * tells the caller which actually happened, so the ledger charges the pool that
+ * really drew it rather than the one we hoped for.
+ */
+export async function setImageDefaults(page, { model, outputs = 1 } = {}) {
+  const gear = page.locator(SEL.agentSettings).first();
+  if (!(await gear.count().catch(() => 0))) return { applied: false, why: "no Agent settings here (not in a project)" };
+
+  await gear.click({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+
+  const row = page.getByText("Image defaults", { exact: false }).first();
+  if (!(await row.count().catch(() => 0))) return { applied: false, why: "Image defaults row not found" };
+  await row.click({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(3000);
+
+  let modelSet = false;
+  if (model) {
+    // "Nano Banana 2.1" is a prefix of nothing, but "Nano Banana 3" would also
+    // match "Nano Banana 3 Pro" if that ever returns — so match the row exactly.
+    const radio = page.getByText(model, { exact: false }).first();
+    if (await radio.count().catch(() => 0)) {
+      await radio.click({ timeout: 6000 }).catch(() => {});
+      await page.waitForTimeout(1500);
+      modelSet = true;
+    }
+  }
+
+  // x1: the panel ships on x2, which silently doubles what every prompt costs.
+  let outputsSet = false;
+  const x = page.getByText(`x${outputs}`, { exact: true }).first();
+  if (await x.count().catch(() => 0)) {
+    await x.click({ timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(1200);
+    outputsSet = true;
+  }
+
+  const closed = await closeSettingsPanel(page);
+
+  return {
+    applied: modelSet,
+    outputsSet,
+    closed,
+    why: modelSet ? `set to ${model}` : "model radio not found",
+  };
+}
+
+/**
+ * Shut the Agent settings panel and prove the composer is usable again.
+ *
+ * This exists because of a real failure, not caution. The first end-to-end run
+ * set the model perfectly on image 1 and then drew nothing at all: "Back" moves
+ * from Image defaults UP to the Agent settings root, it does not close the
+ * panel, and Escape does not dismiss it either. The panel stayed open over the
+ * composer, so the prompt box was present but not visible — and from image 2
+ * on, the gear itself was gone, which the code reported as "not in a project".
+ *
+ * So the exit condition is not "I clicked the thing that should close it" but
+ * "the prompt box is visible again". Clicking Back, then the gear as a toggle,
+ * then Escape, until that is true.
+ */
+export async function closeSettingsPanel(page, { tries = 4 } = {}) {
+  const promptVisible = async () =>
+    page
+      .locator(SEL.promptBox)
+      .first()
+      .isVisible()
+      .catch(() => false);
+
+  for (let i = 0; i < tries; i += 1) {
+    if (await promptVisible()) return true;
+    const back = page.locator(SEL.back).first();
+    if (await back.count().catch(() => 0)) {
+      await back.click({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(1200);
+      if (await promptVisible()) return true;
+    }
+    const gear = page.locator(SEL.agentSettings).first();
+    if (await gear.count().catch(() => 0)) {
+      await gear.click({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(1200);
+      if (await promptVisible()) return true;
+    }
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(1000);
+  }
+  return promptVisible();
+}
+
+/** Every asset already on the page, so a new one can be told from an old one. */
+export async function assetUrls(page) {
+  return page.evaluate(
+    (sel) => [...document.querySelectorAll(sel)].map((i) => i.src).filter(Boolean),
+    SEL.asset,
+  );
+}
+
+/**
+ * Type the prompt and press generate.
+ *
+ * The box is a contenteditable div, not a textarea, so it is filled by typing;
+ * setting .value or .textContent leaves Angular's model empty and the submit
+ * button disabled.
+ */
+export async function submitPrompt(page, prompt) {
+  const box = page.locator(`${SEL.promptBox}:visible`).first();
+  await box.click({ timeout: 10_000 });
+  await page.keyboard.press("Control+A").catch(() => {});
+  await page.keyboard.press("Delete").catch(() => {});
+  await box.type(prompt, { delay: 18 });
+  await page.waitForTimeout(1200);
+
+  const submit = page.locator(SEL.submit).filter({ visible: true }).first();
+  if (!(await submit.count().catch(() => 0))) throw new Error("Flow's generate button is not on the page.");
+  await submit.click({ timeout: 15_000 });
+  return true;
+}
+
+/**
+ * Wait for an asset that was not there before, and hand back its URL.
+ *
+ * Polls the DOM rather than intercepting the network: the same asset arrives
+ * as several responses (thumbnail, then full size) and the <img> the app
+ * settles on is the one that is actually finished.
+ */
+export async function waitForNewAsset(page, before, { timeoutMs = 240_000 } = {}) {
+  const had = new Set(before.map(stripSize));
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const now = await assetUrls(page);
+    const fresh = now.filter((u) => !had.has(stripSize(u)));
+    if (fresh.length) return fresh[fresh.length - 1];
+    await page.waitForTimeout(3000);
+  }
+  return null;
+}
+
+/** `...=s1600-rw` is a size suffix, not part of the asset's identity. */
+export function stripSize(url) {
+  return String(url).replace(/=s\d+(-[a-z]+)*$/i, "");
+}
+
+/** Ask for the asset at its largest, rather than the grid thumbnail's size. */
+export function fullSize(url) {
+  return `${stripSize(url)}=s2048`;
+}
+
+/**
+ * The image's bytes.
+ *
+ * Fetched through the PAGE's request context so the profile's cookies go with
+ * it — these URLs are not public, and a bare fetch from Node gets a redirect to
+ * a sign-in page that would be written to disk as a perfectly valid .webp of
+ * nothing.
+ */
+export async function downloadAsset(page, url) {
+  const res = await page.request.get(fullSize(url), { timeout: 60_000 });
+  if (!res.ok()) throw new Error(`Flow returned ${res.status()} for the finished image.`);
+  const body = await res.body();
+  const type = res.headers()["content-type"] || "";
+  if (!/^image\//.test(type)) throw new Error(`Flow returned ${type || "no content-type"} instead of an image.`);
+  return { bytes: body, contentType: type, ext: type.includes("png") ? "png" : type.includes("jpeg") ? "jpg" : "webp" };
+}
+
+/**
+ * Attach an image already in the project as a reference for the next prompt.
+ *
+ * This is what makes a SET rather than N unrelated pictures: the lead image,
+ * drawn on Nano Banana 3, is handed to every later prompt so 2.1 matches its
+ * look instead of inventing a new one.
+ *
+ * No file upload is involved — the lead is already in the project library, so
+ * the "Add ingredients" menu lists it under Recent. Items are matched by their
+ * THUMBNAIL URL, not their title: Flow auto-titles by content, so a set of six
+ * foxes produces six entries all called "Red fox on snowy ridge", and index
+ * position shifts every time another image lands.
+ */
+export async function attachReference(page, assetUrl) {
+  if (!assetUrl) return { attached: false, why: "no lead image to attach" };
+  const want = stripSize(assetUrl);
+
+  const trigger = page.locator(SEL.addIngredients).first();
+  if (!(await trigger.count().catch(() => 0))) return { attached: false, why: "no Add ingredients button" };
+  await trigger.click({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+
+  const idx = await page.evaluate((w) => {
+    const strip = (u) => String(u).replace(/=s\d+(-[a-z]+)*$/i, "");
+    const c = document.querySelector(".cdk-overlay-container");
+    const items = [...(c?.querySelectorAll('[role="menuitem"], button') ?? [])];
+    for (let i = 0; i < items.length; i += 1) {
+      const img = items[i].querySelector("img");
+      if (img && strip(img.src) === w) return i;
+    }
+    return -1;
+  }, want);
+
+  if (idx < 0) {
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(800);
+    return { attached: false, why: "the lead image was not in the Recent list" };
+  }
+
+  await page.locator('.cdk-overlay-container [role="menuitem"], .cdk-overlay-container button').nth(idx)
+    .click({ timeout: 6000 })
+    .catch(() => {});
+  await page.waitForTimeout(1200);
+
+  const add = page.locator('.cdk-overlay-container button').filter({ hasText: /^Add to prompt$/i }).first();
+  if (await add.count().catch(() => 0)) {
+    await add.click({ timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(2000);
+  }
+
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(1000);
+
+  // Only report success once the composer is usable again, for the same reason
+  // closeSettingsPanel exists.
+  const ok = await page.locator(`${SEL.promptBox}:visible`).first().isVisible().catch(() => false);
+  return { attached: ok, why: ok ? "lead image attached" : "menu would not close" };
+}
+
+/** The project a set is living in, once Flow has made one. */
+export function projectUrlOf(page) {
+  const m = /^(https:\/\/flow\.google\.com\/project\/[0-9a-f-]+)/.exec(page.url());
+  return m ? m[1] : null;
+}

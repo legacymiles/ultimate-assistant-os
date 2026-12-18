@@ -113,41 +113,67 @@ export async function openFlow({ visible, url = FLOW_URL } = {}) {
 }
 
 /**
- * Is this profile signed in to Flow?
+ * What a URL says about the session. PURE, so it is unit-tested rather than
+ * believed.
  *
- * Measured against the live page on 2026-12-18, not guessed. A signed-out visit
- * to flow.google.com REDIRECTS to flow.google.com/about — a marketing page
- * ("Your AI creative studio...", Pricing, Academy) carrying a Sign in link to
- * accounts.google.com/ServiceLogin. That redirect is the reliable signal.
+ * Measured against the live site on 2026-12-18, both ways:
+ *   - signed OUT, flow.google.com redirects to flow.google.com/about — the
+ *     marketing page (Pricing, Academy, "Your AI creative studio...").
+ *   - signed IN, it stays on flow.google.com/ and renders the app
+ *     ("Hi <name>! What should we create?", Quick Flows, Projects).
  *
- * The first version of this asked only "is a Sign in control visible?" and
- * answered "signed in: yes" on an empty profile that could not possibly be,
- * because it judged the page before the header had rendered. Hence both the
- * settle below and the URL check first: a URL is true the instant it is read,
- * a selector is only true once the page agrees.
+ * Two earlier versions of this got it wrong and both reported a confident
+ * answer, which is why the rule now lives in a pure function with tests:
  *
- * Deliberately NOT a selector for the signed-IN app shell — that is the part
- * Google redesigns, and treating "I did not recognise the UI" as "signed out"
- * would send the owner to sign in again for no reason.
+ *   1. "Is a Sign in control visible?" said "signed in: yes" on an empty
+ *      profile, because it judged before the header rendered.
+ *   2. The same check is ALSO wrong signed in: the account menu is itself a
+ *      link to accounts.google.com, so the selector matches either way.
+ *
+ * A URL is true the instant it is read. A selector is only true once the page
+ * agrees, and this page agrees to the same thing in both states.
  */
-export async function signedIn(page) {
-  // Let a redirect and the header land before judging either.
-  await page.waitForLoadState("domcontentloaded").catch(() => {});
-  await page.waitForTimeout(2500);
+export function readSession(url) {
+  if (/accounts\.google\.com|ServiceLogin|[?&]signin/.test(url)) return "out";
+  if (/^https?:\/\/flow\.google\.com\/about\b/.test(url)) return "out";
+  if (/^https?:\/\/flow\.google\.com(\/($|[?#])|\/(project|tools|session)|\/?$)/.test(url)) return "in";
+  return "unknown";
+}
 
-  const url = page.url();
-  if (/accounts\.google\.com|ServiceLogin|[?&]signin/.test(url)) return false;
-  // The signed-out landing page. `/about` is only ever served to a visitor
-  // Flow does not recognise.
-  if (/flow\.google\.com\/about\b/.test(url)) return false;
+/**
+ * Signed in, judged WITHOUT navigating.
+ *
+ * Every tab is checked, not just `pages()[0]`. The sign-in journey can end in a
+ * tab Google opened — which is exactly what happened on the first real run: the
+ * owner signed in successfully while the poll sat watching the original tab,
+ * still on /about, reporting "Waiting" for as long as it was allowed to.
+ *
+ * Non-destructive on purpose: the sign-in poll calls this every few seconds,
+ * and a version that navigated would yank the owner off the Google login page
+ * mid-sign-in.
+ */
+export async function signedIn(context = null) {
+  const cx = context ?? (await openContext({}));
+  const urls = cx.pages().map((p) => p.url());
+  if (urls.some((u) => readSession(u) === "in")) return true;
+  return false;
+}
 
-  const signInControl = await page
-    .locator('a[href*="accounts.google.com"]:visible, button:has-text("Sign in"):visible')
-    .first()
-    .count()
-    .catch(() => 0);
-
-  return signInControl === 0;
+/**
+ * Signed in, settled definitively, by navigating to Flow's home and seeing
+ * where it lands. Costs a page load, so it is for `status` and for the check
+ * before a draw — never for the poll.
+ */
+export async function verifySignedIn(context = null) {
+  const cx = context ?? (await openContext({}));
+  const page = cx.pages()[0] ?? (await cx.newPage());
+  await page.goto(`${FLOW_URL}/`, { waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => {});
+  await page.waitForTimeout(4000);
+  const verdict = readSession(page.url());
+  // An unrecognised URL is reported as signed out only if no other tab says
+  // otherwise — "I did not recognise this" must never be louder than "a tab is
+  // demonstrably in the app".
+  return verdict === "in" ? true : signedIn(cx);
 }
 
 export async function close() {
