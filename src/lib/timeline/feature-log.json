@@ -1,5 +1,41 @@
 [
  {
+  "id": "535dd3d7:jarvis",
+  "date": "2026-12-17",
+  "slug": "jarvis",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "535dd3d7:video-director",
+  "date": "2026-12-17",
+  "slug": "video-director",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "535dd3d7:jarvis-brain",
+  "date": "2026-12-17",
+  "slug": "jarvis-brain",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "535dd3d7:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3a43d726:image-studio",
   "date": "2026-12-17",
   "slug": "image-studio",
