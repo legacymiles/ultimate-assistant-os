@@ -1,5 +1,32 @@
 [
  {
+  "id": "a61682dc:image-studio",
+  "date": "2026-12-18",
+  "slug": "image-studio",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a61682dc:images",
+  "date": "2026-12-18",
+  "slug": "images",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a61682dc:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ed1f418d:jarvis-chat",
   "date": "2026-12-18",
   "slug": "jarvis-chat",
