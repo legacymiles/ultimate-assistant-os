@@ -96,6 +96,16 @@ export interface LocalDrawRequest {
   width: number;
   height: number;
   seed?: number;
+  /**
+   * Pictures the person attached, as data URLs -- at most three.
+   *
+   * This is how a likeness survives. Without it the attached photo only ever
+   * reached a vision model, which turned it into WORDS, and Flux drew from the
+   * words: the owner uploaded a photo of himself and got a stranger back. The
+   * WanGP helper has taken references all along (`refs: true` in its /health)
+   * and resolves each one to a file for Flux; nobody was sending them.
+   */
+  refs?: string[];
 }
 
 export interface LocalDrawResult {
@@ -121,6 +131,8 @@ export async function drawLocally(req: LocalDrawRequest): Promise<LocalDrawResul
       width: req.width,
       height: req.height,
       seed: Number.isFinite(req.seed) ? req.seed : -1,
+      // The helper takes at most three and wants each wrapped: { image }.
+      ...(req.refs?.length ? { refs: req.refs.slice(0, 3).map((image) => ({ image })) } : {}),
     }),
     signal: AbortSignal.timeout(DRAW_MS),
   }).catch(() => null);

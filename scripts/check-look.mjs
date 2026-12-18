@@ -98,6 +98,9 @@ const LEGACY = new Set([
 ]);
 
 /** Shared furniture, not an app screen: nothing to hold to the floor. */
+// "chat-shell" is the one shared composer every chat mounts. It is furniture,
+// like "ui" above: it has no page of its own to carry a standout, and the
+// screen that mounts it carries one already.
 const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared", "chat-shell"]);
 
 const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };

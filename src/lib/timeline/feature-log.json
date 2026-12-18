@@ -1,5 +1,32 @@
 [
  {
+  "id": "4d82370f:chat-shell",
+  "date": "2026-12-17",
+  "slug": "chat-shell",
+  "title": "Your Bionic models, your attached photo, and a visible upload button",
+  "detail": "Four things the owner reported on 17 Dec 2026. All four were our code; none was the image model.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d82370f:image-studio",
+  "date": "2026-12-17",
+  "slug": "image-studio",
+  "title": "Your Bionic models, your attached photo, and a visible upload button",
+  "detail": "Four things the owner reported on 17 Dec 2026. All four were our code; none was the image model.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d82370f:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Your Bionic models, your attached photo, and a visible upload button",
+  "detail": "Four things the owner reported on 17 Dec 2026. All four were our code; none was the image model.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "535dd3d7:jarvis",
   "date": "2026-12-17",
   "slug": "jarvis",

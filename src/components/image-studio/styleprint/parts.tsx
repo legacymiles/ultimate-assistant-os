@@ -104,10 +104,17 @@ export function ProviderNotice({ me }: { me: Me | null }) {
       <div className="notice" data-tone="ok">
         <Icon name="check" />
         <p>
-          <b>Drawing free on your own card.</b> Flux 2 Klein, in WanGP on your PC. Nothing here is charged to you
+          {/* This used to say the paid lane was "the only one that takes a
+              reference image". That was never true of WanGP -- its /health has
+              reported refs: true all along -- and printing it told the owner
+              their attached photo could not be used, while the code quietly
+              threw it away. Measured 17 Dec 2026: the same prompt and seed
+              gives a different picture with a reference than without. */}
+          <b>Drawing free on your own card.</b> Flux 2 Klein, in WanGP on your PC — it takes the photo you
+          attach and keeps the likeness. Nothing here is charged to you
           {paidUp
-            ? " unless you pick the paid model yourself — it is the only one that takes a reference image or draws at 2048 px."
-            : ", and paid image models are switched off. (ALLOW_PAID_IMAGES=1 in .env.local turns on the paid lane, which is the only one that takes a reference image.)"}
+            ? " unless you pick the paid model yourself, which draws at 2048 px."
+            : ", and paid image models are switched off."}
         </p>
       </div>
     );
