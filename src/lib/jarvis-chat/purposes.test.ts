@@ -18,6 +18,7 @@ describe("purposes", () => {
       "discovery",
       "library",
       "main",
+      "motion",
       "notes",
       "onboarding",
       "video",

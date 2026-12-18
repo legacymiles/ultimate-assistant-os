@@ -30,6 +30,7 @@
     "fonts:fetch": "node scripts/fetch-fonts.mjs",
     "check:fonts": "node scripts/fetch-fonts.mjs --check",
     "check:skins": "node scripts/sync-design-skills.mjs --check",
+    "design:check": "node scripts/design-check.mjs",
     "check:chats": "node scripts/check-chats.mjs",
     "check:look": "node scripts/check-look.mjs",
     "check:websites": "node scripts/check-websites.mjs",

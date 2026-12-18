@@ -7949,6 +7949,112 @@
   }
  },
  {
+  "slug": "motion-lab",
+  "title": "Motion Lab",
+  "route": "/apps/motion-lab",
+  "category": "Video",
+  "reviewed": "2026-12-18",
+  "seeded": null,
+  "whatItDoes": "Upload any song and Motion Lab listens to it for real — tempo and its changes, every kick, snare and hi-hat, the individual notes and the chords under them, which instruments are playing, where the song builds, drops and goes quiet — then builds a 3D film where a ball, dozens of instrument objects and the architecture around them land EXACTLY on those moments. Not a visualiser: impact times come from the music and every launch is solved backwards from them, so 100% of the landings sit inside one video frame of the note they belong to, measured and printed. Ten looks that blend, a camera director that cuts on bar lines, per-instrument lighting and particles, and a world that changes with each section. Tell it what you want in plain words and it changes only that — the rest of the film stays as it was. Exports real MP4 up to 4K in any shape with your own audio muxed in sync, in the browser or on your PC.",
+  "features": [],
+  "mustKeep": [
+   "Drop a song in → a finished first cut, with no chat turn. The upload path builds a film on its own; the chat is for changing it, never for getting one.",
+   "Impacts land on their events. `measureAccuracy` must keep reporting ~100% within one frame. If that number drops, something has started simulating what should be solved.",
+   "A patch preserves what it did not touch. Changing the lighting must not move one piece of geometry; changing the chorus must leave the verses byte-identical.",
+   "The export is in sync. The audio muxed in is the owner's own decoded buffer, never re-synthesised and never re-timed afterwards.",
+   "It works with no keys and no brain. No model reachable → `offlinePatch` answers and says so. No WebGL → the preview is off and says so, and the plan still renders on the PC.",
+   "The song is never required to be on the server. A project whose audio is only on this device still plays and still exports here; it says plainly that it will not follow you to your phone.",
+   "Nothing reports progress it is not making. Every bar in this app is fed by the decoder or the encoder itself.",
+   "Space / ← → / Shift + ← → on the stage, and Escape closing a sheet.",
+   "Every target is at least 40 × 40 px and labelled, the skip link is the first tab stop, every focusable thing draws a visible ring, and no control answers the pointer with a colour alone. These were each measured and each were once wrong.",
+   "Nothing decorative owns opacity. Entrance animations move only: a frozen animation (background tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0."
+  ],
+  "requested": [
+   "Post it to a persona — hand a finished render to Personas Studio's posting queue, the way Money Agent Studio does. The render is already stored under a key the hand-off could read. NOT BUILT.",
+   "Render on my PC, proved end to end. The button files a real In Queue request in folder `app:motion-lab` with the film JSON, and `tools/film3d-render` is the pattern it follows, but the round trip has not been run on the PC yet. Until it has, treat it as untested rather than working.",
+   "Zoom is disabled site-wide. `src/app/layout.tsx` sets `maximumScale: 1`, which is the only accessibility violation axe finds on this page. It belongs to every app here, so it was left alone rather than changed from inside one of them.",
+   "A real audio library — songs are stored per project; the same song used twice is stored twice. `TrackRef.hash` exists so this can be de-duplicated without re-analysing.",
+   "Source separation. Pitch detection reads the loudest melodic voice, so a dense mix yields fewer, less confident notes. Every note carries its confidence and the choreographer spends its tuned objects on the top of that list, which is the honest half-measure until stems are real."
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/motion-lab",
+     "access": "owner"
+    }
+   ],
+   "folders": [
+    "src/app/api/motion-lab/",
+    "src/components/motion-lab/",
+    "src/lib/motion-lab/"
+   ],
+   "api": [
+    {
+     "path": "/api/motion-lab",
+     "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+     ],
+     "access": "owner",
+     "file": "src/app/api/motion-lab/route.ts"
+    },
+    {
+     "path": "/api/motion-lab/audio",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/motion-lab/audio/route.ts"
+    },
+    {
+     "path": "/api/motion-lab/render",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/motion-lab/render/route.ts"
+    }
+   ],
+   "signIn": [],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [
+    {
+     "what": "motion-lab:v1",
+     "files": [
+      "src/lib/motion-lab/client.ts"
+     ]
+    }
+   ],
+   "serverDocs": [
+    "src/lib/motion-lab/server/store.ts"
+   ],
+   "env": [
+    {
+     "what": "MOTION_LAB_DATA_DIR",
+     "files": [
+      "src/lib/motion-lab/server/store.ts"
+     ]
+    },
+    {
+     "what": "VIDEO_HUB_DATA_DIR",
+     "files": [
+      "src/lib/motion-lab/server/store.ts"
+     ]
+    }
+   ],
+   "ai": [],
+   "callers": [],
+   "tests": [
+    "src/lib/motion-lab/motion-lab.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "video-director",
   "title": "Video Director Chat",
   "route": "/apps/video-director",

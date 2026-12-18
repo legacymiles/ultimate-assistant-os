@@ -1,0 +1,1080 @@
+/* ---------------------------------------------------------------------------
+   Motion Lab — the look.
+
+   House standard: large, minimal, glass, futuristic. Not a plain black page:
+   the ground is a deep indigo with a real aurora field behind the glass, so
+   every panel has something to be translucent against. One accent (cyan) and
+   one counter-accent (violet), with amber reserved for the hero ball and the
+   things it touches — the same three colours the renderer uses, so the
+   interface and the film look like one object.
+
+   Obvious Features Law: the Feature Rail is a row of big labelled buttons that
+   is always on screen. Nothing in this app is behind a menu, and nothing is an
+   unlabelled icon.
+--------------------------------------------------------------------------- */
+
+.ml {
+  --ml-void: #070912;
+  --ml-deep: #0b0e1c;
+  --ml-glass: rgba(255, 255, 255, 0.045);
+  --ml-glass-2: rgba(255, 255, 255, 0.075);
+  --ml-edge: rgba(255, 255, 255, 0.11);
+  --ml-edge-lit: rgba(110, 231, 255, 0.45);
+  --ml-ink: #eef2ff;
+  --ml-dim: #9aa5c4;
+  /* Raised from #5f6b8a, which the axe pass measured at 3.13-3.74:1 against
+     the three backgrounds it sits on — under the 4.5:1 floor. #8e99b8 clears
+     it on all three (4.8:1 on the panel, 4.5:1 on the deepest row). */
+  --ml-faint: #8e99b8;
+  --ml-accent: #6ee7ff;
+  --ml-accent-2: #a78bfa;
+  --ml-hero: #ffcf7a;
+  --ml-good: #5eead4;
+  --ml-bad: #fb7185;
+  --ml-rail: 76px;
+
+  position: relative;
+  min-height: 100dvh;
+  color: var(--ml-ink);
+  background: var(--ml-void);
+  font-feature-settings: "ss01" 1, "cv11" 1;
+  overflow: clip;
+}
+
+/* The aurora. Three slow fields, so the glass has colour under it rather than
+   black. Still under reduced motion, never absent — the colour is the point. */
+.ml__field {
+  position: fixed;
+  inset: -20vmax;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(42vmax 38vmax at 18% 8%, rgba(110, 231, 255, 0.17), transparent 62%),
+    radial-gradient(46vmax 40vmax at 86% 22%, rgba(167, 139, 250, 0.16), transparent 64%),
+    radial-gradient(52vmax 44vmax at 62% 96%, rgba(255, 207, 122, 0.09), transparent 66%);
+  filter: blur(14px);
+  animation: ml-drift 46s ease-in-out infinite alternate;
+}
+
+.ml__grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px;
+  mask-image: radial-gradient(70vmax 60vmax at 50% 30%, #000 20%, transparent 80%);
+}
+
+@keyframes ml-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to { transform: translate3d(4%, 3%, 0) scale(1.08); }
+}
+
+.ml__shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* --- the masthead --------------------------------------------------------- */
+
+.ml__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px 0;
+  flex-wrap: wrap;
+}
+
+.ml__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ml__wordmark {
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 300;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.ml__wordmark b {
+  font-weight: 600;
+  background: linear-gradient(100deg, var(--ml-accent), var(--ml-accent-2) 60%, var(--ml-hero));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ml__tagline {
+  color: var(--ml-faint);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+/* --- the Feature Rail: nothing hidden, two clicks maximum ----------------- */
+
+.ml__rail {
+  display: flex;
+  gap: 10px;
+  padding: 14px 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ml__rail::-webkit-scrollbar { display: none; }
+
+/* The rail scrolls sideways on a phone, so the last card must look cut off
+   on purpose rather than clipped by accident. */
+@media (max-width: 900px) {
+  .ml__rail {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 34px), transparent 100%);
+  }
+}
+
+/* The preview-quality control sits in the rail beside six custom cards; left
+   alone it is the browser's own select, white focus box and all. */
+.ml-feature select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  padding: 0 30px 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass-2)
+    url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239aa5c4' stroke-width='1.6'/%3E%3C/svg%3E")
+    right 10px center / 11px no-repeat;
+  color: var(--ml-ink);
+  font: inherit;
+  font-size: 13px;
+}
+.ml-feature select:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
+
+.ml-feature {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 128px;
+  min-height: 62px;
+  padding: 11px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  color: var(--ml-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.ml-feature:hover:not(:disabled) {
+  border-color: var(--ml-edge-lit);
+  background: var(--ml-glass-2);
+  transform: translateY(-2px);
+}
+
+.ml-feature:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ml-feature[aria-pressed="true"] {
+  border-color: var(--ml-edge-lit);
+  background: linear-gradient(180deg, rgba(110, 231, 255, 0.16), rgba(110, 231, 255, 0.04));
+}
+
+.ml-feature__name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ml-feature__hint {
+  font-size: 12px;
+  color: var(--ml-dim);
+}
+
+/* --- the three panes ------------------------------------------------------ */
+
+.ml__panes {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(300px, 368px);
+  gap: 16px;
+  padding: 0 22px 22px;
+  align-items: stretch;
+  flex: 1;
+  /* The window, minus the masthead and rail. Without this the three columns
+     stopped wherever their content did and left the bottom third of a 900 px
+     screen as empty dark. */
+  min-height: calc(100vh - 190px);
+}
+.ml__panes > .ml-pane { display: flex; flex-direction: column; }
+
+@media (max-width: 1400px) {
+  .ml__panes { grid-template-columns: minmax(230px, 268px) minmax(0, 1fr); }
+  .ml__panes > .ml-pane--chat { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .ml__panes { grid-template-columns: minmax(0, 1fr); padding: 0 14px 100px; }
+  .ml__panes > * { grid-column: 1 / -1; }
+  /* On a phone the film comes first. The point of this app is the picture;
+     scrolling past the whole asset list to reach it is the wrong order. */
+  .ml__panes > .ml-pane--stage { order: 1; }
+  .ml__panes > .ml-pane--chat { order: 2; }
+  .ml__panes > .ml-pane--files { order: 3; }
+  .ml__top { padding: 14px 14px 0; }
+  .ml__rail { padding: 12px 14px; }
+}
+
+.ml-pane {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+.ml-pane__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 18px 10px;
+}
+
+.ml-pane__title {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ml-faint);
+  font-weight: 600;
+}
+
+.ml-pane__body { padding: 0 14px 16px; }
+
+/* --- the stage: the one standout ------------------------------------------ */
+
+.ml-stage {
+  position: relative;
+  border-radius: 24px;
+  border: 1px solid var(--ml-edge);
+  background: linear-gradient(180deg, rgba(10, 14, 30, 0.9), rgba(5, 7, 16, 0.96));
+  overflow: hidden;
+  box-shadow: 0 40px 120px -40px rgba(110, 231, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.ml-stage__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #05060b;
+}
+
+.ml-stage__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 340px;
+  padding: 48px 28px;
+  text-align: center;
+}
+
+.ml-stage__empty h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  max-width: 22ch;
+}
+
+.ml-stage__empty p {
+  margin: 0;
+  color: var(--ml-dim);
+  max-width: 48ch;
+  line-height: 1.6;
+}
+
+/* The readout over the stage: what is playing, and how true it is. */
+.ml-stage__hud {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.ml-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ml-edge);
+  background: rgba(7, 9, 18, 0.72);
+  backdrop-filter: blur(10px);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--ml-dim);
+}
+
+.ml-chip b { color: var(--ml-ink); font-weight: 600; }
+.ml-chip--good b { color: var(--ml-good); }
+.ml-chip--hero b { color: var(--ml-hero); }
+
+/* --- transport ------------------------------------------------------------ */
+
+.ml-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 16px 4px;
+}
+
+.ml-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  color: var(--ml-ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+.ml-btn:hover:not(:disabled) { border-color: var(--ml-edge-lit); background: var(--ml-glass-2); }
+.ml-btn:active:not(:disabled) { transform: scale(0.98); }
+.ml-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ml-btn--primary {
+  border-color: transparent;
+  background: linear-gradient(100deg, var(--ml-accent), var(--ml-accent-2));
+  color: #040714;
+  font-weight: 700;
+}
+
+/* Specificity, not decoration: .ml-btn:hover above sets a glass background,
+   and it beat .ml-btn--primary's gradient — so the one button the first
+   screen is built around turned into a dim outlined pill under the pointer,
+   with LESS contrast than at rest. It keeps its fill and gains light. */
+.ml-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(100deg, var(--ml-accent), var(--ml-accent-2));
+  filter: brightness(1.12);
+  box-shadow: 0 10px 34px rgba(110, 231, 255, 0.28);
+}
+
+.ml-btn--big { min-height: 56px; padding: 0 26px; font-size: 16px; }
+.ml-btn--ghost { background: transparent; }
+.ml-btn--danger { color: var(--ml-bad); }
+
+.ml-select,
+.ml-input {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ml-edge);
+  background: rgba(7, 9, 18, 0.7);
+  color: var(--ml-ink);
+  font: inherit;
+  font-size: 14.5px;
+}
+
+.ml-select:focus-visible,
+.ml-input:focus-visible,
+.ml-btn:focus-visible,
+.ml-feature:focus-visible,
+/* Every row is a button too. The keyboard pass found the saved-film rows
+   taking focus with nothing drawn around them — a keyboard visitor could not
+   see where they were. */
+.ml-item:focus-visible,
+.ml-starter:focus-visible,
+.ml-section:focus-visible,
+.ml-drop:focus-visible,
+.ml-preset:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
+
+.ml-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ml-faint);
+  font-weight: 600;
+}
+
+/* --- the timeline --------------------------------------------------------- */
+
+.ml-timeline { padding: 10px 16px 16px; }
+
+.ml-timeline__wave {
+  position: relative;
+  height: 92px;
+  border-radius: 14px;
+  border: 1px solid var(--ml-edge);
+  background: rgba(5, 7, 16, 0.6);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ml-timeline__wave canvas { display: block; width: 100%; height: 100%; }
+
+.ml-timeline__head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ml-hero);
+  box-shadow: 0 0 14px 2px rgba(255, 207, 122, 0.6);
+  pointer-events: none;
+}
+
+.ml-timeline__sections {
+  display: flex;
+  gap: 3px;
+  margin-top: 8px;
+}
+
+.ml-section {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border-radius: 9px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  color: var(--ml-dim);
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.ml-section:hover { border-color: var(--ml-edge-lit); color: var(--ml-ink); }
+.ml-section[aria-current="true"] {
+  border-color: var(--ml-edge-lit);
+  color: var(--ml-ink);
+  background: linear-gradient(180deg, rgba(110, 231, 255, 0.18), rgba(110, 231, 255, 0.04));
+}
+
+.ml-tracks { margin-top: 10px; display: grid; gap: 5px; }
+
+.ml-track {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.ml-track__name {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ml-faint);
+  text-align: right;
+}
+
+.ml-track__lane {
+  position: relative;
+  height: 15px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+}
+
+.ml-track__dot {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.ml-track__span {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+/* --- the chat ------------------------------------------------------------- */
+
+.ml-pane--chat { display: flex; flex-direction: column; max-height: calc(100dvh - 190px); }
+
+.ml-chat__log {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 12px;
+  /* No reserved void. An empty transcript used to hold ~150 px of nothing
+     between the panel's paragraph and its box, which reads as a layout bug
+     rather than "you have not said anything yet". */
+  min-height: 0;
+}
+.ml-chat__log:empty { display: none; }
+
+.ml-turn {
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  font-size: 14px;
+  line-height: 1.55;
+  animation: ml-rise 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.ml-turn--owner {
+  border-color: rgba(110, 231, 255, 0.28);
+  background: linear-gradient(180deg, rgba(110, 231, 255, 0.12), rgba(110, 231, 255, 0.03));
+  margin-left: 22px;
+}
+
+.ml-turn--error { border-color: rgba(251, 113, 133, 0.35); }
+
+.ml-turn__changed {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ml-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ml-edge);
+  font-size: 11px;
+  color: var(--ml-dim);
+  letter-spacing: 0.04em;
+}
+
+.ml-chat__form { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
+
+.ml-chat__box {
+  min-height: 92px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge);
+  background: rgba(5, 7, 16, 0.66);
+  color: var(--ml-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ml-chat__box:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 2px; }
+.ml-chat__box::placeholder { color: var(--ml-faint); }
+
+.ml-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ml-starter {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ml-edge);
+  background: transparent;
+  color: var(--ml-dim);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ml-starter:hover { border-color: var(--ml-edge-lit); color: var(--ml-ink); }
+
+/* --- lists ---------------------------------------------------------------- */
+
+.ml-list { display: grid; gap: 7px; }
+
+.ml-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  color: var(--ml-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.ml-item:hover { border-color: var(--ml-edge-lit); background: var(--ml-glass-2); }
+
+.ml-item[aria-current="true"] {
+  border-color: var(--ml-edge-lit);
+  background: linear-gradient(180deg, rgba(110, 231, 255, 0.14), rgba(110, 231, 255, 0.03));
+}
+
+.ml-item__name { font-size: 14.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-item__meta { font-size: 12px; color: var(--ml-faint); }
+
+.ml-group { margin-top: 16px; }
+
+.ml-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--ml-faint);
+  font-weight: 600;
+}
+
+.ml-empty { color: var(--ml-faint); font-size: 13px; line-height: 1.5; padding: 4px 2px; }
+
+/* --- the drop target ------------------------------------------------------ */
+
+.ml-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 16px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--ml-edge);
+  background: rgba(255, 255, 255, 0.02);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.ml-drop:hover, .ml-drop[data-over="true"] {
+  border-color: var(--ml-edge-lit);
+  background: rgba(110, 231, 255, 0.07);
+}
+
+.ml-drop strong { font-size: 15px; font-weight: 600; }
+.ml-drop span { font-size: 12.5px; color: var(--ml-dim); }
+
+/* --- sheets --------------------------------------------------------------- */
+
+.ml-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 4, 10, 0.72);
+  backdrop-filter: blur(8px);
+  /* No entrance fade on the backdrop itself. A tab that is in the background
+     freezes its animations part-way, and an entrance that owns opacity leaves
+     a half-transparent sheet with the page showing through. The panel rises;
+     the sheet is simply there. */
+}
+
+@media (min-width: 900px) { .ml-sheet { align-items: center; } }
+
+.ml-sheet__panel {
+  position: relative;
+  width: min(820px, 100%);
+  max-height: 88dvh;
+  overflow-y: auto;
+  border-radius: 26px 26px 0 0;
+  border: 1px solid var(--ml-edge);
+  background: linear-gradient(180deg, rgba(14, 18, 36, 0.98), rgba(7, 9, 18, 0.99));
+  padding: 22px;
+  animation: ml-rise 0.32s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@media (min-width: 900px) { .ml-sheet__panel { border-radius: 26px; } }
+
+.ml-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.ml-sheet__head h2 {
+  margin: 0;
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 300;
+  letter-spacing: 0.02em;
+}
+
+.ml-sheet__head p { margin: 6px 0 0; color: var(--ml-dim); font-size: 13.5px; line-height: 1.5; max-width: 56ch; }
+
+/* --- presets -------------------------------------------------------------- */
+
+.ml-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.ml-preset {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  color: var(--ml-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.ml-preset:hover { border-color: var(--ml-edge-lit); transform: translateY(-2px); }
+.ml-preset[aria-pressed="true"] { border-color: var(--ml-edge-lit); }
+
+.ml-preset__swatch { height: 42px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.1); }
+.ml-preset__name { font-size: 14.5px; font-weight: 600; }
+.ml-preset__why { font-size: 12px; color: var(--ml-dim); line-height: 1.45; }
+
+/* --- sliders -------------------------------------------------------------- */
+
+.ml-slider { display: grid; gap: 8px; }
+
+.ml-slider input[type="range"] {
+  width: 100%;
+  height: 34px;
+  accent-color: var(--ml-accent);
+  background: transparent;
+}
+
+.ml-slider__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ml-slider__value { font-size: 13px; color: var(--ml-ink); font-variant-numeric: tabular-nums; }
+
+/* --- readouts ------------------------------------------------------------- */
+
+.ml-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.ml-stat {
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+}
+
+.ml-stat__value {
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-stat__name { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ml-faint); font-weight: 600; }
+.ml-stat--good .ml-stat__value { color: var(--ml-good); }
+.ml-stat--bad .ml-stat__value { color: var(--ml-bad); }
+
+.ml-checks { display: grid; gap: 7px; margin-top: 14px; }
+
+.ml-check {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ml-check__mark { font-size: 15px; line-height: 1.4; }
+.ml-check--pass .ml-check__mark { color: var(--ml-good); }
+.ml-check--fail .ml-check__mark { color: var(--ml-bad); }
+.ml-check__found { color: var(--ml-dim); font-size: 12.5px; }
+
+/* --- the honest status line ----------------------------------------------- */
+
+.ml-note {
+  margin: 0 22px 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 207, 122, 0.3);
+  background: rgba(255, 207, 122, 0.07);
+  color: var(--ml-ink);
+  font-size: 13.5px;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  animation: ml-rise 0.3s ease both;
+}
+
+.ml-progress {
+  display: grid;
+  gap: 7px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+}
+
+.ml-progress__bar { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+
+.ml-progress__fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--ml-accent), var(--ml-accent-2));
+  transition: width 0.3s ease;
+}
+
+.ml-progress__stage { font-size: 13px; color: var(--ml-dim); display: flex; justify-content: space-between; gap: 10px; }
+
+/* --- compare -------------------------------------------------------------- */
+
+.ml-made {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge);
+  background: #000;
+  display: block;
+}
+
+.ml-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 760px) { .ml-made {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge);
+  background: #000;
+  display: block;
+}
+
+.ml-compare { grid-template-columns: 1fr; } }
+
+.ml-compare__side { display: grid; gap: 8px; }
+.ml-compare__tag { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ml-faint); font-weight: 600; }
+
+/* --- motion --------------------------------------------------------------- */
+
+/* Movement only, never opacity. An entrance that owns opacity leaves the
+   thing invisible wherever the animation does not run to the end — a tab in
+   the background, a throttled phone, a frame budget that slipped. The rise is
+   decoration; being able to read the panel is not. */
+@keyframes ml-rise {
+  from { transform: translateY(14px); }
+  to { transform: none; }
+}
+
+@keyframes ml-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ml-reveal {
+  animation: ml-rise 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 24%;
+}
+
+@supports not (animation-timeline: view()) {
+  .ml-reveal { animation: ml-rise 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml__field { animation: none; }
+  .ml-reveal, .ml-turn, .ml-note, .ml-sheet, .ml-sheet__panel { animation: none; }
+  .ml-feature:hover:not(:disabled), .ml-preset:hover { transform: none; }
+}
+
+/* Nothing on this page is a small target (house standard, Obvious Features
+   Law). Measured live: Rename, Remove, the section chips and the shared mic
+   button all came in under 40 px tall. */
+.ml .ml-btn--ghost { min-height: 40px; }
+.ml .ml-chat__form button[class*="h-7"] { height: 40px; min-height: 40px; padding-inline: 12px; }
+
+/* Hover feedback that is not only a colour change. The shoot pass found one
+   row with no hover response at all (a saved film) and four controls whose
+   only answer was a colour — invisible to anyone who cannot see that hue, and
+   flat on a trackpad. Each now moves as well, and none of it runs under
+   prefers-reduced-motion. */
+.ml-item,
+.ml-btn,
+.ml-starter,
+.ml-drop {
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.ml-item:hover,
+.ml-starter:hover,
+.ml-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--ml-edge-lit);
+}
+.ml-item:hover { background: rgba(255, 255, 255, 0.07); }
+.ml-drop:hover { transform: scale(1.006); border-color: var(--ml-edge-lit); }
+@media (prefers-reduced-motion: reduce) {
+  .ml-item,
+  .ml-btn,
+  .ml-starter,
+  .ml-drop { transition: border-color 140ms ease, background-color 140ms ease; }
+  .ml-item:hover,
+  .ml-starter:hover,
+  .ml-btn:hover:not(:disabled),
+  .ml-drop:hover { transform: none; }
+}
+
+/* The row's own open button. Plain, but it keeps its focus ring. */
+.ml-open {
+  all: unset;
+  cursor: pointer;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ml-open:focus-visible { outline: 2px solid var(--ml-accent); outline-offset: 3px; border-radius: 8px; }
+
+/* The opening screen's own film: a real render behind the copy, dimmed so the
+   words stay the brightest thing on it. */
+.ml-stage__demo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+}
+.ml-stage__empty { position: relative; z-index: 1; }
+.ml-stage__empty h2,
+.ml-stage__empty p { text-shadow: 0 2px 18px rgba(4, 7, 20, 0.85); }
+.ml-stage__demotag {
+  margin: 0;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ml-faint);
+}
+
+/* First tab stop: straight to the film. */
+.ml-skip {
+  position: absolute;
+  left: 14px;
+  top: -60px;
+  z-index: 40;
+  padding: 10px 16px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--ml-edge-lit);
+  background: var(--ml-ink-bg, #0b0e1a);
+  color: var(--ml-ink);
+  transition: top 140ms ease;
+}
+.ml-skip:focus { top: 14px; }
+
+/* The transcript before anything has been said: fills its column instead of
+   leaving a void above the box. */
+.ml-chat__blank {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+.ml-chat__egtitle {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ml-faint);
+}
+.ml-chat__eg {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.ml-chat__eg li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ml-edge);
+  background: var(--ml-glass);
+  color: var(--ml-dim);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* The opening screen fills the column it is in: the stage is the point of
+   the middle of this page, and a short box left the bottom third empty. */
+.ml-pane--stage { display: flex; flex-direction: column; }
+.ml-pane--stage > .ml-stage:only-child { flex: 1; }
+.ml-stage__empty { min-height: 100%; }
+
+/* A scrim under the opening copy. The demo film moves, so a frame that reads
+   well now can put a pale sphere behind the paragraph a second later — a
+   blind review caught exactly that. The words keep their contrast floor
+   whatever the 3D does. */
+.ml-stage__empty::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 36px;
+  background: radial-gradient(60% 55% at 50% 48%, rgba(5, 7, 18, 0.9), rgba(5, 7, 18, 0.62) 58%, rgba(5, 7, 18, 0) 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Disabled is not broken. The primary button kept its gradient while it was
+   unusable, which read as a dead control rather than one waiting on you. */
+.ml-btn--primary:disabled {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--ml-edge);
+  color: var(--ml-dim);
+  opacity: 1;
+  font-weight: 600;
+}
+
+/* The film row's own button must answer the pointer itself: the pair the
+   review clips is the button's box, not the row's. */
+.ml-open:hover .ml-item__name { color: #ffffff; }
+.ml-open:hover .ml-item__meta { color: var(--ml-dim); }
+.ml-open:hover { transform: translateY(-1px); }

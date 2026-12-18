@@ -864,6 +864,27 @@ export const PROJECTS: CatalogProject[] = [
     hue: [220, 260],
   },
   {
+    slug: "motion-lab",
+    title: "Motion Lab",
+    tag: "A song becomes a 3D world that lands on every note",
+    category: "Video",
+    overview:
+      "Upload any song and Motion Lab builds a 3D film that lands on every note. " +
+      "It listens for real — tempo and its changes, every kick, snare and hi-hat, the individual notes and the " +
+      "chords under them, which instruments are playing, where the song builds, drops and goes quiet — then a " +
+      "ball, dozens of instrument objects and the architecture around them hit exactly those moments. " +
+      "Not a visualiser: impact times come from the " +
+      "music and every launch is solved backwards from them, so 100% of the landings sit inside one video " +
+      "frame of the note they belong to, measured and printed. Ten looks that blend, a camera director that " +
+      "cuts on bar lines, per-instrument lighting and particles, and a world that changes with each section. " +
+      "Tell it what you want in plain words and it changes only that — the rest of the film stays as it was. " +
+      "Exports real MP4 up to 4K in any shape with your own audio muxed in sync, in the browser or on your PC.",
+    status: "live",
+    appUrl: "/apps/motion-lab",
+    iconStyle: "waves",
+    hue: [190, 265],
+  },
+  {
     slug: "video-director",
     title: "Video Director Chat",
     tag: "A specialist film director for every kind of video",
@@ -1325,6 +1346,8 @@ const UNPREVIEWABLE = new Set([
   "workflow-maker",
   "custom-video-swap",
   "video-director",
+  // The owner's own music and films; opening it decodes audio and starts WebGL.
+  "motion-lab",
   "dashboard",
   "find-my-life",
   "jarvis-remote",

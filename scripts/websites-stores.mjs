@@ -36,6 +36,9 @@ export const SKIPPED = {
   "Videos, posts and clips you saved: things to watch, not sites": [
     "youtube-videos:v1", "viral-studio:v1", "dances:v1", "video-director:reverse:v1",
     "src/lib/dances/daily.ts", "src/lib/video-director/server/store.ts",
+    // Motion Lab: a song, its measurements and the 3D film built from it. The
+    // only address it ever holds is where its own MP4 is stored.
+    "motion-lab:v1", "src/lib/motion-lab/server/store.ts",
     // Content Creator Studio's row-shaped half. A post's `url` is where that
     // video lives on TikTok or Instagram — a thing the persona published, not a
     // site the owner saved. The addresses the library DOES want from this app
