@@ -1,5 +1,32 @@
 [
  {
+  "id": "1a936e4f:discovery",
+  "date": "2026-12-18",
+  "slug": "discovery",
+  "title": "Everything around you on one map — places, events, deals, fuel and rewards",
+  "detail": "A new app at /apps/discovery. It opens on a live map of what is actually near you, and the same places and events feed a photo-first Discover feed, a Happening now calendar, collections you can save anything into, a community resources board, a route fuel planner, a birthday-freebie list and an encr",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "1a936e4f:jarvis-chat",
+  "date": "2026-12-18",
+  "slug": "jarvis-chat",
+  "title": "Everything around you on one map — places, events, deals, fuel and rewards",
+  "detail": "A new app at /apps/discovery. It opens on a live map of what is actually near you, and the same places and events feed a photo-first Discover feed, a Happening now calendar, collections you can save anything into, a community resources board, a route fuel planner, a birthday-freebie list and an encr",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1a936e4f:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "Everything around you on one map — places, events, deals, fuel and rewards",
+  "detail": "A new app at /apps/discovery. It opens on a live map of what is actually near you, and the same places and events feed a photo-first Discover feed, a Happening now calendar, collections you can save anything into, a community resources board, a route fuel planner, a birthday-freebie list and an encr",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "535dd3d7:jarvis",
   "date": "2026-12-17",
   "slug": "jarvis",
