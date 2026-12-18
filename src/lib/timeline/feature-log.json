@@ -1,5 +1,23 @@
 [
  {
+  "id": "ed1f418d:jarvis-chat",
+  "date": "2026-12-18",
+  "slug": "jarvis-chat",
+  "title": "The four things the design check caught",
+  "detail": "With the check finally able to run, it failed this studio on four counts I had previously called met by hand-checking two of them. All four are house-standard's Obvious Features Law, and none were cosmetic.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ed1f418d:personas-studio",
+  "date": "2026-12-18",
+  "slug": "personas-studio",
+  "title": "The four things the design check caught",
+  "detail": "With the check finally able to run, it failed this studio on four counts I had previously called met by hand-checking two of them. All four are house-standard's Obvious Features Law, and none were cosmetic.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "524b1cd8:jarvis-brain",
   "date": "2026-12-18",
   "slug": "jarvis-brain",
