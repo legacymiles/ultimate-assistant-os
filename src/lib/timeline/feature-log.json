@@ -1,5 +1,14 @@
 [
  {
+  "id": "19a243d8:video-director",
+  "date": "2026-12-17",
+  "slug": "video-director",
+  "title": "Free models get room to answer after they think, so the formula reading comes back",
+  "detail": "Measured on the live free models: with a 6-7K cap the reasoning models spent every token thinking and returned an empty answer, so every read failed. Thinking is now capped at 6K with 20K total, and the writer gets 12K for the series.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "4d82370f:chat-shell",
   "date": "2026-12-17",
   "slug": "chat-shell",
