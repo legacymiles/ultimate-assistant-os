@@ -1,26 +1,44 @@
 // ---------------------------------------------------------------------------
 // Styleprint › which brain writes the picture.
 //
-// The owner's rule, 16 Dec 2026: "u are not supposed to spend any openroutter
-// credits without asking … only use flux or free image models unless i tell u
-// otherwise." A dropdown the person opens and picks from IS the asking — what
-// is forbidden is a paid model chosen FOR them, silently, as the default. So:
+// THIS FILE NO LONGER KEEPS ITS OWN LIST OF MODELS.
 //
-//   * `DEFAULT_BRAIN` is free, always, and it is first in the list.
-//   * Every entry says what it costs in the words a person uses, and `free` is
-//     a field rather than something to infer from the label, because the UI
+// It used to, and that was the bug the owner reported on 17 Dec 2026: *"it
+// should be 1 universal llm dropdown menu on every chat … this one is missing
+// llms that i have added."* They were adding models to
+// src/lib/new-jarvis/chatModels.ts — the list the Jarvis chat, the 24/7 Queue
+// and the harness all read — and Styleprint went on showing its own four,
+// because it had copied them. Any page that keeps a second copy of the model
+// list is a page that will be out of date by the end of the week.
+//
+// So the list below is DERIVED from chatModels.ts, and adding a model there is
+// all it takes to see it here. Styleprint adds exactly two things of its own,
+// at the top, and both are about money rather than about models:
+//
+//   * "Auto — free first" (id ""), which lets the hub's router choose and the
+//     router starts at the free rungs.
+//   * The hub's free vision reader, named, because this page reads attached
+//     photographs and that is the free way to do it.
+//
+// The owner's money rule, 16 Dec 2026 — *"u are not supposed to spend any
+// openrouter credits without asking … only use flux or free image models
+// unless i tell u otherwise"* — is unchanged and still enforced here:
+//
+//   * `DEFAULT_BRAIN` is free, always, and first.
+//   * `free` is a field, not something to infer from a label, because the UI
 //     greys and warns off it.
-//   * A paid entry is still listed. Hiding it would be the other failure —
-//     "the model I wanted is missing" — and the picker already greys rather
-//     than hides over in models.ts, so this matches.
+//   * `brainToSend` can only ever land on something the person picked: a model
+//     in the list, or an id they typed into the picker themselves. Anything
+//     else — a stale localStorage value, a hand-written request body — falls
+//     back to free.
 //
-// Nothing here fetches, and nothing here imports from src/lib/ai/models: that
-// module is "server-only", this one is read by a client component, and the
-// import crashed the page with "You're importing a component that needs
-// server-only" the first time. So the free reader's id is written out below,
-// and brains.test.ts imports the real constant and fails if the two ever
-// disagree — the drift is caught by the gate instead of by a white screen.
+// Only CLOUD brains are offered. chatModels also carries Claude on the owner's
+// own plan and GGUFs on their GPU, and neither can be reached from the server
+// route that runs this (`cloudOnly`), so offering them here would be a menu
+// entry that cannot answer.
 // ---------------------------------------------------------------------------
+
+import { CHAT_MODELS, isModelId, type ChatModel } from "@/lib/new-jarvis/chatModels";
 
 /** Must equal src/lib/ai/models.ts VISION_MODEL. brains.test.ts enforces it. */
 const FREE_READER = "nvidia/nemotron-3.5-super-vl:free";
@@ -39,7 +57,19 @@ export interface Brain {
   why: string;
 }
 
-export const BRAINS: Brain[] = [
+/**
+ * Is this model free to call?
+ *
+ * OpenRouter's own convention is the `:free` suffix, and it is the only signal
+ * that does not need a price table kept in step by hand. Unsure means "it
+ * costs" — the safe direction when the question is whether to spend money.
+ */
+export function isFreeModel(id: string): boolean {
+  return id.endsWith(":free");
+}
+
+/** Styleprint's own two entries: the free router, and the free reader by name. */
+const HOUSE: Brain[] = [
   {
     id: "",
     label: "Auto — free first",
@@ -56,44 +86,65 @@ export const BRAINS: Brain[] = [
     sees: true,
     why: "Reads the pictures you attach and answers in JSON. What Styleprint runs on.",
   },
-  {
-    id: "deepseek/deepseek-v4.1-flash",
-    label: "DeepSeek V4.1 Flash",
-    cost: "Costs a little",
-    free: false,
-    sees: true,
-    why: "Quicker and steadier on a long back-and-forth. Cheap, but not free.",
-  },
-  {
-    id: "anthropic/claude-sonnet-5",
-    label: "Claude Sonnet 5",
-    cost: "Costs the most here",
-    free: false,
-    sees: true,
-    why: "The best writer of the three. Reach for it when the subject has to be exactly right.",
-  },
+];
+
+/** One entry of the universal list, said the way this page says things. */
+function fromChatModel(m: ChatModel): Brain {
+  const free = isFreeModel(m.id);
+  return {
+    id: m.id,
+    label: m.label,
+    cost: free ? "Free" : "Costs money",
+    free,
+    sees: m.reads.includes("image"),
+    why: m.why,
+  };
+}
+
+/**
+ * The whole menu: this page's two free entries, then every cloud brain the hub
+ * knows about.
+ *
+ * "Cloud" is the filter that matters. `subscription` is Claude Code on the
+ * owner's PC and `local` is a GGUF on their graphics card; the route that uses
+ * this pick runs on the server and can reach neither.
+ */
+export const BRAINS: Brain[] = [
+  ...HOUSE,
+  ...CHAT_MODELS.filter((m) => (m.route === "claude-api" || m.route === "other") && m.id && m.id !== FREE_READER).map(fromChatModel),
 ];
 
 export const DEFAULT_BRAIN = BRAINS[0].id;
 
+const BY_ID = new Map(BRAINS.map((b) => [b.id, b]));
+
 export function brainById(id: string | undefined): Brain | null {
-  return BRAINS.find((b) => b.id === (id ?? "")) ?? null;
+  return BY_ID.get(id ?? "") ?? null;
 }
 
 /**
  * The id to actually send, given what the person picked.
  *
- * An unknown id — a stale one in localStorage, a hand-edited request — falls
- * back to the free default rather than through to whatever the server's own
- * default is. That is the whole point: there is no path to a paid model that
- * does not go through someone choosing it.
+ * Two things can be sent: a brain from the list, or any valid OpenRouter model
+ * id — because the picker lets the owner paste one, and refusing it would put
+ * us straight back to "the model I added isn't here". Everything else — a
+ * stale id in localStorage, a hand-edited request, a path — falls back to the
+ * free default rather than through to whatever the server's own default is.
  */
 export function brainToSend(id: string | undefined): string {
-  const b = brainById(id);
-  return b ? b.id : DEFAULT_BRAIN;
+  const known = brainById(id);
+  if (known) return known.id;
+  return typeof id === "string" && isModelId(id) ? id : DEFAULT_BRAIN;
 }
 
-/** True when this pick can spend money, so the screen can say so before it does. */
+/**
+ * True when this pick can spend money, so the screen can say so before it does.
+ *
+ * An id that is not in the list is judged on its own name: a pasted `:free`
+ * model is free, and anything else is assumed to cost.
+ */
 export function brainCosts(id: string | undefined): boolean {
-  return brainById(id)?.free === false;
+  const known = brainById(id);
+  if (known) return known.free === false;
+  return typeof id === "string" && id !== "" ? !isFreeModel(id) : false;
 }

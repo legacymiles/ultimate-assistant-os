@@ -1227,33 +1227,6 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
   .sheet-back, .sheet { animation: none; }
 }
 
-/* ----- the style you picked, kept on screen while you write ---------------
-   The owner, 16 Dec 2026: the wall is a wall of pictures, and by the time you
-   are typing a subject you have scrolled away from the one you chose. So the
-   real card comes with you, at card size, not as a chip. */
-.picked {
-  display: grid; grid-template-columns: minmax(180px, 230px) 1fr; gap: 20px; align-items: start;
-  padding: 16px; border-radius: var(--r-panel); border: 1px solid var(--edge-2);
-  background: linear-gradient(135deg, var(--glass-hi), var(--glass));
-}
-.picked-card .card { box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42); }
-/* Card-sized, not wall-sized. At full card height the pinned block was 532px
-   — more than half the viewport, above the box you are meant to be typing in,
-   which is its own kind of in-the-way. */
-.picked-card .card-img, .picked-card .sw { height: 196px; object-fit: cover; }
-.picked-card .card-uses { display: none; }
-.picked-body { display: grid; gap: 10px; align-content: start; }
-.picked-body .row { gap: 10px; flex-wrap: wrap; }
-
-@media (min-width: 1100px) {
-  /* Pinned, so it survives a long prompt panel without a second scrollbar. */
-  .picked { position: sticky; top: 16px; z-index: 3; backdrop-filter: blur(18px) saturate(140%); }
-  .picked-card { width: 196px; }
-}
-@media (max-width: 720px) {
-  .picked { grid-template-columns: 1fr; }
-  .picked-card { max-width: 260px; }
-}
 
 /* The brain picker. Free is first and free is the default (brains.ts); the
    price rides on the option itself, so nobody picks a paid one by accident. */
@@ -1278,3 +1251,79 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
    flat_() — change one and change the other, or the fallback stops matching
    what the WebGL version shows. */
 .cmp-img.is-flat { filter: saturate(0.14) contrast(0.88) brightness(1.1); }
+
+/* ----- Generate: one chat, not a questionnaire ----------------------------
+   The owner, 17 Dec 2026: "the page is like i am filling out a quesiionare
+   form instead of a prompt ... it is a minimal chat interface where users can
+   add images and then u see the image."
+
+   What this replaces: the `.picked` block above, which pinned a 530px style
+   card over the box you were meant to be typing in, and a column of eight
+   labelled fields under it. The style is now a 44px chip that scrolls away;
+   the controls are chips in the composer's own dock; the pictures land in the
+   thread where you are looking.                                           */
+
+.sp-stylebar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 8px 12px; margin-bottom: 14px;
+  border: 1px solid var(--edge-2); border-radius: 999px;
+  background: linear-gradient(135deg, var(--glass-hi), var(--glass));
+}
+.sp-stylebar-id {
+  display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px;
+  padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.sp-stylebar-id > img, .sp-stylebar-id > .sw {
+  width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; border: 1px solid var(--edge-2);
+}
+.sp-stylebar-id > span { display: grid; min-width: 0; }
+.sp-stylebar-id b { font-size: 0.95rem; }
+/* One line, clipped. The description is context, not something to read. */
+.sp-stylebar-id small { color: var(--ink-2); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-stylebar-id:hover b { text-decoration: underline; }
+.sp-stylebar-do { display: flex; gap: 8px; flex: none; }
+
+.sp-chat { display: grid; gap: 14px; }
+
+/* Tall enough to be a conversation, capped so the composer is always in view
+   without the page scrolling: the thread scrolls, the page does not. */
+.sp-thread {
+  display: grid; gap: 14px; align-content: start;
+  min-height: 280px; max-height: min(58vh, 620px); overflow-y: auto;
+  padding-right: 4px;
+}
+
+.sp-welcome { display: grid; gap: 10px; justify-items: start; padding: 28px 4px; color: var(--ink-2); max-width: 62ch; }
+.sp-welcome p { line-height: 1.6; }
+
+.sp-turn { max-width: 78%; padding: 10px 14px; border-radius: 16px; line-height: 1.55; }
+.sp-you { justify-self: end; background: var(--color-brand, #6366f1); color: #fff; border-bottom-right-radius: 5px; }
+.sp-agent { justify-self: start; border: 1px solid var(--edge-2); background: var(--glass); border-bottom-left-radius: 5px; }
+.sp-trouble { justify-self: start; border: 1px solid rgb(248 113 113 / 0.4); background: rgb(248 113 113 / 0.08); color: #fca5a5; }
+.sp-turn-shots { display: flex; gap: 6px; margin-bottom: 8px; }
+.sp-turn-shots img { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; }
+.is-thinking { opacity: 0.72; }
+
+/* The picture is the point, so it is the biggest thing in the thread. */
+.sp-made { justify-self: start; max-width: min(100%, 460px); margin: 0; }
+.sp-made img { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--edge-2); }
+.sp-made figcaption { margin-top: 6px; font-size: 0.74rem; color: var(--ink-2); }
+
+/* The dock: every control the old page stacked down the screen, in one row
+   under the box. They wrap on a phone rather than overflowing. */
+.sp-dock { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.sp-chip {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 4px 0 10px;
+  border: 1px solid var(--edge-2); border-radius: 999px; background: var(--glass);
+  font-size: 0.78rem; color: var(--ink-2);
+}
+.sp-chip:hover { color: var(--ink); }
+.sp-chip select { border: 0; background: none; color: inherit; font: inherit; padding: 0 4px; outline: none; cursor: pointer; }
+.sp-chip-btn { padding: 0 12px; cursor: pointer; }
+.sp-chip-btn:disabled { opacity: 0.45; cursor: default; }
+
+@media (max-width: 720px) {
+  .sp-turn { max-width: 90%; }
+  .sp-thread { max-height: none; }
+  .sp-stylebar { border-radius: 18px; }
+}

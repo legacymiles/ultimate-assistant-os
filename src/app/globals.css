@@ -2696,3 +2696,18 @@ video.dance-tile__player { object-fit: cover; }
   from { transform: translateY(0); }
   to { transform: translateY(calc(-100% - var(--gap))); }
 }
+
+/* ----- the one composer (src/components/chat-shell/ChatComposer.tsx) -------
+   Its surface is translucent rather than a solid panel colour, so the same
+   component sits correctly on the Jarvis shell's flat dark and on a page with
+   its own glass behind it (Styleprint, Client Review). A hard `bg-panel` made
+   it read as a black bar pasted onto the page it was in.                   */
+.chat-composer {
+  background: color-mix(in srgb, var(--color-panel) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+/* No blur to hide behind: give it the solid colour back so text stays legible. */
+@supports not (backdrop-filter: blur(1px)) {
+  .chat-composer { background: var(--color-panel); }
+}

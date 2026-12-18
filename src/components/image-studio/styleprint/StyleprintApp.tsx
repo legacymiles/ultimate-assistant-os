@@ -42,7 +42,7 @@ export type Screen =
   | { at: "mine"; shelf?: string }
   | { at: "history" }
   | { at: "style"; id: string }
-  | { at: "generate"; id: string; prompt?: string }
+  | { at: "generate"; id: string; prompt?: string; draft?: boolean }
   | { at: "creator"; id: string }
   | { at: "moderation" };
 
@@ -72,7 +72,11 @@ function readHash(): Screen {
     case "style":
       return value ? { at: "style", id: value } : { at: "explore" };
     case "generate":
-      return value ? { at: "generate", id: value } : { at: "explore" };
+      // "draft:<id>" is a Mixer draft on its way to the one chat bar; a bare
+      // id is a saved style. The Mixer used to carry its own subject box and
+      // Draw button, which made a second place to type a prompt.
+      if (!value) return { at: "explore" };
+      return value.startsWith("draft:") ? { at: "generate", id: value.slice(6), draft: true } : { at: "generate", id: value };
     case "creator":
       return value ? { at: "creator", id: value } : { at: "explore" };
     case "moderation":
@@ -93,7 +97,7 @@ function toHash(s: Screen): string {
     case "style":
       return `#style/${s.id}`;
     case "generate":
-      return `#generate/${s.id}`;
+      return s.draft ? `#generate/draft:${s.id}` : `#generate/${s.id}`;
     case "creator":
       return `#creator/${s.id}`;
     case "moderation":
@@ -227,7 +231,7 @@ export default function StyleprintApp() {
           {screen.at === "mine" ? <LibraryView api={api} go={go} shelf={screen.shelf} /> : null}
           {screen.at === "history" ? <HistoryView api={api} go={go} /> : null}
           {screen.at === "style" ? <DetailView api={api} go={go} id={screen.id} /> : null}
-          {screen.at === "generate" ? <GenerateView api={api} go={go} id={screen.id} /> : null}
+          {screen.at === "generate" ? <GenerateView api={api} go={go} id={screen.id} draft={screen.draft} /> : null}
           {screen.at === "creator" ? <CreatorView api={api} go={go} id={screen.id} /> : null}
           {screen.at === "moderation" ? <ModerationView api={api} go={go} /> : null}
 
