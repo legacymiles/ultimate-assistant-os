@@ -2,7 +2,7 @@
 
 Route: `/apps/ai-live-studio` · Category: Video · Live
 
-Record reviewed: 2026-11-30
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -35,6 +35,7 @@ Design spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs
 - **The face performs** — expression chip on the stage ("Sarcastic · eyes 8 · head 5"); the frame leans, tilts, sways by head movement and drifts off the lens by eye contact (`.als-perf`, transform/translate only); speaking speed follows the emotion.
 - **Director engine** — the owner directs Alex like an actor. `command.ts` turns natural speech ("be a little more sarcastic", "Respond to Mike next. Tell him that's a ridiculous question.", "stop talking about politics and ask everyone where they're from", "wait five seconds") into structured directions instantly and offline; anything it can't place goes to `POST /api/ai-live-studio/direct`, which returns the same checked shape. Names resolve against the live chat ("Mik" → @mike23; two Mikes → "Which Mike?"; nobody yet → answered the moment they comment). `performance.ts` holds the acting state (emotion, eye contact, head movement, reactions, standing notes, topics to avoid) and writes it into the public brain as a private block — the reply route rejects any line that would mention being directed (`leaksDirection`). The Director's cue lines ("ask the room…") are written by the brain from a private intent that is never itself spoken. `routing.ts` keeps Talkback off the stream: it only speaks on a different physical output device (compared by groupId, so "default" aliases can't fool it), else it answers in text; Alex's own words heard by the mic are dropped as echo.
 - **Demo audience** — a scripted room that exercises every rule (the brief's own conversation, a gift, a link, harassment, a repeat, a mention), then an endless seeded pool.
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, and everything this chat adds — the 280-character limit and the send pill — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

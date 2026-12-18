@@ -2,7 +2,7 @@
 
 Route: `/apps/financial-bible` · Category: Utilities · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -30,6 +30,7 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **6FF Mastery through L106**
 - **Course notes in progress (6FF Mastery L1-43)**
 - **The logic, before a single component** — Seven modules and 70 tests, because the trust in this app lives here rather than in the UI. Totals that are a function of the steps and so cannot disagree with them. A patch engine that drops an op n…
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

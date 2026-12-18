@@ -2,7 +2,7 @@
 
 Route: `/apps/image-studio` · Category: Image · Live
 
-Record reviewed: 2026-12-17
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -69,6 +69,7 @@ A studio of specialist image agents, each an expert in one look. Nostalgia turns
 - **24/7 agents that carry on where the last machine left off** — Work that needs a MACHINE -- Flux on Pinokio, a Blender render, an Unreal build -- could only be asked for while the PC was awake. From a phone, or with Pinokio unreachable, it was a dead end.
 - **Draw pictures free on the owner's own card instead of paying a model** — Every image the hub made went to a paid model. WanGP is already installed under Pinokio with Flux 2 Klein 4B on disk, so the picture is now drawn on the RTX 3050 first — no key, no account, no spend,…
 - **Fix reference uploads that silently did nothing** — Photos whose MIME type the OS left blank were filtered out before decoding, and images dragged from a web page carry a URL rather than a file, so both cases added nothing and showed no message. Files…
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the brain picker and the "ready to send" chips — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

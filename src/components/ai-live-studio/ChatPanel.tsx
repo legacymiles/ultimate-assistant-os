@@ -11,8 +11,9 @@
 // (TikTok, Twitch) puts the newest line at the bottom.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import {
-  ArrowDown, AtSign, Check, Clock, CornerDownRight, EyeOff, Gift, History, MessageCircle, Mic, PenLine, Send, Share2, ShieldAlert, SkipForward, Star,
+  ArrowDown, AtSign, Check, Clock, CornerDownRight, EyeOff, Gift, History, MessageCircle, Mic, PenLine, Share2, ShieldAlert, SkipForward, Star,
   UserPlus, VolumeX, Zap,
 } from "lucide-react";
 import type { Resolved } from "@/lib/ai-live-studio/command";
@@ -246,7 +247,7 @@ export function ChatPanel({ studio, director, collapsed, onToggle }: { studio: S
   const [unseen, setUnseen] = useState(0);
   const [mode, setMode] = useState<"say" | "viewer">("say");
   const [draft, setDraft] = useState("");
-  const draftInput = useRef<HTMLInputElement>(null);
+  const draftInput = useRef<HTMLTextAreaElement>(null);
   const { items, live, feed, aiState, question, settings } = studio;
   const viewerCount = items.filter((i) => i.role === "viewer").length;
 
@@ -350,31 +351,19 @@ export function ChatPanel({ studio, director, collapsed, onToggle }: { studio: S
             </button>
           )}
         </div>
-        <form
-          className="als-input-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <label className="sr" htmlFor="als-draft">
-            {mode === "say" ? `A line for ${settings.name} to say` : "A test comment"}
-          </label>
-          <input
-            ref={draftInput}
-            id="als-draft"
-            name={mode === "say" ? "line" : "comment"}
-            className="als-input"
-            value={draft}
-            maxLength={280}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={mode === "say" ? `Type a line for ${settings.name}…` : "Type a comment to test…"}
-            autoComplete="off"
-          />
-          <button className="als-send" type="submit" aria-label={mode === "say" ? `Send to ${settings.name}` : "Send test comment"}>
-            <Send size={16} aria-hidden="true" />
-          </button>
-        </form>
+        {/* The one composer (chat-shell/ChatComposer). A line for the avatar
+            is still a line of chat, so it gets the same growing box and the
+            same Enter; it takes no pictures, because a stream reads words. */}
+        <ChatComposer
+          value={draft}
+          onChange={setDraft}
+          onSend={submit}
+          textareaRef={draftInput}
+          maxLength={280}
+          placeholder={mode === "say" ? `Type a line for ${settings.name}…` : "Type a comment to test…"}
+          label={mode === "say" ? `A line for ${settings.name} to say` : "A test comment"}
+          sendLabel={mode === "say" ? `Send to ${settings.name}` : "Send test comment"}
+        />
         <div className="als-hint">
           {mode === "say"
             ? `${settings.name} says it next, word for word — ahead of every comment.`

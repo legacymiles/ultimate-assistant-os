@@ -139,9 +139,25 @@ zone is chosen in the step before it.
      not `npm run cf:build`. The Google Fonts retry still happened, because the
      adapter shells out to `npm run build` (which is `build-lock.mjs` →
      `build-retry.mjs`) — but packaging then runs OUTSIDE the lock, which is the
-     race described in *A green build that ships a broken Worker* below. It is
-     harmless on Cloudflare's builder, where nothing else writes `.next`;
-     it would not be harmless locally.
+     race described in *A green build that ships a broken Worker* below. The
+     race itself is harmless on Cloudflare's builder, where nothing else writes
+     `.next`; it would not be harmless locally.
+
+     **What was NOT harmless: the strip step went missing.** `npm run cf:build`
+     runs `scripts/cf-strip-manifests.mjs` between the Next build and the
+     packaging, and that step is worth 23.2 MiB. Calling the adapter directly
+     skipped it, so every branch packaged at ~70 MiB and Cloudflare refused the
+     preview deploy with *"Your Worker exceeded the uncompressed size limit of
+     63.9 MiB [code: 10027]"* — again under a build log that says
+     `Success: Build command completed`. Production kept deploying because its
+     deploy command is the one that goes through `npm run cf:build`.
+
+     Fixed on 2026-12-18 in `open-next.config.ts`: `buildCommand` is now
+     `npm run build && node scripts/cf-strip-manifests.mjs`. The adapter shells
+     that out between the Next build and packaging, so the strip happens no
+     matter which command Cloudflare runs. `npm run cf:build` passes
+     `--skipNextBuild`, so it never uses `buildCommand` and keeps doing the
+     strip as its own step — the same work either way, never twice.
    - Previews warn that **Service Bindings have limitations** there, which covers
      `WORKER_SELF_REFERENCE`. Cached routes may behave differently in a preview
      than in production. Production is unaffected — `wrangler deploy` does not

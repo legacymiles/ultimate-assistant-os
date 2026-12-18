@@ -21,6 +21,7 @@ import { Markdown } from "../jarvis/Markdown";
 import { GateCard, ms, StepRow } from "./Blocks";
 import { Reactor } from "./HudField";
 import { ModelPicker } from "./ModelPicker";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import "./new-jarvis-chat.css";
 import { ACCEPT_CHAT_MEDIA, type ChatMedia } from "@/lib/new-jarvis/chatMedia";
 import { modelLabel } from "@/lib/new-jarvis/chatModels";
@@ -715,161 +716,157 @@ function Composer({
     <div className="njc-composer-wrap" data-docked={docked || undefined}>
       {above}
       {notice && <p className="njc-notice">{notice}</p>}
-      <div
+      {/* The one composer (chat-shell/ChatComposer). This is the chat the
+          owner is in most, so it is the one that had to end up identical to
+          the rest rather than the one allowed to stay special. What is Chat's
+          own rides in slots: the media strip and the / skills menu in `above`,
+          the browser, screen, form, focus and model controls in `controls`,
+          the mic in `trailing`. Listening still freezes the box and shows what
+          it heard — that is `readOnly`, not a second textarea. */}
+      <ChatComposer
+        value={shownText}
+        onChange={onChange}
+        onSend={onSubmit}
+        busy={busy}
+        readOnly={hearing}
+        canSend={canSend}
+        dataAttrs={{ "data-armed": String(canSend), "data-hearing": String(hearing), "data-busy": busy ? "true" : undefined }}
+        textareaRef={fieldRef}
+        minHeight={docked ? 26 : 56}
         className="njc-composer nj-command"
-        data-armed={canSend}
-        data-hearing={hearing}
-        data-busy={busy || undefined}
-        onPaste={(e) => {
-          const files = Array.from(e.clipboardData.files).filter((f) => /^(image|video|audio)\//.test(f.type));
-          if (files.length) {
-            e.preventDefault();
-            onFiles(files);
-          }
+        placeholder={
+          hearing ? "Listening…" : voiceState === "waiting" ? 'Message Jarvis, or say "Jarvis"…' : "Message Jarvis…"
+        }
+        label="Message Jarvis"
+        attachLabel="Image, clip or audio"
+        accept="image/*,video/*,audio/*"
+        maxAttachments={99}
+        onAttachClick={onAttach}
+        onAttach={(files) => onFiles(files)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
         }}
-      >
-        {(media.length > 0 || preparing > 0) && (
-          <div className="njc-composer__media">
-            {media.map((m) => (
-              <span key={m.id} className="njc-thumb" title={m.trimmed ?? m.name}>
-                <img src={m.thumb} alt={m.name} />
-                {m.kind !== "image" && <em>{m.kind}</em>}
-                <button type="button" onClick={() => onRemoveMedia(m.id)} aria-label={`Remove ${m.name}`}>
-                  <Icon.Close width={9} height={9} />
-                </button>
-              </span>
-            ))}
-            {preparing > 0 && <span className="njc-thumb njc-thumb--reading">reading…</span>}
-          </div>
-        )}
-
-        <div className="relative">
-          <SlashSkills text={value} onPick={(skill) => onChange(withSkill(value, skill))} />
-          <textarea
-          ref={fieldRef}
-          rows={docked ? 1 : 2}
-          value={shownText}
-          readOnly={hearing}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              if (canSend) onSubmit();
-            }
-            if (e.key === "Escape") e.currentTarget.blur();
-          }}
-          placeholder={
-            hearing ? "Listening…" : voiceState === "waiting" ? 'Message Jarvis, or say "Jarvis"…' : "Message Jarvis…"
-          }
-          aria-label="Message Jarvis"
-          className="njc-composer__field"
-        />
-        </div>
-
-        <div className="njc-composer__row">
-          <button type="button" className="njc-attach" onClick={onAttach} title="Pictures, clips or recordings (or drop / paste them)">
-            <Icon.Plus width={14} height={14} />
-            <span className="hidden sm:inline">Image, clip or audio</span>
-          </button>
-          {/* The hero's chips only exist on an empty chat; mid-conversation is
-              exactly when "look at this page with me" gets asked, so the same
-              two live here too. */}
-          {onBrowser && (
-            <button
-              type="button"
-              onClick={onBrowser}
-              disabled={!paired}
-              className="njc-icon"
-              title={paired ? "Open a browser Jarvis can see and drive" : "Needs the local agent — connect this PC first"}
-              aria-label="Open a browser Jarvis can drive"
-            >
-              <Icon.Globe width={15} height={15} />
-            </button>
+        above={
+          <>
+          {(media.length > 0 || preparing > 0) && (
+            <div className="njc-composer__media">
+              {media.map((m) => (
+                <span key={m.id} className="njc-thumb" title={m.trimmed ?? m.name}>
+                  <img src={m.thumb} alt={m.name} />
+                  {m.kind !== "image" && <em>{m.kind}</em>}
+                  <button type="button" onClick={() => onRemoveMedia(m.id)} aria-label={`Remove ${m.name}`}>
+                    <Icon.Close width={9} height={9} />
+                  </button>
+                </span>
+              ))}
+              {preparing > 0 && <span className="njc-thumb njc-thumb--reading">reading…</span>}
+            </div>
           )}
-          {onScan && (
-            <button
-              type="button"
-              onClick={onScan}
-              className="njc-icon"
-              title="Read what is on your screen and keep what is true"
-              aria-label="Read my screen"
-            >
-              <Icon.Eye width={15} height={15} />
-            </button>
-          )}
-          {onForms && (
-            <button
-              type="button"
-              onClick={onForms}
-              disabled={!paired}
-              className="njc-icon"
-              title={paired ? "Fill a form on the page from your Profile" : "Needs the local agent — connect this PC first"}
-              aria-label="Fill a form from your Profile"
-            >
-              <Icon.File width={15} height={15} />
-            </button>
-          )}
-          {onFocus && focusOptions && focusOptions.length > 0 && (
-            <label className="njc-focus" title={focusHint(focus ?? null)}>
-              <span className="njc-focus__label">About</span>
-              <select
-                className="njc-focus__select"
-                value={focus?.id ?? ""}
-                onChange={(e) => {
-                  const picked = focusOptions.find((f) => f.id === e.target.value) ?? null;
-                  onFocus(picked);
-                }}
+            <SlashSkills text={value} onPick={(skill) => onChange(withSkill(value, skill))} />
+          </>
+        }
+        controls={
+          <>
+            {/* The hero's chips only exist on an empty chat; mid-conversation is
+                exactly when "look at this page with me" gets asked, so the same
+                two live here too. */}
+            {onBrowser && (
+              <button
+                type="button"
+                onClick={onBrowser}
+                disabled={!paired}
+                className="njc-icon"
+                title={paired ? "Open a browser Jarvis can see and drive" : "Needs the local agent — connect this PC first"}
+                aria-label="Open a browser Jarvis can drive"
               >
-                <option value="">Anyone</option>
-                {focusOptions.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name}
-                    {f.kind === "business" ? " (business)" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <span className="njc-sep" aria-hidden />
-          {/* Wrapped so the picker's own flex order stays inside it. */}
-          <span className="njc-model">
-            <ModelPicker value={model} onChange={onModel} up={docked} />
-          </span>
-          {onEnhance && (
-            <button
-              type="button"
-              onClick={onEnhance}
-              disabled={!value.trim()}
-              className="njc-icon ml-auto"
-              data-on={goalHint ? true : undefined}
-              title="Enhance — set the end goal and turn this into a pro-level prompt"
-              aria-label="Enhance this prompt"
-            >
-              <Icon.Sparkles width={15} height={15} />
-            </button>
-          )}
-          {voiceElsewhere ? null : !(voiceInHero && !docked) && voiceSlot ? (
-            <span className={onEnhance ? "" : "ml-auto"}>{voiceSlot}</span>
-          ) : !(voiceInHero && !docked) && (
-            <button
-              type="button"
-              onClick={onMic}
-              disabled={!micSupported}
-              className={`njc-icon njc-voice ${onEnhance ? "" : "ml-auto"}`}
-              data-on={voiceState !== "off" || undefined}
-              data-state={voiceState}
-              title={!micSupported ? "This browser cannot listen. Chrome, Edge or Safari can." : voiceState === "off" ? "Talk to Jarvis" : "Stop"}
-              aria-label={voiceState === "off" ? "Talk to Jarvis" : "Stop"}
-            >
-              {voiceState === "off" ? <Icon.Mic width={15} height={15} /> : <Icon.Square width={12} height={12} />}
-            </button>
-          )}
-          <button type="button" className="njc-send" onClick={onSubmit} disabled={!canSend} aria-label="Send">
-            {busy ? <Icon.Refresh width={13} height={13} className="animate-spin [animation-duration:1.4s]" /> : <Icon.Send width={13} height={13} />}
-            <span>Send</span>
-          </button>
-        </div>
-      </div>
+                <Icon.Globe width={15} height={15} />
+              </button>
+            )}
+            {onScan && (
+              <button
+                type="button"
+                onClick={onScan}
+                className="njc-icon"
+                title="Read what is on your screen and keep what is true"
+                aria-label="Read my screen"
+              >
+                <Icon.Eye width={15} height={15} />
+              </button>
+            )}
+            {onForms && (
+              <button
+                type="button"
+                onClick={onForms}
+                disabled={!paired}
+                className="njc-icon"
+                title={paired ? "Fill a form on the page from your Profile" : "Needs the local agent — connect this PC first"}
+                aria-label="Fill a form from your Profile"
+              >
+                <Icon.File width={15} height={15} />
+              </button>
+            )}
+            {onFocus && focusOptions && focusOptions.length > 0 && (
+              <label className="njc-focus" title={focusHint(focus ?? null)}>
+                <span className="njc-focus__label">About</span>
+                <select
+                  className="njc-focus__select"
+                  value={focus?.id ?? ""}
+                  onChange={(e) => {
+                    const picked = focusOptions.find((f) => f.id === e.target.value) ?? null;
+                    onFocus(picked);
+                  }}
+                >
+                  <option value="">Anyone</option>
+                  {focusOptions.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                      {f.kind === "business" ? " (business)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <span className="njc-sep" aria-hidden />
+            {/* Wrapped so the picker's own flex order stays inside it. */}
+            <span className="njc-model">
+              <ModelPicker value={model} onChange={onModel} up={docked} />
+            </span>
+            {onEnhance && (
+              <button
+                type="button"
+                onClick={onEnhance}
+                disabled={!value.trim()}
+                className="njc-icon ml-auto"
+                data-on={goalHint ? true : undefined}
+                title="Enhance — set the end goal and turn this into a pro-level prompt"
+                aria-label="Enhance this prompt"
+              >
+                <Icon.Sparkles width={15} height={15} />
+              </button>
+            )}
+          </>
+        }
+        trailing={
+          <>
+            {voiceElsewhere ? null : !(voiceInHero && !docked) && voiceSlot ? (
+              <span className={onEnhance ? "" : "ml-auto"}>{voiceSlot}</span>
+            ) : !(voiceInHero && !docked) && (
+              <button
+                type="button"
+                onClick={onMic}
+                disabled={!micSupported}
+                className={`njc-icon njc-voice ${onEnhance ? "" : "ml-auto"}`}
+                data-on={voiceState !== "off" || undefined}
+                data-state={voiceState}
+                title={!micSupported ? "This browser cannot listen. Chrome, Edge or Safari can." : voiceState === "off" ? "Talk to Jarvis" : "Stop"}
+                aria-label={voiceState === "off" ? "Talk to Jarvis" : "Stop"}
+              >
+                {voiceState === "off" ? <Icon.Mic width={15} height={15} /> : <Icon.Square width={12} height={12} />}
+              </button>
+            )}
+          </>
+        }
+      />
       <p className="njc-hint">
         {goalHint && onEnhance && (
           <button type="button" onClick={onEnhance} className="mr-2 text-brand underline-offset-2 hover:underline">

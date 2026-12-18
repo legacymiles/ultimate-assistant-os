@@ -98,7 +98,8 @@
    "A workbench in the chat — coding agents, GitHub, Vercel, Supabase, MCP, CLIs — The chat could browse, read and run, but it could not hand a multi-file job to an agent that writes, tests and commits, and it had no way to reach the services an app actually ships through. Both are…",
    "Stop gating the push, stop refusing in silence, remember the act — Three failures from one real build, in order of what they cost.",
    "The memory connector answers GET with 405, and the setup probe has its own path — The MCP endpoint doubled as the status probe for the Memory tab's \"Same memory everywhere\" card, which meant a GET returned a JSON body. MCP clients take a GET on the endpoint as \"open the stream\", so …",
-   "Refresh arena scores daily, and show what a filter hides — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…"
+   "Refresh arena scores daily, and show what a filter hides — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, pictures, clips and audio you attach show as thumbnails with their own remove cross, and everything this chat adds — the model picker, the browser and screen toggles, Enhance, the mic, the Cinema bar and the @ / # / / menus, which still own the Enter key while one of them is open — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "GET on `/api/jarvis/memory/mcp` must stay a 405 with no body. It is not a free place to hang a health check. MCP clients read a GET on the server endpoint as a request to open the server-to-client SSE stream, and any body at all reads as a stream that opened and died, so the client reconnects immediately and never stops. The last time this was a JSON blob it was 96% of all traffic to the site and 503'd every page. Status belongs at `/api/jarvis/memory/status`.",
@@ -4434,7 +4435,7 @@
   "title": "Projects Timeline",
   "route": "/apps/projects-timeline",
   "category": "AI",
-  "reviewed": "2026-12-15",
+  "reviewed": "2026-12-17",
   "seeded": null,
   "whatItDoes": "A project intelligence system that becomes the single source of truth for every one of your projects. Capture features, versions, files and a Knowledge Inbox (notes, ideas, AI chats, PDFs and images), then let the AI Project Analyst keep the documentation, summaries and feature lists current as the project evolves. Built for makers who run a lot of projects in parallel and need them to stay organised.",
   "features": [
@@ -4445,7 +4446,8 @@
    "Per-version file storage — files belong to a *version*, not the project. Supports PDF, images, video, documents, ZIP, source code, `.mq4`, `.ex4`, and more, with typed badges.",
    "Project Knowledge Inbox — the project's permanent memory. Save notes, ideas, feature requests, Claude/ChatGPT/AI conversations, dev updates, documentation, bug reports, and brain dumps. Entries stay attached forever and are shown chronologically.",
    "AI Project Analyst — *not a chatbot*. One Regenerate Project button analyzes the Knowledge Inbox, versions, files, and existing features, then proposes an updated one-liner, overview, core/supporting features, and version summaries — plus a Change Detection breakdown (new features, feature changes, improvements, bug fixes, missing documentation). You review the diff and Apply.",
-   "Build Lab (the default view of every project, 14 Dec 2026) — the App Design & Build Lab: design a product with Jarvis *before* any code is written, then hand a coding agent one complete prompt."
+   "Build Lab (the default view of every project, 14 Dec 2026) — the App Design & Build Lab: design a product with Jarvis *before* any code is written, then hand a coding agent one complete prompt.",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, and everything this chat adds — the model picker, Stop while it is thinking, and \"Send to Jarvis\" — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "Opening a project lands in its Build Lab; Overview, Features, Versions, Knowledge, Edit project, Delete project and Super Prompt are buttons in its header.",
@@ -5082,7 +5084,8 @@
    "Specialist image agents with reference photos — Five agents (Nostalgia, Glamour, Family Portrait, Cartoon -> Real, GTA Life) defined in one registry. Prompt + Person/Style reference photos are rewritten by Sonnet 5 with the agent's brief, then gen…",
    "24/7 agents that carry on where the last machine left off — Work that needs a MACHINE -- Flux on Pinokio, a Blender render, an Unreal build -- could only be asked for while the PC was awake. From a phone, or with Pinokio unreachable, it was a dead end.",
    "Draw pictures free on the owner's own card instead of paying a model — Every image the hub made went to a paid model. WanGP is already installed under Pinokio with Flux 2 Klein 4B on disk, so the picture is now drawn on the RTX 3050 first — no key, no account, no spend,…",
-   "Fix reference uploads that silently did nothing — Photos whose MIME type the OS left blank were filtered out before decoding, and images dragged from a web page carry a URL rather than a file, so both cases added nothing and showed no message. Files…"
+   "Fix reference uploads that silently did nothing — Photos whose MIME type the OS left blank were filtered out before decoding, and images dragged from a web page carry a URL rather than a file, so both cases added nothing and showed no message. Files…",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the brain picker and the \"ready to send\" chips — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "No native module in a server route. The live site is a Cloudflare Worker, which cannot load one: a single `import sharp` anywhere in a route's imports kills the whole route before it runs (ten Image Studio routes answered 500 that way). All server-side picture work goes through `src/lib/images/server/pixels.ts`: Cloudflare's Images binding (`IMAGES` in `wrangler.jsonc`) on the Worker and in `next dev`, sharp only on a plain Node host, loaded so no bundler can follow it.",
@@ -5974,7 +5977,7 @@
   "title": "Website Studio",
   "route": "/apps/website-studio",
   "category": "Websites",
-  "reviewed": "2026-12-09",
+  "reviewed": "2026-12-17",
   "seeded": null,
   "whatItDoes": "One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have already shipped and change it with the client who owns it. Underneath it is one super harness — Felix, the prompt enhancer, two stages of mockups (the main design, then the supporting pages as a prototype you can actually walk), the design skills you picked, Impeccable and a security check — and the first working site goes LIVE before Software Factory deepens it, so there is something to open in minutes rather than at the end. Every website you have is in one library with its screenshot, and opening any of them lands in the same workspace: the site full-screen, the assistant folded beside it, and every build, file change and version in one panel. Every client website also has a **folder** — their business, contacts, domain, hosting, repo, brand, money and the access they handed over, built on the Profile tab's own model — and that folder is where the site is delivered from: the repository, their Cloudflare account, the DNS rows that block a domain, the domain itself, and whether it actually answers.",
   "features": [
@@ -6002,7 +6005,8 @@
    "\"The code is pushed\" counts files, not commits. Creating a repository writes a README, so judging the step by \"is there a commit\" went green with no site in it. A checklist that lies is worse than no checklist.",
    "DNS doctor. The zone is read and the rows that will make Cloudflare refuse the domain are named — A, AAAA and CNAME at the apex or on the hostname being attached, and only those. MX and TXT are never offered for deletion: they are the client's email and proof of ownership, and the `cloudflare` tool's own answer says so to the model every time it reads DNS.",
    "The build log, in plain words. \"Read the build log\" on the desk and `client_deliver action=log` in the chat both run one server call: the last Workers build, then its log lines, then `readBuildLog` (pure, tested) turning them into what happened · why · what to do, with the lines that matched first and the end of the log under them. It knows the failures that have cost real time here — above all source maps, which have their own 60 MiB limit separate from the Worker's 64 MiB and which a dry run cannot see. It never invents a cause: with nothing recognised it says so and shows the end of the log. The token needs Workers Builds:Read, and a 403 says that permission by name rather than \"Cloudflare refused\".",
-   "Push to GitHub reuses the repository path pressing Send already takes (`handover` + `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second door onto one mechanism, not a second mechanism. Connect Cloudflare verifies the token with Cloudflare and reads the account back BEFORE saving, so a connect either ends with a real account id on the record or it fails with Cloudflare's own sentence."
+   "Push to GitHub reuses the repository path pressing Send already takes (`handover` + `createRepo`, inside the same per-project lock, so a double tap cannot make two). It is a second door onto one mechanism, not a second mechanism. Connect Cloudflare verifies the token with Cloudflare and reads the account back BEFORE saving, so a connect either ends with a real account id on the record or it fails with Cloudflare's own sentence.",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "A website that reads as the owner's OWN is never filed under a client, and never appears under Client sites. That is the half of this feature that is easiest to break and hardest to notice.",
@@ -6391,7 +6395,7 @@
   "title": "iPhone Notes",
   "route": "/apps/iphone-notes",
   "category": "AI",
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-17",
   "seeded": null,
   "whatItDoes": "Two panes: your notes on the left, Jarvis on the right. An iPhone Shortcut sends the notes you wrote or changed lately, and Jarvis reads each one into what it would do: shopping onto the family **To-Buy** list, a to-do, a calendar event, a birthday, something to remember, a change to one of your existing apps filed under **that app's own task list**, a brand-new app idea for In Queue, a job for the chat agent, or just keep it in Folders. When a note could mean two quite different things, Jarvis **asks you what you meant** instead of guessing. Every proposal shows a confidence score that teaches itself â€” it follows what you actually approve, so a kind of guess you keep declining drops even when the AI is sure. Nothing runs until you tap Approve; edit it first, decline it, or tell Jarvis what the note really is. A note that asks for WORK â€” an app change, a new idea, a job â€” opens a **draft studio** instead of a bare Approve: the request as it will actually be sent, two buttons that improve it (**Reword & clarify** keeps your meaning and adds nothing; **Prompt enhancer** turns it into a full brief), a list of **features Jarvis proposes for that request** which you put in or leave out one by one, and **Build it**, which starts a real Claude Code thread in a git worktree on your PC rather than filing a row nobody works. Your note itself is never changed, moved or deleted. Beside the list sits the real Jarvis agent â€” the same one with the browser, your PC, your files and the app builder â€” so you can tell it exactly what to do with the note you are reading (\"only add the tent and the water filter\", \"file this under the music studio\", \"build it instead\") instead of only taking or leaving its guess. Delete a note on your phone and it stops showing here too, with a line saying which ones went. Sort by most or least sure, drag the Confidence Rail to filter, search everything. Re-sending a note never makes a duplicate. Also a widget on the Jarvis Dashboard.",
   "features": [
@@ -6413,7 +6417,8 @@
    "A score that follows you, not the model. Confidence is calibrated against what you actually approved for that kind of guess, so a kind you keep declining drops even when the AI is sure.",
    "No duplicates. A re-sent note updates in place (title and date too) rather than arriving twice; a shopping line already on To-Buy is skipped; In Queue refuses the same words in the same folder while the first is still open.",
    "Your note arrives whole, and copies whole. A long note is kept word for word â€” no cap below what a note itself can hold â€” and both the note and the request carry a character count plus a Copy all button that puts the entire text on the clipboard, open or collapsed. When a note is one request, the note's own words start the draft rather than the model's echo of them.",
-   "A failed Shortcut explains itself â€” what arrived, in what shape, and the one field to fix, both on the phone and on the setup screen. Any field name holding the note is accepted; a reply the Shortcut echoes back is never saved as a note; a push that glues many notes into one is refused with the fix."
+   "A failed Shortcut explains itself â€” what arrived, in what shape, and the one field to fix, both on the phone and on the setup screen. Any field name holding the note is accepted; a reply the Shortcut echoes back is never saved as a note; a push that glues many notes into one is refused with the fix.",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, and everything this chat adds — Do / Ask / Browse, \"send the note too\" and Stop — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "The Shortcut link must be the address a phone can reach. It is built from `x-forwarded-host` / `x-forwarded-proto` first (`siteOrigin` in the route), because behind Vercel's proxy `req.url` is an internal address â€” a link to that gets copied onto someone's phone and silently never works. Step 1 shows the same origin as the page to open.",
@@ -6977,6 +6982,7 @@
    "Message inbox tab — every DM and comment in one place — Each persona gets a Message inbox tab (also in the Jarvis Personas pane): - Live read + reply for Instagram (DMs + comments), Facebook Pages (Messenger + comments) and YouTube (comments), on the pers…",
    "Reading layer over the galaxy; one-tap Connect with in-app setup — Words never sit on the moving background any more (new checklist rule U8): - Every Jarvis tab's content sits on a frosted reading layer (.nj-read); Chat frosts its conversation column and sidebar and…",
    "Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.",
    "The home holds the Obvious Features Law — A Feature Rail (`data-rail=\"studio-home\"`) names the four jobs — Channels, Ideas, Plan, Results — each an icon, a word and one line, and each opens that tab on the first channel. One primary action, \"New persona\", 56px tall and marked `data-primary`. Nothing on the page reads under 15px and no control is under 44px."
   ],
   "mustKeep": [
@@ -7463,7 +7469,7 @@
   "title": "AI Live Studio",
   "route": "/apps/ai-live-studio",
   "category": "Video",
-  "reviewed": "2026-11-30",
+  "reviewed": "2026-12-17",
   "seeded": null,
   "whatItDoes": "A real-time AI host for a TikTok LIVE stream, and the owner's control room for it. The host (Alex by default) reads the chat and answers people by name, out loud — gifts and follows first, @mentions next, plain questions aged up so a busy room never starves them, repeats dropped, and a line of its own when the room goes quiet. Nothing a viewer types is read aloud until it passes moderation. The owner can answer any comment now, skip it, mute its sender, or type a line for the host to say word for word.\n\nDesign spec and plan: `docs/superpowers/specs/tiktok-live-voice-agent.md`, `docs/superpowers/plans/2026-11-23-tiktok-live-voice-agent-phase-1.md`.",
   "features": [
@@ -7484,7 +7490,8 @@
    "Chat for a director — a numbered Up next queue (answering now, then the order with the reason: gift, mention, question · waited, \"Prioritized by you · note\"); comments show new · selected · queued · answered · prioritized; the selected comment gets Answer next / Reply again, Instruct…, Reply to @user, Skip, Mute and History (everything that viewer said and Alex's replies). Every chat action is logged in the private thread.",
    "The face performs — expression chip on the stage (\"Sarcastic · eyes 8 · head 5\"); the frame leans, tilts, sways by head movement and drifts off the lens by eye contact (`.als-perf`, transform/translate only); speaking speed follows the emotion.",
    "Director engine — the owner directs Alex like an actor. `command.ts` turns natural speech (\"be a little more sarcastic\", \"Respond to Mike next. Tell him that's a ridiculous question.\", \"stop talking about politics and ask everyone where they're from\", \"wait five seconds\") into structured directions instantly and offline; anything it can't place goes to `POST /api/ai-live-studio/direct`, which returns the same checked shape. Names resolve against the live chat (\"Mik\" → @mike23; two Mikes → \"Which Mike?\"; nobody yet → answered the moment they comment). `performance.ts` holds the acting state (emotion, eye contact, head movement, reactions, standing notes, topics to avoid) and writes it into the public brain as a private block — the reply route rejects any line that would mention being directed (`leaksDirection`). The Director's cue lines (\"ask the room…\") are written by the brain from a private intent that is never itself spoken. `routing.ts` keeps Talkback off the stream: it only speaks on a different physical output device (compared by groupId, so \"default\" aliases can't fool it), else it answers in text; Alex's own words heard by the mic are dropped as echo.",
-   "Demo audience — a scripted room that exercises every rule (the brief's own conversation, a gift, a link, harassment, a repeat, a mention), then an endless seeded pool."
+   "Demo audience — a scripted room that exercises every rule (the brief's own conversation, a gift, a link, harassment, a repeat, a mention), then an endless seeded pool.",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, and everything this chat adds — the 280-character limit and the send pill — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "Go live with the demo audience: the host answers within a few seconds, and keeps answering.",
@@ -8201,7 +8208,7 @@
   "title": "DTF Studio",
   "route": "/apps/dtf-studio",
   "category": "Apps",
-  "reviewed": "2026-11-24",
+  "reviewed": "2026-12-17",
   "seeded": null,
   "whatItDoes": "A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF printer. Pick a tee, oversized tee, hoodie, crewneck, long sleeve, tank or tote — shown as a real photo recoloured to the fabric, folds and knit intact — upload art or set type and it is pressed into the cloth as you drag, resize and rotate it. A Preview shows it worn, folded, hanging and laid flat, and each picture downloads. An AI designer reads reference pictures and edits the actual layers when you press Apply. A print-readiness engine checks DPI at the real size, transparency, background boxes, soft edges, hairlines, placement and the 290 mm safe width before anyone can pay. Orders land on a production board (DTF Production): approve the artwork, make an artwork-only 300 DPI PNG for ColorboxRIP, gang several onto one sheet, and send them to a Windows print station that files them by order number and tracks opened and printed — it never prints by itself.",
   "features": [
@@ -8224,7 +8231,8 @@
    "Approve & make print file: the browser renders the artwork-only PNG at 300 DPI; the server refuses it unless the PNG's pHYs DPI and pixel size match the stated physical size and it fits the printer. Low-resolution sources must be acknowledged by the operator first.",
    "Print queue: send to station, take back, mark printed / failed, download PNGs, CSV job sheet, gang sheet (300 mm roll or A3/A3+, shelf packing, 90° turns, quantities, nothing scaled) exported at 300 DPI with pHYs.",
    "Print bridge pairing (token shown once, only its SHA-256 stored) and settings (safe width, gang gap/margin, shop name, pickup note).",
-   "Polls the queue with its token, files each PNG under the export folder by order number with `job.json` and `PRODUCTION.txt`, watches the folder, serves a 127.0.0.1-only page with Open in ColorboxRIP / Show in folder / Mark printed / Report problem, survives the website being offline. Never starts a print; no ColorboxRIP API is assumed."
+   "Polls the queue with its token, files each PNG under the export folder by order number with `job.json` and `PRODUCTION.txt`, watches the folder, serves a 127.0.0.1-only page with Open in ColorboxRIP / Show in folder / Mark printed / Report problem, survives the website being offline. Never starts a print; no ColorboxRIP API is assumed.",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, each reference picture shows as a thumbnail with its own remove cross, and everything this chat adds — the reference pictures and the line about what it will change — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [
    "An empty design, or one wider than the printer, can't be added to the bag or ordered (server re-checks; it never trusts the browser's price or readiness).",
@@ -9142,8 +9150,8 @@
   "title": "Financial Bible",
   "route": "/apps/financial-bible",
   "category": "Utilities",
-  "reviewed": null,
-  "seeded": "2026-11-13",
+  "reviewed": "2026-12-17",
+  "seeded": null,
   "whatItDoes": "Several rooms behind one front door, and the first of them answers the question that kills most ideas: not whether it is a good one, but what you actually DO on Saturday morning. Every idea you have had is a card, and the card holds a build plan — phases, numbered steps, a cost range on each one, the materials with quantities, who sells them near you, how long it takes and how you know a step came out right. Then you argue with it. Ask for it cheaper, swap pine for oak, ask whether a step even needs a permit where you live, and the answer comes back with the EDIT attached: these four steps change, the total drops, accept or discard. Accept and it becomes v2 with v1 still readable, because 'cheaper' and 'the good version' both have to survive. Press Price this for real and a web-reading model goes and finds actual shops with actual addresses and prices, and every line it checked starts saying VERIFIED with the page it came from; everything it could not find keeps saying ESTIMATE, because that is the honest answer. What it will not do is the thing every business-plan tool does: it never mentions an LLC, insurance, branding or marketing. Those are nine buttons at the foot of the plan that generate nothing until you press one. And anything legal — permits, resale certificates, selling food — comes back as a question with somebody to ask, never as an answer, because no app knows the rules where you live. The Funding room is a loan broker's desk reference built from the owner's 6 Figure Funder course: type in a client's report numbers and one sheet says whether they're fundable, roughly how much (2–3x their personal available credit) and which of ~90 lenders fit, soft pulls first; every lender's bureau, minimums, velocity rules and tips sit in a filterable table beside cheat sheets, plays, mistakes, call scripts and an index of all 226 lessons. Deal Scout and Money Plays say what they will hold and admit they are not built yet.",
   "features": [
    "The sheet, the gate, and four rooms — Design driven by interactive-web-studio. Warm paper raised on a graphite chassis, one accent hue per room as ambient light, tabular numerals, no WebGL — every figure on this sheet is money about to b…",
@@ -9158,7 +9166,8 @@
    "6FF Mastery complete",
    "6FF Mastery through L106",
    "Course notes in progress (6FF Mastery L1-43)",
-   "The logic, before a single component — Seven modules and 70 tests, because the trust in this app lives here rather than in the UI. Totals that are a function of the steps and so cannot disagree with them. A patch engine that drops an op n…"
+   "The logic, before a single component — Seven modules and 70 tests, because the trust in this app lives here rather than in the UI. Totals that are a function of the steps and so cannot disagree with them. A patch engine that drops an op n…",
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
   ],
   "mustKeep": [],
   "requested": [],

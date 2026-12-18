@@ -24,6 +24,7 @@ import { isHubTool } from "@/lib/video-hub/tools";
 import type { HubItem } from "@/lib/video-hub/catalog";
 import { SkillsPanel, slashAt, useSkillRows, withoutSlash, type SlashState } from "../video-hub/Pickers";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { Icon } from "../icons";
 import { ConfirmCard } from "./ConfirmCard";
 import { useCaptureDetect } from "../capture/CaptureHost";
@@ -1284,14 +1285,116 @@ ${board.shots.length} shots, ${runtimeSec(board)}s, cut together.`,
         </div>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(input);
-        }}
-        className="border-t border-line bg-panel px-3 py-3"
-      >
-        <div className="relative mx-auto w-full max-w-[1120px] rounded-2xl border border-line bg-panel-2 transition focus-within:border-ink-faint">
+      <div className="border-t border-line bg-panel px-3 py-3">
+        {/* The one composer (chat-shell/ChatComposer). Chat is the chat every
+            other one is measured against, so it is the same component. What
+            stays Chat's own rides in slots: the @, # and / menus in `overlay`
+            (they are positioned against the composer's border), the cast, the
+            workflows, the numbered references and the Cinema bar in `above`,
+            and the sigil buttons, the mic and the output row in `controls`.
+            Nothing it could DO was traded for the shared look — the tiles
+            still carry their number and their @token, and Enter still belongs
+            to an open menu before it belongs to send. */}
+        <ChatComposer
+          value={input}
+          onChange={(v) => {
+            setInput(v);
+            // The @, # and / menus are driven by the caret, not the text, so
+            // they have to be re-read on every keystroke. Handing the composer
+            // a bare setInput silently switched all three menus off: nothing
+            // threw, nothing failed to compile, the menus simply never opened.
+            if (inputRef.current) readMention(inputRef.current);
+          }}
+          onSend={() => void ask(input)}
+          busy={busy}
+          textareaRef={inputRef}
+          className="mx-auto w-full max-w-[1120px]"
+          placeholder={
+            attachments.length
+              ? "Describe the shot — @ names a reference you attached…"
+              : "Describe the shot…  @ for a person, a reference or a workflow, # for a camera move"
+          }
+          label="Describe the shot"
+          attachLabel="Image, clip or audio"
+          accept={ACCEPT_REFERENCES}
+          maxAttachments={MAX_ATTACHMENTS}
+          onAttach={(files) => void attach(files)}
+          onClick={(e) => readMention(e.currentTarget)}
+          onBlur={() => {
+            setMention(null);
+            setMoveMenu(null);
+            if (slash?.at) {
+              setInput(withoutSlash(input, slash.at));
+              setSlash(null);
+            }
+          }}
+          onPaste={(e) => {
+            const files = referenceFiles(e.clipboardData);
+            if (!files.length) return;
+            e.preventDefault();
+            void attach(files);
+          }}
+          onKeyDown={(e) => {
+                if (slash?.at) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const step = e.key === "ArrowDown" ? 1 : -1;
+                    setSlashIndex((i) => (i + step + slashRows.length) % Math.max(1, slashRows.length));
+                    return;
+                  }
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const hit = slashRows[slashIndex];
+                    if (hit) pickSkill(hit);
+                    else closeSlash();
+                    return;
+                  }
+                  if (e.key === "Escape" || e.key === "Tab") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeSlash();
+                    return;
+                  }
+                }
+                if (moveMenu && moveOptions.length) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const step = e.key === "ArrowDown" ? 1 : -1;
+                    setMoveIndex((i) => (i + step + moveOptions.length) % moveOptions.length);
+                    return;
+                  }
+                  if (e.key === "Enter" || e.key === "Tab") {
+                    e.preventDefault();
+                    chooseMove(moveOptions[moveIndex] ?? moveOptions[0]);
+                    return;
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setMoveMenu(null);
+                    return;
+                  }
+                }
+                if (mention && atRows.length) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const step = e.key === "ArrowDown" ? 1 : -1;
+                    setMentionIndex((i) => (i + step + atRows.length) % atRows.length);
+                    return;
+                  }
+                  if (e.key === "Enter" || e.key === "Tab") {
+                    e.preventDefault();
+                    chooseAtRow(atRows[mentionIndex] ?? atRows[0]);
+                    return;
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setMention(null);
+                    return;
+                  }
+                }
+          }}
+          overlay={
+            <>
           {moveMenu && moveOptions.length > 0 && (
             <ul
               role="listbox"
@@ -1351,6 +1454,10 @@ ${board.shots.length} shots, ${runtimeSec(board)}s, cut together.`,
               onHighlight={setHighlight}
             />
           )}
+            </>
+          }
+          above={
+            <>
           {/* Who is in the shot, above the workflows: the cast of a prompt is more
               interesting than the recipe, and a chip that says "no sheet" is the
               one warning worth catching before the render starts. */}
@@ -1455,171 +1562,65 @@ ${board.shots.length} shots, ${runtimeSec(board)}s, cut together.`,
               }
             />
           </div>
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              readMention(e.target);
-            }}
-            onClick={(e) => readMention(e.currentTarget)}
-            onBlur={() => {
-              setMention(null);
-              setMoveMenu(null);
-              if (slash?.at) {
-                setInput(withoutSlash(input, slash.at));
-                setSlash(null);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (slash?.at) {
-                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                  e.preventDefault();
-                  const step = e.key === "ArrowDown" ? 1 : -1;
-                  setSlashIndex((i) => (i + step + slashRows.length) % Math.max(1, slashRows.length));
-                  return;
-                }
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  const hit = slashRows[slashIndex];
-                  if (hit) pickSkill(hit);
-                  else closeSlash();
-                  return;
-                }
-                if (e.key === "Escape" || e.key === "Tab") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  closeSlash();
-                  return;
-                }
-              }
-              if (moveMenu && moveOptions.length) {
-                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                  e.preventDefault();
-                  const step = e.key === "ArrowDown" ? 1 : -1;
-                  setMoveIndex((i) => (i + step + moveOptions.length) % moveOptions.length);
-                  return;
-                }
-                if (e.key === "Enter" || e.key === "Tab") {
-                  e.preventDefault();
-                  chooseMove(moveOptions[moveIndex] ?? moveOptions[0]);
-                  return;
-                }
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  setMoveMenu(null);
-                  return;
-                }
-              }
-              if (mention && atRows.length) {
-                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                  e.preventDefault();
-                  const step = e.key === "ArrowDown" ? 1 : -1;
-                  setMentionIndex((i) => (i + step + atRows.length) % atRows.length);
-                  return;
-                }
-                if (e.key === "Enter" || e.key === "Tab") {
-                  e.preventDefault();
-                  chooseAtRow(atRows[mentionIndex] ?? atRows[0]);
-                  return;
-                }
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  setMention(null);
-                  return;
-                }
-              }
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void ask(input);
-              }
-            }}
-            onPaste={(e) => {
-              const files = referenceFiles(e.clipboardData);
-              if (!files.length) return;
-              e.preventDefault();
-              void attach(files);
-            }}
-            rows={2}
-            placeholder={
-              attachments.length
-                ? "Describe the shot — @ names a reference you attached…"
-                : "Describe the shot…  @ for a person, a reference or a workflow, # for a camera move"
-            }
-            className="block max-h-60 min-h-[76px] w-full resize-none bg-transparent px-3.5 pt-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
-          />
-          <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept={ACCEPT_REFERENCES}
-              multiple
-              hidden
-              onChange={(e) => {
-                void attach(Array.from(e.target.files ?? []));
-                e.target.value = "";
-              }}
-            />
-            {/* Named, not just a glyph: this is the control that answers "how do
-                I give it a photo, a clip or a song", and a bare + did not. */}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={attachments.length >= MAX_ATTACHMENTS}
-              title="Add pictures, clips or a track (or paste / drop them)"
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-line px-2 text-[11px] text-ink-muted transition hover:border-ink-faint hover:text-ink disabled:opacity-40"
-            >
-              <Icon.Plus width={14} height={14} />
-              {attachments.length ? `${attachments.length}/${MAX_ATTACHMENTS}` : "Image, clip or audio"}
-            </button>
-            <button
-              type="button"
-              onClick={() => insertSigil("@")}
-              title="Name a person, a reference or a workflow"
-              aria-label="Name a person, a reference or a workflow"
-              className="grid h-7 w-7 place-items-center rounded-lg border border-line font-mono text-xs text-ink-muted transition hover:border-ink-faint hover:text-ink"
-            >
-              @
-            </button>
-            <button
-              type="button"
-              onClick={() => insertSigil("#")}
-              title="Add a camera move"
-              aria-label="Add a camera move"
-              className="grid h-7 w-7 place-items-center rounded-lg border border-line font-mono text-xs text-ink-muted transition hover:border-ink-faint hover:text-ink"
-            >
-              #
-            </button>
-            {embedded && (
+            </>
+          }
+          controls={
+            <>
+              {/* Still here, still hidden: the Cinema bar's References chip
+                  opens it too, so the input outlives the attach button. */}
+              <input
+                ref={fileRef}
+                type="file"
+                accept={ACCEPT_REFERENCES}
+                multiple
+                hidden
+                onChange={(e) => {
+                  void attach(Array.from(e.target.files ?? []));
+                  e.target.value = "";
+                }}
+              />
               <button
                 type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => insertSigil("/")}
-                title="Add video skills"
-                aria-label="Add video skills"
+                onClick={() => insertSigil("@")}
+                title="Name a person, a reference or a workflow"
+                aria-label="Name a person, a reference or a workflow"
                 className="grid h-7 w-7 place-items-center rounded-lg border border-line font-mono text-xs text-ink-muted transition hover:border-ink-faint hover:text-ink"
               >
-                /
+                @
               </button>
-            )}
-            <MicButton dictation={dictation} />
-            <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
-            <CinemaOutputRow output={output} onOutput={setOutput} />
-            {dictation.error ? (
-              <span className="text-[11px] text-amber-400">{dictation.error}</span>
-            ) : (
-              <span className="hidden text-[11px] text-ink-faint xl:inline">Enter to send</span>
-            )}
-            <button
-              type="submit"
-              disabled={busy || (!input.trim() && !attachments.length)}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-canvas transition hover:opacity-90 disabled:opacity-40"
-            >
-              <Icon.Send width={13} height={13} /> {busy ? "Working…" : "Send"}
-            </button>
-          </div>
-        </div>
-      </form>
+              <button
+                type="button"
+                onClick={() => insertSigil("#")}
+                title="Add a camera move"
+                aria-label="Add a camera move"
+                className="grid h-7 w-7 place-items-center rounded-lg border border-line font-mono text-xs text-ink-muted transition hover:border-ink-faint hover:text-ink"
+              >
+                #
+              </button>
+              {embedded && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => insertSigil("/")}
+                  title="Add video skills"
+                  aria-label="Add video skills"
+                  className="grid h-7 w-7 place-items-center rounded-lg border border-line font-mono text-xs text-ink-muted transition hover:border-ink-faint hover:text-ink"
+                >
+                  /
+                </button>
+              )}
+              <MicButton dictation={dictation} />
+              <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+              <CinemaOutputRow output={output} onOutput={setOutput} />
+              {dictation.error ? (
+                <span className="text-[11px] text-amber-400">{dictation.error}</span>
+              ) : (
+                <span className="hidden text-[11px] text-ink-faint xl:inline">Enter to send</span>
+              )}
+            </>
+          }
+        />
+      </div>
     </div>
   );
 }

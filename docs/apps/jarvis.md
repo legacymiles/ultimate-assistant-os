@@ -2,7 +2,8 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-17 — Starred apps lead Home as promo posters. The one you starred first
+Record reviewed: 2026-12-17 — Every chat on the page moved onto the hub's one shared composer.
+Also 2026-12-17: Starred apps lead Home as promo posters. The one you starred first
 is a billboard across the page with its name set huge and a light running round its paste box;
 the rest are tall poster cards under it, each with its own box. The first two carry real key art
 — Cook Connect is two pairs of hands over a cast-iron skillet with a playing card going down,
@@ -1141,6 +1142,7 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Stop gating the push, stop refusing in silence, remember the act** — Three failures from one real build, in order of what they cost.
 - **The memory connector answers GET with 405, and the setup probe has its own path** — The MCP endpoint doubled as the status probe for the Memory tab's "Same memory everywhere" card, which meant a GET returned a JSON body. MCP clients take a GET on the endpoint as "open the stream", so …
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, pictures, clips and audio you attach show as thumbnails with their own remove cross, and everything this chat adds — the model picker, the browser and screen toggles, Enhance, the mic, the Cinema bar and the @ / # / / menus, which still own the Enter key while one of them is open — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 
