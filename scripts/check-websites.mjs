@@ -77,6 +77,7 @@ const REGISTRY = {
   "websites/types.ts": { kind: SOURCE, why: "The library's own row. It is the destination." },
 
   // ----- Pictures, video, audio: a file, not a place ------------------------
+  "motion-lab/types.ts": { kind: NOT, why: "Where a finished render's MP4 is stored — the owner's own file, not a site." },
   "cook-connect/types.ts": { kind: NOT, why: "Recipe and profile pictures, and video files." },
   "auteur/server/video/types.ts": { kind: NOT, why: "Generated video and data URLs." },
   "dance-studio/types.ts": { kind: NOT, why: "A clip to drive a generation." },

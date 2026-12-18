@@ -52,6 +52,7 @@ export const PLUGIN_SLUGS = [
   "workflow-maker",
   "custom-video-swap",
   "video-director",
+  "motion-lab",
   "buildflip-2",
   "search-infrastructure",
   "dtf-studio",
