@@ -1,0 +1,61 @@
+// ---------------------------------------------------------------------------
+// Where the quota ledger and the plan setting live on disk.
+//
+// Split out from flow-profile.mjs so the ledger can be read and written without
+// launching a browser — `flow quota` should answer instantly and offline, and a
+// test should be able to seed a spent pool without Playwright anywhere near it.
+//
+// One small JSON file next to the Chrome profile. No database, no migration.
+// ---------------------------------------------------------------------------
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+export const OUT_DIR = process.env.JARVIS_FLOW_OUT || join(HERE, "out");
+export const PROFILE_DIR = join(OUT_DIR, "chrome-profile");
+export const LEDGER_PATH = join(OUT_DIR, "flow-quota.json");
+
+export function ensureOut() {
+  mkdirSync(OUT_DIR, { recursive: true });
+  return OUT_DIR;
+}
+
+/**
+ * The ledger, or an empty one.
+ *
+ * A corrupt or half-written file reads as empty rather than throwing. Being
+ * wrong about the ledger costs at most one wasted Flow call, which Flow itself
+ * will refuse; refusing to start at all costs the owner the whole feature.
+ */
+export function loadLedger() {
+  try {
+    if (!existsSync(LEDGER_PATH)) return { pools: {} };
+    const raw = JSON.parse(readFileSync(LEDGER_PATH, "utf8"));
+    return raw && typeof raw === "object" && raw.pools ? raw : { pools: {} };
+  } catch {
+    return { pools: {} };
+  }
+}
+
+export function saveLedger(ledger) {
+  ensureOut();
+  writeFileSync(LEDGER_PATH, `${JSON.stringify(ledger, null, 2)}\n`, "utf8");
+  return ledger;
+}
+
+/**
+ * Which Google AI plan the throwaway account is on.
+ *
+ * Defaults to `none`, the free tier, because that is the safe way to be wrong:
+ * under-claiming means the drawer steps down earlier than it had to, while
+ * over-claiming means it tries calls the account does not have and the owner
+ * meets the failure mid-build. Set JARVIS_FLOW_PLAN=pro once the account is
+ * actually subscribed.
+ */
+export function plan() {
+  const p = String(process.env.JARVIS_FLOW_PLAN || "none").toLowerCase();
+  return ["none", "pro", "ultra"].includes(p) ? p : "none";
+}
