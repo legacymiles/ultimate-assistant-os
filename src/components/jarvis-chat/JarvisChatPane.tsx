@@ -199,9 +199,9 @@ export function JarvisChatPane({
         data-component="magicui/magic-card"
       >
         <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-2.5 py-2">
-          <h2 className="text-[13px] font-semibold tracking-tight">{purpose.title}</h2>
-          <p className="text-[11.5px] text-ink-muted">{purpose.tagline}</p>
-          <span className="ml-auto flex items-center gap-1.5 text-[11px] text-ink-muted" title="Which brain answers here">
+          <h2 className="text-[15px] font-semibold tracking-tight">{purpose.title}</h2>
+          <p className="text-[15px] text-ink-muted">{purpose.tagline}</p>
+          <span className="ml-auto flex items-center gap-1.5 text-[15px] text-ink-muted" title="Which brain answers here">
             <span
               aria-hidden
               className="size-1.5 rounded-full"
@@ -219,7 +219,7 @@ export function JarvisChatPane({
       </MagicCard>
 
       {asleep && (
-        <p className="rounded-md border border-line-soft bg-black/20 px-2.5 py-2 text-[11.5px] leading-snug text-ink-muted">
+        <p className="rounded-md border border-line-soft bg-black/20 px-2.5 py-2 text-[15px] leading-snug text-ink-muted">
           {asleep}{" "}
           <button type="button" className="underline" onClick={wake.refresh}>
             Check again
@@ -232,7 +232,7 @@ export function JarvisChatPane({
           {laneChips(purpose).map((chip) => (
             <li
               key={chip}
-              className="rounded-full border border-line-soft px-2 py-0.5 text-[11px] text-ink-muted"
+              className="rounded-full border border-line-soft px-2 py-0.5 text-[15px] text-ink-muted"
             >
               {chip}
             </li>
@@ -249,7 +249,7 @@ export function JarvisChatPane({
             return (
               <div
                 key={s.id}
-                className="flex items-baseline gap-2 rounded-md border border-line-soft bg-black/20 px-2.5 py-1.5 text-[11.5px]"
+                className="flex items-baseline gap-2 rounded-md border border-line-soft bg-black/20 px-2.5 py-1.5 text-[15px]"
               >
                 <span className="shrink-0 tabular-nums text-ink-muted">{s.n}</span>
                 <span className="shrink-0 font-medium" style={{ color: "var(--jcp-accent)" }}>
@@ -276,7 +276,7 @@ export function JarvisChatPane({
           filed in In Queue and never reaches a gate; the Bills sheet is the
           first pane that runs inside the Jarvis shell. */}
       {latest?.gate && chat ? (
-        <div className="rounded-md border border-line-soft bg-black/30 p-2.5 text-[11.5px]">
+        <div className="rounded-md border border-line-soft bg-black/30 p-2.5 text-[15px]">
           <p className="font-medium">{latest.gate.summary}</p>
           {latest.gate.why && <p className="mt-0.5 text-ink-muted">{latest.gate.why}</p>}
           <div className="mt-2 flex gap-1.5">
@@ -308,15 +308,15 @@ export function JarvisChatPane({
       ) : null}
 
       {/* The brain changed mid-turn: say so, once, above the answer. */}
-      {latest?.note && <p className="text-[11px] leading-snug text-ink-muted">{latest.note}</p>}
-      {latest?.answer && <p className="text-[12.5px] leading-relaxed whitespace-pre-wrap">{latest.answer}</p>}
-      {latest?.error && <p className="text-[11.5px] leading-snug text-ink-muted">{latest.error}</p>}
-      {filed && <p className="text-[11.5px] text-ink-muted">{filed}</p>}
-      {thinking && <p className="text-[11.5px] text-ink-muted">Thinking…</p>}
-      {alone?.note && <p className="text-[11px] leading-snug text-ink-muted">{alone.note}</p>}
-      {alone?.text && <p className="text-[12.5px] leading-relaxed whitespace-pre-wrap">{alone.text}</p>}
+      {latest?.note && <p className="text-[15px] leading-snug text-ink-muted">{latest.note}</p>}
+      {latest?.answer && <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{latest.answer}</p>}
+      {latest?.error && <p className="text-[15px] leading-snug text-ink-muted">{latest.error}</p>}
+      {filed && <p className="text-[15px] text-ink-muted">{filed}</p>}
+      {thinking && <p className="text-[15px] text-ink-muted">Thinking…</p>}
+      {alone?.note && <p className="text-[15px] leading-snug text-ink-muted">{alone.note}</p>}
+      {alone?.text && <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{alone.text}</p>}
       {!borrowed && !filed && !alone && !thinking && (
-        <p className="text-[11px] leading-snug text-ink-muted">
+        <p className="text-[15px] leading-snug text-ink-muted">
           {brainWhenAlone
             ? "Jarvis isn't open on this page, so there's no agent to borrow. Questions are answered right here; anything that needs your PC — or any picture you attach — goes to In Queue."
             : "Jarvis isn't open on this page, so there's no agent to borrow. What you send goes to In Queue and Claude Code picks it up."}
@@ -326,7 +326,7 @@ export function JarvisChatPane({
       {files.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded border border-line-soft px-1.5 py-0.5 text-[11px] text-ink-muted">
+            <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded border border-line-soft px-1.5 py-0.5 text-[15px] text-ink-muted">
               <span className="max-w-[12rem] truncate">{f.name}</span>
               <button
                 type="button"
@@ -357,17 +357,17 @@ export function JarvisChatPane({
           rows={2}
           placeholder={purpose.placeholder}
           aria-label={`${purpose.title} — what should Jarvis do?`}
-          className="w-full resize-none bg-transparent px-2.5 py-2 text-[12.5px] outline-none placeholder:text-ink-muted"
+          className="w-full resize-none bg-transparent px-2.5 py-2 text-[15px] outline-none placeholder:text-ink-muted"
         />
         <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
-          <span className="text-[10.5px] text-ink-muted">
+          <span className="text-[15px] text-ink-muted">
             {working || thinking ? "working…" : borrowed ? "Enter to send" : brainWhenAlone ? "Enter to ask" : "goes to In Queue"}
           </span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => pick.current?.click()}
-              className="rounded border border-line-soft px-2 py-1 text-[11.5px] text-ink-muted hover:text-ink"
+              className="rounded border border-line-soft px-2 py-1 text-[15px] text-ink-muted hover:text-ink"
             >
               + Picture
             </button>
@@ -389,7 +389,7 @@ export function JarvisChatPane({
               type="button"
               onClick={() => void send()}
               disabled={!text.trim() || thinking}
-              className="rounded border border-line-soft px-2.5 py-1 text-[11.5px] disabled:opacity-40"
+              className="rounded border border-line-soft px-2.5 py-1 text-[15px] disabled:opacity-40"
             >
               Send
             </button>

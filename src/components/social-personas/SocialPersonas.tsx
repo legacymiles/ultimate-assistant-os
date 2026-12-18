@@ -111,24 +111,24 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
         {!embedded && (
           <Link
             href="/" data-back
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-line px-3 text-[15px] font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink"
             aria-label="Back"
           >
-            <Icon.ArrowLeft width={14} height={14} />
+            <Icon.ArrowLeft width={18} height={18} />
             <span className="hidden sm:inline">Back</span>
           </Link>
         )}
-        <button onClick={() => setOpenId(null)} className="ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-ink hover:text-brand" aria-label="Content Creator Studio home">
+        <button onClick={() => setOpenId(null)} className="ml-1 inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[15px] font-semibold text-ink hover:text-brand" aria-label="Content Creator Studio home">
           <span className="ps-mark" aria-hidden />
           <span className={open ? "hidden sm:inline" : ""}>Content Creator Studio</span>
         </button>
         {open && (
           <>
             <span className="text-ink-faint">/</span>
-            <span className="min-w-0 truncate text-sm text-ink-muted">{open.name}</span>
+            <span className="min-w-0 truncate text-[15px] text-ink-muted">{open.name}</span>
           </>
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-[11px] text-ink-faint">
+        <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] text-ink-faint">
           {embedded && (
             <a href="/apps/personas-studio" target="_blank" rel="noreferrer" className="hidden items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-panel-2 hover:text-ink sm:inline-flex" title="Open full screen in its own tab">
               <Icon.Launch width={12} height={12} /> Full screen
@@ -226,7 +226,7 @@ export function PersonasStudio({ embedded = false }: { embedded?: boolean }) {
         <div
           role="status"
           className={
-            "fixed bottom-4 left-1/2 z-[1000] max-w-[92vw] -translate-x-1/2 rounded-xl border px-4 py-2.5 text-sm shadow-2xl " +
+            "fixed bottom-4 left-1/2 z-[1000] max-w-[92vw] -translate-x-1/2 rounded-xl border px-4 py-2.5 text-[15px] shadow-2xl " +
             (toast.bad ? "border-rose-500/40 bg-panel text-rose-300" : "border-line bg-panel text-ink")
           }
         >
