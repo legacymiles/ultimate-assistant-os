@@ -62,6 +62,7 @@ describe("mcp protocol", () => {
       "save_memory",
       "save_skill",
       "search_memory",
+      "site_errors",
       "task_command",
       "task_get",
       "task_list",

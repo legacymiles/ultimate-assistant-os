@@ -29,6 +29,7 @@
 import { BridgeError, call } from "@/lib/new-jarvis/bridge";
 import { askLocal } from "@/lib/new-jarvis/localLlm";
 import { plainCloudError, plainBridgeError, plainSiteError } from "@/lib/new-jarvis/plainErrors";
+import { reportCaught } from "@/lib/site-errors/client";
 import type { StepResponse, WireMessage } from "@/lib/new-jarvis/runner";
 import { exhaustedMessage, isAbort, ladder, stepNote, type BrainId, type LadderOptions, type Rung } from "./ladder";
 
@@ -117,7 +118,9 @@ export async function askBrain(o: AskBrainOptions): Promise<BrainAnswer> {
       if (next) o.onNote?.(stepNote(rung, next, why));
     }
   }
-  throw new Error(exhaustedMessage(failures));
+  const out = new Error(exhaustedMessage(failures));
+  reportCaught(out, "jarvis-brain: every brain failed");
+  throw out;
 }
 
 /** Whatever went wrong on a rung, as a sentence. Bridge failures get the bridge's vocabulary. */
@@ -241,7 +244,10 @@ export function cloudBrain(o: CloudBrainOptions): RungRunner {
     // A timeout page or a crash is HTML, not JSON — say what that means rather
     // than throwing a parse error at the owner.
     const data = (await res.json().catch(() => null)) as ({ error?: string } & Record<string, unknown>) | null;
-    if (!data) throw new Error(plainSiteError(res.status));
+    if (!data) {
+      reportCaught(`not JSON, status ${res.status}`, `jarvis-brain ${o.url ?? "/api/jarvis-brain"}`);
+      throw new Error(plainSiteError(res.status));
+    }
     if (!res.ok) throw new Error(data.error ?? plainCloudError(res.status, ""));
     return o.read ? o.read(data) : (data as BrainReply);
   };

@@ -19,6 +19,7 @@ import { aiReady } from "@/lib/social-personas/server/ai";
 import { searchWeb } from "@/lib/web/fetchPublic";
 import { cleanScores, closestWorkflow, lintSkill } from "../director";
 import {
+  CHECK_SYSTEM,
   cleanTeardown,
   FRAME_READERS,
   hearsAudio,
@@ -178,10 +179,15 @@ function skillFrom(raw: Record<string, any>, base: DirectorSkill): { skill: Dire
     rubric,
     testConcept: pick("test concept", str(raw.testConcept, 600), str(raw.testConcept, 600).length >= 60, base.testConcept),
   };
+  const sr = (raw.series ?? {}) as Record<string, any>;
+  const ideas = list(sr.ideas, 16, 300);
+  if (str(sr.premise, 300) && ideas.length >= 3) {
+    skill.series = { premise: str(sr.premise, 300), constants: list(sr.constants, 8), variables: list(sr.variables, 8), titleFormula: str(sr.titleFormula, 300), ideas };
+  } else if (base.series) skill.series = base.series;
   return { skill, filled };
 }
 
-const SKILL_SHAPE = `{"name":"","tagline":"","category":"film|music|style|commercial","cta":"Direct my …","systemPrompt":"","method":[""],"assets":[""],"cinematography":[""],"continuity":[""],"h3":{"form":"ref2va|fl2va","shotSec":[4,6],"aspect":"9:16|16:9|1:1","refOrder":[""],"template":"… {slots} …","avoid":[""]},"rubric":[{"id":"visual|character|environment|motion|cinematography|continuity|workflow|professional","weight":1,"look":""}],"testConcept":"","intake":[{"kind":"cast|story|song|product|name|pitch|footage|style|location|vibe|direction","label":"","hint":"","optional":false,"choices":[""]}]}`;
+const SKILL_SHAPE = `{"name":"","tagline":"","category":"film|music|style|commercial","cta":"Direct my …","systemPrompt":"","method":[""],"assets":[""],"cinematography":[""],"continuity":[""],"h3":{"form":"ref2va|fl2va","shotSec":[4,6],"aspect":"9:16|16:9|1:1","refOrder":[""],"template":"… {slots} …","avoid":[""]},"rubric":[{"id":"visual|character|environment|motion|cinematography|continuity|workflow|professional","weight":1,"look":""}],"testConcept":"","series":{"premise":"the format as a channel pitch, one line","constants":["what every episode keeps"],"variables":["what each episode changes"],"titleFormula":"how each title/hook is built","ideas":["12 different ready-to-make episodes, each one line"]},"intake":[{"kind":"cast|story|song|product|name|pitch|footage|style|location|vibe|direction","label":"","hint":"","optional":false,"choices":[""]}]}`;
 
 export interface Authored {
   workflow: DirectorWorkflow;
@@ -278,6 +284,44 @@ export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "
 }
 
 /**
+ * A second look: frames from the video check what the first reader said, and
+ * correct it — above all the formula (every prop and obstacle, what changes,
+ * each repeat's outcome). Returns null when no model could check; the first
+ * reading then stands, and the page says it was not double-checked.
+ */
+export async function checkTeardown(teardown: Teardown, sheet: string, pick = ""): Promise<{ teardown: Teardown; model: string; corrections: string[] } | null> {
+  if (!aiReady()) return null;
+  const models = await freeModels("image", FRAME_READERS, process.env.VIDEO_DIRECTOR_READ_MODELS || "", pick);
+  try {
+    const { value, model } = await firstGood(models.slice(0, 4), {
+      body: () => ({
+        temperature: 0.1,
+        max_tokens: 7000,
+        reasoning: { effort: "low" },
+        messages: [
+          { role: "system", content: CHECK_SYSTEM },
+          { role: "user", content: [{ type: "text", text: `THE READING TO CHECK:\n${JSON.stringify(teardown).slice(0, 9000)}` }, { type: "image_url", image_url: { url: sheet } }] },
+        ],
+      }),
+      accept: (words) => {
+        const raw = jsonFrom(words) as Record<string, unknown> | null;
+        const fixed = cleanTeardown(raw, { heard: Boolean(teardown.heard) });
+        // A check that lost the shots or the formula made it worse: keep what was there.
+        if (!fixed) return null;
+        if (!fixed.formula && teardown.formula) fixed.formula = teardown.formula;
+        if (fixed.shots.length < teardown.shots.length / 2) fixed.shots = teardown.shots;
+        return { fixed, corrections: list(raw?.corrections, 8, 240) };
+      },
+      totalMs: 300_000,
+      eachMs: 150_000,
+    });
+    return { teardown: value.fixed, model, corrections: value.corrections };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The frames path: one contact sheet to a free vision model. Used when the
  * video itself couldn't be handed over (not uploaded, or every video model was
  * busy). Same rule: a thin answer is not the end, the next model gets it.
@@ -334,7 +378,7 @@ export async function reverseWorkflow(input: { sources: WatchedSource[]; teardow
   if (!aiReady()) return { workflow: shell(starterSkill()), research: [], filled: ["everything (no AI key is set)"], by: "starter" };
   try {
     const out = (await askJson(
-      `You turn a reverse-engineered video format into a specialist skill for an AI film director that renders with MiniMax H3 (5–8 second clips, reference pictures or first/last frames). The skill must let someone make NEW videos in this exact format — keep the structure, pacing, camera grammar and look that make it work, with the owner's own cast, product or song. Never carry over a creator's identity, brand, logo or a real person. Write like the best working professional in this format: concrete, technical, opinionated. The systemPrompt is 140–240 words in the second person ("You are…") and names the format's hook, beats, shot lengths and camera rules. Method = the production steps in order. The rubric covers all 8 ids with a 'look' line saying what a 10 looks like in THIS format, checkable in frames. The H3 template uses {slots}. aspect follows the originals (${tall ? "vertical 9:16" : "horizontal"}) unless the owner said otherwise. The intake is the requirements screen: 3–5 fields the user fills in before directing, in the order they think of them, each with a one-line hint; use "vibe" with 4–6 chips only when a choice really matters. The testConcept is one concrete 5-second clip in this format with a person's full appearance, place, light, action and camera — no text, logos, real people or brands. The OWNER's words in the conversation override the teardown. Respond ONLY with minified JSON.`,
+      `You turn a reverse-engineered video format into a specialist skill for an AI film director that renders with MiniMax H3 (5–8 second clips, reference pictures or first/last frames). Think like the creator who has run a channel of this exact format for years: you know why it holds attention, what keeps it fresh episode after episode, and how to make it with AI video. If the teardown has a FORMULA (one repeat, what never changes, what changes, the outcomes), it IS the format — the systemPrompt, method, template and rubric must keep it exactly (every prop and obstacle, the variable, the payoff order). The "series" section is the channel bible: what every episode keeps, what each episode varies, the title formula, and 12 fresh episode ideas that are all different from each other and from the original (new courses, objects, materials, settings, twists). The director must fit any idea the user brings into the formula — write that into the systemPrompt. The skill must let someone make NEW videos in this exact format — keep the structure, pacing, camera grammar and look that make it work, with the owner's own cast, product or song. Never carry over a creator's identity, brand, logo or a real person. Write like the best working professional in this format: concrete, technical, opinionated. The systemPrompt is 140–240 words in the second person ("You are…") and names the format's hook, beats, shot lengths and camera rules. Method = the production steps in order. The rubric covers all 8 ids with a 'look' line saying what a 10 looks like in THIS format, checkable in frames. The H3 template uses {slots}. aspect follows the originals (${tall ? "vertical 9:16" : "horizontal"}) unless the owner said otherwise. The intake is the requirements screen: 3–5 fields the user fills in before directing, in the order they think of them, each with a one-line hint; use "vibe" with 4–6 chips only when a choice really matters. The testConcept is one concrete 5-second clip in this format with a person's full appearance, place, light, action and camera — no text, logos, real people or brands. The OWNER's words in the conversation override the teardown. Respond ONLY with minified JSON.`,
       `TEARDOWN (what was watched):\n${teardownText(teardown, sources).slice(0, 5500)}\n\n${focus.length ? `THE OWNER MARKED THESE SHOTS AS THE ONES TO BUILD AROUND: ${focus.join(", ")}\n\n` : ""}${brief ? `AGREED BRIEF:\n${brief}\n\n` : ""}CONVERSATION:\n${conversation || "(the owner didn't add anything — follow the teardown)"}\n\nA NEARBY SPECIALIST, for the level of detail expected (do not copy its content):\n${JSON.stringify({ systemPrompt: base.skill.systemPrompt, method: base.skill.method, h3: base.skill.h3 }).slice(0, 2500)}\n\nJSON: ${SKILL_SHAPE}`,
       0.5,
       6500,

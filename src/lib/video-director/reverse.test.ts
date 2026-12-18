@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STARTER_WORKFLOWS } from "./workflows";
-import { rankFreeModels, shotsFromTeardown, watchRequestText, watchSystem, hearsAudio } from "./reverse";
+import { rankFreeModels, shotsFromTeardown, watchRequestText, watchSystem, hearsAudio, teardownText } from "./reverse";
 import { capShots, cardPrompt, cleanIntake, cleanTeardown, findCuts, framesFor, loopShot, MAX_SOURCES, MIN_READ_FRAMES, mergeDraft, parseReReply, readRequestText, readSystem, sampleStep, seenLine, splitLinks, type WatchedSource } from "./reverse";
 
 const src = (over: Partial<WatchedSource> = {}): WatchedSource => ({
@@ -248,5 +248,29 @@ describe("rankFreeModels — the free list changes under us", () => {
 
   it("never offers a paid model", () => {
     expect(rankFreeModels(live, "text").some((id) => !id.endsWith(":free"))).toBe(false);
+  });
+});
+
+describe("the formula (what repeats, what changes)", () => {
+  it("keeps the formula and on-screen text, and puts them first in the teardown text", () => {
+    const t = cleanTeardown({
+      format: "softness comparison sim",
+      structure: ["five runs"],
+      formula: { unit: "a capsule slides down a chute, through a ring, into a hole in a pedestal", constant: ["course", "camera"], variable: "softness 0%, 25%, 50%, 75%, 100%", outcomes: ["bounces off the ring", "oozes into the hole"] },
+      onScreenText: ["0% SOFT", "100% SOFT"],
+    });
+    expect(t?.formula?.variable).toContain("25%");
+    expect(t?.onScreenText).toEqual(["0% SOFT", "100% SOFT"]);
+    const text = teardownText(t!, []);
+    expect(text.indexOf("FORMULA")).toBeLessThan(text.indexOf("STRUCTURE"));
+    expect(text).toContain("through a ring");
+  });
+  it("drops a formula with no unit or no variable", () => {
+    const t = cleanTeardown({ format: "x", structure: ["a"], formula: { unit: "", variable: "softness" } });
+    expect(t?.formula).toBeUndefined();
+  });
+  it("asks the reader for the formula before the shots", () => {
+    expect(watchSystem(1, true)).toMatch(/FIRST find the formula/);
+    expect(readSystem(1)).toMatch(/EVERY prop, obstacle/);
   });
 });

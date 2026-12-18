@@ -123,12 +123,12 @@ export interface ChatComposerProps {
   /** What the attach button takes, as an `accept` attribute. Also filters drops and pastes. */
   accept?: string;
   /**
-   * Words on the attach button instead of the bare +.
+   * Words on the attach button. Never an icon alone — see the button itself.
    *
-   * The default is the circle, which is what one look means. Chat is the one
-   * exception and it is a measured one: it takes pictures, clips AND a track,
-   * and a bare + did not answer "how do I give it a song" — so that chat, and
-   * only that chat, names what its button takes.
+   * The wording is the only part a page chooses: "Add a picture" by default,
+   * and a chat that takes more than pictures says what it takes ("Image, clip
+   * or audio"). Leaving the words off is not an option any more — the bare +
+   * is what the owner could not find.
    */
   attachLabel?: string;
   /** The page's own controls, in the dock beside attach — the model picker belongs here. */
@@ -193,7 +193,7 @@ export function ChatComposer({
   onRemoveAttachment,
   maxAttachments = 3,
   accept = "image/*",
-  attachLabel,
+  attachLabel = "Add a picture",
   controls,
   trailing,
   sendLabel = "Send",
@@ -225,6 +225,11 @@ export function ChatComposer({
 
   const shown = attachments.map(asAttachment);
   const full = attachments.length >= maxAttachments;
+  // What the attach button says once something is on it. "3 pictures" is wrong
+  // when one of them is a song, so the noun follows what is really attached.
+  const attachedLabel = shown.every((a) => (a.kind ?? "image") === "image")
+    ? `${attachments.length} picture${attachments.length > 1 ? "s" : ""}`
+    : `${attachments.length} attached`;
   const canAttach = Boolean(onAttach || onAttachClick);
   const canSend = !busy && !disabled && (canSendProp ?? Boolean(value.trim() || attachments.length));
 
@@ -377,24 +382,24 @@ export function ChatComposer({
                 if (file.current) file.current.value = "";
               }}
             />
+            {/* The Obvious Features Law, in one control. This was a 32px
+                circle holding a bare grey "+" with no words, and the owner's
+                report was simply "i cant even see the button for uploading
+                images in the chat". A picture is the main thing you bring to
+                an image chat; it gets a real button that says so. */}
             <button
               type="button"
               onClick={() => (onAttachClick ? onAttachClick() : file.current?.click())}
               disabled={disabled || full}
-              title={full ? `${maxAttachments} is the most one message can carry.` : attachLabel ?? "Add a picture"}
-              aria-label={attachLabel ?? "Add a picture"}
-              className={`inline-flex h-8 shrink-0 items-center gap-1 place-items-center border border-line text-ink-muted transition hover:bg-elevated hover:text-ink disabled:opacity-40 ${
-                attachLabel ? "rounded-full px-2.5 text-[11px]" : "w-8 justify-center rounded-full"
-              }`}
+              title={full ? `${maxAttachments} is the most one message can carry.` : attachLabel}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 sm:px-4"
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                <rect x="2.25" y="3.75" width="13.5" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="6.75" cy="7.5" r="1.25" fill="currentColor" />
+                <path d="m3 12.25 3.5-3 2.75 2.25L12 9l3 3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              {attachLabel ? (
-                <span>
-                  {attachments.length ? `${attachments.length}/${maxAttachments}` : attachLabel}
-                </span>
-              ) : null}
+              <span>{attachments.length ? attachedLabel : attachLabel}</span>
             </button>
           </>
         ) : null}
@@ -405,26 +410,28 @@ export function ChatComposer({
           {trailing}
           {/* While a turn runs, the one button calls it off rather than sitting
               there as a spinner you cannot press. Without `onStop` it is the
-              spinner, because there is nothing to stop. */}
+              spinner, because there is nothing to stop. Both buttons are the
+              same height as attach, and both say what they do: an unlabelled
+              icon is not a control. */}
           {busy && onStop ? (
             <button
               type="button"
               onClick={onStop}
-              aria-label="Stop"
               title="Stop"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-ink-muted transition hover:bg-elevated hover:text-ink"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand sm:px-4"
             >
               <span className="block h-2.5 w-2.5 rounded-[2px] bg-current" aria-hidden />
+              <span>Stop</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={send}
               disabled={!canSend}
-              aria-label={sendLabel}
               title={sendLabel}
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint sm:px-5"
             >
+              <span>{sendLabel}</span>
               {busy ? (
                 <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (

@@ -1,91 +1,64 @@
 [
  {
-  "id": "33f6c1be:projects-timeline",
-  "date": "2026-12-17",
-  "slug": "projects-timeline",
-  "title": "Regenerate the app-records index for the chat-bar records",
-  "detail": "check:records went red in CI on src/lib/timeline/app-records.json. The records themselves were updated and committed; this generated index was reverted with feature-log.json in the same breath and never regenerated. It is what Projects Timeline reads, so it has to ship with the records it mirrors.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "93305dc5:ai-live-studio",
-  "date": "2026-12-17",
-  "slug": "ai-live-studio",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "93305dc5:chat-shell",
+  "id": "4d82370f:chat-shell",
   "date": "2026-12-17",
   "slug": "chat-shell",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "title": "Your Bionic models, your attached photo, and a visible upload button",
+  "detail": "Four things the owner reported on 17 Dec 2026. All four were our code; none was the image model.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "93305dc5:dtf-studio",
-  "date": "2026-12-17",
-  "slug": "dtf-studio",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "93305dc5:image-studio",
+  "id": "4d82370f:image-studio",
   "date": "2026-12-17",
   "slug": "image-studio",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "title": "Your Bionic models, your attached photo, and a visible upload button",
+  "detail": "Four things the owner reported on 17 Dec 2026. All four were our code; none was the image model.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "93305dc5:iphone-notes",
+  "id": "4d82370f:projects-timeline",
   "date": "2026-12-17",
-  "slug": "iphone-notes",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "slug": "projects-timeline",
+  "title": "Your Bionic models, your attached photo, and a visible upload button",
+  "detail": "Four things the owner reported on 17 Dec 2026. All four were our code; none was the image model.",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "93305dc5:jarvis-chat",
-  "date": "2026-12-17",
-  "slug": "jarvis-chat",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "93305dc5:jarvis",
+  "id": "535dd3d7:jarvis",
   "date": "2026-12-17",
   "slug": "jarvis",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "93305dc5:dashboard",
+  "id": "535dd3d7:video-director",
   "date": "2026-12-17",
-  "slug": "dashboard",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "slug": "video-director",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
   "group": "supporting",
   "source": "git"
  },
  {
-  "id": "93305dc5:timeline-lab",
+  "id": "535dd3d7:jarvis-brain",
   "date": "2026-12-17",
-  "slug": "timeline-lab",
-  "title": "One chat bar in every app, instead of ten hand-rolled ones",
-  "detail": "Ten chats each had their own composer — their own auto-grow textarea, their own attach button, their own send pill — so the same chat looked different in every app. They all mount the one shared ChatComposer now: the box grows as you type, attached pictures show as thumbnails you can take off, Enter",
+  "slug": "jarvis-brain",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "535dd3d7:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "Reads a video's formula, checks every clip itself, logs every failure, one simple path",
+  "detail": "- Reverse Engineer finds the formula first (what repeats, every obstacle in order, what changes, each outcome), a second model checks it against the frames, and the skill gets a channel bible with 12 episode ideas; the director fits the owner's idea instead of refusing it. - Clips are scored by a vi",
   "group": "supporting",
   "source": "git"
  },

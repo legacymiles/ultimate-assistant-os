@@ -7,7 +7,8 @@
 // Renders never start from here — a render request becomes a card with a yes.
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Clapperboard, Cpu, Loader2, Send, X } from "lucide-react";
+import { Check, Clapperboard, Cpu, Loader2, RotateCcw, Send, X } from "lucide-react";
+import { reportCaught } from "@/lib/site-errors/client";
 import { askBrain, cloudBrain, FREE_BRAIN_MODEL, planBrain, type WireMessage } from "@/lib/jarvis-brain";
 import { DIRECTOR_DOCTRINE, productionContext, skillText, unclearRefs } from "@/lib/video-director/director";
 import { applyRefRoles, applyStoryboard, gpuMinutes, parseReply, REPLY_FORMAT, shotByLabel } from "@/lib/video-director/protocol";
@@ -41,6 +42,8 @@ export function DirectorChat({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  /** The last message that got no answer — one press sends it again. */
+  const [failed, setFailed] = useState<{ say: string; images: string[] } | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
@@ -74,6 +77,8 @@ export function DirectorChat({
         cloud: cloudBrain({ body: { system, raw: true }, messages: history, timeoutMs: 180_000 }),
       });
       const reply = parseReply(String(answer.text ?? ""));
+      if (reply.malformed) reportCaught(`the director answered in broken JSON (${String(answer.text ?? "").length} chars)`, "video-director/chat");
+      setFailed(null);
       update((x) => {
         let next = x;
         if (reply.storyboard) next = applyStoryboard(next, reply.storyboard);
@@ -100,6 +105,8 @@ export function DirectorChat({
       });
       if (answer.note) setNote(answer.note);
     } catch (e) {
+      reportCaught(e, "video-director/chat");
+      setFailed({ say, images });
       update((x) => ({ ...x, turns: [...x.turns, { id: newId("t"), role: "director", text: `I couldn't answer: ${e instanceof Error ? e.message : "no brain answered."}`, at: new Date().toISOString() }] }));
     } finally {
       setBusy(false);
@@ -151,13 +158,14 @@ export function DirectorChat({
                 <p>{t.card.detail}</p>
                 {t.card.status === "waiting" ? (
                   <div className="vd-act-row">
-                    <button type="button" className="vd-btn solid" onClick={() => decide(t.id, true)} disabled={gpuReady === false}>
+                    <button type="button" className="vd-btn solid" onClick={() => decide(t.id, true)} disabled={gpuReady !== true}>
                       <Check size={16} aria-hidden /> Yes, render
                     </button>
                     <button type="button" className="vd-btn" onClick={() => decide(t.id, false)}>
                       <X size={16} aria-hidden /> Not now
                     </button>
                     {gpuReady === false && <span className="vd-note">The local renderer isn&apos;t running on this PC.</span>}
+                    {gpuReady == null && <span className="vd-note">Checking the renderer on your PC…</span>}
                   </div>
                 ) : (
                   <span className="vd-status">{t.card.status === "done" ? "Approved — rendering is on the storyboard." : "Declined."}</span>
@@ -172,6 +180,13 @@ export function DirectorChat({
             )}
           </div>
         ))}
+        {failed && !busy && (
+          <div className="vd-act-row">
+            <button type="button" className="vd-btn solid" onClick={() => { const f = failed; setFailed(null); void send(f.say, f.images); }}>
+              <RotateCcw size={16} aria-hidden /> Try again
+            </button>
+          </div>
+        )}
         {busy && (
           <div className="vd-turn director">
             <span className="vd-thinking">

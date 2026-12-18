@@ -94,6 +94,28 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
   (`FREE_BRAIN_MODEL`); the lab's writer and judge use free models unless
   `VIDEO_DIRECTOR_MODEL` / `VIDEO_DIRECTOR_JUDGE_MODEL` name a paid one on purpose.
 
+- **Reads the formula, then double-checks it** (2026-12-17) — the reader is told to find what
+  repeats, what changes and every obstacle in order FIRST (`Teardown.formula`, `onScreenText`);
+  a second free vision model checks that reading against the frames (action `check`) and fixes
+  it. "What it saw" leads with The formula. The writer turns it into a channel: `skill.series`
+  (premise, constants, variables, title formula, 12 episode ideas), shown as "A channel's worth of
+  episodes", and the director fits the owner's idea into the format instead of refusing it.
+- **Clips check themselves** — every clip that comes back is scored by a vision model against its
+  prompt and the scorecard (lab action `check-shot`); under 7 the fixes are added to the prompt
+  and the shot re-renders once by itself (`autoFixed`). A renderer that is off is caught before
+  anything starts (one sentence, not five failures), and a renderer that falls over mid-batch is
+  waited for (4 min) and the shot retried once.
+- **The whole video** — "The video" tab plays every finished shot back to back.
+- **One path** — production tabs are Storyboard and The video; Cast, References, Notes and the
+  skill sit behind "More options". Reverse Engineer keeps the model picker, the shot strip, the
+  card and requirements editor behind "More options"; after Save the big button is "Make a video
+  with it".
+- **Every failure is logged** — caught failures go to Site errors (`reportCaught`, kind
+  `caught`; routes `reportServer`, kind `server`), readable by Claude Code with the connector's
+  `site_errors` tool. A failed director reply has a Try again button.
+- **Not plain black** — a slow aurora (pink, violet, blue) drifts behind every screen; still under
+  reduced motion.
+
 ## Must keep working
 
 - Clicking a Quick Starts card opens that workflow's brief sheet; "Direct my …" creates the
@@ -112,6 +134,9 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
 - The chat right after a write knows the workflow it wrote (never asks the owner to paste it).
 - A chat reply with a slip in its JSON (a stray quote, a cut-off ending) still shows as words, never braces (`parseReReply`).
 - **Slow steps only work because the Worker is under its memory limit.** Until 2026-12-17 the whole site was over it and Cloudflare killed every request still running after ~30 s (`exceededMemory`; no request in 9 days ran past 26.5 s). Fixed by `scripts/cf-strip-manifests.mjs` in the build. If watch/write fail again at ~31–35 s, check `exceededMemory` in the Worker analytics first. A reply split into side-by-side JSON objects still reads as words.
+- A director reply in broken JSON shows its words and is logged as a caught failure (`parseReply` `malformed`).
+- The automatic clip check re-renders a shot at most once (`autoFixed`), so it can never loop.
+- Every catch in the app that shows the owner a failure also logs it; never remove a `reportCaught` / `reportServer` call.
 - Reverse Engineer saves only media under the owner's own `lab/<new id>/` or `lab/re-inbox/` folders, and a written
   skill that fails `lintSkill` is refused (422), not saved.
 

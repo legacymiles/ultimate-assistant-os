@@ -43,6 +43,7 @@ import {
   type Teardown,
   type WatchedSource,
 } from "@/lib/video-director/reverse";
+import { reportCaught } from "@/lib/site-errors/client";
 import { cardPicture, contactSheet, fetchLinkVideo, isBlankFrame, loopClip, measure, stills, toJpeg, type LoadedVideo, type Measured } from "@/lib/video-director/watch";
 import type { CategoryId, DirectorWorkflow, IntakeSlot, RefItem, SlotKind } from "@/lib/video-director/types";
 import { CAT_ICON, FeatureRail } from "./parts";
@@ -283,6 +284,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       void say("You watched it and wrote the workflow on my screen. In two or three lines: what makes this video work, and what would you change in the system prompt to recreate it better?", base);
     } catch (e) {
       setFailedAt((e as { at?: number }).at ?? stepRef.current);
+      reportCaught(e, "video-director/reverse: watch");
       setErr(e instanceof Error ? e.message : "The videos couldn't be watched.");
       setTimeout(() => setPhase("idle"), 2400);
     }
@@ -329,6 +331,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       patch((s) => ({ turns: [...s.turns, { role: "agent", text: body, at: new Date().toISOString() }], ready: s.ready || reply.ready, brief: reply.brief || s.brief }));
       if (answer.note) setNote(answer.note);
     } catch (e) {
+      reportCaught(e, "video-director/reverse: chat");
       patch((s) => ({ turns: [...s.turns, { role: "agent", text: `I couldn't answer: ${e instanceof Error ? e.message : "no brain answered."}`, at: new Date().toISOString() }] }));
     } finally {
       setThinking(false);
@@ -359,6 +362,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       setTimeout(() => document.getElementById("vd-re-draft-h")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
     } catch (e) {
       setFailedAt(stepRef.current);
+      reportCaught(e, "video-director/reverse: write");
       setErr(e instanceof Error ? e.message : "The workflow couldn't be written.");
       setTimeout(() => setPhase("idle"), 2400);
     }
@@ -448,6 +452,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
       setPhase("idle");
     } catch (e) {
       setFailedAt(stepRef.current);
+      reportCaught(e, "video-director/reverse: save");
       setErr(e instanceof Error ? e.message : "It couldn't be saved.");
       setTimeout(() => setPhase("idle"), 2400);
     }
@@ -558,11 +563,14 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
           </button>
           <span className="vd-status">Uploaded to your private storage and watched whole by a free model — then the system prompt is written for you. Nothing is posted anywhere.</span>
         </div>
-        <div className="vd-re-brain">
-          <span className="vd-field-label" style={{ margin: 0 }}>Model that watches and writes</span>
-          <ModelPicker value={model} onChange={setModel} />
-          <span className="vd-status">{model ? "Your pick goes first; free models step in if it can't do the job." : "Free models by default — pick any model, or your Claude plan, from the menu."}</span>
-        </div>
+        <details className="vd-more">
+          <summary>More options · {model ? "your model pick" : "free models"}</summary>
+          <div className="vd-re-brain">
+            <span className="vd-field-label" style={{ margin: 0 }}>Model that watches and writes</span>
+            <ModelPicker value={model} onChange={setModel} />
+            <span className="vd-status">{model ? "Your pick goes first; free models step in if it can't do the job." : "Free models by default — pick any model, or your Claude plan, from the menu."}</span>
+          </div>
+        </details>
         {busy && (
           <MultiStepLoader loading loadingStates={steps.map((s, i) => (i === step ? { ...s, detail } : s))} value={step} failed={failedAt} />
         )}
@@ -638,6 +646,15 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
           <section className="vd-re-tear" aria-label="What the agent saw">
             <div className="vd-block" style={{ marginTop: 0 }}>
               <h3>What it saw</h3>
+              {st.read.formula && (
+                <div className="vd-re-formula" data-standout-secondary>
+                  <span className="vd-re-formula-k">The formula</span>
+                  <p className="vd-re-formula-unit">{st.read.formula.unit}</p>
+                  <p><b>Changes each time:</b> {st.read.formula.variable}</p>
+                  {st.read.formula.outcomes.length > 0 && <ol className="vd-re-ul">{st.read.formula.outcomes.map((x) => <li key={x}>{x}</li>)}</ol>}
+                  {st.read.onScreenText?.length ? <p className="vd-status">On screen: {st.read.onScreenText.map((x) => `“${x}”`).join(" · ")}</p> : null}
+                </div>
+              )}
               <dl className="vd-re-dl">
                 <dt>Format</dt>
                 <dd>{st.read.format}</dd>
@@ -660,7 +677,8 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
                 </>
               )}
             </div>
-            <div className="vd-block">
+            <details className="vd-more vd-block">
+              <summary>Shot by shot · {st.watched.reduce((a, w) => a + w.shots.length, 0)} shots (optional)</summary>
               <h3>
                 Shot by shot
                 <span className="vd-status">{st.focus.length ? `${st.focus.length} marked to build around` : "Tap shots to build the workflow around them"}</span>
@@ -689,7 +707,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
                   </div>
                 </div>
               ))}
-            </div>
+            </details>
             <div className="vd-act-row" style={{ marginTop: 18 }}>
               <button type="button" className="vd-cta" data-primary disabled={busy || thinking} onClick={() => void write(st, items)}>
                 {phase === "write" ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <Wand2 size={18} aria-hidden />} {st.draft ? "Write it again" : "Write the workflow"}
@@ -722,6 +740,16 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
             <p className="vd-status">Edit it here, or tell the agent what to change and press Write it again. Save to Quick Starts to direct new videos with it.</p>
           </div>
 
+          {st.draft.skill.series && (
+            <div className="vd-re-series">
+              <h4 className="vd-re-h4">A channel's worth of episodes</h4>
+              <p className="vd-status">{st.draft.skill.series.premise}</p>
+              <ol>{st.draft.skill.series.ideas.slice(0, 12).map((x) => <li key={x}>{x}</li>)}</ol>
+            </div>
+          )}
+
+          <details className="vd-more">
+          <summary>Card, requirements screen and the technical skill</summary>
           <div className="vd-re-draft-grid">
             <div>
               <CardPreview name={edited.name ?? st.draft.name} category={(edited.category ?? st.draft.category) as CategoryId} image={card.url ?? st.draft.image} loop={loop.url} building={!saved} />
@@ -786,6 +814,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
               <p>{st.draft.skill.testConcept}</p>
             </div>
           </div>
+          </details>
 
           <div className="vd-act-row" style={{ marginTop: 22, alignItems: "center" }}>
             <button type="button" className="vd-cta" data-primary disabled={busy || card.busy || loop.busy} onClick={() => void save()}>
@@ -798,13 +827,13 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
               <b>
                 <Check size={16} aria-hidden /> {saved.name} is on your Quick Starts and in Skill Lab.
               </b>
-              <p>Prove it on H3 before you rely on it — one test is a real render on your GPU, scored frame by frame.</p>
+              <p>Next: make a video with it. Every clip is checked against the prompt as it comes back, and a weak one is re-rendered by itself.</p>
               <div className="vd-act-row">
-                <button type="button" className="vd-btn solid" onClick={() => onTest(saved.id)}>
-                  <FlaskConical size={16} aria-hidden /> Run a test attempt
+                <button type="button" className="vd-cta" data-primary onClick={() => onOpenBrief(saved)}>
+                  <Wand2 size={18} aria-hidden /> Make a video with it
                 </button>
-                <button type="button" className="vd-btn" onClick={() => onOpenBrief(saved)}>
-                  <Wand2 size={16} aria-hidden /> Open its brief
+                <button type="button" className="vd-btn" onClick={() => onTest(saved.id)}>
+                  <FlaskConical size={16} aria-hidden /> Run a scored test first
                 </button>
               </div>
             </div>
@@ -886,6 +915,24 @@ async function readVideos(sources: WatchedSource[], keys: string[], frames: { re
     const by = answer.brain === "plan" ? "your Claude plan (PC)" : whole ? `a free model that watched${/omni/i.test(reader) ? " and heard" : ""} the whole video (${reader})` : `a free vision model (${reader || "free"})`;
     const teardown = whole ? cleanTeardown(JSON.parse(String(answer.text ?? "{}")), { heard: /omni/i.test(reader) }) : cleanTeardown(jsonFrom(String(answer.text ?? "")));
     if (!teardown) return { teardown: null, by, whole: false, unseen: `${by} answered, but too thinly to build on. Nothing was written — press Watch again.` };
+    // A second look: a different model checks the reading against the frames,
+    // above all the formula (every obstacle, what changes, each outcome).
+    if (framesOk) {
+      onNote("Double-checking what was seen against the frames…");
+      try {
+        const res = await fetch("/api/video-director/reverse", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "check", teardown, sheet, model: pick }), signal: AbortSignal.timeout(330_000) });
+        const d = JSON.parse((await res.text()).trim() || "{}") as { teardown?: unknown; model?: string; corrections?: string[]; unchecked?: boolean; failed?: boolean };
+        const fixed = d.teardown ? cleanTeardown(d.teardown, { heard: Boolean(teardown.heard) }) : null;
+        if (fixed) {
+          const n = d.corrections?.length ?? 0;
+          onNote(n ? `Checked by ${d.model}: fixed ${n} thing${n === 1 ? "" : "s"} — ${d.corrections!.slice(0, 2).join("; ")}` : `Checked by ${d.model}: the reading holds.`);
+          return { teardown: fixed, by: `${by}, checked by ${d.model}`, whole: answer.brain !== "plan" && whole };
+        }
+      } catch {
+        // The first reading stands; the page says it was not double-checked.
+      }
+      onNote("The double-check didn't answer, so the first reading stands.");
+    }
     return { teardown, by, whole: answer.brain !== "plan" && whole };
   } catch (e) {
     return { teardown: null, by: "", whole: false, unseen: `It couldn't be read this time. ${e instanceof Error ? e.message : "Nothing answered."} Nothing was written — press Watch again.` };

@@ -344,3 +344,54 @@ has to hunt for · no motion, or motion on everything.
   (`src/components/studio-home/`), say which other apps that changes, and move on.
 - **Never draw a chart with no data behind it.** An empty state that invents a shape is a lie
   on a screen the owner makes decisions from. Draw nothing, and say what would fill it.
+
+---
+
+## 9. It has to WORK, not just build — the four things the owner keeps repeating
+
+The owner has said each of these more than once, and the next time should be never. A build
+that passes `verify` but fails one of these is not finished, whatever the report says.
+
+**1. Not plain black, and it moves.** §8 covers the palette. On top of it, every new or rebuilt
+page has real motion: an entrance, scroll-driven reveals or parallax, hover and press feedback,
+and one effect that makes it memorable (a WebGL or shader layer, a trail reveal, an animated
+component from Magic UI / Aceternity / React Bits). `prefers-reduced-motion` gets a calm
+version, never a broken one. "Minimal" means few things on screen, each **large** — it never
+means flat and dead.
+
+**2. One path, big buttons, no dead ends.** Each screen answers "what do I press next?" with
+one large primary button. Advanced controls (cast swaps, references, clip lists, model
+pickers) sit behind one clearly labelled "More options", never in the main path. Every click
+leads somewhere visible: a step opens, a result appears, or a plain sentence says what
+happened and offers the next press. **Every failure state has a button**: Try again, Fix it,
+or a link to where the fix is. A page that leaves the owner looking at an error with nothing to
+press is a dead end, and dead ends are bugs.
+
+**3. Errors are logged, not just shown.** Showing a message is half the job. In the browser,
+every `catch` that tells the owner something failed also calls
+`reportCaught(err, "<app>/<step>")` from `src/lib/site-errors/client.ts`; on the server, a
+route's catch-all calls `reportServer(err, "<app>/<route>")` from `src/lib/site-errors/store.ts`
+and answers 500, not 409. Bad model output (broken JSON, an empty answer) counts as a failure
+too. Then you read it yourself: the jarvis-memory connector's **`site_errors`** tool lists every
+open failure. Call it **before** asking the owner what went wrong, and after every live test.
+
+**4. Test the real output, on the live site, on autopilot.** "The page loads" is not a test.
+Run the app's main job end to end and look at what it made:
+
+| App does | The test |
+|---|---|
+| makes images | generate one; open it; it is the thing asked for |
+| makes video | render a clip; pull frames; a vision model scores them against the prompt and the workflow's scorecard; under the bar → fix the prompt/skill and render again |
+| reverse engineers | the reading names what the original really does (check it against frames yourself), and the recreation looks like the original |
+| connects to X | a real round trip to X, not a mocked one |
+| any button | it was pressed, and what it opened was seen |
+
+Do it on the deployed site after every deploy (with `wrangler tail` running), not only on
+localhost — the live Worker kills things localhost never does. Keep testing and fixing until it
+passes; showing the owner a link is not the end of the job.
+
+**Keep the checklist current.** Claude Code on the owner's PC has the `build-checklist` mod
+(`~/.claude/tools/mods/build-checklist/`): a panel listing **Design** first, then the owner's
+features in their words, then recommendations, then **Testing (autopilot)** last. On every
+build or edit, fill it with `checklist_set`, and tick an item only with `checklist_tick` plus
+the evidence (what you ran or saw). Never report done while a Design or Testing item is open.

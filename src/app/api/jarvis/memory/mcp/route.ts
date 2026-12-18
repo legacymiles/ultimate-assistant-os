@@ -42,6 +42,9 @@ import {
   startRequest,
 } from "@/lib/new-jarvis/requests";
 import { describeFailures } from "@/lib/social-import/attempts";
+import { recentOpen } from "@/lib/site-errors/log";
+import { readLog as readSiteErrors } from "@/lib/site-errors/store";
+import { isOwner, parseOwnerEmails } from "@/lib/hubAccess";
 import { readAttempts } from "@/lib/social-import/server/attemptStore";
 import { readRequests, updateRequests } from "@/lib/new-jarvis/server/requestsStore";
 import {
@@ -472,6 +475,18 @@ async function runQueueTool(
     switch (name) {
       case "queue_list":
         return describeForAgent(await readRequests(ctx.userId), folderName, imageUrl, str(args.folder) || undefined, inputUrl);
+      case "site_errors": {
+        // The log is the whole site's, so only the owner's connector reads it.
+        const { data: u } = await ctx.db.auth.admin.getUserById(ctx.userId).catch(() => ({ data: null }));
+        if (!isOwner(u?.user?.email, parseOwnerEmails(process.env.HUB_OWNER_EMAILS))) return "The site's error log is for the owner's account only.";
+        const limit = typeof args.limit === "number" && Number.isFinite(args.limit) ? Math.max(1, Math.min(60, Math.round(args.limit))) : 15;
+        const days = typeof args.days === "number" && Number.isFinite(args.days) ? Math.max(1, Math.min(90, args.days)) : 7;
+        const open = recentOpen(await readSiteErrors(), new Date(), days).slice(0, limit);
+        if (!open.length) return `No open site errors in the last ${days} day${days === 1 ? "" : "s"}.`;
+        return open
+          .map((e) => `- [${e.kind}] ${e.message}\n  x${e.count} · last ${e.lastSeen} · first ${e.firstSeen} · on ${e.urls.join(", ") || "?"}${e.agents.length ? ` · ${e.agents.join(", ")}` : ""}${e.stack ? `\n  ${e.stack.split("\n").slice(0, 3).join(" | ").slice(0, 300)}` : ""}`)
+          .join("\n");
+      }
       case "download_failures": {
         // Read-only, and deliberately the GROUPED view: nine separate reports
         // of "it didn't work" are nine mysteries, while one line saying

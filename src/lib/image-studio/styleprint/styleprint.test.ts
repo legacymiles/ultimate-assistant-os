@@ -185,8 +185,20 @@ describe("the model registry", () => {
     }
   });
 
-  it("the free local lane never claims to carry reference images", () => {
-    for (const m of MODELS.filter((x) => x.lane === "local")) expect(m.references).toBe(false);
+  // This asserted the opposite until 17 Dec 2026, locking in a belief that was
+  // never measured: the free lane DOES carry references. The owner attached a
+  // photo of himself, the route answered "Flux 2 Klein can't take a reference
+  // image", and the picture came back as a stranger. tools/wangp-image resolves
+  // each reference to a file for Flux and reports `refs: true`; the same prompt
+  // and seed give a different picture with one than without.
+  it("the free local lane carries reference images, because WanGP does", () => {
+    const local = MODELS.filter((x) => x.lane === "local");
+    expect(local.length).toBeGreaterThan(0);
+    for (const m of local) expect(m.references).toBe(true);
+  });
+
+  it("every lane that is offered says whether it takes a reference", () => {
+    for (const m of MODELS) expect(typeof m.references).toBe("boolean");
   });
 
   it("marks a lane not ready, with a reason, instead of hiding it", () => {

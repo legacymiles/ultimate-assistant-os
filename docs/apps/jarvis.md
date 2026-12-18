@@ -1572,6 +1572,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Sign-in & who can use it
 
 - Needs a signed-in user (requireUser / auth.getUser) — `src/lib/finance/server/context.ts`, `src/lib/jarvis/record/server/files.ts`, `src/lib/jarvis/server/memory.ts`
+- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`
 
 ### Server routes
 
@@ -1707,6 +1708,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `FINANCE_ENC_KEY` — `src/lib/finance/crypto.ts`
 - `GITHUB_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
 - `H3LAB_DATA_DIR` — `src/lib/studio/server/cardVersions.ts`
+- `HUB_OWNER_EMAILS` — `src/app/api/jarvis/memory/mcp/route.ts`
 - `JARVIS_BOARD_PROJECT` — `src/app/api/new-jarvis/board/route.ts`
 - `JARVIS_BOARD_REPO` — `src/app/api/new-jarvis/board/route.ts`, `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_CALL_PROVIDER` — `src/lib/telephony/provider.ts`

@@ -82,3 +82,12 @@ it("merges a reply split into one object per key", () => {
   expect(r.questions).toEqual(["Is Maya the barista?"]);
   expect(r.storyboard).toBeUndefined();
 });
+
+describe("a director answer in broken JSON", () => {
+  it("rescues the words and flags it, instead of showing braces", () => {
+    const r = parseReply(`{"say":"Here is a ramp into a "ring" — five runs.","questions":["Which object?"`);
+    expect(r.malformed).toBe(true);
+    expect(r.say.startsWith("{")).toBe(false);
+    expect(r.say).toContain("Here is a ramp");
+  });
+});

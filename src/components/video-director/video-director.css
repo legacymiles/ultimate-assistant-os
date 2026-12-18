@@ -606,3 +606,52 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
   font: inherit;
 }
 .vd-source-post .vd-warn { color: #ffd4a8; flex-basis: 100%; }
+
+/* --- not plain black: a slow aurora behind every screen (owner, 2026-12-17) --- */
+.vd { position: relative; isolation: isolate; background:
+  radial-gradient(1200px 700px at 85% -10%, rgba(123, 92, 255, 0.28), transparent 60%),
+  radial-gradient(900px 600px at -5% 30%, rgba(251, 35, 194, 0.18), transparent 60%),
+  radial-gradient(1000px 700px at 60% 115%, rgba(40, 170, 255, 0.18), transparent 60%),
+  var(--vd-bg); }
+.vd::before {
+  content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 30% 30%, rgba(251, 35, 194, 0.16), transparent 70%),
+    radial-gradient(35% 30% at 70% 60%, rgba(123, 92, 255, 0.2), transparent 70%),
+    radial-gradient(30% 30% at 50% 90%, rgba(40, 200, 255, 0.14), transparent 70%);
+  filter: blur(40px);
+  animation: vd-aurora 28s ease-in-out infinite alternate;
+}
+@keyframes vd-aurora {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(-3%, 4%, 0) rotate(-6deg) scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) { .vd::before { animation: none; } }
+
+/* --- the whole video, back to back --- */
+.vd-whole { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(220px, 1fr); gap: 22px; align-items: center; margin-bottom: 26px; padding: 18px; border-radius: 22px;
+  background: linear-gradient(135deg, rgba(251, 35, 194, 0.14), rgba(123, 92, 255, 0.14) 55%, rgba(40, 170, 255, 0.1)); border: 1px solid var(--vd-edge-hi); }
+.vd-whole-media { border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; }
+.vd-whole-media.tall { aspect-ratio: 9 / 16; max-height: 70vh; margin: 0 auto; }
+.vd-whole-media video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.vd-whole-side b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+.vd-whole-side p { color: var(--vd-ink-2); margin: 0 0 16px; }
+@media (max-width: 760px) { .vd-whole { grid-template-columns: 1fr; } }
+
+.vd-tab.vd-tab-more { border: 1px dashed var(--vd-edge-hi); margin-left: auto; }
+
+/* --- reverse engineer: one path, the rest behind "More options" --- */
+.vd-more { margin-top: 14px; border-radius: 16px; border: 1px solid var(--vd-edge); background: rgba(255, 255, 255, 0.02); }
+.vd-more > summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 18px; font-size: 16px; font-weight: 600; color: var(--vd-ink-2); }
+.vd-more > summary::-webkit-details-marker { display: none; }
+.vd-more > summary::before { content: "+"; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--vd-edge-hi); font-weight: 700; color: var(--vd-ink); }
+.vd-more[open] > summary::before { content: "–"; }
+.vd-more[open] { padding-bottom: 16px; }
+.vd-more > :not(summary) { margin-left: 18px; margin-right: 18px; }
+.vd-re-formula { margin: 6px 0 18px; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(251, 35, 194, 0.35);
+  background: linear-gradient(135deg, rgba(251, 35, 194, 0.16), rgba(123, 92, 255, 0.12)); }
+.vd-re-formula-k { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--vd-pink-soft); }
+.vd-re-formula-unit { font-size: 20px; font-weight: 600; line-height: 1.4; margin: 6px 0 10px; }
+.vd-re-series { margin-top: 20px; padding: 18px 20px; border-radius: 18px; border: 1px solid var(--vd-edge-hi); background: linear-gradient(135deg, rgba(40, 170, 255, 0.1), rgba(123, 92, 255, 0.1)); }
+.vd-re-series ol { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 6px; }

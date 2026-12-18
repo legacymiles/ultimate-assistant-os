@@ -1,4 +1,5 @@
 import { listProductions, readProduction, removeProduction, saveProduction } from "@/lib/video-director/server/store";
+import { reportServer } from "@/lib/site-errors/store";
 import { body, fail, viewerUid } from "@/lib/social-personas/server/http";
 import type { Production } from "@/lib/video-director/types";
 
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
     }
     return Response.json({ items: await listProductions(uid) });
   } catch (e) {
+    await reportServer(e, "video-director/projects");
     return fail(503, e instanceof Error ? e.message : "Your productions couldn't be read just now.");
   }
 }
@@ -49,6 +51,7 @@ export async function POST(req: Request) {
   try {
     return Response.json({ production: await saveProduction(uid, clean) });
   } catch (e) {
+    await reportServer(e, "video-director/projects");
     return fail(503, e instanceof Error ? e.message : "It couldn't be saved just now.");
   }
 }

@@ -185,6 +185,26 @@ export interface Teardown {
   shots: TeardownShot[];
   /** Several videos: what they share. */
   pattern?: string;
+  /**
+   * The mechanism, when the video repeats one thing while one thing changes
+   * ("0% vs 100% soft": the same run five times, softness rising). Missing this
+   * is how a capsule threading a ramp, a ring and a hole was written down as
+   * "an object dropped on a pedestal" and the owner's own idea was refused.
+   */
+  formula?: Formula;
+  /** Words written on screen, exactly as shown. */
+  onScreenText?: string[];
+}
+
+export interface Formula {
+  /** One repeat, start to finish, with every prop or obstacle it passes in order. */
+  unit: string;
+  /** What is identical in every repeat. */
+  constant: string[];
+  /** The one thing that changes, and its values in order ("softness 0%, 25%, 50%, 75%, 100%"). */
+  variable: string;
+  /** What happens in each repeat, in order. */
+  outcomes: string[];
 }
 
 const s = (v: unknown, max = 600) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -231,6 +251,11 @@ export function cleanTeardown(raw: unknown, { heard = false } = {}): Teardown | 
     pattern: s(o.pattern, 500) || undefined,
     ...(heard ? { heard: true } : {}),
   };
+  const f = (o.formula ?? {}) as Record<string, unknown>;
+  const formula: Formula = { unit: s(f.unit, 600), constant: l(f.constant, 8), variable: s(f.variable, 300), outcomes: l(f.outcomes, 12, 240) };
+  if (formula.unit && formula.variable) t.formula = formula;
+  const text = l(o.onScreenText, 12, 120);
+  if (text.length) t.onScreenText = text;
   return t.format && (t.structure.length || t.camera.length || t.shots.length) ? t : null;
 }
 
@@ -257,7 +282,7 @@ export function seenLine(sources: WatchedSource[]): string {
 
 /** The reader's instructions. Same words whichever brain reads (the owner's Claude plan, else a free vision model). */
 export function readSystem(videos: number): string {
-  return `You are a world-class video reverse engineer. You see a contact sheet of key frames from ${videos === 1 ? "a video" : `${videos} videos`}, in time order, each tile labelled with its shot reference and time. Describe ONLY what the frames and the cut timings show — framing, camera position and move (inferred from framing changes and the cut list), subject, action, setting, light, grade, on-screen graphics, edit rhythm — and what makes this format work. You cannot hear the audio: for "sound", say only what the frames suggest (captions on screen, a singer, dialogue framing) and say it is inferred. Never name or identify a real person.${videos > 1 ? " Several videos were given: write the pattern they share." : ""} Respond ONLY with minified JSON, no prose around it.`;
+  return `You are a world-class video reverse engineer. You see a contact sheet of key frames from ${videos === 1 ? "a video" : `${videos} videos`}, in time order, each tile labelled with its shot reference and time. Work in this order. FIRST find the formula: many formats repeat ONE unit (a run, a drop, a trial, a transformation) several times while ONE thing changes between repeats (softness 0→100%, speed, price, size, the person). Say exactly what happens in one repeat from start to finish, naming EVERY prop, obstacle, path and target the subject passes in order (a chute, a ring, a hole, a ramp…), what stays identical between repeats, what changes and its values in order, and the outcome of each repeat (missed, bounced off, squeezed through…). If nothing repeats, describe the single story in "unit" and leave "variable" empty. Copy every word written on screen exactly. THEN the shots, camera, look and sound. Describe ONLY what the frames and the cut timings show — framing, camera position and move (inferred from framing changes and the cut list), subject, action, setting, light, grade, on-screen graphics, edit rhythm — and what makes this format work. You cannot hear the audio: for "sound", say only what the frames suggest (captions on screen, a singer, dialogue framing) and say it is inferred. Never name or identify a real person.${videos > 1 ? " Several videos were given: write the pattern they share." : ""} Respond ONLY with minified JSON, no prose around it.`;
 }
 
 /**
@@ -266,7 +291,7 @@ export function readSystem(videos: number): string {
  * own video player). A model that takes audio is told it can listen.
  */
 export function watchSystem(videos: number, hears: boolean): string {
-  return `You are a world-class video reverse engineer. You are given ${videos === 1 ? "a video" : `${videos} videos`} to watch from start to finish. Describe ONLY what you actually see${hears ? " and hear" : ""} — every shot in order with where it starts and ends in seconds, framing, camera position and move, subject, action, setting, light, grade, on-screen text and graphics, edit rhythm — and what makes this format work.${hears ? " Listen to the audio: say what the sound does (music, voice-over, dialogue, effects, how the edit follows the beat)." : " You cannot hear the audio: for \"sound\", say only what the picture suggests and say it is inferred."} Never name or identify a real person.${videos > 1 ? " Several videos were given: number shots per video (1.1, 1.2, 2.1…) and write the pattern they share." : ""} Respond ONLY with minified JSON, no prose around it.`;
+  return `You are a world-class video reverse engineer. You are given ${videos === 1 ? "a video" : `${videos} videos`} to watch from start to finish. Work in this order. FIRST find the formula: many formats repeat ONE unit (a run, a drop, a trial, a transformation) several times while ONE thing changes between repeats (softness 0→100%, speed, price, size, the person). Say exactly what happens in one repeat from start to finish, naming EVERY prop, obstacle, path and target the subject passes in order (a chute, a ring, a hole, a ramp…), what stays identical between repeats, what changes and its values in order, and the outcome of each repeat (missed, bounced off, squeezed through…). If nothing repeats, describe the single story in "unit" and leave "variable" empty. Copy every word written on screen exactly. THEN the shots, camera, look and sound. Describe ONLY what you actually see${hears ? " and hear" : ""} — every shot in order with where it starts and ends in seconds, framing, camera position and move, subject, action, setting, light, grade, on-screen text and graphics, edit rhythm — and what makes this format work.${hears ? " Listen to the audio: say what the sound does (music, voice-over, dialogue, effects, how the edit follows the beat)." : " You cannot hear the audio: for \"sound\", say only what the picture suggests and say it is inferred."} Never name or identify a real person.${videos > 1 ? " Several videos were given: number shots per video (1.1, 1.2, 2.1…) and write the pattern they share." : ""} Respond ONLY with minified JSON, no prose around it.`;
 }
 
 /** What goes with the video files: what is known about each, and the shape to answer in. */
@@ -274,7 +299,7 @@ export function watchRequestText(sources: Pick<WatchedSource, "title" | "platfor
   const meta = sources
     .map((x, i) => `${i + 1}. "${x.title || "Untitled"}" — ${x.platform}${x.durationSec ? `, ${Math.round(x.durationSec)}s` : ""}${x.caption ? `\n   Post text: "${x.caption.slice(0, 300)}"` : ""}`)
     .join("\n");
-  return `VIDEOS (attached, in this order):\n${meta}\n\nJSON: {"format":"what kind of video, in a few words","hook":"how the first seconds grab","structure":["beat by beat"],"pacing":"","camera":["rules the camera follows"],"look":"light, grade, lens, texture","sound":"${hears ? "what the audio does" : "inferred from the picture only"}","whatMakesItWork":["the non-obvious things"],"shots":[{"ref":"1.1","start":0,"end":2.5,"framing":"","move":"","action":""}],"pattern":"only if several videos"}`;
+  return `VIDEOS (attached, in this order):\n${meta}\n\nJSON: {"formula":{"unit":"one repeat start to finish, every prop/obstacle in order","constant":["what never changes"],"variable":"what changes, with its values in order","outcomes":["what happens in repeat 1","repeat 2"]},"onScreenText":["exact words on screen"],"format":"what kind of video, in a few words","hook":"how the first seconds grab","structure":["beat by beat"],"pacing":"","camera":["rules the camera follows"],"look":"light, grade, lens, texture","sound":"${hears ? "what the audio does" : "inferred from the picture only"}","whatMakesItWork":["the non-obvious things"],"shots":[{"ref":"1.1","start":0,"end":2.5,"framing":"","move":"","action":""}],"pattern":"only if several videos"}`;
 }
 
 /** Shots as cut times, from a teardown that said where each shot sits — for a video the browser could not measure. */
@@ -330,14 +355,17 @@ export const hearsAudio = (model: string) => /omni/i.test(model);
  * one-press path, "video in, system prompt out". The chat can still change it.
  */
 export const DEFAULT_BRIEF =
-  "Make a workflow that recreates videos like this one with the user's own subject: keep its structure, pacing, camera rules, look and sound design; swap in whatever the user brings (their face, product, song or story). The director should be able to make a new video in this exact style from a one-line idea.";
+  "Make a workflow that a whole channel could run on: keep this video's formula (what repeats, what changes, what the payoff is), its pacing, camera rules, look and sound; swap in whatever the user brings. The director must be able to invent a fresh, different episode every time (a new course, object, setting or twist on the same formula) and must fit ANY idea the user gives into the formula instead of refusing it.";
+
+/** Instructions for the second look: frames that check what the first reader said. */
+export const CHECK_SYSTEM = `You check another model's reading of a video against frames from it. You see a contact sheet of frames in time order (each tile labelled with its shot and time) and the reading as JSON. Fix anything the frames contradict — above all the formula: what happens in one repeat and EVERY prop, obstacle, path and target the subject passes, what stays the same, what changes, and each repeat's outcome. Add what the reading missed; keep what the frames can't contradict (sound, exact timings). Return the COMPLETE corrected reading in the same JSON shape, plus "corrections": ["what you changed, in plain words"] (empty when nothing was wrong). Never name or identify a real person. Respond ONLY with minified JSON.`;
 
 /** The words that go with the frames: what was measured about each video, and the shape to answer in. */
 export function readRequestText(sources: WatchedSource[]): string {
   const meta = sources
     .map((x, i) => `${i + 1}. "${x.title || "Untitled"}" — ${x.platform}, ${Math.round(x.durationSec)}s, ${x.width}×${x.height}, ${x.shots.length} shots found by cut detection (avg ${avgShot(x).toFixed(1)}s): ${x.shots.map((s, j) => `${i + 1}.${j + 1} ${s.start}-${s.end}s`).join(", ").slice(0, 900)}${x.caption ? `\n   Post text: "${x.caption.slice(0, 300)}"` : ""}`)
     .join("\n");
-  return `VIDEOS:\n${meta}\n\nJSON: {"format":"what kind of video, in a few words","hook":"how the first seconds grab","structure":["beat by beat"],"pacing":"","camera":["rules the camera follows"],"look":"light, grade, lens, texture","sound":"inferred from frames only","whatMakesItWork":["the non-obvious things"],"shots":[{"ref":"1.1","framing":"","move":"","action":""}],"pattern":"only if several videos"}`;
+  return `VIDEOS:\n${meta}\n\nJSON: {"formula":{"unit":"one repeat start to finish, every prop/obstacle in order","constant":["what never changes"],"variable":"what changes, with its values in order","outcomes":["what happens in repeat 1","repeat 2"]},"onScreenText":["exact words on screen"],"format":"what kind of video, in a few words","hook":"how the first seconds grab","structure":["beat by beat"],"pacing":"","camera":["rules the camera follows"],"look":"light, grade, lens, texture","sound":"inferred from frames only","whatMakesItWork":["the non-obvious things"],"shots":[{"ref":"1.1","framing":"","move":"","action":""}],"pattern":"only if several videos"}`;
 }
 
 /** The teardown as plain lines, for the agent's context and the writer. */
@@ -346,6 +374,8 @@ export function teardownText(t: Teardown, sources: WatchedSource[]): string {
     `VIDEOS (${sources.length}):`,
     ...sources.map((x, i) => `${i + 1}. ${x.title || "Untitled"} — ${x.platform}, ${Math.round(x.durationSec)}s, ${x.width}×${x.height}, ${x.shots.length} shots (avg ${avgShot(x).toFixed(1)}s)${x.caption ? `; post text: "${x.caption.slice(0, 200)}"` : ""}`),
     `FORMAT: ${t.format}`,
+    t.formula && `FORMULA (the mechanism — keep it):\n- One repeat: ${t.formula.unit}\n- Never changes: ${t.formula.constant.join('; ') || '—'}\n- Changes: ${t.formula.variable}${t.formula.outcomes.length ? `\n- Outcomes in order: ${t.formula.outcomes.join(' → ')}` : ''}`,
+    t.onScreenText?.length && `ON-SCREEN TEXT: ${t.onScreenText.map((x) => `"${x}"`).join(', ')}`,
     t.hook && `HOOK: ${t.hook}`,
     t.structure.length && `STRUCTURE:\n- ${t.structure.join("\n- ")}`,
     t.pacing && `PACING: ${t.pacing}`,

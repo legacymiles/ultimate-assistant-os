@@ -1,6 +1,7 @@
 import { addVersion, emptyFolder, lintSkill, skillDiff } from "@/lib/video-director/director";
+import { reportServer } from "@/lib/site-errors/store";
 import { cleanTeardown, mergeDraft, type WatchedSource } from "@/lib/video-director/reverse";
-import { readSheet, reverseWorkflow, watchVideos } from "@/lib/video-director/server/brain";
+import { checkTeardown, readSheet, reverseWorkflow, watchVideos } from "@/lib/video-director/server/brain";
 import { isRemoteConfigured, signedBlobUrl } from "@/lib/server/blobStore";
 import { changeLab, changeWorkflows } from "@/lib/video-director/server/store";
 import { body, fail, tooMany, viewerUid, withinRate } from "@/lib/social-personas/server/http";
@@ -15,6 +16,7 @@ import type { DirectorWorkflow, RefItem } from "@/lib/video-director/types";
 //
 // POST {action:"watch", keys, sources}                     → a teardown from a model that watched the files
 // POST {action:"read", videos, text, sheet}                → the free vision model's words on a contact sheet
+// POST {action:"check", teardown, sheet}                  → the reading, corrected against frames (or {unchecked})
 // POST {action:"write", sources, teardown, conversation, brief, focus}
 //                                                         → a DRAFT workflow (not saved) + what was filled in
 // POST {action:"save", draft, edited, refs, image?, preview?}
@@ -70,6 +72,7 @@ function slow(work: () => Promise<unknown>): Response {
       try {
         send(JSON.stringify(await work()));
       } catch (e) {
+        await reportServer(e, "video-director/reverse (slow step)");
         send(JSON.stringify({ failed: true, error: e instanceof Error ? e.message : "That couldn't be done." }));
       } finally {
         clearInterval(beat);
@@ -112,6 +115,17 @@ export async function POST(req: Request) {
       if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(sheet) || sheet.length > 2_000_000) return fail(400, "The contact sheet of frames didn't come through.");
       const pick = typeof b.model === "string" ? b.model.slice(0, 120) : "";
       return slow(() => readSheet(Math.max(1, Math.min(5, Number(b.videos) || 1)), String(b.text ?? ""), sheet, pick));
+    }
+
+    if (b.action === "check") {
+      // The second look: frames from the video check what the first reader said.
+      if (!withinRate(`vd-re-check:${uid}`, 12, 10 * 60_000)) return tooMany("video checks");
+      const sheet = String(b.sheet ?? "");
+      const teardown = cleanTeardown(b.teardown, { heard: Boolean((b.teardown as { heard?: boolean } | undefined)?.heard) });
+      if (!teardown) return fail(400, "There's no reading to check.");
+      if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(sheet) || sheet.length > 2_000_000) return fail(400, "The frames to check against didn't come through.");
+      const pick = typeof b.model === "string" ? b.model.slice(0, 120) : "";
+      return slow(async () => (await checkTeardown(teardown, sheet, pick)) ?? { unchecked: true });
     }
 
     if (b.action === "write") {
@@ -157,7 +171,8 @@ export async function POST(req: Request) {
       return Response.json({ workflow });
     }
   } catch (e) {
-    return fail(409, e instanceof Error ? e.message : "That couldn't be done.");
+    await reportServer(e, "video-director/reverse");
+    return fail(500, e instanceof Error ? e.message : "That couldn't be done.");
   }
   return fail(400, "Unknown action.");
 }

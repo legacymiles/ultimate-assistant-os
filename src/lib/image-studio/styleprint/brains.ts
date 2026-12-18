@@ -38,7 +38,7 @@
 // entry that cannot answer.
 // ---------------------------------------------------------------------------
 
-import { CHAT_MODELS, isModelId, type ChatModel } from "@/lib/new-jarvis/chatModels";
+import { CHAT_MODELS, isLocal, isModelId, localModel, type ChatModel } from "@/lib/new-jarvis/chatModels";
 
 /** Must equal src/lib/ai/models.ts VISION_MODEL. brains.test.ts enforces it. */
 const FREE_READER = "nvidia/nemotron-3.5-super-vl:free";
@@ -55,6 +55,16 @@ export interface Brain {
   sees: boolean;
   /** One line on when to reach for it. */
   why: string;
+  /**
+   * True for a GGUF in Bionic on the owner's own PC.
+   *
+   * It changes WHO places the call, not whether it is offered. The brief route
+   * runs on Cloudflare and cannot see 127.0.0.1:1235, so the browser asks
+   * Bionic itself through the PC bridge (askLocal) and sends the route nothing.
+   * Leaving these out of the menu was the bug the owner reported twice: the
+   * models were installed, the hub knew them, and this page filtered them off.
+   */
+  local?: boolean;
 }
 
 /**
@@ -90,29 +100,56 @@ const HOUSE: Brain[] = [
 
 /** One entry of the universal list, said the way this page says things. */
 function fromChatModel(m: ChatModel): Brain {
-  const free = isFreeModel(m.id);
+  // A GGUF on the owner's own graphics card costs nothing, and no `:free`
+  // suffix says so -- that convention is OpenRouter's. Reading cost from the
+  // id alone would have printed "Costs money" under a model drawing power
+  // from a card they already own.
+  const onOwnGpu = m.route === "local";
+  const free = onOwnGpu || isFreeModel(m.id);
   return {
     id: m.id,
     label: m.label,
-    cost: free ? "Free" : "Costs money",
+    cost: onOwnGpu ? "Free · your GPU" : free ? "Free" : "Costs money",
     free,
     sees: m.reads.includes("image"),
     why: m.why,
+    local: onOwnGpu,
   };
 }
 
 /**
- * The whole menu: this page's two free entries, then every cloud brain the hub
- * knows about.
+ * The whole menu: this page's two free entries, then every brain the hub knows
+ * that this page can actually reach — cloud AND the owner's own Bionic models.
  *
- * "Cloud" is the filter that matters. `subscription` is Claude Code on the
- * owner's PC and `local` is a GGUF on their graphics card; the route that uses
- * this pick runs on the server and can reach neither.
+ * Bionic used to be filtered out here, on the reasoning that "the route runs on
+ * the server and cannot reach a GGUF on the owner's graphics card". The route
+ * cannot; the BROWSER can, through the PC bridge, which is the same thing that
+ * makes the free local DRAW work. So a local pick is answered in the tab and
+ * never sent to the route (see `local` on Brain). The owner asked twice for
+ * their two Bionic models to be in this menu; filtering them off was the bug,
+ * not a limitation.
+ *
+ * `subscription` stays out, and that one IS a limitation: it is Claude Code on
+ * the PC, which answers a harness thread, not a one-shot brief.
  */
 export const BRAINS: Brain[] = [
   ...HOUSE,
-  ...CHAT_MODELS.filter((m) => (m.route === "claude-api" || m.route === "other") && m.id && m.id !== FREE_READER).map(fromChatModel),
+  ...CHAT_MODELS.filter((m) => (m.route === "claude-api" || m.route === "other" || m.route === "local") && m.id && m.id !== FREE_READER).map(fromChatModel),
 ];
+
+/**
+ * Bionic's own identifier for a picked brain, or null when the pick is not one
+ * of the owner's local models.
+ *
+ * `localModel` is the hub's existing translator — a `local:` id is this hub's
+ * name for the pick, never a name Bionic knows — so this only decides WHETHER
+ * to ask locally and lets that function say what to ask for.
+ */
+export function localModelName(id: string | undefined): string | null {
+  const picked = id ?? "";
+  if (!isLocal(picked)) return null;
+  return localModel(picked);
+}
 
 export const DEFAULT_BRAIN = BRAINS[0].id;
 
@@ -132,6 +169,10 @@ export function brainById(id: string | undefined): Brain | null {
  * free default rather than through to whatever the server's own default is.
  */
 export function brainToSend(id: string | undefined): string {
+  // A local pick is answered in the browser, so it is never a model id the
+  // route could use. If one reaches here anyway, the free default is the safe
+  // answer: never a `local:` string the server would try to bill somewhere.
+  if (isLocal(id ?? "")) return DEFAULT_BRAIN;
   const known = brainById(id);
   if (known) return known.id;
   return typeof id === "string" && isModelId(id) ? id : DEFAULT_BRAIN;

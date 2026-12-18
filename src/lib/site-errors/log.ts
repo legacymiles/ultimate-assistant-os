@@ -14,7 +14,8 @@
 // Pure: no I/O here, so the folding and the noise filter are tested.
 // ---------------------------------------------------------------------------
 
-export type ErrorKind = "error" | "rejection" | "render" | "server" | "console";
+/** "caught" = a failure the page handled (it showed the owner a message) but that still means something broke. */
+export type ErrorKind = "error" | "rejection" | "render" | "server" | "console" | "caught";
 
 export interface ErrorReport {
   /** Which site: "hub" for this one, or the client site's name from the script tag. */
@@ -88,7 +89,7 @@ export function cleanUrl(u: unknown): string {
   }
 }
 
-const KINDS: ErrorKind[] = ["error", "rejection", "render", "server", "console"];
+const KINDS: ErrorKind[] = ["error", "rejection", "render", "server", "console", "caught"];
 
 /** Whatever arrived over the wire, made safe and bounded — or null if unusable. */
 export function coerceReport(raw: unknown): ErrorReport | null {
