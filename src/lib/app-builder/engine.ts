@@ -22,7 +22,7 @@ import { redesignBrief } from "./redesignBrief";
 import { designIntelligenceBlock, designIntelligenceLine } from "@/lib/design-intelligence/brief";
 import { shapeOf } from "@/lib/mockup/spec";
 import type { Shape } from "@/lib/mockup/types";
-import { ROLE as STUDIO_ROLE, SHIP_FIRST_LINE, shipFirstBlock } from "@/lib/website-studio/pipeline";
+import { DEV_COMPANY_LINE, ROLE as STUDIO_ROLE, SHIP_FIRST_LINE, devCompanyBlock, shipFirstBlock } from "@/lib/website-studio/pipeline";
 import { combine, comboBrief } from "@/lib/website-studio/skills";
 import { flowsBrief, flowsLine } from "@/lib/website-studio/flows";
 
@@ -1378,6 +1378,7 @@ export function masterPrompt(p: BuilderProject): string {
     pickedSkillsBlock(p),
     p.flows?.approvedAt ? flowsBrief(p.flows) : "",
     shipFirstBlock(),
+    devCompanyBlock(),
     p.look
       ? `<look>\nThe owner was shown three directions drawn as working mockups and ${
           p.look.by === "client" ? "the client approved" : "chose"
@@ -1415,6 +1416,7 @@ export function queueText(p: BuilderProject): string {
       depth === "plain" ? "" : ` → ${depth === "commercial-2x" ? "commercial 2x" : "commercial"} (Steps ${depthSteps(depth, u.appType).join(", ")})`
     } → design-intelligence → ${u.designSkill} → impeccable → claude-security (check) → SITE LIVE → software-factory → claude-security (deep), held to website-build-checklist.`,
     SHIP_FIRST_LINE,
+    DEV_COMPANY_LINE,
     designIntelligenceLine(p.redesign ? "redesign" : "build"),
     p.look
       ? `Look: ${p.look.skill} — ${p.look.by === "client" ? "approved by the client" : "picked by the owner"} from three drawn mockups. A decision, not a suggestion: build it in that direction, main surface ${shapeWord(p, u)}.`

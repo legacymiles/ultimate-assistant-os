@@ -2,7 +2,7 @@
 
 Route: `/apps/app-builder` · Category: AI · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-18
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -11,7 +11,7 @@ Record reviewed: never — seeded from the edit log on 2026-11-13
 
 ## What it does
 
-Type an app idea — one line or a full brief — or drop a screen recording or screenshots of an app or workflow you want recreated or changed. The super agent watches recordings frame by frame with their narration and takes them apart (screens, flow, behaviour, data), asks what the app is for, then proposes a feature list built around that purpose. Accept, deny or edit each feature by throwing it into or out of the Orbit, in the table, or by telling the agent in chat. Build it sends the whole brief to In Queue for Claude Code on your PC or VPS, which runs video-analyzer and rea when there is a recording, then felix, prompt-enhancer, the right design skill, software-factory and claude-security; or send each feature to the board as a Felix card. Jarvis chat and Camera Autopilot route every new-app request here.
+Type an app idea — one line or a full brief — or drop a screen recording or screenshots of an app or workflow you want recreated or changed. The super agent watches recordings frame by frame with their narration and takes them apart (screens, flow, behaviour, data), asks what the app is for, then proposes a feature list built around that purpose. Accept, deny or edit each feature by throwing it into or out of the Orbit, in the table, or by telling the agent in chat. Build it sends the whole brief to In Queue for Claude Code on your PC or VPS, which runs video-analyzer and rea when there is a recording, then felix, prompt-enhancer, the right design skill, software-factory and claude-security — the whole build run as the eight-phase dev company (app-pipeline: discover → architecture → design → prototype → build → test → repair → ship), which is only called done with the evidence line `flowmap 0 problems · click-audit 0 fail · journeys N/N · acceptance N/N VERIFIED`; or send each feature to the board as a Felix card. Jarvis chat and Camera Autopilot route every new-app request here.
 
 ## Features
 
@@ -32,10 +32,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Answer a permission once per tool, not once per call** — autoAllow has one line for MCP tools:
 - **Build the edits here, on main, with the model you picked** — Approve & build started a thread and then changed nothing. The bridge cuts each worktree from its own checkout's HEAD, and that checkout sits on a long-running branch 270 commits behind origin/main w…
 - **The "it's being built" screen could never appear** — Reported as "I pressed build it and no pop up screen appeared".
+- **Every build runs as the dev company (2026-12-18)** — The brief Claude Code gets (`masterPrompt`, `<dev_company>` block from `src/lib/website-studio/pipeline.ts` `devCompanyBlock`) and the In Queue line (`DEV_COMPANY_LINE`) tell it to run the eight app-pipeline phases with the specialist agents and the `~/.claude/tools/dev-team` checks, to treat the features and look already approved here as the owner's gates (no re-asking), and to say "done" only with the evidence line. Jarvis chat's Website and Build Lab lanes and the `app_builder` tool description say the same.
 
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
+
+- Build it hands Claude Code a brief carrying the `<dev_company>` block, and the In Queue text still fits 4,000 characters with every feature's checks kept (`engine.test.ts` "keeps the checks in the queue text").
 
 ## Requested, not built yet
 

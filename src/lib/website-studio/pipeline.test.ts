@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { masterPrompt, pipeline, queueText, understand, QUEUE_LIMIT } from "@/lib/app-builder/engine";
 import type { BuilderProject } from "@/lib/app-builder/types";
 import {
+  DEV_COMPANY_LINE,
+  EVIDENCE_LINE,
   FACTORY_DONE,
+  devCompanyBlock,
   RUN_ORDER,
   STAGES,
   factoryBrief,
@@ -92,6 +95,23 @@ describe("what the PC is told", () => {
     const t = queueText(project());
     expect(t).toContain("impeccable → claude-security (check) → SITE LIVE → software-factory → claude-security (deep)");
     expect(t).toContain("Ship first:");
+    expect(t.length).toBeLessThanOrEqual(QUEUE_LIMIT);
+  });
+
+  it("the master prompt runs the build as the dev company, with the evidence line as the only 'done'", () => {
+    const prompt = masterPrompt(project());
+    expect(prompt).toContain(devCompanyBlock());
+    expect(prompt).toContain(EVIDENCE_LINE);
+    for (const phase of ["discover", "architecture", "design", "prototype", "build", "test", "repair", "ship"]) expect(prompt).toContain(phase);
+    for (const tool of ["flowmap.mjs", "click-audit.mjs", "journeys.mjs", "acceptance.mjs"]) expect(prompt).toContain(tool);
+    // App Builder already held the owner's gates; an unattended thread must not stop to re-ask.
+    expect(prompt).toMatch(/do not stop to ask again/);
+    expect(prompt).toMatch(/Never weaken, skip or delete a test/);
+  });
+
+  it("the queue line carries the dev company and still fits In Queue", () => {
+    const t = queueText(project());
+    expect(t).toContain(DEV_COMPANY_LINE);
     expect(t.length).toBeLessThanOrEqual(QUEUE_LIMIT);
   });
 

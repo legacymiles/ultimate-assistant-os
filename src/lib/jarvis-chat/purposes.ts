@@ -113,7 +113,7 @@ export const PURPOSES: Purpose[] = [
     placeholder: "Describe the site, page or change…",
     mode: "do",
     specialty:
-      "websites and apps — building them, redesigning them, editing a live page, showing mockups first, then committing, pushing and deploying; and delivering a client's site end to end: their folder, their repository, their Cloudflare account, their domain",
+      "websites and apps — building them, redesigning them, editing a live page, showing mockups first, then committing, pushing and deploying; and delivering a client's site end to end: their folder, their repository, their Cloudflare account, their domain. A new site or app goes through app_builder, which hands it to Claude Code on the PC as the eight-phase dev company (app-pipeline); a build is only called done with the evidence line — flowmap, click-audit, journeys and acceptance — never on faith",
     lane: ["new sites", "page edits", "mockups", "GitHub and Cloudflare", "client projects"],
     tools: [
       ...COMMON,
@@ -259,7 +259,7 @@ export const PURPOSES: Purpose[] = [
     placeholder: "Describe the app, a change, or what the last build got wrong…",
     mode: "do",
     specialty:
-      "turning an idea into a fully specified product before any code is written — feature discovery, clickable HTML prototypes, a feature inventory with statuses, and one Master Remake Prompt rewritten whole after every approved change — then building exactly that prompt: inspecting the codebase first, keeping what works, testing every feature and reporting what is verified",
+      "turning an idea into a fully specified product before any code is written — feature discovery, clickable HTML prototypes, a feature inventory with statuses, and one Master Remake Prompt rewritten whole after every approved change — then building exactly that prompt as the eight-phase dev company (app-pipeline: discover, architecture, design, prototype, build, test, repair, ship): inspecting the codebase first, keeping what works, testing every feature in a real browser and reporting what is verified with the evidence line",
     lane: ["suggest features", "change the prototype", "rewrite the master prompt", "audit before hand-off", "build the prompt", "inspect a build"],
     tools: [
       ...COMMON,

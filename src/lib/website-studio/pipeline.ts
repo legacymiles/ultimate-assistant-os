@@ -124,6 +124,39 @@ export function shipFirstBlock(): string {
 export const SHIP_FIRST_LINE =
   "Ship first: get the first working site LIVE and report its address before software-factory starts; backend depth and the deep security scan come after.";
 
+// ----- the dev company -------------------------------------------------------------------
+//
+// The owner's rule, 2026-12-18: "a mockup is not an app". Every build Jarvis
+// hands to Claude Code runs as the dev company — the app-pipeline skill's eight
+// phases by its specialist agents, with machine checks that fail dead buttons,
+// dead links and unreachable pages. Its agents, commands and tools live in the
+// PC's ~/.claude (agents/, commands/, tools/dev-team/), which every harness
+// thread on the PC loads. App Builder already held the first two owner gates
+// (the feature picks and the look), so the thread must not stop to ask again.
+
+/** The one line that may close a build report as "done". */
+export const EVIDENCE_LINE =
+  "flowmap 0 problems · click-audit 0 fail · journeys N/N · acceptance N/N VERIFIED";
+
+/** The block every new-build brief carries: how the build runs and what "done" means. */
+export function devCompanyBlock(): string {
+  return [
+    "<dev_company>",
+    "Run this build as the dev company: the app-pipeline skill's eight phases — discover → architecture → design → prototype → build → test → repair → ship — each by its specialist agent (product-discovery, product-architect, ui-ux-designer, prototype-builder, frontend-dev + backend-dev + integration-engineer, test-engineer, debugger, project-auditor). The phase playbooks are in app-pipeline/references/phases.md.",
+    "Project memory first: `node ~/.claude/tools/dev-team/project.mjs init <root> --name <app>` writes PROJECT_SPEC, SITEMAP, USER_FLOWS, DESIGN_SYSTEM, DATABASE_SCHEMA, IMPLEMENTATION_PLAN, TEST_PLAN, ACCEPTANCE_CHECKLIST and CHANGELOG; the accepted features above are the feature ledger, word for word.",
+    "The owner already approved the features and the look in App Builder — those ARE the discover and design gates; do not stop to ask again. At the prototype gate, take the recommended option and list it in the report.",
+    "The machines decide, not promises: flowmap.mjs (every page reachable, one connected app), click-audit.mjs (every link and control at 390 and 1440 px, signed out and in), journeys.mjs (every user flow in a real browser, reload checks for persistence), acceptance.mjs (every feature VERIFIED / FAILING / UNTESTED). Data first, then the screens on it. checkpoint.mjs save after each phase.",
+    "Repair is bounded: root cause → fix → rerun that test → whole suite, at most three rounds per failure. Never weaken, skip or delete a test to go green.",
+    `Never say done, works or finished without this line in the same message: \`${EVIDENCE_LINE}\`. If a check could not run (no ~/.claude/tools/dev-team on this machine, no browser), say which and why.`,
+    "</dev_company>",
+  ].join("\n");
+}
+
+/** The short form, for the queue line (In Queue holds 4,000 characters). */
+// Short on purpose: every character here is one a feature's checks lose when
+// the queue line has to shrink to fit (the feature checks are the skeleton).
+export const DEV_COMPANY_LINE = `Dev company: app-pipeline 8 phases; done only with: ${EVIDENCE_LINE}.`;
+
 /**
  * The message said into the same build thread once the first site is live.
  * This is what makes "Software Factory runs after the site is live" a thing

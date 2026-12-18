@@ -118,3 +118,13 @@ describe("the website lane can deliver a client's site", () => {
     expect(note).toContain("Never tell Osh something is not what this chat is for");
   });
 });
+
+describe("the dev company reaches the building lanes", () => {
+  it("the website and Build Lab lanes tell the model a build runs as the eight-phase dev company", () => {
+    for (const id of ["website", "build-lab"] as const) {
+      const note = purposeNote(purposeById(id));
+      expect(note).toMatch(/eight-phase dev company/);
+      expect(note).toMatch(/evidence line/);
+    }
+  });
+});
