@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUp, Check, ImagePlus, Loader2, Paperclip, RotateCcw, Sparkles, X } from "lucide-react";
+import { Check, ImagePlus, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { api, ApiError } from "@/lib/dtf/client";
 import { getColor, getGarment, SIDE_LABEL } from "@/lib/dtf/garments";
 import { applyOps } from "@/lib/dtf/project";
@@ -37,7 +38,6 @@ export default function AiPanel() {
   const [uploading, setUploading] = useState(false);
   const [applied, setApplied] = useState<Record<string, boolean>>({});
   const list = useRef<HTMLDivElement>(null);
-  const file = useRef<HTMLInputElement>(null);
   const g = getGarment(s.project.garmentId);
   const color = getColor(g, s.project.colorId);
   const signedIn = Boolean(s.caps?.signedIn);
@@ -90,7 +90,7 @@ export default function AiPanel() {
     void s.syncAssets();
   };
 
-  const addRef = async (files: FileList) => {
+  const addRef = async (files: FileList | File[]) => {
     setUploading(true);
     try {
       const out: AssetRef[] = [];
@@ -202,45 +202,28 @@ export default function AiPanel() {
           </div>
         ) : (
           <>
-            {!!refs.length && (
-              <div className="mb-2 flex gap-1.5">
-                {refs.map((r) => (
-                  <span key={r.id} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.url} alt="Reference" className="h-12 w-12 rounded-[8px] object-cover" />
-                    <button className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-black text-white" aria-label="Remove reference" onClick={() => setRefs((x) => x.filter((y) => y.id !== r.id))}>
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="flex items-end gap-2 rounded-[14px] border border-[var(--line-2)] bg-black/30 p-1.5 focus-within:border-[rgba(167,150,255,0.5)]">
-              <button className="dtf-icon shrink-0" aria-label="Attach a reference image" onClick={() => file.current?.click()} disabled={uploading}>
-                {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
-              </button>
-              <textarea
-                className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-2 text-[13px] text-white outline-none placeholder:text-[var(--text-3)]"
-                rows={1}
-                placeholder={selected ? "Ask about the selected layer…" : "Describe a change or an idea…"}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void send(input);
-                  }
-                }}
-                aria-label="Message the AI designer"
-              />
-              <button className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--ai)] text-[#160f33] transition disabled:opacity-30" disabled={!input.trim() || thinking} onClick={() => send(input)} aria-label="Send">
-                <ArrowUp className="h-4 w-4" />
-              </button>
-            </div>
-            <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => e.target.files && addRef(e.target.files).finally(() => (e.target.value = ""))} />
-            <p className="mt-1.5 flex items-center gap-1 px-1 text-[10.5px] text-[var(--text-3)]">
-              <ImagePlus className="h-3 w-3" /> References guide the style. Original artwork only — no logos or characters you don&apos;t own.
-            </p>
+            {/* The one composer (chat-shell/ChatComposer). The references the
+                studio already uploaded are its attachments, so the designer's
+                chat grows, drops and pastes like every other chat here. */}
+            <ChatComposer
+              value={input}
+              onChange={setInput}
+              onSend={() => void send(input)}
+              busy={thinking}
+              placeholder={selected ? "Ask about the selected layer…" : "Describe a change or an idea…"}
+              label="Message the AI designer"
+              attachments={refs.map((r) => ({ src: r.url, name: "Reference" }))}
+              onAttach={(files) => void addRef(files)}
+              onRemoveAttachment={(n) => setRefs((x) => x.filter((_, i) => i !== n))}
+              maxAttachments={6}
+              accept="image/png,image/jpeg,image/webp"
+              disabled={uploading}
+              footnote={
+                <span className="flex items-center gap-1">
+                  <ImagePlus className="h-3 w-3" /> References guide the style. Original artwork only — no logos or characters you don&apos;t own.
+                </span>
+              }
+            />
           </>
         )}
       </div>

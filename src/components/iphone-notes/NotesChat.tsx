@@ -22,6 +22,7 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { BorderBeam } from "../magicui/border-beam";
 import { Icon } from "../icons";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
@@ -228,59 +229,46 @@ export function NotesChat({ note, inJarvis, onClearNote }: { note: NoteView | nu
         </div>
       )}
 
-      <form
-        className="ipn-chat-bar"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <div className="ipn-chat-box">
-          <textarea
-            className="ipn-input ipn-chat-input"
-            rows={1}
-            value={text}
-            placeholder={note ? `Tell Jarvis what to do with “${note.title}”…` : PURPOSE.placeholder}
-            aria-label="Tell Jarvis what to do"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void send();
-              }
-            }}
-          />
-          <button type="submit" className="ipn-send" disabled={!text.trim() || busy} aria-label="Send to Jarvis">
-            <Icon.Send width={14} height={14} aria-hidden />
-          </button>
-        </div>
-        <div className="ipn-chat-modes">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="ipn-mode ipn-mono"
-              aria-pressed={mode === m.id}
-              title={m.hint}
-              disabled={!agent}
-              onClick={() => setMode(m.id)}
-            >
-              {m.label}
-            </button>
-          ))}
-          {note && (
-            <label className="ipn-mono ipn-chat-attach">
-              <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
-              send the note
-            </label>
-          )}
-          {working && gateBlock === null && blocks.length > 0 && (
-            <button type="button" className="ipn-mono ipn-mode" onClick={() => agent?.stop(blocks[blocks.length - 1].id)}>
-              Stop
-            </button>
-          )}
-        </div>
-      </form>
+      {/* The one composer (chat-shell/ChatComposer). The modes and the "send
+          the note" tick are this page's own, so they ride in the dock beside
+          the attach button instead of in a row of their own underneath. */}
+      <div className="ipn-chat-bar">
+        <ChatComposer
+          value={text}
+          onChange={setText}
+          onSend={() => void send()}
+          busy={busy}
+          placeholder={note ? `Tell Jarvis what to do with “${note.title}”…` : PURPOSE.placeholder}
+          label="Tell Jarvis what to do"
+          sendLabel="Send to Jarvis"
+          {...(working && gateBlock === null && blocks.length > 0
+            ? { onStop: () => agent?.stop(blocks[blocks.length - 1].id) }
+            : {})}
+          controls={
+            <div className="ipn-chat-modes">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="ipn-mode ipn-mono"
+                  aria-pressed={mode === m.id}
+                  title={m.hint}
+                  disabled={!agent}
+                  onClick={() => setMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+              {note && (
+                <label className="ipn-mono ipn-chat-attach">
+                  <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
+                  send the note
+                </label>
+              )}
+            </div>
+          }
+        />
+      </div>
     </aside>
   );
 }

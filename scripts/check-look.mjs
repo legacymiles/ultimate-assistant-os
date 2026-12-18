@@ -98,7 +98,9 @@ const LEGACY = new Set([
 ]);
 
 /** Shared furniture, not an app screen: nothing to hold to the floor. */
-const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared"]);
+// chat-shell is the ONE chat composer every page mounts inside its own screen; it has no
+// page of its own to put a standout on, and the screens that mount it hold the floor.
+const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared", "chat-shell"]);
 
 const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };
 

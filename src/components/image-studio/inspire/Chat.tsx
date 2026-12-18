@@ -19,7 +19,8 @@
 // border beam running round it.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookmarkPlus, Check, Copy, ImagePlus, Paperclip, Pencil, ScanSearch, Sparkles, Wand2, X } from "lucide-react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { BookmarkPlus, Check, Copy, ImagePlus, Pencil, ScanSearch, Sparkles, Wand2, X } from "lucide-react";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { extractChips } from "@/lib/image-studio/inspire/extract";
 import type { Chip, InspireImage } from "@/lib/image-studio/inspire/types";
@@ -184,7 +185,7 @@ export function Chat() {
       const all = [...shots, ...added].slice(0, MAX);
       // It can only talk about a picture it has been given, so say that here
       // rather than letting the route answer "Add an image to analyse".
-      if (!all.length) return setError("Add a picture first — the paperclip, a drop, or Ctrl/⌘ + V. I can only talk about a picture you have given me.");
+      if (!all.length) return setError("Add a picture first — the + in the bar, a drop, or Ctrl/⌘ + V. I can only talk about a picture you have given me.");
       const mine: Message = { id: nextId(), role: "user", text: said, shots: added.length ? added : undefined };
       const history = [...messages, mine];
       setMessages(history);
@@ -332,7 +333,7 @@ export function Chat() {
               <span className="insp-faint" style={{ fontSize: 13, lineHeight: 1.7 }}>
                 Drop it, paste it with Ctrl/⌘ + V,
                 <br />
-                or use the paperclip in the bar.
+                or use the + in the bar.
                 <br />
                 Up to {MAX} references.
               </span>
@@ -551,45 +552,28 @@ export function Chat() {
                 ))}
               </div>
             )}
-            <form
-              className="insp-composer-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send(draft);
-              }}
-            >
-              <button type="button" className="insp-composer-btn" onClick={() => fileRef.current?.click()} aria-label="Attach an image" disabled={shots.length + pending.length >= MAX}>
-                <Paperclip size={18} />
-              </button>
-              <textarea
-                ref={boxRef}
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  const el = e.currentTarget;
-                  el.style.height = "auto";
-                  el.style.height = `${Math.min(160, el.scrollHeight)}px`;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void send(draft);
-                  }
-                }}
-                rows={1}
-                maxLength={2000}
-                placeholder={lead ? "Ask about the picture, or say how the prompt should change…" : "Say what you want from your picture…"}
-                aria-label="Message"
-              />
-              <button type="submit" className="insp-send" disabled={busy || !draft.trim()} aria-label="Send">
-                {busy ? <Spinner size={14} /> : <span style={{ fontSize: 15, lineHeight: 1 }}>↑</span>}
-              </button>
-            </form>
-            <div className="insp-composer-note">
-              <span>Drop or paste a picture anywhere · Ctrl/⌘ + V</span>
-              <span className="insp-faint">·</span>
-              <span>Every prompt it writes describes only what is visible.</span>
-            </div>
+            {/* The one composer (chat-shell/ChatComposer). The chips above it
+                stay: a picture here is "ready to send" and says so, which a
+                bare thumbnail does not — so they ride in `above` rather than
+                being replaced by the built-in ones. */}
+            <ChatComposer
+              value={draft}
+              onChange={setDraft}
+              onSend={() => void send(draft)}
+              busy={busy}
+              textareaRef={boxRef}
+              maxLength={2000}
+              maxAttachments={MAX}
+              onAttach={(files) => void addFiles(files)}
+              placeholder={lead ? "Ask about the picture, or say how the prompt should change…" : "Say what you want from your picture…"}
+              label="Message"
+              footnote={
+                <>
+                  Drop or paste a picture anywhere · Ctrl/⌘ + V · Every prompt it writes describes only what is
+                  visible.
+                </>
+              }
+            />
             {error && (
               <div className="insp-error" style={{ marginTop: 10 }}>
                 {error}

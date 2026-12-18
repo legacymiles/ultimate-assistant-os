@@ -2,7 +2,7 @@
 
 Route: `/apps/personas-studio` · Category: AI · Live
 
-Record reviewed: 2026-12-17
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 Renamed from **Personas Studio** on 2026-12-17. The slug, routes, API paths, storage bucket, the
 `social-personas:v1` data key and the Recall credential folder path all keep the old name on
@@ -135,6 +135,7 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Message inbox tab — every DM and comment in one place** — Each persona gets a Message inbox tab (also in the Jarvis Personas pane): - Live read + reply for Instagram (DMs + comments), Facebook Pages (Messenger + comments) and YouTube (comments), on the pers…
 - **Reading layer over the galaxy; one-tap Connect with in-app setup** — Words never sit on the moving background any more (new checklist rule U8): - Every Jarvis tab's content sits on a frosted reading layer (.nj-read); Chat frosts its conversation column and sidebar and…
 - **Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm** — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

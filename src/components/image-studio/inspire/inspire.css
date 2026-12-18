@@ -433,27 +433,8 @@
 
 .insp-composer { border-top: 1px solid var(--line); padding: 18px 24px 20px; background: rgba(255, 255, 255, 0.022); }
 @media (max-width: 860px) { .insp-composer { padding: 14px; } }
-.insp-composer-row {
-  display: flex; align-items: flex-end; gap: 11px; padding: 6px 6px 6px 9px; border-radius: 24px;
-  border: 1px solid var(--line-2); background: #0a0b0f; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.07);
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.insp-composer-row:focus-within { border-color: rgba(99, 102, 241, 0.6); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.16); }
-.insp-composer-row textarea {
-  flex: 1; min-width: 0; min-height: 34px; max-height: 160px; padding: 8px 2px; border: 0; outline: none; resize: none;
-  background: transparent; color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.5;
-}
-.insp-composer-row textarea::placeholder { color: var(--ink-3); }
-.insp-composer-btn { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; color: var(--ink-2); flex: none; cursor: pointer; }
-.insp-composer-btn:hover { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
-.insp-send {
-  width: 38px; height: 38px; border-radius: 999px; flex: none; display: grid; place-items: center; cursor: pointer;
-  background: linear-gradient(140deg, var(--iris), var(--violet)); color: #fff; box-shadow: 0 8px 22px -8px rgba(140, 70, 240, 0.95);
-  transition: filter 0.2s, opacity 0.2s;
-}
-.insp-send:hover:not(:disabled) { filter: brightness(1.12); }
-.insp-send:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
-.insp-composer-note { margin-top: 12px; font-size: 11.5px; color: var(--ink-3); display: flex; gap: 10px; flex-wrap: wrap; }
+/* The bar itself, its attach button, its send button and the note under it
+   are chat-shell/ChatComposer's now — one shape for every chat the owner has. */
 
 .insp-typing { display: inline-flex; gap: 4px; align-items: center; height: 20px; }
 .insp-typing i { width: 5px; height: 5px; border-radius: 999px; background: var(--ink-3); animation: insp-typing 1.1s ease-in-out infinite; }

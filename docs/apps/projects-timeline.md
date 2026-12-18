@@ -40,6 +40,7 @@ your browser via `localStorage`) and ships with seed projects, including the
   - **Start from an app** (15 Dec 2026): a searchable list of every hub app with a record; picking one brings its features in as Approved (Implemented when the lab is that app), and fills only empty sections with what it does, what must keep working and its routes and tables — nothing written is overwritten, rejected features never come back, and it is saved as a prompt version (none when nothing changed). The prompt's "Reference material" names the apps it started from.
   - **References** (15 Dec 2026): a drop zone for screenshots and designs (drop, choose or paste; shrunk to a 1,024 px JPEG), plus links and notes, each with "what to take from it" — up to 12, 6 of them pictures. They are listed in the prompt's "Reference material", described to the model in every turn, attached as pictures to models that can see (`seesPictures` in `chatModels.ts`; GLM 5.3 reads text only and works from the notes), and the first 4 pictures go with the hand-off to In Queue or the Jarvis agent.
   - A catalog app's lab is seeded from its record (`docs/apps/<slug>.md`): its features arrive as Implemented, Must keep working fills "Existing functionality", routes and tables fill "System architecture". Saved per project under `timeline-lab:v1:<projectId>` (syncs across devices).
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, and everything this chat adds — the model picker, Stop while it is thinking, and "Send to Jarvis" — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 
@@ -52,7 +53,7 @@ your browser via `localStorage`) and ships with seed projects, including the
 - Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.
 - Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read.
 
-Record reviewed: 2026-12-15
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 ---
 

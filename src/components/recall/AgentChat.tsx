@@ -10,6 +10,7 @@ import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { SavePreview } from "./SavePreview";
 import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { modelLabel } from "@/lib/new-jarvis/chatModels";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { executeAction, folderPathString } from "@/lib/recall/store";
 import { getEvents } from "@/lib/recall/calendar/store";
 import { formatDayKey, formatTime } from "@/lib/recall/calendar/types";
@@ -526,31 +527,19 @@ export function AgentChat({
         </div>
       </div>
 
-      {/* input */}
+      {/* The one composer (chat-shell/ChatComposer). The voice avatar keeps its
+          place at the right of the dock, next to send, where it has always been. */}
       <div className="rac-bar">
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onFocus={voiceTarget.touch}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send(input);
-              }
-            }}
-            placeholder="Ask, or paste something to file…"
-            rows={1}
-          />
-          {/* The one voice button: Jarvis's avatar, talking to this agent. */}
-          <ChatVoiceAvatar size="sm" busy={busy} />
-          <button
-            onClick={() => send(input)}
-            disabled={busy || !input.trim()}
-            className="rac-send"
-            aria-label="Send"
-          >
-            <Icon.Send width={16} height={16} />
-          </button>
+        <ChatComposer
+          value={input}
+          onChange={setInput}
+          onSend={() => send(input)}
+          busy={busy}
+          onFocus={voiceTarget.touch}
+          placeholder="Ask, or paste something to file…"
+          label="Ask the agent"
+          trailing={<ChatVoiceAvatar size="sm" busy={busy} />}
+        />
       </div>
     </div>
   );
