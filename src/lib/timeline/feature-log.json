@@ -1,5 +1,32 @@
 [
  {
+  "id": "3a43d726:image-studio",
+  "date": "2026-12-17",
+  "slug": "image-studio",
+  "title": "One chat bar, one model list, and pictures that actually draw",
+  "detail": "Four things the owner asked for on 17 Dec 2026, and what each turned out to be underneath.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3a43d726:chat-shell",
+  "date": "2026-12-17",
+  "slug": "chat-shell",
+  "title": "One chat bar, one model list, and pictures that actually draw",
+  "detail": "Four things the owner asked for on 17 Dec 2026, and what each turned out to be underneath.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3a43d726:projects-timeline",
+  "date": "2026-12-17",
+  "slug": "projects-timeline",
+  "title": "One chat bar, one model list, and pictures that actually draw",
+  "detail": "Four things the owner asked for on 17 Dec 2026, and what each turned out to be underneath.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b2945ae6:ea-lab",
   "date": "2026-12-17",
   "slug": "ea-lab",
