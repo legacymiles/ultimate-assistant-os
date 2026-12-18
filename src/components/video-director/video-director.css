@@ -14,8 +14,8 @@
   --vd-edge: rgba(214, 225, 255, 0.08);
   --vd-edge-hi: rgba(214, 225, 255, 0.16);
   --vd-ink: rgba(255, 255, 255, 0.94);
-  --vd-ink-2: rgba(255, 255, 255, 0.64);
-  --vd-ink-3: rgba(255, 255, 255, 0.6);
+  --vd-ink-2: rgba(255, 255, 255, 0.78);
+  --vd-ink-3: rgba(255, 255, 255, 0.72);
   --vd-pink: #fb23c2;
   --vd-pink-soft: #ffcbef;
   --vd-violet: #7b5cff;
@@ -129,7 +129,7 @@
   width: 100%; min-height: 84px; resize: none; border: 0; outline: none; background: transparent;
   font-size: 18px; font-weight: 500; letter-spacing: -0.3px; line-height: 1.5; color: #fff;
 }
-.vd-composer textarea::placeholder { color: rgba(255, 255, 255, 0.45); }
+.vd-composer textarea::placeholder { color: rgba(255, 255, 255, 0.6); }
 .vd-composer-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .vd-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
@@ -165,7 +165,7 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 .vd-section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
 .vd-h2 { font-size: clamp(2rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; margin: 0; }
 .vd-sub { margin: 6px 0 0; color: var(--vd-ink-2); font-size: 17px; }
-.vd-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--vd-edge); }
+.vd-tabs { display: flex; gap: 10px; flex-wrap: wrap; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--vd-edge); }
 .vd-tab { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: transparent; font-size: 15px; font-weight: 560; color: var(--vd-ink-2); }
 .vd-tab:hover { color: #fff; }
 .vd-tab[aria-selected="true"] { background: #fff; color: #0b0b0c; }
@@ -254,7 +254,7 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 .vd-box { border-radius: 12px; background: var(--vd-field); border: 1px solid var(--vd-edge); }
 .vd-box textarea, .vd-box input { width: 100%; border: 0; outline: none; background: transparent; padding: 14px 16px; font-size: 16px; line-height: 1.5; color: #fff; }
 .vd-box textarea { min-height: 106px; resize: vertical; }
-.vd-box textarea::placeholder, .vd-box input::placeholder { color: rgba(255, 255, 255, 0.42); }
+.vd-box textarea::placeholder, .vd-box input::placeholder { color: rgba(255, 255, 255, 0.6); }
 .vd-box:focus-within { border-color: rgba(255, 203, 239, 0.45); }
 .vd-count { display: block; text-align: right; padding: 0 14px 10px; font-size: 15px; color: var(--vd-ink-3); }
 .vd-slot-row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -493,7 +493,7 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 .vd-re-check input { width: 20px; height: 20px; accent-color: var(--vd-pink); }
 .vd-re-sheet { border-radius: 24px; border: 1px solid var(--vd-edge); max-height: 640px; overflow: hidden; }
 .vd-re-sheet-title { margin: 0; font-size: 22px; font-weight: 620; letter-spacing: -0.02em; }
-.vd-re-ph { padding: 14px 16px; min-height: 80px; font-size: 16px; color: rgba(255, 255, 255, 0.42); }
+.vd-re-ph { padding: 14px 16px; min-height: 80px; font-size: 16px; color: rgba(255, 255, 255, 0.58); }
 .vd-re-skill { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; font-size: 15px; color: var(--vd-ink-2); }
 .vd-re-skill > div { padding: 16px; border-radius: 16px; border: 1px solid var(--vd-edge); background: rgba(255, 255, 255, 0.02); }
 .vd-re-skill b { display: block; color: #fff; font-size: 16px; margin: 0 0 6px; }

@@ -367,6 +367,14 @@ happened and offers the next press. **Every failure state has a button**: Try ag
 or a link to where the fix is. A page that leaves the owner looking at an error with nothing to
 press is a dead end, and dead ends are bugs.
 
+**A spinner with no deadline is the worst dead end of all**, because it looks like progress.
+Every `fetch` to anything outside the page - the PC helper on 42010, a model, a render job -
+carries `signal: AbortSignal.timeout(...)`, and every poll loop counts the replies it did not
+get and gives up out loud. Measured 2026-12-18: the helper kept its port open but stopped
+answering, three un-timed fetches in `src/lib/studio/render.ts` never returned, and a clip sat
+on "Rendering" for ever - silent, unlogged, with nothing to press. Re-opening a job must also
+free anything left mid-flight by a closed tab, not show it spinning again.
+
 **3. Errors are logged, not just shown.** Showing a message is half the job. In the browser,
 every `catch` that tells the owner something failed also calls
 `reportCaught(err, "<app>/<step>")` from `src/lib/site-errors/client.ts`; on the server, a

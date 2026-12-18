@@ -213,8 +213,12 @@ async function renderVideoLocal(job: RenderJob, pool: RefPool, update: (p: Parti
         + "you sign in — then press Make it again.",
     );
   }
+  // Every call to the PC helper carries a deadline. Measured 2026-12-18: the helper
+  // kept its port open but stopped answering, this POST never returned, and the shot
+  // sat on "Rendering" for ever with nothing to press - the dead end the owner means.
   const res = await fetch(`${BRIDGE}/video`, {
     method: "POST",
+    signal: AbortSignal.timeout(45_000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       prompt: job.prompt,
@@ -226,17 +230,33 @@ async function renderVideoLocal(job: RenderJob, pool: RefPool, update: (p: Parti
   const { id, error } = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
   if (!id) throw new Error(error ?? "The local renderer refused the job.");
   // ~6 minutes per 5 s clip on the RTX 3050, and jobs queue behind each other.
+  let unreachable = 0;
   for (let i = 0; i < 1080; i += 1) {
     await sleep(5000);
-    const view = (await (await fetch(`${BRIDGE}/job/${id}`)).json().catch(() => ({}))) as {
+    const view = (await fetch(`${BRIDGE}/job/${id}`, { signal: AbortSignal.timeout(10_000) })
+      .then((r) => r.json())
+      .catch(() => null)) as {
       status?: string;
       position?: number;
       seconds?: number;
       error?: string;
-    };
+    } | null;
+    // A renderer that stops answering must say so, not leave the clip spinning.
+    if (!view) {
+      unreachable += 1;
+      if (unreachable >= 6) {
+        throw new Error(
+          "The renderer on your PC stopped answering half way through this clip (30 seconds with no reply). "
+          + "Check the bridge window on your PC, then press Render again - the shot is kept.",
+        );
+      }
+      update({ note: `local · the renderer went quiet, waiting (${unreachable * 5}s)` });
+      continue;
+    }
+    unreachable = 0;
     if (view.status === "error") throw new Error(view.error ?? "The local render failed.");
     if (view.status === "done") {
-      const file = await fetch(`${BRIDGE}/file/${id}`);
+      const file = await fetch(`${BRIDGE}/file/${id}`, { signal: AbortSignal.timeout(180_000) });
       if (!file.ok) throw new Error("The clip finished but couldn't be fetched from the local renderer.");
       // For a reaction the plate is not the deliverable — the cut-out over the
       // video is. The bridge still has the rendered plate, so it is named by

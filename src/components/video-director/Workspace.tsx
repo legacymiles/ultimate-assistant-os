@@ -60,7 +60,7 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
       },
       (e) => live && setErr(e instanceof Error ? e.message : "This production couldn't be opened."),
     );
-    bridgeStatus().then((s) => live && setGpu(s.ok)).catch(() => live && setGpu(false));
+    bridgeStatus().then((st) => live && setGpu(st.ok)).catch(() => live && setGpu(false));
     return () => {
       live = false;
     };
@@ -90,6 +90,28 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
     },
     [save],
   );
+
+  // A shot left on "Rendering" by a closed tab, or by a renderer that died mid-job,
+  // would spin for ever with nothing to press. With the renderer known to be down,
+  // free it and say why. Measured live 2026-12-18.
+  useEffect(() => {
+    if (gpu !== false || !pRef.current) return;
+    update((x) =>
+      x.scenes.some((sc) => sc.shots.some((sh) => sh.status === "rendering"))
+        ? {
+            ...x,
+            scenes: x.scenes.map((sc) => ({
+              ...sc,
+              shots: sc.shots.map((sh) =>
+                sh.status === "rendering"
+                  ? { ...sh, status: sh.clipKey ? ("done" as const) : ("error" as const), note: "The renderer on your PC wasn't running, so this shot never started. Start it, then press Render again." }
+                  : sh,
+              ),
+            })),
+          }
+        : x,
+    );
+  }, [gpu, update]);
 
   useEffect(() => () => {
     if (timer.current) {
