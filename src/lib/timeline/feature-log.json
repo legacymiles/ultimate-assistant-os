@@ -1,5 +1,122 @@
 [
  {
+  "id": "a61682dc:image-studio",
+  "date": "2026-12-18",
+  "slug": "image-studio",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a61682dc:images",
+  "date": "2026-12-18",
+  "slug": "images",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a61682dc:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ed1f418d:jarvis-chat",
+  "date": "2026-12-18",
+  "slug": "jarvis-chat",
+  "title": "The four things the design check caught",
+  "detail": "With the check finally able to run, it failed this studio on four counts I had previously called met by hand-checking two of them. All four are house-standard's Obvious Features Law, and none were cosmetic.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ed1f418d:personas-studio",
+  "date": "2026-12-18",
+  "slug": "personas-studio",
+  "title": "The four things the design check caught",
+  "detail": "With the check finally able to run, it failed this studio on four counts I had previously called met by hand-checking two of them. All four are house-standard's Obvious Features Law, and none were cosmetic.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "524b1cd8:jarvis-brain",
+  "date": "2026-12-18",
+  "slug": "jarvis-brain",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "524b1cd8:video-director",
+  "date": "2026-12-18",
+  "slug": "video-director",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:motion-lab",
+  "date": "2026-12-18",
+  "slug": "motion-lab",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:jarvis-chat",
+  "date": "2026-12-18",
+  "slug": "jarvis-chat",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:jarvis",
+  "date": "2026-12-18",
+  "slug": "jarvis",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2e5bc12:jarvis-brain",
+  "date": "2026-12-18",
+  "slug": "jarvis-brain",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c2e5bc12:video-director",
+  "date": "2026-12-18",
+  "slug": "video-director",
+  "title": "The storyboard it promises is the storyboard you get",
+  "detail": "Every chat reply was capped at 1600 tokens, so a storyboard of five or six shots with real prompts was cut off mid-JSON. The words survived, so the director said \"storyboard below\" while the board stayed empty - and the clips that followed were built from nothing. Measured live: the error log caught",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "33f6c1be:projects-timeline",
   "date": "2026-12-17",
   "slug": "projects-timeline",

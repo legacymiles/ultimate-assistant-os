@@ -323,8 +323,8 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
         prefer: model ? undefined : "plan",
         planReachable: wake.plan,
         onNote: setNote,
-        plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000 }),
-        cloud: cloudBrain({ body: { system, raw: true }, messages: history, timeoutMs: 180_000 }),
+        plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000, maxTokens: 9000 }),
+        cloud: cloudBrain({ body: { system, raw: true, maxTokens: 9000 }, messages: history, timeoutMs: 180_000 }),
       });
       const reply = parseReReply(String(answer.text ?? ""));
       const body = [reply.say, ...reply.questions.map((q) => `• ${q}`)].filter(Boolean).join("\n\n") || "(The agent answered with nothing to say.)";
@@ -649,7 +649,7 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
               {st.read.formula && (
                 <div className="vd-re-formula" data-standout-secondary>
                   <span className="vd-re-formula-k">The formula</span>
-                  <p className="vd-re-formula-unit">{st.read.formula.unit}</p>
+                  {st.read.formula.unit && <p className="vd-re-formula-unit">{st.read.formula.unit}</p>}
                   <p><b>Changes each time:</b> {st.read.formula.variable}</p>
                   {st.read.formula.outcomes.length > 0 && <ol className="vd-re-ul">{st.read.formula.outcomes.map((x) => <li key={x}>{x}</li>)}</ol>}
                   {st.read.onScreenText?.length ? <p className="vd-status">On screen: {st.read.onScreenText.map((x) => `“${x}”`).join(" · ")}</p> : null}
@@ -817,10 +817,10 @@ export function ReverseEngineer({ onSaved, onOpenBrief, onTest }: { onSaved: () 
           </details>
 
           <div className="vd-act-row" style={{ marginTop: 22, alignItems: "center" }}>
-            <button type="button" className="vd-cta" data-primary disabled={busy || card.busy || loop.busy} onClick={() => void save()}>
+            <button type="button" className="vd-cta" data-primary disabled={busy} onClick={() => void save()}>
               {phase === "save" ? <Loader2 size={18} className="vd-spin" aria-hidden /> : <Save size={18} aria-hidden />} {saved ? "Save changes" : "Save to Quick Starts"}
             </button>
-            <span className="vd-status">Saved beside the 22 starters, with the originals in its Skill Lab folder as v1.</span>
+            <span className="vd-status">{card.busy || loop.busy ? "The card picture is still drawing — saving now is fine, press Redraw and Save changes when it lands." : "Saved beside the 22 starters, with the originals in its Skill Lab folder as v1."}</span>
           </div>
           {saved && (
             <div className="vd-act" role="status">

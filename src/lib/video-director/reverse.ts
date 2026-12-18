@@ -252,8 +252,13 @@ export function cleanTeardown(raw: unknown, { heard = false } = {}): Teardown | 
     ...(heard ? { heard: true } : {}),
   };
   const f = (o.formula ?? {}) as Record<string, unknown>;
-  const formula: Formula = { unit: s(f.unit, 600), constant: l(f.constant, 8), variable: s(f.variable, 300), outcomes: l(f.outcomes, 12, 240) };
-  if (formula.unit && formula.variable) t.formula = formula;
+  // A small model sometimes echoes the JSON shape's own hint instead of filling it in
+  // ("one repeat start to finish, every prop/obstacle in order" — seen live 2026-12-17).
+  // That is not a reading, so it is dropped and the variable/outcomes stand on their own.
+  const echoed = (v: string) => /every (prop|obstacle)|start to finish, every|what changes, with its values|what never changes/i.test(v);
+  const unit = s(f.unit, 600);
+  const formula: Formula = { unit: echoed(unit) ? "" : unit, constant: l(f.constant, 8).filter((x) => !echoed(x)), variable: s(f.variable, 300), outcomes: l(f.outcomes, 12, 240) };
+  if (formula.variable && (formula.unit || formula.outcomes.length)) t.formula = formula;
   const text = l(o.onScreenText, 12, 120);
   if (text.length) t.onScreenText = text;
   return t.format && (t.structure.length || t.camera.length || t.shots.length) ? t : null;
@@ -374,7 +379,7 @@ export function teardownText(t: Teardown, sources: WatchedSource[]): string {
     `VIDEOS (${sources.length}):`,
     ...sources.map((x, i) => `${i + 1}. ${x.title || "Untitled"} — ${x.platform}, ${Math.round(x.durationSec)}s, ${x.width}×${x.height}, ${x.shots.length} shots (avg ${avgShot(x).toFixed(1)}s)${x.caption ? `; post text: "${x.caption.slice(0, 200)}"` : ""}`),
     `FORMAT: ${t.format}`,
-    t.formula && `FORMULA (the mechanism — keep it):\n- One repeat: ${t.formula.unit}\n- Never changes: ${t.formula.constant.join('; ') || '—'}\n- Changes: ${t.formula.variable}${t.formula.outcomes.length ? `\n- Outcomes in order: ${t.formula.outcomes.join(' → ')}` : ''}`,
+    t.formula && `FORMULA (the mechanism — keep it):${t.formula.unit ? `\n- One repeat: ${t.formula.unit}` : ""}\n- Never changes: ${t.formula.constant.join('; ') || '—'}\n- Changes: ${t.formula.variable}${t.formula.outcomes.length ? `\n- Outcomes in order: ${t.formula.outcomes.join(' → ')}` : ''}`,
     t.onScreenText?.length && `ON-SCREEN TEXT: ${t.onScreenText.map((x) => `"${x}"`).join(', ')}`,
     t.hook && `HOOK: ${t.hook}`,
     t.structure.length && `STRUCTURE:\n- ${t.structure.join("\n- ")}`,

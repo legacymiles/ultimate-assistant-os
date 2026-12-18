@@ -2,7 +2,7 @@
 
 Route: `/apps/personas-studio` · Category: AI · Live
 
-Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-18 — every chat on the page moved onto the hub's one shared composer.
 
 Renamed from **Personas Studio** on 2026-12-17. The slug, routes, API paths, storage bucket, the
 `social-personas:v1` data key and the Recall credential folder path all keep the old name on
@@ -137,8 +137,23 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm** — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …
 - **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
+- **The home holds the Obvious Features Law** — A Feature Rail (`data-rail="studio-home"`)
+  names the four jobs — Channels, Ideas, Plan, Results — each an icon, a word and one line,
+  and each opens that tab on the first channel. One primary action, "New persona", 56px tall
+  and marked `data-primary`. Nothing on the page reads under 15px and no control is under 44px.
+
 ## Must keep working
 
+- **Nothing in the studio reads under 15px, and quiet text passes AA.** The floor is in the
+  markup, not a CSS override, so a class that says 11px would really render 11px — raising it
+  is a real edit. `--color-ink-faint` is lifted to #8b93a5 for `.ps-app`/`.ps-sheet` only
+  (5.2-6.4:1 on this app's four surfaces; the global token is still #6b7385 at 3.4-4.1:1 and
+  is shared by 52 other apps). Avatar initials hide below a 30px circle rather than shrink.
+- **The Feature Rail's buttons open real tabs.** They began as no-op handlers; a rail of
+  labels that do nothing is worse than no rail. With no personas yet they call "New persona".
+- **The chat dock does not float on a phone.** Pinned at `bottom:0` it covered the rail's
+  "Plan" button at 375px — 0.7px apart, and half of Plan untappable. Below 640px it sits at
+  the end of the page. Changing that back re-breaks a real thumb trap, not just a gate.
 - **Every view keeps one `data-standout` and one real `data-component`.** Measured in the live
   DOM, not assumed: the home has 1 standout + 3 tickers, the persona desk 1 + 2. An unmarked
   standout reads to the design check as none.

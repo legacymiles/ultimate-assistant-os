@@ -5064,6 +5064,8 @@
    "Remix, duplicate, versions — both copy a style into your library, start private, record the parent, and seed the history with where it came from. Any version can be rolled back. The original is only ever read.",
    "Generation workspace — one chat, not a form (2026-12-17; the owner: *\"the page is like i am filling out a quesiionare form instead of a prompt\"*). It was a pinned 530px style card over a column of eight labelled fields (subject textarea, model radios, shape, how many, negative, reference, button) with the results in a second column. It is now the style as a 44px chip that scrolls away, one thread holding what you said and the pictures themselves, and one composer — the shared `src/components/chat-shell/ChatComposer.tsx` — whose box grows as you type, takes pictures by button, drop or paste, and carries every control as a chip in its own dock row. Sending draws; attaching a photo runs the agent over it first; \"Write it for me\" fills the box so the subject can be edited before anything is spent. Underneath, your prompt + the style's spec + optionally a reference + the model you picked. `render.ts` is the ONLY place a spec meets a model, and it speaks two dialects (prose for diffusion, labelled blocks for instruction-following multimodal), always subject-first so a long spec cannot crowd out what you asked for. Only controls the chosen model honours are shown: no negative-prompt box on a model that ignores one (its \"never\" list is written into the prompt instead), no reference slot on a model that cannot take one, and the reason is said in a line. A model that cannot run stays visible and says why. \"See exactly what gets sent\" shows the assembled blocks before you spend anything.",
    "The attached photo actually reaches the drawer (2026-12-17) — the owner attached a picture of himself, asked for \"a man walking with a monkey\", and got a stranger with no monkey. Three separate faults, all in our code and none in Flux. (1) The picture only ever went to a VISION model, which turned it into words; `drawOne` never received it, so Flux drew from text alone and a likeness was impossible. (2) Whatever that reader wrote replaced what the owner typed, so his own words — the monkey — could vanish entirely; the reader now runs only when he typed nothing, and his words are the subject otherwise. (3) `models.ts` declared `references: false` for the free lane and the route refused the photo outright with \"Flux 2 Klein can't take a reference image\". That was never measured: `tools/wangp-image` resolves up to three references to files for Flux and reports `refs: true`. Measured 17 Dec 2026 — same prompt, same seed, a different picture with a reference than without; and end to end in the page, a man with monkeys in Direct Flash Night. The `hasReference` line in `render.ts` (\"keep the subject's identity\") had existed all along and had never once been switched on, because the client never sent the field.",
+   "Every picture-making screen can take attached photos, free, on the owner's card (2026-12-18) — owner: \"set it up so all my workflows can accept a image if the prompt asks for it\". One browser helper, `src/lib/images/pcDraw.ts` `drawOnMyPc({prompt,width,height,refs})`, is now how Image Studio agents (`ImageStudio.tsx`) and Inspire (`builder/Generate.tsx` + the route's new `plan`/`image` modes, same two-call pattern as Styleprint) draw: the tab probes the PC drawer, sends up to 3 references, and the server only stores. It returns `null` (not an error) when the drawer is unreachable, so a phone behaves exactly as before; a render that starts and fails throws a sentence and never falls through to a paid model. Draws are queued inside the helper because WanGP answers 429 to a second simultaneous draw and \"Generate 2 images\" fires both at once (found by testing). A NEW picture-making screen must call this helper rather than post its photos to a server route.",
+   "The drawer-status banner follows the TAB, not the server (2026-12-18) — found by testing on the live site, after the fix above was already pushed and the localhost run had passed. `me.lanes.localUp` is always `false` on bighomieai.com: the route runs on Cloudflare and can only probe its own loopback. So every screen — Explore, Create, Mixer, Generate — printed \"Nothing can draw pictures right now … start WanGP in Pinokio\" and marked both models \"(off)\", directly above a picture WanGP had just drawn. `ProviderNotice` now asks the tab itself (`probeLocalDrawer`) and uses the server's word only until the tab has answered; Generate's model chips use the same probe for the local lane. It passed on localhost because the dev server CAN see 127.0.0.1 — the one environment where the bug cannot show.",
    "Bionic is in the brain menu (2026-12-17) — the owner asked twice for his two local models and they were filtered out twice: once by `brains.ts`, which only admitted `claude-api` and `other`, and once by `<ModelPicker cloudOnly>`. Both filters were justified by \"the route runs on the server and cannot reach 127.0.0.1\" — true of the route, false of the browser, which is the same thing that makes the free local draw work. A local pick is now answered in the tab through the PC bridge (`askLocal`) and is never sent to the route; `brainToSend` returns the free default if one ever reaches it, so no `local:` string can be billed anywhere. They also showed as \"Costs money\", because cost was read from an OpenRouter `:free` suffix that a GGUF on your own card does not carry.",
    "One universal model dropdown (2026-12-17; the owner: *\"it should be 1 universal llm dropdown menu on every chat … this one is missing llms that i have added\"*). Styleprint kept its own copied list of four brains, so every model added to `src/lib/new-jarvis/chatModels.ts` — the list the Jarvis chat, the 24/7 Queue and the harness read — was invisible here. `brains.ts` now DERIVES its list from that one file (cloud routes only, since the route that uses the pick runs on the server), and the control is the hub's own `<ModelPicker>`, so it also gets the live OpenRouter search and the paste-an-id box. Adding a model in one place now adds it everywhere.",
    "The picture chat (2026-12-16, folded into the composer 2026-12-17) — the agent that decides WHAT to make is a real conversation: a thread you can scroll, pictures you can attach (up to three, shown before they are sent, each removable), and a brain dropdown. An attached picture is read for what is IN it — your dog, your street — and that becomes the subject; it is never read as a style reference, because the style is already chosen, and the panel says so. Attaching cannot cost more than not attaching: `provider.ts` pins a free reader in front of any call carrying an image.",
@@ -6949,7 +6951,7 @@
   "title": "Content Creator Studio",
   "route": "/apps/personas-studio",
   "category": "AI",
-  "reviewed": "2026-12-17",
+  "reviewed": "2026-12-18",
   "seeded": null,
   "whatItDoes": "A content studio for people who run several creator personas at once — a rap channel, an explainer page, a baby-growth diary. Each persona holds its profile overview, niche and voice, plus its TikTok, Instagram, YouTube, Facebook and X accounts with their usernames and sign-ins (kept in the encrypted Jarvis vault). Connect an account with the platform's own login and its videos sync in with views, likes and comments, and every sync records each video's progress. Every morning each persona gets fresh, shootable ideas built on what's working; press Plan it and the idea becomes a post in a pipeline (idea → script → film → edit → ready) and a week calendar you drag posts onto. Scheduled posts go out on their own through the official APIs — Instagram reels and Facebook Page videos publish at the time, TikTok videos land in the creator's inbox to post with one tap — and anything a platform can't take by API becomes a reminder that copies the caption and opens the app. Analytics shows views per day, follower growth, every video's growth curve against the persona's own normal (breakouts flagged), the best hours to post, and which formats earn the most. Works offline with template ideas when no AI key is set.",
   "features": [
@@ -6980,9 +6982,13 @@
    "Message inbox tab — every DM and comment in one place — Each persona gets a Message inbox tab (also in the Jarvis Personas pane): - Live read + reply for Instagram (DMs + comments), Facebook Pages (Messenger + comments) and YouTube (comments), on the pers…",
    "Reading layer over the galaxy; one-tap Connect with in-app setup — Words never sit on the moving background any more (new checklist rule U8): - Every Jarvis tab's content sits on a frosted reading layer (.nj-read); Chat frosts its conversation column and sidebar and…",
    "Creator persona grid with TikTok/IG/FB connect, AI daily ideas and brainstorm — Personas hold their accounts (platform login via official APIs when keys are set, handle + link import otherwise), a synced post table the AI watches/reads, a 'what the AI knows' memory, daily ideas …",
-   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged."
+   "The same chat bar as every other app. The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.",
+   "The home holds the Obvious Features Law — A Feature Rail (`data-rail=\"studio-home\"`) names the four jobs — Channels, Ideas, Plan, Results — each an icon, a word and one line, and each opens that tab on the first channel. One primary action, \"New persona\", 56px tall and marked `data-primary`. Nothing on the page reads under 15px and no control is under 44px."
   ],
   "mustKeep": [
+   "Nothing in the studio reads under 15px, and quiet text passes AA. The floor is in the markup, not a CSS override, so a class that says 11px would really render 11px — raising it is a real edit. `--color-ink-faint` is lifted to #8b93a5 for `.ps-app`/`.ps-sheet` only (5.2-6.4:1 on this app's four surfaces; the global token is still #6b7385 at 3.4-4.1:1 and is shared by 52 other apps). Avatar initials hide below a 30px circle rather than shrink.",
+   "The Feature Rail's buttons open real tabs. They began as no-op handlers; a rail of labels that do nothing is worse than no rail. With no personas yet they call \"New persona\".",
+   "The chat dock does not float on a phone. Pinned at `bottom:0` it covered the rail's \"Plan\" button at 375px — 0.7px apart, and half of Plan untappable. Below 640px it sits at the end of the page. Changing that back re-breaks a real thumb trap, not just a gate.",
    "Every view keeps one `data-standout` and one real `data-component`. Measured in the live DOM, not assumed: the home has 1 standout + 3 tickers, the persona desk 1 + 2. An unmarked standout reads to the design check as none.",
    "A voice is never cloned from a note nobody marked. `reference` means listen to it; `clone-source` is the owner saying it may be copied. `cloneReadiness` counts only the second kind and names what is missing — a clone built from a reference note would be a copy nobody agreed to.",
    "The hub never claims it can clone a voice. The work is the PC’s; the screen says so, and the brief says local and free with no paid service named. Showing a button that would fail is worse than showing the reason it cannot run yet.",
@@ -7736,14 +7742,123 @@
   }
  },
  {
+  "slug": "motion-lab",
+  "title": "Motion Lab",
+  "route": "/apps/motion-lab",
+  "category": "Video",
+  "reviewed": "2026-12-18",
+  "seeded": null,
+  "whatItDoes": "Upload any song and Motion Lab listens to it for real — tempo and its changes, every kick, snare and hi-hat, the individual notes and the chords under them, which instruments are playing, where the song builds, drops and goes quiet — then builds a 3D film where a ball, dozens of instrument objects and the architecture around them land EXACTLY on those moments. Not a visualiser: impact times come from the music and every launch is solved backwards from them, so 100% of the landings sit inside one video frame of the note they belong to, measured and printed. Ten looks that blend, a camera director that cuts on bar lines, per-instrument lighting and particles, and a world that changes with each section. Tell it what you want in plain words and it changes only that — the rest of the film stays as it was. Exports real MP4 up to 4K in any shape with your own audio muxed in sync, in the browser or on your PC.",
+  "features": [],
+  "mustKeep": [
+   "Drop a song in → a finished first cut, with no chat turn. The upload path builds a film on its own; the chat is for changing it, never for getting one.",
+   "Impacts land on their events. `measureAccuracy` must keep reporting ~100% within one frame. If that number drops, something has started simulating what should be solved.",
+   "A patch preserves what it did not touch. Changing the lighting must not move one piece of geometry; changing the chorus must leave the verses byte-identical.",
+   "The export is in sync. The audio muxed in is the owner's own decoded buffer, never re-synthesised and never re-timed afterwards.",
+   "It works with no keys and no brain. No model reachable → `offlinePatch` answers and says so. No WebGL → the preview is off and says so, and the plan still renders on the PC.",
+   "The song is never required to be on the server. A project whose audio is only on this device still plays and still exports here; it says plainly that it will not follow you to your phone.",
+   "Nothing reports progress it is not making. Every bar in this app is fed by the decoder or the encoder itself.",
+   "Space / ← → / Shift + ← → on the stage, and Escape closing a sheet.",
+   "Every target is at least 40 × 40 px and labelled, the skip link is the first tab stop, every focusable thing draws a visible ring, and no control answers the pointer with a colour alone. These were each measured and each were once wrong.",
+   "Nothing decorative owns opacity. Entrance animations move only: a frozen animation (background tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0."
+  ],
+  "requested": [
+   "Post it to a persona — hand a finished render to Personas Studio's posting queue, the way Money Agent Studio does. The render is already stored under a key the hand-off could read. NOT BUILT.",
+   "Render on my PC, proved end to end. The button files a real In Queue request in folder `app:motion-lab` with the film JSON, and `tools/film3d-render` is the pattern it follows, but the round trip has not been run on the PC yet. Until it has, treat it as untested rather than working.",
+   "Zoom is disabled site-wide. `src/app/layout.tsx` sets `maximumScale: 1`, which is the only accessibility violation axe finds on this page. It belongs to every app here, so it was left alone rather than changed from inside one of them.",
+   "A real audio library — songs are stored per project; the same song used twice is stored twice. `TrackRef.hash` exists so this can be de-duplicated without re-analysing.",
+   "Source separation. Pitch detection reads the loudest melodic voice, so a dense mix yields fewer, less confident notes. Every note carries its confidence and the choreographer spends its tuned objects on the top of that list, which is the honest half-measure until stems are real."
+  ],
+  "code": {
+   "pages": [
+    {
+     "path": "/apps/motion-lab",
+     "access": "owner"
+    }
+   ],
+   "folders": [
+    "src/app/api/motion-lab/",
+    "src/components/motion-lab/",
+    "src/lib/motion-lab/"
+   ],
+   "api": [
+    {
+     "path": "/api/motion-lab",
+     "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+     ],
+     "access": "owner",
+     "file": "src/app/api/motion-lab/route.ts"
+    },
+    {
+     "path": "/api/motion-lab/audio",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/motion-lab/audio/route.ts"
+    },
+    {
+     "path": "/api/motion-lab/render",
+     "methods": [
+      "GET",
+      "POST"
+     ],
+     "access": "owner",
+     "file": "src/app/api/motion-lab/render/route.ts"
+    }
+   ],
+   "signIn": [],
+   "tables": [],
+   "buckets": [],
+   "rpcs": [],
+   "savedKeys": [
+    {
+     "what": "motion-lab:v1",
+     "files": [
+      "src/lib/motion-lab/client.ts"
+     ]
+    }
+   ],
+   "serverDocs": [
+    "src/lib/motion-lab/server/store.ts"
+   ],
+   "env": [
+    {
+     "what": "MOTION_LAB_DATA_DIR",
+     "files": [
+      "src/lib/motion-lab/server/store.ts"
+     ]
+    },
+    {
+     "what": "VIDEO_HUB_DATA_DIR",
+     "files": [
+      "src/lib/motion-lab/server/store.ts"
+     ]
+    }
+   ],
+   "ai": [],
+   "callers": [],
+   "tests": [
+    "src/lib/motion-lab/motion-lab.test.ts"
+   ]
+  }
+ },
+ {
   "slug": "video-director",
   "title": "Video Director Chat",
   "route": "/apps/video-director",
   "category": "Video",
-  "reviewed": "2026-12-17",
+  "reviewed": "2026-12-18",
   "seeded": null,
   "whatItDoes": "Pick a workflow and a director made for that kind of video plans it with you in chat. The home is\nmodelled on OpenArt Director: \"What will you direct today?\", a composer that guesses the workflow,\nand a Quick Starts grid of picture cards in four groups (Film & story, Music, Styles & nostalgia,\nCommercial & social) plus your own. Clicking a card opens that workflow's brief sheet (carousel of\nexamples on the left; cast, story, vibe and uploads on the right). The production then opens as a\nworkspace: the director chat on the left, Storyboard / Cast / References / Clips / Notes / Director's\nskill on the right. Clips render free on the owner's GPU with H3 through the studio bridge, one\n`runRender` per shot so each shot gets only its own cast. Nothing renders until the owner says yes.\n\nIt does **not** replace Video Studio: it reuses its render pipeline (`src/lib/studio/render.ts`),\nthe Characters library, frame reading (`studio/video-swap/frame.ts`) and the one chat harness\n(`askBrain`).",
   "features": [
+   "A storyboard that says it was written really is written: a chat reply has room for the whole board (the cap used to cut it off mid-shot), and a cut-off answer says so with a Try again button.",
+   "Nothing decorative blocks the main button: the workflow saves while its card picture is still drawing.",
+   "Every empty screen has a way out - \"The video\" with no clips offers Open the storyboard.",
    "22 specialist workflows (`src/lib/video-director/workflows.ts`) — each with its own system prompt, method, assets, cinematography and continuity rules, H3 strategy (form, shot length, aspect, reference order, prompt template, what to avoid), weighted 8-category scorecard and test concept. Music Video has narrative / lyric / visualizer modes, Trailer teaser / full, Artist Visuals canvas / promo.",
    "Quick Starts grid with real Flux 2 Klein card pictures (`public/video-director/cards/`, reusing `public/studio/cards/` where one existed) and category tabs.",
    "Brief sheet per workflow — cast from the Characters library, an uploaded face, or a written description; story; vibe chips; product / style / location / song / footage uploads and links. Every upload is filed with a role (character, location, object, style, inspiration, music, footage); anything unclear is marked \"ask\" and the director asks before using it.",
@@ -7762,6 +7877,8 @@
    "Not plain black — a slow aurora (pink, violet, blue) drifts behind every screen; still under reduced motion."
   ],
   "mustKeep": [
+   "A chat reply must keep its own token room (maxTokens through askBrain -> /api/jarvis-brain). Dropping it back to the route default silently empties every storyboard again.",
+   "A reading that echoes the request's own JSON hint is not a reading: keep the guard in cleanTeardown.",
    "Clicking a Quick Starts card opens that workflow's brief sheet; \"Direct my …\" creates the production and opens the workspace with the director's first turn.",
    "A director reply in any JSON shape reads as words (one object, or one object per key).",
    "The storyboard keeps a rendered clip only while its label and prompt are unchanged.",

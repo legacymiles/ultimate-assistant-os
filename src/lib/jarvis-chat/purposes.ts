@@ -24,6 +24,7 @@ import type { Mode } from "@/lib/new-jarvis/types";
 export type PurposeId =
   | "main"
   | "video"
+  | "motion"
   | "website"
   | "library"
   | "notes"
@@ -93,6 +94,17 @@ export const PURPOSES: Purpose[] = [
       "video_channel_setup",
       "video_deck",
     ],
+  },
+  {
+    id: "motion",
+    title: "Motion Lab",
+    tagline: "A song, choreographed into a 3D film.",
+    placeholder: "A gold ball down an enormous staircase, the city exploding on the bass drop…",
+    mode: "do",
+    specialty:
+      "choreographing a 3D animation to a song — which musical events the ball and the objects land on, the look, the camera, the lighting, the particles and how each section differs",
+    lane: ["the look", "what lands on what", "the camera", "lighting and particles", "the export"],
+    tools: [...COMMON],
   },
   {
     id: "website",

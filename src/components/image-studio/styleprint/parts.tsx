@@ -5,12 +5,13 @@
 // teach, and the style card.
 
 import { CardSpotlight } from "@/components/aceternity/card-spotlight";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { BorderBeam } from "@/components/magicui/border-beam";
 import { NumberTicker } from "@/components/magicui/number-ticker";
 import type { Me, Styleprint } from "@/lib/image-studio/styleprint/types";
 import { traits } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
+import { probeLocalDrawer } from "@/lib/image-studio/styleprint/localDraw";
 import { Icon, type IconName } from "./icons";
 import { lookFor, Swatch, seedOf } from "./Swatch";
 
@@ -93,8 +94,21 @@ export function FeatureRail({ page, features }: { page: string; features: Featur
 // ---------------------------------------------------------------------------
 
 export function ProviderNotice({ me }: { me: Me | null }) {
+  // The server's `localUp` is always false on the live site: it runs on
+  // Cloudflare and can only probe its OWN loopback, never the owner's PC. This
+  // banner therefore announced "Nothing can draw pictures right now … start
+  // WanGP" on every screen, including directly above a picture WanGP had just
+  // drawn. The tab is the only thing that can reach the drawer, so the tab
+  // answers; the server's word is only used until it has.
+  const [tab, setTab] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void probeLocalDrawer().then((d) => { if (live) setTab(d.up); });
+    return () => { live = false; };
+  }, []);
   if (!me) return null;
-  const { localUp, paidKeyed, paidAllowed } = me.lanes;
+  const { paidKeyed, paidAllowed } = me.lanes;
+  const localUp = tab ?? me.lanes.localUp;
   // The owner's rule, 16 Dec 2026: free lanes only until they say otherwise.
   // So a key on its own is not a drawer any more, and this banner says the
   // true thing rather than offering a model the picker will refuse.

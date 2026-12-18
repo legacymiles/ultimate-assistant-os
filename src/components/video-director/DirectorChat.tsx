@@ -73,12 +73,15 @@ export function DirectorChat({
         prefer: "plan",
         planReachable,
         onNote: setNote,
-        plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000 }),
-        cloud: cloudBrain({ body: { system, raw: true }, messages: history, timeoutMs: 180_000 }),
+        plan: planBrain({ system, messages: history, raw: true, timeoutMs: 240_000, maxTokens: 9000 }),
+        cloud: cloudBrain({ body: { system, raw: true, maxTokens: 9000 }, messages: history, timeoutMs: 180_000 }),
       });
       const reply = parseReply(String(answer.text ?? ""));
       if (reply.malformed) reportCaught(`the director answered in broken JSON (${String(answer.text ?? "").length} chars)`, "video-director/chat");
-      setFailed(null);
+      // A cut-off answer can still read as sensible words ("storyboard below") while the
+      // storyboard itself never arrived. Saying so, with the same Try again button, is the
+      // difference between a dead end and a retry. Measured live 2026-12-18.
+      setFailed(reply.malformed && !reply.storyboard ? { say, images } : null);
       update((x) => {
         let next = x;
         if (reply.storyboard) next = applyStoryboard(next, reply.storyboard);
@@ -93,7 +96,7 @@ export function DirectorChat({
         const turn: ProductionTurn = {
           id: newId("t"),
           role: "director",
-          text: body || "(The director answered with nothing to say.)",
+          text: [body, reply.malformed && !reply.storyboard ? "⚠︎ That answer was cut off before the storyboard arrived — press Try again." : ""].filter(Boolean).join("\n\n") || "(The director answered with nothing to say.)",
           at: new Date().toISOString(),
           ...(valid.length
             ? { card: { kind: "render" as const, title: `Render ${valid.length} shot${valid.length === 1 ? "" : "s"}: ${valid.join(", ")}`, detail: `${reply.render!.why ? reply.render!.why + " · " : ""}about ${gpuMinutes(shots)} min on your GPU · free`, args: { shots: valid }, status: "waiting" as const } }

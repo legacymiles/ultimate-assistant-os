@@ -67,12 +67,16 @@ export function Avatar({
       style={{
         width: size,
         height: size,
-        fontSize: size * 0.38,
+        // Nothing reads below 15px. A 30px circle fits 15px initials; a
+        // smaller one cannot, so it shows the gradient alone rather than
+        // unreadable 8px type — the persona's name is always beside it and
+        // this span is aria-hidden, so no information is lost.
+        fontSize: Math.max(15, Math.round(size * 0.38)),
         background: `linear-gradient(135deg, hsl(${hue} 75% 55%), hsl(${(hue + 50) % 360} 70% 40%))`,
       }}
       aria-hidden
     >
-      {initials || "?"}
+      {size >= 30 ? initials || "?" : null}
     </span>
   );
 }

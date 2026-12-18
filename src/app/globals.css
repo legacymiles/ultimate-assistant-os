@@ -2549,6 +2549,18 @@ video.dance-tile__player { object-fit: cover; }
 }
 .ps-cta { box-shadow: 0 8px 24px -10px rgb(var(--ps-glow, 99 102 241) / 0.8); }
 
+/* Content Creator Studio reads its quiet text at AA.
+   --color-ink-faint is #6b7385, which measures 3.4-4.1:1 on this app's four
+   surfaces (canvas, panel, panel-2, elevated) — under WCAG AA, and the design
+   check counted 22 pieces of text failing on the home page alone. #8b93a5
+   measures 5.2-6.4:1 on the same four and is still clearly dimmer than
+   --color-ink-muted, so the two-level hierarchy the tables rely on survives.
+   Scoped here rather than changed globally: the token is shared by 52 other
+   apps, and raising it for all of them is a decision for the owner, not a
+   side effect of fixing this one. .ps-sheet is listed because sheets portal
+   out of .ps-app. */
+.ps-app, .ps-sheet { --color-ink-faint: #8b93a5; }
+
 /* The front door: one oversized centred headline standing on a field of
    purple light. The light leans toward the pointer (--ps-x/--ps-y, set by
    StudioHome) and a slow aurora drifts behind it; both still on reduced

@@ -2,7 +2,7 @@
 
 Route: `/apps/video-director` · Category: Video · Live
 
-Record reviewed: 2026-12-17
+Record reviewed: 2026-12-18
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -25,6 +25,9 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
 (`askBrain`).
 
 ## Features
+- A storyboard that says it was written really is written: a chat reply has room for the whole board (the cap used to cut it off mid-shot), and a cut-off answer says so with a Try again button.
+- Nothing decorative blocks the main button: the workflow saves while its card picture is still drawing.
+- Every empty screen has a way out - "The video" with no clips offers Open the storyboard.
 
 - **22 specialist workflows** (`src/lib/video-director/workflows.ts`) — each with its own system
   prompt, method, assets, cinematography and continuity rules, H3 strategy (form, shot length,
@@ -117,6 +120,8 @@ the Characters library, frame reading (`studio/video-swap/frame.ts`) and the one
   reduced motion.
 
 ## Must keep working
+- A chat reply must keep its own token room (maxTokens through askBrain -> /api/jarvis-brain). Dropping it back to the route default silently empties every storyboard again.
+- A reading that echoes the request's own JSON hint is not a reading: keep the guard in cleanTeardown.
 
 - Clicking a Quick Starts card opens that workflow's brief sheet; "Direct my …" creates the
   production and opens the workspace with the director's first turn.

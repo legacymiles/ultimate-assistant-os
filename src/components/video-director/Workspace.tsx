@@ -268,7 +268,7 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
             )}
             {tab === "cast" && <CastTab p={p} update={update} />}
             {tab === "refs" && <RefsTab p={p} update={update} />}
-            {tab === "clips" && <ClipsTab p={p} tall={tall} />}
+            {tab === "clips" && <ClipsTab p={p} tall={tall} toBoard={() => setTab("board")} />}
             {tab === "notes" && (
               <>
                 <label htmlFor="vd-notes" className="vd-field-label">Production notes — the director reads these every turn</label>
@@ -640,7 +640,7 @@ function WholeVideo({ p, tall }: { p: Production; tall: boolean }) {
   );
 }
 
-function ClipsTab({ p, tall }: { p: Production; tall: boolean }) {
+function ClipsTab({ p, tall, toBoard }: { p: Production; tall: boolean; toBoard: () => void }) {
   const done = p.scenes.flatMap((s) => s.shots).filter((s) => s.clipKey);
   if (!done.length)
     return (
@@ -648,6 +648,10 @@ function ClipsTab({ p, tall }: { p: Production; tall: boolean }) {
         <div>
           <b>No clips yet</b>
           Approve a render in the chat or press Render on the storyboard. Finished clips land here and stay with this production.
+          {/* An empty screen that only points somewhere else is a dead end: the way out is a button. */}
+          <button type="button" className="vd-btn solid" onClick={toBoard}>
+            <Clapperboard size={16} aria-hidden /> Open the storyboard
+          </button>
         </div>
       </div>
     );

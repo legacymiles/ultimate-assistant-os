@@ -181,7 +181,7 @@ export function References() {
       )}
       {refs.length > 0 && (
         <p className="insp-faint" style={{ margin: "8px 0 0", fontSize: 11.5 }}>
-          With references attached the picture is drawn by the AI image model; builds without references draw free on your PC when WanGP is running.
+          Drawn free on your PC when WanGP is running, with these pictures attached. Set a person's photo to “Character” to keep their face; “Art style” only borrows the look.
         </p>
       )}
       {error && (

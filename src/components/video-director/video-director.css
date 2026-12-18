@@ -213,6 +213,7 @@ button.vd-rail-item:hover { border-color: var(--vd-edge-hi); background: rgba(25
 .vd-prod span { font-size: 15px; color: var(--vd-ink-2); }
 .vd-empty { padding: 28px; border-radius: 20px; border: 1px dashed var(--vd-edge-hi); color: var(--vd-ink-2); font-size: 17px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .vd-empty b { color: #fff; display: block; font-size: 18px; }
+.vd-empty .vd-btn { margin-top: 14px; }
 
 /* --- intake modal ---------------------------------------------------------- */
 .vd-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px); animation: vd-fade 0.2s ease; }
