@@ -269,6 +269,26 @@ describe("the formula (what repeats, what changes)", () => {
     const t = cleanTeardown({ format: "x", structure: ["a"], formula: { unit: "", variable: "softness" } });
     expect(t?.formula).toBeUndefined();
   });
+  it("throws away a model that echoes the shape's own hint instead of reading", () => {
+    // Seen live 2026-12-18: the reader answered unit: "one repeat start to finish, every
+    // prop/obstacle in order" - the JSON's instruction, not a reading. The real variable and
+    // outcomes were still correct, so the formula is kept without the empty unit.
+    const t = cleanTeardown({
+      format: "x",
+      structure: ["a"],
+      formula: {
+        unit: "one repeat start to finish, every prop/obstacle in order",
+        constant: ["what never changes", "the camera angle"],
+        variable: "softness 0 to 100%",
+        outcomes: ["bounces off", "squeezes through"],
+      },
+    });
+    expect(t?.formula?.unit).toBe("");
+    expect(t?.formula?.variable).toContain("softness");
+    expect(t?.formula?.constant).toEqual(["the camera angle"]);
+    expect(teardownText(t!, [])).not.toContain("One repeat:");
+  });
+
   it("asks the reader for the formula before the shots", () => {
     expect(watchSystem(1, true)).toMatch(/FIRST find the formula/);
     expect(readSystem(1)).toMatch(/EVERY prop, obstacle/);

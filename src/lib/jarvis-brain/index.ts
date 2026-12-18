@@ -156,6 +156,8 @@ export interface PlanBrainOptions {
    * not added. What an app agent with its own answer shape wants.
    */
   raw?: boolean;
+  /** Room for the answer. A caller writing a storyboard or a plan needs thousands, not hundreds. */
+  maxTokens?: number;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -169,6 +171,7 @@ export function planBrain(o: PlanBrainOptions): RungRunner {
         system: o.system,
         ...(o.tools?.length ? { tools: o.tools } : {}),
         ...(o.raw ? { raw: true } : {}),
+        ...(o.maxTokens === undefined ? {} : { maxTokens: o.maxTokens }),
         messages: o.messages,
         ...(rung.model ? { model: rung.model } : {}),
       },

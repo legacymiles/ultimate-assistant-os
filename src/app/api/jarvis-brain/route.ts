@@ -36,6 +36,8 @@ interface Body {
   /** The caller owns the reply format; no tool protocol is involved. */
   raw?: boolean;
   temperature?: number;
+  /** Room for the answer; a storyboard or plan needs thousands of tokens. Clamped by the route. */
+  maxTokens?: number;
 }
 
 const MAX_SYSTEM = 120_000;
@@ -83,7 +85,10 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         model,
         temperature: typeof body.temperature === "number" ? body.temperature : 0.2,
-        max_tokens: 1600,
+        // A caller that writes structured JSON (a storyboard, a plan) needs room: 1600 cut
+        // every Video Director storyboard off mid-array, and the board stayed empty while
+        // the reply still read as words. Measured live 2026-12-18.
+        max_tokens: Math.max(256, Math.min(16_000, Math.round(Number(body.maxTokens)) || 1600)),
         messages: [...(system ? [{ role: "system", content: system }] : []), ...messages],
         ...(tools.length ? { tools, tool_choice: "auto" } : {}),
       }),
