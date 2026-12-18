@@ -54,6 +54,8 @@ export interface ChatComposerProps {
   onRemoveAttachment?: (index: number) => void;
   /** Most pictures one message may carry. The attach button disables at the ceiling. */
   maxAttachments?: number;
+  /** Words on the attach button. Never an icon alone -- see the button itself. */
+  attachLabel?: string;
   /** The page's own controls, in the dock beside attach — the model picker belongs here. */
   controls?: ReactNode;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
@@ -76,6 +78,7 @@ export function ChatComposer({
   onAttach,
   onRemoveAttachment,
   maxAttachments = 3,
+  attachLabel = "Add a picture",
   controls,
   sendLabel = "Send",
   footnote,
@@ -194,17 +197,24 @@ export function ChatComposer({
                 if (file.current) file.current.value = "";
               }}
             />
+            {/* The Obvious Features Law, in one control. This was a 32px
+                circle holding a bare grey "+" with no words, and the owner's
+                report was simply "i cant even see the button for uploading
+                images in the chat". A picture is the main thing you bring to
+                an image chat; it gets a real button that says so. */}
             <button
               type="button"
               onClick={() => file.current?.click()}
               disabled={disabled || full}
-              title={full ? `${maxAttachments} pictures is the most one message can carry.` : "Add a picture"}
-              aria-label="Add a picture"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line text-ink-muted transition hover:bg-elevated hover:text-ink disabled:opacity-40"
+              title={full ? `${maxAttachments} pictures is the most one message can carry.` : "Add a picture to work from"}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 sm:px-4"
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                <rect x="2.25" y="3.75" width="13.5" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="6.75" cy="7.5" r="1.25" fill="currentColor" />
+                <path d="m3 12.25 3.5-3 2.75 2.25L12 9l3 3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
+              <span>{attachments.length ? `${attachments.length} picture${attachments.length > 1 ? "s" : ""}` : attachLabel}</span>
             </button>
           </>
         ) : null}
@@ -216,8 +226,9 @@ export function ChatComposer({
           onClick={send}
           disabled={!canSend}
           aria-label={sendLabel}
-          className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint"
+          className="ml-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint sm:px-5"
         >
+          <span>{sendLabel}</span>
           {busy ? (
             <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (

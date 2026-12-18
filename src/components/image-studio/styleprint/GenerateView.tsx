@@ -40,11 +40,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Generation, StyleDraft, StyleSpec, Styleprint, StyleprintPreview } from "@/lib/image-studio/styleprint/types";
 import { summarise } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
-import { DEFAULT_BRAIN, brainCosts } from "@/lib/image-studio/styleprint/brains";
+import { DEFAULT_BRAIN, brainCosts, localModelName } from "@/lib/image-studio/styleprint/brains";
 import { drawLocally, probeLocalDrawer, type DrawerState } from "@/lib/image-studio/styleprint/localDraw";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
+import { askLocal } from "@/lib/new-jarvis/localLlm";
 import type { Screen } from "./StyleprintApp";
 import { FeatureRail, ProviderNotice } from "./parts";
 import { Icon } from "./icons";
@@ -196,6 +197,32 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
     if (draft) return said;
     setBusy("Reading what you want…");
     const past = thread.filter((t) => t.kind === "you" || t.kind === "agent").slice(-8).map((t) => ({ role: t.kind === "you" ? ("user" as const) : ("agent" as const), text: t.kind === "you" || t.kind === "agent" ? t.text : "" }));
+
+    // A Bionic model lives on 127.0.0.1 and the brief route runs on Cloudflare,
+    // so the TAB asks it, exactly as the tab draws the picture. Bionic's models
+    // are text-only, so a picture attached with one picked still reaches the
+    // DRAWER as a reference -- it just is not described first.
+    const onOwnGpu = localModelName(brain);
+    if (onOwnGpu) {
+      try {
+        const answer = await askLocal({
+          model: onOwnGpu,
+          messages: [
+            { role: "system", content: "You turn a few words into ONE vivid sentence naming what a picture should show: the subject, what they are doing, and where. Name every person, animal and object the person asked for. Reply with that sentence and nothing else." },
+            { role: "user", content: said || "Describe a simple, ordinary subject for a picture." },
+          ],
+        });
+        const line = answer.text.trim().split("\n").filter(Boolean).pop() || "";
+        if (line) {
+          push({ kind: "agent", text: line });
+          return line;
+        }
+      } catch (err) {
+        push({ kind: "trouble", text: err instanceof Error ? err.message : "Bionic didn't answer. Your own words are being used as the subject." });
+      }
+      return said;
+    }
+
     const out = await api.brief({ styleprintId: style.id, message: said || "Make something from the picture I attached.", past, images: pics, brain });
     if (!out) {
       push({ kind: "trouble", text: "The agent didn't answer. Nothing was spent — your own words are being used as the subject." });
@@ -212,7 +239,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
    * it, so a local draw is: ask the server what to draw, draw it here, hand
    * the bytes back to be stored. Anything else is one call as before.
    */
-  const drawOne = async (subject: string, variant: number): Promise<boolean> => {
+  const drawOne = async (subject: string, variant: number, refs: string[] = []): Promise<boolean> => {
     if (!style || !model) return false;
     const live = await probeLocalDrawer(variant === 0);
     setDrawer(live);
@@ -221,6 +248,11 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
       prompt: subject,
       variant,
       localReady: live.up ? 1 : 0,
+      // Telling the route a reference is attached changes the PROMPT it writes:
+      // render() adds "keep the subject's identity and the composition it
+      // shows". That line has existed all along behind `hasReference` and was
+      // never once switched on, because this field was never sent.
+      ...(refs[0] ? { reference: refs[0] } : {}),
       settings: { modelId: model.id, aspect, count: 1, negative: "" },
     };
 
@@ -231,7 +263,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
         setBusy(`Drawing on your card${count > 1 ? ` — ${variant + 1} of ${count}` : ""}…`);
         let drawn: { image: string };
         try {
-          drawn = await drawLocally({ prompt: plan.prompt.prompt, negative: plan.draw.negative, width: plan.draw.width, height: plan.draw.height, seed: plan.draw.seed });
+          drawn = await drawLocally({ prompt: plan.prompt.prompt, negative: plan.draw.negative, width: plan.draw.width, height: plan.draw.height, seed: plan.draw.seed, refs });
         } catch (err) {
           push({ kind: "trouble", text: err instanceof Error ? err.message : "The picture couldn't be drawn." });
           return false;
@@ -262,15 +294,21 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
     setShots([]);
     push({ kind: "you", text: said || "This, in this style.", shots: pics });
 
-    // A picture needs reading before it can be drawn from; plain words are the
-    // subject already, and sending them straight through is one fewer wait.
-    const subject = pics.length ? await askAgent(said, pics) : said;
+    // What gets drawn, and from what.
+    //
+    // The attached pictures now go to the DRAWER as references (see drawOne),
+    // which is what carries a likeness. The reader is only asked to fill in a
+    // subject when the person gave no words of their own -- it used to run
+    // whenever a picture was attached and its answer REPLACED what they typed,
+    // so "a man walking with a monkey" plus a photo came back as the reader's
+    // description of the photo, with no monkey anywhere in it.
+    const subject = said || (pics.length ? await askAgent("", pics) : "");
     if (!subject) {
       setBusy("");
       return;
     }
     for (let n = 0; n < count; n += 1) {
-      const ok = await drawOne(subject, n);
+      const ok = await drawOne(subject, n, pics);
       if (!ok) break;
     }
     setBusy("");
@@ -419,6 +457,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
           onChange={setText}
           onSend={() => void send()}
           busy={Boolean(busy)}
+          attachLabel="Add a photo to work from"
           attachments={shots}
           onAttach={(files) => void attach(files)}
           onRemoveAttachment={(n) => setShots(shots.filter((_, i) => i !== n))}
@@ -428,7 +467,12 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
           sendLabel="Draw it"
           controls={
             <div className="sp-dock">
-              <ModelPicker value={brain} onChange={setBrain} up cloudOnly triggerLabel="Brain" />
+              {/* NOT cloudOnly. That flag is for a surface the SERVER runs, and it is
+                  what hid the owner's two Bionic models after they asked for
+                  them twice. This page is different: a local pick is answered
+                  in the tab through the PC bridge (askAgent), exactly as the
+                  free draw happens in the tab. */}
+              <ModelPicker value={brain} onChange={setBrain} up triggerLabel="Brain" />
               {api.models.length > 1 ? (
                 <Chip
                   title="Which model draws it"

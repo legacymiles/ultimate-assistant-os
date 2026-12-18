@@ -7,9 +7,19 @@
 // to decide how to word the style for it.
 //
 // `lane` is how it is drawn, not who made the model:
-//   local  — WanGP + Flux on the owner's own card. Free. No reference images:
-//            that path is not wired, and half-wiring it would quietly produce
-//            pictures that ignore the reference (see src/lib/images/server/draw.ts).
+//   local  — WanGP + Flux on the owner's own card. Free, and it DOES carry
+//            reference images: the browser hands them to tools/wangp-image,
+//            which resolves each to a file for Flux (its /health reports
+//            `refs: true`). Measured 17 Dec 2026: same prompt, same seed, a
+//            different picture with a reference than without.
+//            This said "No reference images" until then, and the flag below
+//            said `references: false`, so the route REFUSED an attached photo
+//            outright -- "Flux 2 Klein can't take a reference image" -- which
+//            is why a photo of the owner came back as a stranger. The thing
+//            that was never wired is the SERVER path (src/lib/images/server/
+//            draw.ts), where `refs` still routes to the paid lane; that lane
+//            is off, so such a request fails loudly instead of quietly
+//            ignoring the reference. Styleprint does not use it: the tab draws.
 //   paid   — the hub's AI provider. Costs money, carries references.
 //
 // A PAID MODEL IS OFF UNLESS THE OWNER SWITCHES IT ON (their rule, 16 Dec 2026:
@@ -74,7 +84,8 @@ export const MODELS: ImageModel[] = [
     maxSide: 1536,
     maxCount: 4,
     negative: true,
-    references: false,
+    // True because the BROWSER carries them to WanGP. See the lane note above.
+    references: true,
     speed: "about a minute each",
     ready: true,
   },
