@@ -1,5 +1,41 @@
 [
  {
+  "id": "3437445e:motion-lab",
+  "date": "2026-12-18",
+  "slug": "motion-lab",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:jarvis-chat",
+  "date": "2026-12-18",
+  "slug": "jarvis-chat",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:jarvis",
+  "date": "2026-12-18",
+  "slug": "jarvis",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3437445e:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "A song becomes a 3D film that lands on every note",
+  "detail": "New app at /apps/motion-lab, on Jarvis > App plugins.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "19a243d8:video-director",
   "date": "2026-12-17",
   "slug": "video-director",
