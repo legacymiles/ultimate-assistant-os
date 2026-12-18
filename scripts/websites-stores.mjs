@@ -48,6 +48,9 @@ export const SKIPPED = {
   ],
   "Search results and listings, not something you saved": [
     "dump-finder:v1", "friends-night-out:v1", "buildflip-2:prefs:v1", "search_cache", "search_usage",
+    // Discovery remembers WHERE YOU ARE — a point and a town name — so the
+    // map opens where you left it. No address of any kind.
+    "discovery:where:v1",
   ],
   "Recipes: a source link belongs to the recipe": [
     "cookbooks", "recipes", "cookbook_saves", "cookbook_shares", "grocery_handoffs",

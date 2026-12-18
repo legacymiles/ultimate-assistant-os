@@ -2,7 +2,7 @@
 
 **Generated — do not edit.** `node scripts/apps-index.mjs` rewrites this from [`src/lib/catalog.ts`](../../src/lib/catalog.ts), which is the single source of truth for the hub. `node scripts/apps-index.mjs --check` fails when the two disagree.
 
-54 projects — 54 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
+55 projects — 55 live, 0 coming soon. Every live one is a real route under this one Next.js app; none of them is a separate project, repo or deployment. A rebuild that is missing routes from this table is not this site.
 
 ## AI (15)
 
@@ -63,12 +63,13 @@
 | **APEX/01 Kart Teardown** | `/apps/kart-showcase` | A cinematic, interactive 3D racing-kart teardown. |
 | **Website Studio** | `/apps/website-studio` | One place for every website: describe what you want and it is built, paste an address and it is redesigned without losing a single thing the site does, or open one you have alre… |
 
-## Apps (13)
+## Apps (14)
 
 | App | Route | What it is |
 |---|---|---|
 | **Tap Safe** | `/apps/std-safe` | A tracker for the STD lab reports you already receive, and a way to show someone what you were tested for, what came back, and how long ago the sample was taken. |
 | **Friends Night Out** | `/apps/friends-night-out` | An event finder built around the events you never hear about. |
+| **Discovery** | `/apps/discovery` | A map of your own area that is actually worth opening. |
 | **Cook Connect** | `/apps/cook-connect` | A cookbook and a card table in one social app. |
 | **God's Eye View** | `/apps/gods-eye-view` | A spy-satellite simulator in the browser, where the data turns out to be real. |
 | **Onboarding** | `/apps/onboarding` | The chat that gets your record right, and keeps it right. |

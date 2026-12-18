@@ -31,7 +31,8 @@ export type PurposeId =
   | "bills"
   | "onboarding"
   | "build-lab"
-  | "content";
+  | "content"
+  | "discovery";
 
 export interface Purpose {
   id: PurposeId;
@@ -276,6 +277,30 @@ export const PURPOSES: Purpose[] = [
       "shell_run",
       "browser_open",
       "browser_read",
+    ],
+  },
+  {
+    // Discovery's local concierge. A finding lane, like the library, but about
+    // the world outside rather than the owner's own saved things — so it keeps
+    // the web tools and nothing that builds.
+    id: "discovery",
+    title: "Local concierge",
+    tagline: "What's on, what's near, what's free.",
+    placeholder: "\u201cSomewhere for a quiet dinner Friday\u201d \u00b7 \u201cFree things with a toddler\u201d\u2026",
+    mode: "do",
+    specialty:
+      "what is around somebody right now \u2014 places, events, deals, community resources, birthday freebies, fuel prices and loyalty programmes; reading what has been saved and what people nearby recommend, and answering from the listings in front of it rather than from memory of the area",
+    lane: ["what's on", "places near me", "deals and freebies", "cheapest fuel", "save it for later"],
+    tools: [
+      ...COMMON,
+      // No builder, no shell, no GitHub: this lane finds things. Those tools
+      // still exist and still work if asked for outright \u2014 the purpose note
+      // says so, because a chat that claims it cannot is the failure this
+      // whole registry was written to stop.
+      "browser_open",
+      "browser_read",
+      "dashboard_add_event",
+      "record_capture",
     ],
   },
   {

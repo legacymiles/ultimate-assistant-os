@@ -191,6 +191,36 @@ export const STYLEPRINT_PUBLIC = [
 export const GODS_ARMY_PUBLIC = ["/apps/gods-army", "/api/gods-army", "/game-studio/assets"];
 
 /**
+ * Discovery is a public app: strangers sign up, save things and follow each
+ * other, so the page and its data routes cannot sit behind the owner gate.
+ *
+ * The children are listed one by one rather than as the prefix `/api/discovery`
+ * ON PURPOSE. A prefix would also open `/api/discovery/admin`, which is the
+ * moderation desk — publish, verify, hide, resolve a report. That route stays
+ * owner-only here AND calls requireOwner() itself; this list is the half that
+ * stops a signed-in stranger reaching it at all.
+ *
+ * Every route named below resolves the caller with caller()/requireUser() and
+ * touches only that account's rows. The read routes answer signed-out too,
+ * which is the point: somebody should be able to look at a map of their town
+ * before they are asked to make an account.
+ */
+export const DISCOVERY_PUBLIC = [
+  "/apps/discovery",
+  "/api/discovery/map",
+  "/api/discovery/events",
+  "/api/discovery/deals",
+  "/api/discovery/collections",
+  "/api/discovery/community",
+  "/api/discovery/birthday",
+  "/api/discovery/fuel",
+  "/api/discovery/wallet",
+];
+
+/** The feed itself: exact, for the same reason the children are listed. */
+export const DISCOVERY_PUBLIC_EXACT = ["/api/discovery"];
+
+/**
  * Jarvis Remote: household members are not the owner. Every route under the API
  * resolves the person and their role itself (src/lib/jarvis-remote/server/auth.ts);
  * only the hub's owner can start a home, everyone else needs an invite.
@@ -209,6 +239,7 @@ const PUBLIC_PREFIXES = [
   ...INSPIRE_PUBLIC,
   ...STYLEPRINT_PUBLIC,
   ...GODS_ARMY_PUBLIC,
+  ...DISCOVERY_PUBLIC,
 ];
 
 /**
@@ -232,7 +263,7 @@ export const INSTALL_PUBLIC = [
   "/baby-no-scroll-sw.js",
 ];
 
-const PUBLIC_EXACT = [ERROR_SCRIPT, ...INSTALL_PUBLIC, ...SEARCH_MEMBER_PUBLIC];
+const PUBLIC_EXACT = [ERROR_SCRIPT, ...INSTALL_PUBLIC, ...SEARCH_MEMBER_PUBLIC, ...DISCOVERY_PUBLIC_EXACT];
 const AUTH_PREFIXES = ["/login", "/auth"];
 
 function underPrefix(path: string, prefix: string): boolean {
