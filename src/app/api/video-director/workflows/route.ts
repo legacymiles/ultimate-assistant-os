@@ -1,4 +1,5 @@
 import { addVersion, emptyFolder, lintSkill, skillDiff } from "@/lib/video-director/director";
+import { reportServer } from "@/lib/site-errors/store";
 import { authorWorkflow } from "@/lib/video-director/server/brain";
 import { workflowsFor } from "@/lib/video-director/server/catalog";
 import { changeLab, changeWorkflows } from "@/lib/video-director/server/store";
@@ -15,6 +16,7 @@ export async function GET() {
   try {
     return Response.json({ workflows: await workflowsFor(uid) });
   } catch (e) {
+    await reportServer(e, "video-director/workflows");
     return fail(503, e instanceof Error ? e.message : "The workflows couldn't be read just now.");
   }
 }

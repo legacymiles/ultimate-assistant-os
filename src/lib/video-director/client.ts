@@ -6,16 +6,29 @@
 // bridge on the owner's GPU — free and local); nothing here renders by itself.
 // ---------------------------------------------------------------------------
 
-import { runRender, type CharacterRef, type RenderState } from "@/lib/studio/render";
+import { bridgeStatus, runRender, type CharacterRef, type RenderState } from "@/lib/studio/render";
 import { filmstrip, frameAt } from "@/lib/studio/video-swap/frame";
+import { reportCaught } from "@/lib/site-errors/client";
 import type { DirectorWorkflow, LabFolder, Production, ProductionSummary } from "./types";
 
 async function json<T>(res: Response): Promise<T> {
+  const where = `video-director ${new URL(res.url || "http://x/unknown").pathname}`;
   const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!data) throw new Error(res.status === 504 ? "That took too long and the site gave up. Try again." : `The site answered ${res.status}.`);
-  if (!res.ok) throw Object.assign(new Error(data.error ?? `The site answered ${res.status}.`), { data });
+  if (!data) {
+    // A crash page, a memory kill or a timeout: the only place that ever sees it is here.
+    const e = new Error(res.status === 504 ? "That took too long and the site gave up. Try again." : `The site answered ${res.status}.`);
+    reportCaught(`not JSON, status ${res.status}`, where);
+    throw e;
+  }
+  if (!res.ok) {
+    if (res.status >= 500) reportCaught(`${res.status}: ${data.error ?? ""}`, where);
+    throw Object.assign(new Error(data.error ?? `The site answered ${res.status}.`), { data });
+  }
   // A streamed slow step that failed still arrives as 200, with failed:true.
-  if ((data as { failed?: boolean }).failed) throw Object.assign(new Error(data.error ?? "That couldn't be done."), { data });
+  if ((data as { failed?: boolean }).failed) {
+    reportCaught(data.error ?? "failed", where);
+    throw Object.assign(new Error(data.error ?? "That couldn't be done."), { data });
+  }
   return data;
 }
 
@@ -105,6 +118,19 @@ export async function renderShots(jobs: (ShotJob & { refs: ShotRefs })[], onStat
   const states: RenderState[][] = jobs.map(() => []);
   const results = await Promise.all(
     jobs.map(async (j, i) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) {
+        // The renderer fell over mid-batch (it runs out of memory on long batches).
+        // Wait for it to come back — up to 4 minutes — and try this shot once more.
+        let back = false;
+        for (let k = 0; k < 16 && !back; k++) {
+          await new Promise((r) => setTimeout(r, 15_000));
+          back = (await bridgeStatus().catch(() => ({ ok: false }))).ok;
+        }
+        if (!back) break;
+        states[i] = [{ id: j.id, title: j.title, medium: "video", status: "rendering" }];
+        onState(states.flat());
+      }
       try {
         await runRender(
           { medium: "video", engine: "local", jobs: [{ title: j.title, prompt: j.prompt, duration_sec: j.durationSec, aspect_ratio: j.aspect, use_references: j.refs.subjects.length + j.refs.characters.length > 0 }] },
@@ -118,7 +144,10 @@ export async function renderShots(jobs: (ShotJob & { refs: ShotRefs })[], onStat
         states[i] = [{ id: j.id, title: j.title, medium: "video", status: "error", error: e instanceof Error ? e.message : "It failed." }];
         onState(states.flat());
       }
+      if (states[i][0]?.status === "done") break;
+      }
       const s = states[i][0];
+      if (s?.status !== "done") reportCaught(`shot ${j.title}: ${s?.error ?? "the render didn't finish"}`, "video-director/render");
       return s?.status === "done" ? { id: j.id, ok: true, blob: s.blob, url: s.url } : { id: j.id, ok: false, error: s?.error ?? "The render didn't finish." };
     }),
   );

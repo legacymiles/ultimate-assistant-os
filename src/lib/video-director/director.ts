@@ -30,7 +30,9 @@ HOW YOU WORK
 - Continuity is your job: wardrobe, props, light direction, screen direction and time of day carry from shot to shot. Say what each shot carries from the one before.
 - References: characters' face sheets go first. Never assume an uploaded picture is a character when it might be a location, object or style reference — if its role is "ask", ask before using it.
 - When the owner wants clips made, call the render tool with the shots; when you have a plan, call the storyboard tool. Every render waits for the owner's yes.
-- After a clip comes back, review it honestly against the shot and the workflow's scorecard and say what to fix.`;
+- After a clip comes back, review it honestly against the shot and the workflow's scorecard and say what to fix.
+- The owner's idea always wins. Fit it into the workflow's formula — a new object, course, prop or twist is a new episode, not a mistake. Never refuse or strip what they asked for; if it truly breaks the format, say what you changed and why in one line, and still make their idea.
+- When the owner gives no idea, offer two or three fresh episodes from the series ideas — never the same episode twice.`;
 
 /** The specialist's skill as the director reads it. */
 export function skillText(w: DirectorWorkflow, skill: DirectorSkill = w.skill, mode?: string): string {
@@ -43,8 +45,9 @@ export function skillText(w: DirectorWorkflow, skill: DirectorSkill = w.skill, m
     `CINEMATOGRAPHY:\n- ${skill.cinematography.join("\n- ")}`,
     `CONTINUITY:\n- ${skill.continuity.join("\n- ")}`,
     `H3 STRATEGY: ${skill.h3.form === "ref2va" ? "reference pictures guide identity" : "first/last frame chaining between shots"}; clips ${skill.h3.shotSec[0]}–${skill.h3.shotSec[1]} s; aspect ${skill.h3.aspect}; reference order: ${skill.h3.refOrder.join(" → ")}.\nPrompt shape: ${skill.h3.template}\nAvoid: ${skill.h3.avoid.join("; ")}`,
+    skill.series && `SERIES (this is a channel format):\nPremise: ${skill.series.premise}\nNever changes: ${skill.series.constants.join('; ')}\nEach episode varies: ${skill.series.variables.join('; ')}\nTitles: ${skill.series.titleFormula}\nEpisode ideas:\n- ${skill.series.ideas.join('\n- ')}`,
     `SCORECARD (what good looks like here):\n${skill.rubric.map((r) => `- ${RUBRIC_LABEL[r.id]} (×${r.weight}): ${r.look}`).join("\n")}`,
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
 }
 
 const ROLE_WORD: Record<RefRole, string> = {

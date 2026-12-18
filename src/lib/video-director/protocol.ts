@@ -25,6 +25,8 @@ export interface DirectorReply {
   render?: { shots: string[]; why: string };
   refRoles: { ref: number; role: RefRole; cast?: string }[];
   review?: { shot: string; score: number; notes: string };
+  /** The model answered in JSON that didn't parse — the words were rescued, the rest was lost. */
+  malformed?: boolean;
 }
 
 const ROLES: RefRole[] = ["character", "location", "object", "style", "inspiration", "music", "footage"];
@@ -51,7 +53,20 @@ export function parseReply(text: string): DirectorReply {
       }
     }
   }
-  if (!o || typeof o !== "object") return { say: raw.replace(/^```\w*\n?|```$/g, "").trim(), questions: [], refRoles: [] };
+  if (!o || typeof o !== "object") {
+    // Broken JSON (a stray quote, cut off mid-answer): rescue the words, never show braces.
+    if (a >= 0 && /"say"\s*:/.test(raw)) {
+      const m = raw.match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)/);
+      let said = m?.[1] ?? "";
+      try {
+        said = JSON.parse(`"${said}"`);
+      } catch {
+        said = said.replace(/\\n/g, "\n").replace(/\\"/g, '"');
+      }
+      return { say: said.trim() || "(The director's answer came back garbled — ask again.)", questions: [], refRoles: [], malformed: true };
+    }
+    return { say: raw.replace(/^```\w*\n?|```$/g, "").trim(), questions: [], refRoles: [] };
+  }
 
   const scenes = Array.isArray(o.storyboard?.scenes)
     ? o.storyboard.scenes.slice(0, 12).map((sc: any) => ({

@@ -330,6 +330,18 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "site_errors",
+    description:
+      "The site's error log: every crash AND every failure a page caught and explained (a route that answered 5xx or a crash page, a model that returned broken JSON, a render that failed, every brain failing), grouped, newest first, with how often and on which pages. Owner only. Call this FIRST whenever the owner says something 'didn't work', 'isn't connected', 'made nothing' or 'failed' — and after testing anything live — instead of asking them what happened.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        limit: { type: "number", description: "Optional: how many entries, newest first. Default 15." },
+        days: { type: "number", description: "Optional: only entries seen in the last N days. Default 7." },
+      },
+    },
+  },
+  {
     name: "download_failures",
     description:
       "Every social-media link download that FAILED recently, grouped by site and reason, with the most recent link of each group so you can retry it yourself. Call this whenever the owner says a link, reel, TikTok or video import 'gave an error', 'failed', 'works one time in five' or 'still doesn't work' — instead of asking them to resend the link, which they should never have to do. Also worth a look before changing anything in src/lib/social-import.",

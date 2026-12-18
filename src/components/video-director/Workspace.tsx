@@ -5,8 +5,9 @@
 // together and reopen exactly as they were left.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Clapperboard, Download, Film, FlaskConical, ImagePlus, Loader2, MessageSquareText, Play, RefreshCw, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Check, Clapperboard, Download, Film, FlaskConical, ImagePlus, Loader2, MessageSquareText, Play, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { bridgeStatus } from "@/lib/studio/render";
+import { reportCaught } from "@/lib/site-errors/client";
 import { useCharacters } from "@/lib/studio/useCharacters";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { replaceCast, setRefRole, skillText, stageFor, tokenFor } from "@/lib/video-director/director";
@@ -41,6 +42,7 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
   const [p, setP] = useState<Production | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<Tab>("board");
+  const [more, setMore] = useState(false);
   const [gpu, setGpu] = useState<boolean | null>(null);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const pRef = useRef<Production | null>(null);
@@ -103,6 +105,16 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
       const cur = pRef.current!;
       const wf = workflows.find((x) => x.id === cur.workflowId)!;
       const shots = labels.map((l) => shotByLabel(cur, l)).filter((s): s is ProductionShot => Boolean(s));
+      setTab("board");
+      // Ask the renderer first: one clear sentence beats five identical failures.
+      const up = await bridgeStatus().catch(() => ({ ok: false }));
+      setGpu(up.ok);
+      if (!up.ok) {
+        const why = "The free renderer on your PC isn't running, so nothing was rendered. Double-click tools/studio-bridge/install-autostart.cmd once (it starts now and at every sign-in), then press Render again.";
+        reportCaught("renderer not running when Render was pressed", "video-director/render");
+        for (const s of shots) update((x) => patchShot(x, s.id, { status: s.clipKey ? "done" : "error", note: why }));
+        return;
+      }
       for (const s of shots) update((x) => patchShot(x, s.id, { status: "rendering", note: undefined }));
       setTab("board");
       const jobs = shots.map((s) => {
@@ -120,6 +132,7 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
         };
       });
       const results = await renderShots(jobs, () => {});
+      const retry: string[] = [];
       for (const r of results) {
         const s = shots.find((x) => x.id === r.id)!;
         if (!r.ok || !r.blob || !r.url) {
@@ -128,18 +141,44 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
         }
         try {
           const key = await storeFile("prod", cur.id, `shot-${s.label.replace(".", "-")}-${Date.now().toString(36)}.mp4`, r.blob);
-          const { poster } = await looksOf(r.url);
+          const { poster, frames } = await looksOf(r.url);
           update((x) => {
-            const next = patchShot(x, s.id, { status: "done", clipKey: key, poster, score: undefined, note: undefined });
+            const next = patchShot(x, s.id, { status: "done", clipKey: key, poster, score: undefined, note: "Checking it against the prompt…" });
             return { ...next, cover: next.cover === wf.image || !next.cover ? poster : next.cover };
           });
+          // Autopilot: a vision model checks the clip against its prompt and the scorecard.
+          // Under the bar → the prompt gets the fixes and the shot renders once more by itself.
+          const check = await api.labAction<{ overall: number | null; problems: string[]; unseen?: string; pass: number }>({ action: "check-shot", wf: wf.id, prompt: s.prompt, frames }).catch((e) => {
+            reportCaught(e, "video-director/check-shot");
+            return null;
+          });
+          if (!check || check.overall == null) {
+            update((x) => patchShot(x, s.id, { note: check?.unseen ?? "The automatic check couldn't run — press Review to check it." }));
+          } else if (check.overall >= check.pass) {
+            update((x) => patchShot(x, s.id, { score: check.overall!, note: `Checked: ${check.overall}/10 — passes.` }));
+          } else if (!s.autoFixed && check.problems.length) {
+            const fixed = `${s.prompt.replace(/\s*MUST FIX:[\s\S]*$/, "")} MUST FIX: ${check.problems.slice(0, 3).join("; ")}.`.slice(0, 1800);
+            update((x) => patchShot(x, s.id, { score: check.overall!, status: "fix", autoFixed: true, prompt: fixed, note: `Checked: ${check.overall}/10 — ${check.problems[0]}. Re-rendering it with the fix…` }));
+            retry.push(s.label);
+          } else {
+            update((x) => patchShot(x, s.id, { score: check.overall!, status: "fix", note: `Checked: ${check.overall}/10 — ${check.problems[0] ?? "below the bar"}. Ask the director to fix it.` }));
+          }
         } catch (e) {
+          reportCaught(e, "video-director/save clip");
           update((x) => patchShot(x, s.id, { status: "error", note: `Rendered, but it couldn't be saved: ${e instanceof Error ? e.message : "storage failed"}` }));
         }
+      }
+      if (retry.length) {
+        // Let the state settle so the re-render reads the fixed prompts.
+        await new Promise((r) => setTimeout(r, 300));
+        await renderRef.current?.(retry);
       }
     },
     [update, workflows],
   );
+
+  const renderRef = useRef(renderLabels);
+  renderRef.current = renderLabels;
 
   const review = async (s: ProductionShot) => {
     if (!s.clipKey) return;
@@ -190,9 +229,7 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
         items={[
           { icon: MessageSquareText, label: "Direct in chat", line: "Plan, change and approve shots" },
           { icon: Clapperboard, label: "Storyboard", line: `${shots.length} shots`, onClick: () => setTab("board") },
-          { icon: Users, label: "Cast & swaps", line: `${p.cast.length} people`, onClick: () => setTab("cast") },
-          { icon: ImagePlus, label: "References", line: `${p.refs.length} tagged by role`, onClick: () => setTab("refs") },
-          { icon: Film, label: "Clips", line: `${shots.filter((s) => s.status === "done").length} rendered`, onClick: () => setTab("clips") },
+          { icon: Film, label: "The video", line: `${shots.filter((s) => s.clipKey).length} of ${shots.length} shots made`, onClick: () => setTab("clips") },
         ]}
       />
 
@@ -204,17 +241,25 @@ export function Workspace({ id, workflows, autoStart, onBack, onLab, onSaved }: 
             {(
               [
                 ["board", "Storyboard"],
-                ["cast", "Cast"],
-                ["refs", "References"],
-                ["clips", "Clips"],
-                ["notes", "Notes"],
-                ["skill", "Director's skill"],
+                ["clips", "The video"],
+                ...(more || !MAIN_TABS.includes(tab)
+                  ? ([
+                      ["cast", "Cast"],
+                      ["refs", "References"],
+                      ["notes", "Notes"],
+                      ["skill", "Director's skill"],
+                    ] as [Tab, string][])
+                  : []),
               ] as [Tab, string][]
             ).map(([k, label]) => (
               <button key={k} type="button" role="tab" className="vd-tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {label}
               </button>
             ))}
+            {/* Cast, references, notes and the skill are there when wanted — never in the way. */}
+            <button type="button" className="vd-tab vd-tab-more" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+              {more ? "Fewer options" : "More options"}
+            </button>
           </div>
           <div className="vd-panel-body">
             {err && <p className="vd-warnbox">{err}</p>}
@@ -557,6 +602,44 @@ function RefsTab({ p, update }: { p: Production; update: (fn: (x: Production) =>
   );
 }
 
+const MAIN_TABS: string[] = ["board", "clips"];
+
+/** Every finished shot, played back to back as one video. */
+function WholeVideo({ p, tall }: { p: Production; tall: boolean }) {
+  const all = p.scenes.flatMap((s) => s.shots);
+  const done = all.filter((s) => s.clipKey);
+  const [i, setI] = useState(0);
+  const ref = useRef<HTMLVideoElement>(null);
+  const at = Math.min(i, done.length - 1);
+  const cur = done[at];
+  if (!cur) return null;
+  return (
+    <div className="vd-whole" data-standout>
+      <div className={`vd-whole-media${tall ? " tall" : ""}`}>
+        <video
+          ref={ref}
+          key={cur.id}
+          src={mediaUrl(cur.clipKey!)}
+          poster={cur.poster}
+          controls
+          autoPlay={i > 0}
+          playsInline
+          onEnded={() => setI((n) => (n + 1 < done.length ? n + 1 : n))}
+        />
+      </div>
+      <div className="vd-whole-side">
+        <b>The whole video</b>
+        <p>
+          Shot {cur.label} · {at + 1} of {done.length} made{done.length < all.length ? ` (${all.length - done.length} still to render)` : ""}. It plays every shot back to back.
+        </p>
+        <button type="button" className="vd-btn solid" onClick={() => { setI(0); setTimeout(() => void ref.current?.play().catch(() => {}), 50); }}>
+          <Play size={16} aria-hidden /> Play from the start
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ClipsTab({ p, tall }: { p: Production; tall: boolean }) {
   const done = p.scenes.flatMap((s) => s.shots).filter((s) => s.clipKey);
   if (!done.length)
@@ -569,6 +652,8 @@ function ClipsTab({ p, tall }: { p: Production; tall: boolean }) {
       </div>
     );
   return (
+    <>
+    <WholeVideo p={p} tall={tall} />
     <div className="vd-shots">
       {done.map((s) => (
         <article key={s.id} className="vd-shot">
@@ -585,5 +670,6 @@ function ClipsTab({ p, tall }: { p: Production; tall: boolean }) {
         </article>
       ))}
     </div>
+    </>
   );
 }

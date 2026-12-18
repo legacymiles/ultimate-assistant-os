@@ -82,6 +82,21 @@ export interface DirectorSkill {
   rubric: RubricLine[];
   /** The concept a test run renders when the owner gives none. */
   testConcept: string;
+  /** How a channel runs on this format: what never changes, what each episode varies, and fresh ideas. */
+  series?: SeriesBible;
+}
+
+export interface SeriesBible {
+  /** The format in one line, as a channel would pitch it. */
+  premise: string;
+  /** Fixed in every episode — the format's identity. */
+  constants: string[];
+  /** What each new episode changes (course, object, material, setting, twist…). */
+  variables: string[];
+  /** How a title and hook are built for each episode. */
+  titleFormula: string;
+  /** Ready-to-make episodes, each different from the others. */
+  ideas: string[];
 }
 
 export interface WorkflowMode {
@@ -175,6 +190,8 @@ export interface ProductionShot {
   poster?: string;
   score?: number;
   note?: string;
+  /** The automatic check already re-rendered this shot once with a fixed prompt — it won't loop. */
+  autoFixed?: boolean;
 }
 
 export interface ProductionScene {

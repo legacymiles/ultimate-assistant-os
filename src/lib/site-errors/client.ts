@@ -39,3 +39,17 @@ function safeString(v: unknown): string {
     return "Unknown error";
   }
 }
+
+/**
+ * A failure the page caught and explained to the owner — a route that answered
+ * 5xx or a crash page, a model that returned nothing usable, a render that
+ * failed. Showing a message is not enough: it goes in the log too, so Claude
+ * Code sees it without the owner having to say "it didn't work".
+ * `where` names the feature ("video-director/watch"), and leads the message.
+ */
+export function reportCaught(err: unknown, where: string): void {
+  const message = err instanceof Error ? err.message : typeof err === "string" ? err : safeString(err);
+  const e = new Error(`[${where}] ${message}`.slice(0, 500));
+  if (err instanceof Error && err.stack) e.stack = err.stack;
+  reportError(e, "caught");
+}

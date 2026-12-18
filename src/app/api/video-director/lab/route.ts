@@ -1,4 +1,5 @@
 import { addAttempt, addVersion, budgetLeft, nextAttemptNumber, overallScore, PASS_MARK, skillDiff, updateAttempt } from "@/lib/video-director/director";
+import { reportServer } from "@/lib/site-errors/store";
 import { judgeFrames, reviseSkill, testShots } from "@/lib/video-director/server/brain";
 import { workflowFor } from "@/lib/video-director/server/catalog";
 import { changeLab, changeWorkflows, readLab } from "@/lib/video-director/server/store";
@@ -41,6 +42,7 @@ export async function GET(req: Request) {
   try {
     return Response.json({ folder: await folderOf(uid, wf) });
   } catch (e) {
+    await reportServer(e, "video-director/lab");
     return fail(503, e instanceof Error ? e.message : "The lab couldn't be read just now.");
   }
 }
@@ -69,6 +71,15 @@ export async function POST(req: Request) {
         return addAttempt(f, { n, at: new Date().toISOString(), skillVersion: w.skill.version, concept, prompts, clips: [], posters: [], status: "rendering", scores: [], problems: [] });
       });
       return Response.json({ folder: next, n, prompts, by, aspect: w.skill.h3.aspect, durationSec: w.skill.h3.shotSec[0] });
+    }
+
+    if (b.action === "check-shot") {
+      // A production's clip, checked the moment it comes back: frames vs. its prompt and this workflow's scorecard.
+      if (!withinRate(`vd-check:${uid}`, 40, 10 * 60_000)) return tooMany("clip checks");
+      const prompt = String(b.prompt ?? "").slice(0, 2000);
+      const frames = Array.isArray(b.frames) ? b.frames.map(String) : [];
+      const verdict = await judgeFrames(w, w.skill, [prompt], frames);
+      return Response.json({ overall: verdict.unseen ? null : overallScore(verdict.scores, w.skill), problems: verdict.problems, seen: verdict.seen, unseen: verdict.unseen, pass: PASS_MARK });
     }
 
     if (b.action === "judge") {
@@ -121,7 +132,8 @@ export async function POST(req: Request) {
       return Response.json({ folder: await changeLab(uid, wf, (f) => ({ ...f, references: refs.map((r) => ({ id: String(r.id), name: String(r.name).slice(0, 80), kind: r.kind, role: r.role, key: r.key, thumb: typeof r.thumb === "string" && r.thumb.length < 80_000 ? r.thumb : undefined })) })) });
     }
   } catch (e) {
-    return fail(409, e instanceof Error ? e.message : "That couldn't be done.");
+    await reportServer(e, "video-director/lab");
+    return fail(500, e instanceof Error ? e.message : "That couldn't be done.");
   }
   return fail(400, "Unknown action.");
 }

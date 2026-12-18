@@ -98,7 +98,7 @@ const LEGACY = new Set([
 ]);
 
 /** Shared furniture, not an app screen: nothing to hold to the floor. */
-const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared"]);
+const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared", "chat-shell"]);
 
 const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };
 
