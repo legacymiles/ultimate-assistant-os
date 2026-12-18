@@ -188,6 +188,7 @@ export default function MotionLab() {
               onThumb={lab.setThumb}
               onAt={setAt}
               onOpenLook={() => setOpen("look")}
+            picked={lab.pendingStyle}
               onOpenExport={() => setOpen("export")}
             />
           </section>
@@ -204,8 +205,14 @@ export default function MotionLab() {
         </div>
       </div>
 
-      {open === "look" && film ? (
-        <LookSheet film={film} onApply={apply} onSaveStyle={lab.saveStyle} onClose={() => setOpen(null)} />
+      {open === "look" ? (
+        <LookSheet
+          film={film}
+          onApply={apply}
+          onPick={lab.setPendingStyle}
+          onSaveStyle={lab.saveStyle}
+          onClose={() => setOpen(null)}
+        />
       ) : null}
 
       {open === "quality" && film && analysis ? (

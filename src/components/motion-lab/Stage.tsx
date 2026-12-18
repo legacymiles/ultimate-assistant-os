@@ -30,7 +30,8 @@ import { mmss, posterTime, sceneAt, sizeFor } from "@/lib/motion-lab/film";
 import type { MotionPlayer, Quality } from "@/lib/motion-lab/player";
 import { snapToBar, snapToBeat } from "@/lib/motion-lab/music";
 import type { AccuracyReport } from "@/lib/motion-lab/accuracy";
-import type { MotionFilm, MusicAnalysis } from "@/lib/motion-lab/types";
+import { resolveLook } from "@/lib/motion-lab/presets";
+import type { MotionFilm, MusicAnalysis, StyleBlend } from "@/lib/motion-lab/types";
 
 import { DemoStage } from "./DemoStage";
 import { Timeline } from "./Timeline";
@@ -53,12 +54,14 @@ interface Props {
   /** The playhead, for anything outside that needs the same instant. */
   onAt?: (sec: number) => void;
   onOpenLook: () => void;
+  /** A look chosen before any song: the empty screen wears it and says so. */
+  picked?: StyleBlend | null;
   onOpenExport: () => void;
 }
 
 const SPEEDS = [0.25, 0.5, 1, 1.5, 2] as const;
 
-export function Stage({ film, analysis, audio, accuracy, quality, handle, onThumb, onAt, onOpenLook, onOpenExport }: Props) {
+export function Stage({ film, analysis, audio, accuracy, quality, handle, onThumb, onAt, onOpenLook, onOpenExport, picked }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<MotionPlayer | null>(null);
@@ -367,9 +370,13 @@ export function Stage({ film, analysis, audio, accuracy, quality, handle, onThum
         <span data-component="@magicui/border-beam" style={{ display: "contents" }}>
           <BorderBeam size={190} duration={9} colorFrom="#6ee7ff" colorTo="#a78bfa" />
         </span>
-        <DemoStage />
+        <DemoStage style={picked} />
         <div className="ml-stage__empty">
-          <p className="ml-stage__demotag">Built here, just now, from a test song — no upload yet</p>
+          <p className="ml-stage__demotag">
+            {picked
+              ? `${resolveLook(picked).label} — built here, just now, from a test song`
+              : "Built here, just now, from a test song — no upload yet"}
+          </p>
           <h2>Drop a song in and watch it become a world.</h2>
           <p>
             Motion Lab listens to the actual music. Every kick, snare, hat and note. Then it builds a 3D film where a
@@ -378,7 +385,7 @@ export function Stage({ film, analysis, audio, accuracy, quality, handle, onThum
           </p>
           <div className="ml-transport" style={{ padding: 0 }}>
             <button type="button" className="ml-btn ml-btn--primary ml-btn--big" onClick={onOpenLook}>
-              Pick a look first
+              {picked ? "Change the look" : "Pick a look first"}
             </button>
           </div>
         </div>

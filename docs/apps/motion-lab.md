@@ -100,12 +100,24 @@ added because a blind review of the first screen said the idea was legible only 
 nothing in any frame showed a film. It renders at half size and 20 fps on a narrow screen, and
 `prefers-reduced-motion` gets a single still instead of a loop.
 
+**A look can be picked before there is a song.** The opening screen's button used to open nothing:
+the look sheet was gated on a film existing, so on the one screen where it is offered it did
+nothing. Now the sheet opens with no film, reads "Start in this look", and the pick is held until a
+song arrives — the first cut is built wearing it. The demo film on that screen repaints in the
+chosen look immediately, and the caption names it ("Explosive Energy · 35% Cosmic Journey"), so the
+pick changes the picture in front of you before anything is uploaded. Found on the live site, not
+locally: the local sweep had a film loaded, which is the state where the button already worked.
+
 **Three.js is not in the first load** — the stage, Compare and the encoder are all reached with
 `await import`, and the codec probes live in their own `codecs.ts` so the export sheet can ask what
 this browser supports without pulling the renderer. First Load JS for the page went 522 kB → 332 kB.
 
 ## Must keep working
 
+- **Every button on the EMPTY screen works.** That screen has its own state, and a control that is
+  fine with a film loaded can be dead without one. Test the opening screen separately.
+- **A pick changes the picture.** Choosing a look repaints the stage — the demo film before a song,
+  the real film after. A pick that only changes state is a bug, not a preference.
 - **Drop a song in → a finished first cut, with no chat turn.** The upload path builds a film on its
   own; the chat is for changing it, never for getting one.
 - **Impacts land on their events.** `measureAccuracy` must keep reporting ~100% within one frame. If

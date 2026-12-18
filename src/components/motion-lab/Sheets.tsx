@@ -19,7 +19,7 @@ import { mmss, sizeFor, type FilmPatch } from "@/lib/motion-lab/film";
 import { PRESETS, preset, resolveLook } from "@/lib/motion-lab/presets";
 import { COLOURS } from "@/lib/motion-lab/direct";
 import type { MadeVideo } from "@/lib/motion-lab/useMotionLab";
-import type { Aspect, MotionFilm, MusicAnalysis, PresetId } from "@/lib/motion-lab/types";
+import type { Aspect, MotionFilm, MusicAnalysis, PresetId, StyleBlend } from "@/lib/motion-lab/types";
 
 // --- the shell -------------------------------------------------------------
 
@@ -55,17 +55,21 @@ export function Sheet({ title, blurb, onClose, children }: { title: string; blur
 export function LookSheet({
   film,
   onApply,
+  onPick,
   onSaveStyle,
   onClose,
 }: {
-  film: MotionFilm;
+  /** Null before a song is in: the owner can still choose the look first. */
+  film: MotionFilm | null;
   onApply: (patch: FilmPatch) => void;
+  /** Where a look picked with no film yet goes, so the first cut wears it. */
+  onPick: (style: StyleBlend) => void;
   onSaveStyle: (name: string) => void;
   onClose: () => void;
 }) {
-  const [a, setA] = useState<PresetId>(film.style.a);
-  const [b, setB] = useState<PresetId>(film.style.b);
-  const [mix, setMix] = useState(film.style.mix);
+  const [a, setA] = useState<PresetId>(film?.style.a ?? "neon-geometry");
+  const [b, setB] = useState<PresetId>(film?.style.b ?? "cosmic-journey");
+  const [mix, setMix] = useState(film?.style.mix ?? 0.35);
   const [name, setName] = useState("");
 
   const look = useMemo(() => resolveLook({ a, b, mix }), [a, b, mix]);
@@ -77,7 +81,11 @@ export function LookSheet({
   return (
     <Sheet
       title="The look"
-      blurb="Pick one of the ten, or blend two of them. The slider is a real mix — colours, materials, shapes, worlds and how high the ball arcs all move together."
+      blurb={
+        film
+          ? "Pick one of the ten, or blend two of them. The slider is a real mix — colours, materials, shapes, worlds and how high the ball arcs all move together."
+          : "Pick one of the ten, or blend two of them. There is no song in yet, so this is the look the first cut will be built in — drop a song in after and it arrives wearing it."
+      }
       onClose={onClose}
     >
       <div className="ml-presets">
@@ -131,6 +139,7 @@ export function LookSheet({
         </div>
       </div>
 
+      {film ? (
       <div className="ml-group">
         <div className="ml-group__head">
           <span>Colour by name</span>
@@ -154,7 +163,9 @@ export function LookSheet({
           ) : null}
         </div>
       </div>
+      ) : null}
 
+      {film ? (
       <div className="ml-group">
         <div className="ml-group__head">
           <span>This cut</span>
@@ -178,15 +189,28 @@ export function LookSheet({
           </label>
         </div>
       </div>
+      ) : null}
 
       <div className="ml-transport" style={{ padding: "14px 0 0" }}>
-        <button type="button" className="ml-btn ml-btn--primary ml-btn--big" onClick={() => { onApply({ style: { a, b, mix } }); onClose(); }}>
-          Use this look
+        <button
+          type="button"
+          className="ml-btn ml-btn--primary ml-btn--big"
+          onClick={() => {
+            if (film) onApply({ style: { a, b, mix } });
+            else onPick({ a, b, mix });
+            onClose();
+          }}
+        >
+          {film ? "Use this look" : "Start in this look"}
         </button>
-        <input className="ml-input" placeholder="Name it to save it" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name for this look" />
-        <button type="button" className="ml-btn" disabled={!name.trim()} onClick={() => { onApply({ style: { a, b, mix } }); onSaveStyle(name.trim()); setName(""); }}>
-          Save the look
-        </button>
+        {film ? (
+          <>
+            <input className="ml-input" placeholder="Name it to save it" value={name} onChange={(e) => setName(e.target.value)} aria-label="Name for this look" />
+            <button type="button" className="ml-btn" disabled={!name.trim()} onClick={() => { onApply({ style: { a, b, mix } }); onSaveStyle(name.trim()); setName(""); }}>
+              Save the look
+            </button>
+          </>
+        ) : null}
       </div>
     </Sheet>
   );

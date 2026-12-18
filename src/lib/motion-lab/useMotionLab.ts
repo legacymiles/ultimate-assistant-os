@@ -48,6 +48,7 @@ import type {
   RenderJob,
   SavedPrompt,
   SavedStyle,
+  StyleBlend,
 } from "./types";
 
 const id = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
@@ -100,6 +101,11 @@ export function useMotionLab() {
   const [project, setProject] = useState<MotionProject | null>(null);
   const [audio, setAudio] = useState<LoadedAudio | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
+  /**
+   * A look the owner picked before there was any song: the empty screen lets
+   * them choose first, and the first film built wears it.
+   */
+  const [pendingStyle, setPendingStyle] = useState<StyleBlend | null>(null);
   const [progress, setProgress] = useState<AnalyzeProgress | RenderProgress | null>(null);
   const [made, setMade] = useState<MadeVideo | null>(null);
   const [note, setNote] = useState("");
@@ -217,7 +223,8 @@ export function useMotionLab() {
     try {
       const out = await analyzeTrack(file, { onProgress: setProgress, signal: ctrl.signal });
       const analysis = out.analysis;
-      const film = buildFilm(analysis, defaultBrief(analysis, Math.floor(Math.random() * 1e6)));
+      const brief = defaultBrief(analysis, Math.floor(Math.random() * 1e6));
+      const film = buildFilm(analysis, pendingStyle ? { ...brief, style: pendingStyle } : brief);
       const acc = measureAccuracy(film, analysis);
 
       const withTrack: MotionProject = {
@@ -267,7 +274,7 @@ export function useMotionLab() {
       setProgress(null);
       if (abort.current === ctrl) abort.current = null;
     }
-  }, [project, create, commit]);
+  }, [project, create, commit, pendingStyle]);
 
   /** Re-decodes a project's stored song, for playback and export on this device. */
   /**
@@ -578,6 +585,8 @@ export function useMotionLab() {
   return {
     projects,
     listNote,
+    pendingStyle,
+    setPendingStyle,
     project,
     analysis: project?.analysis ?? null,
     film: project?.film ?? null,

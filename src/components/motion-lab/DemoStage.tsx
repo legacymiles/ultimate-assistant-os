@@ -18,8 +18,9 @@ import { benchSong } from "@/lib/motion-lab/bench";
 import { defaultBrief } from "@/lib/motion-lab/choreograph";
 import { buildFilm } from "@/lib/motion-lab/film";
 import type { MotionPlayer } from "@/lib/motion-lab/player";
+import type { StyleBlend } from "@/lib/motion-lab/types";
 
-export function DemoStage() {
+export function DemoStage({ style }: { style?: StyleBlend | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<MotionPlayer | null>(null);
   const [failed, setFailed] = useState(false);
@@ -36,14 +37,16 @@ export function DemoStage() {
       // should show the art direction the copy claims.
       return buildFilm(a, {
         ...defaultBrief(a, 7),
-        style: { a: "neon-geometry", b: "cosmic-journey", mix: 0.35 },
+        // A look the owner picked before dropping a song in wins: the pick has
+        // to change the picture in front of them, or it did not happen.
+        style: style ?? { a: "neon-geometry", b: "cosmic-journey", mix: 0.35 },
         aspect: "16:9",
       });
     } catch (e) {
       reportCaught(e, "motion-lab/demo-plan");
       return null;
     }
-  }, []);
+  }, [style]);
 
   useEffect(() => {
     if (!canvas.current || !film) return;
