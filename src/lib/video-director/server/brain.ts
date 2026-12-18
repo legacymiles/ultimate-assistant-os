@@ -264,8 +264,10 @@ export async function watchVideos(urls: string[], sources: Pick<WatchedSource, "
     const { value, model } = await firstGood(models, {
       body: (model) => ({
         temperature: 0.2,
-        max_tokens: 7000,
-        reasoning: { effort: "low" },
+        // Free reasoning models think first: a 6-7K cap went entirely on thinking and the
+        // answer came back empty (measured 2026-12-17). Cap the thinking, leave room to answer.
+        max_tokens: 20000,
+        reasoning: { max_tokens: 6000 },
         messages: [
           { role: "system", content: watchSystem(urls.length, hearsAudio(model)) },
           { role: "user", content: [{ type: "text", text: watchRequestText(sources, hearsAudio(model)) }, ...urls.map((url) => ({ type: "video_url", video_url: { url } }))] },
@@ -296,8 +298,10 @@ export async function checkTeardown(teardown: Teardown, sheet: string, pick = ""
     const { value, model } = await firstGood(models.slice(0, 4), {
       body: () => ({
         temperature: 0.1,
-        max_tokens: 7000,
-        reasoning: { effort: "low" },
+        // Free reasoning models think first: a 6-7K cap went entirely on thinking and the
+        // answer came back empty (measured 2026-12-17). Cap the thinking, leave room to answer.
+        max_tokens: 20000,
+        reasoning: { max_tokens: 6000 },
         messages: [
           { role: "system", content: CHECK_SYSTEM },
           { role: "user", content: [{ type: "text", text: `THE READING TO CHECK:\n${JSON.stringify(teardown).slice(0, 9000)}` }, { type: "image_url", image_url: { url: sheet } }] },
@@ -333,8 +337,10 @@ export async function readSheet(videos: number, text: string, sheet: string, pic
     const { value, model } = await firstGood(models, {
       body: () => ({
         temperature: 0.2,
-        max_tokens: 6000,
-        reasoning: { effort: "low" },
+        // Free reasoning models think first: a 6-7K cap went entirely on thinking and the
+        // answer came back empty (measured 2026-12-17). Cap the thinking, leave room to answer.
+        max_tokens: 20000,
+        reasoning: { max_tokens: 6000 },
         messages: [
           { role: "system", content: readSystem(videos) },
           { role: "user", content: [{ type: "text", text: text.slice(0, 6000) }, { type: "image_url", image_url: { url: sheet } }] },
@@ -381,7 +387,7 @@ export async function reverseWorkflow(input: { sources: WatchedSource[]; teardow
       `You turn a reverse-engineered video format into a specialist skill for an AI film director that renders with MiniMax H3 (5–8 second clips, reference pictures or first/last frames). Think like the creator who has run a channel of this exact format for years: you know why it holds attention, what keeps it fresh episode after episode, and how to make it with AI video. If the teardown has a FORMULA (one repeat, what never changes, what changes, the outcomes), it IS the format — the systemPrompt, method, template and rubric must keep it exactly (every prop and obstacle, the variable, the payoff order). The "series" section is the channel bible: what every episode keeps, what each episode varies, the title formula, and 12 fresh episode ideas that are all different from each other and from the original (new courses, objects, materials, settings, twists). The director must fit any idea the user brings into the formula — write that into the systemPrompt. The skill must let someone make NEW videos in this exact format — keep the structure, pacing, camera grammar and look that make it work, with the owner's own cast, product or song. Never carry over a creator's identity, brand, logo or a real person. Write like the best working professional in this format: concrete, technical, opinionated. The systemPrompt is 140–240 words in the second person ("You are…") and names the format's hook, beats, shot lengths and camera rules. Method = the production steps in order. The rubric covers all 8 ids with a 'look' line saying what a 10 looks like in THIS format, checkable in frames. The H3 template uses {slots}. aspect follows the originals (${tall ? "vertical 9:16" : "horizontal"}) unless the owner said otherwise. The intake is the requirements screen: 3–5 fields the user fills in before directing, in the order they think of them, each with a one-line hint; use "vibe" with 4–6 chips only when a choice really matters. The testConcept is one concrete 5-second clip in this format with a person's full appearance, place, light, action and camera — no text, logos, real people or brands. The OWNER's words in the conversation override the teardown. Respond ONLY with minified JSON.`,
       `TEARDOWN (what was watched):\n${teardownText(teardown, sources).slice(0, 5500)}\n\n${focus.length ? `THE OWNER MARKED THESE SHOTS AS THE ONES TO BUILD AROUND: ${focus.join(", ")}\n\n` : ""}${brief ? `AGREED BRIEF:\n${brief}\n\n` : ""}CONVERSATION:\n${conversation || "(the owner didn't add anything — follow the teardown)"}\n\nA NEARBY SPECIALIST, for the level of detail expected (do not copy its content):\n${JSON.stringify({ systemPrompt: base.skill.systemPrompt, method: base.skill.method, h3: base.skill.h3 }).slice(0, 2500)}\n\nJSON: ${SKILL_SHAPE}`,
       0.5,
-      6500,
+      12000,
       // Streamed by the route, so the writer gets the time a free model needs.
       420_000,
       undefined,
