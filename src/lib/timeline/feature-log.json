@@ -1,5 +1,59 @@
 [
  {
+  "id": "836ff5e6:motion-lab",
+  "date": "2026-12-18",
+  "slug": "motion-lab",
+  "title": "You can pick the look before there is a song",
+  "detail": "Found on the live site, not locally. \"Pick a look first\" on the opening screen opened nothing: the look sheet was gated on a film existing, and the opening screen is the one place where there is none. The local sweep had a song loaded, which is the state where the button already worked.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "836ff5e6:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "You can pick the look before there is a song",
+  "detail": "Found on the live site, not locally. \"Pick a look first\" on the opening screen opened nothing: the look sheet was gated on a film existing, and the opening screen is the one place where there is none. The local sweep had a song loaded, which is the state where the button already worked.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57da98b2:image-studio",
+  "date": "2026-12-18",
+  "slug": "image-studio",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57da98b2:images",
+  "date": "2026-12-18",
+  "slug": "images",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57da98b2:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "Every picture screen draws free on your PC with your attached photos, and the draw-status banner follows your browser",
+  "detail": "One shared helper (src/lib/images/pcDraw.ts) now carries attached photos to the PC's drawer from Image Studio agents, Inspire and Styleprint, queued because WanGP draws one at a time. The 'nothing can draw' banner and (off) chips used the server's answer, which is always no on the live site.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "77e5943c:projects-timeline",
+  "date": "2026-12-18",
+  "slug": "projects-timeline",
+  "title": "Refresh the generated index",
+  "detail": "check:records was already red on main before this branch landed (run 50307462289 on d4f474ba, \"every app record matches its code\"). The generated index had drifted from the code; my own record edit for Content Creator Studio needed regenerating into it too.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a61682dc:image-studio",
   "date": "2026-12-18",
   "slug": "image-studio",
