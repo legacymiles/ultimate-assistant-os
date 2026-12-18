@@ -1,5 +1,14 @@
 [
  {
+  "id": "10d77e01:motion-lab",
+  "date": "2026-12-18",
+  "slug": "motion-lab",
+  "title": "The blend slider is a full-size touch target",
+  "detail": "Measured on the live phone pass: every control was 40px or more except the blend slider at 330x34. Both sliders share the rule, so the position scrubber in Before/after grows with it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b7e83698:video-director",
   "date": "2026-12-18",
   "slug": "video-director",
