@@ -67,9 +67,37 @@ mid-build. `JARVIS_FLOW_VISIBLE=1` brings the window on screen.
 | `flow-store.mjs` | The ledger and the remembered project, in `out/`. |
 | `flow-profile.mjs` | The browser: own profile, off-screen, own context. |
 | `flow-draw.mjs` | **The only file that knows Flow's UI.** |
+| `flow-wangp.mjs` | The fallback lane: Flux 2 Klein on the owner's card. |
 | `flow.mjs` | The CLI. |
 
-`npx vitest run tools/jarvis-flow/` — 38 tests, none of which need a browser.
+`npx vitest run tools/jarvis-flow/` — 47 tests, none of which need a browser
+or a graphics card.
+
+## When Flow runs out
+
+The set does not come back short. Once a pool is spent the ladder steps
+NB3 → 2.1 → **Flux 2 Klein on the owner's own card**, and the lead image is
+handed to Flux as a reference exactly as it is handed to 2.1, so a fallback
+picture continues the set rather than arriving as a stranger.
+
+That lane talks to **`tools/wangp-image`** on `127.0.0.1:3391`, which already
+holds one Python worker with the model pinned in RAM — about 128 s for the
+first picture and 18 s for each one after. Start it with
+`node tools/wangp-image/server.mjs` (and WanGP in Pinokio); if it is not
+answering, the step says so and names the command.
+
+Two things follow from the fallback having to work on exactly the day Flow
+does not:
+
+- **Chrome is opened only if a step really needs Flow.** When both pools are
+  dry the whole set is local, and an all-local set must not be refused for
+  being signed out of something it never uses.
+- **Nothing is charged for a local picture**, and the output says
+  "no quota used" rather than printing a pool it did not touch.
+
+Flux 2 Klein is a real step down from Nano Banana 3 — ask it for a diving
+helmet and you get a brass cap. That is the point of the order, and the
+reason the run says which model drew each image.
 
 ## Things that cost an afternoon to learn
 
@@ -100,8 +128,6 @@ mid-build. `JARVIS_FLOW_VISIBLE=1` brings the window on screen.
 
 ## Known gaps
 
-- **No WanGP fallback.** When both Flow pools are dry the step prints `SKIPPED`
-  and the set comes back short. Calling WanGP is a separate integration.
 - **Only the aspect ratio Flow already has.** `--size 2k` is planned for but the
   free tier has no 2K, so it was never exercised.
 - **Fragile by nature.** Flow is a Labs product; Nano Banana Pro retires
