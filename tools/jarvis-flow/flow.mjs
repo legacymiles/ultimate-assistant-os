@@ -18,6 +18,7 @@ import { join } from "node:path";
 
 import { PLANS, POOLS, POOL_LABEL, record, remaining, summary } from "./flow-quota.mjs";
 import { LANES, planSet } from "./flow-set.mjs";
+import { asDataUrl, drawWithWanGP, probe } from "./flow-wangp.mjs";
 import {
   MODEL_RADIO,
   assetUrls,
@@ -145,33 +146,70 @@ async function cmdDraw(argv) {
   const { steps, notes } = planSet({ count: opts.count, plan: plan(), ledger, now, size: opts.size, pin: opts.pin });
   for (const n of notes) out(`note: ${n}`);
 
-  let cx;
-  try {
-    cx = await openContext({ visible: false });
-  } catch (err) {
-    out(`Cannot start the browser: ${err.message}`);
-    return 1;
-  }
-  if (!(await verifySignedIn(cx))) {
-    out("Not signed in. Run `node flow.mjs signin` first.");
-    return 2;
-  }
-
   mkdirSync(opts.outDir, { recursive: true });
-  const page = cx.pages()[0] ?? (await cx.newPage());
+
+  // Chrome is opened only when a step actually needs Flow.
+  //
+  // When both pools are dry every step is local, and this used to open a
+  // browser anyway and bail with "Not signed in" -- refusing a set that needs
+  // no sign-in at all. The fallback has to work on exactly the day Flow does
+  // not, so it must not depend on Flow being reachable.
+  let cx = null;
+  let page = null;
+  const ensureFlow = async () => {
+    if (page) return { ok: true };
+    try {
+      cx = await openContext({ visible: false });
+    } catch (err) {
+      return { ok: false, code: 1, why: `Cannot start the browser: ${err.message}` };
+    }
+    if (!(await verifySignedIn(cx))) {
+      return { ok: false, code: 2, why: "Not signed in. Run `node flow.mjs signin` first." };
+    }
+    page = cx.pages()[0] ?? (await cx.newPage());
+    return { ok: true };
+  };
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const saved = [];
   let projectUrl = ledger.projectUrl || null;
   let leadAsset = null;
+  // The lead image as a data URL, so the WanGP lane can match the set too.
+  let leadRef = null;
 
   for (const step of steps) {
     const n = step.index + 1;
     if (step.lane === LANES.WANGP) {
-      // Honest dead end rather than a silent no-op: WanGP is not wired into
-      // this CLI yet, and pretending otherwise would leave a gap in the set
-      // that nobody notices until they open the folder.
-      out(`${n}/${steps.length}  SKIPPED — ${step.why}. Draw this one with WanGP; jarvis-flow does not call it yet.`);
+      const st = await probe();
+      if (!st.up) {
+        out(`${n}/${steps.length}  FAILED — ${step.why}, and ${st.why}`);
+        continue;
+      }
+      out(`${n}/${steps.length}  Flux 2 Klein on your own card — ${step.why}`);
+      if (!st.loaded) out("      (first local picture: the model loads first, about two minutes)");
+      let img;
+      try {
+        img = await drawWithWanGP(
+          { prompt: opts.prompt, refs: leadRef ? [leadRef] : [], size: opts.size },
+          { onWait: (m) => out(`      ${m}`) },
+        );
+      } catch (err) {
+        out(`      FAILED — ${err.message}`);
+        continue;
+      }
+      const localFile = join(opts.outDir, `flow-${stamp}-${String(n).padStart(2, "0")}.${img.ext}`);
+      writeFileSync(localFile, img.bytes);
+      saved.push(localFile);
+      // Nothing is charged: this did not touch Flow.
+      if (!leadRef) leadRef = asDataUrl(img.bytes, img.contentType);
+      out(`      saved ${localFile}   (free, on your own card — no quota used)`);
       continue;
+    }
+
+    const ready = await ensureFlow();
+    if (!ready.ok) {
+      out(ready.why);
+      await close();
+      return ready.code;
     }
 
     try {
@@ -228,9 +266,10 @@ async function cmdDraw(argv) {
 
     let file;
     try {
-      const { bytes, ext } = await downloadAsset(page, url);
+      const { bytes, contentType, ext } = await downloadAsset(page, url);
       file = join(opts.outDir, `flow-${stamp}-${String(n).padStart(2, "0")}.${ext}`);
       writeFileSync(file, bytes);
+      if (!leadRef) leadRef = asDataUrl(bytes, contentType);
     } catch (err) {
       out(`${n}/${steps.length}  drew, but saving failed — ${err.message}`);
       continue;
