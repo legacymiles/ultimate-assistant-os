@@ -2,7 +2,7 @@
 
 Route: `/apps/website-studio` · Category: Websites · Live
 
-Record reviewed: 2026-12-09
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -375,6 +375,7 @@ the overview to edit, the original brief read-only behind one labelled button wi
 filed it, where it lives, and the references as tiles that open full size. The build panel's
 "Who's reviewing it?" box is now PREFILLED with the recognised client and says where it was filed —
 it became a confirmation instead of the question nobody answered.
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, a picture you attach shows as a thumbnail with its own remove cross, and everything this chat adds — the purpose line and the note saying where the work goes — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

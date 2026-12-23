@@ -27,6 +27,7 @@
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer, type ChatAttachment } from "@/components/chat-shell/ChatComposer";
 import { AnimatedList } from "../magicui/animated-list";
 import { AnimatedShinyText } from "../magicui/animated-shiny-text";
 import { MagicCard } from "../magicui/magic-card";
@@ -107,7 +108,6 @@ export function JarvisChatPane({
   // than in liveChat because no run exists to hang it on.
   const [alone, setAlone] = useState<{ text: string; note: string } | null>(null);
   const [thinking, setThinking] = useState(false);
-  const pick = useRef<HTMLInputElement | null>(null);
   // The words this pane sent, so it can claim its own blocks out of the one
   // shared stack (liveChat.mine explains why text+time and not an id).
   const sentRef = useRef<{ text: string; at: number }[]>([]);
@@ -119,6 +119,24 @@ export function JarvisChatPane({
   useEffect(() => {
     if (ask?.text) setText(ask.text);
   }, [ask]);
+
+  // What the composer shows above the bar. The owner's rule is that you SEE
+  // the picture you attached, and a filename chip is not seeing it — so each
+  // file gets an object URL for as long as it is waiting to be sent, and the
+  // URL is revoked the moment it stops being one of them. A clip is shown as a
+  // clip; anything else (a track) keeps its name, because there is no frame.
+  const [previews, setPreviews] = useState<ChatAttachment[]>([]);
+  useEffect(() => {
+    const made = files.map((f) => ({
+      src: URL.createObjectURL(f),
+      name: f.name,
+      kind: f.type.startsWith("video/") ? ("video" as const) : f.type.startsWith("image/") ? ("image" as const) : ("file" as const),
+    }));
+    setPreviews(made);
+    return () => {
+      for (const p of made) URL.revokeObjectURL(p.src);
+    };
+  }, [files]);
 
   const blocks = useMemo(
     () => mine(chat?.blocks ?? [], sentRef.current),
@@ -323,79 +341,31 @@ export function JarvisChatPane({
         </p>
       )}
 
-      {files.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded border border-line-soft px-1.5 py-0.5 text-[15px] text-ink-muted">
-              <span className="max-w-[12rem] truncate">{f.name}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${f.name}`}
-                onClick={() => setFiles((list) => list.filter((_, n) => n !== i))}
-                className="text-ink-muted hover:text-ink"
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="relative rounded-lg border border-line-soft bg-black/20">
-        {/* The only continuous motion in the pane, and only while a step is
-            really running. A beam that is always on says nothing. */}
-        {working && <BorderBeam size={120} duration={6} colorFrom={accent} colorTo={BEAM_TO} borderWidth={1.5} />}
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          rows={2}
-          placeholder={purpose.placeholder}
-          aria-label={`${purpose.title} — what should Jarvis do?`}
-          className="w-full resize-none bg-transparent px-2.5 py-2 text-[15px] outline-none placeholder:text-ink-muted"
-        />
-        <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
-          <span className="text-[15px] text-ink-muted">
-            {working || thinking ? "working…" : borrowed ? "Enter to send" : brainWhenAlone ? "Enter to ask" : "goes to In Queue"}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => pick.current?.click()}
-              className="rounded border border-line-soft px-2 py-1 text-[15px] text-ink-muted hover:text-ink"
-            >
-              + Picture
-            </button>
-            <input
-              ref={pick}
-              type="file"
-              accept="image/*,video/*"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const chosen = Array.from(e.target.files ?? []);
-                // Clearing the value is what makes picking the same file twice work.
-                e.target.value = "";
-                // Six is the agent's own ceiling (askEvent MAX_FILES).
-                if (chosen.length) setFiles((list) => [...list, ...chosen].slice(0, 6));
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={!text.trim() || thinking}
-              className="rounded border border-line-soft px-2.5 py-1 text-[15px] disabled:opacity-40"
-            >
-              Send
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* The one composer (chat-shell/ChatComposer). Every pane that mounts
+          this component — and every studio that mounts a pane — gets the same
+          growing box, the same thumbnails and the same Enter as Chat itself.
+          The beam stays: it is drawn inside the composer's own border through
+          `overlay`, so it still traces the box it belongs to. */}
+      <ChatComposer
+        value={text}
+        onChange={setText}
+        onSend={() => void send()}
+        busy={working || thinking}
+        placeholder={purpose.placeholder}
+        label={`${purpose.title} — what should Jarvis do?`}
+        attachments={previews}
+        // Six is the agent's own ceiling (askEvent MAX_FILES).
+        maxAttachments={6}
+        accept="image/*,video/*"
+        onAttach={(chosen) => setFiles((list) => [...list, ...chosen].slice(0, 6))}
+        onRemoveAttachment={(n) => setFiles((list) => list.filter((_, i) => i !== n))}
+        footnote={working || thinking ? "working…" : borrowed ? "Enter to send" : brainWhenAlone ? "Enter to ask" : "goes to In Queue"}
+        overlay={
+          // The only continuous motion in the pane, and only while a step is
+          // really running. A beam that is always on says nothing.
+          working ? <BorderBeam size={120} duration={6} colorFrom={accent} colorTo={BEAM_TO} borderWidth={1.5} /> : null
+        }
+      />
     </section>
   );
 }

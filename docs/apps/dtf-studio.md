@@ -2,7 +2,7 @@
 
 Route: `/apps/dtf-studio` · Category: Apps · Live
 
-Record reviewed: 2026-11-24 — placement pass: hanging and back mockups recentred, bigger sleeve zone, dotted centre guides with a magnet, artwork held inside its placeholder
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -42,6 +42,7 @@ A customer-facing apparel studio wired to the shop's real Lancelot M1630 Pro DTF
 - Polls the queue with its token, files each PNG under the export folder by order number with `job.json` and `PRODUCTION.txt`, watches the folder, serves a 127.0.0.1-only page with Open in ColorboxRIP / Show in folder / Mark printed / Report problem, survives the website being offline. Never starts a print; no ColorboxRIP API is assumed.
 
 **Printer profile — `src/lib/dtf/printers.ts`**: Lancelot M1630 Pro, ColorboxRIP, Epson F1080/XP600, CMYK+W, 300 mm max, 290 mm safe. The export never converts to CMYK, generates white, sets ink limits, mirrors or underbases — ColorboxRIP and its profile own those.
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, each reference picture shows as a thumbnail with its own remove cross, and everything this chat adds — the reference pictures and the line about what it will change — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

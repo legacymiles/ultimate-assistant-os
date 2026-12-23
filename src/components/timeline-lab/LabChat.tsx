@@ -5,6 +5,7 @@
 // unless the owner picks another.
 
 import { useEffect, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { GLM_FREE, modelLabel } from "@/lib/new-jarvis/chatModels";
 import { purposeById } from "@/lib/jarvis-chat/purposes";
@@ -145,33 +146,21 @@ export function LabChat({ api, onShowRules, onOpen }: { api: LabApi; onShowRules
         <div ref={end} />
       </div>
 
+      {/* The one composer (chat-shell/ChatComposer). The lab's own glass stays
+          — the composer's surface is translucent on purpose — and Stop is the
+          composer's own stop button now, in the place every chat keeps it. */}
       <div className="blab-comp">
-        <textarea
-          className="blab-input"
+        <ChatComposer
           value={draft}
+          onChange={setDraft}
+          onSend={submit}
+          busy={busy}
+          onStop={stop}
           placeholder={LANE.placeholder}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-          aria-label="Message Jarvis"
-          rows={2}
+          label="Message Jarvis"
+          sendLabel="Send to Jarvis"
+          footnote="Enter sends · Shift+Enter for a new line"
         />
-        <div className="blab-row" style={{ justifyContent: "space-between" }}>
-          <span className="blab-muted">Enter sends · Shift+Enter for a new line</span>
-          {busy ? (
-            <button type="button" className="blab-btn is-bad" onClick={stop}>
-              Stop
-            </button>
-          ) : (
-            <button type="button" className="blab-primary" data-primary onClick={submit} disabled={!draft.trim()}>
-              Send to Jarvis
-            </button>
-          )}
-        </div>
       </div>
     </section>
   );

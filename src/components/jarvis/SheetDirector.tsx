@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { Markdown } from "./Markdown";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import type { ChatTurn } from "@/lib/jarvis/types";
 
 const STARTERS = [
@@ -38,18 +39,10 @@ export function SheetDirector({
 }) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [turns.length, busy]);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [draft]);
 
   const send = (text = draft) => {
     if (!text.trim() || busy) return;
@@ -122,41 +115,21 @@ export function SheetDirector({
         )}
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-        className="shrink-0 border-t border-line p-2.5"
-      >
-        <div className="rounded-xl border border-line bg-panel-2 transition focus-within:border-ink-faint">
-          <textarea
-            ref={box}
-            value={draft}
-            disabled={busy}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
-            }}
-            rows={2}
-            placeholder="Swap cuts 2 and 3, put the father in a red coat…"
-            aria-label="Tell the director what to change"
-            className="block max-h-40 w-full resize-none bg-transparent px-2.5 pt-2.5 text-[12.5px] leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
-          />
-          <div className="flex justify-end px-2 pb-2">
-            <button
-              type="submit"
-              disabled={busy || !draft.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-1.5 text-[11px] font-semibold text-canvas transition hover:opacity-90 disabled:opacity-35"
-            >
-              <Icon.Send width={11} height={11} /> {busy ? "Working…" : "Send"}
-            </button>
-          </div>
-        </div>
-      </form>
+      {/* The one composer (chat-shell/ChatComposer): the director gets the same
+          growing box and the same Enter as every other chat the owner has. It
+          takes no pictures — a note about the film is words, and the pictures
+          it refers to are already on the sheet beside it. */}
+      <div className="shrink-0 border-t border-line p-2.5">
+        <ChatComposer
+          value={draft}
+          onChange={setDraft}
+          onSend={() => send()}
+          busy={busy}
+          placeholder="Swap cuts 2 and 3, put the father in a red coat…"
+          label="Tell the director what to change"
+          footnote={busy ? "Rewriting the plan…" : undefined}
+        />
+      </div>
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 Route: `/apps/iphone-notes` Â· Category: AI Â· Live
 
-Record reviewed: 2026-12-14
+Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -34,6 +34,7 @@ Two panes: your notes on the left, Jarvis on the right. An iPhone Shortcut sends
 - **No duplicates.** A re-sent note updates in place (title and date too) rather than arriving twice; a shopping line already on To-Buy is skipped; In Queue refuses the same words in the same folder while the first is still open.
 - **Your note arrives whole, and copies whole.** A long note is kept word for word â€” no cap below what a note itself can hold â€” and both the note and the request carry a character count plus a **Copy all** button that puts the entire text on the clipboard, open or collapsed. When a note is one request, the note's own words start the draft rather than the model's echo of them.
 - **A failed Shortcut explains itself** â€” what arrived, in what shape, and the one field to fix, both on the phone and on the setup screen. Any field name holding the note is accepted; a reply the Shortcut echoes back is never saved as a note; a push that glues many notes into one is refused with the fix.
+- **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, and everything this chat adds — Do / Ask / Browse, "send the note too" and Stop — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
 ## Must keep working
 

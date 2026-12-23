@@ -212,45 +212,13 @@
 /* --- the chat bar -------------------------------------------------------- */
 
 .rac-bar {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
   flex-shrink: 0;
   padding: 10px 12px 12px;
   border-top: 1px solid var(--color-line);
   background: linear-gradient(0deg, rgb(71 232 255 / 0.05), transparent);
 }
-.rac-bar textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 6rem;
-  resize: none;
-  padding: 9px 13px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: rgb(3 6 12 / 0.66);
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--color-ink);
-  outline: none;
-  transition: border-color 160ms var(--rac-ease), box-shadow 160ms var(--rac-ease);
-}
-.rac-bar textarea::placeholder { color: var(--color-ink-faint); }
-.rac-bar textarea:focus { border-color: var(--rac-hud-dim); box-shadow: 0 0 0 3px rgb(71 232 255 / 0.1); }
-.rac-send {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--rac-hud-dim);
-  border-radius: 12px;
-  background: linear-gradient(160deg, rgb(71 232 255 / 0.2), rgb(139 124 255 / 0.14));
-  color: var(--color-ink);
-  transition: transform 200ms var(--rac-ease), box-shadow 240ms var(--rac-ease), opacity 160ms var(--rac-ease);
-}
-.rac-send:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 24px -8px var(--rac-hud); }
-.rac-send:disabled { opacity: 0.35; }
+/* The growing box and the send button are chat-shell/ChatComposer's now;
+   .rac-bar keeps only the shelf they sit on. */
 
 /* --- the launcher -------------------------------------------------------- */
 
@@ -292,6 +260,5 @@
   .rac-hero__core { animation: none; }
   .rac-thinking i { animation-duration: 2.4s; }
   .rac-try:hover,
-  .rac-send:hover:not(:disabled),
   .rac-launch:hover { transform: none; }
 }
