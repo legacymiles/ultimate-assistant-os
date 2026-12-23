@@ -134,6 +134,12 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/new-jarvis/requests/video",
   // The clip the owner attached for that session to work from (Custom Video Swap).
   "/api/new-jarvis/requests/input",
+  // Parked downloads, drained by the PC helper whenever it is next awake — the
+  // phone cannot reach the helper itself, so the job waits here instead. Same
+  // token and pinned account as the memory MCP. Exempt by exact match, and
+  // deliberately NOT /api/social-import/queue: the owner's own list of parked
+  // links stays behind the session gate.
+  "/api/social-import/queue/runner",
   // Durable facts a Claude Code session noticed in the owner's own words, queued
   // for the confirm popup — same token and pinned account as the memory MCP. It
   // can only ADD to a queue; nothing outside the browser writes to the record.

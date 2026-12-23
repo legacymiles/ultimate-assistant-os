@@ -51,6 +51,10 @@ export const SKIPPED = {
     // are the persona's own account pages, and those stay in the board blob,
     // which social-personas/types.ts already classifies as a source.
     "persona_posts", "persona_drafts", "persona_draft_variants", "persona_assets", "persona_samples",
+    // Downloads waiting for the owner's PC. The address is the post the video
+    // is being fetched from, and the job is deleted a week after it finishes —
+    // a thing to watch, not a site they saved.
+    "src/lib/social-import/server/downloadQueueStore.ts",
   ],
   "Search results and listings, not something you saved": [
     "dump-finder:v1", "friends-night-out:v1", "buildflip-2:prefs:v1", "search_cache", "search_usage",
@@ -116,6 +120,9 @@ export const SKIPPED = {
     "src/lib/stdsafe/store.ts",
     // Jarvis Remote: devices, rooms, keys and pictures. It keeps no web addresses.
     "src/lib/jarvis-remote/server/store.ts", "server_docs",
+    // The Router's last scan of the owner's PC, kept so their phone can see it:
+    // file names, sizes and paths on their own disk, never a web address.
+    "src/lib/new-jarvis/server/inventoryStore.ts",
   ],
 };
 

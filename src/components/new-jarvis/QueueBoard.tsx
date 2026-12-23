@@ -37,6 +37,7 @@ import { FinishedLog, RequestComposer, RequestList } from "./QueueFolder";
 import { Agents } from "./Agents";
 import { useAgents } from "@/lib/new-jarvis/agents/useAgents";
 import { CommandCenter } from "../queue247/CommandCenter";
+import { DownloadsWaiting } from "./DownloadsWaiting";
 
 const KINDS: QueueKind[] = ["task", "app", "skill", "workflow"];
 
@@ -57,7 +58,7 @@ const KIND_ICON: Record<QueueKind, keyof typeof Icon> = {
  * by whichever machine wakes up able to run them. They share a tab strip
  * because they are the same question asked of two different workers.
  */
-type QueueTab = "center" | "queue" | "agents";
+type QueueTab = "center" | "queue" | "agents" | "downloads";
 
 export function QueueBoard({ queue }: { queue: UseQueue }) {
   const { rows, counts, filter, setFilter, loading, error, requests } = queue;
@@ -120,6 +121,9 @@ export function QueueBoard({ queue }: { queue: UseQueue }) {
           ["center", "Command center", 0],
           ["queue", "Requests", counts.wip],
           ["agents", "Machine agents", agents.live],
+          // Videos the phone could not download, finishing on the PC by
+          // themselves. They belong beside the other things that are waiting.
+          ["downloads", "Downloads", 0],
         ] as const).map(([id, label, n]) => {
           const on = tab === id;
           return (
@@ -151,6 +155,10 @@ export function QueueBoard({ queue }: { queue: UseQueue }) {
       ) : tab === "agents" ? (
         <div className="min-h-0 flex-1">
           <Agents agents={agents} apps={apps} />
+        </div>
+      ) : tab === "downloads" ? (
+        <div className="min-h-0 flex-1">
+          <DownloadsWaiting />
         </div>
       ) : (
       <>

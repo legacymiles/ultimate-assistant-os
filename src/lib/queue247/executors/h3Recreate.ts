@@ -160,7 +160,14 @@ async function fetchPhase(ctx: StepContext, st: H3State): Promise<StepResult> {
     // One door, which also writes the attempt down — see getVideo.ts. The uid
     // is passed because this runs on the queue worker, which has no request
     // context for browserUid() to read.
-    const tried = await getVideo(link.url, link.platform, { maxBytes: MAX_UPLOAD_BYTES, app: "queue-247", uid });
+    // park: false — a parked job is collected by whichever screen asked, and a
+    // 24/7 task is nobody's screen. This task asks for the file instead.
+    const tried = await getVideo(link.url, link.platform, {
+      maxBytes: MAX_UPLOAD_BYTES,
+      app: "queue-247",
+      uid,
+      park: false,
+    });
     if (!tried.ok) {
       if (tried.trail.length) await ctx.log(`Tried: ${tried.trail.join(" ")}`, { trail: tried.trail }, "warn");
       return {
