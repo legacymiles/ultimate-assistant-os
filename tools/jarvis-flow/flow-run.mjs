@@ -18,6 +18,7 @@
 
 import { POOL_LABEL, record, remaining } from "./flow-quota.mjs";
 import { LANES, planSet } from "./flow-set.mjs";
+import { FLOW_REFS_WHY, flowCanUseRefs, loadRefs } from "./flow-refs.mjs";
 import { asDataUrl, drawWithWanGP, probe } from "./flow-wangp.mjs";
 import {
   MODEL_RADIO,
@@ -41,8 +42,16 @@ import { loadLedger, plan, saveLedger } from "./flow-store.mjs";
  * failure of one step never ends the set: it is logged and the rest carry on,
  * which is the whole reason a six-image ask can come back as six.
  */
-export async function drawSet({ prompt, count = 1, size = "1k", pin = null }, { onLine = () => {}, onImage = null } = {}) {
+export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs = [] }, { onLine = () => {}, onImage = null } = {}) {
   const line = (s) => onLine(s);
+  // Caller-supplied references. Loaded once, before anything is drawn, so a
+  // typo in a path is reported immediately rather than after a minute of
+  // rendering.
+  const { refs: given, bad: badRefs } = loadRefs(refs);
+  for (const b of badRefs) line(`note: ignoring a reference — ${b}`);
+  if (given.length && !flowCanUseRefs) {
+    line(`note: ${given.length === 1 ? "your reference image" : `your ${given.length} reference images`} can only be used by the Flux 2 lane — ${FLOW_REFS_WHY}.`);
+  }
   const now = Date.now();
   let ledger = loadLedger();
   const { steps, notes } = planSet({ count, plan: plan(), ledger, now, size, pin });
@@ -87,7 +96,7 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null }, { 
       if (!st.loaded) line("      (first local picture: the model loads first, about two minutes)");
       let img;
       try {
-        img = await drawWithWanGP({ prompt, refs: leadRef ? [leadRef] : [], size }, { onWait: (m) => line(`      ${m}`) });
+        img = await drawWithWanGP({ prompt, refs: [...given, ...(leadRef ? [leadRef] : [])], size }, { onWait: (m) => line(`      ${m}`) });
       } catch (err) {
         line(`      FAILED — ${err.message}`);
         continue;

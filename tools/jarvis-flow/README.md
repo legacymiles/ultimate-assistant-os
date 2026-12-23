@@ -1,7 +1,17 @@
-# jarvis-flow — Nano Banana images on the Flow quota
+# gflow image — Nano Banana images on the Flow quota
 
 Draws with **Nano Banana 3 / 2.1** by driving Google Flow in a browser, on a
 **separate Google account**, for nothing.
+
+> **Using it from another session? Read [API.md](./API.md) first.** It is the
+> contract: both front doors, the model ladder and what a set really costs,
+> reference images and the one gate on them, the quota ledger, and the eight
+> traps already paid for. This README is the build's own notes; API.md is what
+> a caller needs.
+
+The owner calls this **gflow image** (or just **gflow**). The folder and skill
+id stay `jarvis-flow` — the title is what people say, the id is what code points
+at.
 
 ```powershell
 node tools\jarvis-flow\flow.mjs draw "a lone red fox on a snowy ridge at blue hour" --count 4 --out .\art
@@ -13,6 +23,21 @@ node tools\jarvis-flow\flow.mjs draw "a lone red fox on a snowy ridge at blue ho
 2/4  Nano Banana 2.1 / 2 Lite — 2.1, matched to the lead image
       saved .\art\flow-2026-12-18T20-54-11-02.jpg   (396 left in that pool today)
 ```
+
+## Reference images
+
+Two different things share the name, and confusing them is why a session
+reported that gflow cannot use references at all:
+
+- **the lead reference** — automatic, always on: image 1 of a set is attached to
+  every later image so the set matches. Nothing to pass.
+- **your own reference** — `--ref <path>` (CLI) or `"refs": ["data:image/..."]`
+  (HTTP). Works on the **Flux 2 lane**. The **Flow lane cannot use it yet**:
+  Flow gates the first upload behind a "Rights to use this image" agreement
+  that only the owner can accept, so nothing here clicks it, and a Flow step
+  with refs SAYS it could not use them rather than quietly drawing without.
+
+See API.md §6 for how to unblock it, and why a reference lowers the render size.
 
 ## Why this exists
 

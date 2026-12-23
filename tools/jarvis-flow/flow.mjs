@@ -108,7 +108,7 @@ async function cmdSignin() {
 }
 
 function parseArgs(argv) {
-  const opts = { count: 1, outDir: process.cwd(), prompt: "", pin: null, size: "1k" };
+  const opts = { count: 1, outDir: process.cwd(), prompt: "", pin: null, size: "1k", refs: [] };
   const rest = [];
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -116,6 +116,7 @@ function parseArgs(argv) {
     else if (a === "--out" || a === "-o") opts.outDir = argv[++i];
     else if (a === "--model") opts.pin = poolFromName(argv[++i]);
     else if (a === "--size") opts.size = argv[++i];
+    else if (a === "--ref") opts.refs.push(argv[++i]);
     else rest.push(a);
   }
   opts.prompt = rest.join(" ").trim();
@@ -136,7 +137,7 @@ async function cmdDraw(argv) {
   // The loop lives in flow-run.mjs; this front door only decides where the
   // bytes land and prints what the engine says.
   const { images, steps, fatal } = await drawSet(
-    { prompt: opts.prompt, count: opts.count, size: opts.size, pin: opts.pin },
+    { prompt: opts.prompt, count: opts.count, size: opts.size, pin: opts.pin, refs: opts.refs },
     {
       onLine: out,
       onImage: (img) => {

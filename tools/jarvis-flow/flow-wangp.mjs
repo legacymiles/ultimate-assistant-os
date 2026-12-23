@@ -79,7 +79,13 @@ function postJson(url, payload, { timeoutMs }) {
  * finishes rather than dies on. The styleprint gallery renders 1024x1280
  * (1.31 MP) on this same machine, so 0.92 MP here has room to spare.
  */
-export function sizeFor(size = "1k") {
+export function sizeFor(size = "1k", { withRefs = false } = {}) {
+  // A reference image costs VRAM on top of the render itself, and this card has
+  // 6 GB. Measured 2026-12-23: 1280x720 with one reference fails outright --
+  // "unsufficient VRAM", WanGP's own spelling -- while 960x544 draws in 19s.
+  // So a reference quietly lowers the ceiling rather than failing the picture;
+  // a smaller picture that exists beats a bigger one that does not.
+  if (withRefs) return { width: 960, height: 544 };
   return size === "2k" ? { width: 1920, height: 1088 } : { width: 1280, height: 720 };
 }
 
@@ -139,7 +145,7 @@ export function decodeDataUrl(dataUrl) {
  * short set this whole module exists to prevent.
  */
 export async function drawWithWanGP({ prompt, refs = [], seed = -1, size = "1k" }, { onWait } = {}) {
-  const { width, height } = sizeFor(size);
+  const { width, height } = sizeFor(size, { withRefs: refs.length > 0 });
   const payload = {
     prompt,
     negative: "",

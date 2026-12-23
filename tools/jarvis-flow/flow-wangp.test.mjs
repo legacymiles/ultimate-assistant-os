@@ -56,3 +56,18 @@ describe("decodeDataUrl", () => {
     expect(decodeDataUrl("data:text/html;base64,AAAA")).toBeNull();
   });
 });
+
+describe("sizeFor with a reference image", () => {
+  it("drops to a size this card can actually draw", () => {
+    // 1280x720 with a reference fails with "unsufficient VRAM" on the 6 GB
+    // card; 960x544 renders in 19s. Measured, not guessed.
+    expect(sizeFor("1k", { withRefs: true })).toEqual({ width: 960, height: 544 });
+    expect(sizeFor("2k", { withRefs: true })).toEqual({ width: 960, height: 544 });
+  });
+
+  it("leaves the full size alone when there is no reference", () => {
+    expect(sizeFor("1k", { withRefs: false })).toEqual({ width: 1280, height: 720 });
+    expect(sizeFor("1k")).toEqual({ width: 1280, height: 720 });
+    expect(sizeFor("2k")).toEqual({ width: 1920, height: 1088 });
+  });
+});

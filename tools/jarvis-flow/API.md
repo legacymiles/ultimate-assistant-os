@@ -1,0 +1,305 @@
+# gflow image — the API
+
+**Read this before using gflow.** It is the contract: what it takes, what it
+gives back, what it costs, and the eight things that have already caught
+somebody out. The skill (`jarvis-flow`) says *when* to reach for this tool; this
+file says *how* it behaves.
+
+Owner's name for it: **gflow image**, or just **gflow**. The folder and skill id
+stay `jarvis-flow` — the title is what people say, the id is what code points
+at. Do not rename the id.
+
+---
+
+## 1. What it is, in one paragraph
+
+gflow draws images with **Nano Banana 3 / 2.1** by driving **Google Flow**
+(flow.google.com) in a real Chrome window on a **separate Google account**.
+Flow has no API; this is browser automation. When the daily Nano Banana pools
+run out it falls back to **Flux 2 Klein** on the owner's own GPU, so a set never
+comes back short. Two front doors, one engine.
+
+---
+
+## 2. The two front doors
+
+Both run the same loop (`flow-run.mjs`). They never disagree because there is
+only one of them.
+
+### CLI — for a Claude Code session with a shell
+
+```powershell
+node tools\jarvis-flow\flow.mjs status      # is it signed in?
+node tools\jarvis-flow\flow.mjs quota       # what is left today
+node tools\jarvis-flow\flow.mjs draw "<prompt>" [options]
+node tools\jarvis-flow\flow.mjs signin      # opens a VISIBLE window for the owner
+```
+
+| Option | Meaning |
+|---|---|
+| `--count N` | How many images in the set. Default 1. |
+| `--out DIR` | Where to write them. Default: the current directory. |
+| `--model nb3\|2.1` | Pin every image to one model instead of using the ladder. |
+| `--size 1k\|2k` | 2k needs a paid Flow plan; on the free tier it is refused. |
+| `--ref PATH` | A reference image. Repeatable. **Read §6 first.** |
+
+Exit codes: `0` drew at least one image · `1` drew nothing · `2` not signed in.
+
+### HTTP — for hub pages, Jarvis, anything without a shell
+
+```bash
+node tools/jarvis-flow/flow-serve.mjs       # 127.0.0.1:3392
+```
+
+| Route | Does |
+|---|---|
+| `GET /health` | `{ ok, busy, browserOpen, drawer: { up, model, why }, pools }` |
+| `GET /quota` | `{ ok, plan, pools }` |
+| `POST /draw` | the body below |
+
+```jsonc
+// POST /draw
+{
+  "prompt": "a brass diving helmet on a workbench",  // required
+  "count": 3,                                         // 1..20, default 1
+  "size": "1k",                                       // "1k" | "2k"
+  "model": "2.1",                                     // optional pin, see §5
+  "refs": ["data:image/jpeg;base64,..."]              // up to 8, see §6
+}
+```
+
+```jsonc
+// 200
+{
+  "ok": true, "drawn": 3, "asked": 3,
+  "images": [
+    { "index": 1, "image": "data:image/jpeg;base64,...",
+      "lane": "flow", "pool": "nb3-1k",
+      "label": "Nano Banana 3 (1K)", "why": "lead image", "left": 18 }
+  ],
+  "notes": ["..."],       // things the caller should know
+  "log":   ["1/3  Nano Banana 3 (1K) — lead image", "..."]   // what the CLI would print
+}
+```
+
+Errors: `400` no prompt or bad JSON · `404` wrong path · **`429` already
+drawing** (one set at a time — Flow and the card each do one thing at once) ·
+`500` with `error`.
+
+Guards: binds 127.0.0.1 only **and** checks the remote address; `count` capped
+at 20 so one call cannot spend the day; 2 MiB body limit; Chrome closed after
+10 minutes idle.
+
+**A hub page can call this even though the site is a Cloudflare Worker.** The
+Worker cannot reach loopback, but the owner's *browser* is on the machine. That
+is what the private-network CORS header is for — the same route
+`src/lib/image-studio/styleprint/localDraw.ts` already takes for WanGP.
+
+---
+
+## 3. The ladder — the single most important thing
+
+A **set** leads on Nano Banana 3 and continues on **2.1**, with the lead image
+attached as a reference so the rest match it.
+
+```
+image 1  → Nano Banana 3          (the lead; no reference)
+image 2+ → Nano Banana 2.1        (lead attached, so they match)
+```
+
+So a set of six costs **one** NB3 call, not six.
+
+> **Ask for the whole set in ONE call.** Six separate calls spend six NB3 calls
+> out of a daily twenty, and give six images that do not match each other. This
+> is the mistake that costs the most and is the easiest to make.
+
+When a pool is spent the step falls down the ladder and says so:
+
+```
+Nano Banana 3  →  Nano Banana 2.1  →  Flux 2 Klein on the owner's card
+```
+
+Flux is a real step down. Ask both for a diving helmet and Nano Banana gives a
+diving helmet; Flux gives a brass cap. Every line of the log names the model
+that drew that image — read it before judging the output.
+
+---
+
+## 4. "It drew two images and I only asked for one"
+
+Flow's composer defaults to **x2 outputs**. Left alone, every prompt costs two
+images out of the daily pool and returns two near-identical pictures.
+
+gflow forces **x1** in `setImageDefaults()` on every Flow image. If you ever see
+a set burn quota twice as fast as it should, that setting is where to look —
+the model picker and the output count live in the same panel:
+
+> project → the gear, **"Agent settings"** → **"Image defaults"**
+
+(Not `button.settings-trigger-button`, which is a 0×0 invisible decoy.)
+
+---
+
+## 5. Pinning a model
+
+`--model` / `"model"` accepts the pool ids and the obvious aliases:
+
+| You pass | You get |
+|---|---|
+| `nb3`, `nb3-1k`, `Nano Banana 3` | Nano Banana 3, 1K |
+| `2.1`, `nb21`, `Nano Banana 2.1` | Nano Banana 2.1 / 2 Lite |
+| anything unknown | **null — you get the normal ladder**, not an error |
+
+One resolver, `poolFromName()` in `flow-quota.mjs`, serves both front doors.
+
+> This argument was silently ignored for a while: the endpoint checked
+> `POOLS[body.model]`, but `POOLS` is keyed by constant name (`NB3_1K`), not by
+> pool id, so the lookup was always `undefined`. Nothing failed — the picture
+> came back, on prompt, good quality — and only the quota ledger refusing to add
+> up gave it away. **A wrong route is invisible when every route returns
+> something plausible.**
+
+---
+
+## 6. Reference images — read this, it is the one people get wrong
+
+There are **two different things** called a reference here. Confusing them is
+why a session reported "gflow can't use reference images".
+
+### 6a. The internal lead reference — always on, nothing to do
+
+Images 2..n of a set automatically get image 1 attached, so the set matches.
+This is the ladder in §3. You do not pass anything; you cannot turn it off.
+
+### 6b. Your own reference image — `--ref` / `"refs"`
+
+A picture **you** supply: a product shot, a character, a style plate, "draw it
+like this".
+
+```powershell
+node tools\jarvis-flow\flow.mjs draw "the same helmet, underwater" --ref .\helmet.jpg
+```
+
+```jsonc
+{ "prompt": "the same helmet, underwater", "refs": ["data:image/jpeg;base64,..."] }
+```
+
+CLI takes **paths**; HTTP takes **data URLs** (it shares no filesystem with its
+caller). Both become data URLs internally. png / jpg / webp / gif. Max 8.
+
+**Where they actually work today (2026-12-23):**
+
+| Lane | Uses your reference? |
+|---|---|
+| **Flux 2 Klein** (the owner's card) | **Yes** |
+| **Nano Banana 3 / 2.1** (Flow) | **No — blocked, see below** |
+
+Flow gates its **first upload** behind a dialog the automation must not click:
+
+> **Rights to use this image** — "Make sure you have the necessary rights to any
+> content or files that you upload, including content of minors… you must comply
+> with Google's Prohibited Use Policy." **[Cancel] [I agree]**
+
+Accepting terms on the owner's behalf is not something a session does. So:
+
+- gflow **never** clicks it, and
+- when you pass `refs` and a Flow step runs, it **says so on that image** rather
+  than drawing something that ignores your picture. A silently ignored argument
+  is the worst outcome (see §5).
+
+**To unblock it:** the owner runs `flow.mjs signin`, uploads any image once via
+the composer's **Add ingredients → Upload media**, and clicks **I agree**. It is
+asked once per account and sticks in the profile. Then flip `flowCanUseRefs` in
+`flow-refs.mjs` and wire `attachUpload` — the selector work is already scouted:
+the file chooser opens in ~40 ms from the "Upload media" button, and uploads are
+matched in the ingredients list by **thumbnail URL**, never by title.
+
+### 6c. A reference costs VRAM
+
+Measured on the 6 GB card: **1280×720 with a reference fails outright**
+("unsufficient VRAM" — WanGP's own spelling), while **960×544 draws in 19 s**.
+So `sizeFor()` quietly drops to 960×544 whenever a reference is attached. A
+smaller picture that exists beats a bigger one that does not.
+
+---
+
+## 7. Quota — what it costs and how it is counted
+
+Free tier, per day: **20** Nano Banana 3 (1K) · **400** Nano Banana 2.1 / 2 Lite
+combined. (Plus & Pro: 150 / 1,000. 2K needs a paid plan.) Images cost **no**
+Flow credits — the pools are the limit.
+
+Pools reset **24 hours after the first generation in that pool**, not at
+midnight. `quota` prints the real reset time per pool.
+
+**The ledger is ours, not Google's.** `out/flow-quota.json` counts what *gflow*
+drew. Images drawn by hand in the Flow UI, or by another session on another
+machine, are not in it — so the real remaining quota can be lower than it says.
+If a draw fails with Flow's own limit message while the ledger says there is
+room, believe Flow.
+
+> **Check the ledger after a session.** It is the only thing that reconciles,
+> and it is what caught §5. If the numbers do not add up, something drew that
+> you did not account for.
+
+---
+
+## 8. Where everything is
+
+| File | Owns |
+|---|---|
+| `flow.mjs` | the CLI: arguments, printing, writing files |
+| `flow-serve.mjs` | the HTTP endpoint: routing, guards, data URLs |
+| `flow-run.mjs` | **the draw loop — the one copy.** Never write a second |
+| `flow-set.mjs` | the ladder (pure): which model draws which image, and why |
+| `flow-quota.mjs` | pools, limits, windows, `poolFromName` (pure) |
+| `flow-refs.mjs` | caller reference images, and the Flow-upload gate (§6) |
+| `flow-draw.mjs` | **the only file that knows Flow's UI.** Selectors live here |
+| `flow-wangp.mjs` | the Flux 2 lane on the owner's card |
+| `flow-profile.mjs` | the dedicated Chrome profile and the sign-in check |
+| `flow-store.mjs` | where the ledger and profile live on disk |
+| `out/` | the Chrome profile and the ledger. Gitignored; never commit it |
+
+Tests: `*.test.mjs` beside the code, run by the repo's `npm run verify`.
+
+**If Flow's UI moves, fix `flow-draw.mjs` and nothing else.** The lanes and the
+engine are deliberately separate so a Flow redesign cannot take the fallback
+down with it.
+
+---
+
+## 9. Traps already paid for
+
+1. **x2 outputs** (§4) — silently doubles what every prompt costs.
+2. **The model pin** (§5) — `POOLS` is keyed by constant name, not pool id.
+3. **`fetch` cannot wait for a render.** undici gives up after 300 s waiting for
+   response *headers*, whatever `AbortSignal` says, and the drawer sends none
+   until the picture is done. Every render over five minutes died with "the
+   drawer stopped answering". It is `node:http` with `setTimeout(0)` now.
+4. **A long `busy` is not a wedged helper.** Aborting the HTTP request does not
+   stop the render; an abandoned job keeps going, and on a loaded machine that
+   is many minutes. Checking for a big `python.exe` proves nothing — none is
+   visible even while it draws perfectly. Ask `/health` again.
+5. **The Agent settings panel does not close by itself.** "Back" goes *up* a
+   level, Escape does nothing, and the panel covers the composer. `closeSettingsPanel()`
+   exits on *the prompt box being visible again*, never on having clicked.
+6. **The sign-in check lied twice** — it watched only the first tab, and a
+   visible `accounts.google.com` link exists when you *are* signed in. It is
+   judged on the URL now, across every tab (`readSession`).
+7. **Ingredients are matched by thumbnail URL, not title.** Flow auto-titles by
+   content, so six foxes give six entries all called "Red fox on snowy ridge",
+   and positions shift as images land.
+8. **Chrome opens only when a Flow step needs it.** An all-local set must work
+   while signed out — do not add an eager sign-in check.
+
+---
+
+## 10. The rules that are not technical
+
+- **Separate Google account, always.** Scripted access is against Google's terms
+  and enforcement lands on the whole account. If asked to point gflow at the
+  owner's main account: say no, and say why.
+- **Never create the account, type a password, or accept terms.** Sign-in and
+  agreements are the owner's, by hand, in the visible window.
+- **Not for bulk.** Twenty NB3 images a day. Placeholders, drafts, mockup art
+  and anything iterative go straight to WanGP as they always did.

@@ -133,12 +133,14 @@ const server = http.createServer(async (req, res) => {
     const count = Math.min(Math.max(Number(body?.count) || 1, 1), 20);
     const size = body?.size === "2k" ? "2k" : "1k";
     const pin = poolFromName(body?.model);
+    const refs = Array.isArray(body?.refs) ? body.refs.slice(0, 8) : [];
 
     busy = true;
     clearTimeout(idleTimer);
     const log = [];
     try {
-      const run = await drawSet({ prompt, count, size, pin }, { onLine: (l) => log.push(l) });
+      const run = await drawSet(
+      { prompt, count, size, pin, refs }, { onLine: (l) => log.push(l) });
       const images = run.images.map((i) => ({
         index: i.index,
         image: `data:${i.contentType};base64,${i.bytes.toString("base64")}`,
