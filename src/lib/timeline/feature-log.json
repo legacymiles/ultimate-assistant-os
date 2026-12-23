@@ -1,5 +1,23 @@
 [
  {
+  "id": "e784e5a7:image-studio",
+  "date": "2026-12-23",
+  "slug": "image-studio",
+  "title": "Gflow (Nano Banana) is the main engine for every picture screen, with a visible switch back to Flux",
+  "detail": "Agents, Inspire and Styleprint draw through gflow on the owner's own PC first, fall to Flux 2 Klein when a photo is attached (gflow cannot carry a face), when gflow is off or fails, or when the Draws with switch says so. Captions name the engine that really drew each picture. Prompts are flattened t",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e784e5a7:images",
+  "date": "2026-12-23",
+  "slug": "images",
+  "title": "Gflow (Nano Banana) is the main engine for every picture screen, with a visible switch back to Flux",
+  "detail": "Agents, Inspire and Styleprint draw through gflow on the owner's own PC first, fall to Flux 2 Klein when a photo is attached (gflow cannot carry a face), when gflow is off or fails, or when the Draws with switch says so. Captions name the engine that really drew each picture. Prompts are flattened t",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a778b1ed:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
