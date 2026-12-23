@@ -1,5 +1,23 @@
 [
  {
+  "id": "bb981b92:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router says what each model costs and how it runs on this PC",
+  "detail": "Three asks. Two built as asked, one built honestly instead.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb981b92:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router says what each model costs and how it runs on this PC",
+  "detail": "Three asks. Two built as asked, one built honestly instead.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f47d76d8:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
