@@ -1,5 +1,41 @@
 [
  {
+  "id": "a3d88644:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Forms is a page you can aim — the one chat, your profiles, and a page picker",
+  "detail": "Every complaint about this tab came from one root: the fill button could not be pointed at anything. With two tabs open the bridge read whichever was in front and answered \"there is no form on this page\", which reads as a broken button.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a3d88644:chat-shell",
+  "date": "2026-12-23",
+  "slug": "chat-shell",
+  "title": "Forms is a page you can aim — the one chat, your profiles, and a page picker",
+  "detail": "Every complaint about this tab came from one root: the fill button could not be pointed at anything. With two tabs open the bridge read whichever was in front and answered \"there is no form on this page\", which reads as a broken button.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a3d88644:jarvis-chat",
+  "date": "2026-12-23",
+  "slug": "jarvis-chat",
+  "title": "Forms is a page you can aim — the one chat, your profiles, and a page picker",
+  "detail": "Every complaint about this tab came from one root: the fill button could not be pointed at anything. With two tabs open the bridge read whichever was in front and answered \"there is no form on this page\", which reads as a broken button.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a3d88644:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Forms is a page you can aim — the one chat, your profiles, and a page picker",
+  "detail": "Every complaint about this tab came from one root: the fill button could not be pointed at anything. With two tabs open the bridge read whichever was in front and answered \"there is no form on this page\", which reads as a broken button.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ebe73a78:motion-lab",
   "date": "2026-12-23",
   "slug": "motion-lab",
