@@ -204,7 +204,14 @@ export async function submitPrompt(page, prompt) {
   await box.click({ timeout: 10_000 });
   await page.keyboard.press("Control+A").catch(() => {});
   await page.keyboard.press("Delete").catch(() => {});
-  await box.type(prompt, { delay: 18 });
+  // Type the first few characters so Flow's editor registers real input, then
+  // insert the rest in ONE event. Typing a long prompt key by key blew the
+  // 30 s action timeout: Styleprint's 14-field prompts are ~900 characters, and
+  // every one of them came back "Nothing was drawn" (measured 2026-12-23) while
+  // a 120-character prompt drew fine. insertText is instant at any length.
+  const head = prompt.slice(0, 24);
+  await box.type(head, { delay: 18 });
+  if (prompt.length > head.length) await page.keyboard.insertText(prompt.slice(head.length));
   await page.waitForTimeout(1200);
 
   const submit = page.locator(SEL.submit).filter({ visible: true }).first();
