@@ -30,6 +30,8 @@ import { poseAt, targetResolver } from "./camera";
 import { sceneAt, sizeFor } from "./film";
 import { flightAt, flightVelAt, rng, v3 } from "./solver";
 import { SceneSim, transformOf } from "./sim";
+import { WorldStage } from "./worlds/render/stage";
+import type { WorldFilm } from "./worlds/film";
 import type {
   Actor,
   AmbientPlan,
@@ -83,6 +85,9 @@ export class MotionPlayer {
   private width = 0;
   private height = 0;
   private env: THREE.Texture | null = null;
+  /** The world renderer, for films with a world concept. */
+  private world: WorldStage | null = null;
+  private worldFilm: WorldFilm | null = null;
 
   /** Shared geometry — one of each shape for the whole player. */
   private geo = {
@@ -171,6 +176,7 @@ export class MotionPlayer {
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
+    this.world?.setSize(this.width, this.height);
     this.glowCanvas = null;
     this.glowCtx = null;
   }
@@ -184,6 +190,13 @@ export class MotionPlayer {
     if (this.film?.id === film.id && this.film === film) return;
     this.clearScenes();
     this.film = film;
+    if (film.world) {
+      if (!this.world) this.world = new WorldStage(this.renderer, this.quality, this.width, this.height);
+      if (this.worldFilm !== film.world) {
+        this.world.setFilm(film.world);
+        this.worldFilm = film.world;
+      }
+    }
     this.current = null;
     if (!this.env) this.env = buildEnv(this.renderer);
     this.scene.environment = this.env;
@@ -204,6 +217,11 @@ export class MotionPlayer {
     const film = this.film;
     if (!film) {
       this.clear();
+      return;
+    }
+    if (film.world && this.world) {
+      this.world.render(t);
+      this.compositeWorld(t, film, film.world);
       return;
     }
     const scene = sceneAt(film, t);
@@ -230,6 +248,8 @@ export class MotionPlayer {
   }
 
   dispose() {
+    this.world?.dispose();
+    this.world = null;
     this.clearScenes();
     for (const g of Object.values(this.geo)) g.dispose();
     for (const r of this.rings) {
@@ -640,6 +660,56 @@ export class MotionPlayer {
 
     if (this.guides) this.drawGuides();
     void built;
+  }
+
+  /**
+   * The world film's frame: the WebGL picture (already bloomed and focused by
+   * the world stage), the concept's title card, a vignette and the fades.
+   */
+  private compositeWorld(t: number, film: MotionFilm, wf: WorldFilm) {
+    const { ctx, width, height } = this;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(this.gl, 0, 0, width, height);
+
+    // Title card — the reference opens on one; every concept gets its own.
+    const card = Math.min(1, Math.max(0, (t - 0.25) / 0.6)) * Math.min(1, Math.max(0, (3.6 - t) / 0.8));
+    if (card > 0.004) {
+      const short = Math.min(width, height);
+      ctx.save();
+      ctx.globalAlpha = card;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = short / 40;
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.font = `500 ${Math.round(short / 42)}px ui-sans-serif, system-ui, "Segoe UI", sans-serif`;
+      const small = "a  m u s i c   e x p e r i m e n t";
+      ctx.fillText(small, width / 2, height / 2 - short / 13);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `600 ${Math.round(short / 12)}px "Iowan Old Style", "Palatino Linotype", Georgia, serif`;
+      ctx.fillText(wf.concept.name, width / 2, height / 2 + short / 60);
+      ctx.fillStyle = "rgba(255,255,255,0.62)";
+      ctx.font = `400 ${Math.round(short / 36)}px ui-sans-serif, system-ui, "Segoe UI", sans-serif`;
+      ctx.fillText(film.title, width / 2, height / 2 + short / 9);
+      ctx.restore();
+    }
+
+    const grad = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.36, width / 2, height / 2, Math.max(width, height) * 0.8);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, "rgba(0,0,0,0.42)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    const dur = film.durationSec;
+    const fade = Math.max(0, 0.6 - t) / 0.6 + Math.max(0, t - (dur - 0.9)) / 0.9;
+    if (fade > 0.002) {
+      ctx.globalAlpha = Math.min(1, fade);
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
+    }
+    if (this.guides) this.drawGuides();
   }
 
   /**

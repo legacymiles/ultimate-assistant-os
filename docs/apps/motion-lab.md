@@ -2,7 +2,7 @@
 
 Route: `/apps/motion-lab` · Category: Video · Live
 
-Record reviewed: 2026-12-18
+Record reviewed: 2026-12-23
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -14,6 +14,37 @@ Record reviewed: 2026-12-18
 Upload any song and Motion Lab listens to it for real — tempo and its changes, every kick, snare and hi-hat, the individual notes and the chords under them, which instruments are playing, where the song builds, drops and goes quiet — then builds a 3D film where a ball, dozens of instrument objects and the architecture around them land EXACTLY on those moments. Not a visualiser: impact times come from the music and every launch is solved backwards from them, so 100% of the landings sit inside one video frame of the note they belong to, measured and printed. Ten looks that blend, a camera director that cuts on bar lines, per-instrument lighting and particles, and a world that changes with each section. Tell it what you want in plain words and it changes only that — the rest of the film stays as it was. Exports real MP4 up to 4K in any shape with your own audio muxed in sync, in the browser or on your PC.
 
 ## Features
+
+**A new world for every song (rebuilt 2026-12-23)** — `src/lib/motion-lab/worlds/`. The owner's ask:
+*"it should be complete new environments, objects, settings etc… 4 raindrops bouncing on clouds 1 song,
+3 balls on fire bouncing in puddles to another song, 5 people falling on a colourful endless keyboard…
+I do not want ideas repeated, save them all"*, and the reference video (Polyfjord's light comets landing
+on sheet music). A film now has a **world** (`WorldFilm`) on top of the old engine:
+- **Concept grammar** (`grammar.ts`) — world × cast × count 1–5 × camera × palette, with an optional
+  mid-song turn: 5 worlds (The Score, Clouds, Puddles street, Endless Keyboard, Block Drop) × 5 casts
+  (light comet, raindrop, fireball, person, glass marble) × 4 cameras × 6 palettes = 3,150 worlds. The
+  owner's four examples are the signatures and come first.
+- **Never repeats** — each song draws a world not in the **Idea Bank** (`bank.ts`, synced key
+  `motion-lab:bank:v1`) that differs from the last one on at least four axes (always a new world AND a
+  new cast). Only when all 3,150 are spent does the least-used one come back.
+- **Pitch is a place, time is a moment** (`film.ts`) — each landing's position comes from its note (a
+  notehead on the staff, a cloud at its pitch's height, the key itself on the keyboard, a puddle lane,
+  a block tier), its time from the note; arcs between landings are solved in closed form, so 100% land
+  on their note (the In sync? number now measures the world's own landings). Chord fans: two bodies
+  split off to land a chord's 3rd and 5th. The turn happens at the song's biggest arousal jump.
+- **Renderers** (`render/`) — Three.js with bloom + depth of field: `score.ts` (paper, staves, clefs,
+  ink noteheads that light and stay lit), `clouds.ts` (gradient sky, instanced puffs, cloud sea),
+  `puddles.ts` (wet asphalt, neon signs, reflections, steam), `keyboard.ts` (endless candy keys that
+  press and glow), `blocks.ts` (tetrominoes that drop and lock on the beat into a wall), `cast.ts`
+  (comet ribbons, glass drops, fireballs with embers, marbles, articulated people — never stick
+  figures), `stage.ts` (camera per style that backs off when the bodies are spread wide, look blending
+  across a turn, title card).
+- **On screen fast** — the analyser hands over a quick reading (beat, sections, drums) before the
+  melody pass; the world moves 1.7 s after the drop (was ~6.4 s) and the notes swap in at ~3.7 s.
+- **World bar + Idea Bank** (`Worlds.tsx`) — the world's name and line over the stage; **Surprise me**
+  (a brand-new world in ~0.6 s, nothing re-analysed); **Type a world** ("3 balls on fire bouncing in
+  puddles", read locally, no model needed); **Idea Bank** — every world made, with a thumbnail, Use
+  this world and ★ Favourite. The chat also understands world words first.
 
 **Listening** — `src/lib/motion-lab/analyze.client.ts` decodes the file in the browser and runs eight
 stages, each reporting itself. Tempo, the beat grid, bar lines, sections, the drum lanes (kick, snare,
@@ -139,7 +170,20 @@ this browser supports without pulling the renderer. First Load JS for the page w
 - **Nothing decorative owns opacity.** Entrance animations move only: a frozen animation (background
   tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0.
 
+- **A new song never repeats a world** and differs from the last on ≥ 4 axes; the Idea Bank keeps every
+  one. `worlds.test.ts` runs 20 songs in a row to prove it.
+- **Every world lands 100% on its notes** in all eight genres (worst miss < 1 mm in the tests).
+- **The owner's three example sentences** typed into Type a world build exactly those worlds.
+- **A moving world within ~2 s of the drop.** If the quick reading stops being shown, this regresses.
+- **No world renders blown-out white.** Each world's `look` sets `env` (reflection strength); every
+  one was tuned on screen after its first render was a white haze.
+
 ## Requested, not built yet
+
+- **Flux backdrop plates and a Blender figure** for the worlds (planned as free assets on WanGP /
+  Blender) — WanGP was not running during the rebuild. NOT BUILT.
+- **Render on my PC with a world film** — the FILM JSON hand-off is cut at 120k characters, which a
+  long song's world film can exceed. Untested.
 
 - **Post it to a persona** — hand a finished render to Personas Studio's posting queue, the way Money
   Agent Studio does. The render is already stored under a key the hand-off could read. NOT BUILT.
@@ -181,6 +225,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 ### Data & database rules
 
+- Saved data `motion-lab:bank:v1` — `src/lib/motion-lab/worlds/bank.ts`
 - Saved data `motion-lab:v1` — `src/lib/motion-lab/client.ts`
 - Server docs (server_docs via readDoc/writeDoc) — `src/lib/motion-lab/server/store.ts`
 
@@ -192,4 +237,5 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Tests
 
 - `src/lib/motion-lab/motion-lab.test.ts`
+- `src/lib/motion-lab/worlds/worlds.test.ts`
 <!-- code:end -->

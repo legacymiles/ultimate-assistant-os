@@ -49,6 +49,12 @@ export interface AnalyzeOptions {
   /** The owner's genre override. */
   genre?: GenreId;
   signal?: AbortSignal;
+  /**
+   * Called once, as soon as the beat, sections and drums are known — before
+   * the slow melody pass. Lets the page put a moving world on screen in about
+   * a second and swap the notes in when they arrive (C8: first frame < 2 s).
+   */
+  onQuick?: (r: AnalyzeResult) => void;
 }
 
 export interface AnalyzeResult {
@@ -132,6 +138,27 @@ export async function analyzeTrack(file: File, opts: AnalyzeOptions = {}): Promi
 
   say(0.48, "Reading the song's structure…");
   const map = buildMusicMap({ timeline, samples: audio.samples, sampleRate: audio.sampleRate });
+  if (opts.onQuick) {
+    try {
+      const quick = buildAnalysis({
+        name: timeline.name,
+        durationSec: audio.durationSec,
+        map,
+        key: features.key,
+        keyConfidence: features.keyConfidence,
+        bpmConfidence: features.bpmConfidence,
+        lanes,
+        notes: [],
+        chords: [],
+        instruments: { low: [], mid: [], high: [], vocal: [] },
+        peaks: audio.peaks,
+        ...(opts.genre ? { genre: opts.genre } : {}),
+      });
+      opts.onQuick({ analysis: quick, audio, buffer, notes: [] });
+    } catch {
+      // The quick look is a bonus; the full analysis below still runs.
+    }
+  }
   await yieldUI();
   stop();
 

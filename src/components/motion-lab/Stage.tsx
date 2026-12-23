@@ -160,13 +160,15 @@ export function Stage({ film, analysis, audio, accuracy, quality, handle, onThum
    * playhead back.
    */
   const shot = useCallback(
-    (t: number) => {
+    (t: number, back?: number) => {
       const p = player.current;
       if (!p) return "";
       try {
         p.render(t);
         const url = p.canvas.toDataURL("image/jpeg", 0.7);
-        p.render(at);
+        // Put back the frame being shown — the caller's instant when it has
+        // one: right after a seek, `at` in this closure is still the old time.
+        p.render(back ?? at);
         return url;
       } catch (e) {
         reportCaught(e, "motion-lab/thumb");
@@ -183,7 +185,7 @@ export function Stage({ film, analysis, audio, accuracy, quality, handle, onThum
       p.render(t);
       if (!thumbed.current && film && t > 0.5) {
         thumbed.current = film.id;
-        const still = shot(Math.min(t, duration * 0.4));
+        const still = shot(Math.min(t, duration * 0.4), t);
         if (still) onThumb?.(still);
       }
     },

@@ -1079,3 +1079,83 @@
 .ml-open:hover .ml-item__name { color: #ffffff; }
 .ml-open:hover .ml-item__meta { color: var(--ml-dim); }
 .ml-open:hover { transform: translateY(-1px); }
+
+/* --- Worlds: the concept bar and the idea bank (2026-12-23) ------------------ */
+.ml-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.ml-world {
+  --ml-w1: var(--ml-hero);
+  --ml-w2: var(--ml-accent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--ml-edge);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--ml-w1) 22%, transparent), transparent 60%),
+    radial-gradient(90% 120% at 100% 100%, color-mix(in oklab, var(--ml-w2) 16%, transparent), transparent 60%),
+    var(--ml-glass);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+.ml-world__id { display: grid; gap: 4px; min-width: 0; }
+.ml-world__kicker { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ml-dim); }
+/* Magic UI "Animated Shiny Text": a light band sweeps across the words. */
+.ml-world__name {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: clamp(28px, 3.4vw, 44px);
+  line-height: 1.05;
+  font-weight: 600;
+  color: transparent;
+  background: linear-gradient(100deg, var(--ml-ink) 0%, var(--ml-ink) 38%, #fff 48%, var(--ml-w1) 54%, var(--ml-ink) 64%, var(--ml-ink) 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ml-shiny 4.8s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+@keyframes ml-shiny { from { background-position: 100% 0; } to { background-position: -60% 0; } }
+.ml-world__line { font-size: 16px; color: var(--ml-dim); max-width: 80ch; }
+.ml-world__id { grid-template-columns: minmax(0, 1fr); }
+.ml-world__acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ml-world__type { display: flex; gap: 8px; align-items: center; flex: 1 1 340px; min-width: 0; }
+.ml-world__type .ml-input { min-height: 56px; flex: 1; min-width: 0; font-size: 16px; }
+.ml-world__miss { grid-column: 1 / -1; margin: 0; color: var(--ml-hero); font-size: 15px; }
+
+.ml-bank__h { margin: 18px 0 10px; font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ml-dim); }
+.ml-bank { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; perspective: 900px; }
+.ml-bank__card {
+  --rx: 0deg;
+  --ry: 0deg;
+  display: grid;
+  grid-template-rows: 150px auto auto;
+  border: 1px solid var(--ml-edge);
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ml-glass-2);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s;
+}
+.ml-bank__card:hover { border-color: var(--ml-edge-lit); }
+.ml-bank__art { background-size: cover; background-position: center; position: relative; transform: translateZ(30px); }
+.ml-bank__dots { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 8px; }
+.ml-bank__dots i { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 18px currentColor; }
+.ml-bank__body { display: grid; gap: 6px; padding: 14px 16px 8px; transform: translateZ(18px); }
+.ml-bank__body strong { font-size: 19px; }
+.ml-bank__body span { color: var(--ml-dim); font-size: 14.5px; line-height: 1.4; }
+.ml-bank__tags { font-size: 13px !important; color: var(--ml-faint) !important; }
+.ml-bank__acts { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 16px; }
+.ml-bank__acts .ml-btn { min-height: 44px; }
+.ml-bank__empty { color: var(--ml-dim); font-size: 16px; }
+
+@media (max-width: 860px) {
+  .ml-world { grid-template-columns: 1fr; }
+  .ml-world__acts { justify-content: stretch; }
+  .ml-world__acts > .ml-btn, .ml-world__type { flex: 1 1 100%; }
+  .ml-world__type .ml-input { min-width: 0; flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-world__name { animation: none; background-position: 50% 0; }
+  .ml-bank__card { transition: none; transform: none; }
+}

@@ -29,6 +29,8 @@
 import type { StructureLabel } from "@/lib/seedance/audio/music-map";
 
 /** Re-exported: a section label is part of this app's contract too. */
+import type { WorldFilm } from "./worlds/film";
+
 export type { StructureLabel };
 
 // --- the music, as the animation engine consumes it -------------------------
@@ -563,6 +565,11 @@ export interface MotionFilm {
   tint?: Partial<Palette>;
   /** Gravity for the film, m/s². Lower feels dreamier. */
   gravity: number;
+  /**
+   * The world film: a concept (world, cast, count, camera, palette) and every
+   * landing placed by pitch. When present, this is what the player draws.
+   */
+  world?: WorldFilm;
 }
 
 // --- projects ---------------------------------------------------------------

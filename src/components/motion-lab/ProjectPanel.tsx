@@ -11,6 +11,8 @@
 import { useRef, useState } from "react";
 
 import { mmss } from "@/lib/motion-lab/film";
+import { actAt } from "@/lib/motion-lab/worlds/film";
+import { WORLDS } from "@/lib/motion-lab/worlds/grammar";
 import { renderDownloadUrl } from "@/lib/motion-lab/client";
 import { preset } from "@/lib/motion-lab/presets";
 import type { MotionProject, ProjectSummary } from "@/lib/motion-lab/types";
@@ -141,12 +143,18 @@ export function ProjectPanel({
               <span>{project.film.scenes.length}</span>
             </div>
             <div className="ml-list">
-              {project.film.scenes.map((s) => (
-                <button key={s.id} type="button" className="ml-item" onClick={() => onJumpTo(s.startSec)} title={s.intent}>
-                  <span className="ml-item__name">{s.label} — {s.world.replace(/-/g, " ")}</span>
+              {project.film.scenes.map((s) => {
+                // A world film names the world each section is in (the old
+                // engine's place names would not match what is on screen).
+                const wf = project.film?.world;
+                const place = wf ? WORLDS.find((w) => w.kind === actAt(wf, s.startSec + 0.01).world)?.name ?? "" : s.world.replace(/-/g, " ");
+                return (
+                <button key={s.id} type="button" className="ml-item" onClick={() => onJumpTo(s.startSec)} title={wf ? `${s.label} in ${place}` : s.intent}>
+                  <span className="ml-item__name">{s.label} — {place}</span>
                   <span className="ml-item__meta">{mmss(s.startSec)}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : null}

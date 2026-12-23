@@ -39,6 +39,9 @@ export const SKIPPED = {
     // Motion Lab: a song, its measurements and the 3D film built from it. The
     // only address it ever holds is where its own MP4 is stored.
     "motion-lab:v1", "src/lib/motion-lab/server/store.ts",
+    // Motion Lab's Idea Bank: the worlds it has made (concept axes, song name,
+    // a thumbnail). No addresses at all.
+    "motion-lab:bank:v1",
     // Content Creator Studio's row-shaped half. A post's `url` is where that
     // video lives on TikTok or Instagram — a thing the persona published, not a
     // site the owner saved. The addresses the library DOES want from this app

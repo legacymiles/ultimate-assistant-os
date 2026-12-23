@@ -1,0 +1,38 @@
+{
+  "name": "Motion Lab",
+  "slug": "motion-lab",
+  "root": "C:\\Users\\honey\\Projects\\ultimate-assistant-os\\.claude\\worktrees\\reverent-volhard-493b54",
+  "created": "2026-12-23T19:20:54.664Z",
+  "depth": "plain",
+  "stack": "Next.js 15 + Three.js inside the plugins app (existing Motion Lab)",
+  "phase": "discover",
+  "phases": {
+    "discover": {
+      "status": "in_progress"
+    },
+    "architecture": {
+      "status": "pending"
+    },
+    "design": {
+      "status": "pending"
+    },
+    "prototype": {
+      "status": "pending"
+    },
+    "build": {
+      "status": "pending"
+    },
+    "test": {
+      "status": "pending"
+    },
+    "repair": {
+      "status": "pending"
+    },
+    "ship": {
+      "status": "pending"
+    }
+  },
+  "app": {},
+  "prototype": {},
+  "updated": "2026-12-23T19:20:54.665Z"
+}

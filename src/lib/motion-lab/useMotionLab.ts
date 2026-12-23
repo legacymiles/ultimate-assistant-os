@@ -38,6 +38,10 @@ import { briefOf, buildFilm, filmBrief, patchFilm, type FilmPatch } from "./film
 // encoder reaches the renderer, and the renderer is Three.js.
 import type { RenderOptions, RenderProgress } from "./encode";
 import { measureAccuracy } from "./accuracy";
+import { loadLocal, pullRemote, saveSynced } from "@/lib/sync/appState";
+import { BANK_KEY, emptyBank, lastConcept, mergeBanks, remember, setThumb as bankThumb, toggleFavourite, usedSet, wall, type Bank } from "./worlds/bank";
+import { conceptFromWords, drawConcept, fingerprint, type Concept } from "./worlds/grammar";
+import { landingAccuracy } from "./worlds/film";
 import type {
   Aspect,
   DirectorTurn,
@@ -53,6 +57,22 @@ import type {
 
 const id = (p: string) => `${p}-${Math.random().toString(36).slice(2, 10)}`;
 const now = () => new Date().toISOString();
+/** A thumbnail small enough to keep dozens in the bank (it syncs to the account). */
+function shrink(dataUrl: string): string {
+  if (typeof document === "undefined" || !dataUrl.startsWith("data:")) return dataUrl;
+  try {
+    const img = new Image();
+    img.src = dataUrl;
+    if (!img.complete || !img.naturalWidth) return dataUrl.length < 60_000 ? dataUrl : "";
+    const c = document.createElement("canvas");
+    c.width = 240;
+    c.height = Math.round((240 * img.naturalHeight) / img.naturalWidth);
+    c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.6);
+  } catch {
+    return "";
+  }
+}
 const plain = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
 export function emptyProject(title = "New film"): MotionProject {
@@ -111,7 +131,34 @@ export function useMotionLab() {
   const [note, setNote] = useState("");
   const [brain, setBrain] = useState("");
 
+  /**
+   * The idea bank: every concept ever made, so a new song never gets one
+   * already used, and any of them can be used again on purpose.
+   */
+  const [bank, setBankState] = useState<Bank>(emptyBank);
+  const bankRef = useRef<Bank>(bank);
+  const setBank = useCallback((next: Bank) => {
+    bankRef.current = next;
+    setBankState(next);
+    saveSynced(BANK_KEY, next);
+  }, []);
+  useEffect(() => {
+    const local = loadLocal<Bank>(BANK_KEY, emptyBank());
+    bankRef.current = local;
+    setBankState(local);
+    void pullRemote<Bank>(BANK_KEY).then((remote) => {
+      if (!remote?.data?.entries) return;
+      const merged = mergeBanks(bankRef.current, remote.data);
+      bankRef.current = merged;
+      setBankState(merged);
+    }).catch(() => undefined);
+  }, []);
+  /** A concept chosen before there is a song (Surprise me / Type a world on the empty screen). */
+  const [pendingWorld, setPendingWorld] = useState<Concept | null>(null);
+
   const abort = useRef<AbortController | null>(null);
+  /** How long the last drop took to put a moving world on screen. */
+  const firstFrameMs = useRef<number | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // --- loading --------------------------------------------------------------
@@ -221,11 +268,40 @@ export function useMotionLab() {
     setNote("");
 
     try {
-      const out = await analyzeTrack(file, { onProgress: setProgress, signal: ctrl.signal });
+      const seed = Math.floor(Math.random() * 1e6);
+      // A new song gets a new world: never one in the bank, always far from the last.
+      // Drawn once, from the first reading, so the quick film and the full one match.
+      let concept: Concept | null = pendingWorld;
+      const drawFor = (a: MusicAnalysis) =>
+        (concept ??= drawConcept(a, { used: usedSet(bankRef.current), previous: lastConcept(bankRef.current), seed }));
+      const started = performance.now();
+      firstFrameMs.current = null;
+      const out = await analyzeTrack(file, {
+        onProgress: setProgress,
+        signal: ctrl.signal,
+        // The world starts moving on the beat and drums while the melody is
+        // still being read; the full film replaces it a few seconds later.
+        onQuick: (q) => {
+          const c = drawFor(q.analysis);
+          const quickFilm = buildFilm(q.analysis, { ...defaultBrief(q.analysis, seed), ...(pendingStyle ? { style: pendingStyle } : {}), world: c });
+          setAudio({ buffer: q.buffer, projectId: base.id });
+          setProject({
+            ...base,
+            title: base.title === "New film" ? q.analysis.name : base.title,
+            analysis: q.analysis,
+            film: quickFilm,
+            status: "ready",
+          });
+          firstFrameMs.current = Math.round(performance.now() - started);
+        },
+      });
       const analysis = out.analysis;
-      const brief = defaultBrief(analysis, Math.floor(Math.random() * 1e6));
-      const film = buildFilm(analysis, pendingStyle ? { ...brief, style: pendingStyle } : brief);
-      const acc = measureAccuracy(film, analysis);
+      const brief = defaultBrief(analysis, seed);
+      const concept_ = drawFor(analysis);
+      setPendingWorld(null);
+      const film = buildFilm(analysis, { ...(pendingStyle ? { ...brief, style: pendingStyle } : brief), world: concept_ });
+      setBank(remember(bankRef.current, concept_, analysis.name));
+      const acc = film.world ? landingAccuracy(film.world) : null;
 
       const withTrack: MotionProject = {
         ...base,
@@ -248,7 +324,7 @@ export function useMotionLab() {
             id: id("t"),
             at: now(),
             role: "jarvis",
-            text: `${analysis.name}: ${Math.round(analysis.bpm)} BPM, ${analysis.key}, ${analysis.sections.length} sections, ${analysis.events.length} musical events. Built a first cut — ${Math.round(acc.withinFrame * 100)}% of its ${acc.impacts} landings are inside one frame of the note they belong to. Tell me what you want it to look like.`,
+            text: `${analysis.name}: ${Math.round(analysis.bpm)} BPM, ${analysis.key}, ${analysis.sections.length} sections. This song's world is “${concept_.name}” — ${concept_.line}. ${acc ? `${acc.landings} landings, ${Math.round(acc.onTheNote * 100)}% exactly on their note.` : ""}${firstFrameMs.current != null ? ` Moving after ${(firstFrameMs.current / 1000).toFixed(1)} s.` : ""} Press Surprise me for a different world, or type one (“4 raindrops on clouds”).`,
             changed: ["the first cut"],
             ...(out.notes.length ? { error: out.notes.join(" ") } : {}),
           },
@@ -274,7 +350,7 @@ export function useMotionLab() {
       setProgress(null);
       if (abort.current === ctrl) abort.current = null;
     }
-  }, [project, create, commit, pendingStyle]);
+  }, [project, create, commit, pendingStyle, pendingWorld, setBank]);
 
   /** Re-decodes a project's stored song, for playback and export on this device. */
   /**
@@ -316,6 +392,56 @@ export function useMotionLab() {
     return out.changed;
   }, [project, commit]);
 
+  // --- worlds --------------------------------------------------------------
+
+  /** Put a concept on the open film (or hold it for the first song). */
+  const applyWorld = useCallback((concept: Concept, said?: string) => {
+    if (!project?.film || !project.analysis) {
+      setPendingWorld(concept);
+      setNote(`Your next song becomes “${concept.name}”.`);
+      return [`the world → ${concept.name}`];
+    }
+    const out = patchFilm(project.film, project.analysis, { world: concept });
+    if (out.scope === "none") return [];
+    setBank(remember(bankRef.current, concept, project.analysis.name));
+    commit({
+      ...project,
+      film: out.film,
+      previous: project.film,
+      turns: [
+        ...project.turns,
+        ...(said ? [{ id: id("t"), at: now(), role: "owner" as const, text: said }] : []),
+        { id: id("t"), at: now(), role: "jarvis" as const, text: `Now: “${concept.name}” — ${concept.line}.`, changed: out.changed },
+      ],
+    });
+    setNote("");
+    return out.changed;
+  }, [project, commit, setBank]);
+
+  /** A world this song has never had, far from the one on screen. Under a second. */
+  const surprise = useCallback(() => {
+    const a = project?.analysis;
+    const base = a ?? { name: "next song", bpm: 110, energyCurve: [0.5], genre: "edm" as const };
+    const concept = drawConcept(base, {
+      used: usedSet(bankRef.current),
+      previous: project?.film?.world?.concept ?? lastConcept(bankRef.current),
+      seed: Math.floor(Math.random() * 2 ** 31),
+    });
+    return applyWorld(concept);
+  }, [project, applyWorld]);
+
+  /** "4 raindrops bouncing on clouds" → that world. Returns false when the words name no world. */
+  const typeWorld = useCallback((text: string) => {
+    const want = conceptFromWords(text);
+    if (!want) return false;
+    const a = project?.analysis ?? { name: text, bpm: 110, energyCurve: [0.5], genre: "edm" as const };
+    const concept = drawConcept(a, { want, used: usedSet(bankRef.current), seed: Math.floor(Math.random() * 2 ** 31) });
+    applyWorld(concept, text);
+    return true;
+  }, [project, applyWorld]);
+
+  const favourite = useCallback((fp: string) => setBank(toggleFavourite(bankRef.current, fp)), [setBank]);
+
   /**
    * A turn of the chat.
    *
@@ -328,6 +454,9 @@ export function useMotionLab() {
       setNote("Add a song first — there is nothing to direct yet.");
       return;
     }
+    // Words that name a world ("fire in puddles", "5 people on a keyboard") are
+    // read here, instantly and with no model: the world changes, nothing else.
+    if (conceptFromWords(said) && typeWorld(said)) return;
     const mine: DirectorTurn = { id: id("t"), at: now(), role: "owner", text: said };
     let working: MotionProject = { ...project, turns: [...project.turns, mine], status: "directing" };
     commit(working, true);
@@ -392,7 +521,7 @@ export function useMotionLab() {
       setBusy(null);
       setBrain("");
     }
-  }, [project, commit]);
+  }, [project, commit, typeWorld]);
 
   // --- saved things ---------------------------------------------------------
 
@@ -419,7 +548,12 @@ export function useMotionLab() {
   const setThumb = useCallback((thumb: string) => {
     if (!project || project.thumb === thumb) return;
     commit({ ...project, thumb });
-  }, [project, commit]);
+    const c = project.film?.world?.concept;
+    if (c) {
+      const fp = fingerprint(c);
+      if (!bankRef.current.entries.find((e) => e.fingerprint === fp)?.thumb) setBank(bankThumb(bankRef.current, fp, shrink(thumb)));
+    }
+  }, [project, commit, setBank]);
 
   const clearCompare = useCallback(() => {
     if (!project?.previous) return;
@@ -618,6 +752,12 @@ export function useMotionLab() {
     render,
     renderOnPC,
     cancel,
+    bank: wall(bank),
+    pendingWorld,
+    surprise,
+    typeWorld,
+    applyWorld,
+    favourite,
   };
 }
 

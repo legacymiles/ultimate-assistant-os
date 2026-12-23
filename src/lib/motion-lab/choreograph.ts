@@ -35,6 +35,7 @@
 // Pure. No THREE, no fetch, no React.
 // ---------------------------------------------------------------------------
 
+import type { Concept } from "./worlds/grammar";
 import { genreProfile } from "./genres";
 import { eventsIn } from "./music";
 import { resolveLook, sceneTint, type Look } from "./presets";
@@ -107,6 +108,11 @@ export interface DirectionBrief {
   title?: string;
   /** Colours named by the owner, overriding the preset's palette. */
   tint?: Partial<Palette>;
+  /**
+   * The world concept — "Fire in Puddles", "Rain on Clouds". When set, the film
+   * gets a WorldFilm (worlds/film.ts) and is drawn by the world renderer.
+   */
+  world?: Concept;
 }
 
 /** The brief a fresh project starts from, before anyone has typed anything. */

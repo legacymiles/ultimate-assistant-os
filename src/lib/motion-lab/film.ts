@@ -24,6 +24,8 @@ import { directCamera } from "./camera";
 import { choreograph, dialsFor, type DirectionBrief, type Dials, type SceneDirective } from "./choreograph";
 import { directEffects } from "./effects";
 import { resolveLook } from "./presets";
+import { buildWorldFilm } from "./worlds/film";
+import { nameFor, type Concept } from "./worlds/grammar";
 import type {
   Aspect,
   CameraShot,
@@ -58,6 +60,10 @@ export function buildFilm(a: MusicAnalysis, brief: DirectionBrief, o: BuildOptio
     seed: brief.seed,
     ...(o.effects?.maxAtOnce ? { maxAtOnce: o.effects.maxAtOnce } : {}),
   });
+  if (brief.world) {
+    film.world = buildWorldFilm(a, brief.world);
+    film.concept = brief.world.line;
+  }
   return film;
 }
 
@@ -75,6 +81,12 @@ export function buildFilm(a: MusicAnalysis, brief: DirectionBrief, o: BuildOptio
  */
 export interface FilmPatch {
   concept?: string;
+  /**
+   * A change of world concept: any axis (world, cast, count, camera, palette,
+   * turn), or a whole new concept. Rebuilds only the world film — the timeline,
+   * the song's reading and every other setting come through untouched.
+   */
+  world?: Partial<Concept>;
   title?: string;
   /** A whole new style, or one side of the blend. */
   style?: Partial<StyleBlend>;
@@ -136,6 +148,19 @@ export function patchFilm(film: MotionFilm, a: MusicAnalysis, patch: FilmPatch, 
     }
     changed.push(amb.sectionId ? `lighting on ${label(film, amb.sectionId)}` : "lighting on every scene");
     return { film: next, changed, scope: "lighting" };
+  }
+
+  // --- world concept only: rebuild the world film, keep everything else -----
+  if (patch.world && !GLOBAL.some((k) => patch[k] !== undefined) && !patch.scenes?.length && !patch.camera && !patch.effects) {
+    const base = film.world?.concept;
+    // A whole concept (it has a name) replaces the old one outright — merging
+    // would carry the old one's turn into a world that never asked for it.
+    const merged = (patch.world.name ? { ...patch.world } : { ...(base ?? {}), ...patch.world }) as Concept;
+    if (!merged.world || !merged.cast) return { film, changed: [], scope: "none" };
+    const named = { ...merged, ...nameFor(merged), seed: merged.seed ?? film.seed };
+    const out = { ...film, world: buildWorldFilm(a, named), concept: named.line };
+    changed.push(`the world → ${named.name}`);
+    return { film: out, changed, scope: "scenes" };
   }
 
   const brief = briefOf(film);
@@ -253,6 +278,7 @@ export function briefOf(film: MotionFilm): DirectionBrief {
     dials: film.dials,
     title: film.title,
     ...(film.tint ? { tint: film.tint } : {}),
+    ...(film.world ? { world: film.world.concept } : {}),
     scenes: film.scenes.map((s) => ({ sectionId: s.id, world: s.world, seed: s.seed, intent: s.intent })),
   };
 }

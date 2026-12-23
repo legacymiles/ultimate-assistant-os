@@ -1,0 +1,9 @@
+{
+  "name": "Motion Lab",
+  "entry": "home",
+  "pages": [
+    { "id": "home", "path": "/", "title": "Home", "auth": "public", "purpose": "{{…}}", "states": ["default"], "screen": "home.html",
+      "links": [ { "to": "home", "via": "logo" } ] }
+  ],
+  "flows": []
+}

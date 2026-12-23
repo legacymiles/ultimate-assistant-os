@@ -32,6 +32,7 @@
 // only says "7.2" teaches nobody anything.
 // ---------------------------------------------------------------------------
 
+import type { WorldFilm } from "./worlds/film";
 import { arcAt, flightAt } from "./solver";
 import { genreProfile } from "./genres";
 import { durationOf, impactsOf, mmss } from "./film";
@@ -62,6 +63,7 @@ export interface AccuracyReport {
  * event occupies. They fail independently and mean different things.
  */
 export function measureAccuracy(film: MotionFilm, a: MusicAnalysis, fps = 30): AccuracyReport {
+  if (film.world) return measureWorld(film.world, a, fps);
   const frame = 1 / fps;
   let posSum = 0;
   let posWorst = 0;
@@ -331,3 +333,54 @@ const round = (n: number, places: number) => {
   const k = Math.pow(10, places);
   return Math.round(n * k) / k;
 };
+
+/**
+ * The same two errors for a world film: where each body is at its landing's
+ * instant versus where the landing is (solver), and how far the landing's
+ * instant is from the nearest thing the song actually did (choreography).
+ */
+function measureWorld(wf: WorldFilm, a: MusicAnalysis, fps: number): AccuracyReport {
+  const frame = 1 / fps;
+  const times = [...a.notes.map((n) => n.atSec), ...a.events.map((e) => e.atSec), ...a.chords.map((c) => c.atSec)].sort((x, y) => x - y);
+  const nearest = (t: number) => {
+    let lo = 0;
+    let hi = times.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (times[mid] < t) lo = mid + 1;
+      else hi = mid;
+    }
+    const c = [times[lo], times[lo - 1]].filter((x) => x !== undefined) as number[];
+    return c.length ? Math.min(...c.map((x) => Math.abs(x - t))) : 0;
+  };
+  let posSum = 0;
+  let posWorst = 0;
+  let timeSum = 0;
+  let timeWorst = 0;
+  let half = 0;
+  let one = 0;
+  for (const l of wf.landings) {
+    const fl = l.chordTone ? wf.flights.find((x) => x.id === l.id) : wf.flights.find((x) => x.voice === l.voice && !x.fan);
+    if (!fl) continue;
+    const p = flightAt(fl.arcs, l.atSec);
+    const d = Math.hypot(p.x - l.pos.x, p.y - l.pos.y, p.z - l.pos.z);
+    const dt = nearest(l.atSec);
+    posSum += d;
+    posWorst = Math.max(posWorst, d);
+    timeSum += dt;
+    timeWorst = Math.max(timeWorst, dt);
+    if (d < 1e-3 && dt <= frame / 2) half += 1;
+    if (d < 1e-3 && dt <= frame) one += 1;
+  }
+  const n = Math.max(1, wf.landings.length);
+  return {
+    impacts: wf.landings.length,
+    meanPositionError: posSum / n,
+    worstPositionError: posWorst,
+    meanTimingErrorMs: Math.round((timeSum / n) * 1000 * 10) / 10,
+    worstTimingErrorMs: Math.round(timeWorst * 1000 * 10) / 10,
+    withinHalfFrame: half / n,
+    withinFrame: one / n,
+    fps,
+  };
+}

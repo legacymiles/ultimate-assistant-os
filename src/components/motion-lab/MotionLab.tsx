@@ -13,7 +13,7 @@
 // every action, so what is on screen and what is saved cannot disagree.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMotionLab } from "@/lib/motion-lab/useMotionLab";
 import { mmss } from "@/lib/motion-lab/film";
@@ -26,9 +26,10 @@ import { Director } from "./Director";
 import { ProjectPanel } from "./ProjectPanel";
 import { Stage, type StageHandle } from "./Stage";
 import { BenchSheet, ExportSheet, LookSheet, QualitySheet } from "./Sheets";
+import { IdeaBankSheet, WorldBar } from "./Worlds";
 import "./motion-lab.css";
 
-type Open = "look" | "export" | "quality" | "bench" | "compare" | null;
+type Open = "look" | "export" | "quality" | "bench" | "compare" | "bank" | null;
 
 export default function MotionLab() {
   const lab = useMotionLab();
@@ -71,13 +72,21 @@ export default function MotionLab() {
     stage.current?.seek(sec);
   }, []);
 
+  // Development only: lets the test tools seek to an exact moment.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") return;
+    (window as unknown as { __mlSeek?: (s: number) => void }).__mlSeek = jump;
+  }, [jump]);
+
   const ready = Boolean(film && analysis);
   // Two different progress shapes share one slot: the decoder reports a
   // fraction, the encoder reports frames. `total` is what tells them apart.
   const renderProgress = progress && "total" in progress ? (progress as RenderProgress) : null;
   const analyzeProgress = progress && !("total" in progress) ? (progress as AnalyzeProgress) : null;
 
+  const world = film?.world?.concept ?? null;
   const features: { id: Open | "new" | "song"; name: string; hint: string; on?: boolean; off?: boolean }[] = [
+    { id: "bank", name: "Idea Bank", hint: `${lab.bank.length} worlds made` },
     { id: "look", name: "The look", hint: "Ten presets, blended", off: !ready },
     { id: "quality", name: "In sync?", hint: accuracy ? `${Math.round(accuracy.withinFrame * 100)}% on the note` : "measure it", off: !ready },
     { id: "compare", name: "Before / after", hint: previous ? "see the last change" : "nothing to compare yet", off: !previous },
@@ -112,6 +121,10 @@ export default function MotionLab() {
           <button type="button" className="ml-feature" onClick={lab.create} disabled={busy !== null}>
             <span className="ml-feature__name">New film</span>
             <span className="ml-feature__hint">start again</span>
+          </button>
+          <button type="button" className="ml-feature" onClick={lab.surprise} disabled={busy !== null}>
+            <span className="ml-feature__name">Surprise me</span>
+            <span className="ml-feature__hint">a brand-new world</span>
           </button>
           {features.map((f) => (
             <button
@@ -178,6 +191,14 @@ export default function MotionLab() {
           />
 
           <section className="ml-pane--stage" id="ml-film" aria-label="The film">
+            <WorldBar
+              concept={world}
+              pending={lab.pendingWorld}
+              bankSize={lab.bank.length}
+              onSurprise={lab.surprise}
+              onType={lab.typeWorld}
+              onOpenBank={() => setOpen("bank")}
+            />
             <Stage
               film={film}
               analysis={analysis}
@@ -247,6 +268,19 @@ export default function MotionLab() {
       ) : null}
 
       {open === "bench" ? <BenchSheet onClose={() => setOpen(null)} /> : null}
+
+      {open === "bank" ? (
+        <IdeaBankSheet
+          entries={lab.bank}
+          current={world}
+          onUse={(c) => {
+            lab.applyWorld(c);
+            setOpen(null);
+          }}
+          onFavourite={lab.favourite}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
     </main>
   );
 }
