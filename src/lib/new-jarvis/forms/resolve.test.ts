@@ -629,7 +629,7 @@ describe("resolve reaches the board when nothing else placed the box", () => {
 
     const out = resolve({
       control: { ref: "r1", key: "city", label: "City", kind: "text", filled: false, preview: "", secret: false },
-      match: { ref: "r1", controlKey: "city", key: "city", confidence: 0.8, how: "catalogue", why: "the catalogue named it" },
+      match: { ref: "r1", controlKey: "city", key: "city", confidence: 0.8, how: "label", why: "the catalogue named it from the label" },
       record: null,
       nodes: [],
       board: data,
@@ -666,7 +666,7 @@ describe("resolve reaches the board when nothing else placed the box", () => {
 
     const out = resolve({
       control: { ref: "r1", key: "city", label: "City", kind: "text", filled: false, preview: "", secret: false },
-      match: { ref: "r1", controlKey: "city", key: "city", confidence: 0.8, how: "catalogue", why: "the catalogue named it" },
+      match: { ref: "r1", controlKey: "city", key: "city", confidence: 0.8, how: "label", why: "the catalogue named it from the label" },
       record: null,
       nodes: [],
       board: data,

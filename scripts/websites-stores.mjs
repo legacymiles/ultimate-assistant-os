@@ -86,6 +86,14 @@ export const SKIPPED = {
     "fno_areas", "fno_places", "fno_place_stats", "name",
     "src/lib/game-creator/store.ts", "src/lib/game-studio/server/store.ts",
   ],
+  "A waiting room: what is kept moves into a store the library already reads": [
+    // Forms chat intake. A detail the chat offers sits here only until the
+    // owner presses Keep it or Not that. Keep it writes it into `profiles:v1`,
+    // which the library DOES read, so an address typed into the chat reaches
+    // the library the moment it is accepted; Not that forgets it. Wiring this
+    // store in as well would list an address the owner has not accepted yet.
+    "forms-intake:v1",
+  ],
   "Settings, queues, keys and machine plumbing": [
     "ai-live-studio:v1", "ai-live-studio:perf:v1", "ea-world:v1", "h3lab:v1", "timeline-lab:model:v1",
     "jarvis-camera-watch:v1", "jarvis-ideas:v1", "jarvis-inbox-had:v1", "jarvis-launcher:v1",
