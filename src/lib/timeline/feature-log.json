@@ -1,5 +1,50 @@
 [
  {
+  "id": "f9a01b70:dashboard",
+  "date": "2026-12-23",
+  "slug": "dashboard",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f9a01b70:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f9a01b70:queue247",
+  "date": "2026-12-23",
+  "slug": "queue247",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f9a01b70:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dcc1c9a6:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Log the gflow image engine",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e784e5a7:image-studio",
   "date": "2026-12-23",
   "slug": "image-studio",
