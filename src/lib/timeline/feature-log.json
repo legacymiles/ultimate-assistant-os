@@ -1,5 +1,32 @@
 [
  {
+  "id": "ebe73a78:motion-lab",
+  "date": "2026-12-23",
+  "slug": "motion-lab",
+  "title": "Every song gets a brand-new world — comets on sheet music, raindrops on clouds, fire in puddles, people on an endless keyboard, falling bloc",
+  "detail": "- A concept grammar (5 worlds x 5 casts x 1-5 bodies x 4 cameras x 6 palettes, optional mid-song turn) makes 3,150 worlds; the owner's examples come first. - A new song never repeats a world and differs from the last on at least four axes; every world is kept in the Idea Bank (synced, thumbnails, fa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ebe73a78:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Every song gets a brand-new world — comets on sheet music, raindrops on clouds, fire in puddles, people on an endless keyboard, falling bloc",
+  "detail": "- A concept grammar (5 worlds x 5 casts x 1-5 bodies x 4 cameras x 6 palettes, optional mid-song turn) makes 3,150 worlds; the owner's examples come first. - A new song never repeats a world and differs from the last on at least four axes; every world is kept in the Idea Bank (synced, thumbnails, fa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dcc1c9a6:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Log the gflow image engine",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e784e5a7:image-studio",
   "date": "2026-12-23",
   "slug": "image-studio",
