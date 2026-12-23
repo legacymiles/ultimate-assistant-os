@@ -16,7 +16,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { PLANS, POOLS, summary } from "./flow-quota.mjs";
+import { PLANS, poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
 import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
 import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan } from "./flow-store.mjs";
@@ -114,7 +114,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === "--count" || a === "-n") opts.count = Number(argv[++i]);
     else if (a === "--out" || a === "-o") opts.outDir = argv[++i];
-    else if (a === "--model") opts.pin = { nb3: POOLS.NB3_1K, "2.1": POOLS.NB21, nb21: POOLS.NB21 }[String(argv[++i]).toLowerCase()] ?? null;
+    else if (a === "--model") opts.pin = poolFromName(argv[++i]);
     else if (a === "--size") opts.size = argv[++i];
     else rest.push(a);
   }

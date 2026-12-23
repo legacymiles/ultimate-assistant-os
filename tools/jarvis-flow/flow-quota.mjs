@@ -32,6 +32,34 @@ export const POOLS = /** @type {const} */ ({
   UPSCALE_4K: "upscale-4k",
 });
 
+/**
+ * The pool a caller means, from whatever they typed -- or null.
+ *
+ * This exists in ONE place because it was wrong in two. POOLS is keyed by
+ * constant NAME (NB3_1K), not by pool id, so the endpoint's
+ * `POOLS[body.model] ? body.model : null` was always undefined: it silently
+ * ignored `model` and drew the default ladder instead. Nothing failed, the
+ * picture came back fine, and only the quota ledger not adding up gave it
+ * away -- a wrong pool is invisible at the point of use, which is exactly the
+ * kind of bug that should not be re-implemented per caller.
+ *
+ * Returns null for anything unknown, so a caller gets the ladder rather than
+ * an error; the ladder is always a reasonable answer.
+ */
+export function poolFromName(name) {
+  const key = String(name ?? "").trim().toLowerCase();
+  if (!key) return null;
+  const alias = {
+    nb3: POOLS.NB3_1K,
+    "nano banana 3": POOLS.NB3_1K,
+    "2.1": POOLS.NB21,
+    nb2: POOLS.NB21,
+    "nano banana 2.1": POOLS.NB21,
+  };
+  if (alias[key]) return alias[key];
+  return Object.values(POOLS).includes(key) ? key : null;
+}
+
 /** Which Google AI plan the throwaway account is on. */
 export const PLANS = /** @type {const} */ ({ NONE: "none", PRO: "pro", ULTRA: "ultra" });
 

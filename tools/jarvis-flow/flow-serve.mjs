@@ -26,7 +26,7 @@
 // ---------------------------------------------------------------------------
 
 import http from "node:http";
-import { POOLS, summary } from "./flow-quota.mjs";
+import { poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
 import { close, running } from "./flow-profile.mjs";
 import { loadLedger, plan } from "./flow-store.mjs";
@@ -132,7 +132,7 @@ const server = http.createServer(async (req, res) => {
     // A caller that asks for 500 would spend the whole day's quota in one go.
     const count = Math.min(Math.max(Number(body?.count) || 1, 1), 20);
     const size = body?.size === "2k" ? "2k" : "1k";
-    const pin = POOLS[body?.model] ? body.model : null;
+    const pin = poolFromName(body?.model);
 
     busy = true;
     clearTimeout(idleTimer);

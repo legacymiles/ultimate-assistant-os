@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  PLANS,
-  POOLS,
-  WINDOW_MS,
-  available,
-  emptyLedger,
-  limitFor,
-  prune,
-  record,
-  remaining,
-  resetsAt,
-  summary,
-  windowOf,
-} from "./flow-quota.mjs";
+import { PLANS, POOLS, WINDOW_MS, available, emptyLedger, limitFor, poolFromName, prune, record, remaining, resetsAt, summary, windowOf } from "./flow-quota.mjs";
 
 const T0 = Date.UTC(2026, 11, 18, 9, 0, 0);
 
@@ -142,5 +129,33 @@ describe("summary", () => {
     expect(row.remaining).toBe(17);
     expect(row.text).toContain("17 of 20 left");
     expect(row.resetsAt).toBe(T0 + WINDOW_MS);
+  });
+});
+
+describe("poolFromName", () => {
+  it("takes the ids the ledger itself uses", () => {
+    expect(poolFromName("nb21")).toBe(POOLS.NB21);
+    expect(poolFromName("nb3-1k")).toBe(POOLS.NB3_1K);
+  });
+
+  it("takes what a person would actually type", () => {
+    expect(poolFromName("nb3")).toBe(POOLS.NB3_1K);
+    expect(poolFromName("2.1")).toBe(POOLS.NB21);
+    expect(poolFromName("Nano Banana 3")).toBe(POOLS.NB3_1K);
+    expect(poolFromName("  NB21  ")).toBe(POOLS.NB21);
+  });
+
+  it("is never fooled by a CONSTANT NAME, which is the bug it exists for", () => {
+    // POOLS is keyed by NB3_1K / NB21, so `POOLS[input]` looked like it worked
+    // and silently returned undefined for every real pool id.
+    expect(poolFromName("NB3_1K")).toBeNull();
+    expect(poolFromName("NB21")).toBe(POOLS.NB21); // only because nb21 IS an id
+  });
+
+  it("gives null for nothing and nonsense, so the caller gets the ladder", () => {
+    expect(poolFromName("")).toBeNull();
+    expect(poolFromName(null)).toBeNull();
+    expect(poolFromName(undefined)).toBeNull();
+    expect(poolFromName("banana")).toBeNull();
   });
 });
