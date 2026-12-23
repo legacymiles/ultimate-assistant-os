@@ -893,6 +893,63 @@ export function NewJarvis() {
         };
       }
 
+      if (tool === "profile_propose") {
+        // The chat was told a detail that belongs on a profile — the owner's or
+        // one of their businesses'. It is OFFERED, never written: each one
+        // becomes a card in Forms with Keep it / Not that. The model is told
+        // that plainly in the note, because a model that believes it saved
+        // something stops asking for the rest.
+        const { boardNow, proposeToProfiles } = await import("@/lib/new-jarvis/forms/useIntake");
+        const { scopeBoard, scopeChoices } = await import("@/lib/new-jarvis/forms/scope");
+        const { normalise } = await import("@/lib/new-jarvis/forms/synonyms");
+
+        const named = String(args.profile ?? "").trim();
+        if (!named) throw new Error("Say whose profile it is — theirs, or which business.");
+        const rows = Array.isArray(args.facts) ? (args.facts as { label?: unknown; value?: unknown }[]) : [];
+        if (!rows.length) throw new Error("No details were given.");
+
+        const data = boardNow();
+        const board = scopeBoard(data);
+        // "me" and "my" mean the owner's own profile, whatever they called it.
+        const asksForOwner = /^(me|my|myself|mine|i|personal|my profile)$/i.test(named);
+        const match = asksForOwner
+          ? board.personal
+          : scopeChoices(board).find((c) => normalise(c.name) === normalise(named))
+            ?? scopeChoices(board).find((c) => normalise(c.name).includes(normalise(named)));
+        const kind = match?.kind ?? (args.kind === "business" ? "business" : asksForOwner ? "person" : "business");
+
+        const { added, skipped } = proposeToProfiles(
+          rows
+            .map((r) => ({
+              ...(match ? { profileId: match.id } : {}),
+              profileName: match?.name ?? named,
+              kind,
+              section: String(args.section ?? "Details").trim() || "Details",
+              k: String(r?.label ?? "").trim(),
+              v: String(r?.value ?? "").trim(),
+              why: "You told Jarvis in the Forms chat.",
+            }))
+            .filter((f) => f.k && f.v),
+          data,
+        );
+
+        // Put the cards where they can be answered, so "it's up in front of
+        // you" is true rather than a direction to go somewhere.
+        if (added.length) go("forms");
+
+        return {
+          offered: added.map((f) => f.k),
+          ...(skipped.length ? { skipped } : {}),
+          profile: match?.name ?? named,
+          newProfile: !match,
+          note: added.length
+            ? `${added.length === 1 ? "That detail is" : `Those ${added.length} details are`} now a card in Forms with Keep it / Not that, open in front of them — NOT saved. Say so in one short line and carry on; do not send them anywhere.${
+                match ? "" : ` ${named} is not a profile yet — keeping the first one creates it.`
+              }`
+            : `Nothing new to offer: ${skipped.join(" ")} Say that in one line.`,
+        };
+      }
+
       if (tool === "record_fill") {
         // The value is read here, in the owner's tab, and goes straight to the
         // page through the bridge. It is not returned, so no model sees it.
@@ -1621,7 +1678,17 @@ ${reflex.best.excerpt ?? ""}`.trim()
         return;
       }
       const head = h.split("/")[0];
-      if (isTab(head)) setTab(head);
+      if (isTab(head)) {
+        setTab(head);
+        return;
+      }
+      // A tab may also put section anchors in the hash so its own feature rail
+      // scrolls: Forms writes #forms-fill, #forms-profiles. Those are not tab
+      // names, and before this the next reload landed on the Dashboard with
+      // the owner's page gone. The anchor still works; the tab comes from the
+      // part before the first dash, and only when that names a real tab.
+      const section = head.split("-")[0];
+      if (isTab(section)) setTab(section);
     };
     read();
     window.addEventListener("hashchange", read);
@@ -2062,11 +2129,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
               <QueueBoard queue={queue} />
             ) : tab === "forms" ? (
               <FormsTab
+                a={forms}
                 paired={bridge.health.paired && bridge.health.up}
-                onFillForm={() => {
-                  setFormsOpen(true);
-                  if (forms.idle) void forms.scan();
-                }}
+                onOpenAssistant={() => setFormsOpen(true)}
+                onOpenProfiles={() => go("profiles")}
               />
             ) : !store ? (
               <div className="p-6 text-xs text-ink-muted">Loading your things…</div>

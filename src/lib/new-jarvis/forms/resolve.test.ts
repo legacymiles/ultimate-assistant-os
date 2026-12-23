@@ -601,6 +601,81 @@ describe("resolve reaches the board when nothing else placed the box", () => {
     expect(out.origin?.kind).toBe("profiles");
   });
 
+  // The hole found on the live page: the catalogue DOES name boxes like City
+  // and Email, so `match.key` was set; the Record was empty; and the old code
+  // stopped at the Profile tree. The panel said "nothing on file" while the
+  // answer sat on the profile card the owner had just picked.
+  it("answers a catalogued box the Record cannot, from the board", () => {
+    const data: ProfilesData = {
+      version: 1,
+      nodes: {
+        me: {
+          id: "me",
+          name: "My Profile",
+          kind: "person",
+          label: "You",
+          sub: "",
+          children: [],
+          links: [],
+          media: [],
+          sections: [{ id: "s", title: "Personal information", items: [{ id: "i", k: "City", v: "Dayton" }] }],
+        },
+      },
+      memory: [],
+      log: [],
+      examples: false,
+      settings: { mask: true, brain: "auto" },
+    };
+
+    const out = resolve({
+      control: { ref: "r1", key: "city", label: "City", kind: "text", filled: false, preview: "", secret: false },
+      match: { ref: "r1", controlKey: "city", key: "city", confidence: 0.8, how: "catalogue", why: "the catalogue named it" },
+      record: null,
+      nodes: [],
+      board: data,
+      reach: ["me"],
+    });
+
+    expect(out.value).toBe("Dayton");
+    expect(out.status).not.toBe("unknown");
+    expect(out.origin?.kind).toBe("profiles");
+  });
+
+  // Scope still wins: a catalogued box must not reach past the picked profile.
+  it("leaves a catalogued box unknown when the only answer is out of scope", () => {
+    const data: ProfilesData = {
+      version: 1,
+      nodes: {
+        other: {
+          id: "other",
+          name: "Honey Suite Studios",
+          kind: "thing",
+          label: "Business",
+          sub: "",
+          children: [],
+          links: [],
+          media: [],
+          sections: [{ id: "s", title: "Details", items: [{ id: "i", k: "City", v: "Cincinnati" }] }],
+        },
+      },
+      memory: [],
+      log: [],
+      examples: false,
+      settings: { mask: true, brain: "auto" },
+    };
+
+    const out = resolve({
+      control: { ref: "r1", key: "city", label: "City", kind: "text", filled: false, preview: "", secret: false },
+      match: { ref: "r1", controlKey: "city", key: "city", confidence: 0.8, how: "catalogue", why: "the catalogue named it" },
+      record: null,
+      nodes: [],
+      board: data,
+      reach: ["me"],
+    });
+
+    expect(out.status).toBe("unknown");
+  });
+
   it("still says it does not know, rather than guessing, with an empty board", () => {
     const out = resolve({
       control: { ref: "r1", key: "registered_address", label: "Registered address", kind: "text", filled: false, preview: "", secret: false },

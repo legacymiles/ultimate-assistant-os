@@ -42,6 +42,7 @@ import type { Node } from "@/lib/profile/types";
 import type { ProfilesData } from "@/lib/profiles/types";
 import { normalise } from "./synonyms";
 import type { Match } from "./match";
+import { inScope } from "./scope";
 import type { AnswerStatus, FormControl, Origin, Proposal } from "./types";
 
 /** A value found somewhere, with where it was found. */
@@ -359,6 +360,17 @@ export interface ResolveInput {
   board?: ProfilesData | null;
   /** Values the owner pinned to this site before, by control key. */
   pinned?: Record<string, { value: string; label: string; updatedAt: string }>;
+  /**
+   * The profile ids this fill is scoped to, from the card the owner confirmed
+   * before pressing fill (see `scope.ts`). Empty means no scope was chosen and
+   * the whole board may answer.
+   *
+   * It is applied to board rows only, and by DROPPING them rather than ranking
+   * them down: the wrong business's trading name in an amber row is still the
+   * wrong answer sitting in the box, and one mis-scoped row teaches the owner
+   * to stop reading the rows at all.
+   */
+  reach?: string[];
 }
 
 /** What `resolve` needs to know about status, kept with the status table. */
@@ -401,7 +413,7 @@ function statusFrom(e: Evidence): AnswerStatus {
  * knows was asked.
  */
 export function resolve(input: ResolveInput): Proposal {
-  const { control, match, record, nodes, board, pinned } = input;
+  const { control, match, record, nodes, board, pinned, reach } = input;
   const base = {
     ref: control.ref,
     controlKey: control.key,
@@ -429,7 +441,7 @@ export function resolve(input: ResolveInput): Proposal {
     // address and own phone number are, and the catalogue has no key for any
     // of them — so without this pass a business form came back "not known"
     // for every box while the answer sat one tap away in Profiles.
-    const onBoard = fromProfilesBoard(control, board);
+    const onBoard = fromProfilesBoard(control, board).filter((f) => inScope(f.origin, reach ?? []));
     if (onBoard.length) {
       const who = onBoard[0].origin.kind === "profiles" ? onBoard[0].origin.profileName : "a profile";
       return finish(base, control, onBoard, 0.85, `"${control.label || control.key}" matches a detail on ${who}'s profile.`);
@@ -500,6 +512,16 @@ export function resolve(input: ResolveInput): Proposal {
     const direct = profileByLabel(control, nodes);
     if (direct.length) {
       return finish(base, control, direct, match.confidence, `"${control.label || control.key}" matches a fact in your Profile.`);
+    }
+    // And then the board, for the same reason it is consulted when the
+    // catalogue places nothing. Leaving it out here was a real hole: a box
+    // the catalogue DID name - "Full name", "Email address", "Home address" -
+    // came back "nothing on file" while the answer sat on the profile card
+    // the owner had just picked, because a named key never reached this pass.
+    const onBoard = fromProfilesBoard(control, board).filter((f) => inScope(f.origin, reach ?? []));
+    if (onBoard.length) {
+      const who = onBoard[0].origin.kind === "profiles" ? onBoard[0].origin.profileName : "a profile";
+      return finish(base, control, onBoard, 0.85, `"${control.label || control.key}" matches a detail on ${who}'s profile.`);
     }
     return {
       ...base,

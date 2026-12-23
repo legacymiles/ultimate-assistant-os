@@ -11,8 +11,19 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
-    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "build-lab", "content", "library", "main",
+    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "build-lab", "content", "forms", "library", "main",
       "motion", "notes", "onboarding", "video", "website"]);
+  });
+
+  it("gives Forms the tools that fill one, and still holds everything else", () => {
+    const forms = purposeById("forms");
+    // Aiming the fill is the lane: which page, what is on it, what goes in it.
+    for (const tool of ["form_fill", "browser_tabs", "page_fields", "profile_propose", "record_fill"]) {
+      expect(isOffLane(forms, tool)).toBe(false);
+    }
+    // Building a website from the Forms chat is off-lane — never refused.
+    expect(isOffLane(forms, "app_builder")).toBe(true);
+    expect(purposeNote(forms)).toContain("Never tell the owner something is not what this chat is for");
   });
 
   it("keeps the library lane and the website lane apart", () => {

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { formSignature, groupRadios, recognize, refForOption, siteOf } from "./recognize";
-import { askRequest, blocked, entryHint, fromPage, matchLocally, overlap, readAsk } from "./match";
-import type { DecisionResult } from "@/lib/ai/decisions";
+import {
+  askRequest,
+  blocked,
+  confirmRequest,
+  entryHint,
+  fromPage,
+  matchLocally,
+  overlap,
+  readAsk,
+  readConfirm,
+  soleCandidate,
+  splitAsk,
+} from "./match";
+import { FREE_DECIDER, type DecisionResult } from "@/lib/ai/decisions";
 import type { FormControl } from "./types";
 
 const field = (over: Partial<FormControl> & { ref: string }): FormControl => ({
@@ -202,5 +214,76 @@ describe("what JEV is asked, and what is believed", () => {
     const { matches, ask } = matchLocally(leftovers, new Map(), new Set());
     expect(ask).toHaveLength(0);
     expect(matches[0]).toMatchObject({ key: null, how: "none" });
+  });
+});
+
+describe("free first: the leftovers a yes/no can settle", () => {
+  const filled = new Set(["email", "legal_last", "jobs.employer", "jobs.supervisor", "home_address", "phone_mobile"]);
+
+  it("finds the one candidate when a box has a clear leader", () => {
+    const c = field({ ref: "ref_9", key: "employerName", label: "Employer name", section: "Previous employer" });
+    expect(soleCandidate(c, filled)).toMatchObject({ key: "jobs.employer" });
+  });
+
+  it("calls a near-tie ambiguous, because a yes/no about one of them would lead the answer", () => {
+    // Employer and supervisor both score on "work", equally. That is the shape
+    // a multiple choice exists for.
+    const c = field({ ref: "ref_10", key: "where", label: "Current place of work" });
+    expect(soleCandidate(c, filled)).toBeNull();
+  });
+
+  it("offers nothing when the box resembles nothing on file", () => {
+    expect(soleCandidate(field({ ref: "ref_11", key: "q17", label: "Who referred you?" }), filled)).toBeNull();
+    // And nothing at all when the Record is empty, whatever the label says.
+    expect(soleCandidate(field({ ref: "ref_12", label: "Employer name" }), new Set())).toBeNull();
+  });
+
+  it("never shortlists a sensitive key, so the free model is not told one exists", () => {
+    const c = field({ ref: "ref_13", key: "ssnBox", label: "Social security number" });
+    expect(soleCandidate(c, new Set(["ssn"]))).toBeNull();
+  });
+
+  it("splits the leftovers into the free half and the paid half", () => {
+    const clear = field({ ref: "r1", key: "employerName", label: "Employer name", section: "Previous employer" });
+    const murky = field({ ref: "r2", key: "q17", label: "Who referred you?" });
+    const { confirm, choose } = splitAsk([clear, murky], filled);
+    expect(confirm.map((c) => c.control.ref)).toEqual(["r1"]);
+    expect(choose.map((c) => c.ref)).toEqual(["r2"]);
+  });
+
+  it("asks the free model a yes/no naming one saved detail, and nothing else of theirs", () => {
+    const clear = field({ ref: "r1", key: "employerName", label: "Employer name", section: "Previous employer" });
+    const { confirm } = splitAsk([clear], filled);
+    const req = confirmRequest(confirm, "Apply");
+    expect(req.model).toBe(FREE_DECIDER);
+    const q = req.questions.r1 as { type: string; instructions: string };
+    expect(q.type).toBe("noul");
+    expect(q.instructions).toContain("Employer name");
+    expect(req.state).toEqual({ form: "Apply" });
+  });
+
+  const said = (yes: number): DecisionResult => ({
+    answers: { r1: { type: "noul", yes } },
+    model: FREE_DECIDER,
+    ms: 1480,
+    cost: 0,
+    inputTokens: 0,
+  });
+
+  const oneConfirmable = () =>
+    splitAsk([field({ ref: "r1", key: "employerName", label: "Employer name", section: "Previous employer" })], filled).confirm;
+
+  it("places the candidate on a confident yes", () => {
+    const { matches, undecided } = readConfirm(said(0.92), oneConfirmable());
+    expect(matches[0]).toMatchObject({ key: "jobs.employer", how: "free" });
+    expect(undecided).toEqual([]);
+  });
+
+  it("hands a no, an unsure and a missing answer to JEV rather than losing the box", () => {
+    for (const result of [said(0.1), said(0.5), null]) {
+      const { matches, undecided } = readConfirm(result, oneConfirmable());
+      expect(matches).toEqual([]);
+      expect(undecided.map((c) => c.ref)).toEqual(["r1"]);
+    }
   });
 });

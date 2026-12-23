@@ -1,34 +1,49 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Forms: the one place that says how an application gets filled in.
+// Forms: tell it a detail, pick a page, watch it fill.
 //
-// The capability was finished and reachable from nowhere. Its two halves had
-// been built — the browser extension that works inside any website, and the
-// Form Assistant that drives the browser on the PC — and the only screen that
-// ever carried the install button went away with the old Record tab, so the
-// extension could not be put into a browser at all and the facts it captured
-// had nowhere to be confirmed.
+// What this tab was: an install panel, a list of what a browser extension had
+// captured, and one button that read "whatever page the browser is looking at".
+// Every complaint about it came from the same root — the button could not be
+// AIMED. With two tabs open it read the wrong one and said "there is no form on
+// this page", which looks exactly like a broken button.
 //
-// This is not that tab coming back. The Life Record IS the Profile and stays
-// there; what lives here is the ACT of filling something in:
+// What it is now, in the order the owner works:
 //
-//   · the extension, and whether this browser has it,
-//   · what it has saved out of the applications already filled in, waiting to
-//     be kept or dropped,
-//   · the button that fills a form in the browser Jarvis drives.
+//   1. THE CHAT. The one Jarvis harness (`JarvisChatPane`, purpose "forms" —
+//      see lib/jarvis-chat/purposes.ts), not a second chat loop. It is here
+//      because the questions a form leaves blank are the questions this chat
+//      should be asking, and the answers belong on a profile.
+//   2. WAITING FOR YOU. What the chat was told, one card each, Keep it / Not
+//      that. The chat proposes; it never writes. One doorway into the owner's
+//      record, with their hand on it.
+//   3. FILL A FORM, as three numbered steps that each actually do something:
+//      which page (from the real list of what is open), whose form it is
+//      (personal or a business — the profile cards ARE the picker), then fill.
+//   4. FROM YOUR BROWSER. The extension and its captures, unchanged.
 //
-// Leading with the captures, not the setup, is deliberate: once this is wired
-// up the reason to open this tab is "something is waiting", and the install
-// panel knows to shrink itself to a line once the browser is connected.
+// The look is the house standard: dark glass, one accent, big labelled buttons,
+// nothing hidden behind an icon, and a feature rail at the top so every part of
+// the page is nameable and reachable in one press.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
+import { JarvisChatPane } from "../jarvis-chat/JarvisChatPane";
+import { BorderBeam } from "../magicui/border-beam";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { RecordCaptures } from "../jarvis/RecordCaptures";
+import { IntakeQueue } from "./forms/IntakeQueue";
+import { PagePicker, hostOf } from "./forms/PagePicker";
+import { ProfilePicker } from "./forms/ProfilePicker";
 import { getRecord, saveRecord, RECORD_KEY } from "@/lib/jarvis/record/store";
+import { INTAKE_KEY, useIntake } from "@/lib/new-jarvis/forms/useIntake";
+import { scopeLine } from "@/lib/new-jarvis/forms/scope";
+import type { UseFormAssistant } from "@/lib/new-jarvis/forms/useFormAssistant";
 import type { LifeRecord } from "@/lib/jarvis/record/types";
+
+const ACCENT = "#47e8ff";
 
 /**
  * Publish the fillable half of the record.
@@ -50,10 +65,35 @@ function publish(record: LifeRecord) {
   });
 }
 
-export function FormsTab({ onFillForm, paired }: { onFillForm?: () => void; paired?: boolean }) {
+/** The parts of this page, named, so none of them has to be discovered. */
+const RAIL: { id: string; label: string; Glyph: typeof Icon.Chat }[] = [
+  { id: "forms-chat", label: "Chat", Glyph: Icon.Chat },
+  { id: "forms-waiting", label: "Waiting for you", Glyph: Icon.Inbox },
+  { id: "forms-fill", label: "Fill a form", Glyph: Icon.File },
+  { id: "forms-profiles", label: "Your profiles", Glyph: Icon.Users },
+  { id: "forms-browser", label: "From your browser", Glyph: Icon.Globe },
+];
+
+export function FormsTab({
+  a,
+  paired,
+  onOpenAssistant,
+  onOpenProfiles,
+}: {
+  /** The ONE Form Assistant run, shared with the drawer. */
+  a: UseFormAssistant;
+  paired?: boolean;
+  /** Show the Form Assistant drawer over the page being filled. */
+  onOpenAssistant: () => void;
+  onOpenProfiles?: () => void;
+}) {
   const [record, setRecord] = useState<LifeRecord>(() => getRecord());
+  const [page, setPage] = useState("");
+  const intake = useIntake();
 
   useRemotePull(RECORD_KEY, () => setRecord(getRecord()));
+  // A detail kept on the phone should stop waiting here too.
+  useRemotePull(INTAKE_KEY, () => undefined);
 
   // On open, not only on change. The record is edited in the Profile now, and
   // nothing there publishes — so without this the extension would fill a form
@@ -62,77 +102,240 @@ export function FormsTab({ onFillForm, paired }: { onFillForm?: () => void; pair
     publish(getRecord());
   }, []);
 
+  // Ask the browser what is open as soon as the tab is, so step 1 is a list and
+  // not a button the owner has to work out they should press. Once only: a
+  // repeat on every render would poll the bridge forever.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!paired || asked.current) return;
+    asked.current = true;
+    void a.loadTabs();
+  }, [a, paired]);
+
+  // A page that was closed between listing and pressing is no longer a choice.
+  useEffect(() => {
+    if (page && !a.tabs.some((t) => t.tabId === page)) setPage("");
+  }, [a.tabs, page]);
+
   const change = useCallback((next: LifeRecord) => {
     const saved = saveRecord(next);
     setRecord(saved);
     publish(saved);
   }, []);
 
+  // Keeping a detail changes what a form can answer, so the profile cards and
+  // their counts have to be re-read — they come off a plain blob and nothing
+  // else would tell them.
+  const keep = useCallback(
+    (fact: Parameters<typeof intake.keep>[0]) => {
+      intake.keep(fact);
+      a.refreshBoard();
+    },
+    [a, intake],
+  );
+
+  const picked = a.tabs.find((t) => t.tabId === page);
+  const canFill = Boolean(paired) && Boolean(page);
+
+  const fillNow = useCallback(() => {
+    onOpenAssistant();
+    void a.scan(page || undefined);
+  }, [a, onOpenAssistant, page, onOpenAssistant]);
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 sm:p-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 pb-28 sm:p-6 sm:pb-28">
       <header>
-        <h2 className="text-lg font-semibold tracking-tight text-ink">Forms</h2>
-        <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-ink-muted">
-          Applications, sign-ups and benefits portals, filled in from what Jarvis already knows about
-          you — and what it learns from the ones you fill in yourself. Nothing is ever submitted for
-          you.
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Forms</h1>
+        <p className="mt-1 max-w-[70ch] text-base leading-relaxed text-ink-muted">
+          Applications, sign-ups and benefits portals, filled in from what you have on file — yours or your business&apos;s.
+          Tell the chat a detail and it waits here for your yes. Nothing is ever submitted for you.
         </p>
+
+        {/* The feature rail: every part of this page, named and one press away. */}
+        <nav aria-label="Forms sections" data-rail="Forms sections" className="mt-3 flex flex-wrap gap-2">
+          {RAIL.map(({ id, label, Glyph }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-[15px] font-medium text-ink-muted transition hover:border-line-soft hover:bg-elevated hover:text-ink"
+            >
+              <Glyph width={13} height={13} aria-hidden />
+              {label}
+              {id === "forms-waiting" && intake.pending.length > 0 && (
+                <span className="rounded-full bg-amber-500/20 px-1.5 text-[15px] font-semibold tabular-nums text-amber-300">
+                  {intake.pending.length}
+                </span>
+              )}
+            </a>
+          ))}
+        </nav>
       </header>
 
-      {/* What the extension has sent in, and the one-press install if it is not
-          in this browser yet. The setup panel is inside this section rather
-          than above it because it is the same subject. */}
-      <RecordCaptures record={record} onChange={change} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* --- 2. waiting for you ------------------------------------- */}
+          <section id="forms-waiting" className="scroll-mt-4 rounded-2xl border border-line bg-panel">
+            <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-4 py-3">
+              <h3 className="text-base font-semibold text-ink">Waiting for you</h3>
+              {intake.pending.length > 0 && (
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[15px] font-semibold tabular-nums text-amber-300">
+                  {intake.pending.length}
+                </span>
+              )}
+              <p className="w-full text-[15px] leading-snug text-ink-muted sm:w-auto sm:flex-1">
+                Details the chat was told. Jarvis never writes to a profile by itself.
+              </p>
+            </header>
+            <div className="border-t border-line-soft px-4 py-3">
+              <IntakeQueue facts={intake.pending} said={intake.said} onKeep={keep} onDrop={intake.drop} />
+            </div>
+          </section>
 
-      <section className="rounded-xl border border-line bg-panel">
-        <header className="px-3 py-2.5">
-          <h3 className="text-sm font-semibold text-ink">Fill a form that is open on your PC</h3>
-          <p className="mt-0.5 max-w-[70ch] text-[11px] leading-snug text-ink-faint">
-            For a form in the browser Jarvis drives: it reads every box, says what it is putting in
-            each one and where that came from, fills them, then checks they took. Your own Chrome
-            tabs are the extension&apos;s job, above — no website lets another one read it.
-          </p>
-        </header>
-        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft px-3 py-2.5">
-          <button
-            type="button"
-            onClick={() => onFillForm?.()}
-            disabled={!paired || !onFillForm}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-2 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Icon.File width={14} height={14} /> Read the form and fill it
-          </button>
-          <p className="text-[11px] text-ink-faint">
-            {paired
-              ? "Opens the Form Assistant over the page Jarvis has open."
-              : "Needs this PC connected — press Connect on the Chat tab first."}
-          </p>
+          {/* --- 3. fill a form ------------------------------------------ */}
+          <section id="forms-fill" className="relative scroll-mt-4 overflow-hidden rounded-2xl border border-line bg-panel">
+            {a.busy && (
+              <BorderBeam size={140} duration={6} colorFrom={ACCENT} colorTo="#8b7bff" borderWidth={1.5} />
+            )}
+            <header className="px-4 py-3">
+              <h3 className="text-base font-semibold text-ink">Fill a form</h3>
+              <p className="mt-0.5 max-w-[70ch] text-[15px] leading-snug text-ink-muted">
+                Jarvis reads every box on the page you choose, says what it is putting in each one and where that came
+                from, fills them, then reads them back to check they took.
+              </p>
+            </header>
+
+            <Step n={1} title="Which page has the form on it?" done={Boolean(page)}>
+              <PagePicker
+                pages={a.tabs}
+                busy={a.tabsBusy}
+                picked={page}
+                paired={Boolean(paired)}
+                onPick={setPage}
+                onRefresh={() => void a.loadTabs()}
+              />
+            </Step>
+
+            <Step n={2} title="Whose form is this?" done={Boolean(a.scope)}>
+              <p className="mb-2 text-[15px] leading-snug text-ink-muted">{scopeLine(a.scope)}</p>
+              <ProfilePicker board={a.board} picked={a.scope?.id ?? ""} onPick={a.setScope} onOpenProfiles={onOpenProfiles} />
+            </Step>
+
+            <Step n={3} title="Read it and fill it in" done={false} last>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fillNow}
+                  disabled={!canFill || Boolean(a.busy)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-base font-semibold text-canvas transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Icon.File width={16} height={16} />
+                  {a.busy === "reading"
+                    ? "Reading the page…"
+                    : a.busy === "matching"
+                      ? "Working out the boxes…"
+                      : "Read the form and fill it"}
+                </button>
+                {!a.idle && (
+                  <button
+                    type="button"
+                    onClick={onOpenAssistant}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-panel px-4 py-3 text-base font-medium text-ink transition hover:bg-elevated"
+                  >
+                    <Icon.Eye width={14} height={14} /> Show the answers
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-[15px] leading-snug text-ink-muted">
+                {!paired
+                  ? "Needs this PC connected — press Connect on the Chat tab first."
+                  : !page
+                    ? "Pick a page in step 1 and this turns on."
+                    : `Opens the Form Assistant over ${picked?.title?.trim() || hostOf(picked?.url ?? "") || "that page"}, answering as ${a.scope?.name ?? "everything on file"}.`}
+              </p>
+              {a.error && (
+                <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[15px] text-amber-200">
+                  {a.error}
+                </p>
+              )}
+            </Step>
+          </section>
+
+          {/* --- 4. the extension and its captures ----------------------- */}
+          <section id="forms-browser" className="scroll-mt-4">
+            <RecordCaptures record={record} onChange={change} />
+          </section>
+
+          <section className="rounded-2xl border border-line bg-panel px-4 py-3">
+            <h3 className="text-base font-semibold text-ink">What it will not do</h3>
+            <ul className="mt-1.5 space-y-1 text-[15px] leading-snug text-ink-muted">
+              <li>
+                <span className="text-ink-muted">Submit anything.</span> Both halves stop at a filled-in form. Pressing
+                send stays yours, watching or not.
+              </li>
+              <li>
+                <span className="text-ink-muted">Read a password.</span> Password boxes, hidden inputs, file pickers and
+                CAPTCHAs are not fields as far as either half is concerned.
+              </li>
+              <li>
+                <span className="text-ink-muted">Save what you tell the chat.</span> Every detail waits above with Keep it
+                / Not that. The chat proposes; your yes is what writes it.
+              </li>
+              <li>
+                <span className="text-ink-muted">Mix a business up with you.</span> Pick a business in step 2 and no other
+                profile&apos;s details can reach a box on that form.
+              </li>
+              <li>
+                <span className="text-ink-muted">Keep your Social Security number on the server.</span> It is stripped
+                before the snapshot is written. If you want it typed in for you, it goes in the extension&apos;s own
+                options, on that computer only.
+              </li>
+            </ul>
+          </section>
         </div>
-      </section>
 
-      <section className="rounded-xl border border-line bg-panel px-3 py-2.5">
-        <h3 className="text-sm font-semibold text-ink">What it will not do</h3>
-        <ul className="mt-1.5 space-y-1 text-[11px] leading-snug text-ink-faint">
-          <li>
-            <span className="text-ink-muted">Submit anything.</span> Both halves stop at a filled-in
-            form. Pressing send stays yours, watching or not.
-          </li>
-          <li>
-            <span className="text-ink-muted">Read a password.</span> Password boxes, hidden inputs,
-            file pickers and CAPTCHAs are not fields as far as either half is concerned.
-          </li>
-          <li>
-            <span className="text-ink-muted">Send a number it cannot place.</span> A value the
-            matcher finds no Record field for is left in the page — that is why a card number typed
-            into an unrecognised box never reaches this app.
-          </li>
-          <li>
-            <span className="text-ink-muted">Keep your Social Security number on the server.</span>{" "}
-            It is stripped before the snapshot is written. If you want it typed in for you, it goes
-            in the extension&apos;s own options, on that computer only.
-          </li>
-        </ul>
-      </section>
+        {/* --- 1. the one chat ------------------------------------------- */}
+        <section id="forms-chat" className="scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
+          <div className="rounded-2xl border border-line bg-panel p-3">
+            <JarvisChatPane purpose="forms" queueFolder="app:jarvis" accent={ACCENT} brainWhenAlone />
+            <p className="mt-2 text-[15px] leading-snug text-ink-muted">
+              Say a detail (&quot;my EIN is 88-1234567&quot;) and it appears under <strong className="text-ink-muted">Waiting
+              for you</strong>. Say which page (&quot;fill the one on the DMV tab&quot;) and it reads that one.
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** One numbered step. The number is the affordance: it says there is an order. */
+function Step({
+  n,
+  title,
+  done,
+  last,
+  children,
+}: {
+  n: number;
+  title: string;
+  done: boolean;
+  last?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`border-t border-line-soft px-4 py-3.5 ${last ? "" : ""}`}>
+      <div className="mb-2.5 flex items-center gap-2.5">
+        <span
+          aria-hidden
+          className={`grid size-7 shrink-0 place-items-center rounded-full border text-[15px] font-semibold tabular-nums ${
+            done ? "border-accent bg-accent text-canvas" : "border-line bg-elevated text-ink-muted"
+          }`}
+        >
+          {done ? <Icon.Check width={13} height={13} /> : n}
+        </span>
+        <h4 className="text-base font-semibold text-ink">{title}</h4>
+      </div>
+      <div className="pl-0 sm:pl-[38px]">{children}</div>
     </div>
   );
 }

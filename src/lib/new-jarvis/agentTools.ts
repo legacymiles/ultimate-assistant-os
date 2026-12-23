@@ -323,6 +323,51 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    // The Profiles BOARD — a different store from the Life Record above, and
+    // the only place a business's own details live. Hub, because the board is
+    // in the owner's own tab; a proposal rather than a write, because the board
+    // is their record and there is one doorway into it, with their hand on it.
+    name: "profile_propose",
+    kind: "hub",
+    route: "hub/profile_propose",
+    description:
+      "Offer details the owner has TOLD you for one of their profiles — their own, or one of their businesses. "
+      + "Use this for anything a form would ask that the Life Record has no field for: a company's legal and trading "
+      + "name, its EIN or company number, its registered and mailing address, its own phone and email, a licence "
+      + "number, an account reference with a supplier, a vehicle's VIN. Each detail becomes a card in Forms with "
+      + "Keep it / Not that, so NOTHING is saved until the owner says yes — tell them the cards are up in front of "
+      + "them, never that it is saved. Name the profile the way they do ('Northside Prints', 'me'); an unknown name "
+      + "creates that profile when they keep the first detail. Never a value they did not give you, and never a "
+      + "password, card number or Social Security number — those go through record_capture, which never shows you "
+      + "the value. A detail kept here is a normal row on the profile, so forms can use it; the owner hides it in "
+      + "Profiles if they want it covered up.",
+    parameters: {
+      type: "object",
+      properties: {
+        profile: str("Whose profile it is, in the owner's words: \"me\", \"Northside Prints\"."),
+        kind: {
+          type: "string",
+          enum: ["person", "business"],
+          description: "Whether that profile is a person or a business. Decides where a new one is created.",
+        },
+        section: str("The section it belongs in: \"Details\", \"Tax\", \"Insurance\". Defaults to Details."),
+        facts: {
+          type: "array",
+          description: "The details, as label and value pairs.",
+          items: {
+            type: "object",
+            properties: {
+              label: str("How a form would ask for it: \"EIN\", \"Mailing address\"."),
+              value: str("What the owner said it is."),
+            },
+            required: ["label", "value"],
+          },
+        },
+      },
+      required: ["profile", "facts"],
+    },
+  },
+  {
     // Hub, because the VALUE comes from the Record in the owner's own tab and
     // never passes through the model or a server; needs the browser, because
     // that tab then types it into the page through the bridge.

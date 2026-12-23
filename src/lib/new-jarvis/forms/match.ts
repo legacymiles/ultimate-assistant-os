@@ -14,9 +14,21 @@
 //                   never stands in for looking.
 //   3. THE PAGE     `autocomplete`, then the field's own label against the
 //                   Record's labels and the alias table. No model, no cost.
-//   4. JEV          what is left, as one batched multiple-choice call.
+//   4. FREE CHECK   a leftover with exactly ONE plausible saved detail is not a
+//                   multiple-choice question, it is a yes/no: "does this box
+//                   want their employer?" That is the one question type the
+//                   FREE decision model answers, so these cost nothing. See
+//                   `soleCandidate` for how "exactly one" is decided.
+//   5. JEV          what is still left — the genuinely ambiguous boxes — as one
+//                   batched multiple-choice call.
 //
-// Two properties of pass 4 are load-bearing and easy to lose in an edit:
+// Passes 4 and 5 are started TOGETHER (the route awaits both), because they
+// look at disjoint sets of boxes. Only a box the free model declined has to
+// wait for a second round, and on a form the local passes understood there is
+// usually no second round at all. That is where the speed comes from: not a
+// faster model, but fewer boxes reaching one.
+//
+// Two properties of pass 5 are load-bearing and easy to lose in an edit:
 //
 //   Every option JEV is given is a real Record key that is really filled, plus
 //   a "none" option. So its wrongest possible answer is the wrong saved fact,
@@ -28,13 +40,13 @@
 //   status — never a value. A model is not told the owner has an SSN on file.
 // ---------------------------------------------------------------------------
 
-import { confidentChoice, JEV, type DecisionRequest, type DecisionResult } from "@/lib/ai/decisions";
+import { confidentChoice, FREE_DECIDER, JEV, yesNo, type DecisionRequest, type DecisionResult } from "@/lib/ai/decisions";
 import { FIELD_BY_KEY, GROUPS, labelForKey } from "@/lib/jarvis/record/types";
 import { keyIsReal, keyIsSensitive } from "./keys";
 import type { FormControl } from "./types";
 import { aboutSomeoneElse, aliasIn, AUTOCOMPLETE_KEY, COMPOSITE_AUTOCOMPLETE, NEVER_FILL, normalise, tokens } from "./synonyms";
 
-export type How = "blocked" | "remembered" | "autocomplete" | "composite" | "alias" | "label" | "jev" | "none";
+export type How = "blocked" | "remembered" | "autocomplete" | "composite" | "alias" | "label" | "free" | "jev" | "none";
 
 export interface Match {
   ref: string;
@@ -275,6 +287,163 @@ export function matchLocally(
   }
 
   return { matches, ask };
+}
+
+// --- pass 4: the free yes/no check -----------------------------------------
+
+/**
+ * A leftover box's best remaining candidate, when there is only one worth
+ * asking about.
+ *
+ * This is the whole trick that makes the free model usable here. Jev is needed
+ * for "which of these twelve saved details?"; the free model only answers "is
+ * this one of them true?". So before reaching for either, score the box's words
+ * against every saved detail and ask: is there a clear leader?
+ *
+ *   `score >= SHORTLIST_FLOOR`  the leader resembles the box at all. Below it
+ *                               there is nothing to confirm and a yes/no would
+ *                               be a leading question.
+ *   `score >= runner * LEAD`    and it resembles it clearly more than the next
+ *                               one does. Two near-ties are the ambiguous case
+ *                               Jev exists for; turning them into "is it the
+ *                               first one?" would quietly bias the answer.
+ *
+ * Only keys the Record really holds are scored, and never a sensitive one —
+ * the same two rules the option list obeys, for the same reasons.
+ */
+export interface Candidate {
+  key: string;
+  label: string;
+  score: number;
+}
+
+/**
+ * The leader must resemble the box at least this much to be worth confirming.
+ *
+ * Measured, not guessed. `overlap` divides by the LONGER token list, so a real
+ * leftover's top score is far lower than it reads: a box labelled "Employer
+ * name" inside a "Previous employer" section scores 0.25 against the saved
+ * employer field and against nothing else, which is exactly the shape a yes/no
+ * settles. Anything above 0.3 caught no boxes at all on the forms this was
+ * checked against, which is how this came to be a measured number rather than a
+ * round one.
+ */
+export const SHORTLIST_FLOOR = 0.2;
+
+/** And beat the runner-up by this factor, or the box is ambiguous. */
+export const LEAD = 1.25;
+
+/** How sure the free model must be before its yes is used. */
+export const FREE_FLOOR = 0.7;
+
+export function soleCandidate(c: FormControl, filledKeys: Set<string>): Candidate | null {
+  if (!filledKeys.size) return null;
+  const words = tokens(`${c.section ?? ""} ${c.label} ${c.key}`);
+  if (!words.length) return null;
+
+  let top: Candidate | null = null;
+  let runner = 0;
+  for (const t of TARGETS) {
+    if (!filledKeys.has(t.key) || keyIsSensitive(t.key)) continue;
+    const score = overlap(t.norms, words);
+    if (!score) continue;
+    if (!top || score > top.score) {
+      if (top) runner = Math.max(runner, top.score);
+      top = { key: t.key, label: t.label, score };
+    } else if (score > runner) {
+      runner = score;
+    }
+  }
+
+  if (!top || top.score < SHORTLIST_FLOOR) return null;
+  if (runner && top.score < runner * LEAD) return null;
+  return top;
+}
+
+/** A leftover box paired with the one saved detail it probably wants. */
+export interface Confirmable {
+  control: FormControl;
+  candidate: Candidate;
+}
+
+/**
+ * The leftovers, split by which model can answer them.
+ *
+ * `confirm` goes to the free model as yes/no. `choose` is what genuinely needs
+ * a multiple choice, and is the only part that costs anything.
+ */
+export function splitAsk(
+  ask: FormControl[],
+  filledKeys: Set<string>,
+): { confirm: Confirmable[]; choose: FormControl[] } {
+  const confirm: Confirmable[] = [];
+  const choose: FormControl[] = [];
+  for (const c of ask) {
+    const candidate = soleCandidate(c, filledKeys);
+    if (candidate) confirm.push({ control: c, candidate });
+    else choose.push(c);
+  }
+  return { confirm, choose };
+}
+
+/**
+ * One free call's worth of yes/no questions.
+ *
+ * Each question names ONE saved detail and asks whether the box wants it. The
+ * candidate's label is the only thing of the owner's in the request — the same
+ * labels-not-values rule the choice call follows.
+ */
+export function confirmRequest(rows: Confirmable[], pageTitle: string): DecisionRequest {
+  const questions: DecisionRequest["questions"] = {};
+  for (const { control: c, candidate } of rows) {
+    questions[c.ref] = {
+      type: "noul",
+      instructions:
+        `A form on "${pageTitle}" has a ${c.kind} box labelled "${c.label || c.key}"`
+        + (c.section ? ` inside the section "${c.section}"` : "")
+        + `. Is this box asking for the owner's ${candidate.label}?`,
+      criteria: {
+        true: `The box is asking for the owner's ${candidate.label}.`,
+        false: `The box is asking for something else, or for somebody other than the owner.`,
+      },
+    };
+  }
+  return { model: FREE_DECIDER, state: { form: pageTitle }, questions };
+}
+
+/**
+ * The free model's answers.
+ *
+ * A `yes` places the candidate. A `no` or an `unsure` places nothing and comes
+ * back in `undecided`, so the route can hand exactly those to Jev — nothing is
+ * lost by trying free first, only the boxes it could settle are made cheap.
+ */
+export function readConfirm(
+  result: DecisionResult | null,
+  rows: Confirmable[],
+): { matches: Match[]; undecided: FormControl[] } {
+  const matches: Match[] = [];
+  const undecided: FormControl[] = [];
+
+  for (const { control: c, candidate } of rows) {
+    const answer = result?.answers[c.ref];
+    const verdict = yesNo(result, c.ref, FREE_FLOOR, 0.3);
+    if (verdict !== "yes" || !keyIsReal(candidate.key) || keyIsSensitive(candidate.key)) {
+      undecided.push(c);
+      continue;
+    }
+    matches.push({
+      ref: c.ref,
+      controlKey: c.key,
+      key: candidate.key,
+      confidence: answer && answer.type === "noul" ? answer.yes : FREE_FLOOR,
+      how: "free",
+      why: `"${c.label || c.key}" was checked against your saved ${candidate.label}, and it fits.`,
+      entry: entryHint(c),
+    });
+  }
+
+  return { matches, undecided };
 }
 
 /**

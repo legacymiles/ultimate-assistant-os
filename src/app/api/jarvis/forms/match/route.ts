@@ -2,7 +2,15 @@ import { NextResponse } from "next/server";
 import { decide, decisionsConfigured } from "@/lib/ai/decide";
 import { labelForKey } from "@/lib/jarvis/record/types";
 import { keyIsReal, keyIsSensitive } from "@/lib/new-jarvis/forms/keys";
-import { askRequest, batches, readAsk, type Match } from "@/lib/new-jarvis/forms/match";
+import {
+  askRequest,
+  batches,
+  confirmRequest,
+  readAsk,
+  readConfirm,
+  splitAsk,
+  type Match,
+} from "@/lib/new-jarvis/forms/match";
 import { clean } from "@/lib/new-jarvis/forms/recognize";
 import type { FormControl } from "@/lib/new-jarvis/forms/types";
 
@@ -27,6 +35,14 @@ import type { FormControl } from "@/lib/new-jarvis/forms/types";
 // No key configured is not an error: the deterministic matcher already ran on
 // the device and placed most of the form. This route failing costs the owner
 // some blank rows to fill in, never a wrong answer.
+//
+// FREE FIRST (owner's rule, Dec 2026: "do this super fast with a free decisions
+// model — Jev is not free, other decision models are"). A box with exactly one
+// plausible saved detail is a yes/no question, and the free model answers those
+// at no cost; only a box with several rival candidates is a multiple choice,
+// which is the one thing Jev is needed for. The two rounds start together, so
+// free costs no latency either, and `passes` in the response says how many
+// boxes went each way.
 // ---------------------------------------------------------------------------
 
 export const runtime = "nodejs";
@@ -103,12 +119,48 @@ export async function POST(req: Request) {
   const offered = new Set(offer.map((o) => o.key));
   const matches: Match[] = [];
 
-  for (const group of batches(ask)) {
+  // Free first. A box with one clear candidate is a yes/no question, and the
+  // free model answers those; only the ambiguous ones cost anything.
+  const { confirm, choose } = splitAsk(ask, offered);
+
+  // Both rounds at once: they look at disjoint boxes, so waiting for the free
+  // one before starting the paid one would add its latency for nothing.
+  const [confirmed, chosen] = await Promise.all([
+    (async () => {
+      const out: Match[] = [];
+      const left: FormControl[] = [];
+      for (const group of batches(confirm)) {
+        const result = await decide(confirmRequest(group, title), { app: "forms", timeoutMs: 6_000 });
+        const read = readConfirm(result, group);
+        out.push(...read.matches);
+        left.push(...read.undecided);
+      }
+      return { out, left };
+    })(),
+    (async () => {
+      const out: Match[] = [];
+      for (const group of batches(choose)) {
+        const result = await decide(askRequest(group, offer, title), { app: "forms", timeoutMs: 6_000 });
+        out.push(...readAsk(result, group, offered));
+      }
+      return out;
+    })(),
+  ]);
+
+  matches.push(...confirmed.out, ...chosen);
+
+  // Second round, and only for what the free model declined. On a form whose
+  // labels were readable this list is empty and Jev is never called at all.
+  for (const group of batches(confirmed.left)) {
     const result = await decide(askRequest(group, offer, title), { app: "forms", timeoutMs: 6_000 });
     matches.push(...readAsk(result, group, offered));
   }
 
-  return NextResponse.json({ matches });
+  return NextResponse.json({
+    matches,
+    // What it cost, in plain terms, so the panel can say "free" honestly.
+    passes: { free: confirm.length, paid: choose.length + confirmed.left.length },
+  });
 }
 
 function unplaced(c: FormControl, why: string): Match {

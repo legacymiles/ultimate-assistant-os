@@ -38,7 +38,7 @@ import { STORE_KEY as PROFILE_KEY, applyDrafts, emptyStore } from "@/lib/profile
 // The Profiles BOARD, a separate store from the tree above: people and
 // businesses. A business form's answers live here and nowhere else.
 import { STORE_KEY as BOARD_KEY } from "@/lib/profiles/useProfiles";
-import { emptyProfiles } from "@/lib/profiles/seed";
+import { seedProfiles } from "@/lib/profiles/seed";
 import type { ProfilesData } from "@/lib/profiles/types";
 import type { ProfileStore } from "@/lib/profile/types";
 import { saveRecord } from "@/lib/jarvis/record/store";
@@ -56,6 +56,8 @@ import {
   type RunLog,
 } from "./memory";
 import { recognize, siteOf, type RawFieldsPayload } from "./recognize";
+import { reportCaught } from "@/lib/site-errors/client";
+import { reachOf, scopeBoard, scopeChoices, type ProfileCard, type ScopeBoard } from "./scope";
 import { filledKeys, offerList, resolve, valueForStep } from "./resolve";
 import { applyToRecord, asDraft, offersFrom, type LearnOffer } from "./learn";
 import type { Decision, FillMode, FormControl, FormSnapshot, Proposal } from "./types";
@@ -76,6 +78,20 @@ export interface FormAssistantState {
   offers: LearnOffer[];
   handedOver: boolean;
   summary: ReturnType<typeof summarise>;
+  /** Every page open in the browser Jarvis drives, for the owner to pick from. */
+  tabs: OpenPage[];
+  tabsBusy: boolean;
+  /** The owner's own profile and each of their businesses. */
+  board: ScopeBoard;
+  /** The card a fill is answering as, or null for "everything on file". */
+  scope: ProfileCard | null;
+}
+
+/** One page open in the browser Jarvis drives. */
+export interface OpenPage {
+  tabId: string;
+  url: string;
+  title: string;
 }
 
 const EMPTY_SUMMARY = { filled: 0, verified: 0, failed: 0, unknown: 0, sensitive: 0, conflicts: 0, waiting: 0 };
@@ -112,11 +128,29 @@ export interface UseFormAssistant extends FormAssistantState {
   dismissOffer: (offerId: string) => void;
   handOver: () => void;
   reset: () => void;
+  /** Ask the browser what is open. Returns the list, for a caller that needs it now. */
+  loadTabs: () => Promise<OpenPage[]>;
+  /** Answer this form as this profile. "" means everything on file. */
+  setScope: (cardId: string) => void;
+  /** Re-read Profiles, after the owner keeps a fact the chat proposed. */
+  refreshBoard: () => void;
 }
 
 export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
   const [busy, setBusy] = useState<FormAssistantState["busy"]>("");
   const [error, setError] = useState("");
+
+  /**
+   * Say what went wrong, and log it.
+   *
+   * The owner's rule: every caught failure reaches Site errors, so the answer
+   * to "what broke?" is a list and not a question back to them. The words on
+   * screen stay the plain ones `readable` writes; the log gets the step name.
+   */
+  const fail = useCallback((e: unknown, step: string) => {
+    setError(readable(e));
+    reportCaught(e, `forms/${step}`);
+  }, []);
   const [snapshot, setSnapshot] = useState<FormSnapshot | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [mode, setMode] = useState<FillMode>("review");
@@ -124,6 +158,47 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
   const [offers, setOffers] = useState<LearnOffer[]>([]);
   const [handedOver, setHandedOver] = useState(false);
   const filledRefs = useRef<Set<string>>(new Set());
+
+  // The open pages, and which profile a fill answers as. Both live here rather
+  // than in the panel because `runFor` — the agent tool — needs them too: the
+  // chat saying "fill the one on the council site" is the same pick the owner
+  // makes with their finger.
+  const [tabs, setTabs] = useState<OpenPage[]>([]);
+  const [tabsBusy, setTabsBusy] = useState(false);
+  const [scopeId, setScopeId] = useState("");
+  const [boardTick, setBoardTick] = useState(0);
+
+  const board = useMemo(
+    () => scopeBoard(readBoard()),
+    // Re-read when a kept fact changes Profiles; the store is a plain blob, so
+    // nothing else tells us.
+    [boardTick],
+  );
+  const scope = useMemo(() => scopeChoices(board).find((c) => c.id === scopeId) ?? null, [board, scopeId]);
+  const reach = useMemo(() => (scopeId ? reachOf(board, scopeId) : []), [board, scopeId]);
+  // Read inside the callbacks without making every one of them depend on it.
+  const reachRef = useRef<string[]>(reach);
+  reachRef.current = reach;
+
+  const loadTabs = useCallback(async () => {
+    if (!paired) {
+      setError("This PC is not connected, so Jarvis cannot see what is open.");
+      return [];
+    }
+    setTabsBusy(true);
+    setError("");
+    try {
+      const res = (await run("browser/tabs", {})) as { tabs?: OpenPage[] };
+      const open = (res?.tabs ?? []).filter((t) => t && typeof t.tabId === "string");
+      setTabs(open);
+      return open;
+    } catch (e) {
+      fail(e, "open-pages");
+      return [];
+    } finally {
+      setTabsBusy(false);
+    }
+  }, [fail, paired, run]);
 
   const controls = useMemo(() => {
     const map = new Map<string, FormControl>();
@@ -163,7 +238,7 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
 
         const record = getRecord();
         const profile = loadLocal<ProfileStore>(PROFILE_KEY, emptyStore());
-        const board = loadLocal<ProfilesData>(BOARD_KEY, emptyProfiles());
+        const boardData = readBoard();
 
         const { matches, ask } = matchLocally(snap.controls, rememberedFor(store, where), filledKeys(record));
 
@@ -195,7 +270,7 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
           .map((m) => {
             const control = controlFrom(snap, m.ref);
             if (!control) return null;
-            return resolve({ control, match: m, record, nodes: profile.nodes, board, pinned });
+            return resolve({ control, match: m, record, nodes: profile.nodes, board: boardData, pinned, reach: reachRef.current });
           })
           .filter((p): p is Proposal => p !== null)
           .sort(byAttention);
@@ -203,13 +278,13 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
         setProposals(next);
         return { snapshot: snap, proposals: next };
       } catch (e) {
-        setError(readable(e));
+        fail(e, "read-page");
         return { snapshot: null, proposals: [] };
       } finally {
         setBusy("");
       }
     },
-    [paired, run],
+    [fail, paired, run],
   );
 
   const fill = useCallback(
@@ -264,13 +339,13 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
       remember(useSnapshot, checked, useMode);
       return checked;
     } catch (e) {
-      setError(readable(e));
+      fail(e, "fill");
       return useProposals;
     } finally {
       setBusy("");
     }
     },
-    [handedOver, mode, proposals, run, snapshot],
+    [fail, handedOver, mode, proposals, run, snapshot],
   );
 
   /** Scan then fill, and answer with counts. What the agent tool calls. */
@@ -359,10 +434,10 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
         const control = controls.get(ref);
         await run("browser/click", { ref, name: control?.label ?? "a field", ...(snapshot.tabId ? { tabId: snapshot.tabId } : {}) });
       } catch (e) {
-        setError(readable(e));
+        fail(e, "show-box");
       }
     },
-    [controls, run, snapshot],
+    [controls, fail, run, snapshot],
   );
 
   const keep = useCallback(
@@ -417,6 +492,13 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
     offers,
     handedOver,
     summary: proposals.length ? summarise(proposals) : EMPTY_SUMMARY,
+    tabs,
+    tabsBusy,
+    board,
+    scope,
+    loadTabs,
+    setScope: setScopeId,
+    refreshBoard: () => setBoardTick((n) => n + 1),
     setMode,
     scan,
     fill,
@@ -429,6 +511,20 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
     handOver,
     reset,
   };
+}
+
+/**
+ * The Profiles board, read exactly as the Profiles page reads it.
+ *
+ * Including the seed fallback, which matters: Profiles seeds its examples the
+ * first time it is opened, so a board read with an EMPTY fallback showed "you
+ * have no profiles yet" on this page while the Profiles page showed five. Two
+ * screens disagreeing about whether the owner has a business is worse than an
+ * example card, which says `example` on its face and is never pre-picked.
+ */
+function readBoard(): ProfilesData {
+  const got = loadLocal<ProfilesData | null>(BOARD_KEY, null);
+  return got && got.version === 1 && got.nodes?.root ? got : seedProfiles();
 }
 
 function controlFrom(snap: FormSnapshot, ref: string): FormControl | null {
@@ -469,7 +565,13 @@ function remember(snapshot: FormSnapshot, proposals: Proposal[], mode: FillMode)
 }
 
 function readable(e: unknown): string {
-  if (e instanceof Error && e.message) return e.message;
+  const raw = e instanceof Error ? e.message : "";
+  // The bridge answers "No open tab tab_3" when the page you picked has been
+  // closed since you picked it. True, and useless: it names an id the owner
+  // has never seen and says nothing about what to do. Caught here because the
+  // picked page going away mid-job is the ordinary case, not a fault.
+  if (/^No open tab\b/i.test(raw)) return "That page is not open any more. Press Check again and pick it from the list.";
+  if (raw) return raw;
   return "That did not work. The page may have moved on.";
 }
 

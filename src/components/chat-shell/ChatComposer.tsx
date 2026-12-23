@@ -392,7 +392,7 @@ export function ChatComposer({
               onClick={() => (onAttachClick ? onAttachClick() : file.current?.click())}
               disabled={disabled || full}
               title={full ? `${maxAttachments} is the most one message can carry.` : attachLabel}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-sm font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 sm:px-4"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-[15px] font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 sm:px-4"
             >
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
                 <rect x="2.25" y="3.75" width="13.5" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
@@ -429,7 +429,7 @@ export function ChatComposer({
               onClick={send}
               disabled={!canSend}
               title={sendLabel}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint sm:px-5"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-[15px] font-semibold text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint sm:px-5"
             >
               <span>{sendLabel}</span>
               {busy ? (
@@ -444,7 +444,7 @@ export function ChatComposer({
         </span>
       </div>
 
-      {footnote ? <p className="border-t border-line-soft px-4 py-2 text-[11px] text-ink-faint">{footnote}</p> : null}
+      {footnote ? <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p> : null}
     </div>
   );
 }

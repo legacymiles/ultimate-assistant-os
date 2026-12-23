@@ -34,6 +34,28 @@ export type DecisionModelId = "typesafe/jev-1.14" | "typesafe/jev-1.13" | "respa
 /** The Jev release Jarvis uses. One place to move it when TypeSafe ships the next one. */
 export const JEV: DecisionModelId = "typesafe/jev-1.14";
 
+/**
+ * The free one, for work that can be phrased as yes/no.
+ *
+ * The owner's rule for decisions (2026-12-23): reach for a free model first and
+ * let Jev have only what a free model genuinely cannot answer. Span-01 Lite is
+ * free and costs nothing per call, but it answers ONE question type — "is this
+ * true of what I am looking at?" — so it is only a substitute for Jev where the
+ * caller has already narrowed the field to a single candidate. Anywhere a
+ * caller still needs "which of these twelve?", Jev is the tool and the price is
+ * $0.042 per million input tokens.
+ *
+ * So this constant is not a swap for JEV; it is the first rung of a ladder, and
+ * the caller is responsible for turning its question into a yes/no before it
+ * reaches here. `src/lib/new-jarvis/forms/match.ts` is the worked example.
+ */
+export const FREE_DECIDER: DecisionModelId = "respan/span-01-lite:free";
+
+/** True when this model costs nothing per call. */
+export function isFreeDecider(id: string): boolean {
+  return /:free$/.test(id);
+}
+
 export interface DecisionModel {
   id: DecisionModelId;
   label: string;

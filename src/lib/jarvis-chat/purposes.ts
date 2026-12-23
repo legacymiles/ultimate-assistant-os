@@ -31,7 +31,8 @@ export type PurposeId =
   | "bills"
   | "onboarding"
   | "build-lab"
-  | "content";
+  | "content"
+  | "forms";
 
 export interface Purpose {
   id: PurposeId;
@@ -276,6 +277,43 @@ export const PURPOSES: Purpose[] = [
       "shell_run",
       "browser_open",
       "browser_read",
+    ],
+  },
+  {
+    // Forms. The lane that FILLS things in, and the lane that learns the
+    // details worth filling them in with — one chat for both, because they are
+    // one conversation: the boxes that came back blank are the questions this
+    // chat should be asking.
+    //
+    // Nothing here writes a profile. The chat PROPOSES
+    // (src/lib/new-jarvis/forms/intake.ts) and the page shows each detail with
+    // Keep it / Not that, which is the same one-doorway rule the extension's
+    // captures and the memory proposals already follow. The model is told so
+    // explicitly, because a model that thinks it saved something stops asking.
+    id: "forms",
+    title: "Forms chat",
+    tagline: "Tell me a detail. Pick a page. I'll fill it in.",
+    placeholder: "\"My EIN is 88-1234567\" · \"Fill the form on the DMV tab\"…",
+    mode: "do",
+    specialty:
+      "filling applications, sign-ups, benefits portals and registration forms in from what the owner has on file — "
+      + "choosing which of their open pages to work on, confirming whether a form is theirs or one of their "
+      + "businesses', reading every box, answering from the right profile, and saying which questions it could not "
+      + "answer; and collecting the details that would have answered those questions, as proposals the owner keeps "
+      + "or drops",
+    lane: ["fill a form", "pick an open page", "whose form is this", "add a detail", "what's still blank"],
+    tools: [
+      ...COMMON,
+      "form_fill",
+      "browser_tabs",
+      "browser_open",
+      "browser_read",
+      "browser_navigate",
+      "page_fields",
+      "record_capture",
+      "record_set",
+      "record_fill",
+      "profile_propose",
     ],
   },
   {

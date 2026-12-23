@@ -2,7 +2,12 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-23 — The Router became the inventory of the owner's own machine, the
+Record reviewed: 2026-12-23 — Forms became a page you can aim: the one Jarvis chat lives in it, the
+details it is told wait there to be kept or dropped, the owner's personal and business profiles are
+on it as the picker for whose form this is, and "Read the form and fill it" now asks which of the
+open pages to read instead of guessing. Matching leftover boxes tries a free decision model first
+and only pays for the genuinely ambiguous ones. Before that, same day: The Router became the
+inventory of the owner's own machine, the
 Toolbox got a front door, two rail entries left, and the page now says what each model costs and
 how it runs on this PC. Before that, 2026-12-17: every chat on the page moved onto the hub's one
 shared composer, and starred apps lead Home as promo posters. The
@@ -59,6 +64,60 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Forms is a page you can aim (Dec 23 2026)** — every complaint about this tab came from one
+  root: the fill button could not be pointed at anything. With two tabs open it read the wrong one
+  and answered "there is no form on this page", which reads as a broken button. The tab is now the
+  owner's own order of work, with a Feature Rail naming each part.
+  - **The one Jarvis chat lives in it.** `<JarvisChatPane purpose="forms">` — the shared harness,
+    lane `forms` in `src/lib/jarvis-chat/purposes.ts`, never a second chat loop
+    (`npm run check:chats` enforces that). Its lane is the fill itself plus the details that would
+    have answered the boxes that came back blank; off-lane work (building a site) still runs, it
+    just says it is stepping outside the lane.
+  - **Tell it a detail and it waits for your yes.** The chat's `profile_propose` tool offers facts
+    for the owner's own profile or one of their businesses — a company number, a trading name, a
+    mailing address — and each one becomes a card under **Waiting for you** with Keep it / Not that
+    (`src/lib/new-jarvis/forms/intake.ts`, `useIntake.ts`, `components/new-jarvis/forms/IntakeQueue.tsx`).
+    The chat never writes a profile; the owner's yes does. A second identical offer is dropped, a
+    no is remembered so it is never offered again, and a different value for the same label is
+    treated as a correction rather than a duplicate. Keeping one writes it through Profiles'
+    `applyChanges` with a log entry, so it is undoable in Profiles, and a profile the board does
+    not have yet is created on the first yes.
+  - **Nothing is filed hidden.** Profiles' `secret` means "hidden until tapped", and a secret row
+    is skipped when a form is answered — so a detail filed hidden could never fill the form it was
+    given for. Kept details land as plain rows; anything that must never be typed goes through
+    `record_capture`, which never sees the value.
+  - **Your personal and business profiles are on the page, and they ARE the picker.** One card per
+    profile with what it can actually answer — how many usable details, which sections, a few rows
+    — and picking one is the confirmation of whose form this is
+    (`src/lib/new-jarvis/forms/scope.ts`, `components/new-jarvis/forms/ProfilePicker.tsx`). A card
+    reading "0 saved details" says so where the owner is about to press fill, not afterwards. The
+    choice becomes `reach` on `resolve`, which DROPS a board row belonging to any other profile:
+    pick a business and no other business's details can reach a box on that form.
+  - **"Read the form and fill it" asks which page.** Three numbered steps — which page (the real
+    list from `browser/tabs`, each row the page's title and host), whose form it is, then fill —
+    and the button only turns on once a page is picked, with a line saying which page and which
+    profile it is about to use.
+  - **Free decisions first.** A leftover box with exactly one plausible saved detail is a yes/no
+    question, not a multiple choice, and the free decision model (`respan/span-01-lite:free`)
+    answers those at no cost; only a box with rival candidates goes to Jev, which is paid. Both
+    rounds start together so free costs no latency, a no or an unsure falls through to Jev so
+    quality cannot regress, and `/api/jarvis/forms/match` answers with `passes: {free, paid}`.
+    `SHORTLIST_FLOOR` is measured, not chosen: a real leftover's top overlap score is around 0.25.
+  - **A named box reaches the board too.** Found while filling a real form: `resolve` consulted the
+    Profiles board only when the catalogue had placed NOTHING, so "Home address", "Email" and
+    "City" — boxes the catalogue does name — came back "nothing on file" while the answer sat on
+    the profile card just picked. The board is now the last pass in both branches, scope filter and
+    all (`resolve.ts`, two tests). On the test form that took "not known" from 4 to 3 and filled
+    the address.
+  - **Every failure here is logged and said in plain words.** Each catch in `useFormAssistant`
+    calls `reportCaught(e, "forms/<step>")`, so a fill that goes wrong is in Site errors rather
+    than only on screen; and the bridge's "No open tab tab_2" — true, and useless to the owner —
+    is translated to "That page is not open any more. Press Check again and pick it from the list."
+  - **A section anchor no longer loses the tab.** The rail writes `#forms-fill`, which is not a tab
+    name, so a reload used to land on the Dashboard with the owner's page gone. The hash router in
+    `NewJarvis.tsx` now falls back to the part before the first dash when the whole hash is not a
+    tab, which fixes every future rail as well.
 
 - **The Router is now the inventory of this machine (Dec 23 2026)** — it used to be one page
   about money. The owner's question was "what have I actually got", so it is four faces behind a
@@ -1637,7 +1696,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Sign-in & who can use it
 
 - Needs a signed-in user (requireUser / auth.getUser) — `src/lib/finance/server/context.ts`, `src/lib/jarvis/record/server/files.ts`, `src/lib/jarvis/server/memory.ts`
-- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`
+- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`, `src/lib/new-jarvis/forms/scope.ts`
 
 ### Server routes
 
@@ -1744,6 +1803,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.skills · skills_select_own — for select using (auth.uid() = user_id)
   - policy public.skills · skills_update_own — for update using (auth.uid() = user_id) with check (auth.uid() = user_id)
 - Database function `jarvis_search` — `src/lib/jarvis/server/memory.ts`
+- Saved data `forms-intake:v1` — `src/lib/new-jarvis/forms/intake.ts`
 - Saved data `jarvis-bills:v1` — `src/lib/bills/store.ts`
 - Saved data `jarvis-camera-watch:v1` — `src/lib/new-jarvis/useCameraWatch.ts`
 - Saved data `jarvis-ideas:v1` — `src/lib/new-jarvis/useIdeas.ts`
@@ -1900,9 +1960,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/felix.test.ts`
 - `src/lib/new-jarvis/forms/capture.test.ts`
 - `src/lib/new-jarvis/forms/forms.e2e.test.ts`
+- `src/lib/new-jarvis/forms/intake.test.ts`
 - `src/lib/new-jarvis/forms/keys.test.ts`
 - `src/lib/new-jarvis/forms/match.test.ts`
 - `src/lib/new-jarvis/forms/resolve.test.ts`
+- `src/lib/new-jarvis/forms/scope.test.ts`
 - `src/lib/new-jarvis/forms/wire.test.ts`
 - `src/lib/new-jarvis/harness/families.test.ts`
 - `src/lib/new-jarvis/harness/lane-policy.test.ts`

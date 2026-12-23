@@ -287,6 +287,17 @@ export function classify(op: BridgeOp): Verdict {
     case "hub/propose_memory":
       return free(`Suggest a memory: "${truncate(String(args.title ?? ""), 50)}".`);
 
+    // Free for the same reason propose_memory is: it only ASKS. Each detail
+    // lands as a card in Forms with Keep it / Not that, and that card is the
+    // gate — a second one in front of it would train them to click through both
+    // and is how a confirm step stops being read.
+    case "hub/profile_propose": {
+      const facts = Array.isArray(args.facts) ? (args.facts as { label?: unknown }[]) : [];
+      const named = facts.map((f) => truncate(String(f?.label ?? ""), 28)).filter(Boolean);
+      const shown = named.slice(0, 4).join(", ") + (named.length > 4 ? `, and ${named.length - 4} more` : "");
+      return free(`Offer ${shown || "a detail"} for ${truncate(String(args.profile ?? "your profile"), 40)} to keep or drop.`);
+    }
+
     case "hub/record_capture": {
       const map = args.map && typeof args.map === "object" ? (args.map as Record<string, unknown>) : {};
       const into = Object.values(map).map((v) => String(v));

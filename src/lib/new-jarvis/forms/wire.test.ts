@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forPrompt } from "./match";
+import { confirmRequest, forPrompt, splitAsk } from "./match";
 import { recognize } from "./recognize";
 import { stepFor } from "./fill";
 import { refForOption } from "./recognize";
@@ -103,6 +103,38 @@ describe("our side of the request", () => {
   it("offers a group field under the key the matcher will produce", () => {
     const keys = offerList(RECORD).map((o) => o.key);
     expect(keys).toContain("jobs.employer");
+  });
+});
+
+// The free yes/no pass is a SECOND request leaving the machine, so it is held
+// to the same rule as the first: it names a saved detail, never its value.
+describe("the free pass's request", () => {
+  const control: FormControl = {
+    ref: "r1",
+    key: "employerName",
+    label: "Employer name",
+    section: "Previous employer",
+    kind: "text",
+    filled: false,
+    preview: "••Studios",
+    secret: false,
+  };
+
+  it("names one saved detail by its label, and carries no value of theirs", () => {
+    const { confirm } = splitAsk([control], new Set(offerList(RECORD).map((o) => o.key)));
+    expect(confirm).toHaveLength(1);
+    const blob = JSON.stringify(confirmRequest(confirm, "Apply"));
+    expect(blob).toContain("Employer");
+    expect(blob).not.toContain("Honey Suite Studios");
+    expect(blob).not.toContain("Carter");
+    // Not even the masked preview, which still says how long a value is.
+    expect(blob).not.toContain("Studios");
+  });
+
+  it("cannot shortlist a sensitive field, because it is not on the offer list", () => {
+    const ssnBox: FormControl = { ...control, ref: "r2", key: "ssn", label: "Social security number", section: "" };
+    const { confirm } = splitAsk([ssnBox], new Set(offerList(RECORD).map((o) => o.key)));
+    expect(confirm).toEqual([]);
   });
 });
 
