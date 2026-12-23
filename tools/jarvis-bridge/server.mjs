@@ -64,6 +64,7 @@ import { ALLOWED_ORIGINS, bearer, originAllowed, refuseReason, tokenMatches } fr
 import { selfHeal, setup } from "./selfheal.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import * as browser from "./browser.mjs";
+import { startDrain } from "./download-queue.mjs";
 import * as videoGrab from "./video-grab.mjs";
 import * as computer from "./computer.mjs";
 import * as vault from "./vault.mjs";
@@ -691,4 +692,11 @@ server.listen(PORT, "127.0.0.1", async () => {
     if (pending && attempt < 2) setTimeout(() => void resume(attempt + 1), 20_000);
   };
   setTimeout(() => void resume(), 3_000);
+
+  // A link the phone could not download waits in the hub until this machine is
+  // awake, because a phone cannot reach 127.0.0.1 on this laptop — see
+  // download-queue.mjs. Starting it here, rather than as its own program, is
+  // what makes it automatic: the bridge already re-points its own Startup
+  // shortcut (selfheal.mjs), so signing in is the whole setup.
+  startDrain({ profileDir: PROFILE, onLog: (...p) => console.log(`  [downloads] ${p.join(" ")}`) });
 });

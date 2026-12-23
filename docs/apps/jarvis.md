@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-23 — The Router became the inventory of the owner's own machine, the
+Record reviewed: 2026-12-23 — Queue grew a **Downloads** tab: a video the phone cannot fetch is
+parked and finishes by itself the next time the PC is awake. Also that day: the Router became the
+inventory of the owner's own machine, the
 Toolbox got a front door, two rail entries left, and the page now says what each model costs and
 how it runs on this PC. Before that, 2026-12-17: every chat on the page moved onto the hub's one
 shared composer, and starred apps lead Home as promo posters. The
@@ -60,6 +62,17 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Downloads wait for the PC instead of being lost (Dec 23 2026)** — the owner pastes video links
+  from their phone, and the PC route is a `fetch` to `127.0.0.1`, which on a phone IS the phone: an
+  open laptop never helped, and the failure was shown once and thrown away. Now the one server door
+  (`src/lib/social-import/getVideo.ts`) parks a link it cannot serve, the PC helper drains the queue
+  whenever it is awake (`tools/jarvis-bridge/download-queue.mjs`, started by the bridge, which
+  re-points its own Startup shortcut), and the finished video lands in Storage. Queue › **Downloads**
+  (`src/components/new-jarvis/DownloadsWaiting.tsx`) shows what is waiting, whether the PC is on,
+  Try again, Forget and Save it. Every app that already prints the download error now prints
+  "it downloads by itself the next time your PC is on" with it, without being changed. Rules and
+  retries are pure in `src/lib/social-import/downloadQueue.ts`; a job the lid closed on is handed
+  back out after 15 minutes, and a job is dropped after 3 real attempts or 7 days.
 - **The Router is now the inventory of this machine (Dec 23 2026)** — it used to be one page
   about money. The owner's question was "what have I actually got", so it is four faces behind a
   Feature Rail: **On this PC** (every model weight downloaded, grouped into the models themselves
