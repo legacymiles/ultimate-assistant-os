@@ -1,5 +1,14 @@
 [
  {
+  "id": "f47d76d8:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router's room stays still, and the hero fills the screen",
+  "detail": "A blind critic scored the first version off its screenshots and measurements and found four things worth fixing. These are those, measured before and after.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f0cd099d:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
