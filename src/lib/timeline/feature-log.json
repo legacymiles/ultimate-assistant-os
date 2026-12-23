@@ -1,5 +1,50 @@
 [
  {
+  "id": "a778b1ed:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router says what each model costs and how it runs on this PC",
+  "detail": "Three asks. Two built as asked, one built honestly instead.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a778b1ed:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router says what each model costs and how it runs on this PC",
+  "detail": "Three asks. Two built as asked, one built honestly instead.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "366e1508:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router's room stays still, and the hero fills the screen",
+  "detail": "A blind critic scored the first version off its screenshots and measurements and found four things worth fixing. These are those, measured before and after.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8d610c14:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router reads this machine, and the Toolbox gets a front door",
+  "detail": "The Router no longer lists what someone typed into the code. A new bridge route reads the disk — the Pinokio apps' ckpts, loras, finetunes and models, and Bionic's GGUFs — and the page re-reads it every 20 seconds while it is open, so deleting a model takes it off the page without being told. It gro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8d610c14:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router reads this machine, and the Toolbox gets a front door",
+  "detail": "The Router no longer lists what someone typed into the code. A new bridge route reads the disk — the Pinokio apps' ckpts, loras, finetunes and models, and Bionic's GGUFs — and the page re-reads it every 20 seconds while it is open, so deleting a model takes it off the page without being told. It gro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "bb981b92:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
