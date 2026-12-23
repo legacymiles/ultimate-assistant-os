@@ -1,5 +1,59 @@
 [
  {
+  "id": "de5f09da:dashboard",
+  "date": "2026-12-23",
+  "slug": "dashboard",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "de5f09da:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "de5f09da:queue247",
+  "date": "2026-12-23",
+  "slug": "queue247",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "de5f09da:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "A video your phone can't download now finishes on your PC by itself",
+  "detail": "The owner pastes video links from their phone and the download fails. The PC route is a fetch to http://127.0.0.1:42020 made BY THE BROWSER, and on a phone that address is the phone — so an open laptop never helped, and could not. The failure was then shown once and thrown away: nothing retried, not",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a155e642:motion-lab",
+  "date": "2026-12-23",
+  "slug": "motion-lab",
+  "title": "Remove really deletes on the live site (it wrote null, which the live table refuses)",
+  "detail": "deleteProject wrote `null` over the project document. server_docs.data is NOT NULL, so the upsert failed and every Remove on bighomieai.com answered 503, while the local file store accepted \"null\" and every local test passed. docStore gains deleteDoc (a real delete; already-gone counts as deleted).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a155e642:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Remove really deletes on the live site (it wrote null, which the live table refuses)",
+  "detail": "deleteProject wrote `null` over the project document. server_docs.data is NOT NULL, so the upsert failed and every Remove on bighomieai.com answered 503, while the local file store accepted \"null\" and every local test passed. docStore gains deleteDoc (a real delete; already-gone counts as deleted).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "9058528f:motion-lab",
   "date": "2026-12-23",
   "slug": "motion-lab",
