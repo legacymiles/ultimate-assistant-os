@@ -50,6 +50,7 @@
 import * as brain from "./brain.mjs";
 import * as local from "./local.mjs";
 import * as inventory from "./inventory.mjs";
+import * as services from "./services.mjs";
 import * as rclone from "./rclone.mjs";
 import * as face from "./face.mjs";
 import * as remote from "./remote/agent.mjs";
@@ -308,6 +309,7 @@ const ROUTES = {
 
   // The CLIs this PC has, and installing one it does not. See cli.mjs.
   "POST /cli/list": () => cli.listTools(),
+  "POST /services/list": () => services.list(),
   "POST /cli/install": (b) => cli.installTool(b),
 
   "POST /files/list": (b) => computer.listDir(b),
@@ -397,6 +399,9 @@ async function capabilities() {
     // Same reasoning: reading the disk needs nothing installed. What varies is
     // whether any model folder EXISTS, which is the scan's own answer.
     models: true,
+    // Asking a local port costs nothing and needs nothing installed, so the
+    // page may always ask; what varies is whether anything answers.
+    services: true,
     vault: where.exists,
     vaultRoot: where.root,
     vaultWhy: where.exists ? "" : `No vault at ${where.root}. Create it, or set JARVIS_VAULT.`,

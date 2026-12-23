@@ -68,7 +68,6 @@ import { InboxTab } from "../jarvis/InboxTab";
 import { Websites } from "../websites/Websites";
 import { SkillsLibrary } from "../skills/SkillsLibrary";
 import { SyncStatusPanel } from "../jarvis/SyncStatusPanel";
-import { ToolsTab } from "../jarvis/ToolsTab";
 import { PasswordVault } from "./PasswordVault";
 import { Telephony } from "./Telephony";
 import { HarnessConsole } from "./HarnessConsole";

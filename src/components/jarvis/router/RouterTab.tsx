@@ -24,6 +24,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ToolsTab } from "../ToolsTab";
 import { Icon } from "../../icons";
 import { Brains } from "./Brains";
 import { Models } from "./Models";
@@ -31,12 +32,13 @@ import { Spend, useRouterSpend, type RouterSettings } from "./Spend";
 import { ToolsNow } from "./ToolsNow";
 import "./router.css";
 import type { BridgeCapabilities } from "@/lib/new-jarvis/bridge";
+import { scannedTools } from "@/lib/jarvis/toolUsage";
 import { groupedChatModels, localModelsToShow } from "@/lib/new-jarvis/chatModels";
 import { ago, families, size, totals } from "@/lib/new-jarvis/inventory";
 import { localStatus, type LocalStatus } from "@/lib/new-jarvis/localLlm";
 import { useInventory } from "@/lib/new-jarvis/useInventory";
 
-type Face = "models" | "brains" | "tools" | "spend";
+type Face = "models" | "brains" | "usage" | "tools" | "spend";
 
 export function RouterTab({
   capabilities = {},
@@ -98,6 +100,10 @@ export function RouterTab({
     0,
   );
 
+  // How many model/service rows the scan found. Read once: the file is
+  // generated at build time and cannot change while the page is open.
+  const usage = scannedTools().tools.length;
+
   const FACES: { id: Face; label: string; line: string; icon: keyof typeof Icon; count?: string }[] = [
     {
       id: "models",
@@ -114,9 +120,20 @@ export function RouterTab({
       count: `${brains}`,
     },
     {
+      // Moved here from Connections › Models on 2026-12-23. The owner asked
+      // what all those routers were doing in a tab about connections, which
+      // was the right question: this answers "which model does this job", and
+      // every other face here answers a question of the same kind.
+      id: "usage",
+      label: "Which model does what",
+      line: "Every model and service the apps call, read out of the code itself.",
+      icon: "Network",
+      count: usage ? `${usage}` : undefined,
+    },
+    {
       id: "tools",
       label: "Tools in use",
-      line: "Command-line tools, MCP servers and what this PC lets Jarvis do.",
+      line: "gflow and the other helpers running now, plus command-line tools and MCP servers.",
       icon: "Toolbox",
     },
     {
@@ -235,6 +252,14 @@ export function RouterTab({
             picked={settings?.model ?? ""}
             routing={Boolean(settings?.router)}
           />
+        )}
+        {/* Its own dense table, kept exactly as it was in Connections: the
+            owner asked for it moved, not redesigned, and its editing — what a
+            tool is FOR, settled or on trial — still works here. */}
+        {face === "usage" && (
+          <section className="rt-panel" style={{ padding: 0, overflow: "hidden" }}>
+            <ToolsTab />
+          </section>
         )}
         {face === "tools" && <ToolsNow scan={inv.scan} capabilities={capabilities} bridgeUp={bridgeUp} />}
         {face === "spend" && (

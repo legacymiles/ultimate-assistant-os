@@ -332,6 +332,23 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   which two are alternative 21 GB checkpoints, and summing the folder would have told the owner
   their main video engine cannot run on a machine it runs on every day. WanGP streams layers,
   so a flat VRAM verdict would be a lie — this says what they actually feel, which is speed.
+- **"Which model does what" moved into the Router (Dec 23 2026)** — it was Connections › Models,
+  and the owner asked why: *"whats all these routers in the models tab in the connections app in
+  my jarvis, can u intergrate this into my router app instead"*. Right question — a page about
+  what is CONNECTED is not a page about which model runs where. The table itself is unchanged
+  (`src/components/jarvis/ToolsTab.tsx`, 29 scanned rows: OpenRouter, Supabase, the Vercel AI
+  Gateway, RunPod, Google APIs and the rest, with their call sites), just mounted as the Router's
+  third face. `ArmoryTab.tsx` is now a thin wrapper around `Armory` with no face switcher, so
+  Connections opens straight onto "What it can do".
+- **gflow is on the Router, live (Dec 23 2026)** — the owner's words: *"i dont see my gflow skill,
+  its my main image generation tool right now so it should be saved here also"*. It was missing
+  because every other list here is built from FILES — weights on disk, binaries on PATH — and
+  gflow is a program listening on a port. So the bridge asks it: `tools/jarvis-bridge/services.mjs`
+  → `POST /services/list` GETs each known local service's own `/health` with a 2.5 s timeout, and
+  Router › Tools in use leads with **Running on this PC**. Read live on 2026-12-23: *"gflow — 611
+  of 620 free images left today · falls back to flux2_klein_4b"*. Down is an answer too, and says
+  what to run rather than hiding the row — that is how it went missing in the first place. Pure
+  reading of the health in `src/lib/new-jarvis/services.ts` (+ 7 tests).
 - **A Toolbox front door (Dec 23 2026)** — `src/components/new-jarvis/ToolboxHome.tsx`, the rail
   entry Toolbox › Everything. Four live counts (models downloaded and their disk, brains you can
   pick, connections working, whether this PC is connected) over a rail of all nine Toolbox
@@ -1458,6 +1475,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   of "models we know about" to make the page look fuller when the PC is off, it starts telling the
   owner they have a model they deleted — which is the exact failure this page was built to end.
   A cached scan is allowed, and only when it is stamped with when and whose machine it was.
+- **One list of models, in one place.** Connections answers "what is Jarvis connected to"; the
+  Router answers "what does it run, and which model does which job". The Models face was moved out
+  of Connections on 2026-12-23 for exactly that reason, and putting a second model list back into
+  Connections would recreate the thing the owner asked about.
+- **A local helper that is down still gets its row.** gflow went unnoticed for weeks because lists
+  built from files cannot see a program on a port. `services.mjs` asks, and `status()` in
+  `services.ts` returns "Not running on this PC" with the command to start it. Dropping the row
+  when a service does not answer is the bug, not the tidy version.
 - **The Router never says a model "does not fit".** WanGP streams a model's layers through the
   card from system memory, so the 21 GB checkpoint the owner runs every day sits on a 6 GB card
   perfectly well. `runsHere` answers about speed, and only ever about ONE checkpoint — never a
@@ -2207,6 +2232,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/requests.test.ts`
 - `src/lib/new-jarvis/runner.test.ts`
 - `src/lib/new-jarvis/screenCapture.test.ts`
+- `src/lib/new-jarvis/services.test.ts`
 - `src/lib/new-jarvis/shareUp.test.ts`
 - `src/lib/new-jarvis/spectrum.test.ts`
 - `src/lib/new-jarvis/talk.test.ts`

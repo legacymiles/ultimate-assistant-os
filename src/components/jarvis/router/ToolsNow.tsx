@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "../../icons";
 import { call, type BridgeCapabilities } from "@/lib/new-jarvis/bridge";
 import { engineLabel, type Scan } from "@/lib/new-jarvis/inventory";
+import { poolLines, status as serviceStatus, type Service } from "@/lib/new-jarvis/services";
 
 interface CliTool {
   name: string;
@@ -51,6 +52,7 @@ export function ToolsNow({
 }) {
   const [clis, setClis] = useState<CliTool[] | null>(null);
   const [servers, setServers] = useState<McpServer[] | null>(null);
+  const [services, setServices] = useState<Service[] | null>(null);
   const [missingOpen, setMissingOpen] = useState(false);
 
   useEffect(() => {
@@ -62,6 +64,11 @@ export function ToolsNow({
     void call<{ servers: McpServer[] }>("mcp/list")
       .then((d) => alive && setServers(d.servers ?? []))
       .catch(() => alive && setServers([]));
+    // Asked every time this face opens rather than cached: a service that was
+    // up a minute ago may be down now, and "13 left" is a number that moves.
+    void call<{ services: Service[] }>("services/list")
+      .then((d) => alive && setServices(d.services ?? []))
+      .catch(() => alive && setServices([]));
     return () => {
       alive = false;
     };
@@ -78,6 +85,47 @@ export function ToolsNow({
           in by themselves.
         </p>
       )}
+
+      {/* --- the helpers running right now -------------------------------- */}
+      {/* First, because it is what the owner reaches for most: "gflow is my
+          main image generation tool right now". It used to be on no list here
+          at all, since every other list is built from files and this one is a
+          program on a port. */}
+      <section className="rt-panel">
+        <div className="rt-panelhead">
+          <h3>Running on this PC</h3>
+          <p>The helpers Jarvis talks to over a local port — asked just now, not remembered.</p>
+        </div>
+        {(services ?? []).map((svc, i) => {
+          const st = serviceStatus(svc);
+          return (
+            <div className="rt-row" key={svc.id} style={{ "--i": i } as React.CSSProperties}>
+              <div className="rt-name">{svc.label}</div>
+              <div className="rt-what">
+                {svc.why}
+                <span className="rt-runs" data-where={st.tone === "off" ? "swap" : st.tone === "low" ? "ram" : "card"}>
+                  {st.text}
+                </span>
+              </div>
+              <div className="rt-size">
+                <span className="rt-pill" data-tone={svc.up ? "free" : undefined}>
+                  {svc.up ? "free · local" : "off"}
+                </span>
+              </div>
+              <div className="rt-meta">{svc.up ? poolLines(svc).join(" · ") || svc.at : `${svc.at} · start it with ${svc.start}`}</div>
+            </div>
+          );
+        })}
+        {services === null && bridgeUp && (
+          <p className="rt-file" style={{ padding: "0.75rem 1.125rem" }}>Asking this PC&hellip;</p>
+        )}
+        {services?.length === 0 && (
+          <div className="rt-empty">
+            <b>No local helpers known yet</b>
+            <p>gflow and anything like it would show here, with how many free images are left today.</p>
+          </div>
+        )}
+      </section>
 
       {/* --- what makes the pictures and video ---------------------------- */}
       <section className="rt-panel">
