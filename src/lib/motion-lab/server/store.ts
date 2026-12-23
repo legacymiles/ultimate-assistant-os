@@ -20,7 +20,7 @@
 import "server-only";
 
 import path from "node:path";
-import { readDocStrict, writeDoc } from "@/lib/server/docStore";
+import { deleteDoc, readDocStrict, writeDoc } from "@/lib/server/docStore";
 import type { MotionProject, ProjectSummary } from "../types";
 
 const dir = () => process.env.MOTION_LAB_DATA_DIR || process.env.VIDEO_HUB_DATA_DIR || path.resolve(".data");
@@ -85,7 +85,14 @@ export async function saveProject(uid: string, p: MotionProject): Promise<Projec
 }
 
 export async function deleteProject(uid: string, id: string): Promise<void> {
-  await change<MotionProject | null>(names.project(uid, id), () => null, () => null);
+  // A real delete, never a `null` write: the live table refuses null data, so
+  // that write failed every Remove on the site while passing locally.
+  const name = names.project(uid, id);
+  const job = (chain.get(name) ?? Promise.resolve()).then(async () => {
+    if (!(await deleteDoc(name, dir()))) throw new Error("It couldn't be removed just now. Try again.");
+  });
+  chain.set(name, job.catch(() => undefined));
+  await job;
   await change<{ items: ProjectSummary[] }>(names.index(uid), () => ({ items: [] }), (d) => ({
     items: d.items.filter((x) => x.id !== id),
   }));

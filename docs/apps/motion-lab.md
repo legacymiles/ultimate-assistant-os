@@ -22,7 +22,10 @@ Now **New song** leads the top rail and opens the file picker at once, a song ca
 on the page, and every new song gets its own film (an open film with no song is reused) — the last one
 stays in the list. **Remove** is a full-size button: the row goes and the song stops at once, an
 **Undo** bar stays for 8 s, then it is deleted (a second Remove or leaving the page finishes it at
-once). `useMotionLab.ts` `removeSoon` / `undoRemove` / `startSong`.
+once). `useMotionLab.ts` `removeSoon` / `undoRemove` / `startSong`. **And the delete itself never
+worked on the live site:** `deleteProject` wrote `null` over the project, which the live `server_docs`
+table refuses (data is NOT NULL) while the local file store accepts it — so every Remove failed with a
+503 live and passed every local test. It now really deletes (`docStore.ts` `deleteDoc`).
 
 **A new world for every song (rebuilt 2026-12-23)** — `src/lib/motion-lab/worlds/`. The owner's ask:
 *"it should be complete new environments, objects, settings etc… 4 raindrops bouncing on clouds 1 song,
@@ -181,6 +184,8 @@ this browser supports without pulling the renderer. First Load JS for the page w
 
 - **Remove never uses a browser dialog** and stops the song at once; Undo brings the film back. A
   `confirm()` here is invisible in the in-app browser and silently cancels.
+- **Remove is checked on the LIVE site**, not only locally: the local file store accepts writes the
+  live table refuses.
 - **A new song never overwrites a film** — it always opens its own film.
 - **A new song never repeats a world** and differs from the last on ≥ 4 axes; the Idea Bank keeps every
   one. `worlds.test.ts` runs 20 songs in a row to prove it.

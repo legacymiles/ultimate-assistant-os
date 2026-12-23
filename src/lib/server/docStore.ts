@@ -144,6 +144,31 @@ export async function writeDoc<T>(name: string, dir: string, data: T): Promise<b
 }
 
 /**
+ * Delete a document. Writing `null` instead is NOT a delete: `server_docs.data`
+ * is NOT NULL, so the upsert fails on the live database while the local file
+ * backend happily writes "null" — which is how Motion Lab's Remove passed every
+ * local test and failed every time on bighomieai.com (2026-12-23).
+ * A document that is already gone counts as deleted.
+ */
+export async function deleteDoc(name: string, dir: string): Promise<boolean> {
+  const db = remote();
+  if (db) {
+    try {
+      const { error } = await db.from(TABLE).delete().eq("name", name);
+      return !error;
+    } catch {
+      return false;
+    }
+  }
+  try {
+    await fs.unlink(localPath(name, dir));
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException)?.code === "ENOENT";
+  }
+}
+
+/**
  * Whether this host will actually keep what is written, and why.
  *
  * Both apps show this to the user. The honest answers differ: Postgres keeps
