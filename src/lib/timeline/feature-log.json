@@ -1,5 +1,32 @@
 [
  {
+  "id": "451f52da:motion-lab",
+  "date": "2026-12-23",
+  "slug": "motion-lab",
+  "title": "New song in one tap, every song gets its own film, and Remove works with Undo",
+  "detail": "The owner: \"I can't delete songs that I've uploaded and try a new one easy and error free.\" Remove used window.confirm(), which the in-app browser answers with Cancel, so nothing could be deleted; dropping a song replaced the song inside the open film.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "451f52da:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "New song in one tap, every song gets its own film, and Remove works with Undo",
+  "detail": "The owner: \"I can't delete songs that I've uploaded and try a new one easy and error free.\" Remove used window.confirm(), which the in-app browser answers with Cancel, so nothing could be deleted; dropping a song replaced the song inside the open film.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4d543694:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Declare the intake store as holding no websites, and fix two test types",
+  "detail": "Two gate failures that only showed on the rebased tree:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a3d88644:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
