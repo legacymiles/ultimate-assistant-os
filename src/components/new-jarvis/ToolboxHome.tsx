@@ -62,7 +62,16 @@ export function ToolboxHome({
     [envKeys, capabilities, bridgeUp],
   );
 
-  const brains = useMemo(() => groupedChatModels(false).reduce((n, g) => n + g.items.length, 0), []);
+  // Free vs paid at a glance, counted off the chat's own list. "Free" is free
+  // TO THE OWNER: their own card, or a plan they already pay for.
+  const brains = useMemo(() => {
+    const groups = groupedChatModels(false);
+    const isFree = (route: string) => route === "local" || route === "subscription";
+    return {
+      all: groups.reduce((n, g) => n + g.items.length, 0),
+      free: groups.filter((g) => isFree(g.route)).reduce((n, g) => n + g.items.length, 0),
+    };
+  }, []);
   const apps = useMemo(() => hubProjects().length, []);
 
   const tiles: Tile[] = [
@@ -138,13 +147,13 @@ export function ToolboxHome({
           <div className="rt-fact">
             <dt>Models on this PC</dt>
             <dd>
-              {sum.models || "—"} <small>{sum.bytes ? size(sum.bytes) : "nothing scanned"}</small>
+              {sum.models || "—"} <small>{sum.bytes ? `${size(sum.bytes)} · all free` : "nothing scanned"}</small>
             </dd>
           </div>
           <div className="rt-fact">
             <dt>Brains you can pick</dt>
             <dd>
-              {brains} <small>free and paid</small>
+              {brains.all} <small>{brains.free} of them free</small>
             </dd>
           </div>
           <div className="rt-fact">

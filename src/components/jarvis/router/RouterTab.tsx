@@ -143,13 +143,26 @@ export function RouterTab({
           </div>
 
           <div className="rt-headside">
-            <p className="rt-fresh">
+            {/* The as-of stamp. On a phone this is the whole truth of the
+                page: the laptop is somewhere else, so every number here is a
+                remembered one, and saying WHEN and WHOSE is the difference
+                between a stale page and an honest one. It is a band on a
+                phone, not a line above the fold that scrolls away, and the
+                words say live-or-remembered on their own — the dot only
+                agrees with them. */}
+            <p className="rt-fresh" data-live={inv.live || undefined} role="status">
               <span className="rt-dot" data-live={inv.live || undefined} aria-hidden="true" />
               {inv.at ? (
-                <>
-                  Read {ago(inv.at)}
-                  {inv.from && <> · {inv.from}</>}
-                </>
+                inv.live ? (
+                  <>
+                    Reading {inv.from || "this PC"} now
+                  </>
+                ) : (
+                  <>
+                    As of {ago(inv.at)}
+                    {inv.from && <> on {inv.from}</>} · not reading it now
+                  </>
+                )
               ) : (
                 <>Nothing read from this machine yet</>
               )}

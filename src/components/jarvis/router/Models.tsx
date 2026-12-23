@@ -14,13 +14,16 @@ import { useMemo, useState } from "react";
 import { Icon } from "../../icons";
 import {
   ago,
+  biggestMain,
   byKind,
   engineLabel,
   families,
   ROLE_LABEL,
+  runsHere,
   size,
   totals,
   type Family,
+  type Memory,
   type Scan,
 } from "@/lib/new-jarvis/inventory";
 
@@ -72,8 +75,16 @@ export function Models({
         <dd>{scan ? size(sum.bytes) : <small>&mdash;</small>}</dd>
       </div>
       <div className="rt-fact">
-        <dt>Weight files</dt>
-        <dd>{scan ? sum.files : <small>&mdash;</small>}</dd>
+        <dt>What they cost you</dt>
+        <dd>
+          {scan ? (
+            <>
+              nothing <small>every one runs on your own card</small>
+            </>
+          ) : (
+            <small>&mdash;</small>
+          )}
+        </dd>
       </div>
       <div className="rt-fact">
         <dt>{live ? "Read just now" : "Last read"}</dt>
@@ -153,6 +164,7 @@ export function Models({
               open={open === item.id}
               onToggle={() => setOpen(open === item.id ? "" : item.id)}
               loaded={loadedIds.some((id) => sameModel(id, item.name))}
+              memory={scan.memory}
             />
           ))}
         </section>
@@ -186,14 +198,17 @@ function ModelRow({
   open,
   onToggle,
   loaded,
+  memory,
 }: {
   item: Family;
   index: number;
   open: boolean;
   onToggle: () => void;
   loaded: boolean;
+  memory?: Memory;
 }) {
   const extras = item.parts + item.addons;
+  const run = runsHere(biggestMain(item), memory);
   return (
     <>
       <div className="rt-row" style={{ "--i": index } as React.CSSProperties}>
@@ -205,7 +220,17 @@ function ModelRow({
             </span>
           )}
         </div>
-        <div className="rt-what">{item.what}</div>
+        <div className="rt-what">
+          {item.what}
+          {/* How it runs HERE. Never "fits / does not fit": WanGP streams a
+              model's layers, so the 21GB checkpoint the owner uses every day
+              would have been labelled too big for the card it runs on. */}
+          {run.text && (
+            <span className="rt-runs" data-where={run.where}>
+              {run.text}
+            </span>
+          )}
+        </div>
         <div className="rt-size">{size(item.bytes)}</div>
         <div className="flex items-center gap-2">
           <span className="rt-pill" data-tone="free">

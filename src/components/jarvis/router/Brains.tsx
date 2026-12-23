@@ -61,8 +61,33 @@ export function Brains({
     g.route === "local" ? { ...g, items: localModelsToShow(installed) } : g,
   );
 
+  // Free vs paid at a glance, counted off the same list rather than typed:
+  // "free" here means free TO THE OWNER — their own card, or a plan they are
+  // already paying for — and paid means a bill per token.
+  const free = groups.filter((g) => g.route === "local" || g.route === "subscription").reduce((n, g) => n + g.items.length, 0);
+  const paid = groups.filter((g) => g.route !== "local" && g.route !== "subscription").reduce((n, g) => n + g.items.length, 0);
+
   return (
     <>
+      <dl className="rt-facts" data-standout="Free versus paid across every brain the chat can reach">
+        <div className="rt-fact">
+          <dt>Brains you can pick</dt>
+          <dd>{free + paid}</dd>
+        </div>
+        <div className="rt-fact">
+          <dt>Cost you nothing</dt>
+          <dd>
+            {free} <small>your own card, and your plan</small>
+          </dd>
+        </div>
+        <div className="rt-fact">
+          <dt>Billed per token</dt>
+          <dd>
+            {paid} <small>only when one of them takes a call</small>
+          </dd>
+        </div>
+      </dl>
+
       <p className="rt-note">
         This is the same list the chat&apos;s model menu offers — one source, so a model added in either place shows in
         both.{" "}

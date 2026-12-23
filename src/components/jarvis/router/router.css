@@ -141,6 +141,41 @@
   box-shadow: 0 0 0 4px rgb(74 222 128 / 0.14);
 }
 
+/* On a phone every number on this page came from somewhere else, so the
+   as-of stamp is a band you cannot scroll past rather than a line of small
+   print. Amber while it is remembered, green while it is being read. */
+@media (max-width: 1039px) {
+  .rt-fresh {
+    width: 100%;
+    border: 1px solid oklch(0.78 0.13 85 / 0.3);
+    border-radius: 14px;
+    background: oklch(0.78 0.13 85 / 0.08);
+    padding: 0.625rem 0.875rem;
+    color: var(--color-ink);
+  }
+
+  .rt-fresh[data-live] {
+    border-color: oklch(0.8 0.17 150 / 0.32);
+    background: oklch(0.8 0.17 150 / 0.08);
+  }
+}
+
+/* How a model runs on this machine, beside what it is for. */
+.rt-runs {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.9375rem;
+  color: oklch(0.86 0.1 160);
+}
+
+.rt-runs[data-where="ram"] {
+  color: oklch(0.88 0.09 85);
+}
+
+.rt-runs[data-where="swap"] {
+  color: oklch(0.78 0.15 28);
+}
+
 .rt-head {
   padding: 1.75rem 1.25rem 0;
 }

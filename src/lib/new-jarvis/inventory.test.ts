@@ -5,7 +5,9 @@ import {
   byKind,
   changes,
   describe,
+  biggestMain,
   families,
+  runsHere,
   size,
   totals,
   type Scan,
@@ -187,5 +189,67 @@ it_("totals and formatting", () => {
     expect(ago("2026-12-23T09:00:00.000Z", now)).toBe("3 hours ago");
     expect(ago("2026-12-20T12:00:00.000Z", now)).toBe("3 days ago");
     expect(ago("not a date", now)).toBe("unknown");
+  });
+});
+
+it_("how a model runs on this machine", () => {
+  // The owner's laptop, read off it by the bridge.
+  const laptop = { ramMb: 32453, gpu: "NVIDIA GeForce RTX 3050 6GB Laptop GPU", vramMb: 6144 };
+
+  it("a small model sits on the card", () => {
+    expect(runsHere(4.4e9, laptop)).toEqual({ where: "card", text: "fits on your card \u2014 quick" });
+  });
+
+  it("the card keeps a fifth of itself for everything that is not weights", () => {
+    // 6144MB * 0.8 = 4915MB. Just under passes, just over does not.
+    expect(runsHere(4_900 * 1024 * 1024, laptop).where).toBe("card");
+    expect(runsHere(5_200 * 1024 * 1024, laptop).where).toBe("ram");
+  });
+
+  it("the owner's 21GB video checkpoint streams from memory, it does NOT 'not fit'", () => {
+    // The whole reason this function exists. WanGP streams layers, so the
+    // biggest model on the machine is the one the owner uses most.
+    expect(runsHere(21.1e9, laptop)).toEqual({
+      where: "ram",
+      text: "streams from memory \u2014 minutes, not seconds",
+    });
+  });
+
+  it("asks about one checkpoint, not the whole folder added up", () => {
+    // MiniMax H3 on the real disk: two alternative 21GB checkpoints plus the
+    // VAE, the upscaler and the turbo LoRAs. 57GB summed would read "will not
+    // finish"; the 21GB you actually load reads "streams from memory".
+    const h3 = families({
+      scannedAt: "2026-12-23T12:00:00.000Z",
+      machine: "HONEYSUITES",
+      roots: [],
+      apps: ["wan"],
+      files: [
+        f("wan:ckpts", "wan", "MiniMax-H3-Ref2VA-pruned_rank8_int8_convrot.safetensors", 21.1),
+        f("wan:ckpts", "wan", "MiniMax-H3-FL2VA-pruned_rank8_int8_convrot.safetensors", 21.1),
+        f("wan:ckpts", "wan", "minimax_h3_video_vae_int8_convrot.safetensors", 2.8),
+        f("wan:loras", "wan", "minimax_h3_lightx2v_fl2v_turbo_4step.safetensors", 1.4),
+      ],
+    } as Scan)[0];
+    expect(Math.round(h3.bytes / 1e9)).toBe(46);
+    expect(Math.round(biggestMain(h3) / 1e9)).toBe(21);
+    expect(runsHere(biggestMain(h3), laptop).where).toBe("ram");
+    expect(runsHere(h3.bytes, laptop).where).toBe("swap");
+  });
+
+  it("past the machine's memory it says so plainly", () => {
+    expect(runsHere(80e9, laptop).where).toBe("swap");
+    expect(runsHere(80e9, laptop).text).toContain("may not finish");
+  });
+
+  it("a machine with no NVIDIA card still gets an answer from its RAM", () => {
+    const noCard = { ramMb: 16000 };
+    expect(runsHere(4.4e9, noCard).where).toBe("ram");
+    expect(runsHere(40e9, noCard).where).toBe("swap");
+  });
+
+  it("an older scan that never reported memory says nothing rather than guessing", () => {
+    expect(runsHere(4.4e9, undefined)).toEqual({ where: "unknown", text: "" });
+    expect(runsHere(4.4e9, { ramMb: 0 }).where).toBe("unknown");
   });
 });

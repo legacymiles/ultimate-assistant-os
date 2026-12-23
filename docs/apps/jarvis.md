@@ -3,8 +3,9 @@
 Route: `/apps/jarvis` · Category: AI · Live
 
 Record reviewed: 2026-12-23 — The Router became the inventory of the owner's own machine, the
-Toolbox got a front door, and two rail entries left. Before that, 2026-12-17: every chat on the
-page moved onto the hub's one shared composer, and starred apps lead Home as promo posters. The
+Toolbox got a front door, two rail entries left, and the page now says what each model costs and
+how it runs on this PC. Before that, 2026-12-17: every chat on the page moved onto the hub's one
+shared composer, and starred apps lead Home as promo posters. The
 one you starred first
 is a billboard across the page with its name set huge and a light running round its paste box;
 the rest are tall poster cards under it, each with its own box. The first two carry real key art
@@ -76,7 +77,23 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   met by a directory read, which a catalog could never do.
 - **The scan is remembered so a phone can see it** — `PUT /api/new-jarvis/inventory` keeps the
   last scan per account in `server_docs`, and the page stamps it "as of 2 hours ago, on LOQ"
-  rather than showing it as current.
+  rather than showing it as current. On a phone that stamp is a **band you cannot scroll past**,
+  amber while the reading is remembered and green while the disk is being read, with the words
+  saying which on their own — "As of 1 min ago on HONEYSUITES · not reading it now".
+- **Free versus paid, at a glance (Dec 23 2026)** — the counts, not just a pill per row.
+  On this PC says what the lot costs: *nothing, every one runs on your own card*. Brains counts
+  the chat's own list into "cost you nothing" (the owner's card, and the plan they already pay
+  for) against "billed per token" — 9 and 14 at the time of writing. The Toolbox front door
+  carries the same split.
+- **How a model runs HERE, never "fits / does not fit"** — `runsHere` in
+  `src/lib/new-jarvis/inventory.ts`, against memory the bridge reads off the machine
+  (`nvidia-smi` for the card, `os.totalmem()` for the RAM) rather than a number anybody typed.
+  Three answers: *fits on your card — quick*, *streams from memory — minutes, not seconds*,
+  *bigger than this PC's memory — it will crawl, and may not finish*. It is asked about **one
+  checkpoint, never a family's total**: MiniMax H3 is 57 GB on disk but that is eight files of
+  which two are alternative 21 GB checkpoints, and summing the folder would have told the owner
+  their main video engine cannot run on a machine it runs on every day. WanGP streams layers,
+  so a flat VRAM verdict would be a lie — this says what they actually feel, which is speed.
 - **A Toolbox front door (Dec 23 2026)** — `src/components/new-jarvis/ToolboxHome.tsx`, the rail
   entry Toolbox › Everything. Four live counts (models downloaded and their disk, brains you can
   pick, connections working, whether this PC is connected) over a rail of all nine Toolbox
@@ -1184,6 +1201,11 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   of "models we know about" to make the page look fuller when the PC is off, it starts telling the
   owner they have a model they deleted — which is the exact failure this page was built to end.
   A cached scan is allowed, and only when it is stamped with when and whose machine it was.
+- **The Router never says a model "does not fit".** WanGP streams a model's layers through the
+  card from system memory, so the 21 GB checkpoint the owner runs every day sits on a 6 GB card
+  perfectly well. `runsHere` answers about speed, and only ever about ONE checkpoint — never a
+  family's summed folder, which would label MiniMax H3 unrunnable. Both are covered by tests in
+  `src/lib/new-jarvis/inventory.test.ts`; the one that matters is named after the mistake.
 - **`#connections` stays Profile › Connections.** The Toolbox tab was renamed to Connections but
   kept the id `tools` for this reason. Pointing the hash at the Toolbox tab would silently swallow
   every `#connections/<capability>` deep link — which is what the Keys step, the onboarding rows

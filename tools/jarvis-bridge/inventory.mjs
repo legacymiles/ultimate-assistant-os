@@ -23,8 +23,9 @@
 //   POST /models/inventory   → { scannedAt, roots, files, apps, bionic }
 // ---------------------------------------------------------------------------
 
+import { execFileSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, totalmem } from "node:os";
 import { join, sep } from "node:path";
 
 /**
@@ -199,11 +200,44 @@ export function scan() {
   return {
     scannedAt,
     machine: hostLabel(),
+    memory: memoryOf(),
     roots: seen,
     files,
     apps: pinokioApps(),
     truncated: budget.left <= 0,
   };
+}
+
+/**
+ * What this machine has to hold a model in: the card, and the RAM behind it.
+ *
+ * Both numbers matter and people reach for the wrong one. A 6GB card does not
+ * mean a 6GB ceiling — WanGP streams a model's layers through the card from
+ * system memory, which is how a 49GB video model runs on this laptop at all.
+ * The thing that actually kills a render here is RAM plus pagefile, not VRAM.
+ * So the page needs both, and it must read them rather than assume them: this
+ * same code runs on whatever machine the bridge is on.
+ *
+ * nvidia-smi is absent on a machine with no NVIDIA card, and that is not an
+ * error — the answer is simply that the card is unknown.
+ */
+function memoryOf() {
+  const ramMb = Math.round(totalmem() / (1024 * 1024));
+  try {
+    const out = execFileSync("nvidia-smi", ["--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], {
+      encoding: "utf8",
+      timeout: 4000,
+      windowsHide: true,
+    });
+    const [name, mb] = (out.split(/\r?\n/)[0] || "").split(",");
+    const vramMb = Number((mb || "").trim());
+    if (name && Number.isFinite(vramMb) && vramMb > 0) {
+      return { ramMb, gpu: name.trim(), vramMb };
+    }
+  } catch {
+    // No NVIDIA card, or no driver. The RAM figure still stands.
+  }
+  return { ramMb };
 }
 
 /** Which machine this is, so a cached scan on the phone can say whose it was. */

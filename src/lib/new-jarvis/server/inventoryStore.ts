@@ -37,6 +37,20 @@ export interface Remembered {
   savedAt: string;
 }
 
+/** The machine's own memory, if the bridge that wrote this scan reported it. */
+function cleanMemory(raw: unknown): Scan["memory"] {
+  if (!raw || typeof raw !== "object") return undefined;
+  const m = raw as Record<string, unknown>;
+  const ramMb = Number(m.ramMb);
+  if (!Number.isFinite(ramMb) || ramMb <= 0) return undefined;
+  const vramMb = Number(m.vramMb);
+  return {
+    ramMb: Math.round(ramMb),
+    gpu: typeof m.gpu === "string" ? m.gpu.slice(0, 80) : undefined,
+    vramMb: Number.isFinite(vramMb) && vramMb > 0 ? Math.round(vramMb) : undefined,
+  };
+}
+
 /** Only the fields the page draws, and only from a shape that really is one. */
 export function clean(raw: unknown): Scan | null {
   if (!raw || typeof raw !== "object") return null;
@@ -45,6 +59,9 @@ export function clean(raw: unknown): Scan | null {
   return {
     scannedAt: s.scannedAt,
     machine: typeof s.machine === "string" ? s.machine.slice(0, 60) : "a PC",
+    // What that machine has to hold a model in. Kept so a phone can still say
+    // how a model would run on the PC it is remembering, not just how big it is.
+    memory: cleanMemory(s.memory),
     apps: Array.isArray(s.apps) ? s.apps.filter((a): a is string => typeof a === "string").slice(0, 40) : [],
     roots: Array.isArray(s.roots)
       ? s.roots

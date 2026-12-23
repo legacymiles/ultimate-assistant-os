@@ -47,13 +47,78 @@ export interface ScanRoot {
   bytes: number;
 }
 
+/** What the machine has to hold a model in. Absent on an older scan. */
+export interface Memory {
+  ramMb: number;
+  gpu?: string;
+  vramMb?: number;
+}
+
 export interface Scan {
   scannedAt: string;
   machine: string;
+  memory?: Memory;
   roots: ScanRoot[];
   files: WeightFile[];
   apps: string[];
   truncated?: boolean;
+}
+
+/**
+ * How a model runs on THIS machine — not whether it "fits on the 6GB card".
+ *
+ * That question was asked and the answer would have been a lie. WanGP streams
+ * a model's layers through the card from system memory, so a 49GB video model
+ * runs perfectly well on a 6GB laptop card; a flat "does not fit" badge beside
+ * MiniMax H3 would have told the owner to delete the thing they use most. What
+ * is true, and what they actually feel, is the SPEED: a model small enough to
+ * sit on the card is quick, one streamed from RAM takes minutes, and one
+ * bigger than the machine's memory goes to the pagefile and may not finish at
+ * all — which is how H3 renders have died here before.
+ *
+ * The weights are not the whole working set, so the thresholds are deliberately
+ * generous rather than exact: this says which of three worlds you are in, and
+ * never pretends to predict a megabyte.
+ *
+ * It is asked about ONE weight, never a family's total. MiniMax H3 is 57GB on
+ * this disk, but that is eight files of which two are alternative 21GB
+ * checkpoints — you run one of them. Summing the folder would have told the
+ * owner their main video engine cannot run on a machine it runs on every day.
+ * `biggestMain` is how a caller gets the right number.
+ */
+export type RunsHere = "card" | "ram" | "swap" | "unknown";
+
+export interface RunVerdict {
+  where: RunsHere;
+  /** What the owner reads. Plain words, no jargon, no numbers they must convert. */
+  text: string;
+}
+
+const MB = 1024 * 1024;
+
+export function runsHere(bytes: number, memory?: Memory): RunVerdict {
+  if (!memory || !Number.isFinite(memory.ramMb) || memory.ramMb <= 0) {
+    return { where: "unknown", text: "" };
+  }
+  // Leave the card a fifth of itself for everything that is not weights.
+  if (memory.vramMb && bytes <= memory.vramMb * MB * 0.8) {
+    return { where: "card", text: "fits on your card \u2014 quick" };
+  }
+  // And the machine a quarter of its RAM for Windows and the app itself.
+  if (bytes <= memory.ramMb * MB * 0.75) {
+    return { where: "ram", text: "streams from memory \u2014 minutes, not seconds" };
+  }
+  return { where: "swap", text: "bigger than this PC's memory \u2014 it will crawl, and may not finish" };
+}
+
+/**
+ * The biggest single weight you would actually load from a family — the main
+ * checkpoint, not the VAE or the LoRAs beside it, and not all of them added up.
+ */
+export function biggestMain(family: Family): number {
+  const mains = family.files.filter((f) => f.role === "main");
+  const pool = mains.length > 0 ? mains : family.files;
+  return pool.reduce((most, f) => (f.bytes > most ? f.bytes : most), 0);
 }
 
 /** What a model is for, in the owner's terms rather than the vendor's. */
