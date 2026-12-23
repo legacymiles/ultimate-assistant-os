@@ -125,20 +125,42 @@ that drew that image — read it before judging the output.
 
 ---
 
-## 4. "It drew two images and I only asked for one"
+## 4. Outputs — "it drew two and I asked for one"
 
-Flow's composer defaults to **x2 outputs**. Left alone, every prompt costs two
-images out of the daily pool and returns two near-identical pictures.
-
-gflow forces **x1** in `setImageDefaults()` on every Flow image. If you ever see
-a set burn quota twice as fast as it should, that setting is where to look —
-the model picker and the output count live in the same panel:
+Flow's composer ships on **x2 outputs**. Left alone, every prompt costs two out
+of the daily pool. gflow sets **x1** on every Flow image, in:
 
 > project → the gear, **"Agent settings"** → **"Image defaults"**
 
-(Not `button.settings-trigger-button`, which is a 0×0 invisible decoy.)
+(Not `button.settings-trigger-button`, which is a 0x0 invisible decoy.) The
+same panel holds the model radios, so the model and the output count are set
+together, per image — which is why a set can change model between images.
 
----
+Verified 2026-12-23: after `setImageDefaults`, the x1 control reads
+`aria-checked="true"`. It is a `mat-button-toggle` — the clickable element is
+the ancestor `button[role=radio]`, not the `span.toggle-text` that carries the
+"x1" label.
+
+**Two real caveats.**
+
+**(a) The first image on a fresh profile is not ours to set.** The settings
+panel only exists *inside a project*, and a project only exists once something
+has been generated. So image 1 of a brand-new profile draws on Flow's own
+defaults — x2, and whatever model was last selected. There is nothing to set
+beforehand; from image 2 on, gflow owns the model and the count. The project is
+then remembered in the ledger, so this happens once per profile, not once per
+run.
+
+**(b) One image can appear as several URLs.** Flow renders an asset in more
+than one place and the `/asb/` tokens differ, so two URLs for the *same*
+picture do not match even after the size suffix is stripped. Measured: a
+one-image generation gave two URLs whose bytes hashed **identically**.
+
+> This bit once already. Collecting "all the new URLs" looked like catching a
+> hidden x2 — it saved the same picture twice and charged the pool twice for
+> it. The engine now deduplicates by **content hash**, which is the only
+> honest test. A genuine multi-output generation still gives several distinct
+> hashes; those are all kept and all charged, and the run says so.
 
 ## 5. Pinning a model
 
@@ -161,10 +183,12 @@ One resolver, `poolFromName()` in `flow-quota.mjs`, serves both front doors.
 
 ---
 
-## 6. Reference images — read this, it is the one people get wrong
+## 6. Reference images — yes, this is supported
 
-There are **two different things** called a reference here. Confusing them is
-why a session reported "gflow can't use reference images".
+**You can hand gflow your own picture to draw from**, and that is a first-class
+use of it: keeping a character consistent across a set, matching a product
+shot, holding a style. This section is the one people get wrong, because
+**two different things** here are both called a reference.
 
 ### 6a. The internal lead reference — always on, nothing to do
 
@@ -175,6 +199,11 @@ This is the ladder in §3. You do not pass anything; you cannot turn it off.
 
 A picture **you** supply: a product shot, a character, a style plate, "draw it
 like this".
+
+**For consistent characters**, pass the same reference on every call. Within one
+set the lead reference (6a) already holds the character steady; across separate
+calls, or across days, your own reference is what carries it, because the lead
+only lives for the length of one set.
 
 ```powershell
 node tools\jarvis-flow\flow.mjs draw "the same helmet, underwater" --ref .\helmet.jpg
@@ -270,26 +299,29 @@ down with it.
 
 ## 9. Traps already paid for
 
-1. **x2 outputs** (§4) — silently doubles what every prompt costs.
-2. **The model pin** (§5) — `POOLS` is keyed by constant name, not pool id.
-3. **`fetch` cannot wait for a render.** undici gives up after 300 s waiting for
+1. **x2 outputs** (§4) — silently doubles what every prompt costs, and cannot
+   be set at all until a project exists.
+2. **One picture, several URLs** (§4b) — dedupe by content hash, never by URL,
+   or you save it twice and charge for it twice.
+3. **The model pin** (§5) — `POOLS` is keyed by constant name, not pool id.
+4. **`fetch` cannot wait for a render.** undici gives up after 300 s waiting for
    response *headers*, whatever `AbortSignal` says, and the drawer sends none
    until the picture is done. Every render over five minutes died with "the
    drawer stopped answering". It is `node:http` with `setTimeout(0)` now.
-4. **A long `busy` is not a wedged helper.** Aborting the HTTP request does not
+5. **A long `busy` is not a wedged helper.** Aborting the HTTP request does not
    stop the render; an abandoned job keeps going, and on a loaded machine that
    is many minutes. Checking for a big `python.exe` proves nothing — none is
    visible even while it draws perfectly. Ask `/health` again.
-5. **The Agent settings panel does not close by itself.** "Back" goes *up* a
+6. **The Agent settings panel does not close by itself.** "Back" goes *up* a
    level, Escape does nothing, and the panel covers the composer. `closeSettingsPanel()`
    exits on *the prompt box being visible again*, never on having clicked.
-6. **The sign-in check lied twice** — it watched only the first tab, and a
+7. **The sign-in check lied twice** — it watched only the first tab, and a
    visible `accounts.google.com` link exists when you *are* signed in. It is
    judged on the URL now, across every tab (`readSession`).
-7. **Ingredients are matched by thumbnail URL, not title.** Flow auto-titles by
+8. **Ingredients are matched by thumbnail URL, not title.** Flow auto-titles by
    content, so six foxes give six entries all called "Red fox on snowy ridge",
    and positions shift as images land.
-8. **Chrome opens only when a Flow step needs it.** An all-local set must work
+9. **Chrome opens only when a Flow step needs it.** An all-local set must work
    while signed out — do not add an eager sign-in check.
 
 ---

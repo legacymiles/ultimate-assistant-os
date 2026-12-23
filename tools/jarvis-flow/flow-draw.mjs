@@ -227,16 +227,36 @@ export async function submitPrompt(page, prompt) {
  * as several responses (thumbnail, then full size) and the <img> the app
  * settles on is the one that is actually finished.
  */
-export async function waitForNewAsset(page, before, { timeoutMs = 240_000 } = {}) {
+export async function waitForNewAssets(page, before, { timeoutMs = 240_000, settleMs = 15_000 } = {}) {
   const had = new Set(before.map(stripSize));
+  const fresh = () => assetUrls(page).then((now) => now.filter((u) => !had.has(stripSize(u))));
+
   const deadline = Date.now() + timeoutMs;
+  let got = [];
   while (Date.now() < deadline) {
-    const now = await assetUrls(page);
-    const fresh = now.filter((u) => !had.has(stripSize(u)));
-    if (fresh.length) return fresh[fresh.length - 1];
+    got = await fresh();
+    if (got.length) break;
     await page.waitForTimeout(3000);
   }
-  return null;
+  if (!got.length) return [];
+
+  // Flow lands the SECOND image of an x2 generation a beat after the first.
+  // Returning as soon as one appears meant the other was left in the project
+  // -- already paid for out of the daily pool, never handed back, and never
+  // counted. So wait for the count to stop growing before answering.
+  const settleUntil = Date.now() + settleMs;
+  while (Date.now() < settleUntil) {
+    await page.waitForTimeout(3000);
+    const again = await fresh();
+    if (again.length > got.length) got = again;
+  }
+  return got;
+}
+
+/** The last new asset. Kept for callers that only ever want one. */
+export async function waitForNewAsset(page, before, opts) {
+  const all = await waitForNewAssets(page, before, opts);
+  return all.length ? all[all.length - 1] : null;
 }
 
 /** `...=s1600-rw` is a size suffix, not part of the asset's identity. */

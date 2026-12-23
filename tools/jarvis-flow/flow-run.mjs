@@ -16,6 +16,8 @@
 // not.
 // ---------------------------------------------------------------------------
 
+import { createHash } from "node:crypto";
+
 import { POOL_LABEL, record, remaining } from "./flow-quota.mjs";
 import { LANES, planSet } from "./flow-set.mjs";
 import { FLOW_REFS_WHY, flowCanUseRefs, loadRefs } from "./flow-refs.mjs";
@@ -29,7 +31,7 @@ import {
   projectUrlOf,
   setImageDefaults,
   submitPrompt,
-  waitForNewAsset,
+  waitForNewAssets,
 } from "./flow-draw.mjs";
 import { openContext, verifySignedIn } from "./flow-profile.mjs";
 import { loadLedger, plan, saveLedger } from "./flow-store.mjs";
@@ -147,7 +149,13 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
         continue;
       }
     } else {
-      line("      (first run: no project yet, so Flow's own default draws this one at x2)");
+      // Flow's settings panel only exists INSIDE a project, and a project only
+      // exists once something has been generated. So the very first image of a
+      // fresh profile is drawn on Flow's own defaults -- x2 outputs, whatever
+      // model was last selected. It cannot be set beforehand; it is set from
+      // the next image on, once the project exists. Both pictures are kept and
+      // both are charged, so the ledger matches what Flow actually did.
+      line("      (first run: no project yet, so Flow draws this one on its own defaults — x2, and the model is Flow's)");
     }
 
     // The set's lead image, handed to every later prompt so 2.1 matches it.
@@ -164,8 +172,8 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
       continue;
     }
 
-    const url = await waitForNewAsset(page, before);
-    if (!url) {
+    const urls = await waitForNewAssets(page, before);
+    if (!urls.length) {
       line(`${n}/${steps.length}  FAILED — Flow produced no image in 4 minutes. Nothing charged to the ledger.`);
       continue;
     }
@@ -174,39 +182,58 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
       projectUrl = projectUrlOf(page);
       if (projectUrl) {
         ledger = { ...ledger, projectUrl };
-        line(`      (project created and remembered: ${projectUrl})`);
+        line(`      (project created and remembered — from here the model and x1 are ours to set)`);
       }
     }
-    if (!leadAsset) leadAsset = url;
+    if (!leadAsset) leadAsset = urls[0];
 
-    let got;
-    try {
-      got = await downloadAsset(page, url);
-      if (!leadRef) leadRef = asDataUrl(got.bytes, got.contentType);
-    } catch (err) {
-      line(`${n}/${steps.length}  drew, but fetching it failed — ${err.message}`);
-      continue;
-    }
-
-    // Only a success is charged. Flow does not count failures either.
-    ledger = record(ledger, pool, Date.now());
-    saveLedger(ledger);
-    const left = remaining(ledger, pool, plan(), Date.now());
-    const drawn = {
-      index: n,
-      bytes: got.bytes,
-      contentType: got.contentType,
-      ext: got.ext,
-      lane: LANES.FLOW,
-      pool,
-      label: POOL_LABEL[pool],
-      why: step.why,
-      left,
-    };
-    images.push(drawn);
     line(`${n}/${steps.length}  ${POOL_LABEL[pool]} — ${step.why}`);
-    const said = await onImage?.(drawn);
-    line(`      ${said || `${left} left in that pool today`}`);
+
+    // ONE generation can show up as SEVERAL /asb/ URLs for the SAME picture --
+    // Flow renders the asset in more than one place and the tokens differ, so
+    // the URLs do not match even after the size suffix is stripped. Measured
+    // 2026-12-23: a one-image generation gave two URLs whose bytes hashed
+    // identically. Deduplicating by CONTENT is the only honest test; doing it
+    // by URL saved the same picture twice and charged the pool twice for it.
+    // A genuine multi-output generation still yields several distinct hashes,
+    // and those are all kept and all charged, which is what makes this safe if
+    // Flow's x2 default ever slips through.
+    const seen = new Set();
+    for (const url of urls) {
+      let got;
+      try {
+        got = await downloadAsset(page, url);
+      } catch (err) {
+        line(`      one of them drew, but fetching it failed — ${err.message}`);
+        continue;
+      }
+      const fingerprint = createHash("sha256").update(got.bytes).digest("hex");
+      if (seen.has(fingerprint)) continue;
+      seen.add(fingerprint);
+      if (!leadRef) leadRef = asDataUrl(got.bytes, got.contentType);
+
+      // Only a success is charged. Flow does not count failures either.
+      ledger = record(ledger, pool, Date.now());
+      saveLedger(ledger);
+      const left = remaining(ledger, pool, plan(), Date.now());
+      const drawn = {
+        index: images.length + 1,
+        bytes: got.bytes,
+        contentType: got.contentType,
+        ext: got.ext,
+        lane: LANES.FLOW,
+        pool,
+        label: POOL_LABEL[pool],
+        why: step.why,
+        left,
+      };
+      images.push(drawn);
+      const said = await onImage?.(drawn);
+      line(`      ${said || `${left} left in that pool today`}`);
+    }
+    if (seen.size > 1) {
+      line(`      (Flow drew ${seen.size} different images for this prompt — all kept, all charged)`);
+    }
   }
 
   return { images, notes, steps: steps.length, fatal };

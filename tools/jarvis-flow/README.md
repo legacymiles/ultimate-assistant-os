@@ -24,10 +24,12 @@ node tools\jarvis-flow\flow.mjs draw "a lone red fox on a snowy ridge at blue ho
       saved .\art\flow-2026-12-18T20-54-11-02.jpg   (396 left in that pool today)
 ```
 
-## Reference images
+## Reference images — yes, supported
 
-Two different things share the name, and confusing them is why a session
-reported that gflow cannot use references at all:
+**You can give gflow your own picture to draw from** — for a consistent
+character across a set, a product shot, or a style to hold. Two different
+things share the name, and confusing them is why a session reported that gflow
+cannot use references at all:
 
 - **the lead reference** — automatic, always on: image 1 of a set is attached to
   every later image so the set matches. Nothing to pass.
