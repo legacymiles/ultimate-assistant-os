@@ -30,7 +30,6 @@ import { JarvisAvatar, VoiceButton } from "./avatar/JarvisAvatar";
 import { JarvisCompanion } from "./avatar/JarvisCompanion";
 import { ChatVoiceAvatar } from "../voice/ChatVoiceAvatar";
 import { QueueBoard } from "./QueueBoard";
-import { SiteErrorsPage } from "./SiteErrors";
 import { openConnections } from "./Connections";
 import { GoalCheck } from "./GoalCheck";
 import { AppBuilderSheet, type BuilderView } from "./AppBuilderSheet";
@@ -75,13 +74,13 @@ import { Telephony } from "./Telephony";
 import { HarnessConsole } from "./HarnessConsole";
 import { harnessFromHash } from "@/lib/new-jarvis/harness/link";
 import { ArmoryTab } from "./ArmoryTab";
+import { ToolboxHome } from "./ToolboxHome";
 import { gapsForAudit, readAll } from "@/lib/armory/catalog";
 import { ReflexStrip } from "./ReflexStrip";
 import { reflex as runReflex, savedACall } from "@/lib/new-jarvis/reflex";
 import { PluginsTab } from "../jarvis/PluginsTab";
-import { RouterTab } from "../jarvis/RouterTab";
+import { RouterTab } from "../jarvis/router/RouterTab";
 import { SettingsTab } from "../jarvis/SettingsTab";
-import { Blueprint } from "../blueprint/Blueprint";
 import { AppShell } from "../AppShell";
 
 // The Dashboard, which now carries Memory, the Profile and the self-audit as
@@ -142,9 +141,9 @@ import { useDashboardCalendar } from "@/lib/jarvis/useDashboardCalendar";
 import { CaptureHost } from "../capture/CaptureHost";
 
 type TabId =
-  | "dashboard" | "console" | "studio" | "harness" | "queue" | "site-errors"
+  | "dashboard" | "console" | "studio" | "harness" | "queue"
   | "folders" | "profiles" | "memory" | "photos" | "lists" | "calendar" | "inbox" | "websites"
-  | "skills" | "tools" | "passwords" | "forms" | "calls" | "router" | "architect" | "timeline" | "plugins" | "settings";
+  | "toolbox" | "skills" | "tools" | "passwords" | "forms" | "calls" | "router" | "timeline" | "plugins" | "settings";
 
 type Tab = { id: TabId; label: string; icon: keyof typeof Icon };
 
@@ -191,9 +190,11 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
       // In Queue answers "what should I work on". A local agent still runs as
       // a capability of Chat; the thread opens over it, not as another tab.
       { id: "queue", label: "24/7 Queue", icon: "ListChecks" },
-      // The crash log. It sat on the Dashboard until 2026-10-19; it is a
-      // fix-it list for whoever builds, so it lives with the build tools.
-      { id: "site-errors", label: "Site errors", icon: "Flag" },
+      // Site errors left the rail on 2026-12-23 (the owner: "remove 'site
+      // errors' its a 'app' in my side panel"). The crash log itself is
+      // untouched — every page still reports to it, and Claude Code still
+      // reads it with the `site_errors` connector tool before asking what
+      // broke. What went is the rail entry, not the log.
     ],
   },
   {
@@ -218,8 +219,15 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
     label: "Toolbox",
     icon: "Toolbox",
     items: [
+      // The Toolbox's own front door, added 2026-12-23. Nine entries and no
+      // page that said what was in them was the reason the owner could not see
+      // what they owned without opening all nine.
+      { id: "toolbox", label: "Everything", icon: "Grid" },
       { id: "skills", label: "Skills", icon: "Sparkles" },
-      { id: "tools", label: "Armory", icon: "Toolbox" },
+      // Renamed from "Armory" on 2026-12-23 at the owner's ask. The id stays
+      // `tools`: `#connections` already belongs to Profile ... Connections, and
+      // taking it here would have swallowed every link to that one.
+      { id: "tools", label: "Connections", icon: "Link" },
       { id: "passwords", label: "Passwords", icon: "Key" },
       // Applications: the browser extension that saves and fills them, and the
       // facts it has captured waiting to be kept. The Life Record itself is
@@ -227,7 +235,6 @@ const GROUPS: { id: string; label: string; icon: keyof typeof Icon; items: Tab[]
       { id: "forms", label: "Forms", icon: "File" },
       { id: "calls", label: "Calls", icon: "Bell" },
       { id: "router", label: "Router", icon: "Target" },
-      { id: "architect", label: "Architect", icon: "Bulb" },
       { id: "timeline", label: "Timeline", icon: "Flag" },
       { id: "plugins", label: "Apps", icon: "Launch" },
       { id: "settings", label: "Settings", icon: "Settings" },
@@ -1571,7 +1578,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
     const read = () => {
       // Links from before there was one Jarvis say ?tab=plugins, or name a
       // surface that is a panel now. Both land where that thing lives.
-      const legacy: Record<string, string> = { chat: "console", memory: "dashboard", record: "dashboard", profile: "dashboard", routines: "dashboard" };
+      // `armory` was the Toolbox tab's name until 2026-12-23; `architect` and
+      // `site-errors` were rail entries the owner had removed. All three land
+      // somewhere real rather than on the Dashboard by accident.
+      const legacy: Record<string, string> = { chat: "console", memory: "dashboard", record: "dashboard", profile: "dashboard", routines: "dashboard", armory: "tools", architect: "console", "site-errors": "queue" };
       const fromQuery = new URLSearchParams(window.location.search).get("tab") ?? "";
       const raw = window.location.hash.replace("#", "") || fromQuery;
       const h = legacy[raw] ?? raw;
@@ -2046,8 +2056,6 @@ ${reflex.best.excerpt ?? ""}`.trim()
               // one signal that needs it, a store it treats as optional — so
               // it can draw itself fully while the dashboard is still loading.
               <QueueBoard queue={queue} />
-            ) : tab === "site-errors" ? (
-              <SiteErrorsPage />
             ) : tab === "forms" ? (
               <FormsTab
                 paired={bridge.health.paired && bridge.health.up}
@@ -2130,6 +2138,14 @@ ${reflex.best.excerpt ?? ""}`.trim()
                     <SkillsLibrary chromeless />
                   </>
                 )}
+                {tab === "toolbox" && (
+                  <ToolboxHome
+                    envKeys={envKeys}
+                    capabilities={bridge.health.capabilities ?? {}}
+                    bridgeUp={bridge.health.up && bridge.health.paired}
+                    go={(id) => goByName(id)}
+                  />
+                )}
                 {tab === "tools" && (
                   <ArmoryTab bridge={bridge.health.capabilities ?? {}} bridgeUp={bridge.health.up && bridge.health.paired} />
                 )}
@@ -2147,8 +2163,12 @@ ${reflex.best.excerpt ?? ""}`.trim()
                     </div>
                   </div>
                 )}
-                {tab === "router" && <RouterTab />}
-                {tab === "architect" && <Blueprint chromeless />}
+                {tab === "router" && (
+                  <RouterTab
+                    capabilities={bridge.health.capabilities ?? {}}
+                    bridgeUp={bridge.health.up && bridge.health.paired}
+                  />
+                )}
                 {tab === "timeline" && <AppShell chromeless />}
                 {tab === "plugins" && <PluginsTab onDashboard={() => go("dashboard")} />}
                 {/* SettingsTab's `go` is typed against the OLD shell's tab

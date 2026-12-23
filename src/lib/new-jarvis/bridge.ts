@@ -36,6 +36,10 @@ export interface BridgeCapabilities {
   mcp?: boolean;
   /** The CLI inventory can be read from this PC. */
   cli?: boolean;
+  /** The model weights on this PC's disk can be listed. See inventory.mjs. */
+  models?: boolean;
+  /** The owner's notes vault is on this machine. */
+  vault?: boolean;
 }
 
 /**

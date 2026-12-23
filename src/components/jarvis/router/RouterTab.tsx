@@ -1,0 +1,214 @@
+"use client";
+
+// ---------------------------------------------------------------------------
+// Toolbox › Router — everything Jarvis thinks and makes things with.
+//
+// It used to be one page about money: which cloud model got a call and what it
+// cost. That answered a question nobody was asking first. The owner's question
+// is "what have I actually got" — the models downloaded on their own machine,
+// the brains they can pick in the chat, the tools this PC can reach — and the
+// spend is the fourth of those, not the first.
+//
+// So: four faces behind one Feature Rail, each named with a word and a line.
+//
+//   On this PC    the real disk — image, video, music and chat models
+//   Brains        the same list the chat's model menu offers, plus the ladder
+//   Tools in use  CLIs, MCP servers, generators, what the PC lets Jarvis do
+//   Spend         the ledger
+//
+// THE RULE THAT HOLDS ALL FOUR: nothing on this page is a list somebody typed.
+// Every row comes from the disk, the bridge, the ledger or the one shared model
+// catalog, so a model deleted from the laptop leaves the page by itself — which
+// is the sentence the owner used when they asked for this.
+// ---------------------------------------------------------------------------
+
+import { useCallback, useEffect, useState } from "react";
+
+import { Icon } from "../../icons";
+import { Brains } from "./Brains";
+import { Models } from "./Models";
+import { Spend, useRouterSpend, type RouterSettings } from "./Spend";
+import { ToolsNow } from "./ToolsNow";
+import "./router.css";
+import type { BridgeCapabilities } from "@/lib/new-jarvis/bridge";
+import { groupedChatModels, localModelsToShow } from "@/lib/new-jarvis/chatModels";
+import { families, size, totals } from "@/lib/new-jarvis/inventory";
+import { localStatus, type LocalStatus } from "@/lib/new-jarvis/localLlm";
+import { useInventory } from "@/lib/new-jarvis/useInventory";
+
+type Face = "models" | "brains" | "tools" | "spend";
+
+export function RouterTab({
+  capabilities = {},
+  bridgeUp = false,
+}: {
+  capabilities?: Partial<BridgeCapabilities>;
+  bridgeUp?: boolean;
+}) {
+  const [face, setFace] = useState<Face>("models");
+  const [saving, setSaving] = useState(false);
+  const { report, settings, setSettings, error, setError, load } = useRouterSpend();
+  // The scan runs whatever face is open: the counts on the rail are the reason
+  // to press a face, so they cannot wait until after it is pressed.
+  const inv = useInventory(true);
+  const [local, setLocal] = useState<LocalStatus | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void localStatus().then((s) => {
+      if (alive) setLocal(s);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [bridgeUp]);
+
+  const setRouter = useCallback(
+    async (on: boolean) => {
+      setSaving(true);
+      // Optimistic, then corrected by what the server actually stored: this
+      // switch changes where every call in the hub goes, so the page must end up
+      // showing the saved value rather than the clicked one.
+      setSettings((s: RouterSettings | null) => (s ? { ...s, router: on } : s));
+      try {
+        const res = await fetch("/api/ai/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ router: on }),
+        });
+        const body = (await res.json()) as { settings?: RouterSettings; error?: string };
+        if (!res.ok) throw new Error(body.error ?? `Could not save (${res.status}).`);
+        if (body.settings) setSettings(body.settings);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not save the router switch.");
+        load();
+      } finally {
+        setSaving(false);
+      }
+    },
+    [load, setError, setSettings],
+  );
+
+  const all = families(inv.scan);
+  const sum = totals(all);
+  // Counted off the one shared catalog rather than added up by hand, so the
+  // number on the rail is the number of rows behind it.
+  const brains = groupedChatModels(false).reduce(
+    (n, g) => n + (g.route === "local" ? localModelsToShow(local?.models ?? []).length : g.items.length),
+    0,
+  );
+
+  const FACES: { id: Face; label: string; line: string; icon: keyof typeof Icon; count?: string }[] = [
+    {
+      id: "models",
+      label: "On this PC",
+      line: "Every picture, video, music and chat model you have downloaded.",
+      icon: "Database",
+      count: sum.models ? `${sum.models} · ${size(sum.bytes)}` : undefined,
+    },
+    {
+      id: "brains",
+      label: "Brains",
+      line: "Every LLM the chat can think with, and which one takes a call.",
+      icon: "Bot",
+      count: `${brains}`,
+    },
+    {
+      id: "tools",
+      label: "Tools in use",
+      line: "Command-line tools, MCP servers and what this PC lets Jarvis do.",
+      icon: "Toolbox",
+    },
+    {
+      id: "spend",
+      label: "Spend",
+      line: "What the paid models cost today, and anything refusing.",
+      icon: "Cash",
+    },
+  ];
+
+  return (
+    <div className="rt" data-rail="router">
+      <header className="rt-head">
+        <h1 className="rt-title">Router</h1>
+        <p className="rt-sub">
+          What Jarvis has to work with, read from the machine itself. Delete a model and it leaves this page by itself —
+          nothing here is a list anybody typed in.
+        </p>
+
+        {/* The Feature Rail: what this page can do, as words rather than icons. */}
+        <nav className="rt-rail" aria-label="Router sections">
+          {FACES.map((f) => {
+            const I = Icon[f.icon];
+            return (
+              <button
+                key={f.id}
+                type="button"
+                className="rt-railitem"
+                data-on={face === f.id || undefined}
+                aria-current={face === f.id ? "page" : undefined}
+                onClick={() => setFace(f.id)}
+              >
+                <I width={20} height={20} />
+                <span>
+                  <b>
+                    {f.label}
+                    {f.count && <em>{f.count}</em>}
+                  </b>
+                  <small>{f.line}</small>
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+
+      <div className="rt-body">
+        {face === "models" && (
+          <Models
+            scan={inv.scan}
+            live={inv.live}
+            from={inv.from}
+            loading={inv.loading}
+            why={inv.why}
+            moved={inv.moved}
+            onRefresh={inv.refresh}
+            loadedIds={(local?.models ?? []).filter((m) => m.loaded).map((m) => m.id)}
+          />
+        )}
+        {face === "brains" && (
+          <Brains
+            installed={local?.models ?? []}
+            bionicWhy={local && !local.reachable ? (local.why ?? "") : ""}
+            picked={settings?.model ?? ""}
+            routing={Boolean(settings?.router)}
+          />
+        )}
+        {face === "tools" && <ToolsNow scan={inv.scan} capabilities={capabilities} bridgeUp={bridgeUp} />}
+        {face === "spend" && (
+          <Spend report={report} settings={settings} error={error} onSetRouter={(on) => void setRouter(on)} saving={saving} />
+        )}
+
+        {/* One primary action on the page, and it is the honest one: read the
+            machine again now instead of waiting for the next pass. */}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="rt-btn"
+            data-primary
+            onClick={() => {
+              inv.refresh();
+              load();
+            }}
+          >
+            <Icon.Refresh width={17} height={17} />
+            Read this machine again
+          </button>
+          <span className="rt-meta">
+            {inv.live ? "Re-reads the disk every 20 seconds while this page is open." : "Open Jarvis on your PC for a live read."}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -37,6 +37,7 @@
 //   POST /face/status|start|stop       Alex's live face (LiveTalking) on this PC
 //   POST /face/own/status|wear         the owner's own face for it (own-face.mjs)
 //   POST /face/own/upload              raw video bytes (video/*, ≤ 200 MB), not JSON
+//   POST /models/inventory            every model weight downloaded on this PC
 //   POST /files/list|read|write
 //   POST /system/windows|focus|launch|screenshot|info
 //   POST /system/clipboard/read|write
@@ -48,6 +49,7 @@
 
 import * as brain from "./brain.mjs";
 import * as local from "./local.mjs";
+import * as inventory from "./inventory.mjs";
 import * as rclone from "./rclone.mjs";
 import * as face from "./face.mjs";
 import * as remote from "./remote/agent.mjs";
@@ -187,6 +189,12 @@ const ROUTES = {
   // sends no CORS headers at all, so a tab cannot reach it — see local.mjs.
   "POST /brain/local": (b) => local.think(b),
   "POST /brain/local/list": () => local.list(),
+
+  // Which models are actually DOWNLOADED on this PC — Pinokio/WanGP
+  // checkpoints, LoRAs, Bionic's GGUFs. Read off the disk every time it is
+  // asked, so a model the owner deletes leaves the Router by itself. See
+  // inventory.mjs for why none of this can live in the hub.
+  "POST /models/inventory": () => inventory.scan(),
 
   // Read-only list of the owner's rclone remotes and their real storage, for
   // the Backups dashboard. See rclone.mjs.
@@ -385,6 +393,9 @@ async function capabilities() {
     // FIND, which is the tool's answer rather than a capability.
     mcp: true,
     cli: true,
+    // Same reasoning: reading the disk needs nothing installed. What varies is
+    // whether any model folder EXISTS, which is the scan's own answer.
+    models: true,
     vault: where.exists,
     vaultRoot: where.root,
     vaultWhy: where.exists ? "" : `No vault at ${where.root}. Create it, or set JARVIS_VAULT.`,

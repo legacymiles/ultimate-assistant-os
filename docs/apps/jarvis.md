@@ -2,8 +2,10 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-17 — Every chat on the page moved onto the hub's one shared composer.
-Also 2026-12-17: Starred apps lead Home as promo posters. The one you starred first
+Record reviewed: 2026-12-23 — The Router became the inventory of the owner's own machine, the
+Toolbox got a front door, and two rail entries left. Before that, 2026-12-17: every chat on the
+page moved onto the hub's one shared composer, and starred apps lead Home as promo posters. The
+one you starred first
 is a billboard across the page with its name set huge and a light running round its paste box;
 the rest are tall poster cards under it, each with its own box. The first two carry real key art
 — Cook Connect is two pairs of hands over a cast-iron skillet with a playing card going down,
@@ -56,6 +58,37 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **The Router is now the inventory of this machine (Dec 23 2026)** — it used to be one page
+  about money. The owner's question was "what have I actually got", so it is four faces behind a
+  Feature Rail: **On this PC** (every model weight downloaded, grouped into the models themselves
+  rather than the files they are made of), **Brains** (the same list the chat's model menu offers,
+  read from `groupedChatModels` so the two can never drift, plus the ladder), **Tools in use**
+  (command-line tools with their real versions, MCP servers that are answering, Pinokio
+  generators, and what the PC lets Jarvis do) and **Spend** (the old ledger). Code:
+  `src/components/jarvis/router/` (`RouterTab`, `Models`, `Brains`, `ToolsNow`, `Spend`,
+  `router.css`).
+- **Nothing on it is a list anybody typed** — the PC half reads the disk every 20 seconds while
+  the page is open (`tools/jarvis-bridge/inventory.mjs` → `POST /models/inventory`), the meaning
+  is worked out purely in `src/lib/new-jarvis/inventory.ts`, and the page says out loud what came
+  and went between two reads. The owner's test was one sentence — *"i just deleted qwen 2511 from
+  my laptop so it would be auto removed from this router app without me saying it"* — and it is
+  met by a directory read, which a catalog could never do.
+- **The scan is remembered so a phone can see it** — `PUT /api/new-jarvis/inventory` keeps the
+  last scan per account in `server_docs`, and the page stamps it "as of 2 hours ago, on LOQ"
+  rather than showing it as current.
+- **A Toolbox front door (Dec 23 2026)** — `src/components/new-jarvis/ToolboxHome.tsx`, the rail
+  entry Toolbox › Everything. Four live counts (models downloaded and their disk, brains you can
+  pick, connections working, whether this PC is connected) over a rail of all nine Toolbox
+  sections, each with its name, what it does and what is in it. Nine tabs and no page saying what
+  was in them was why the owner could not see what they owned.
+- **Armory is Connections, and two rail entries left** — at the owner's ask: Toolbox › Armory is
+  now Toolbox › **Connections** (the tab id stays `tools`, because `#connections` already belongs
+  to Profile › Connections and taking it would have broken every link to that one), and **Site
+  errors** and **Architect** are off the side panel. The crash log itself is untouched — every
+  page still reports to it and Claude Code still reads it with the `site_errors` connector tool;
+  what went is the rail entry. `#armory`, `#architect` and `#site-errors` all still land
+  somewhere real.
 
 - **Starred apps as promo posters (Dec 17 2026)** — `src/components/new-jarvis/Posters.tsx` +
   `posters.css`, with the pure half in `src/lib/new-jarvis/poster.ts` (tested). The first starred
@@ -1146,6 +1179,16 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **The model inventory is read, never remembered.** Every row on Router › On this PC exists
+  because a file for it exists on the disk at that moment. The day somebody adds a fallback list
+  of "models we know about" to make the page look fuller when the PC is off, it starts telling the
+  owner they have a model they deleted — which is the exact failure this page was built to end.
+  A cached scan is allowed, and only when it is stamped with when and whose machine it was.
+- **`#connections` stays Profile › Connections.** The Toolbox tab was renamed to Connections but
+  kept the id `tools` for this reason. Pointing the hash at the Toolbox tab would silently swallow
+  every `#connections/<capability>` deep link — which is what the Keys step, the onboarding rows
+  and every "Show me how" button use.
+
 - **GET on `/api/jarvis/memory/mcp` must stay a 405 with no body.** It is not a free place to
   hang a health check. MCP clients read a GET on the server endpoint as a request to open the
   server-to-client SSE stream, and any body at all reads as a stream that opened and died, so the
@@ -1632,6 +1675,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/new-jarvis/devops` | owner's sign-in |
 | POST | `/api/new-jarvis/enhance` | owner's sign-in |
 | POST | `/api/new-jarvis/ideas` | owner's sign-in |
+| GET PUT | `/api/new-jarvis/inventory` | owner's sign-in |
 | GET | `/api/new-jarvis/queue` | owner's sign-in |
 | GET POST | `/api/new-jarvis/requests` | owner's sign-in |
 | GET | `/api/new-jarvis/requests/image` | per-account key (no session) |
@@ -1691,7 +1735,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - Saved data `jarvis-widgets:v1` — `src/components/new-jarvis/Widgets.tsx`
 - Saved data `jarvis:toolkit:v1` — `src/lib/jarvis/toolkit.ts`
 - Saved data `recall:v1` — `src/lib/passwords/usePasswordVault.ts`
-- Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +3 more
+- Server docs (server_docs via readDoc/writeDoc) — `src/app/api/jarvis/call/webhook/route.ts`, `src/lib/jarvis/record/inbox.ts`, `src/lib/new-jarvis/server/agentsStore.ts` +4 more
 
 ### Keys & outside services
 
@@ -1846,6 +1890,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/ideas.test.ts`
 - `src/lib/new-jarvis/improve.test.ts`
 - `src/lib/new-jarvis/inboxSync.test.ts`
+- `src/lib/new-jarvis/inventory.test.ts`
 - `src/lib/new-jarvis/keySetup.test.ts`
 - `src/lib/new-jarvis/launcher.test.ts`
 - `src/lib/new-jarvis/linkdrop/destinations.test.ts`
