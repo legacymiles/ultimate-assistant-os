@@ -1,0 +1,91 @@
+# Adds two provider routes to the harness model service:
+#   openrouter — the user's OpenRouter models (key resolved from
+#                OPENROUTER_API_KEY in the harness credential store);
+#   bionic     — the two uncensored models running locally in Bionic
+#                (LM Studio) on its OpenAI-compatible server.
+# No secret lives in this file: the local server accepts a placeholder
+# bearer token, and OpenRouter uses the credential reference.
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      openrouter:
+        displayName: OpenRouter
+        apiKeyEnv: OPENROUTER_API_KEY
+        api: openai-completions
+        baseURL: https://openrouter.ai/api/v1
+        retryPolicy:
+          mode: normal
+          maxRetries: 6
+          backoff:
+            initialDelayMs: 1000
+            maxDelayMs: 15000
+            jitterRatio: 0.2
+        models:
+          - id: 'z-ai/glm-5.3:free'
+            name: 'Z.ai: GLM 5.3 (free)'
+            contextWindow: 1048576
+            maxTokens: 943718
+            input:
+              - text
+          # OpenRouter's "latest GLM" free alias: follows whichever GLM model
+          # Z.ai currently labels latest (right now GLM 5.3).
+          - id: '~z-ai/glm-latest:free'
+            name: 'Z.ai: GLM Latest (free)'
+            contextWindow: 1048576
+            maxTokens: 943718
+            input:
+              - text
+          # OpenRouter's Free Models Router: picks an available free model that
+          # supports the request's features (tools, images, ...) and falls back
+          # only to other free models when one is rate-limited or unavailable.
+          - id: 'openrouter/free'
+            name: 'OpenRouter: Free Models Router'
+            contextWindow: 200000
+            maxTokens: 8192
+            input:
+              - text
+              - image
+          - id: 'nvidia/nemotron-3.5-super-vl:free'
+            name: 'NVIDIA: Nemotron 3.5 Super VL (free)'
+            contextWindow: 1000000
+            maxTokens: 131072
+            input:
+              - text
+              - image
+          # Same model without the shared free-pool throttle; clearly labelled
+          # as paid so it is never mistaken for the free variant.
+          - id: 'z-ai/glm-5.3'
+            name: 'Z.ai: GLM 5.3 (paid)'
+            contextWindow: 1048576
+            maxTokens: 943718
+            input:
+              - text
+      bionic:
+        displayName: Bionic (local)
+        api: openai-completions
+        baseURL: http://127.0.0.1:1235/v1
+        headers:
+          Authorization: 'Bearer bionic-local'
+        models:
+          # LM Studio calls the abliterated Qwen "huihui-qwen3.5-4b-abliterated".
+          # Text-only 4B reasoning model. Loaded with --context-length 131072
+          # (see start-bionic.ps1); contextWindow/maxTokens must match that load.
+          # It spends output tokens on reasoning_content before the answer, so
+          # maxTokens must be generous or replies get cut off mid-thought.
+          - id: huihui-qwen3.5-4b-abliterated
+            name: Qwen 3.5 4B Abliterated
+            contextWindow: 131072
+            maxTokens: 16384
+            input:
+              - text
+          # LM Studio calls the abliterated Muse "muse-glimmer-30b-abliterated".
+          # Vision-capable (VLM) 30B — this is the model that takes images.
+          # Load it on demand with --context-length 65536 (see start-bionic.ps1).
+          - id: muse-glimmer-30b-abliterated
+            name: Muse Glimmer 30B Abliterated (vision)
+            contextWindow: 65536
+            maxTokens: 16384
+            input:
+              - text
+              - image
