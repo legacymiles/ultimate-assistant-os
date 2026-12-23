@@ -16,22 +16,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { PLANS, POOLS, POOL_LABEL, record, remaining, summary } from "./flow-quota.mjs";
-import { LANES, planSet } from "./flow-set.mjs";
-import { asDataUrl, drawWithWanGP, probe } from "./flow-wangp.mjs";
-import {
-  MODEL_RADIO,
-  assetUrls,
-  attachReference,
-  downloadAsset,
-  openComposer,
-  projectUrlOf,
-  setImageDefaults,
-  submitPrompt,
-  waitForNewAsset,
-} from "./flow-draw.mjs";
+import { PLANS, POOLS, summary } from "./flow-quota.mjs";
+import { drawSet } from "./flow-run.mjs";
 import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
-import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan, saveLedger } from "./flow-store.mjs";
+import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan } from "./flow-store.mjs";
 
 const PLAN_LABEL = {
   [PLANS.NONE]: "no Google AI plan (20 NB3 · 400 NB2.1 a day)",
@@ -141,151 +129,38 @@ async function cmdDraw(argv) {
     return 1;
   }
 
-  const now = Date.now();
-  let ledger = loadLedger();
-  const { steps, notes } = planSet({ count: opts.count, plan: plan(), ledger, now, size: opts.size, pin: opts.pin });
-  for (const n of notes) out(`note: ${n}`);
-
   mkdirSync(opts.outDir, { recursive: true });
-
-  // Chrome is opened only when a step actually needs Flow.
-  //
-  // When both pools are dry every step is local, and this used to open a
-  // browser anyway and bail with "Not signed in" -- refusing a set that needs
-  // no sign-in at all. The fallback has to work on exactly the day Flow does
-  // not, so it must not depend on Flow being reachable.
-  let cx = null;
-  let page = null;
-  const ensureFlow = async () => {
-    if (page) return { ok: true };
-    try {
-      cx = await openContext({ visible: false });
-    } catch (err) {
-      return { ok: false, code: 1, why: `Cannot start the browser: ${err.message}` };
-    }
-    if (!(await verifySignedIn(cx))) {
-      return { ok: false, code: 2, why: "Not signed in. Run `node flow.mjs signin` first." };
-    }
-    page = cx.pages()[0] ?? (await cx.newPage());
-    return { ok: true };
-  };
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const saved = [];
-  let projectUrl = ledger.projectUrl || null;
-  let leadAsset = null;
-  // The lead image as a data URL, so the WanGP lane can match the set too.
-  let leadRef = null;
 
-  for (const step of steps) {
-    const n = step.index + 1;
-    if (step.lane === LANES.WANGP) {
-      const st = await probe();
-      if (!st.up) {
-        out(`${n}/${steps.length}  FAILED — ${step.why}, and ${st.why}`);
-        continue;
-      }
-      out(`${n}/${steps.length}  Flux 2 Klein on your own card — ${step.why}`);
-      if (!st.loaded) out("      (first local picture: the model loads first, about two minutes)");
-      let img;
-      try {
-        img = await drawWithWanGP(
-          { prompt: opts.prompt, refs: leadRef ? [leadRef] : [], size: opts.size },
-          { onWait: (m) => out(`      ${m}`) },
-        );
-      } catch (err) {
-        out(`      FAILED — ${err.message}`);
-        continue;
-      }
-      const localFile = join(opts.outDir, `flow-${stamp}-${String(n).padStart(2, "0")}.${img.ext}`);
-      writeFileSync(localFile, img.bytes);
-      saved.push(localFile);
-      // Nothing is charged: this did not touch Flow.
-      if (!leadRef) leadRef = asDataUrl(img.bytes, img.contentType);
-      out(`      saved ${localFile}   (free, on your own card — no quota used)`);
-      continue;
-    }
+  // The loop lives in flow-run.mjs; this front door only decides where the
+  // bytes land and prints what the engine says.
+  const { images, steps, fatal } = await drawSet(
+    { prompt: opts.prompt, count: opts.count, size: opts.size, pin: opts.pin },
+    {
+      onLine: out,
+      onImage: (img) => {
+        const file = join(opts.outDir, `flow-${stamp}-${String(img.index).padStart(2, "0")}.${img.ext}`);
+        try {
+          writeFileSync(file, img.bytes);
+        } catch (err) {
+          return `drew it, but saving failed — ${err.message}`;
+        }
+        saved.push(file);
+        return img.left === null
+          ? `saved ${file}   (free, on your own card — no quota used)`
+          : `saved ${file}   (${img.left} left in that pool today)`;
+      },
+    },
+  );
 
-    const ready = await ensureFlow();
-    if (!ready.ok) {
-      out(ready.why);
-      await close();
-      return ready.code;
-    }
-
-    try {
-      await openComposer(page, { projectUrl });
-    } catch (err) {
-      out(`${n}/${steps.length}  FAILED — Flow's composer never appeared: ${err.message.split("\n")[0]}`);
-      continue;
-    }
-
-    let pool = step.pool;
-    if (projectUrl) {
-      const res = await setImageDefaults(page, { model: MODEL_RADIO[step.pool], outputs: 1 });
-      if (!res.applied) {
-        // Charge the pool that really drew it, not the one we wanted.
-        out(`    (could not set the model: ${res.why} — Flow used the project's default)`);
-      }
-      if (res.closed === false) {
-        out(`${n}/${steps.length}  FAILED — the settings panel would not close, so the composer stayed hidden.`);
-        continue;
-      }
-    } else {
-      out("    (first run: no project yet, so Flow's own default draws this one at x2)");
-    }
-
-    // The set's lead image, handed to every later prompt so 2.1 matches it.
-    if (step.reference && leadAsset) {
-      const ref = await attachReference(page, leadAsset);
-      if (!ref.attached) out(`    (no reference attached: ${ref.why} — this one may not match the lead)`);
-    }
-
-    const before = await assetUrls(page);
-    try {
-      await submitPrompt(page, opts.prompt);
-    } catch (err) {
-      out(`${n}/${steps.length}  FAILED to submit — ${err.message}`);
-      continue;
-    }
-
-    const url = await waitForNewAsset(page, before);
-    if (!url) {
-      out(`${n}/${steps.length}  FAILED — Flow produced no image in 4 minutes. Nothing charged to the ledger.`);
-      continue;
-    }
-
-    if (!projectUrl) {
-      projectUrl = projectUrlOf(page);
-      if (projectUrl) {
-        ledger = { ...ledger, projectUrl };
-        out(`    (project created and remembered: ${projectUrl})`);
-      }
-    }
-
-    if (!leadAsset) leadAsset = url;
-
-    let file;
-    try {
-      const { bytes, contentType, ext } = await downloadAsset(page, url);
-      file = join(opts.outDir, `flow-${stamp}-${String(n).padStart(2, "0")}.${ext}`);
-      writeFileSync(file, bytes);
-      if (!leadRef) leadRef = asDataUrl(bytes, contentType);
-    } catch (err) {
-      out(`${n}/${steps.length}  drew, but saving failed — ${err.message}`);
-      continue;
-    }
-
-    // Only a success is charged. Flow does not count failures either.
-    ledger = record(ledger, pool, Date.now());
-    saveLedger(ledger);
-    saved.push(file);
-    const left = remaining(ledger, pool, plan(), Date.now());
-    out(`${n}/${steps.length}  ${POOL_LABEL[pool]} — ${step.why}`);
-    out(`      saved ${file}   (${left} left in that pool today)`);
+  if (fatal && !images.length) {
+    await close();
+    return fatal.code;
   }
 
   out("");
-  out(saved.length ? `${saved.length} of ${steps.length} drawn into ${opts.outDir}` : "Nothing was drawn.");
+  out(saved.length ? `${saved.length} of ${steps} drawn into ${opts.outDir}` : "Nothing was drawn.");
   await close();
   return saved.length ? 0 : 1;
 }
