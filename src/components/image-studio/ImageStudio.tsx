@@ -85,7 +85,7 @@ export function ImageStudio() {
           })
         : null;
       const res = onPc
-        ? { image: onPc.image, model: "wangp/flux2_klein_4b", refusal: undefined, offline: false }
+        ? { image: onPc.image, model: onPc.model, refusal: undefined, offline: false }
         : await generateOne({ agentId: job.agentId, prompt: job.prompt, refs: job.refs, variant: job.variant });
       if (!res.image) {
         setJobs((prev) =>

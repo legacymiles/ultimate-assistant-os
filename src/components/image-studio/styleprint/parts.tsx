@@ -11,7 +11,7 @@ import { NumberTicker } from "@/components/magicui/number-ticker";
 import type { Me, Styleprint } from "@/lib/image-studio/styleprint/types";
 import { traits } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
-import { probeLocalDrawer } from "@/lib/image-studio/styleprint/localDraw";
+import { probeAnyDrawer, ENGINE_LABEL, type Engine } from "@/lib/images/pcDraw";
 import { Icon, type IconName } from "./icons";
 import { lookFor, Swatch, seedOf } from "./Swatch";
 
@@ -101,10 +101,13 @@ export function ProviderNotice({ me }: { me: Me | null }) {
   // drawn. The tab is the only thing that can reach the drawer, so the tab
   // answers; the server's word is only used until it has.
   const [tab, setTab] = useState<boolean | null>(null);
+  const [engine, setEngine] = useState<Engine | null>(null);
   useEffect(() => {
     let live = true;
-    void probeLocalDrawer().then((d) => { if (live) setTab(d.up); });
-    return () => { live = false; };
+    const look = () => void probeAnyDrawer(true).then((d) => { if (live) { setTab(d.up); setEngine(d.engine); } });
+    look();
+    window.addEventListener("image-engine-change", look);
+    return () => { live = false; window.removeEventListener("image-engine-change", look); };
   }, []);
   if (!me) return null;
   const { paidKeyed, paidAllowed } = me.lanes;
@@ -124,8 +127,11 @@ export function ProviderNotice({ me }: { me: Me | null }) {
               their attached photo could not be used, while the code quietly
               threw it away. Measured 17 Dec 2026: the same prompt and seed
               gives a different picture with a reference than without. */}
-          <b>Drawing free on your own card.</b> Flux 2 Klein, in WanGP on your PC — it takes the photo you
-          attach and keeps the likeness. Nothing here is charged to you
+          <b>Drawing free from your own PC.</b>{" "}
+          {engine === "gflow"
+            ? `${ENGINE_LABEL.gflow} draws it — a photo you attach goes to Flux 2 Klein instead, which keeps the likeness.`
+            : "Flux 2 Klein, in WanGP on your PC — it takes the photo you attach and keeps the likeness."}{" "}
+          Nothing here is charged to you
           {paidUp
             ? " unless you pick the paid model yourself, which draws at 2048 px."
             : ", and paid image models are switched off."}

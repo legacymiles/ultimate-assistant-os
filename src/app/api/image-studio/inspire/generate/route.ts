@@ -64,7 +64,10 @@ export async function POST(req: Request) {
       : await drawFreeFirst({ prompt: a.final, purpose: "branded", ...size, seed: Date.now() % 100000 + variant, refs: refs.map((r) => r.dataUrl) });
     if (free) {
       image = free.image;
-      lane = free.lane === "local" ? "Flux 2 Klein on your PC" : "free lane";
+      // A picture the TAB drew says which engine did (gflow or Flux); see the
+      // Styleprint route for why that is not hardcoded.
+      const named = typeof body.drawnBy === "string" && /^[\w .·()+\-]{2,60}$/.test(body.drawnBy.trim()) ? body.drawnBy.trim() : "";
+      lane = drawnByTab && named ? named : free.lane === "local" ? "Flux 2 Klein on your PC" : "free lane";
     } else if (aiConfigured()) {
       const model = process.env.IMAGE_STUDIO_INSPIRE_IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
       const content: Part[] = [

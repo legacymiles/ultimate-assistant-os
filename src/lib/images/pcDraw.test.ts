@@ -1,69 +1,140 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The module caches its drawer probe, so each test gets a fresh copy.
+// The module caches its drawer probes, so each test gets a fresh copy.
 async function load() {
   vi.resetModules();
   return import("./pcDraw");
 }
 
 const PIC = "data:image/png;base64,AAAA";
+const NB = "data:image/png;base64,NANOBANANA";
+const FLUX = "data:image/png;base64,FLUXDRAWN";
 
-function fakeDrawer(opts: { up: boolean }) {
+interface Setup {
+  gflow?: "up" | "down" | "fails" | "steps-down";
+  flux?: "up" | "down";
+  engine?: "gflow" | "flux";
+}
+
+/** A fake PC: gflow on 3392, WanGP on 3391. Records every call. */
+function fakePc({ gflow = "up", flux = "up", engine }: Setup = {}) {
   const calls: { url: string; body?: Record<string, unknown> }[] = [];
-  vi.stubGlobal("window", {});
+  vi.stubGlobal("window", { dispatchEvent() {} });
+  vi.stubGlobal("localStorage", { getItem: () => engine ?? null, setItem() {} });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: { body?: string }) => {
       calls.push({ url, body: init?.body ? JSON.parse(init.body) : undefined });
-      if (!opts.up) throw new Error("connection refused");
+      const isGflow = url.includes(":3392");
+      const state = isGflow ? gflow : flux;
+      if (state === "down") throw new Error("connection refused");
       if (url.endsWith("/health")) return new Response(JSON.stringify({ ok: true, hasWanGP: true, model: "flux2_klein_4b" }));
-      return new Response(JSON.stringify({ ok: true, image: "data:image/png;base64,DRAWN", ms: 5, model: "flux2_klein_4b" }));
+      if (isGflow) {
+        if (gflow === "fails") return new Response(JSON.stringify({ ok: false, error: "Flow said no" }), { status: 500 });
+        const lane = gflow === "steps-down" ? "wangp" : "flow";
+        return new Response(JSON.stringify({ ok: true, drawn: 1, images: [{ image: NB, lane, label: "Nano Banana 3 (1K)" }] }));
+      }
+      return new Response(JSON.stringify({ ok: true, image: FLUX, ms: 5, model: "flux2_klein_4b" }));
     }),
   );
   return calls;
 }
+const drew = (calls: { url: string }[], port: string) => calls.some((c) => c.url.includes(port) && c.url.endsWith("/draw") || c.url.includes(port) && c.url.endsWith("/generate"));
 
 beforeEach(() => vi.unstubAllGlobals());
 afterEach(() => vi.unstubAllGlobals());
 
-describe("drawOnMyPc", () => {
-  it("returns null, not an error, when the drawer cannot be reached", async () => {
-    fakeDrawer({ up: false });
+describe("engine choice", () => {
+  it("draws with gflow (Nano Banana) by default, and never wakes the card", async () => {
+    const calls = fakePc();
     const { drawOnMyPc } = await load();
-    expect(await drawOnMyPc({ prompt: "a man walking with a monkey", width: 768, height: 1024, refs: [PIC] })).toBeNull();
+    const out = await drawOnMyPc({ prompt: "a man walking with a monkey", width: 1024, height: 576 });
+    expect(out?.engine).toBe("gflow");
+    expect(out?.image).toBe(NB);
+    expect(out?.label).toBe("Nano Banana 3 (1K) via gflow");
+    expect(drew(calls, ":3391")).toBe(false);
   });
 
-  it("carries the attached pictures to the drawer", async () => {
-    const calls = fakeDrawer({ up: true });
+  it("sends a draw that carries a photo to Flux, because gflow cannot take one", async () => {
+    const calls = fakePc();
     const { drawOnMyPc } = await load();
-    const out = await drawOnMyPc({ prompt: "a man walking with a monkey", width: 768, height: 1024, refs: [PIC] });
-    expect(out?.image).toBe("data:image/png;base64,DRAWN");
+    const out = await drawOnMyPc({ prompt: "me riding a bike", width: 768, height: 1024, refs: [PIC] });
+    expect(out?.engine).toBe("flux");
+    expect(out?.label).toBe("Flux 2 Klein on your PC");
     expect(out?.refsUsed).toBe(1);
-    const sent = calls.find((c) => c.url.endsWith("/generate"))?.body as { refs?: { image: string }[] };
-    expect(sent.refs).toEqual([{ image: PIC }]);
+    expect(out?.note).toMatch(/photo/i);
+    expect(drew(calls, ":3392")).toBe(false);
+    expect((calls.find((c) => c.url.endsWith(":3391/generate"))?.body as { refs: unknown[] }).refs).toEqual([{ image: PIC }]);
   });
 
+  it("honours the switch back to Flux and never touches gflow", async () => {
+    const calls = fakePc({ engine: "flux" });
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "x", width: 512, height: 512 });
+    expect(out?.engine).toBe("flux");
+    expect(calls.some((c) => c.url.includes(":3392"))).toBe(false);
+  });
+
+  it("uses Flux quietly when gflow is not running", async () => {
+    fakePc({ gflow: "down" });
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "x", width: 512, height: 512 });
+    expect(out?.engine).toBe("flux");
+    expect(out?.note).toBeUndefined();
+  });
+
+  it("says Flux drew it when gflow's own ladder stepped down to the card", async () => {
+    fakePc({ gflow: "steps-down" });
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "x", width: 512, height: 512 });
+    expect(out?.engine).toBe("flux");
+    expect(out?.label).toBe("Flux 2 Klein on your PC");
+    expect(out?.label).not.toMatch(/banana/i);
+  });
+
+  it("steps down to Flux, with a note, when a gflow draw fails", async () => {
+    fakePc({ gflow: "fails" });
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "x", width: 512, height: 512 });
+    expect(out?.engine).toBe("flux");
+    expect(out?.note).toMatch(/Flow said no/);
+  });
+
+  it("throws a sentence, not null, when gflow fails and the card is off", async () => {
+    fakePc({ gflow: "fails", flux: "down" });
+    const { drawOnMyPc } = await load();
+    await expect(drawOnMyPc({ prompt: "x", width: 512, height: 512 })).rejects.toThrow(/Flow said no.*WanGP/);
+  });
+
+  it("returns null, not an error, when neither engine is reachable", async () => {
+    fakePc({ gflow: "down", flux: "down" });
+    const { drawOnMyPc } = await load();
+    expect(await drawOnMyPc({ prompt: "x", width: 512, height: 512 })).toBeNull();
+  });
+});
+
+describe("Flux lane details", () => {
   it("sends at most three references and drops anything that is not a picture", async () => {
-    const calls = fakeDrawer({ up: true });
+    const calls = fakePc({ engine: "flux" });
     const { drawOnMyPc, MAX_PC_REFS } = await load();
     const out = await drawOnMyPc({ prompt: "x", width: 512, height: 512, refs: [PIC, PIC, "https://evil.example/a.png", PIC, PIC] });
     expect(MAX_PC_REFS).toBe(3);
     expect(out?.refsUsed).toBe(3);
-    const sent = calls.find((c) => c.url.endsWith("/generate"))?.body as { refs?: unknown[] };
-    expect(sent.refs).toHaveLength(3);
+    expect((calls.find((c) => c.url.endsWith(":3391/generate"))?.body as { refs: unknown[] }).refs).toHaveLength(3);
   });
 
   it("sends no refs key at all when nothing was attached", async () => {
-    const calls = fakeDrawer({ up: true });
+    const calls = fakePc({ engine: "flux" });
     const { drawOnMyPc } = await load();
     await drawOnMyPc({ prompt: "x", width: 512, height: 512 });
-    expect(calls.find((c) => c.url.endsWith("/generate"))?.body).not.toHaveProperty("refs");
+    expect(calls.find((c) => c.url.endsWith(":3391/generate"))?.body).not.toHaveProperty("refs");
   });
 });
 
 describe("queueing", () => {
-  it("draws one at a time, so WanGP never answers 429 to a second request", async () => {
-    vi.stubGlobal("window", {});
+  it("draws one at a time, so neither engine ever answers 429 to a second request", async () => {
+    vi.stubGlobal("window", { dispatchEvent() {} });
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
     let active = 0;
     let peak = 0;
     vi.stubGlobal(
@@ -74,7 +145,7 @@ describe("queueing", () => {
         peak = Math.max(peak, active);
         await new Promise((r) => setTimeout(r, 20));
         active--;
-        return new Response(JSON.stringify({ ok: true, image: "data:image/png;base64,X", model: "m" }));
+        return new Response(JSON.stringify({ ok: true, images: [{ image: NB, lane: "flow", label: "NB" }] }));
       }),
     );
     const { drawOnMyPc } = await load();
@@ -84,20 +155,61 @@ describe("queueing", () => {
   });
 
   it("a failed draw does not jam the ones behind it", async () => {
-    vi.stubGlobal("window", {});
+    vi.stubGlobal("window", { dispatchEvent() {} });
+    vi.stubGlobal("localStorage", { getItem: () => "flux", setItem() {} });
     let n = 0;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
         if (url.endsWith("/health")) return new Response(JSON.stringify({ ok: true, hasWanGP: true }));
         if (++n === 1) return new Response(JSON.stringify({ ok: false, error: "out of memory" }), { status: 500 });
-        return new Response(JSON.stringify({ ok: true, image: "data:image/png;base64,X", model: "m" }));
+        return new Response(JSON.stringify({ ok: true, image: FLUX, model: "m" }));
       }),
     );
     const { drawOnMyPc } = await load();
     const [a, b] = await Promise.allSettled([drawOnMyPc({ prompt: "a", width: 512, height: 512 }), drawOnMyPc({ prompt: "b", width: 512, height: 512 })]);
     expect(a.status).toBe("rejected");
     expect(b.status).toBe("fulfilled");
+  });
+});
+
+describe("reshaping gflow's fixed 16:9", () => {
+  it("crops the centre of a landscape picture to a portrait frame", async () => {
+    const { cropBox } = await load();
+    expect(cropBox(1344, 756, 768, 1024)).toEqual({ x: 389, y: 0, w: 567, h: 756 });
+  });
+  it("leaves a picture already the right shape alone", async () => {
+    const { cropBox } = await load();
+    expect(cropBox(1344, 756, 1024, 576)).toEqual({ x: 0, y: 0, w: 1344, h: 756 });
+  });
+  it("crops height, not width, when the frame is wider than the picture", async () => {
+    const { cropBox } = await load();
+    const b = cropBox(1000, 1000, 2000, 1000);
+    expect(b.w).toBe(1000);
+    expect(b.h).toBe(500);
+  });
+  it("tells Flow to compose for tall and square frames, and says nothing for wide ones", async () => {
+    const { frameHint } = await load();
+    expect(frameHint(768, 1024)).toMatch(/vertical portrait/);
+    expect(frameHint(1024, 1024)).toMatch(/square/);
+    expect(frameHint(1024, 576)).toBe("");
+  });
+});
+
+describe("gflow prompts", () => {
+  it("flattens line breaks, which Flow's prompt box would read as Enter", async () => {
+    const { oneLine } = await load();
+    expect(oneLine("a man walking with a monkey\n\nAspect ratio 3:4. Generate one image.\r\nNo text.")).toBe(
+      "a man walking with a monkey Aspect ratio 3:4. Generate one image. No text.",
+    );
+  });
+
+  it("never sends gflow a newline", async () => {
+    const calls = fakePc();
+    const { drawOnMyPc } = await load();
+    await drawOnMyPc({ prompt: "line one\n\nline two", width: 1024, height: 576 });
+    const sent = calls.find((c) => c.url.endsWith(":3392/draw"))?.body as { prompt: string };
+    expect(sent.prompt).not.toMatch(/[\r\n]/);
   });
 });
 
@@ -113,5 +225,17 @@ describe("sizeForRatio", () => {
     expect(sizeForRatio("100:1").height).toBeGreaterThanOrEqual(256);
     expect(sizeForRatio("nonsense")).toEqual({ width: 1024, height: 1024 });
     expect(sizeForRatio(undefined)).toEqual({ width: 1024, height: 1024 });
+  });
+});
+
+describe("the switch", () => {
+  it("defaults to gflow and remembers Flux", async () => {
+    vi.stubGlobal("window", { dispatchEvent() {} });
+    let stored: string | null = null;
+    vi.stubGlobal("localStorage", { getItem: () => stored, setItem: (_k: string, v: string) => { stored = v; } });
+    const { preferredEngine, setPreferredEngine } = await load();
+    expect(preferredEngine()).toBe("gflow");
+    setPreferredEngine("flux");
+    expect(preferredEngine()).toBe("flux");
   });
 });

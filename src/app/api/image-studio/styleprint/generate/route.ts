@@ -129,7 +129,10 @@ export async function POST(req: Request) {
       // like any other picture — nothing is trusted because of where it came
       // from — and nothing is charged, because nothing was bought.
       image = drawnByTab;
-      lane = "Flux 2 Klein on your PC";
+      // Which engine drew it is the TAB's to say (gflow or Flux): printing
+      // "Flux 2 Klein" on a Nano Banana picture would be a lie in the owner's
+      // own history. Plain words only -- it is shown, never interpreted.
+      lane = typeof body.drawnBy === "string" && /^[\w .·()+\-]{2,60}$/.test(body.drawnBy.trim()) ? body.drawnBy.trim() : "Flux 2 Klein on your PC";
     } else if (model.lane === "local") {
       const free = await drawFreeFirst({
         prompt: rendered.prompt,

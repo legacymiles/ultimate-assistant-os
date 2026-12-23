@@ -8,8 +8,8 @@ import { useRef, useState } from "react";
 import { RefreshCw, Shuffle, Wand2 } from "lucide-react";
 import type { Assembled } from "@/lib/image-studio/inspire/assemble";
 import type { InspireImage } from "@/lib/image-studio/inspire/types";
-import { drawOnMyPc } from "@/lib/images/pcDraw";
-import { probeLocalDrawer } from "@/lib/image-studio/styleprint/localDraw";
+import { drawOnMyPc, probeAnyDrawer } from "@/lib/images/pcDraw";
+import { EngineSwitch } from "../../EngineSwitch";
 import { api, urlToDataUrl } from "../api";
 import { useInspire } from "../store";
 import { Shot, Spinner } from "../ui";
@@ -62,13 +62,14 @@ export function Generate({ assembled }: { assembled: Assembled }) {
       // so the tab asks what to draw, draws it, and hands the picture back to
       // be kept. A drawer that is not reachable (phone, WanGP shut) falls
       // through to the old path untouched.
-      let drawn: string | undefined;
-      if ((await probeLocalDrawer()).up) {
+      let drawn: { image: string; label: string } | undefined;
+      if ((await probeAnyDrawer()).up) {
         const plan = await api.post<{ plan?: boolean; prompt: string; width: number; height: number; seed: number }>("/generate", { ...body, plan: 1 });
         const refs = ((job.body.refs as { dataUrl: string }[] | undefined) ?? []).map((x) => x.dataUrl);
-        drawn = plan.plan ? (await drawOnMyPc({ prompt: plan.prompt, width: plan.width, height: plan.height, seed: plan.seed, refs }))?.image : undefined;
+        const out = plan.plan ? await drawOnMyPc({ prompt: plan.prompt, width: plan.width, height: plan.height, seed: plan.seed, refs }) : null;
+        if (out) drawn = { image: out.image, label: out.label };
       }
-      const r = await api.post<{ image: InspireImage; lane: string }>("/generate", drawn ? { ...body, image: drawn } : body);
+      const r = await api.post<{ image: InspireImage; lane: string }>("/generate", drawn ? { ...body, image: drawn.image, drawnBy: drawn.label } : body);
       upsertOwnImage(r.image);
       patchSlot(runId, idx, { status: "done", image: r.image }, r.lane);
       return true;
@@ -143,6 +144,7 @@ export function Generate({ assembled }: { assembled: Assembled }) {
             </button>
           ))}
         </div>
+        <EngineSwitch />
         <button type="button" className="insp-btn insp-btn-primary insp-btn-lg" onClick={generate} disabled={busy}>
           {busy ? <Spinner size={15} /> : <Wand2 size={16} />}
           {busy ? "Drawing…" : `Generate ${count} image${count === 1 ? "" : "s"}`}

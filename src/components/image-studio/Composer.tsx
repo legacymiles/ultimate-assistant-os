@@ -1,5 +1,6 @@
 "use client";
 
+import { EngineSwitch } from "./EngineSwitch";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../icons";
 import type { ImageAgent } from "@/lib/image-studio/agents";
@@ -99,6 +100,7 @@ export function Composer(p: Props) {
         </label>
       )}
 
+      <EngineSwitch />
       <div className="flex items-center gap-2">
         <div className="flex rounded-lg border border-line p-0.5" role="radiogroup" aria-label="Number of images">
           {[1, 2, 3, 4].map((n) => (

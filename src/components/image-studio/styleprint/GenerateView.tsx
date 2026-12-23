@@ -41,7 +41,9 @@ import type { Generation, StyleDraft, StyleSpec, Styleprint, StyleprintPreview }
 import { summarise } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
 import { DEFAULT_BRAIN, brainCosts, localModelName } from "@/lib/image-studio/styleprint/brains";
-import { drawLocally, probeLocalDrawer, type DrawerState } from "@/lib/image-studio/styleprint/localDraw";
+import type { DrawerState } from "@/lib/image-studio/styleprint/localDraw";
+import { drawOnMyPc, probeAnyDrawer } from "@/lib/images/pcDraw";
+import { EngineSwitch } from "../EngineSwitch";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import { ModelPicker } from "@/components/new-jarvis/ModelPicker";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
@@ -156,7 +158,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
   // anything can be drawn at all on the live site, so it is asked on arrival
   // and the answer is shown rather than discovered by pressing a dead button.
   useEffect(() => {
-    void probeLocalDrawer().then(setDrawer);
+    void probeAnyDrawer().then(setDrawer);
   }, []);
 
   const model = useMemo(() => api.models.find((m) => m.id === modelId) ?? api.models.find((m) => m.ready) ?? api.models[0] ?? null, [api.models, modelId]);
@@ -241,7 +243,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
    */
   const drawOne = async (subject: string, variant: number, refs: string[] = []): Promise<boolean> => {
     if (!style || !model) return false;
-    const live = await probeLocalDrawer(variant === 0);
+    const live = await probeAnyDrawer(variant === 0);
     setDrawer(live);
     const base = {
       ...(draft ? { draftId: style.id } : { styleprintId: style.id }),
@@ -261,15 +263,20 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
       if (!plan) return false;
       if (plan.model.lane === "local") {
         setBusy(`Drawing on your card${count > 1 ? ` — ${variant + 1} of ${count}` : ""}…`);
-        let drawn: { image: string };
+        let drawn: { image: string; label: string };
         try {
-          drawn = await drawLocally({ prompt: plan.prompt.prompt, negative: plan.draw.negative, width: plan.draw.width, height: plan.draw.height, seed: plan.draw.seed, refs });
+          // gflow (Nano Banana) first, Flux 2 Klein for a draw that carries a
+          // photo or when gflow can't answer -- see src/lib/images/pcDraw.ts.
+          const out = await drawOnMyPc({ prompt: plan.prompt.prompt, negative: plan.draw.negative, width: plan.draw.width, height: plan.draw.height, seed: plan.draw.seed, refs });
+          if (!out) throw new Error(live.why || "The drawer on your PC isn't answering.");
+          drawn = out;
+          if (out.note) push({ kind: "agent", text: out.note });
         } catch (err) {
           push({ kind: "trouble", text: err instanceof Error ? err.message : "The picture couldn't be drawn." });
           return false;
         }
         setBusy("Keeping it…");
-        const kept = await api.generate({ ...base, image: drawn.image });
+        const kept = await api.generate({ ...base, image: drawn.image, drawnBy: drawn.label });
         if (!kept) return false;
         setSent(kept.prompt);
         push({ kind: "picture", shot: { ...kept.image, generationId: kept.generation?.id }, lane: kept.lane });
@@ -473,12 +480,13 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
                   in the tab through the PC bridge (askAgent), exactly as the
                   free draw happens in the tab. */}
               <ModelPicker value={brain} onChange={setBrain} up triggerLabel="Brain" />
+              <EngineSwitch />
               {api.models.length > 1 ? (
                 <Chip
                   title="Which model draws it"
                   value={model?.id ?? ""}
                   onChange={setModelId}
-                  options={api.models.map((m) => ({ value: m.id, label: m.ready || (m.lane === "local" && drawer?.up) ? m.name : `${m.name} (off)` }))}
+                  options={api.models.map((m) => ({ value: m.id, label: (m.lane === "local" ? "Free on your PC" : m.name) + (m.ready || (m.lane === "local" && drawer?.up) ? "" : " (off)") }))}
                 />
               ) : null}
               {model ? <Chip title="Shape" value={aspect} onChange={setAspect} options={model.ratios.map((r) => ({ value: r, label: r }))} /> : null}

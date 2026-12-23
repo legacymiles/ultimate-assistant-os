@@ -1,31 +1,73 @@
 // ---------------------------------------------------------------------------
-// ONE way for any screen to draw a picture on the owner's PC, with pictures
-// attached.
+// ONE way for any screen to draw a picture on the owner's PC.
 //
-// Owner, 2026-12-17: "set it up so all my workflows can accept a image if the
-// prompt asks for it". Before this, only Styleprint carried an attached photo
-// to the drawer. Image Studio and Inspire attached the same photos and then
-// sent them to a SERVER route that cannot reach the owner's card (it runs on
-// Cloudflare), so the free lane refused any request with a reference and the
-// photo either went to a paid model or was silently dropped.
+// Two engines live behind it, and the screens never need to know which:
 //
-// The rule this encodes: the BROWSER is on the owner's machine, so the browser
-// draws; the server keeps deciding what to draw and where to store it. A screen
-// that makes pictures calls `drawOnMyPc` and is done:
+//   gflow  Nano Banana (3, then 2.1) through Google Flow, on the owner's free
+//          Flow quota -- tools/jarvis-flow, a local endpoint on 127.0.0.1:3392.
+//          The better picture: photoreal, legible text, one-camera sets.
+//   flux   Flux 2 Klein in WanGP on the owner's own card -- 127.0.0.1:3391.
+//          The only one that carries a reference PHOTO.
 //
-//   const out = await drawOnMyPc({ prompt, width, height, refs });
-//   if (out) use(out.image);            // drawn free, references kept
-//   else     /* drawer is off: carry on with whatever the screen did before */
+// Owner, 2026-12-23: "start using gflow as our main image generation method
+// right now instead of flux 2 ... for all these apps in image studio until
+// further notice". So gflow is the default; `setPreferredEngine("flux")` is the
+// one switch back when "until further notice" ends. gflow itself steps down
+// NB3 -> NB2.1 -> Flux when a daily pool is spent, so it never comes back short.
 //
-// Never charges anything. Returns null -- not an error -- when the drawer is not
-// reachable (a phone, another computer, WanGP shut), so adopting it can never
-// make a screen worse than it was.
+// Two honest limits, handled HERE rather than papered over in each screen:
+//   * gflow cannot take an attached photo (its /draw has no reference input),
+//     so a draw WITH a photo goes to Flux, which keeps the likeness. Sending it
+//     to gflow would silently drop the photo -- the exact bug fixed on 17 Dec.
+//   * gflow always draws 16:9 (1344x756) and has no aspect control, so the
+//     result is composed-for and centre-cropped to the frame the screen asked
+//     for, instead of every shape coming back as the same landscape.
+//
+// Every result says WHICH engine drew it (`label`), so a screen never captions
+// a Nano Banana picture "Flux 2 Klein".
+//
+// The BROWSER draws because it is on the owner's machine; the Cloudflare Worker
+// cannot reach 127.0.0.1. Returns null -- not an error -- when neither engine is
+// reachable (a phone, another computer), so adopting this never makes a screen
+// worse than it was. Never charges anything.
 // ---------------------------------------------------------------------------
 
-import { drawLocally, probeLocalDrawer } from "../image-studio/styleprint/localDraw";
+import { drawLocally, probeLocalDrawer, type DrawerState } from "../image-studio/styleprint/localDraw";
+import { reportCaught } from "../site-errors/client";
 
 /** WanGP takes at most this many reference pictures. */
 export const MAX_PC_REFS = 3;
+
+/** Where the gflow endpoint listens. Loopback by definition. */
+export const GFLOW = "http://127.0.0.1:3392";
+
+export type Engine = "gflow" | "flux";
+
+export const ENGINE_LABEL: Record<Engine, string> = {
+  gflow: "Nano Banana · gflow",
+  flux: "Flux 2 Klein",
+};
+
+const ENGINE_KEY = "image-engine:v1";
+const FLUX_CAPTION = "Flux 2 Klein on your PC";
+
+/** Which engine the owner wants first. gflow until they say otherwise. */
+export function preferredEngine(): Engine {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(ENGINE_KEY) === "flux" ? "flux" : "gflow";
+  } catch {
+    return "gflow";
+  }
+}
+
+export function setPreferredEngine(engine: Engine): void {
+  try {
+    localStorage.setItem(ENGINE_KEY, engine);
+    window.dispatchEvent(new CustomEvent("image-engine-change", { detail: engine }));
+  } catch {
+    /* private mode: the choice just doesn't stick */
+  }
+}
 
 /**
  * Turn an aspect like "3:4" into pixel sides the card can hold: long side 1024,
@@ -38,6 +80,110 @@ export function sizeForRatio(ratio: string | undefined): { width: number; height
   const round16 = (n: number) => Math.max(256, Math.min(1536, Math.round(n / 16) * 16));
   return a >= b ? { width: 1024, height: round16((1024 * b) / a) } : { width: round16((1024 * a) / b), height: 1024 };
 }
+
+// ----- reshaping gflow's fixed 16:9 to the frame that was asked for ---------
+
+/** The largest centred box of the wanted shape inside the picture drawn. */
+export function cropBox(srcW: number, srcH: number, wantW: number, wantH: number): { x: number; y: number; w: number; h: number } {
+  const want = wantW / wantH;
+  if (!(want > 0) || !(srcW > 0) || !(srcH > 0)) return { x: 0, y: 0, w: srcW, h: srcH };
+  const have = srcW / srcH;
+  if (Math.abs(have - want) < 0.02) return { x: 0, y: 0, w: srcW, h: srcH };
+  if (have > want) {
+    const w = Math.round(srcH * want);
+    return { x: Math.round((srcW - w) / 2), y: 0, w, h: srcH };
+  }
+  const h = Math.round(srcW / want);
+  return { x: 0, y: Math.round((srcH - h) / 2), w: srcW, h };
+}
+
+/**
+ * Words that steer the picture toward the frame it will be cropped to. Flow has
+ * no aspect control, so a portrait request is composed for portrait up front
+ * and the crop then only trims, rather than slicing a landscape scene in half.
+ */
+export function frameHint(wantW: number, wantH: number): string {
+  const r = wantW / wantH;
+  if (r >= 1.5) return "";
+  if (r <= 0.85) return " Compose it for a tall vertical portrait frame, with the main subject centred and fully in frame.";
+  if (r < 1.2) return " Compose it for a square frame, with the main subject centred and fully in frame.";
+  return " Compose it for a 4:3 frame, with the main subject centred.";
+}
+
+/** Crop a data URL to a shape, in the browser. A picture already that shape is returned as is. */
+async function fitToFrame(dataUrl: string, wantW: number, wantH: number): Promise<string> {
+  if (typeof document === "undefined") return dataUrl;
+  const img = new Image();
+  img.src = dataUrl;
+  await img.decode();
+  const box = cropBox(img.naturalWidth, img.naturalHeight, wantW, wantH);
+  if (box.w === img.naturalWidth && box.h === img.naturalHeight) return dataUrl;
+  const canvas = document.createElement("canvas");
+  canvas.width = box.w;
+  canvas.height = box.h;
+  canvas.getContext("2d")?.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+  return canvas.toDataURL("image/jpeg", 0.94);
+}
+
+// ----- the gflow endpoint -----------------------------------------------------
+
+/** A Flow render is ~1 minute warm; the first one also opens Chrome. */
+const GFLOW_MS = 12 * 60 * 1000;
+const PROBE_MS = 3500;
+const TTL_MS = 10_000;
+let gflowCache: { at: number; up: boolean } | null = null;
+
+export async function probeGflow(force = false): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const now = Date.now();
+  if (!force && gflowCache && now - gflowCache.at < TTL_MS) return gflowCache.up;
+  let up = false;
+  try {
+    const res = await fetch(`${GFLOW}/health`, { signal: AbortSignal.timeout(PROBE_MS), cache: "no-store" });
+    up = res.ok && Boolean(((await res.json()) as { ok?: boolean }).ok);
+  } catch {
+    up = false;
+  }
+  gflowCache = { at: now, up };
+  return up;
+}
+
+interface GflowImage {
+  image: string;
+  lane?: string;
+  label?: string;
+}
+
+/**
+ * Flow's prompt box is typed into by a script, and a line break in the text is
+ * an Enter keypress -- it submits the prompt half-written. Image Studio builds
+ * prompts with blank lines in them ("...\n\nAspect ratio 3:4. Generate one
+ * image."), and every one of those came back "Nothing was drawn" while the same
+ * words on one line drew fine. So gflow only ever gets one line.
+ */
+export function oneLine(prompt: string): string {
+  return prompt.replace(/\s*[\r\n]+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+}
+
+async function gflowDraw(prompt: string): Promise<GflowImage> {
+  const res = await fetch(`${GFLOW}/draw`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: oneLine(prompt), count: 1 }),
+    signal: AbortSignal.timeout(GFLOW_MS),
+  }).catch(() => null);
+  if (!res) {
+    gflowCache = null;
+    throw new Error("gflow stopped answering part-way through the picture.");
+  }
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; images?: GflowImage[] };
+  if (res.status === 429) throw new Error("gflow is already drawing a picture.");
+  const first = data.images?.[0];
+  if (!res.ok || !data.ok || !first?.image) throw new Error(data.error || "gflow didn't return a picture.");
+  return first;
+}
+
+// ----- drawing --------------------------------------------------------------
 
 export interface PcDrawInput {
   prompt: string;
@@ -53,22 +199,29 @@ export interface PcDrawOutput {
   /** A data URL. */
   image: string;
   model: string;
-  /** How many references actually reached the card. */
+  /** How many references actually reached the drawer. */
   refsUsed: number;
+  /** Which engine drew it. */
+  engine: Engine;
+  /** What to caption it with -- always the engine that really drew it. */
+  label: string;
+  /** Said when something stepped in for what was asked (a photo, a failed draw). */
+  note?: string;
 }
 
 /**
- * Draw on the PC's card, or return null when it cannot be reached.
+ * Draw on the PC, or return null when it cannot be reached.
  *
  * A render that STARTS and then fails throws a sentence a person can act on --
  * that is not the same as "no drawer", and falling through to a paid model
- * after a failed free render is exactly the spend the owner forbade.
+ * after a failed free render is exactly the spend the owner forbade. (A failed
+ * gflow draw steps down to Flux, which is also free.)
  */
 export function drawOnMyPc(input: PcDrawInput): Promise<PcDrawOutput | null> {
-  // WanGP draws ONE picture at a time and answers 429 to the second. Screens
-  // ask for several at once ("Generate 2 images" fires both together), so the
-  // draws wait their turn here instead of every screen reinventing a queue.
-  // A failed draw must not jam the ones behind it.
+  // Both engines draw ONE picture at a time and answer 429 to the second.
+  // Screens ask for several at once ("Generate 2 images" fires both together),
+  // so the draws wait their turn here instead of every screen reinventing a
+  // queue. A failed draw must not jam the ones behind it.
   const run = queue.then(() => drawNow(input));
   queue = run.then(() => undefined, () => undefined);
   return run;
@@ -77,9 +230,40 @@ export function drawOnMyPc(input: PcDrawInput): Promise<PcDrawOutput | null> {
 let queue: Promise<void> = Promise.resolve();
 
 async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
-  const state = await probeLocalDrawer(true);
-  if (!state.up) return null;
   const refs = (input.refs ?? []).filter((r) => /^data:image\//i.test(r)).slice(0, MAX_PC_REFS);
+  const wantGflow = preferredEngine() === "gflow";
+  let note: string | undefined;
+  let gflowError = "";
+
+  if (wantGflow && refs.length) {
+    note = "Your photo went to Flux 2 Klein, because gflow can't carry a face yet.";
+  } else if (wantGflow && (await probeGflow(true))) {
+    try {
+      const got = await gflowDraw(input.prompt + frameHint(input.width, input.height));
+      const real = got.lane === "flow";
+      return {
+        image: await fitToFrame(got.image, input.width, input.height),
+        model: real ? "gflow/nano-banana" : "wangp/flux2_klein_4b",
+        refsUsed: 0,
+        engine: real ? "gflow" : "flux",
+        label: real ? `${got.label || "Nano Banana"} via gflow` : FLUX_CAPTION,
+      };
+    } catch (err) {
+      gflowError = err instanceof Error ? err.message : "gflow couldn't draw this.";
+      // Never swallow it: a failure here silently becomes a Flux picture, and
+      // the owner would not know their main engine had stopped working.
+      reportCaught(err, "image-studio/gflow");
+      console.warn("[pcDraw] gflow failed, stepping down to Flux:", err);
+      note = `${gflowError} Flux 2 Klein drew it instead.`;
+    }
+  }
+
+  const state = await probeLocalDrawer(true);
+  if (!state.up) {
+    // gflow was up and failed, and the card is not there to catch it: say so.
+    if (gflowError) throw new Error(`${gflowError} And WanGP isn't running to take over — start it in Pinokio.`);
+    return null;
+  }
   const out = await drawLocally({
     prompt: input.prompt,
     negative: input.negative,
@@ -88,5 +272,24 @@ async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
     seed: input.seed,
     refs,
   });
-  return { image: out.image, model: out.model, refsUsed: refs.length };
+  return { image: out.image, model: out.model, refsUsed: refs.length, engine: "flux", label: FLUX_CAPTION, ...(note ? { note } : {}) };
+}
+
+/**
+ * Can this tab draw ANYTHING right now? Same shape as `probeLocalDrawer`, so a
+ * screen can swap one for the other. Counts gflow when it is the engine the
+ * owner wants first; Flux alone otherwise.
+ */
+export async function probeAnyDrawer(force = false): Promise<DrawerState & { engine: Engine | null }> {
+  const flux = await probeLocalDrawer(force);
+  const gflow = preferredEngine() === "gflow" ? await probeGflow(force) : false;
+  if (gflow) return { up: true, busy: flux.busy, model: "gflow", why: "", engine: "gflow" };
+  if (flux.up) return { ...flux, engine: "flux" };
+  return {
+    ...flux,
+    engine: null,
+    why: preferredEngine() === "gflow"
+      ? "Nothing on your PC is answering. Start gflow (node tools/jarvis-flow/flow-serve.mjs) or WanGP in Pinokio, then press Generate again."
+      : flux.why,
+  };
 }
