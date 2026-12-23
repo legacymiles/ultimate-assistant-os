@@ -1,5 +1,23 @@
 [
  {
+  "id": "9058528f:motion-lab",
+  "date": "2026-12-23",
+  "slug": "motion-lab",
+  "title": "Remove really deletes on the live site (it wrote null, which the live table refuses)",
+  "detail": "deleteProject wrote `null` over the project document. server_docs.data is NOT NULL, so the upsert failed and every Remove on bighomieai.com answered 503, while the local file store accepted \"null\" and every local test passed. docStore gains deleteDoc (a real delete; already-gone counts as deleted).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9058528f:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Remove really deletes on the live site (it wrote null, which the live table refuses)",
+  "detail": "deleteProject wrote `null` over the project document. server_docs.data is NOT NULL, so the upsert failed and every Remove on bighomieai.com answered 503, while the local file store accepted \"null\" and every local test passed. docStore gains deleteDoc (a real delete; already-gone counts as deleted).",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "451f52da:motion-lab",
   "date": "2026-12-23",
   "slug": "motion-lab",
