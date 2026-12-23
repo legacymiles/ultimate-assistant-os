@@ -7805,6 +7805,8 @@
    "Space / ← → / Shift + ← → on the stage, and Escape closing a sheet.",
    "Every target is at least 40 × 40 px and labelled, the skip link is the first tab stop, every focusable thing draws a visible ring, and no control answers the pointer with a colour alone. These were each measured and each were once wrong.",
    "Nothing decorative owns opacity. Entrance animations move only: a frozen animation (background tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0.",
+   "Remove never uses a browser dialog and stops the song at once; Undo brings the film back. A `confirm()` here is invisible in the in-app browser and silently cancels.",
+   "A new song never overwrites a film — it always opens its own film.",
    "A new song never repeats a world and differs from the last on ≥ 4 axes; the Idea Bank keeps every one. `worlds.test.ts` runs 20 songs in a row to prove it.",
    "Every world lands 100% on its notes in all eight genres (worst miss < 1 mm in the tests).",
    "The owner's three example sentences typed into Type a world build exactly those worlds.",

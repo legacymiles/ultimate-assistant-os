@@ -15,6 +15,15 @@ Upload any song and Motion Lab listens to it for real — tempo and its changes,
 
 ## Features
 
+**New song, Remove with Undo (2026-12-23)** — the owner: *"I can't delete songs that I've uploaded and
+try a new one easy and error free."* Remove used `window.confirm()`, which the in-app browser answers
+with Cancel, so nothing could be deleted; and dropping a song replaced the song inside the open film.
+Now **New song** leads the top rail and opens the file picker at once, a song can be dropped anywhere
+on the page, and every new song gets its own film (an open film with no song is reused) — the last one
+stays in the list. **Remove** is a full-size button: the row goes and the song stops at once, an
+**Undo** bar stays for 8 s, then it is deleted (a second Remove or leaving the page finishes it at
+once). `useMotionLab.ts` `removeSoon` / `undoRemove` / `startSong`.
+
 **A new world for every song (rebuilt 2026-12-23)** — `src/lib/motion-lab/worlds/`. The owner's ask:
 *"it should be complete new environments, objects, settings etc… 4 raindrops bouncing on clouds 1 song,
 3 balls on fire bouncing in puddles to another song, 5 people falling on a colourful endless keyboard…
@@ -170,6 +179,9 @@ this browser supports without pulling the renderer. First Load JS for the page w
 - **Nothing decorative owns opacity.** Entrance animations move only: a frozen animation (background
   tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0.
 
+- **Remove never uses a browser dialog** and stops the song at once; Undo brings the film back. A
+  `confirm()` here is invisible in the in-app browser and silently cancels.
+- **A new song never overwrites a film** — it always opens its own film.
 - **A new song never repeats a world** and differs from the last on ≥ 4 axes; the Idea Bank keeps every
   one. `worlds.test.ts` runs 20 songs in a row to prove it.
 - **Every world lands 100% on its notes** in all eight genres (worst miss < 1 mm in the tests).

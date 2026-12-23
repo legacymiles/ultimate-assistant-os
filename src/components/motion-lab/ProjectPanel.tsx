@@ -25,6 +25,9 @@ interface Props {
   onNew: () => void;
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
+  /** The film just removed, while its Undo is still open. */
+  removing: { id: string; title: string } | null;
+  onUndoRemove: () => void;
   onUpload: (file: File) => void;
   onJumpTo: (sec: number) => void;
   onUseStyle: (styleId: string) => void;
@@ -41,6 +44,8 @@ export function ProjectPanel({
   onNew,
   onOpen,
   onRemove,
+  removing,
+  onUndoRemove,
   onUpload,
   onJumpTo,
   onUseStyle,
@@ -60,7 +65,7 @@ export function ProjectPanel({
       <div className="ml-pane__head">
         <h2 className="ml-pane__title">Your films</h2>
         <button type="button" className="ml-btn ml-btn--ghost" onClick={onNew} disabled={busy}>
-          New
+          New song
         </button>
       </div>
 
@@ -88,8 +93,12 @@ export function ProjectPanel({
             take(e.dataTransfer.files);
           }}
         >
-          <strong>{project?.track ? "Use a different song" : "Drop a song in"}</strong>
-          <span>MP3, WAV, M4A, OGG or FLAC — it is listened to here, in your browser</span>
+          <strong>{project?.track ? "Try a new song" : "Drop a song in"}</strong>
+          <span>
+            {project?.track
+              ? "It gets its own film — this one stays in your list. MP3, WAV, M4A, OGG or FLAC."
+              : "MP3, WAV, M4A, OGG or FLAC — it is listened to here, in your browser"}
+          </span>
         </div>
         <input
           ref={file}
@@ -225,6 +234,16 @@ export function ProjectPanel({
             <span>All films</span>
             <span>{projects.length}</span>
           </div>
+          {removing ? (
+            <div className="ml-undo" role="status">
+              <span>
+                Removed “{removing.title}”.
+              </span>
+              <button type="button" className="ml-btn" onClick={onUndoRemove}>
+                Undo
+              </button>
+            </div>
+          ) : null}
           {listNote ? <p className="ml-empty">{listNote}</p> : null}
           {projects.length === 0 && !listNote ? (
             <p className="ml-empty">Nothing yet. Drop a song in above and the first cut builds itself.</p>
@@ -249,11 +268,11 @@ export function ProjectPanel({
                 </button>
                 <button
                   type="button"
-                  className="ml-btn ml-btn--ghost ml-btn--danger"
-                  style={{ padding: "0 12px", fontSize: 12 }}
-                  onClick={() => {
-                    if (window.confirm(`Remove "${p.title}"? The song and any renders stored with it go too. This cannot be undone.`)) onRemove(p.id);
-                  }}
+                  className="ml-btn ml-btn--ghost ml-btn--danger ml-remove"
+                  aria-label={`Remove ${p.title}`}
+                  // One tap, then Undo — never confirm(): the in-app browser
+                  // answers every confirm() with Cancel.
+                  onClick={() => onRemove(p.id)}
                 >
                   Remove
                 </button>

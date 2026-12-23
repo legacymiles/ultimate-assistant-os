@@ -31,11 +31,20 @@ import "./motion-lab.css";
 
 type Open = "look" | "export" | "quality" | "bench" | "compare" | "bank" | null;
 
+const SONG_FILES = ".mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.webm,audio/*";
+
 export default function MotionLab() {
   const lab = useMotionLab();
   const [open, setOpen] = useState<Open>(null);
   const [at, setAt] = useState(0);
   const stage = useRef<StageHandle | null>(null);
+  // One file picker for "New song" and drops anywhere on the page.
+  const songPicker = useRef<HTMLInputElement>(null);
+  const [dropping, setDropping] = useState(false);
+  const takeSong = (list: FileList | null | undefined) => {
+    const f = list?.[0];
+    if (f) void lab.startSong(f);
+  };
 
   const {
     project,
@@ -95,7 +104,24 @@ export default function MotionLab() {
   ];
 
   return (
-    <main className="ml">
+    <main
+      className="ml"
+      data-dropping={dropping || undefined}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setDropping(false);
+        takeSong(e.dataTransfer.files);
+      }}
+    >
       {/* First tab stop. Ten stops to reach the film otherwise. */}
       <a className="ml-skip" href="#ml-film">
         Skip to the film
@@ -118,10 +144,26 @@ export default function MotionLab() {
         </header>
 
         <nav className="ml__rail" aria-label="Everything this app does">
-          <button type="button" className="ml-feature" onClick={lab.create} disabled={busy !== null}>
-            <span className="ml-feature__name">New film</span>
-            <span className="ml-feature__hint">start again</span>
+          <button
+            type="button"
+            className="ml-feature ml-feature--go"
+            onClick={() => songPicker.current?.click()}
+            disabled={busy !== null}
+          >
+            <span className="ml-feature__name">New song</span>
+            <span className="ml-feature__hint">pick a file — or drop it anywhere</span>
           </button>
+          <input
+            ref={songPicker}
+            type="file"
+            accept={SONG_FILES}
+            hidden
+            aria-label="Pick a song"
+            onChange={(e) => {
+              takeSong(e.target.files);
+              e.target.value = "";
+            }}
+          />
           <button type="button" className="ml-feature" onClick={lab.surprise} disabled={busy !== null}>
             <span className="ml-feature__name">Surprise me</span>
             <span className="ml-feature__hint">a brand-new world</span>
@@ -181,10 +223,12 @@ export default function MotionLab() {
             project={project}
             listNote={listNote}
             busy={busy !== null}
-            onNew={lab.create}
+            onNew={() => songPicker.current?.click()}
             onOpen={lab.open}
-            onRemove={lab.remove}
-            onUpload={(f) => void lab.loadTrack(f)}
+            onRemove={lab.removeSoon}
+            removing={lab.removing}
+            onUndoRemove={lab.undoRemove}
+            onUpload={(f) => void lab.startSong(f)}
             onJumpTo={jump}
             onUseStyle={useStyle}
             onRename={lab.rename}

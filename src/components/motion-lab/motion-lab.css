@@ -1159,3 +1159,40 @@
   .ml-world__name { animation: none; background-position: 50% 0; }
   .ml-bank__card { transition: none; transform: none; }
 }
+
+/* --- new song + remove with undo (2026-12-23) ----------------------------- */
+
+/* "New song" leads the rail: it is the way in. */
+.ml-feature--go {
+  border-color: var(--ml-edge-lit);
+  background: linear-gradient(135deg, rgba(110, 231, 255, 0.16), rgba(167, 139, 250, 0.16));
+}
+
+/* Remove is a real button, not 12 px text: big enough to hit on a phone. */
+.ml-remove {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  flex: 0 0 auto;
+}
+
+.ml-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge-lit);
+  background: rgba(110, 231, 255, 0.08);
+  font-size: 14px;
+  animation: ml-undo-in 0.25s ease-out;
+}
+.ml-undo span { min-width: 0; overflow-wrap: anywhere; }
+.ml-undo .ml-btn { min-height: 44px; flex: 0 0 auto; }
+@keyframes ml-undo-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .ml-undo { animation: none; } }
+
+/* A song dragged over the page: the whole page says it will take it. */
+.ml[data-dropping] { outline: 2px dashed var(--ml-edge-lit); outline-offset: -10px; }

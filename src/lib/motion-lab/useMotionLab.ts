@@ -235,14 +235,72 @@ export function useMotionLab() {
   const remove = useCallback(async (projectId: string) => {
     try {
       await api.removeProject(projectId);
-      if (project?.id === projectId) setProject(null);
+      if (api.lastOpened() === projectId) api.rememberOpened("");
+      setProject((p) => (p?.id === projectId ? null : p));
       void refresh();
-      setNote("Removed.");
     } catch (e) {
       reportCaught(e, "motion-lab/remove");
       setNote(plain(e, "It couldn't be removed just now."));
+      void refresh();
     }
-  }, [project?.id, refresh]);
+  }, [refresh]);
+
+  /**
+   * Remove in one tap, with Undo — never a browser confirm() (the owner's
+   * report, 2026-12-23: the in-app browser answers every confirm() with
+   * Cancel, so nothing could be deleted). The row goes at once and the song
+   * stops; the delete itself happens 8 s later unless Undo is pressed. A
+   * second Remove, or leaving the page, finishes the first one straight away.
+   */
+  const [removing, setRemoving] = useState<{ id: string; title: string; wasOpen: boolean } | null>(null);
+  const removingRef = useRef<typeof removing>(null);
+  const removeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finishRemove = useCallback(() => {
+    const r = removingRef.current;
+    if (removeTimer.current) clearTimeout(removeTimer.current);
+    removeTimer.current = null;
+    removingRef.current = null;
+    setRemoving(null);
+    if (r) void remove(r.id);
+  }, [remove]);
+  const removeSoon = useCallback((projectId: string) => {
+    if (removingRef.current) finishRemove();
+    const title = projects.find((p) => p.id === projectId)?.title ?? (project?.id === projectId ? project.title : "That film");
+    const wasOpen = project?.id === projectId;
+    if (wasOpen) {
+      // Stop the song now: a removed film must not keep playing.
+      abort.current?.abort();
+      setProject(null);
+      setAudio(null);
+    }
+    const next = { id: projectId, title, wasOpen };
+    removingRef.current = next;
+    setRemoving(next);
+    removeTimer.current = setTimeout(finishRemove, 8000);
+  }, [projects, project, finishRemove]);
+  const undoRemove = useCallback(() => {
+    const r = removingRef.current;
+    if (removeTimer.current) clearTimeout(removeTimer.current);
+    removeTimer.current = null;
+    removingRef.current = null;
+    setRemoving(null);
+    if (r?.wasOpen) void open(r.id);
+  }, [open]);
+  useEffect(() => {
+    const flush = () => {
+      const r = removingRef.current;
+      if (!r) return;
+      removingRef.current = null;
+      // keepalive: the page is going away, the request must still land.
+      api.forgetLocalProject(r.id);
+      void fetch(`/api/motion-lab?id=${encodeURIComponent(r.id)}`, { method: "DELETE", keepalive: true }).catch(() => {});
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const rename = useCallback((title: string) => {
     if (!project) return;
@@ -360,6 +418,16 @@ export function useMotionLab() {
    * carries on in the same closure, where `audio` is still whatever it was
    * before this ran. Reading state there shipped a 76 MB silent video once.
    */
+  /**
+   * A new song always gets its own film, so trying one never overwrites the
+   * last (the owner, 2026-12-23: "try a new one easy"). An open film with no
+   * song yet is reused rather than leaving an empty row behind.
+   */
+  const startSong = useCallback(
+    (file: File) => loadTrack(file, project && !project.track ? project : create()),
+    [project, loadTrack, create],
+  );
+
   const reloadAudio = useCallback(async (): Promise<AudioBuffer | null> => {
     if (!project?.track) return null;
     try {
@@ -717,7 +785,12 @@ export function useMotionLab() {
   const brief = useMemo(() => (project?.film ? briefOf(project.film) : null), [project?.film]);
 
   return {
-    projects,
+    // The row being removed is gone from the list at once; Undo brings it back.
+    projects: removing ? projects.filter((p) => p.id !== removing.id) : projects,
+    removing,
+    removeSoon,
+    undoRemove,
+    startSong,
     listNote,
     pendingStyle,
     setPendingStyle,
