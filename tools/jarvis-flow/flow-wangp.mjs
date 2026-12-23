@@ -17,6 +17,8 @@
 // is a service and not a script. We do not reimplement any of that; we POST.
 // ---------------------------------------------------------------------------
 
+import http from "node:http";
+
 /** Where the drawer listens. Loopback by definition -- never a public host. */
 export const DRAWER = process.env.JARVIS_FLOW_DRAWER || "http://127.0.0.1:3391";
 
@@ -25,6 +27,52 @@ const PROBE_MS = 4000;
 
 /** Cold start is ~128 s on the owner's card. Ten minutes is the helper's own ceiling. */
 const DRAW_MS = 10 * 60 * 1000;
+
+/**
+ * POST and wait, on node:http rather than fetch.
+ *
+ * fetch (undici) gives up after 300 s waiting for response HEADERS, whatever
+ * AbortSignal says -- and the drawer sends no headers until the picture is
+ * finished. So every render over five minutes died with "the drawer stopped
+ * answering", while the helper was in fact still drawing happily: measured at
+ * 5m11s on a loaded machine, and invisible before that only because a warm
+ * render takes 18 s.
+ *
+ * tools/h3-lab-worker/lib/wangp.mjs carries this same warning in its header,
+ * for the same reason. A generation gets no socket timeout at all; only the
+ * overall ceiling applies.
+ */
+function postJson(url, payload, { timeoutMs }) {
+  const body = Buffer.from(JSON.stringify(payload));
+  const u = new URL(url);
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: u.hostname,
+        port: u.port || 80,
+        path: u.pathname,
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Content-Length": body.length },
+      },
+      (res) => {
+        let data = "";
+        res.setEncoding("utf8");
+        res.on("data", (c) => (data += c));
+        res.on("end", () => resolve({ status: res.statusCode || 0, text: data }));
+      },
+    );
+    // No socket timeout: the whole point is to hold one request open for
+    // minutes. The ceiling below is the only limit.
+    req.setTimeout(0);
+    const ceiling = setTimeout(() => req.destroy(new Error(`no answer in ${Math.round(timeoutMs / 60000)} minutes`)), timeoutMs);
+    req.on("error", (err) => {
+      clearTimeout(ceiling);
+      reject(err);
+    });
+    req.on("close", () => clearTimeout(ceiling));
+    req.end(body);
+  });
+}
 
 /**
  * 16:9, to match what Flow hands back (~1344x756), at a size a 6 GB card
@@ -92,26 +140,23 @@ export function decodeDataUrl(dataUrl) {
  */
 export async function drawWithWanGP({ prompt, refs = [], seed = -1, size = "1k" }, { onWait } = {}) {
   const { width, height } = sizeFor(size);
-  const body = JSON.stringify({
+  const payload = {
     prompt,
     negative: "",
     width,
     height,
     seed,
     ...(refs.length ? { refs: refs.slice(0, 3).map((image) => ({ image })) } : {}),
-  });
+  };
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let res;
     try {
-      res = await fetch(`${DRAWER}/generate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        signal: AbortSignal.timeout(DRAW_MS),
-      });
-    } catch {
-      throw new Error("the drawer stopped answering part-way through — usually WanGP running out of memory; close what else is open");
+      res = await postJson(`${DRAWER}/generate`, payload, { timeoutMs: DRAW_MS });
+    } catch (err) {
+      throw new Error(
+        `the drawer stopped answering part-way through (${err.message}) — the render may still be running; check ${DRAWER}/health before retrying`,
+      );
     }
 
     if (res.status === 429) {
@@ -123,8 +168,13 @@ export async function drawWithWanGP({ prompt, refs = [], seed = -1, size = "1k" 
       throw new Error("the card is still busy with another render");
     }
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.ok || !data?.image) {
+    let data = {};
+    try {
+      data = JSON.parse(res.text);
+    } catch {
+      data = {};
+    }
+    if (res.status >= 400 || !data?.ok || !data?.image) {
       throw new Error(String(data?.error || "the picture could not be drawn on your PC"));
     }
     const img = decodeDataUrl(data.image);

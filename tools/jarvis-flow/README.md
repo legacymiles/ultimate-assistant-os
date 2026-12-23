@@ -68,7 +68,17 @@ mid-build. `JARVIS_FLOW_VISIBLE=1` brings the window on screen.
 | `flow-profile.mjs` | The browser: own profile, off-screen, own context. |
 | `flow-draw.mjs` | **The only file that knows Flow's UI.** |
 | `flow-wangp.mjs` | The fallback lane: Flux 2 Klein on the owner's card. |
-| `flow.mjs` | The CLI. |
+| `flow-run.mjs` | **The draw loop — the one copy of it.** |
+| `flow.mjs` | The CLI front door. |
+| `flow-serve.mjs` | The HTTP front door. |
+
+`flow-run.mjs` exists so the CLI and the endpoint cannot drift. The endpoint
+could have had its own loop; that is how two implementations diverge until a
+fix lands in one and the other quietly keeps the bug. (This repo already
+learned it with chat — `npm run check:chats` exists because a second chat loop
+meant a second set of gates.) One engine, two front doors: it emits lines
+through `onLine`, so both say the same words, and hands back bytes rather than
+writing files, so each door puts them where it wants.
 
 `npx vitest run tools/jarvis-flow/` — 47 tests, none of which need a browser
 or a graphics card.
@@ -99,6 +109,37 @@ Flux 2 Klein is a real step down from Nano Banana 3 — ask it for a diving
 helmet and you get a brass cap. That is the point of the order, and the
 reason the run says which model drew each image.
 
+## As a local endpoint
+
+For the hub pages and Jarvis, which have no shell:
+
+```bash
+node tools/jarvis-flow/flow-serve.mjs        # 127.0.0.1:3392
+```
+
+```
+GET  /health   -> { ok, busy, browserOpen, drawer, pools }
+GET  /quota    -> { ok, plan, pools }
+POST /draw     -> { prompt, count?, size?, model? }
+               -> { ok, drawn, asked, images:[{ image: dataURL, lane, pool, label, left }], log, notes }
+```
+
+Pictures come back as data URLs, so a page can show one without a file ever
+touching disk. `log` is exactly what the CLI prints, so a UI can show the same
+reasoning.
+
+- **127.0.0.1 only**, plus a remote-address check. An unauthenticated request
+  here spends Nano Banana quota and drives a signed-in browser, so it must
+  never answer another machine.
+- **A hub page can still call it.** bighomieai.com is a Cloudflare Worker and
+  cannot reach loopback — but the owner's *browser* is on this machine, which
+  is what `Access-Control-Allow-Private-Network` is for. Same route
+  `src/lib/image-studio/styleprint/localDraw.ts` already takes for screenshots.
+- **One set at a time** (429 with a sentence). Flow and the card each draw one
+  at a time, and two sets would fight over the same page.
+- `count` is capped at 20, so one call cannot spend the whole day.
+- Chrome is shut after 10 minutes idle; it is ~400 MB doing nothing.
+
 ## Things that cost an afternoon to learn
 
 - **The model picker is not where you would look.** Not on the home composer,
@@ -122,6 +163,13 @@ reason the run says which model drew each image.
   Done; `clearWalkthrough` does it and it persists in the profile.
 - **Library items are matched by thumbnail URL, not title.** Flow auto-titles by
   content, so six foxes give six entries all called "Red fox on snowy ridge".
+- **`fetch` cannot wait for a render.** undici gives up after 300 s waiting for
+  response HEADERS whatever `AbortSignal` says, and the drawer sends none until
+  the picture is done. Every render over five minutes died with "the drawer
+  stopped answering" while WanGP was still drawing happily — measured at 5m11s
+  on a loaded machine, and invisible before that only because a warm render
+  takes 18 s. The render call is `node:http` with no socket timeout, which is
+  what `tools/h3-lab-worker/lib/wangp.mjs` warns about in its own header.
 - **Playwright comes from the bridge's copy** (`../jarvis-bridge/playwright.mjs`).
   A bare `import("playwright")` here finds the stray
   `C:\Users\honey\node_modules`; see the long note in that file.

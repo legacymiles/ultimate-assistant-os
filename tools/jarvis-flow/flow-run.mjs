@@ -1,0 +1,204 @@
+// ---------------------------------------------------------------------------
+// The draw loop itself -- the one copy of it.
+//
+// This was lifted out of flow.mjs when the HTTP endpoint arrived. The endpoint
+// could have had its own loop; that is exactly how two implementations drift
+// until a fix lands in one of them and the other quietly keeps the bug. The
+// repo already learned this with chat (`npm run check:chats` exists because a
+// second chat loop meant a second set of gates). So: one engine, two front
+// doors -- the CLI prints its lines and writes files, the server collects the
+// same lines and answers with data URLs.
+//
+// It does not print, does not write files, and does not close the browser.
+// Every line it would have printed goes to `onLine`, so the wording stays in
+// one place and both front doors say the same thing. Closing is the caller's
+// call because the server keeps Chrome warm between requests and the CLI does
+// not.
+// ---------------------------------------------------------------------------
+
+import { POOL_LABEL, record, remaining } from "./flow-quota.mjs";
+import { LANES, planSet } from "./flow-set.mjs";
+import { asDataUrl, drawWithWanGP, probe } from "./flow-wangp.mjs";
+import {
+  MODEL_RADIO,
+  assetUrls,
+  attachReference,
+  downloadAsset,
+  openComposer,
+  projectUrlOf,
+  setImageDefaults,
+  submitPrompt,
+  waitForNewAsset,
+} from "./flow-draw.mjs";
+import { openContext, verifySignedIn } from "./flow-profile.mjs";
+import { loadLedger, plan, saveLedger } from "./flow-store.mjs";
+
+/**
+ * Draw a set.
+ *
+ * Returns every picture as bytes in memory. Nothing reaches the disk here --
+ * the CLI saves them where the owner asked, the server hands them back. A
+ * failure of one step never ends the set: it is logged and the rest carry on,
+ * which is the whole reason a six-image ask can come back as six.
+ */
+export async function drawSet({ prompt, count = 1, size = "1k", pin = null }, { onLine = () => {}, onImage = null } = {}) {
+  const line = (s) => onLine(s);
+  const now = Date.now();
+  let ledger = loadLedger();
+  const { steps, notes } = planSet({ count, plan: plan(), ledger, now, size, pin });
+  for (const n of notes) line(`note: ${n}`);
+
+  let cx = null;
+  let page = null;
+  // Chrome is opened only when a step actually needs Flow. When both pools are
+  // dry every step is local, and an all-local set must not be refused for
+  // being signed out of something it never uses.
+  const ensureFlow = async () => {
+    if (page) return { ok: true };
+    try {
+      cx = await openContext({ visible: false });
+    } catch (err) {
+      return { ok: false, code: 1, why: `Cannot start the browser: ${err.message}` };
+    }
+    if (!(await verifySignedIn(cx))) {
+      return { ok: false, code: 2, why: "Not signed in. Run `node flow.mjs signin` first." };
+    }
+    page = cx.pages()[0] ?? (await cx.newPage());
+    return { ok: true };
+  };
+
+  const images = [];
+  let projectUrl = ledger.projectUrl || null;
+  let leadAsset = null;
+  // The lead image as a data URL, so the WanGP lane can match the set too.
+  let leadRef = null;
+  let fatal = null;
+
+  for (const step of steps) {
+    const n = step.index + 1;
+
+    if (step.lane === LANES.WANGP) {
+      const st = await probe();
+      if (!st.up) {
+        line(`${n}/${steps.length}  FAILED — ${step.why}, and ${st.why}`);
+        continue;
+      }
+      line(`${n}/${steps.length}  Flux 2 Klein on your own card — ${step.why}`);
+      if (!st.loaded) line("      (first local picture: the model loads first, about two minutes)");
+      let img;
+      try {
+        img = await drawWithWanGP({ prompt, refs: leadRef ? [leadRef] : [], size }, { onWait: (m) => line(`      ${m}`) });
+      } catch (err) {
+        line(`      FAILED — ${err.message}`);
+        continue;
+      }
+      if (!leadRef) leadRef = asDataUrl(img.bytes, img.contentType);
+      const local = {
+        index: n,
+        bytes: img.bytes,
+        contentType: img.contentType,
+        ext: img.ext,
+        lane: LANES.WANGP,
+        pool: null,
+        label: "Flux 2 Klein on your own card",
+        why: step.why,
+        left: null,
+      };
+      images.push(local);
+      // The caller may say where it put it; otherwise state the one thing
+      // that matters about this lane -- it cost nothing.
+      const localSaid = await onImage?.(local);
+      line(`      ${localSaid || "free, on your own card — no quota used"}`);
+      continue;
+    }
+
+    const ready = await ensureFlow();
+    if (!ready.ok) {
+      fatal = { code: ready.code, why: ready.why };
+      line(ready.why);
+      break;
+    }
+
+    try {
+      await openComposer(page, { projectUrl });
+    } catch (err) {
+      line(`${n}/${steps.length}  FAILED — Flow's composer never appeared: ${err.message.split("\n")[0]}`);
+      continue;
+    }
+
+    const pool = step.pool;
+    if (projectUrl) {
+      const res = await setImageDefaults(page, { model: MODEL_RADIO[step.pool], outputs: 1 });
+      if (!res.applied) {
+        // Charge the pool that really drew it, not the one we wanted.
+        line(`      (could not set the model: ${res.why} — Flow used the project's default)`);
+      }
+      if (res.closed === false) {
+        line(`${n}/${steps.length}  FAILED — the settings panel would not close, so the composer stayed hidden.`);
+        continue;
+      }
+    } else {
+      line("      (first run: no project yet, so Flow's own default draws this one at x2)");
+    }
+
+    // The set's lead image, handed to every later prompt so 2.1 matches it.
+    if (step.reference && leadAsset) {
+      const ref = await attachReference(page, leadAsset);
+      if (!ref.attached) line(`      (no reference attached: ${ref.why} — this one may not match the lead)`);
+    }
+
+    const before = await assetUrls(page);
+    try {
+      await submitPrompt(page, prompt);
+    } catch (err) {
+      line(`${n}/${steps.length}  FAILED to submit — ${err.message}`);
+      continue;
+    }
+
+    const url = await waitForNewAsset(page, before);
+    if (!url) {
+      line(`${n}/${steps.length}  FAILED — Flow produced no image in 4 minutes. Nothing charged to the ledger.`);
+      continue;
+    }
+
+    if (!projectUrl) {
+      projectUrl = projectUrlOf(page);
+      if (projectUrl) {
+        ledger = { ...ledger, projectUrl };
+        line(`      (project created and remembered: ${projectUrl})`);
+      }
+    }
+    if (!leadAsset) leadAsset = url;
+
+    let got;
+    try {
+      got = await downloadAsset(page, url);
+      if (!leadRef) leadRef = asDataUrl(got.bytes, got.contentType);
+    } catch (err) {
+      line(`${n}/${steps.length}  drew, but fetching it failed — ${err.message}`);
+      continue;
+    }
+
+    // Only a success is charged. Flow does not count failures either.
+    ledger = record(ledger, pool, Date.now());
+    saveLedger(ledger);
+    const left = remaining(ledger, pool, plan(), Date.now());
+    const drawn = {
+      index: n,
+      bytes: got.bytes,
+      contentType: got.contentType,
+      ext: got.ext,
+      lane: LANES.FLOW,
+      pool,
+      label: POOL_LABEL[pool],
+      why: step.why,
+      left,
+    };
+    images.push(drawn);
+    line(`${n}/${steps.length}  ${POOL_LABEL[pool]} — ${step.why}`);
+    const said = await onImage?.(drawn);
+    line(`      ${said || `${left} left in that pool today`}`);
+  }
+
+  return { images, notes, steps: steps.length, fatal };
+}
