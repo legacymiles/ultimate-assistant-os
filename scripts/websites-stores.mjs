@@ -42,6 +42,9 @@ export const SKIPPED = {
     // Motion Lab's Idea Bank: the worlds it has made (concept axes, song name,
     // a thumbnail). No addresses at all.
     "motion-lab:bank:v1",
+    // Jarvis Router's last scan of the PC: model file names, sizes and disk
+    // paths, so a phone can see them. No web addresses.
+    "src/lib/new-jarvis/server/inventoryStore.ts",
     // Content Creator Studio's row-shaped half. A post's `url` is where that
     // video lives on TikTok or Instagram — a thing the persona published, not a
     // site the owner saved. The addresses the library DOES want from this app
