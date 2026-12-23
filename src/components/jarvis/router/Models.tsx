@@ -49,64 +49,75 @@ export function Models({
   const sum = useMemo(() => totals(all), [all]);
   const [open, setOpen] = useState<string>("");
 
-  if (loading && !scan) {
-    return <p className="rt-note">Reading what this machine has downloaded&hellip;</p>;
-  }
+  // The strip is drawn before the numbers arrive, with a dash where each one
+  // will go. Rendering it only once a scan lands made the page jump as the
+  // reading came in — 0.08 of layout shift, measured, against a bar of 0.05 —
+  // and left the first second of the page with nothing on it to look at.
+  const facts = (
+    <dl className="rt-facts" data-standout="The live count of everything downloaded on the owner's own machine">
+      <div className="rt-fact">
+        <dt>Models downloaded</dt>
+        <dd>
+          {scan ? (
+            <>
+              {sum.models} <small>across {groups.length} kinds</small>
+            </>
+          ) : (
+            <small>&mdash;</small>
+          )}
+        </dd>
+      </div>
+      <div className="rt-fact">
+        <dt>Disk they take</dt>
+        <dd>{scan ? size(sum.bytes) : <small>&mdash;</small>}</dd>
+      </div>
+      <div className="rt-fact">
+        <dt>Weight files</dt>
+        <dd>{scan ? sum.files : <small>&mdash;</small>}</dd>
+      </div>
+      <div className="rt-fact">
+        <dt>{live ? "Read just now" : "Last read"}</dt>
+        <dd>
+          {live ? (
+            <span className="rt-pill" data-tone="live">
+              live
+            </span>
+          ) : (
+            <small>{scan ? `${ago(scan.scannedAt)} \u00b7 ${from || scan.machine}` : loading ? "reading\u2026" : "never"}</small>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
 
   if (!scan) {
     return (
-      <div className="rt-panel">
-        <div className="rt-empty">
-          <Icon.Database width={28} height={28} className="mx-auto mb-3 text-ink-faint" />
-          <b>Nothing scanned yet</b>
-          <p>
-            {why ||
-              "This page lists every image, video, music and chat model downloaded on your PC, and drops one the moment you delete it. It needs Jarvis open on that PC once to read the disk."}
-          </p>
-          {/* Not data-primary: the page's one primary action is the footer's
-              "Read this machine again", and this does the same job. Two accent
-              buttons for one act is how a screen stops having a primary. */}
-          <button type="button" className="rt-btn" onClick={onRefresh}>
-            <Icon.Refresh width={16} height={16} />
-            Scan this PC
-          </button>
+      <>
+        {facts}
+        <div className="rt-panel">
+          <div className="rt-empty">
+            <Icon.Database width={28} height={28} className="mx-auto mb-3 text-ink-muted" />
+            <b>{loading ? "Reading this machine\u2026" : "Nothing scanned yet"}</b>
+            <p>
+              {why ||
+                "This page lists every image, video, music and chat model downloaded on your PC, and drops one the moment you delete it. It needs Jarvis open on that PC once to read the disk."}
+            </p>
+            {/* Not data-primary: the page's one primary action is the header's
+                "Read this machine again", and this does the same job. Two accent
+                buttons for one act is how a screen stops having a primary. */}
+            <button type="button" className="rt-btn" onClick={onRefresh}>
+              <Icon.Refresh width={16} height={16} />
+              Scan this PC
+            </button>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
     <>
-      <dl className="rt-facts" data-standout="The live count of everything downloaded on the owner's own machine">
-        <div className="rt-fact">
-          <dt>Models downloaded</dt>
-          <dd>
-            {sum.models} <small>across {groups.length} kinds</small>
-          </dd>
-        </div>
-        <div className="rt-fact">
-          <dt>Disk they take</dt>
-          <dd>{size(sum.bytes)}</dd>
-        </div>
-        <div className="rt-fact">
-          <dt>Weight files</dt>
-          <dd>{sum.files}</dd>
-        </div>
-        <div className="rt-fact">
-          <dt>{live ? "Read just now" : "Last read"}</dt>
-          <dd>
-            {live ? (
-              <span className="rt-pill" data-tone="live">
-                live
-              </span>
-            ) : (
-              <small>
-                {ago(scan.scannedAt)} · {from || scan.machine}
-              </small>
-            )}
-          </dd>
-        </div>
-      </dl>
+      {facts}
 
       {/* The proof the sync is real. Saying "Qwen 2511 is gone" is worth more
           than silently dropping its row, because silence is also what a broken

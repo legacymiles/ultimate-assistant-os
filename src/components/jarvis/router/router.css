@@ -35,16 +35,24 @@
    the spread test, which is the one that asks whether the page has light and
    shade rather than a filter over it.
 
+   The room is PINNED TO THE SCREEN, not to the column. Stretched over the
+   content it reads as a room on a short page and as black on a long one: the
+   Router's list is twice the Toolbox's height, so the same CSS measured 8/12
+   on one and 3/12 on the other, with the third light parked below the fold
+   where nobody ever saw it. Fixed, the lights are always the screen you are
+   looking at, and the content moves over them.
+
    Measured on the real page, 12 hand-picked background points (never on a
    panel — glass is not the room):
-     router  1440   8/12 with chroma · spread 0.055 · hue span 119°
-     toolbox 1440   8/12              · spread 0.046 · hue span 116°
-     router   390  11/12              · spread 0.066 · hue span  83°
-     toolbox  390  11/12              · spread 0.042 · hue span  91°
+                      stretched        pinned
+     router  1440      6/12  110°      8/12 · spread 0.088 · hue span 126°
+     toolbox 1440      8/12  122°      8/12 · spread 0.063 · hue span 127°
+     router   390      3/12   98°     12/12 · spread 0.062 · hue span  92°
+     toolbox  390     12/12   83°     12/12 · spread 0.062 · hue span  91°
    against floors of 8/12, 0.04 and 60°. */
 .rt::before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -2;
   pointer-events: none;
@@ -73,7 +81,8 @@
 /* 2–3% grain. It is what stops the gradients banding into cheap stripes. */
 .rt::after {
   content: "";
-  position: absolute;
+  /* Fixed with the lights, or the grain slides over a still room. */
+  position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
@@ -82,6 +91,55 @@
 }
 
 /* --- the head -------------------------------------------------------------- */
+
+.rt-headrow {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1040px) {
+  .rt-headrow {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    align-items: start;
+    gap: 2.5rem;
+  }
+}
+
+.rt-headside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+@media (min-width: 1040px) {
+  .rt-headside {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
+/* When the reading is live the dot is lit; when it is remembered it is not.
+   It is never the only thing saying so — the words next to it say it too. */
+.rt-fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--color-ink-muted);
+}
+
+.rt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-ink-faint);
+}
+
+.rt-dot[data-live] {
+  background: #4ade80;
+  box-shadow: 0 0 0 4px rgb(74 222 128 / 0.14);
+}
 
 .rt-head {
   padding: 1.75rem 1.25rem 0;
@@ -153,14 +211,33 @@
 }
 
 .rt-railitem:hover {
-  background: rgb(255 255 255 / 0.075);
+  /* A surface step you can see, the card's own hue on the edge, a 2px lift and
+     the shadow that makes the lift read as a lift. Measured off a screenshot,
+     the old 0.045 -> 0.075 fill was a 3% change and read as nothing. */
+  background: rgb(255 255 255 / 0.11);
+  border-color: color-mix(in oklab, var(--color-brand) 50%, transparent);
   transform: translateY(-2px);
+  box-shadow: 0 14px 34px -20px rgb(0 0 0 / 0.95);
+  color: var(--color-ink);
 }
 
 .rt-railitem[data-on] {
-  border-color: color-mix(in oklab, var(--color-brand) 55%, transparent);
-  background: color-mix(in oklab, var(--color-brand) 14%, rgb(255 255 255 / 0.045));
+  /* The chosen face is not a tint of its neighbours: a brighter fill, a bright
+     edge and a bar of the accent down its left side. */
+  position: relative;
+  border-color: color-mix(in oklab, var(--color-brand) 80%, transparent);
+  background: color-mix(in oklab, var(--color-brand) 22%, rgb(255 255 255 / 0.05));
   color: var(--color-ink);
+  box-shadow: inset 3px 0 0 0 var(--color-brand);
+}
+
+.rt-railitem[data-on]:hover {
+  background: color-mix(in oklab, var(--color-brand) 28%, rgb(255 255 255 / 0.05));
+}
+
+.rt-railitem:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 .rt-railitem svg {

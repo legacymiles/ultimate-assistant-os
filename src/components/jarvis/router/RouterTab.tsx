@@ -32,7 +32,7 @@ import { ToolsNow } from "./ToolsNow";
 import "./router.css";
 import type { BridgeCapabilities } from "@/lib/new-jarvis/bridge";
 import { groupedChatModels, localModelsToShow } from "@/lib/new-jarvis/chatModels";
-import { families, size, totals } from "@/lib/new-jarvis/inventory";
+import { ago, families, size, totals } from "@/lib/new-jarvis/inventory";
 import { localStatus, type LocalStatus } from "@/lib/new-jarvis/localLlm";
 import { useInventory } from "@/lib/new-jarvis/useInventory";
 
@@ -130,11 +130,50 @@ export function RouterTab({
   return (
     <div className="rt" data-rail="router">
       <header className="rt-head">
-        <h1 className="rt-title">Router</h1>
-        <p className="rt-sub">
-          What Jarvis has to work with, read from the machine itself. Delete a model and it leaves this page by itself —
-          nothing here is a list anybody typed in.
-        </p>
+        {/* Title on the left, the state of the reading and the one action on
+            the right. The deck wraps at about 60 characters, which left the
+            right half of a 1440px hero empty with nothing designed into it. */}
+        <div className="rt-headrow">
+          <div className="rt-headtext">
+            <h1 className="rt-title">Router</h1>
+            <p className="rt-sub">
+              What Jarvis has to work with, read from the machine itself. Delete a model and it leaves this page by
+              itself — nothing here is a list anybody typed in.
+            </p>
+          </div>
+
+          <div className="rt-headside">
+            <p className="rt-fresh">
+              <span className="rt-dot" data-live={inv.live || undefined} aria-hidden="true" />
+              {inv.at ? (
+                <>
+                  Read {ago(inv.at)}
+                  {inv.from && <> · {inv.from}</>}
+                </>
+              ) : (
+                <>Nothing read from this machine yet</>
+              )}
+            </p>
+            {/* The page's one primary action, where the eye lands first. */}
+            <button
+              type="button"
+              className="rt-btn"
+              data-primary
+              onClick={() => {
+                inv.refresh();
+                load();
+              }}
+            >
+              <Icon.Refresh width={17} height={17} />
+              Read this machine again
+            </button>
+            <span className="rt-meta">
+              {inv.live
+                ? "Re-reads the disk every 20 seconds while this page is open."
+                : "Open Jarvis on your PC for a live read."}
+            </span>
+          </div>
+        </div>
 
         {/* The Feature Rail: what this page can do, as words rather than icons. */}
         <nav className="rt-rail" aria-label="Router sections">
@@ -189,25 +228,6 @@ export function RouterTab({
           <Spend report={report} settings={settings} error={error} onSetRouter={(on) => void setRouter(on)} saving={saving} />
         )}
 
-        {/* One primary action on the page, and it is the honest one: read the
-            machine again now instead of waiting for the next pass. */}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className="rt-btn"
-            data-primary
-            onClick={() => {
-              inv.refresh();
-              load();
-            }}
-          >
-            <Icon.Refresh width={17} height={17} />
-            Read this machine again
-          </button>
-          <span className="rt-meta">
-            {inv.live ? "Re-reads the disk every 20 seconds while this page is open." : "Open Jarvis on your PC for a live read."}
-          </span>
-        </div>
       </div>
     </div>
   );

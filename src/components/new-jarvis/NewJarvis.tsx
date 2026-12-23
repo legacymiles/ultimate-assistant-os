@@ -1705,6 +1705,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
         ? { opacity: 1, transform: `translateX(${on.offsetLeft + 6}px)`, width: on.offsetWidth - 12 }
         : { opacity: 1, transform: `translateY(${on.offsetTop + 6}px)`, height: on.offsetHeight - 12 },
     );
+    // On a phone the rail is a row that scrolls sideways, so the tab you are
+    // on can sit half off the right edge — which reads as a broken bar rather
+    // than as a bar with more in it. Bring it into view.
+    if (railRow) on.scrollIntoView({ inline: "center", block: "nearest" });
   }, [tab, visiting?.id, railRow]);
   // The capability tally moved into the dock, which is the only thing that
   // reads it now.
