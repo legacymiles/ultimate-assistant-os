@@ -1,5 +1,23 @@
 [
  {
+  "id": "f0cd099d:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router reads this machine, and the Toolbox gets a front door",
+  "detail": "The Router no longer lists what someone typed into the code. A new bridge route reads the disk — the Pinokio apps' ckpts, loras, finetunes and models, and Bionic's GGUFs — and the page re-reads it every 20 seconds while it is open, so deleting a model takes it off the page without being told. It gro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f0cd099d:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router reads this machine, and the Toolbox gets a front door",
+  "detail": "The Router no longer lists what someone typed into the code. A new bridge route reads the disk — the Pinokio apps' ckpts, loras, finetunes and models, and Bionic's GGUFs — and the page re-reads it every 20 seconds while it is open, so deleting a model takes it off the page without being told. It gro",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2834fc79:app-builder",
   "date": "2026-12-18",
   "slug": "app-builder",
