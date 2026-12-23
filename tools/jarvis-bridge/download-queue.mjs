@@ -130,9 +130,23 @@ export function nextDelay(outcome) {
  * revoked and a laptop with no network all look the same from here, and none of
  * them is a reason to take the bridge down with it.
  */
-export function startDrain({ profileDir, onLog = log, findHub = findConnector } = {}) {
+export function startDrain({
+  profileDir,
+  onLog = log,
+  findHub = findConnector,
+  // Injectable so the loop's own behaviour — what it says, and when it asks
+  // again — can be tested without a hub or yt-dlp.
+  drain = drainOnce,
+  startMs = 2_000,
+} = {}) {
   let timer = null;
   let stopped = false;
+  // Said once each, not every tick: a quiet poll should not fill the log, but a
+  // loop that says NOTHING cannot be told apart from one that never started.
+  // The bridge's own start-hidden.vbs makes the point — "a hidden process with
+  // nowhere to write is a process you cannot debug".
+  let saidWatching = false;
+  let saidNoHub = false;
 
   const tick = async () => {
     if (stopped) return;
@@ -141,10 +155,20 @@ export function startDrain({ profileDir, onLog = log, findHub = findConnector } 
       const conn = findHub();
       if (!conn) {
         // Nothing to talk to yet: the owner has not set up "Same memory
-        // everywhere". Not an error, just nothing to do.
+        // everywhere". Not an error, but it IS why nothing downloads.
+        if (!saidNoHub) {
+          saidNoHub = true;
+          onLog("no hub to ask: set up Jarvis › Memory › \"Same memory everywhere\" and parked videos will drain");
+        }
         delay = ERROR_MS;
       } else {
-        delay = nextDelay(await drainOnce({ conn, profileDir, onLog }));
+        const outcome = await drain({ conn, profileDir, onLog });
+        if (!saidWatching) {
+          saidWatching = true;
+          saidNoHub = false;
+          onLog(`watching ${conn.hub} for parked downloads`);
+        }
+        delay = nextDelay(outcome);
       }
     } catch (e) {
       onLog(`paused: ${e?.message ?? e}`);
@@ -153,7 +177,7 @@ export function startDrain({ profileDir, onLog = log, findHub = findConnector } 
     if (!stopped) timer = setTimeout(() => void tick(), delay);
   };
 
-  timer = setTimeout(() => void tick(), 2_000);
+  timer = setTimeout(() => void tick(), startMs);
   return () => {
     stopped = true;
     if (timer) clearTimeout(timer);

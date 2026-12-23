@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { BUSY_MS, ERROR_MS, IDLE_MS, drainOnce, nextDelay } from "./download-queue.mjs";
+import { BUSY_MS, ERROR_MS, IDLE_MS, drainOnce, nextDelay, startDrain } from "./download-queue.mjs";
 
 const conn = { hub: "https://hub.test", token: "t0ken" };
 const RUNNER = "https://hub.test/api/social-import/queue/runner";
@@ -96,6 +96,59 @@ describe("draining one job", () => {
       if (url !== RUNNER) continue;
       expect(init.headers.Authorization).toBe("Bearer t0ken");
     }
+  });
+});
+
+// A silent loop and a loop that never started look identical in the log, which
+// is how the first restart of this feature could not be told apart from a
+// failure. Each of these says its piece once.
+describe("saying it is alive", () => {
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+
+  it("names the hub it is watching, once, however many quiet polls it makes", async () => {
+    const said = [];
+    const drain = vi.fn(async () => ({ idle: true }));
+    const stop = startDrain({
+      profileDir: ".",
+      onLog: (...p) => said.push(p.join(" ")),
+      findHub: () => conn,
+      drain,
+      startMs: 0,
+    });
+    await settle();
+    stop();
+    expect(drain).toHaveBeenCalled();
+    expect(said.filter((l) => l.includes("watching https://hub.test"))).toHaveLength(1);
+  });
+
+  it("says why nothing downloads when there is no hub to ask", async () => {
+    const said = [];
+    const stop = startDrain({
+      profileDir: ".",
+      onLog: (...p) => said.push(p.join(" ")),
+      findHub: () => null,
+      startMs: 0,
+    });
+    await settle();
+    stop();
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("Same memory everywhere");
+  });
+
+  it("keeps the bridge up when the hub throws", async () => {
+    const said = [];
+    const stop = startDrain({
+      profileDir: ".",
+      onLog: (...p) => said.push(p.join(" ")),
+      findHub: () => conn,
+      drain: async () => {
+        throw new Error("claim → 401 unauthorized");
+      },
+      startMs: 0,
+    });
+    await settle();
+    stop();
+    expect(said.some((l) => l.includes("paused") && l.includes("401"))).toBe(true);
   });
 });
 
