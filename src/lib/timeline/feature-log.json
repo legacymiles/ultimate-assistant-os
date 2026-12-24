@@ -1,5 +1,23 @@
 [
  {
+  "id": "00a7ef1a:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "Pressing Show my open pages now visibly answers, and the model dropdown is a control you can see",
+  "detail": "The owner pressed it on the live site and said nothing happens, and asked where the llm dropdown is while it was on screen. Both were true.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "00a7ef1a:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Pressing Show my open pages now visibly answers, and the model dropdown is a control you can see",
+  "detail": "The owner pressed it on the live site and said nothing happens, and asked where the llm dropdown is while it was on screen. Both were true.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "82d8ecaf:projects-timeline",
   "date": "2026-12-24",
   "slug": "projects-timeline",
