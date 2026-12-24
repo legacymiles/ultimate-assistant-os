@@ -24,18 +24,21 @@
 // ---------------------------------------------------------------------------
 
 import { execFileSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir, totalmem } from "node:os";
 import { join, sep } from "node:path";
 
 /**
  * Extensions that are a model, and nothing else.
  *
- * `.bin` is deliberately absent. Half of a Hugging Face checkout is `.bin`
- * files that are tokenizer data, and listing those as models is how a page
- * about "which models do I have" becomes a page about files.
+ * `.bin` earns its place through the size floor, not through trust. Half of a
+ * Hugging Face checkout is `.bin` files that are tokenizer data — but those are
+ * kilobytes, and MIN_BYTES below is eight megabytes. Leaving `.bin` out cost
+ * the owner the two they asked for by name: Seed-VC's speaker encoder, which is
+ * the whole speech-to-speech lane, and every `pytorch_model.bin` in the Hugging
+ * Face cache.
  */
-export const WEIGHT_EXT = [".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".onnx", ".sft"];
+export const WEIGHT_EXT = [".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".onnx", ".sft", ".bin"];
 
 /**
  * The floor, in bytes. 8 MB.
@@ -94,6 +97,10 @@ export function roots() {
       ["loras", "LoRAs"],
       ["finetunes", "finetunes"],
       ["models", "models"],
+      // The lane the first version missed. WanGP's post-processing tools keep
+      // their own weights here — Seed-VC's speaker encoder is the owner's whole
+      // speech-to-speech ability, and it was invisible.
+      ["postprocessing", "post-processing"],
     ]) {
       out.push({ id: `${app}:${folder}`, app, label: `${app} · ${note}`, path: join(base, folder) });
     }
@@ -102,6 +109,37 @@ export function roots() {
   // Bionic (LM Studio, renamed Dec 2026) keeps its GGUFs here whatever port it
   // serves on, so the downloads are visible even with Bionic closed.
   out.push({ id: "bionic", app: "bionic", label: "Bionic · GGUF", path: join(HOME, ".lmstudio", "models") });
+
+  // LiveTalking: the talking face. It is a plain clone under C:\dev rather than
+  // a Pinokio app, so nothing above would ever have found it.
+  out.push({
+    id: "livetalking",
+    app: "livetalking",
+    label: "LiveTalking · lip sync",
+    path: process.env.LIVETALKING_HOME || "C:\\dev\\livetalking",
+    depth: 3,
+  });
+
+  // The two shared caches every Python tool downloads into. They are where a
+  // model lands when the tool that wanted it does not keep its own folder —
+  // Jarvis's own speaking voice (Phonon) lives in the first and the face
+  // detector the lip sync needs lives in the second.
+  out.push({
+    id: "huggingface",
+    app: "huggingface",
+    label: "Hugging Face cache",
+    path: join(HOME, ".cache", "huggingface", "hub"),
+    // models--org--name / snapshots / <sha> / file.ext is four deep before a
+    // single weight, so this root needs a longer leash than the rest.
+    depth: 6,
+  });
+  out.push({
+    id: "torch",
+    app: "torch",
+    label: "PyTorch cache",
+    path: join(HOME, ".cache", "torch", "hub", "checkpoints"),
+    depth: 2,
+  });
 
   return out.filter((r) => isDir(r.path));
 }
@@ -135,7 +173,7 @@ function isDir(path) {
  * the hub which family a file belongs to — `minimax_h3/…` and `loras/wan/…`
  * are the difference between a video model and an add-on for one.
  */
-export function walk(root, depth = MAX_DEPTH, budget = { left: MAX_FILES }) {
+export function walk(root, depth = MAX_DEPTH, budget = { left: MAX_FILES, seen: new Set() }) {
   const found = [];
   let entries;
   try {
@@ -162,6 +200,21 @@ export function walk(root, depth = MAX_DEPTH, budget = { left: MAX_FILES }) {
       continue;
     }
     if (info.size < MIN_BYTES) continue;
+    // The Hugging Face cache keeps one blob and points every snapshot of a
+    // model at it. statSync follows the link, so three revisions of Phonon
+    // looked like 180 MB of disk when they are 60 MB and one file. A storage
+    // chart that triple-counts is worse than no storage chart, so the real
+    // path is the identity and a repeat is skipped.
+    let real = full;
+    try {
+      real = realpathSync(full);
+    } catch {
+      // A broken link. Counting it once under its own name is honest enough.
+    }
+    if (budget.seen) {
+      if (budget.seen.has(real)) continue;
+      budget.seen.add(real);
+    }
     budget.left -= 1;
     found.push({ name: entry.name, rel: entry.name, path: full, bytes: info.size, at: info.mtime.toISOString() });
   }
@@ -178,12 +231,12 @@ export function walk(root, depth = MAX_DEPTH, budget = { left: MAX_FILES }) {
  */
 export function scan() {
   const scannedAt = new Date().toISOString();
-  const budget = { left: MAX_FILES };
+  const budget = { left: MAX_FILES, seen: new Set() };
   const files = [];
   const seen = [];
 
   for (const root of roots()) {
-    const found = walk(root.path, MAX_DEPTH, budget);
+    const found = walk(root.path, root.depth ?? MAX_DEPTH, budget);
     seen.push({
       id: root.id,
       app: root.app,
@@ -249,4 +302,102 @@ function hostLabel() {
 export function folderOf(path) {
   const cut = path.lastIndexOf(sep);
   return cut > 0 ? path.slice(0, cut) : path;
+}
+
+// ---------------------------------------------------------------------------
+// THE OTHER HALF OF THE DISK: media.
+//
+// The owner asked where their storage is going, and models are only part of the
+// answer. Every render WanGP has ever made, every song workspace, every clip
+// pulled off a social link — those are downloads too, and none of them are a
+// model, so the scan above is blind to all of it.
+//
+// This counts rather than lists. There are thousands of files; a page that
+// named each one would be a file manager. What a person wants is "1.8 GB of
+// renders, 629 files, here is the folder", so that is what comes back.
+//
+//   POST /models/media   → { at, places }
+// ---------------------------------------------------------------------------
+
+/** What counts as media, grouped the way the page groups it. */
+export const MEDIA_KINDS = {
+  video: [".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v"],
+  image: [".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".tif"],
+  audio: [".mp3", ".wav", ".flac", ".m4a", ".ogg", ".aac"],
+  shape: [".glb", ".gltf", ".fbx", ".obj", ".blend", ".usdz"],
+};
+
+/** Below this a file is an icon or a UI asset, not something that was made. */
+const MEDIA_MIN = 256 * 1024;
+/** Media folders nest deeper than model folders — a song workspace is 4 down. */
+const MEDIA_DEPTH = 7;
+
+/**
+ * The folders that hold what this machine has made or downloaded.
+ *
+ * Deliberately a named list and not a disk sweep: a sweep of C: takes minutes,
+ * wanders into Windows itself, and would put the owner's private pictures in a
+ * chart they open in front of people. These are the places their own tools
+ * write to, each one named in the repo's own CLAUDE.md.
+ */
+export function mediaPlaces() {
+  const repo = process.env.UAOS_HOME || join(HOME, "Projects", "ultimate-assistant-os");
+  const out = [
+    { id: "renders", label: "Renders from WanGP", what: "Every image and clip your own card has made.", path: join(PINOKIO, "api", "wan", "app", "outputs") },
+    { id: "songs", label: "Music video workspaces", what: "Song folders: stems, scenes, clips and final cuts.", path: "C:\\dev\\music-video-studio" },
+    { id: "livetalking", label: "LiveTalking", what: "The talking-face app's own clips and data.", path: "C:\\dev\\livetalking" },
+    { id: "vault", label: "Jarvis Vault", what: "Notes, and whatever you have filed with them.", path: join(HOME, "Jarvis Vault") },
+    { id: "downloads", label: "Downloads", what: "Windows' own Downloads folder.", path: join(HOME, "Downloads") },
+    { id: "videos", label: "Videos", what: "Windows' own Videos folder.", path: join(HOME, "Videos") },
+    { id: "sitefiles", label: "Files the website serves", what: "Pictures and clips committed into the app itself.", path: join(repo, "public") },
+  ];
+  return out.filter((p) => isDir(p.path));
+}
+
+/** Count one folder's media, by kind, without listing a single file. */
+export function countMedia(dir, depth = MEDIA_DEPTH, budget = { left: 120000 }) {
+  const tally = { files: 0, bytes: 0, newestAt: "", kinds: { video: 0, image: 0, audio: 0, shape: 0 } };
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return tally;
+  }
+  for (const entry of entries) {
+    if (budget.left <= 0) break;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (depth <= 1 || SKIP.has(entry.name.toLowerCase()) || entry.name.startsWith(".next")) continue;
+      const inner = countMedia(full, depth - 1, budget);
+      tally.files += inner.files;
+      tally.bytes += inner.bytes;
+      for (const k of Object.keys(tally.kinds)) tally.kinds[k] += inner.kinds[k];
+      if (inner.newestAt > tally.newestAt) tally.newestAt = inner.newestAt;
+      continue;
+    }
+    const lower = entry.name.toLowerCase();
+    const kind = Object.keys(MEDIA_KINDS).find((k) => MEDIA_KINDS[k].some((e) => lower.endsWith(e)));
+    if (!kind) continue;
+    let info;
+    try {
+      info = statSync(full);
+    } catch {
+      continue;
+    }
+    if (info.size < MEDIA_MIN) continue;
+    budget.left -= 1;
+    tally.files += 1;
+    tally.bytes += info.size;
+    tally.kinds[kind] += info.size;
+    const at = info.mtime.toISOString();
+    if (at > tally.newestAt) tally.newestAt = at;
+  }
+  return tally;
+}
+
+/** Every media place, measured. */
+export function media() {
+  const budget = { left: 120000 };
+  const places = mediaPlaces().map((place) => ({ ...place, ...countMedia(place.path, MEDIA_DEPTH, budget) }));
+  return { at: new Date().toISOString(), machine: hostLabel(), places, truncated: budget.left <= 0 };
 }

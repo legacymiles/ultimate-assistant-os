@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ToolsTab } from "../ToolsTab";
+import { Storage } from "./Storage";
 import { Icon } from "../../icons";
 import { Brains } from "./Brains";
 import { Models } from "./Models";
@@ -35,10 +36,11 @@ import type { BridgeCapabilities } from "@/lib/new-jarvis/bridge";
 import { scannedTools } from "@/lib/jarvis/toolUsage";
 import { groupedChatModels, localModelsToShow } from "@/lib/new-jarvis/chatModels";
 import { ago, families, size, totals } from "@/lib/new-jarvis/inventory";
+import { storageView } from "@/lib/new-jarvis/storage";
 import { localStatus, type LocalStatus } from "@/lib/new-jarvis/localLlm";
 import { useInventory } from "@/lib/new-jarvis/useInventory";
 
-type Face = "models" | "brains" | "usage" | "tools" | "spend";
+type Face = "models" | "storage" | "brains" | "usage" | "tools" | "spend";
 
 export function RouterTab({
   capabilities = {},
@@ -93,6 +95,9 @@ export function RouterTab({
 
   const all = families(inv.scan);
   const sum = totals(all);
+  // The whole disk, for the rail's count. The same arithmetic the chart does,
+  // from the same scan, so the two can never disagree.
+  const store = storageView(all, inv.media);
   // Counted off the one shared catalog rather than added up by hand, so the
   // number on the rail is the number of rows behind it.
   const brains = groupedChatModels(false).reduce(
@@ -111,6 +116,16 @@ export function RouterTab({
       line: "Every picture, video, music and chat model you have downloaded.",
       icon: "Database",
       count: sum.models ? `${sum.models} · ${size(sum.bytes)}` : undefined,
+    },
+    {
+      // The owner's question, in their words: "I want to see where my storage
+      // is going." It sits second because it is the answer to a question about
+      // the whole machine, and the list above it is the answer about one model.
+      id: "storage",
+      label: "Where it all goes",
+      line: "Every model, render and song as one circle you can press into.",
+      icon: "Aperture",
+      count: store.total ? size(store.total) : undefined,
     },
     {
       id: "brains",
@@ -245,6 +260,8 @@ export function RouterTab({
             loadedIds={(local?.models ?? []).filter((m) => m.loaded).map((m) => m.id)}
           />
         )}
+        {face === "storage" && <Storage scan={inv.scan} media={inv.media} live={inv.live} />}
+
         {face === "brains" && (
           <Brains
             installed={local?.models ?? []}
