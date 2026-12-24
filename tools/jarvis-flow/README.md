@@ -101,6 +101,7 @@ mid-build. `JARVIS_FLOW_VISIBLE=1` brings the window on screen.
 | `flow-run.mjs` | **The draw loop — the one copy of it.** |
 | `flow.mjs` | The CLI front door. |
 | `flow-serve.mjs` | The HTTP front door. |
+| `start-hidden.vbs`, `install-autostart.ps1` | Starts the endpoint at Windows sign-in, no window. |
 
 `flow-run.mjs` exists so the CLI and the endpoint cannot drift. The endpoint
 could have had its own loop; that is how two implementations diverge until a
@@ -169,6 +170,33 @@ reasoning.
   at a time, and two sets would fight over the same page.
 - `count` is capped at 20, so one call cannot spend the whole day.
 - Chrome is shut after 10 minutes idle; it is ~400 MB doing nothing.
+
+### Starting by itself at sign-in
+
+Nobody should have to type `node flow-serve.mjs` before Image Studio works.
+From the **main checkout** (`C:\Users\honey\Projects\ultimate-assistant-os`,
+never a worktree — a worktree gets cleaned up and takes the shortcut with it):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\jarvis-flow\install-autostart.ps1
+```
+
+That puts `gflow image.lnk` in the Startup folder, pointing at
+`start-hidden.vbs`: node runs with no console window, no browser opens until a
+Flow step needs one, and output goes to `out\flow-serve.log`. A second start
+(the shortcut plus a hand-run) says "already running" and exits quietly.
+`-Remove` takes the shortcut away. Run `git pull` in that checkout when this
+folder changes, because the shortcut runs the code that is in it.
+
+**The sign-in and the upload agreement live in `out\`** (`chrome-profile\` and
+`flow-quota.json`) next to whichever copy of the code is running, so the
+endpoint must run from the checkout whose `out\` holds them — or be given one
+with `JARVIS_FLOW_OUT`. A fresh worktree has neither: its draws step down to
+Flux and its `status` says "Playwright is not installed", because the browser
+driver is borrowed from `tools/jarvis-bridge/node_modules`, which a new
+worktree does not have either. Copying `out\` (stop gflow first, then
+`robocopy`) carries the sign-in with it; `node flow.mjs status` should then say
+`Signed in: yes`.
 
 ## Things that cost an afternoon to learn
 

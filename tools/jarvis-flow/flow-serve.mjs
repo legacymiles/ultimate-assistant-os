@@ -175,6 +175,16 @@ const server = http.createServer(async (req, res) => {
   send(res, 404, { ok: false, error: "No such endpoint. Try /health, /quota, or POST /draw." });
 });
 
+// A second start (the Startup shortcut plus a hand-run, say) must not crash with
+// a stack trace: the first one is already answering, so this one just steps aside.
+server.on("error", (e) => {
+  if (e && e.code === "EADDRINUSE") {
+    console.log(`[jarvis-flow] already running on 127.0.0.1:${PORT}, nothing to start`);
+    process.exit(0);
+  }
+  throw e;
+});
+
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`[jarvis-flow] drawing on http://127.0.0.1:${PORT}  (GET /health, GET /quota, POST /draw)`);
   touchIdle();

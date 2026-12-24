@@ -14,6 +14,8 @@ two engines on the owner's PC. Nothing here costs money.
 
 Full argument-by-argument contract for the last two: **`tools/jarvis-flow/API.md`**.
 
+**gflow starts by itself at Windows sign-in** once `tools/jarvis-flow/install-autostart.ps1` has been run from the main checkout (`tools/jarvis-flow/README.md`, "Starting by itself at sign-in"). If `127.0.0.1:3392/health` does not answer, check that shortcut first, then `tools/jarvis-flow/out/flow-serve.log`.
+
 ---
 
 ## 1. The two engines
