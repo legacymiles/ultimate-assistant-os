@@ -1,5 +1,41 @@
 [
  {
+  "id": "b222d8b3:magicui",
+  "date": "2026-12-24",
+  "slug": "magicui",
+  "title": "Clip stills carry their length, load only when near, and zoom on hover",
+  "detail": "The shelf can hold 60 clips, and every still is a range request over the owner's phone data — so a tile stays a glyph until its row comes within a screen. Once it lands it sharpens out of a blur and shows how long the clip runs, read off the file's own metadata.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b222d8b3:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Clip stills carry their length, load only when near, and zoom on hover",
+  "detail": "The shelf can hold 60 clips, and every still is a range request over the owner's phone data — so a tile stays a glyph until its row comes within a screen. Once it lands it sharpens out of a blur and shows how long the clip runs, read off the file's own metadata.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b222d8b3:personas-swap",
+  "date": "2026-12-24",
+  "slug": "personas-swap",
+  "title": "Clip stills carry their length, load only when near, and zoom on hover",
+  "detail": "The shelf can hold 60 clips, and every still is a range request over the owner's phone data — so a tile stays a glyph until its row comes within a screen. Once it lands it sharpens out of a blur and shows how long the clip runs, read off the file's own metadata.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b222d8b3:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Clip stills carry their length, load only when near, and zoom on hover",
+  "detail": "The shelf can hold 60 clips, and every still is a range request over the owner's phone data — so a tile stays a glyph until its row comes within a screen. Once it lands it sharpens out of a blur and shows how long the clip runs, read off the file's own metadata.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e9bbc77d:jarvis-chat",
   "date": "2026-12-24",
   "slug": "jarvis-chat",
