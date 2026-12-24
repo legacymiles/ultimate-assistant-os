@@ -83,6 +83,44 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   the command, because both engines live there and that is the one thing the chat cannot route
   around. Full contract: `docs/images.md`.
 
+- **Forms: a disabled button, and a detail with nowhere to land (Dec 24 2026, later)** — the
+  owner listed it again, and the "show open pages" line was the third time: *"i noticed that u
+  keep opening it but it does not work for me … if i click it it should be working."* Measured on
+  the live site before touching anything: the button's `disabled` was **true**, the address box
+  was **not in the DOM**, and there was no model dropdown. All three are the same mistake — a
+  surface that assumes the PC helper is reachable.
+  - **The button was `disabled` whenever the helper was not paired, and the paste-an-address box
+    was hidden behind the same condition.** On the live https site, reaching `127.0.0.1` needs
+    Chrome's local-network permission, so `paired` is false far more often than on a dev preview —
+    and in that state the step had NOTHING: a dead button and no second route. A disabled button
+    cannot be told from a broken one. `PagePicker` now never disables it (except while busy) and
+    pressing it always lands somewhere: with the helper up, the real list; without it, the two ways
+    forward the owner himself named — **Start Jarvis on this PC** (`connectPc`, one press, then the
+    list fills and `onConnected` re-reads health) and the address box, which is now ALWAYS
+    rendered. An address given while the helper is off is **held** and opened the moment it
+    connects, so the panel keeps the promise it made. The panel also says plainly that no website
+    can list the tabs of the browser it is read in — because Chrome does not expose them, and
+    implying the list is coming is the lie that made this look broken.
+  - **A detail the chat was told went silently into the Life Record.** The owner: *"it should have
+    a way of showing me which profile the info is going to and if i accept or reject the info
+    entry."* The card that does exactly that was already built — `IntakeQueue` shows
+    `profile › section` with Keep it / Not that — but the Forms lane also carried `record_set`,
+    which writes with no card, no profile and no yes, and that is the tool the model reached for.
+    `record_set` is **out of the Forms lane** (`purposes.ts`, asserted in `purposes.test.ts`): a
+    told detail goes through `profile_propose` or it does not go.
+  - **"I can say what it is supposed to be instead."** `profile_propose` takes `instead_of` now,
+    and only for a correction. The waiting card is **re-aimed in place** — same id, same position,
+    `movedFrom` shown on it ("Moved here from My Profile, because you said so in the chat") —
+    instead of a second card appearing beside the wrong one. Deliberately explicit rather than
+    inferred from a matching label and value: a mailing address really can be both the owner's and
+    their shop's, so without `instead_of` that stays two cards. `addFacts` returns `moved`
+    separately; five tests in `intake.test.ts` hold it, including "never re-aims a card the owner
+    already answered".
+  - **The model dropdown reached every surface except the universal pane.** `JarvisChatPane` now
+    carries `<ModelPicker>` on the same `useChatModel` key (`nj.chat-model:v1`) the Chat tab and
+    every harness surface uses, and passes the pick to the alone-path brain call. One list, one
+    pick, every lane — which is what "one harness" was supposed to mean.
+
 - **Forms: the count lied, and the chat had no memory (Dec 24 2026)** — the owner opened the
   live tab after the Dec 23 work and said nothing had been fixed. He was right about both
   things he named, and the causes were not the ones written below.

@@ -79,6 +79,7 @@ export function FormsTab({
   paired,
   onOpenAssistant,
   onOpenProfiles,
+  onBridgeRefresh,
 }: {
   /** The ONE Form Assistant run, shared with the drawer. */
   a: UseFormAssistant;
@@ -86,6 +87,8 @@ export function FormsTab({
   /** Show the Form Assistant drawer over the page being filled. */
   onOpenAssistant: () => void;
   onOpenProfiles?: () => void;
+  /** Re-read the PC helper's health, after the page picker has started it. */
+  onBridgeRefresh?: () => void;
 }) {
   const [record, setRecord] = useState<LifeRecord>(() => getRecord());
   const [page, setPage] = useState("");
@@ -212,6 +215,7 @@ export function FormsTab({
                 paired={Boolean(paired)}
                 onPick={setPage}
                 onRefresh={() => void a.loadTabs()}
+                onConnected={onBridgeRefresh}
                 onOpen={(address) => {
                   // Opening a page IS picking it: the owner typed its address,
                   // so making them choose it again from a one-row list would be

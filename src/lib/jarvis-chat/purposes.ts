@@ -300,7 +300,11 @@ export const PURPOSES: Purpose[] = [
       + "choosing which of their open pages to work on, confirming whether a form is theirs or one of their "
       + "businesses', reading every box, answering from the right profile, and saying which questions it could not "
       + "answer; and collecting the details that would have answered those questions, as proposals the owner keeps "
-      + "or drops",
+      + "or drops. EVERY detail the owner tells you here goes through profile_propose, naming the profile it is for "
+      + "\u2014 theirs or one of their businesses \u2014 so it appears as a card they keep or drop, and say so: never "
+      + "tell them it is saved. When they correct where one belongs (\"no, that's for Northside Prints\"), propose the "
+      + "same label and value again with the profile they just named; it re-aims the card that is already waiting "
+      + "rather than adding a second",
     lane: ["fill a form", "pick an open page", "whose form is this", "add a detail", "what's still blank"],
     tools: [
       ...COMMON,
@@ -311,7 +315,11 @@ export const PURPOSES: Purpose[] = [
       "browser_navigate",
       "page_fields",
       "record_capture",
-      "record_set",
+      // record_set is deliberately NOT here. It writes the Life Record with no
+      // card, no profile and no yes \u2014 which is exactly what the owner said was
+      // missing (2026-12-24: "it should have a way of showing me which profile
+      // the info is going to and if i accept or reject the info entry"). In
+      // this lane a told detail goes through profile_propose or it does not go.
       "record_fill",
       "profile_propose",
     ],

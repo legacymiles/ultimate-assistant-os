@@ -340,7 +340,8 @@ export const AGENT_TOOLS: AgentTool[] = [
       + "creates that profile when they keep the first detail. Never a value they did not give you, and never a "
       + "password, card number or Social Security number — those go through record_capture, which never shows you "
       + "the value. A detail kept here is a normal row on the profile, so forms can use it; the owner hides it in "
-      + "Profiles if they want it covered up.",
+      + "Profiles if they want it covered up. When they correct which profile a detail belongs to, send it again "
+      + "with instead_of set to the profile you named before.",
     parameters: {
       type: "object",
       properties: {
@@ -351,6 +352,12 @@ export const AGENT_TOOLS: AgentTool[] = [
           description: "Whether that profile is a person or a business. Decides where a new one is created.",
         },
         section: str("The section it belongs in: \"Details\", \"Tax\", \"Insurance\". Defaults to Details."),
+        instead_of: str(
+          "ONLY when the owner is correcting where a detail you already offered belongs (\"no, that's for "
+          + "Northside Prints\"): the profile it was offered for last time. The card waiting for that profile is "
+          + "re-aimed in place instead of a second one appearing. Leave it out otherwise — the same detail can "
+          + "genuinely belong to both them and their business.",
+        ),
         facts: {
           type: "array",
           description: "The details, as label and value pairs.",

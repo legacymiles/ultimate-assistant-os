@@ -64,6 +64,12 @@ export function IntakeQueue({
               </span>
             </header>
 
+            {f.movedFrom && (
+              <p className="mt-1 text-[15px] text-accent">
+                Moved here from {f.movedFrom}, because you said so in the chat.
+              </p>
+            )}
+
             <p className="mt-1.5 break-words font-mono text-[13px] text-ink">{f.v}</p>
 
             <p className="mt-1 text-[15px] text-ink-muted">

@@ -925,7 +925,11 @@ export function NewJarvis() {
             ?? scopeChoices(board).find((c) => normalise(c.name).includes(normalise(named)));
         const kind = match?.kind ?? (args.kind === "business" ? "business" : asksForOwner ? "person" : "business");
 
-        const { added, skipped } = proposeToProfiles(
+        // A correction names the profile the card was aimed at before, so the
+        // card already on screen is re-aimed rather than duplicated.
+        const insteadOf = String(args.instead_of ?? "").trim();
+
+        const { added, skipped, moved } = proposeToProfiles(
           rows
             .map((r) => ({
               ...(match ? { profileId: match.id } : {}),
@@ -935,6 +939,7 @@ export function NewJarvis() {
               k: String(r?.label ?? "").trim(),
               v: String(r?.value ?? "").trim(),
               why: "You told Jarvis in the Forms chat.",
+              ...(insteadOf ? { insteadOf } : {}),
             }))
             .filter((f) => f.k && f.v),
           data,
@@ -942,18 +947,22 @@ export function NewJarvis() {
 
         // Put the cards where they can be answered, so "it's up in front of
         // you" is true rather than a direction to go somewhere.
-        if (added.length) go("forms");
+        if (added.length || moved.length) go("forms");
 
+        const where = match?.name ?? named;
         return {
           offered: added.map((f) => f.k),
+          ...(moved.length ? { movedToThisProfile: moved.map((f) => f.k) } : {}),
           ...(skipped.length ? { skipped } : {}),
-          profile: match?.name ?? named,
+          profile: where,
           newProfile: !match,
-          note: added.length
-            ? `${added.length === 1 ? "That detail is" : `Those ${added.length} details are`} now a card in Forms with Keep it / Not that, open in front of them — NOT saved. Say so in one short line and carry on; do not send them anywhere.${
-                match ? "" : ` ${named} is not a profile yet — keeping the first one creates it.`
-              }`
-            : `Nothing new to offer: ${skipped.join(" ")} Say that in one line.`,
+          note: moved.length
+            ? `${moved.length === 1 ? "That card is" : `Those ${moved.length} cards are`} now aimed at ${where} instead, still waiting for Keep it / Not that — NOT saved. Say in one short line that you moved it.`
+            : added.length
+              ? `${added.length === 1 ? "That detail is" : `Those ${added.length} details are`} now a card in Forms with Keep it / Not that, open in front of them — NOT saved. Say so in one short line and carry on; do not send them anywhere.${
+                  match ? "" : ` ${named} is not a profile yet — keeping the first one creates it.`
+                }`
+              : `Nothing new to offer: ${skipped.join(" ")} Say that in one line.`,
         };
       }
 
@@ -2186,6 +2195,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 paired={bridge.health.paired && bridge.health.up}
                 onOpenAssistant={() => setFormsOpen(true)}
                 onOpenProfiles={() => go("profiles")}
+                onBridgeRefresh={bridge.refresh}
               />
             ) : !store ? (
               <div className="p-6 text-xs text-ink-muted">Loading your things…</div>

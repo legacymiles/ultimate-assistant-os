@@ -13,10 +13,31 @@
 // browser answers with (`browser/tabs`). Each row is the page's own title and
 // its host, big enough to hit on a phone, because the owner recognises a form
 // by its site and not by a tab index.
+//
+// THE DEAD END THIS FIXES (owner, 2026-12-24: "the 'show open pages' button
+// still does not work … if i click it it should be working"). The button was
+// `disabled` whenever the PC helper was not running, and the paste-an-address
+// box was hidden behind the same condition. So on a computer with the helper
+// off — which is most of the time — pressing it did nothing at all and there
+// was no other way forward. A disabled button is indistinguishable from a
+// broken one.
+//
+// Now the button is never disabled and pressing it always lands somewhere:
+//
+//   helper running  → the real list of pages open in the browser Jarvis drives
+//   helper off      → the two ways forward, both of them real: start the helper
+//                     right here (one press, `connectPc`), or paste the address
+//                     and Jarvis opens it in its own window the moment it comes
+//                     up — the address is HELD, not lost
+//
+// A website cannot read the tabs of the browser it is being read in. No website
+// can; Chrome does not expose them, and that is not a bug to work around. So
+// the panel says so in plain words rather than implying the list is coming.
 // ---------------------------------------------------------------------------
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../icons";
+import { connectPc } from "@/lib/new-jarvis/bridge";
 import { normalUrl } from "@/lib/new-jarvis/forms/scope";
 import type { OpenPage } from "@/lib/new-jarvis/forms/useFormAssistant";
 
@@ -48,6 +69,7 @@ export function PagePicker({
   onPick,
   onRefresh,
   onOpen,
+  onConnected,
 }: {
   pages: OpenPage[];
   busy: boolean;
@@ -58,20 +80,85 @@ export function PagePicker({
   onRefresh: () => void;
   /** Open an address in the browser Jarvis drives and pick it. */
   onOpen?: (address: string) => void;
+  /** The helper just came up — re-read its health so `paired` catches up. */
+  onConnected?: () => void;
 }) {
   const [address, setAddress] = useState("");
+  const [pressed, setPressed] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [note, setNote] = useState("");
+  /** An address given while the helper was off, opened the moment it is on. */
+  const [held, setHeld] = useState("");
+  const box = useRef<HTMLInputElement | null>(null);
   const good = Boolean(normalUrl(address));
+
+  // The held address is the promise this panel made; keep it.
+  useEffect(() => {
+    if (!paired || !held || !onOpen) return;
+    const url = held;
+    setHeld("");
+    setNote(`Opening ${url} now.`);
+    onOpen(url);
+  }, [held, onOpen, paired]);
+
+  /** The one big button. It always does something. */
+  function press() {
+    setNote("");
+    if (paired) {
+      onRefresh();
+      return;
+    }
+    // No helper: the two ways forward, and put the cursor where the faster one
+    // starts rather than making them find it.
+    setPressed(true);
+    window.setTimeout(() => box.current?.focus(), 0);
+  }
+
+  async function start() {
+    setConnecting(true);
+    setNote("");
+    try {
+      const ok = await connectPc();
+      onConnected?.();
+      setNote(
+        ok
+          ? "Connected. Reading what is open…"
+          : "That did not come up. Start Jarvis on this PC from its own window, then press Show my open pages again.",
+      );
+      if (ok) onRefresh();
+    } catch {
+      setNote("That did not come up. Start Jarvis on this PC from its own window, then press the button again.");
+    } finally {
+      setConnecting(false);
+    }
+  }
+
+  function submitAddress(e: React.FormEvent) {
+    e.preventDefault();
+    if (!good || !onOpen) return;
+    const url = address.trim();
+    setAddress("");
+    if (paired) {
+      setNote("");
+      onOpen(url);
+      return;
+    }
+    // Held rather than refused. The owner has done their part.
+    setHeld(url);
+    setNote(`Saved. Press Start Jarvis on this PC and ${url} opens there, ready to fill.`);
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={onRefresh}
-          disabled={busy || !paired}
-          className="inline-flex items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-base font-semibold text-ink transition hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+          onClick={press}
+          disabled={busy || connecting}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-base font-semibold text-ink transition hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Icon.Refresh width={15} height={15} />
-          {busy ? "Looking…" : pages.length ? "Check again" : "Show my open pages"}
+          {busy ? "Looking…" : paired && pages.length ? "Check again" : "Show my open pages"}
         </button>
         {pages.length > 0 && (
           <span className="text-[15px] text-ink-muted">
@@ -80,11 +167,33 @@ export function PagePicker({
         )}
       </div>
 
+      {/* No helper. Say what is true, then give both ways forward — the button
+          above has already been pressed by the time most people read this. */}
       {!paired && (
-        <p className="rounded-lg border border-line-soft bg-black/20 px-3 py-2 text-[15px] leading-snug text-ink-muted">
-          This PC is not connected yet, so Jarvis cannot see what is open. Press <strong className="text-ink">Connect</strong> on
-          the Chat tab, then come back — the list fills itself.
-        </p>
+        <div
+          className={`rounded-lg border px-3 py-2.5 ${
+            pressed ? "border-accent/50 bg-accent/[0.07]" : "border-line-soft bg-black/20"
+          }`}
+        >
+          <p className="text-[15px] leading-snug text-ink-muted">
+            A website cannot list the tabs you have open — no website can, and Jarvis is a website here. What it CAN do
+            is drive a browser of its own on this PC. Two ways forward:
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void start()}
+              disabled={connecting}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-[15px] font-semibold text-canvas transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Icon.Launch width={14} height={14} />
+              {connecting ? "Starting…" : "Start Jarvis on this PC"}
+            </button>
+            <span className="text-[15px] text-ink-muted">
+              then this list fills itself — or paste the form&apos;s address below and Jarvis opens it there.
+            </span>
+          </div>
+        </div>
       )}
 
       {paired && !busy && !pages.length && (
@@ -94,24 +203,18 @@ export function PagePicker({
         </p>
       )}
 
-      {/* Always here, not only when the list is empty. The form the owner wants
-          is usually one they have the link to, and "open it for me" is fewer
-          moves than "go and open it, then come back and press refresh". */}
-      {paired && onOpen && (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!good) return;
-            onOpen(address);
-            setAddress("");
-          }}
-        >
+      {/* Always here: not only when the list is empty, and not only when the
+          helper is up. The form the owner wants is usually one they have the
+          link to, and an address given while the helper is off is held, not
+          thrown away. */}
+      {onOpen && (
+        <form className="flex flex-wrap items-center gap-2" onSubmit={submitAddress}>
           <label htmlFor="forms-open-address" className="sr-only">
             The form&apos;s web address
           </label>
           <input
             id="forms-open-address"
+            ref={box}
             type="text"
             inputMode="url"
             autoComplete="off"
@@ -127,7 +230,7 @@ export function PagePicker({
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-[15px] font-semibold text-ink transition hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icon.Launch width={14} height={14} />
-            {busy ? "Opening…" : "Open it"}
+            {busy ? "Opening…" : paired ? "Open it" : "Hold it for me"}
           </button>
           {address && !good && (
             <span className="w-full text-[15px] text-amber-300/90">
@@ -135,6 +238,13 @@ export function PagePicker({
             </span>
           )}
         </form>
+      )}
+
+      {note && <p className="text-[15px] leading-snug text-emerald-300/90">{note}</p>}
+      {held && !note && (
+        <p className="text-[15px] leading-snug text-ink-muted">
+          Holding <strong className="text-ink">{held}</strong> until this PC connects.
+        </p>
       )}
 
       {pages.length > 0 && (

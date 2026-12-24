@@ -32,12 +32,14 @@ import { AnimatedList } from "../magicui/animated-list";
 import { AnimatedShinyText } from "../magicui/animated-shiny-text";
 import { MagicCard } from "../magicui/magic-card";
 import { BorderBeam } from "../magicui/border-beam";
+import { ModelPicker } from "../new-jarvis/ModelPicker";
 import { askJarvis } from "@/lib/new-jarvis/askEvent";
 import { askJarvisText } from "@/lib/jarvis-brain";
 import { mine, stepLine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
 import { laneChips, purposeById, purposeNote, type PurposeId } from "@/lib/jarvis-chat/purposes";
 import { transcript, type AloneTurn } from "@/lib/jarvis-chat/transcript";
+import { useChatModel } from "@/lib/new-jarvis/useChatModel";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { wakeLine } from "@/lib/jarvis-chat/wake";
 import type { Block } from "@/lib/new-jarvis/types";
@@ -99,6 +101,11 @@ export function JarvisChatPane({
 }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
   const wake = useWake();
+  // The model pick, and it is the SAME one the Chat tab and every harness
+  // surface uses (nj.chat-model:v1). The owner asked for the dropdown on this
+  // pane too (2026-12-24: "it should have the llm dropdown") — one list, one
+  // pick, so changing it here changes which brain the borrowed agent runs on.
+  const { model, setModel } = useChatModel();
   const [chat, setChat] = useState<LiveChat | null>(null);
   const [text, setText] = useState("");
   const [filed, setFiled] = useState("");
@@ -187,6 +194,7 @@ export function JarvisChatPane({
       try {
         const answer = await askJarvisText({
           prompt: t,
+          ...(model ? { model } : {}),
           system: `${purposeNote(purpose)}\n\nYou are answering from inside the studio with no agent on this page, so you cannot run tools this turn. Answer properly anyway. If doing it needs the owner's PC, say so in one short line and tell them to attach it or send it to In Queue — never refuse, and never say this is not what this chat is for.`,
         });
         setAlone((list) => list.map((a) => (a.at === at ? { ...a, text: answer.text, note: answer.note } : a)));
@@ -210,7 +218,7 @@ export function JarvisChatPane({
     } catch (e) {
       setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
     }
-  }, [borrowed, brainWhenAlone, files, purpose, queueFolder, text]);
+  }, [borrowed, brainWhenAlone, files, model, purpose, queueFolder, text]);
 
   // Follow the conversation down as it grows, the way every chat does. Not
   // smooth: a pane that animates on every token fights the reader's own
@@ -254,6 +262,9 @@ export function JarvisChatPane({
               <AnimatedShinyText shimmerWidth={60}>waking…</AnimatedShinyText>
             )}
           </span>
+          {/* Labelled and in the open, never behind an icon: which brain thinks
+              here is the owner's choice on every page, not only on Chat. */}
+          <ModelPicker value={model} onChange={setModel} />
         </header>
       </MagicCard>
 

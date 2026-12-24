@@ -26,6 +26,17 @@ describe("purposes", () => {
     expect(purposeNote(forms)).toContain("Never tell the owner something is not what this chat is for");
   });
 
+  it("sends a told detail to the card with a profile on it, not silently into the Record", () => {
+    // The owner, 2026-12-24: "it should have a way of showing me which profile
+    // the info is going to and if i accept or reject the info entry." record_set
+    // writes with no card, no profile and no yes, so in this lane it is not a
+    // first reach — profile_propose is the door.
+    const forms = purposeById("forms");
+    expect(forms.tools).toContain("profile_propose");
+    expect(forms.tools).not.toContain("record_set");
+    expect(purposeNote(forms)).toContain("profile_propose");
+  });
+
   it("keeps the library lane and the website lane apart", () => {
     // One letter apart and easy to confuse, so the difference is asserted:
     // the library FINDS a saved site and goes to look at it; the website lane

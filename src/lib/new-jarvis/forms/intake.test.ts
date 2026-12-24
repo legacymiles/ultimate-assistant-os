@@ -144,3 +144,52 @@ describe("keeping it", () => {
     expect(keptLine(one.added[0], true)).toContain("new business profile");
   });
 });
+
+describe("saying where it really belongs", () => {
+  it("re-aims the card that is waiting instead of leaving the wrong one up", () => {
+    // Told as the owner's own, then corrected: "no, that's for Northside Prints".
+    const first = addFacts(emptyIntake(), [fact({ profileId: "me", profileName: "My Profile", kind: "person" })]);
+    expect(pendingFacts(first.store)).toHaveLength(1);
+
+    const fixed = addFacts(first.store, [fact({ insteadOf: "My Profile" })]);
+    const pending = pendingFacts(fixed.store);
+    expect(pending).toHaveLength(1);
+    expect(pending[0].profileName).toBe("Northside Prints");
+    expect(pending[0].kind).toBe("business");
+    expect(fixed.moved).toHaveLength(1);
+    expect(fixed.added).toHaveLength(0);
+  });
+
+  it("keeps the card's place in the list, and says where it moved from", () => {
+    const first = addFacts(emptyIntake(), [fact({ profileId: "me", profileName: "My Profile", kind: "person" })]);
+    const id = pendingFacts(first.store)[0].id;
+    const fixed = addFacts(first.store, [fact({ insteadOf: "my profile" })]);
+    expect(pendingFacts(fixed.store)[0].id).toBe(id);
+    expect(pendingFacts(fixed.store)[0].movedFrom).toBe("My Profile");
+  });
+
+  it("without the correction, the same detail on two profiles stays two cards", () => {
+    // A mailing address really can be both the owner's and their shop's.
+    const first = addFacts(emptyIntake(), [
+      fact({ profileId: "me", profileName: "My Profile", kind: "person", k: "Mailing address", v: "418 Alder St" }),
+    ]);
+    const second = addFacts(first.store, [fact({ k: "Mailing address", v: "418 Alder St" })]);
+    expect(pendingFacts(second.store)).toHaveLength(2);
+    expect(second.moved).toHaveLength(0);
+  });
+
+  it("a correction naming a profile nothing is waiting for still lands as a card", () => {
+    const one = addFacts(emptyIntake(), [fact({ insteadOf: "Some shop that never was" })]);
+    expect(one.added).toHaveLength(1);
+    expect(one.moved).toHaveLength(0);
+    expect(pendingFacts(one.store)[0].profileName).toBe("Northside Prints");
+  });
+
+  it("never re-aims a card the owner already answered", () => {
+    const first = addFacts(emptyIntake(), [fact({ profileId: "me", profileName: "My Profile", kind: "person" })]);
+    const answered = settle(first.store, pendingFacts(first.store)[0].id, "dropped");
+    const fixed = addFacts(answered, [fact({ insteadOf: "My Profile" })]);
+    expect(fixed.moved).toHaveLength(0);
+    expect(fixed.added).toHaveLength(1);
+  });
+});

@@ -65,6 +65,14 @@ export interface IntakeFact {
   v: string;
   /** Where it came from, shown under the row: "you told Jarvis on 23 Dec". */
   why: string;
+  /**
+   * The profile this card was aimed at before the owner corrected it.
+   *
+   * "No, that's for Northside Prints" has to MOVE the card that is waiting, not
+   * leave the wrong one up beside a new one (owner, 2026-12-24). The card says
+   * where it moved from, so a correction is visible rather than silent.
+   */
+  movedFrom?: string;
   at: string;
   state: "pending" | "kept" | "dropped";
 }
@@ -75,7 +83,16 @@ export interface IntakeStore {
 }
 
 /** What a proposer hands in. No id and no state — those are this file's job. */
-export type NewFact = Omit<IntakeFact, "id" | "state" | "at"> & { at?: string };
+export type NewFact = Omit<IntakeFact, "id" | "state" | "at" | "movedFrom"> & {
+  at?: string;
+  /**
+   * The profile this detail was proposed for last time, when the owner is
+   * correcting where it belongs. Set ONLY for a correction: without it the same
+   * detail on two profiles stays two cards, because a home address really can
+   * be both the owner's and their shop's.
+   */
+  insteadOf?: string;
+};
 
 export function emptyIntake(): IntakeStore {
   return { version: 1, facts: [] };
@@ -99,6 +116,7 @@ export function readIntake(raw: unknown): IntakeStore {
       k,
       v,
       why: String(f.why ?? "").trim(),
+      ...(f.movedFrom ? { movedFrom: String(f.movedFrom).trim() } : {}),
       at: String(f.at ?? new Date().toISOString()),
       state: f.state === "kept" ? "kept" : f.state === "dropped" ? "dropped" : "pending",
     });
@@ -136,15 +154,19 @@ export function alreadyOnBoard(data: ProfilesData | null | undefined, fact: Pick
  *
  * A fact with the same label but a DIFFERENT value is not a repeat, it is a
  * correction, so it replaces the pending one and comes back as added.
+ *
+ * A fact carrying `insteadOf` is the owner RE-AIMING one: the card waiting for
+ * that profile keeps its place in the list and changes which profile it is for.
  */
 export function addFacts(
   store: IntakeStore,
   incoming: NewFact[],
   data?: ProfilesData | null,
-): { store: IntakeStore; added: IntakeFact[]; skipped: string[] } {
+): { store: IntakeStore; added: IntakeFact[]; skipped: string[]; moved: IntakeFact[] } {
   const facts = [...store.facts];
   const added: IntakeFact[] = [];
   const skipped: string[] = [];
+  const moved: IntakeFact[] = [];
 
   for (const raw of incoming) {
     const k = raw.k?.trim();
@@ -165,6 +187,24 @@ export function addFacts(
       at: raw.at ?? new Date().toISOString(),
       state: "pending",
     };
+
+    // The correction comes first: it is an instruction about a card that is
+    // already on screen, so it must not be mistaken for a new detail.
+    const was = raw.insteadOf?.trim();
+    if (was) {
+      const moveAt = facts.findIndex(
+        (f) => f.state === "pending" && normalise(f.k) === normalise(fact.k) && normalise(f.profileName) === normalise(was),
+      );
+      if (moveAt >= 0) {
+        const from = facts[moveAt].profileName;
+        facts[moveAt] = { ...fact, id: facts[moveAt].id, at: facts[moveAt].at, ...(from ? { movedFrom: from } : {}) };
+        moved.push(facts[moveAt]);
+        continue;
+      }
+      // Nothing was waiting for that profile. Not an error — the owner may be
+      // telling Jarvis where it goes before it ever proposed one — so it falls
+      // through and lands as a normal card for the profile they just named.
+    }
 
     if (alreadyOnBoard(data, fact)) {
       skipped.push(`${fact.profileName} already has that ${fact.k}.`);
@@ -190,7 +230,7 @@ export function addFacts(
     added.push(fact);
   }
 
-  return { store: { version: 1, facts }, added, skipped };
+  return { store: { version: 1, facts }, added, skipped, moved };
 }
 
 /** What is waiting, newest first. */

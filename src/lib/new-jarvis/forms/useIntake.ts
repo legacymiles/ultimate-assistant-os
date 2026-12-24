@@ -102,16 +102,17 @@ function write(next: IntakeStore): IntakeStore {
 /**
  * Put what the chat was told into the queue. Called by the hub tool.
  *
- * Returns what was added and what was skipped, in the owner's words, so the
- * chat can say "two of those were already on file" instead of claiming four.
+ * Returns what was added, what was re-aimed at another profile, and what was
+ * skipped, in the owner's words, so the chat can say "two of those were already
+ * on file" instead of claiming four.
  */
 export function proposeToProfiles(
   facts: NewFact[],
   board?: ProfilesData | null,
-): { added: IntakeFact[]; skipped: string[] } {
-  const { store, added, skipped } = addFacts(read(), facts, board);
-  if (added.length) write(store);
-  return { added, skipped };
+): { added: IntakeFact[]; skipped: string[]; moved: IntakeFact[] } {
+  const { store, added, skipped, moved } = addFacts(read(), facts, board);
+  if (added.length || moved.length) write(store);
+  return { added, skipped, moved };
 }
 
 export interface UseIntake {
