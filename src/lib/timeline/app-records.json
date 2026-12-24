@@ -7835,8 +7835,15 @@
   "seeded": null,
   "whatItDoes": "Upload any song and Motion Lab listens to it for real — tempo and its changes, every kick, snare and hi-hat, the individual notes and the chords under them, which instruments are playing, where the song builds, drops and goes quiet — then builds a 3D film where a ball, dozens of instrument objects and the architecture around them land EXACTLY on those moments. Not a visualiser: impact times come from the music and every launch is solved backwards from them, so 100% of the landings sit inside one video frame of the note they belong to, measured and printed. Ten looks that blend, a camera director that cuts on bar lines, per-instrument lighting and particles, and a world that changes with each section. Tell it what you want in plain words and it changes only that — the rest of the film stays as it was. Exports real MP4 up to 4K in any shape with your own audio muxed in sync, in the browser or on your PC.",
   "features": [
-   "Concept grammar (`grammar.ts`) — world × cast × count 1–5 × camera × palette, with an optional mid-song turn: 5 worlds (The Score, Clouds, Puddles street, Endless Keyboard, Block Drop) × 5 casts (light comet, raindrop, fireball, person, glass marble) × 4 cameras × 6 palettes = 3,150 worlds. The owner's four examples are the signatures and come first.",
-   "Never repeats — each song draws a world not in the Idea Bank (`bank.ts`, synced key `motion-lab:bank:v1`) that differs from the last one on at least four axes (always a new world AND a new cast). Only when all 3,150 are spent does the least-used one come back.",
+   "The film is the page (`MotionLab.tsx`, `ui/`): the stage fills the window behind everything; with no song a real world film (`ui/WorldDemo.tsx`, Keyboard Fall → Rain on Clouds → Marble Machine, one per visit) plays bright and sharp behind a compact \"Drop a song in.\" card in the lower third. Glass and accents take the current world's palette.",
+   "Minimal buttons, real dropdowns: top bar = Motion Lab · Song ▾ (now playing, New song, Rename, scenes, looks, renders, every film with Open/Remove+Undo) · World ▾ (Type a world, Surprise, Idea Bank, picture tiles for every place and cast) · Surprise me (Magic UI border beam) · More ▾ (The look, Idea Bank, In sync?, Before/after, Export, All player controls, Genre bench, Preview quality). `ui/Dropdown.tsx`: spring open, menu roles, arrows/Home/End/Esc, ≥ 44 px rows; on a phone every menu is a vaul bottom sheet. Direct it is a floating pill → panel (same one chat harness). Components: dropdown, spotlight, border-beam, shine-border, number-ticker, animated-list, 3d-card.",
+   "ASMR contact sounds (`worlds/sound/`): every landing rings a physically modelled sound ON its note — glass, metal, bell, wood (marimba), felt (piano), water (bubble plip), fire (sizzle), jelly — chosen by the landing's `material`, panned by position, in a shared room reverb, through a soft clipper. Sound ▾ in the player: Song + ASMR · ASMR only · Song only + a level slider (saved). Scheduled on the AudioContext clock (onsets within 1 ms of the landing, tested); the MP4 export mixes the same synth in with an OfflineAudioContext, never re-timing the song.",
+   "Interactive: tap the film → a guest marble lands on the next free note with its sound (`WorldStage.addGuest`); drag to orbit (eases back after 3 s); \"D\" drops one. Live only, not exported.",
+   "Marble Machine, a 6th world (`render/marble.ts`): graded glockenspiel rows (aluminium + rosewood, felt rails) that wobble and flash when struck, glass spiral tubes, a brass coin-funnel vortex on long gaps, brass glide rails — bodies ROLL along a continuous path and still arrive on the note — and a back layer of turning gears, helix towers, lift wheels and a glass conveyor. 6 worlds × 5 casts × … = 4,590 worlds (`grammarSize()`).",
+   "Moments director (`worlds/moments.ts`, `render/moments-fx.ts`): 5–9 seeded surprises per film, never the same sequence twice — split, slow-mo orbit (only where nothing lands), domino chain, gravity flip, macro close-up, morph (the hero becomes another body for a section), glass shatter finale.",
+   "Realism: a procedural studio environment (softboxes, strips, rim) replaces RoomEnvironment for every world; glass cat's-eye marbles (twisted coloured vanes, bubbles), water raindrops, squash-and-stretch with a damped-spring settle, people tumbling into four landing poses. Shared geometry/texture cache and lazy world building: setFilm + first frame ≤ ~300 ms (was 1–5 s live).",
+   "Concept grammar (`grammar.ts`) — world × cast × count 1–5 × camera × palette, with an optional mid-song turn: 5 worlds (The Score, Clouds, Puddles street, Endless Keyboard, Block Drop) × 5 casts (light comet, raindrop, fireball, person, glass marble) × 4 cameras × 6 palettes = 3,150 worlds (4,590 since the Marble Machine). The owner's four examples are the signatures and come first.",
+   "Never repeats — each song draws a world not in the Idea Bank (`bank.ts`, synced key `motion-lab:bank:v1`) that differs from the last one on at least four axes (always a new world AND a new cast). Only when every world is spent does the least-used one come back.",
    "Pitch is a place, time is a moment (`film.ts`) — each landing's position comes from its note (a notehead on the staff, a cloud at its pitch's height, the key itself on the keyboard, a puddle lane, a block tier), its time from the note; arcs between landings are solved in closed form, so 100% land on their note (the In sync? number now measures the world's own landings). Chord fans: two bodies split off to land a chord's 3rd and 5th. The turn happens at the song's biggest arousal jump.",
    "Renderers (`render/`) — Three.js with bloom + depth of field: `score.ts` (paper, staves, clefs, ink noteheads that light and stay lit), `clouds.ts` (gradient sky, instanced puffs, cloud sea), `puddles.ts` (wet asphalt, neon signs, reflections, steam), `keyboard.ts` (endless candy keys that press and glow), `blocks.ts` (tetrominoes that drop and lock on the beat into a wall), `cast.ts` (comet ribbons, glass drops, fireballs with embers, marbles, articulated people — never stick figures), `stage.ts` (camera per style that backs off when the bodies are spread wide, look blending across a turn, title card).",
    "On screen fast — the analyser hands over a quick reading (beat, sections, drums) before the melody pass; the world moves 1.7 s after the drop (was ~6.4 s) and the notes swap in at ~3.7 s.",
@@ -7855,6 +7862,10 @@
    "Space / ← → / Shift + ← → on the stage, and Escape closing a sheet.",
    "Every target is at least 40 × 40 px and labelled, the skip link is the first tab stop, every focusable thing draws a visible ring, and no control answers the pointer with a colour alone. These were each measured and each were once wrong.",
    "Nothing decorative owns opacity. Entrance animations move only: a frozen animation (background tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0.",
+   "The page is never a dark wall: the empty screen shows a real world film, sharp and bright.",
+   "Every contact sound starts on its landing (within 1 ms in the export) and the song itself is never re-timed in any Sound mode.",
+   "Every old feature is reachable from Song ▾, World ▾ or More ▾ — nothing was removed, only moved.",
+   "Moments never move a landing: every moment kind is tested at 100% on the note in all 8 genres.",
    "Remove never uses a browser dialog and stops the song at once; Undo brings the film back. A `confirm()` here is invisible in the in-app browser and silently cancels.",
    "Remove is checked on the LIVE site, not only locally: the local file store accepts writes the live table refuses.",
    "A new song never overwrites a film — it always opens its own film.",
@@ -7865,6 +7876,9 @@
    "No world renders blown-out white. Each world's `look` sets `env` (reflection strength); every one was tuned on screen after its first render was a white haze."
   ],
   "requested": [
+   "Match the owner's ASMR reference video — they saw a friend's ASMR music-ball video; no link yet. Ask for it and compare side by side.",
+   "ASMR in the PC render and on guest drops in the export — the PC renderer gets no ASMR layer, and tapped-in guest marbles are live only. NOT BUILT.",
+   "Two-line title cards on narrow frames — the page scales the frame so the title fits; real wrapping belongs in `player.ts` `compositeWorld`. NOT BUILT.",
    "Flux backdrop plates and a Blender figure for the worlds (planned as free assets on WanGP / Blender) — WanGP was not running during the rebuild. NOT BUILT.",
    "Render on my PC with a world film — the FILM JSON hand-off is cut at 120k characters, which a long song's world film can exceed. Untested.",
    "Post it to a persona — hand a finished render to Personas Studio's posting queue, the way Money Agent Studio does. The render is already stored under a key the hand-off could read. NOT BUILT.",
@@ -7927,6 +7941,24 @@
      ]
     },
     {
+     "what": "motion-lab:demo-world:v1",
+     "files": [
+      "src/components/motion-lab/MotionLab.tsx"
+     ]
+    },
+    {
+     "what": "motion-lab:mix:v1",
+     "files": [
+      "src/lib/motion-lab/worlds/sound/prefs.ts"
+     ]
+    },
+    {
+     "what": "motion-lab:tap-hint:v1",
+     "files": [
+      "src/components/motion-lab/Stage.tsx"
+     ]
+    },
+    {
      "what": "motion-lab:v1",
      "files": [
       "src/lib/motion-lab/client.ts"
@@ -7954,6 +7986,8 @@
    "callers": [],
    "tests": [
     "src/lib/motion-lab/motion-lab.test.ts",
+    "src/lib/motion-lab/worlds/moments.test.ts",
+    "src/lib/motion-lab/worlds/sound/sound.test.ts",
     "src/lib/motion-lab/worlds/worlds.test.ts"
    ]
   }

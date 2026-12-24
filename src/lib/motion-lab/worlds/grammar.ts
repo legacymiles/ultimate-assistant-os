@@ -21,7 +21,7 @@ import { rng, seedFrom } from "../solver";
 import type { GenreId, MusicAnalysis } from "../types";
 
 /** Where the notes land, and the place around it. Each has its own renderer. */
-export type WorldKind = "score" | "clouds" | "puddles" | "keyboard" | "blocks";
+export type WorldKind = "score" | "clouds" | "puddles" | "keyboard" | "blocks" | "marble-machine";
 
 /** What flies and lands. */
 export type CastKind = "comet" | "raindrop" | "fireball" | "person" | "marble";
@@ -105,6 +105,15 @@ export const WORLDS: WorldInfo[] = [
     cameras: ["macro", "crane", "follow"],
     energy: [0.3, 1],
   },
+  {
+    kind: "marble-machine",
+    name: "Marble Machine",
+    surface: "a glass marble machine — spiral tubes, a coin funnel and a tuned xylophone bar for every pitch",
+    casts: ["marble", "fireball", "raindrop"],
+    palettes: ["ember", "moonlight", "candy"],
+    cameras: ["macro", "follow", "crane"],
+    energy: [0, 1],
+  },
 ];
 
 export const CASTS: Record<CastKind, { one: string; many: string }> = {
@@ -143,6 +152,7 @@ export const SIGNATURES: Omit<Concept, "seed">[] = [
   { name: "Rain on Clouds", line: "four raindrops bounce cloud to cloud, each cloud at its note's height", world: "clouds", cast: "raindrop", count: 4, camera: "follow", palette: "sunrise" },
   { name: "Fire in Puddles", line: "three balls on fire bounce through puddles on a wet night street, steam on every hit", world: "puddles", cast: "fireball", count: 3, camera: "macro", palette: "rain-neon" },
   { name: "Keyboard Fall", line: "five people fall onto an endless colourful keyboard and land on their notes' keys", world: "keyboard", cast: "person", count: 5, camera: "crane", palette: "candy" },
+  { name: "Marble Machine", line: "three glass marbles roll down spiral glass tubes, swirl through a coin funnel and ring a tuned xylophone bar on every note", world: "marble-machine", cast: "marble", count: 3, camera: "macro", palette: "ember" },
 ];
 
 /** A concept's identity on the axes that make it look different. */
@@ -181,6 +191,7 @@ export function nameFor(c: Omit<Concept, "name" | "line" | "seed">): { name: str
     puddles: "in the Puddles",
     keyboard: "on the Endless Keyboard",
     blocks: "on the Blocks",
+    "marble-machine": "in the Marble Machine",
   };
   const castTitle = (c.count === 1 ? cast.one : cast.many).replace(/\b\w/g, (m) => m.toUpperCase());
   return {
@@ -288,6 +299,8 @@ export function grammarSize(): number {
 type Axes = Partial<Omit<Concept, "name" | "line" | "seed">>;
 
 const WORLD_WORDS: [RegExp, WorldKind][] = [
+  // First, so "marble machine" / "marble run" is the machine, not just a marble cast.
+  [/\b(marble (machine|run|track|maze)s?|xylophones?|glockenspiel|vibraphone|marimba|rube goldberg|ball run|glass tubes?|spiral tubes?|funnel)\b/, "marble-machine"],
   [/\b(sheet music|score|staff|stave|notes? on paper|paper)\b/, "score"],
   [/\b(clouds?|sky|skies)\b/, "clouds"],
   [/\b(puddles?|street|wet|water|city at night)\b/, "puddles"],

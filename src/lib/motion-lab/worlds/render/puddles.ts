@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import type { Landing } from "../film";
 import { Bursts, Rings } from "./fx";
-import { disposeAll, glowTexture, hash01, landingsNear, type WorldCtx, type WorldKit, type WorldLook } from "./kit";
+import { disposeAll, glowTexture, hash01, landingsNear, shared, sharedCopy, type WorldCtx, type WorldKit, type WorldLook } from "./kit";
 
 type Bag = (THREE.BufferGeometry | THREE.Material | THREE.Texture)[];
 
@@ -291,6 +291,15 @@ function nightEnv(renderer: THREE.WebGLRenderer, pal: WorldCtx["pal"]): THREE.We
   return rt;
 }
 
+const rendererIds = new WeakMap<THREE.WebGLRenderer, number>();
+let nextRenderer = 1;
+/** A render target belongs to one renderer: key the cache by it. */
+function rendererId(r: THREE.WebGLRenderer): number {
+  let id = rendererIds.get(r);
+  if (!id) rendererIds.set(r, (id = nextRenderer++));
+  return id;
+}
+
 /** An irregular puddle outline, radius ~1 (scaled per instance). */
 function puddleGeometry(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
@@ -382,7 +391,8 @@ export function buildPuddles(ctx: WorldCtx): WorldKit {
   const len = xe - xs;
   const cx = (xs + xe) / 2;
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const envRT = nightEnv(renderer, pal);
+  // The night city's environment depends only on the palette: built once per page and renderer.
+  const envRT = shared(`puddles-env:${pal.id}:${rendererId(renderer)}`, () => nightEnv(renderer, pal));
   const env = envRT.texture;
 
   const accent = new THREE.Color(pal.accent);
@@ -432,7 +442,8 @@ export function buildPuddles(ctx: WorldCtx): WorldKit {
   // --- The road ------------------------------------------------------------
   // Transparent wet surfaces are drawn top-most first (puddles → markings →
   // road), each writing depth, so each one blends only over the reflections.
-  const asphalt = asphaltMaps(aniso);
+  const asphaltBase = shared(`puddles-asphalt:${aniso}`, () => asphaltMaps(aniso));
+  const asphalt = { map: sharedCopy(asphaltBase.map), rough: sharedCopy(asphaltBase.rough), bump: sharedCopy(asphaltBase.bump) };
   for (const t of [asphalt.map, asphalt.rough, asphalt.bump]) t.repeat.set(len / 5, (2 * ROAD_HALF) / 5);
   const roadMat = new THREE.MeshStandardMaterial({
     color: surface,
@@ -518,7 +529,8 @@ export function buildPuddles(ctx: WorldCtx): WorldKit {
   for (const side of [-1, 1]) curbs.add(cx, CURB_H / 2, side * (ROAD_HALF + CURB_W / 2), len, CURB_H, CURB_W);
   instanced(curbs, boxGeo, curbMat);
 
-  const pavers = paverMaps(aniso);
+  const paverBase = shared(`puddles-pavers:${aniso}`, () => paverMaps(aniso));
+  const pavers = { map: sharedCopy(paverBase.map), rough: sharedCopy(paverBase.rough) };
   const walkW = FACADE + 0.6 - WALK_IN;
   for (const t of [pavers.map, pavers.rough]) t.repeat.set(len / 1.5, walkW / 1.5);
   const walkMat = new THREE.MeshStandardMaterial({
@@ -567,7 +579,7 @@ export function buildPuddles(ctx: WorldCtx): WorldKit {
   const litMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
   const tubeMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
   const signBackMat = new THREE.MeshStandardMaterial({ color: "#07080b", roughness: 0.5, metalness: 0.4, envMap: env, envMapIntensity: 0.8 });
-  const atlas = wordAtlas();
+  const atlas = shared("puddles-words", wordAtlas);
   const wordMat = new THREE.MeshBasicMaterial({ map: atlas, color: "#ffffff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   bag.push(bodyMat, ledgeMat, glassMat, litMat, tubeMat, signBackMat, wordMat, atlas);
   const wordGeos = WORDS.map((_, i) => {
@@ -692,7 +704,7 @@ export function buildPuddles(ctx: WorldCtx): WorldKit {
   const poleMat = new THREE.MeshStandardMaterial({ color: "#1d2027", roughness: 0.45, metalness: 0.7, envMap: env, envMapIntensity: 1 });
   const poleGeo = new THREE.CylinderGeometry(0.045, 0.065, 1, 10).translate(0, 0.5, 0);
   const lampFaceMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false });
-  const coneTex = coneTexture();
+  const coneTex = shared("puddles-cone", coneTexture);
   const coneMat = new THREE.MeshBasicMaterial({ map: coneTex, color: lampCol.clone().multiplyScalar(0.075), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const coneGeo = new THREE.ConeGeometry(1, 1, 28, 1, true).translate(0, -0.5, 0); // apex at y=0
   const poolMat = new THREE.MeshBasicMaterial({ map: glowTexture(), color: lampCol.clone().multiplyScalar(0.32), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -1076,7 +1088,6 @@ export function buildPuddles(ctx: WorldCtx): WorldKit {
       for (const L of lights) L.dispose();
       for (const im of meshes) im.dispose();
       group.removeFromParent();
-      envRT.dispose();
       disposeAll(bag);
     },
   };

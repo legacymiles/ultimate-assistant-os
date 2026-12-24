@@ -22,7 +22,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Landing } from "../film";
 import { Bursts, Rings } from "./fx";
-import { disposeAll, easeOut, hash01, hashStr, type WorldCtx, type WorldKit, type WorldLook } from "./kit";
+import { disposeAll, easeOut, hash01, hashStr, shared, type WorldCtx, type WorldKit, type WorldLook } from "./kit";
 
 // ---------------------------------------------------------------------------
 // Tetrominoes
@@ -536,7 +536,7 @@ export function buildBlocks(ctx: WorldCtx): WorldKit {
   gateBlocks(ghost);
 
   // --- Hit reactions ---------------------------------------------------------
-  const sparkTex = squareSparkTexture();
+  const sparkTex = shared("blocks-spark", squareSparkTexture);
   bag.push(sparkTex);
   const shards = new Bursts(
     scene,

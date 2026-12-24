@@ -33,6 +33,8 @@ import { bitrateFor, canEncodeFrames, pickVideoCodec, supportedSizes } from "./c
 export { canEncodeFrames, supportedSizes };
 import { MotionPlayer } from "./player";
 import type { MotionFilm } from "./types";
+import { mixForExport } from "./worlds/sound/export";
+import { mixLabel, type MixPrefs } from "./worlds/sound/prefs";
 
 export interface RenderProgress {
   stage: "preparing" | "audio" | "frames" | "finishing";
@@ -49,6 +51,12 @@ export interface RenderOptions {
   format?: "mp4" | "webm";
   /** The owner's own track. Without it the video is silent and says so. */
   audio?: AudioBuffer | null;
+  /**
+   * The ASMR layer: every landing's contact sound, mixed with the song as the
+   * owner picked on the stage (Song + ASMR / ASMR only / Song only). The song
+   * is read sample-for-sample, never re-timed. Absent = Song only.
+   */
+  asmr?: MixPrefs | null;
   onProgress?: (p: RenderProgress) => void;
   signal?: AbortSignal;
 }
@@ -100,13 +108,15 @@ export async function renderFilm(film: MotionFilm, opts: RenderOptions = {}): Pr
 
   opts.onProgress?.({ stage: "preparing", done: 0, total: 1, note: "Setting up the encoder…" });
 
+  const audio = await withAsmr(film, opts, seconds, notes);
+
   if (opts.format === "webm" || !canEncodeFrames()) {
     if (opts.format !== "webm") notes.push("This browser has no frame encoder, so the film was recorded in real time. Chrome or Edge make a frame-exact MP4.");
     const { width, height } = sizeFor(film, want);
     const player = new MotionPlayer({ width, height, quality: "final" });
     try {
       player.setFilm(film);
-      return { ...(await recordRealtime(player, { width, height, fps, seconds, audio: opts.audio ?? null, opts })), notes };
+      return { ...(await recordRealtime(player, { width, height, fps, seconds, audio, opts })), notes };
     } finally {
       player.dispose();
     }
@@ -130,10 +140,10 @@ export async function renderFilm(film: MotionFilm, opts: RenderOptions = {}): Pr
   if (!cfg) throw new Error("This browser's video encoder refused every size. Try Chrome or Edge, or render it on your PC.");
   if (short !== want) notes.push(`${want}p was refused by this browser's encoder, so it rendered at ${short}p.`);
 
-  const sampleRate = opts.audio?.sampleRate ?? 48000;
-  const acodec = opts.audio ? await pickAudioCodec(sampleRate) : null;
-  if (opts.audio && !acodec) notes.push("No audio encoder was available, so the file is silent. The preview still plays with sound.");
-  if (!opts.audio) notes.push("The song wasn't loaded in this tab, so the file is silent. Re-open the project and play it once first.");
+  const sampleRate = audio?.sampleRate ?? 48000;
+  const acodec = audio ? await pickAudioCodec(sampleRate) : null;
+  if (audio && !acodec) notes.push("No audio encoder was available, so the file is silent. The preview still plays with sound.");
+  if (!audio) notes.push("The song wasn't loaded in this tab, so the file is silent. Re-open the project and play it once first.");
   if (acodec?.mux === "opus") notes.push("AAC wasn't available, so the audio is Opus-in-MP4. Most players handle it; re-render in Chrome for AAC.");
 
   const player = new MotionPlayer({ width, height, quality: "final" });
@@ -146,12 +156,41 @@ export async function renderFilm(film: MotionFilm, opts: RenderOptions = {}): Pr
       seconds,
       vcfg: cfg,
       acodec,
-      audio: opts.audio ?? null,
+      audio,
       opts,
     });
     return { ...out, notes };
   } finally {
     player.dispose();
+  }
+}
+
+/**
+ * The song with the ASMR layer mixed in, as a new buffer — or the song itself
+ * for Song only, a film without a world, or when mixing fails (with a note).
+ * Rendered from the same planned hits and the same synth samples the stage
+ * plays, so the file sounds like the preview.
+ */
+async function withAsmr(film: MotionFilm, opts: RenderOptions, seconds: number, notes: string[]): Promise<AudioBuffer | null> {
+  const song = opts.audio ?? null;
+  const mix = opts.asmr;
+  if (!song || !film.world || !mix || mix.mode === "song" || typeof AudioBuffer === "undefined") return song;
+  opts.onProgress?.({ stage: "audio", done: 0, total: 1, note: "Mixing the ASMR layer — a contact sound on every landing…" });
+  try {
+    const m = await mixForExport(film.world, song, mix, seconds, {
+      signal: opts.signal,
+      onHits: (done, total) => opts.onProgress?.({ stage: "audio", done, total, note: `Contact sounds: ${done} of ${total}` }),
+    });
+    if (!m) return song;
+    const buf = new AudioBuffer({ length: m.left.length, numberOfChannels: 2, sampleRate: m.sampleRate });
+    buf.copyToChannel(m.left as Float32Array<ArrayBuffer>, 0);
+    buf.copyToChannel(m.right as Float32Array<ArrayBuffer>, 1);
+    notes.push(`Sound: ${mixLabel(mix)} — ${m.hits} contact sounds, each on its landing's note.`);
+    return buf;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    notes.push("The ASMR contact sounds could not be mixed in this browser, so the file has your song only.");
+    return song;
   }
 }
 

@@ -46,7 +46,7 @@ describe("the concept grammar — a new world for every song", () => {
   });
 
   it("only offers worlds that have a renderer", () => {
-    expect(WORLDS.map((w) => w.kind).sort()).toEqual(["blocks", "clouds", "keyboard", "puddles", "score"]);
+    expect(WORLDS.map((w) => w.kind).sort()).toEqual(["blocks", "clouds", "keyboard", "marble-machine", "puddles", "score"]);
   });
 });
 

@@ -131,8 +131,45 @@ export function track<T extends THREE.Object3D>(bag: (THREE.BufferGeometry | THR
 }
 
 export function disposeAll(bag: (THREE.BufferGeometry | THREE.Material | THREE.Texture)[]) {
-  for (const d of bag) d.dispose();
+  for (const d of bag) if (!SHARED.has(d)) d.dispose();
   bag.length = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Shared across films. A world switch used to freeze the page for 1–5 s,
+// mostly regenerating the same procedural textures (asphalt noise, paper
+// fibre, neon atlases, the night-city environment) for every new film.
+// Anything made through `shared` is built once per page and never disposed
+// by a kit — `disposeAll` skips it.
+// ---------------------------------------------------------------------------
+
+const SHARED = new WeakSet<object>();
+const CACHE = new Map<string, unknown>();
+
+/** Build once per page, keyed; every THREE resource in the result is protected from `disposeAll`. */
+export function shared<T>(key: string, make: () => T): T {
+  // Dev-only switch to measure the old, uncached cost (`globalThis.__mlNoCache = true`).
+  if (process.env.NODE_ENV !== "production" && (globalThis as { __mlNoCache?: boolean }).__mlNoCache) return make();
+  if (CACHE.has(key)) return CACHE.get(key) as T;
+  const v = make();
+  const mark = (x: unknown) => {
+    if (x && typeof x === "object" && "dispose" in (x as object)) SHARED.add(x as object);
+  };
+  mark(v);
+  if (v && typeof v === "object") for (const x of Object.values(v as object)) mark(x);
+  CACHE.set(key, v);
+  return v;
+}
+
+/** A per-film copy of a shared texture: own repeat/offset, same image (and GPU upload) underneath. */
+export function sharedCopy<T extends THREE.Texture>(tex: T): T {
+  const c = tex.clone() as T;
+  c.needsUpdate = true;
+  return c;
+}
+
+export function isShared(x: object): boolean {
+  return SHARED.has(x);
 }
 
 /** How widely the bodies spread across and up (10th–90th percentile), as a camera-distance factor. */
@@ -145,4 +182,87 @@ export function reachOf(f: WorldFilm): number {
   };
   const spread = Math.max(pct(ls.map((l) => l.pos.z)), pct(ls.map((l) => l.pos.y)) * 1.2);
   return Math.min(2.6, Math.max(1, spread / 4));
+}
+
+// ---------------------------------------------------------------------------
+// Nothing between the lens and the subject.
+//
+// A part of a world that passes closer to the camera than the thing being
+// filmed becomes a giant blurred bar across the frame. Materials wrapped by
+// `fadeNearCamera` dissolve (a dithered discard, so they stay opaque and
+// sort correctly) when they are nearer than `CAM_FADE` — which the stage
+// sets every frame from how far away the subject is.
+// ---------------------------------------------------------------------------
+
+/** x: fully gone nearer than this (view depth); y: fully there beyond this. Set by the stage each frame. */
+export const CAM_FADE = { value: new THREE.Vector2(0.4, 1.2) };
+
+export function fadeNearCamera<T extends THREE.Material>(m: T): T {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCamFade = CAM_FADE;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vCamD;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n  vCamD = -mvPosition.z;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vCamD;\nuniform vec2 uCamFade;")
+      .replace(
+        "#include <clipping_planes_fragment>",
+        "#include <clipping_planes_fragment>\n  { float camK = smoothstep(uCamFade.x, uCamFade.y, vCamD); float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (camK < ign) discard; }",
+      );
+  };
+  m.customProgramCacheKey = () => "cam-fade";
+  return m;
+}
+
+// ---------------------------------------------------------------------------
+// The studio environment — real reflections without a download.
+//
+// A dark room lit by lightformers: one big softbox overhead, two long strip
+// lights at the sides, a warm rim behind and a faint floor bounce. Rendered
+// once per renderer into a PMREM and shared by every world, so glass, brass,
+// lacquer and wet asphalt all show clean softbox highlights. Each world keeps
+// its own `env` level, so nothing goes white.
+// ---------------------------------------------------------------------------
+
+const studioByRenderer = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+
+export function studioEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const have = studioByRenderer.get(renderer);
+  if (have) return have;
+  const room = new THREE.Scene();
+  room.background = new THREE.Color("#141210");
+  const mats: THREE.Material[] = [];
+  const geos: THREE.BufferGeometry[] = [];
+  const panel = (w: number, h: number, color: string, power: number, pos: [number, number, number], look: [number, number, number]) => {
+    const g = new THREE.PlaneGeometry(w, h);
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(...pos);
+    mesh.lookAt(...look);
+    room.add(mesh);
+    mats.push(m);
+    geos.push(g);
+  };
+  // A dim shell so the diffuse light is never black.
+  {
+    const g = new THREE.SphereGeometry(30, 24, 12);
+    const m = new THREE.MeshBasicMaterial({ color: "#5a524a", side: THREE.BackSide });
+    room.add(new THREE.Mesh(g, m));
+    mats.push(m);
+    geos.push(g);
+  }
+  panel(10, 5, "#fff6ea", 5, [0, 8, 0], [0, 0, 0]); // the big overhead softbox
+  panel(1.3, 10, "#ffffff", 4, [-9, 3, 0], [0, 3, 0]); // left strip
+  panel(1.3, 10, "#f1f4ff", 3.4, [9, 3, 1], [0, 3, 1]); // right strip
+  panel(14, 1.4, "#ffb05a", 3.4, [0, 2.2, -10], [0, 2.2, 0]); // warm rim behind
+  panel(8, 2, "#ffd7a8", 1.8, [3, 1.4, 9], [0, 1.4, 0]); // soft front fill
+  panel(16, 16, "#4a3828", 1, [0, -3, 0], [0, 0, 0]); // floor bounce
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const tex = pmrem.fromScene(room, 0.02).texture;
+  pmrem.dispose();
+  for (const m of mats) m.dispose();
+  for (const g of geos) g.dispose();
+  SHARED.add(tex);
+  studioByRenderer.set(renderer, tex);
+  return tex;
 }

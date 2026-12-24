@@ -42,6 +42,7 @@ export const SKIPPED = {
     // Motion Lab's Idea Bank: the worlds it has made (concept axes, song name,
     // a thumbnail). No addresses at all.
     "motion-lab:bank:v1",
+    "motion-lab:demo-world:v1", "motion-lab:mix:v1", "motion-lab:tap-hint:v1",
     // Jarvis Router's last scan of the PC: model file names, sizes and disk
     // paths, so a phone can see them. No web addresses.
     "src/lib/new-jarvis/server/inventoryStore.ts",

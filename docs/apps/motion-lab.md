@@ -15,6 +15,42 @@ Upload any song and Motion Lab listens to it for real — tempo and its changes,
 
 ## Features
 
+**The ASMR redesign (2026-12-23)** — the owner: *"still a black basic boring app … minimal buttons, it
+should have dropdown components … the videos are too basic … just bouncing exactly to the beat … I want
+mine more cool, entertaining, interactive, realistic ASMR … the balls have to be in a more complex
+environment … the same mesmerizing effect."* Spec + Core Ledger: `docs/superpowers/specs/motion-lab/asmr-redesign.md`.
+- **The film is the page** (`MotionLab.tsx`, `ui/`): the stage fills the window behind everything; with
+  no song a real world film (`ui/WorldDemo.tsx`, Keyboard Fall → Rain on Clouds → Marble Machine, one per
+  visit) plays bright and sharp behind a compact "Drop a song in." card in the lower third. Glass and
+  accents take the current world's palette.
+- **Minimal buttons, real dropdowns**: top bar = Motion Lab · **Song ▾** (now playing, New song, Rename,
+  scenes, looks, renders, every film with Open/Remove+Undo) · **World ▾** (Type a world, Surprise, Idea
+  Bank, picture tiles for every place and cast) · **Surprise me** (Magic UI border beam) · **More ▾**
+  (The look, Idea Bank, In sync?, Before/after, Export, All player controls, Genre bench, Preview
+  quality). `ui/Dropdown.tsx`: spring open, menu roles, arrows/Home/End/Esc, ≥ 44 px rows; on a phone
+  every menu is a vaul bottom sheet. Direct it is a floating pill → panel (same one chat harness).
+  Components: dropdown, spotlight, border-beam, shine-border, number-ticker, animated-list, 3d-card.
+- **ASMR contact sounds** (`worlds/sound/`): every landing rings a physically modelled sound ON its note
+  — glass, metal, bell, wood (marimba), felt (piano), water (bubble plip), fire (sizzle), jelly — chosen
+  by the landing's `material`, panned by position, in a shared room reverb, through a soft clipper.
+  **Sound ▾** in the player: Song + ASMR · ASMR only · Song only + a level slider (saved). Scheduled on
+  the AudioContext clock (onsets within 1 ms of the landing, tested); the MP4 export mixes the same
+  synth in with an OfflineAudioContext, never re-timing the song.
+- **Interactive**: tap the film → a guest marble lands on the next free note with its sound
+  (`WorldStage.addGuest`); drag to orbit (eases back after 3 s); "D" drops one. Live only, not exported.
+- **Marble Machine**, a 6th world (`render/marble.ts`): graded glockenspiel rows (aluminium + rosewood,
+  felt rails) that wobble and flash when struck, glass spiral tubes, a brass coin-funnel vortex on long
+  gaps, brass glide rails — bodies ROLL along a continuous path and still arrive on the note — and a back
+  layer of turning gears, helix towers, lift wheels and a glass conveyor. 6 worlds × 5 casts × … =
+  **4,590** worlds (`grammarSize()`).
+- **Moments director** (`worlds/moments.ts`, `render/moments-fx.ts`): 5–9 seeded surprises per film, never
+  the same sequence twice — split, slow-mo orbit (only where nothing lands), domino chain, gravity flip,
+  macro close-up, morph (the hero becomes another body for a section), glass shatter finale.
+- **Realism**: a procedural studio environment (softboxes, strips, rim) replaces RoomEnvironment for every
+  world; glass cat's-eye marbles (twisted coloured vanes, bubbles), water raindrops, squash-and-stretch
+  with a damped-spring settle, people tumbling into four landing poses. Shared geometry/texture cache
+  and lazy world building: setFilm + first frame ≤ ~300 ms (was 1–5 s live).
+
 **New song, Remove with Undo (2026-12-23)** — the owner: *"I can't delete songs that I've uploaded and
 try a new one easy and error free."* Remove used `window.confirm()`, which the in-app browser answers
 with Cancel, so nothing could be deleted; and dropping a song replaced the song inside the open film.
@@ -34,11 +70,11 @@ I do not want ideas repeated, save them all"*, and the reference video (Polyfjor
 on sheet music). A film now has a **world** (`WorldFilm`) on top of the old engine:
 - **Concept grammar** (`grammar.ts`) — world × cast × count 1–5 × camera × palette, with an optional
   mid-song turn: 5 worlds (The Score, Clouds, Puddles street, Endless Keyboard, Block Drop) × 5 casts
-  (light comet, raindrop, fireball, person, glass marble) × 4 cameras × 6 palettes = 3,150 worlds. The
+  (light comet, raindrop, fireball, person, glass marble) × 4 cameras × 6 palettes = 3,150 worlds (4,590 since the Marble Machine). The
   owner's four examples are the signatures and come first.
 - **Never repeats** — each song draws a world not in the **Idea Bank** (`bank.ts`, synced key
   `motion-lab:bank:v1`) that differs from the last one on at least four axes (always a new world AND a
-  new cast). Only when all 3,150 are spent does the least-used one come back.
+  new cast). Only when every world is spent does the least-used one come back.
 - **Pitch is a place, time is a moment** (`film.ts`) — each landing's position comes from its note (a
   notehead on the staff, a cloud at its pitch's height, the key itself on the keyboard, a puddle lane,
   a block tier), its time from the note; arcs between landings are solved in closed form, so 100% land
@@ -101,7 +137,7 @@ analysis, and thinned to the strongest few per 100 ms so nothing strobes.
 `scenes.ts` has eight path kinds and twelve worlds; the genre's world churn decides how often it
 changes. The ball does not bounce down the same staircase for three minutes.
 
-**The three-pane workspace** — `MotionLab.tsx`: your films and assets on the left, the stage and
+**The three-pane workspace (replaced 2026-12-23 by the full-screen film + dropdowns above)** — `MotionLab.tsx`: your films and assets on the left, the stage and
 timeline in the middle, the director on the right, with a Feature Rail above all three. The stage
 takes film-time from the AudioContext (`ctx.currentTime - startedAt + offset`), so a dropped frame
 moves the picture, never the music.
@@ -182,6 +218,11 @@ this browser supports without pulling the renderer. First Load JS for the page w
 - **Nothing decorative owns opacity.** Entrance animations move only: a frozen animation (background
   tab, throttled phone) once left a sheet at 0.265 opacity and a counter reading 0.
 
+- **The page is never a dark wall**: the empty screen shows a real world film, sharp and bright.
+- **Every contact sound starts on its landing** (within 1 ms in the export) and the song itself is
+  never re-timed in any Sound mode.
+- **Every old feature is reachable from Song ▾, World ▾ or More ▾** — nothing was removed, only moved.
+- **Moments never move a landing**: every moment kind is tested at 100% on the note in all 8 genres.
 - **Remove never uses a browser dialog** and stops the song at once; Undo brings the film back. A
   `confirm()` here is invisible in the in-app browser and silently cancels.
 - **Remove is checked on the LIVE site**, not only locally: the local file store accepts writes the
@@ -196,6 +237,13 @@ this browser supports without pulling the renderer. First Load JS for the page w
   one was tuned on screen after its first render was a white haze.
 
 ## Requested, not built yet
+
+- **Match the owner's ASMR reference video** — they saw a friend's ASMR music-ball video; no link yet.
+  Ask for it and compare side by side.
+- **ASMR in the PC render and on guest drops in the export** — the PC renderer gets no ASMR layer, and
+  tapped-in guest marbles are live only. NOT BUILT.
+- **Two-line title cards on narrow frames** — the page scales the frame so the title fits; real wrapping
+  belongs in `player.ts` `compositeWorld`. NOT BUILT.
 
 - **Flux backdrop plates and a Blender figure** for the worlds (planned as free assets on WanGP /
   Blender) — WanGP was not running during the rebuild. NOT BUILT.
@@ -243,6 +291,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Data & database rules
 
 - Saved data `motion-lab:bank:v1` — `src/lib/motion-lab/worlds/bank.ts`
+- Saved data `motion-lab:demo-world:v1` — `src/components/motion-lab/MotionLab.tsx`
+- Saved data `motion-lab:mix:v1` — `src/lib/motion-lab/worlds/sound/prefs.ts`
+- Saved data `motion-lab:tap-hint:v1` — `src/components/motion-lab/Stage.tsx`
 - Saved data `motion-lab:v1` — `src/lib/motion-lab/client.ts`
 - Server docs (server_docs via readDoc/writeDoc) — `src/lib/motion-lab/server/store.ts`
 
@@ -254,5 +305,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Tests
 
 - `src/lib/motion-lab/motion-lab.test.ts`
+- `src/lib/motion-lab/worlds/moments.test.ts`
+- `src/lib/motion-lab/worlds/sound/sound.test.ts`
 - `src/lib/motion-lab/worlds/worlds.test.ts`
 <!-- code:end -->

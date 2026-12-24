@@ -11,7 +11,7 @@
 import * as THREE from "three";
 import { BASS_Z, STAFF_HALF, TREBLE_Z, staffStep, type Landing } from "../film";
 import { Bursts } from "./fx";
-import { disposeAll, type WorldCtx, type WorldKit, type WorldLook } from "./kit";
+import { disposeAll, shared, sharedCopy, type WorldCtx, type WorldKit, type WorldLook } from "./kit";
 
 function paperTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -80,7 +80,7 @@ export function buildScore(ctx: WorldCtx): WorldKit {
   bag.push(ink);
 
   // Paper.
-  const tex = paperTexture();
+  const tex = sharedCopy(shared("score-paper", paperTexture));
   tex.repeat.set(len / 3, 2);
   const paper = new THREE.Mesh(
     new THREE.PlaneGeometry(len, 6, 1, 1),
@@ -105,7 +105,7 @@ export function buildScore(ctx: WorldCtx): WorldKit {
 
   // Clefs at the start of the act.
   const clefMat = (txt: string) => {
-    const t = glyph(txt, 210);
+    const t = shared(`score-glyph:${txt}:210`, () => glyph(txt, 210));
     const m = new THREE.MeshBasicMaterial({ map: t, color: "#16130f", transparent: true, depthWrite: false });
     bag.push(t, m);
     return m;
@@ -178,7 +178,7 @@ export function buildScore(ctx: WorldCtx): WorldKit {
   const ledgers = new THREE.InstancedMesh(ledgerGeo, ink, Math.max(1, ledgerList.length));
   ledgerList.forEach((mm, i) => ledgers.setMatrixAt(i, mm));
   ledgers.count = ledgerList.length;
-  const sharpTex = glyph("\u266F", 220);
+  const sharpTex = shared("score-glyph:sharp:220", () => glyph("\u266F", 220));
   const sharpMat = new THREE.MeshBasicMaterial({ map: sharpTex, color: "#16130f", transparent: true, depthWrite: false });
   const sharpGeo = new THREE.PlaneGeometry(1, 1);
   bag.push(sharpTex, sharpMat, sharpGeo);

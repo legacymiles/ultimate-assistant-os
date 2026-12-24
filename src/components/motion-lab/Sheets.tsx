@@ -3,10 +3,10 @@
 // ---------------------------------------------------------------------------
 // The four sheets: Look, Export, Quality and Bench.
 //
-// They are sheets rather than menus because of the Obvious Features Law — each
-// one is reached by a big labelled button on the Feature Rail, opens over the
-// film, and shows everything it has at once. Nothing in here is nested, and
-// nothing in here is an icon the owner has to guess at.
+// Each is opened by a labelled row in the top bar's More ▾ (The look also from
+// the empty screen and the player), opens over the film, and shows everything
+// it has at once. Nothing in here is nested, and nothing in here is an icon
+// the owner has to guess at. Esc or a press outside the panel closes it.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";

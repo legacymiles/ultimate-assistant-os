@@ -42,6 +42,7 @@ import { loadLocal, pullRemote, saveSynced } from "@/lib/sync/appState";
 import { BANK_KEY, emptyBank, lastConcept, mergeBanks, remember, setThumb as bankThumb, toggleFavourite, usedSet, wall, type Bank } from "./worlds/bank";
 import { conceptFromWords, drawConcept, fingerprint, type Concept } from "./worlds/grammar";
 import { landingAccuracy } from "./worlds/film";
+import { loadMix } from "./worlds/sound/prefs";
 import type {
   Aspect,
   DirectorTurn,
@@ -679,6 +680,8 @@ export function useMotionLab() {
         fps: opts.fps,
         format: opts.format,
         audio: buffer,
+        // The Sound ▾ pick on the stage — the file sounds like what was just heard.
+        asmr: loadMix(),
         signal: ctrl.signal,
         onProgress: (p) => {
           setProgress(p);

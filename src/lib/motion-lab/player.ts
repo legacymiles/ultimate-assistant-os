@@ -32,6 +32,7 @@ import { flightAt, flightVelAt, rng, v3 } from "./solver";
 import { SceneSim, transformOf } from "./sim";
 import { WorldStage } from "./worlds/render/stage";
 import type { WorldFilm } from "./worlds/film";
+import { isMaterial, type ContactMaterial } from "./worlds/sound/material";
 import type {
   Actor,
   AmbientPlan,
@@ -245,6 +246,47 @@ export class MotionPlayer {
 
     this.renderer.render(this.scene, this.camera);
     this.composite(scene, built, cues, t, film);
+  }
+
+  // --- interaction (world films) ----------------------------------------------
+  //
+  // The world stage owns guests and the orbit; these are thin, defensive
+  // doors to it, so the stage and the sound lane compile and run whether or
+  // not the world renderer has those methods yet.
+
+  /**
+   * Drop an extra body that lands on the next note after `t`. Returns that
+   * contact — when, which note, what it sounds like — for the sound to be
+   * scheduled on the song's clock, or null when nothing is ahead.
+   */
+  dropGuest(t: number): { atSec: number; midi: number; material: ContactMaterial } | null {
+    const w = this.world as unknown as { addGuest?: (t: number) => unknown } | null;
+    if (!this.film?.world || !w || typeof w.addGuest !== "function") return null;
+    try {
+      const g = w.addGuest(t) as { atSec?: unknown; midi?: unknown; material?: unknown } | null | undefined;
+      if (!g || typeof g.atSec !== "number" || typeof g.midi !== "number") return null;
+      return { atSec: g.atSec, midi: g.midi, material: isMaterial(g.material) ? g.material : "glass" };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Can this film take guests (the world renderer supports them)? */
+  get canDropGuests(): boolean {
+    const w = this.world as unknown as { addGuest?: unknown } | null;
+    return !!this.film?.world && !!w && typeof w.addGuest === "function";
+  }
+
+  /** Turn the camera by a drag (radians). The world eases it back by itself when left alone. */
+  nudgeOrbit(dYaw: number, dPitch: number): boolean {
+    const w = this.world as unknown as { orbit?: (a: number, b: number) => void } | null;
+    if (!this.film?.world || !w || typeof w.orbit !== "function") return false;
+    try {
+      w.orbit(dYaw, dPitch);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   dispose() {
