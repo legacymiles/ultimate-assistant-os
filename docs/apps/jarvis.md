@@ -2,7 +2,11 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-24
+Record reviewed: 2026-12-24 — The Router found the voice models it was missing (live talking, text
+to speech, speech to speech) and gained **Where it all goes**: an interactive donut of every model,
+render and song on the machine, built from the scan so a deletion leaves it by itself. Same day,
+asking for several pictures started asking the drawer once. Before that, 2026-12-23 — The dashboard
+got a **Personas Swap** widget: paste a video link, it
 is saved, fetched by the PC and kept on a shelf to make persona videos from. Same day, Queue grew a
 **Downloads** tab: a video the phone cannot fetch is
 parked and finishes by itself the next time the PC is awake. Also that day: Forms became a page you
@@ -298,6 +302,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     `NewJarvis.tsx` now falls back to the part before the first dash when the whole hash is not a
     tab, which fixes every future rail as well.
 
+- **The Router finds the voice models, and says where the disk went (Dec 24 2026)** — the owner
+  opened it and half the machine was missing: *"so my router is missing things still like the live
+  talking and tts and sts models i have downloaded etc … i want to see all my media storage
+  downloads … i want to see where my storage is going u can make the website cooler by adding a
+  super cool interactive pie chart with all of storage u are showing inside of the pie chart on
+  auto sync so it removes automatically when removed"*. Four folders were invisible and each held
+  something in use: `app/postprocessing` (Seed-VC's speaker encoder — a `.bin`, and the whole
+  speech-to-speech lane), `C:\dev\livetalking` (Wav2Lip, the talking face — not a Pinokio app, so
+  nothing was going to find it), the Hugging Face cache (Phonon, Jarvis's own speaking voice) and
+  the PyTorch cache (the face finder the lip sync needs). `tools/jarvis-bridge/inventory.mjs` now
+  reads `.bin` — the 8 MB floor was always what filtered tokenizer data, never the extension list
+  — gives each root its own `depth` because a cache is four folders deep before a weight, and
+  counts a blob that several folders point at once. `src/lib/new-jarvis/inventory.ts` gained the
+  kind **voice**, with the three jobs named apart (text to speech · speech to speech · live
+  talking) plus rules for Whisper, face finders, MMAudio, RIFE and upscalers, so the next download
+  of those kinds is recognised rather than listed as unknown. **Where it all goes** is a new Router
+  face (`src/components/jarvis/router/Storage.tsx`, pure engine + tests
+  `src/lib/new-jarvis/storage.ts`): one donut with the total inside it, built from the scan and
+  nothing else, so a model deleted off the disk leaves the ring, the bars and the total together on
+  the next pass. It counts **both** halves of the disk — the models and the things they have made
+  — the second measured by a new bridge route `POST /models/media` (counted, never listed: 629
+  renders is a number, not 629 rows; cached a minute because it costs seconds where the scan costs
+  milliseconds) and remembered beside the scan in `.pc-models.<uid>.json` so a phone sees it too. A
+  slice lifts when read and opens when pressed, ranked bars underneath carry the comparison a pie
+  cannot make, the same figures are a table for anyone the colours do not reach, and it names the
+  same download kept twice — Phonon is on this disk three times because the cache saved revisions
+  instead of linking them. Palette: the chart skill's eight categorical hues, validated against
+  this page's own surface (lightness, chroma, CVD separation on deutan and tritan, the
+  normal-vision floor and contrast all pass).
 - **The Router is now the inventory of this machine (Dec 23 2026)** — it used to be one page
   about money. The owner's question was "what have I actually got", so it is four faces behind a
   Feature Rail: **On this PC** (every model weight downloaded, grouped into the models themselves
@@ -1462,6 +1495,17 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
   call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures
   that match nothing, and before the daily rule landed it also spent one Nano Banana 3 per picture.
+- **A model deleted off the disk must leave the Router by itself.** No list, no cache to clear:
+  the page is the scan. That now includes the storage donut, its ranked bars and its total, which
+  are the same arithmetic over the same scan — if one of them ever disagrees with the list, one of
+  them is remembering something it should not.
+- **The voice lane stays visible.** Live talking, text to speech and speech to speech are three
+  different jobs and each keeps its own row. Seed-VC's weight is a `.bin`; dropping `.bin` from
+  `WEIGHT_EXT` deletes the owner's speech-to-speech ability from the page again.
+- **The storage chart counts both halves of the disk.** Models alone answers a question nobody
+  asked. If `POST /models/media` is missing or fails, the chart shows the models by themselves and
+  says so — it never shows an error where a folder count belongs.
+
 - **A picture Jarvis drew is labelled with the engine that really drew it.** The caption under each
   one says Nano Banana or Flux 2, read from what came back, never from what was asked for. The
   whole point of the step-down ladder is that the owner can tell which they got; a caption that
@@ -2235,6 +2279,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/services.test.ts`
 - `src/lib/new-jarvis/shareUp.test.ts`
 - `src/lib/new-jarvis/spectrum.test.ts`
+- `src/lib/new-jarvis/storage.test.ts`
 - `src/lib/new-jarvis/talk.test.ts`
 - `src/lib/new-jarvis/threads.test.ts`
 - `src/lib/new-jarvis/triage.test.ts`
