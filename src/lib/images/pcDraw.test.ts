@@ -35,7 +35,15 @@ function fakePc({ gflow = "up", flux = "up", engine, uploads = false }: Setup = 
       if (isGflow) {
         if (gflow === "fails") return new Response(JSON.stringify({ ok: false, error: "Flow said no" }), { status: 500 });
         const lane = gflow === "steps-down" ? "wangp" : "flow";
-        return new Response(JSON.stringify({ ok: true, drawn: 1, images: [{ image: NB, lane, label: "Nano Banana 3 (1K)" }] }));
+        // Answer with as many pictures as were asked for, labelled the way the
+        // real engine labels them: the lead on Nano Banana 3, the rest on 2.1.
+        const want = Number((init?.body ? JSON.parse(init.body) : {}).count) || 1;
+        const images = Array.from({ length: want }, (_unused, i) => ({
+          image: `${NB}${i || ""}`,
+          lane,
+          label: i === 0 ? "Nano Banana 3 (1K)" : "Nano Banana 2.1",
+        }));
+        return new Response(JSON.stringify({ ok: true, drawn: want, images }));
       }
       return new Response(JSON.stringify({ ok: true, image: FLUX, ms: 5, model: "flux2_klein_4b" }));
     }),
@@ -304,5 +312,90 @@ describe("the switch", () => {
     expect(preferredEngine()).toBe("gflow");
     setPreferredEngine("flux");
     expect(preferredEngine()).toBe("flux");
+  });
+});
+
+describe("a set of pictures is ONE set (the matching fix, 2026-12-24)", () => {
+  // The flaw this closes: asking for four pictures by calling the drawer four
+  // times made each one its own set, so nothing referenced anything and the
+  // four looked like four different cameras.
+  it("asks gflow once for the whole set, not once per picture", async () => {
+    const calls = fakePc();
+    const { drawSetOnMyPc } = await load();
+    const out = await drawSetOnMyPc({ prompt: "a fox in four seasons", width: 1024, height: 1024 }, 4);
+    expect(out).toHaveLength(4);
+    expect(calls.filter((c) => c.url.endsWith(":3392/draw"))).toHaveLength(1);
+    expect((calls.find((c) => c.url.endsWith(":3392/draw"))?.body as { count: number }).count).toBe(4);
+  });
+
+  it("labels each picture with the model that really drew it", async () => {
+    fakePc();
+    const { drawSetOnMyPc } = await load();
+    const out = await drawSetOnMyPc({ prompt: "a fox", width: 1024, height: 1024 }, 3);
+    expect(out.map((o) => o.label)).toEqual([
+      "Nano Banana 3 (1K) via gflow",
+      "Nano Banana 2.1 via gflow",
+      "Nano Banana 2.1 via gflow",
+    ]);
+  });
+
+  it("hands each picture over as it is ready, so a screen can show them arriving", async () => {
+    fakePc();
+    const { drawSetOnMyPc } = await load();
+    const seen: number[] = [];
+    await drawSetOnMyPc({ prompt: "a fox", width: 1024, height: 1024 }, 3, (_img, i) => seen.push(i));
+    expect(seen).toEqual([0, 1, 2]);
+  });
+
+  it("carries the owner's photo into the set once uploads are allowed", async () => {
+    const calls = fakePc({ uploads: true });
+    const { drawSetOnMyPc } = await load();
+    const out = await drawSetOnMyPc({ prompt: "this man, three ways", width: 1024, height: 1024, refs: [PIC] }, 3);
+    expect(out.every((o) => o.refsUsed === 1)).toBe(true);
+    expect((calls.find((c) => c.url.endsWith(":3392/draw"))?.body as { refs: string[] }).refs).toEqual([PIC]);
+  });
+
+  it("one picture is not a set, and still steps down to Flux on its own", async () => {
+    const calls = fakePc({ gflow: "down" });
+    const { drawSetOnMyPc } = await load();
+    const out = await drawSetOnMyPc({ prompt: "a fox", width: 1024, height: 1024 }, 1);
+    expect(out).toHaveLength(1);
+    expect(out[0].engine).toBe("flux");
+    expect(drew(calls, ":3391")).toBe(true);
+  });
+
+  it("draws the set on Flux when Flow is not there at all", async () => {
+    const calls = fakePc({ gflow: "down" });
+    const { drawSetOnMyPc } = await load();
+    const out = await drawSetOnMyPc({ prompt: "a fox", width: 1024, height: 1024 }, 3);
+    expect(out).toHaveLength(3);
+    expect(out.every((o) => o.engine === "flux")).toBe(true);
+    expect(calls.filter((c) => c.url.endsWith(":3391/generate"))).toHaveLength(3);
+  });
+
+  it("does NOT ask Flow again after a failed set -- that would spend the day's pool twice", async () => {
+    // Flow may already have charged for part of a set that then failed.
+    // Re-asking per picture is how one request costs two days of quota.
+    const calls = fakePc({ gflow: "fails" });
+    const { drawSetOnMyPc } = await load();
+    const out = await drawSetOnMyPc({ prompt: "a fox", width: 1024, height: 1024 }, 3);
+    expect(calls.filter((c) => c.url.endsWith(":3392/draw"))).toHaveLength(1);
+    expect(out).toHaveLength(3);
+    expect(out.every((o) => o.engine === "flux")).toBe(true);
+    expect(out[0].note).toMatch(/Flux 2 Klein drew them instead/);
+  });
+
+  it("never asks for more than the ceiling, however many were requested", async () => {
+    const calls = fakePc();
+    const { drawSetOnMyPc, MAX_SET } = await load();
+    await drawSetOnMyPc({ prompt: "a fox", width: 1024, height: 1024 }, 99);
+    expect((calls.find((c) => c.url.endsWith(":3392/draw"))?.body as { count: number }).count).toBe(MAX_SET);
+  });
+
+  it("waits longer for a bigger set, and still has a ceiling", async () => {
+    const { setTimeoutMs } = await load();
+    expect(setTimeoutMs(4)).toBeGreaterThan(setTimeoutMs(1));
+    expect(setTimeoutMs(1)).toBe(setTimeoutMs(0));
+    expect(setTimeoutMs(99)).toBeLessThanOrEqual(30 * 60 * 1000);
   });
 });

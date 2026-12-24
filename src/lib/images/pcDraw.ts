@@ -200,6 +200,43 @@ async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImag
   return first;
 }
 
+/**
+ * A whole set in ONE request to gflow, which is the only way the set holds
+ * together: the engine draws the lead, then attaches it as a reference to
+ * every picture after it. Asking for N pictures with N separate calls gives N
+ * unrelated pictures -- and, since 2026-12-24, only the first of the day could
+ * lead on Nano Banana 3 anyway.
+ */
+async function gflowDrawSet(prompt: string, count: number, refs: string[] = []): Promise<GflowImage[]> {
+  const res = await fetch(`${GFLOW}/draw`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: oneLine(prompt), count, ...(refs.length ? { refs } : {}) }),
+    signal: AbortSignal.timeout(setTimeoutMs(count)),
+  }).catch(() => null);
+  if (!res) {
+    gflowCache = null;
+    throw new Error("gflow stopped answering part-way through the set.");
+  }
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; images?: GflowImage[] };
+  if (res.status === 429) throw new Error("gflow is already drawing a picture.");
+  const images = (data.images ?? []).filter((i) => i?.image);
+  if (!res.ok || !data.ok || !images.length) throw new Error(data.error || "gflow didn't return any pictures.");
+  return images;
+}
+
+/** The most pictures one request may ask for. */
+export const MAX_SET = 4;
+
+/**
+ * How long to wait for a set. One Flow render is about a minute and the 6 GB
+ * card is slower, so the ceiling scales with the count -- a four-picture set
+ * timing out at the one-picture limit would throw away work already done.
+ */
+export function setTimeoutMs(count: number): number {
+  return Math.min(GFLOW_MS * Math.max(1, count), 30 * 60 * 1000);
+}
+
 // ----- drawing --------------------------------------------------------------
 
 export interface PcDrawInput {
@@ -245,6 +282,108 @@ export function drawOnMyPc(input: PcDrawInput): Promise<PcDrawOutput | null> {
 }
 
 let queue: Promise<void> = Promise.resolve();
+
+/**
+ * Draw SEVERAL pictures as one matched set.
+ *
+ * Use this instead of calling `drawOnMyPc` in a loop whenever more than one
+ * picture is wanted: a loop makes each picture its own set, so they match
+ * nothing and look like they came from different cameras. `onImage` fires as
+ * each one is ready, so a screen can show them arriving instead of waiting.
+ *
+ * Returns what it managed to draw -- some of a set is still a result.
+ */
+export function drawSetOnMyPc(
+  input: PcDrawInput,
+  count: number,
+  onImage?: (image: PcDrawOutput, index: number) => void,
+): Promise<PcDrawOutput[]> {
+  const want = Math.max(1, Math.min(Math.trunc(count) || 1, MAX_SET));
+  const run = queue.then(() => drawSetNow(input, want, onImage));
+  queue = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+async function drawSetNow(
+  input: PcDrawInput,
+  count: number,
+  onImage?: (image: PcDrawOutput, index: number) => void,
+): Promise<PcDrawOutput[]> {
+  const done: PcDrawOutput[] = [];
+  const keep = (one: PcDrawOutput) => {
+    done.push(one);
+    onImage?.(one, done.length - 1);
+  };
+
+  // One picture is not a set: drawNow already owns the engine choice, the
+  // step down to Flux and the honest note.
+  if (count === 1) {
+    const one = await drawNow(input);
+    if (one) keep(one);
+    return done;
+  }
+
+  const refs = (input.refs ?? []).filter((r) => /^data:image\//i.test(r)).slice(0, MAX_PC_REFS);
+  const wantGflow = preferredEngine() === "gflow";
+  const gflow = wantGflow ? await probeGflowState(true) : { up: false, uploads: false };
+  const gflowTakesRefs = !refs.length || gflow.uploads;
+  let note: string | undefined;
+
+  if (wantGflow && gflow.up && gflowTakesRefs) {
+    try {
+      const got = await gflowDrawSet(input.prompt + frameHint(input.width, input.height), count, refs);
+      for (const g of got) {
+        const real = g.lane === "flow";
+        keep({
+          image: await fitToFrame(g.image, input.width, input.height),
+          model: real ? "gflow/nano-banana" : "wangp/flux2_klein_4b",
+          refsUsed: refs.length,
+          engine: real ? "gflow" : "flux",
+          label: real ? `${g.label || "Nano Banana"} via gflow` : FLUX_CAPTION,
+        });
+      }
+      return done;
+    } catch (err) {
+      const why = err instanceof Error ? err.message : "gflow couldn't draw this set.";
+      // Never swallow it: the owner would not know their main engine had stopped.
+      reportCaught(err, "image-studio/gflow-set");
+      console.warn("[pcDraw] gflow set failed, stepping down to Flux:", err);
+      note = `${why} Flux 2 Klein drew ${count === 1 ? "it" : "them"} instead.`;
+    }
+  } else if (wantGflow && refs.length && gflow.up && !gflow.uploads) {
+    note =
+      "Your photo went to Flux 2 Klein: gflow can carry one, but Flow hasn't been " +
+      "given permission to accept uploads yet. Run `node tools/jarvis-flow/flow.mjs allow-uploads` once.";
+  }
+
+  // Flux, directly -- never back round to Flow after a failed set. Flow may
+  // already have charged for part of it, and re-asking would spend the daily
+  // pool twice for one request.
+  const state = await probeLocalDrawer(true);
+  if (!state.up) {
+    if (note && !done.length) throw new Error(`${note} But WanGP isn't running either — start it in Pinokio.`);
+    return done;
+  }
+  for (let i = done.length; i < count; i += 1) {
+    const out = await drawLocally({
+      prompt: input.prompt,
+      negative: input.negative,
+      width: input.width,
+      height: input.height,
+      seed: input.seed,
+      refs,
+    });
+    keep({
+      image: out.image,
+      model: out.model,
+      refsUsed: refs.length,
+      engine: "flux",
+      label: FLUX_CAPTION,
+      ...(note ? { note } : {}),
+    });
+  }
+  return done;
+}
 
 async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
   const refs = (input.refs ?? []).filter((r) => /^data:image\//i.test(r)).slice(0, MAX_PC_REFS);

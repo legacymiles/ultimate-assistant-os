@@ -159,7 +159,7 @@ beside `app_builder`, which takes the same route for the same reason.
 | It takes | Means |
 |---|---|
 | `prompt` | the picture described in full — the drawer never sees the conversation |
-| `count` | 1-4, capped so one slip cannot spend the day's Nano Banana quota |
+| `count` | 1-4, asked for as ONE set, capped so one slip cannot spend the day's quota |
 | `aspect` | `square`, `portrait`, `landscape`, `wide` |
 
 **A photo attached to the message is a reference, with nobody saying so.** That
@@ -169,6 +169,15 @@ ORIGINAL rather than the composer's thumbnail — drawing from the thumbnail
 would throw away the likeness that is the whole point. The pure half of this
 (`src/lib/new-jarvis/drawImage.ts`) is tested; everything in it is arithmetic
 that goes quietly wrong otherwise.
+
+**More than one picture is ONE request, never a loop.** `drawSetOnMyPc()` asks
+the engine for the whole set at once, which is the only thing that makes the
+pictures match: the engine draws the lead and attaches it as a reference to
+every picture after it. Drawing them one at a time — which is what this did
+until 2026-12-24 — made each its own set, so four pictures looked like four
+different cameras. After a set fails part-way it drops to Flux rather than
+asking Flow again, because Flow may already have charged for part of it and
+re-asking is how one request costs two days of quota.
 
 Each picture appears in the answer the moment it lands, rather than a set being
 held back for a minute a piece: the branch patches `block.drawn` per image, and

@@ -1061,7 +1061,7 @@ export function NewJarvis() {
         // The BROWSER draws. Both engines listen on 127.0.0.1 and the chat's
         // server half is a Cloudflare Worker, which cannot reach them -- the
         // same reason app_builder runs here. See docs/images.md.
-        const { drawOnMyPc, probeAnyDrawer } = await import("@/lib/images/pcDraw");
+        const { drawSetOnMyPc, probeAnyDrawer } = await import("@/lib/images/pcDraw");
         const { NO_DRAWER, planDraw, refsFrom, sayDrawn } = await import("@/lib/new-jarvis/drawImage");
 
         const plan = planDraw(args);
@@ -1074,20 +1074,23 @@ export function NewJarvis() {
         const made: { image: string; label: string }[] = [];
         let note: string | undefined;
         let failed = "";
-        for (let i = 0; i < plan.count; i += 1) {
-          let out: Awaited<ReturnType<typeof drawOnMyPc>> = null;
-          try {
-            out = await drawOnMyPc({ prompt: plan.prompt, width: plan.width, height: plan.height, refs });
-          } catch (err) {
-            failed = err instanceof Error ? err.message : "the drawer stopped part-way.";
-            break;
-          }
-          if (!out) break;
-          made.push({ image: out.image, label: out.label });
-          if (out.note) note = out.note;
-          // Show each one the moment it lands, rather than making them wait
-          // for the whole set: a Flow render is about a minute.
-          if (turnRef.current.blockId) patch(turnRef.current.blockId, { drawn: [...made] });
+        try {
+          // ONE call for the whole set, never one per picture: the engine
+          // attaches its lead image as a reference to the rest, which is the
+          // only thing that makes several pictures look like one set.
+          await drawSetOnMyPc(
+            { prompt: plan.prompt, width: plan.width, height: plan.height, refs },
+            plan.count,
+            (out) => {
+              made.push({ image: out.image, label: out.label });
+              if (out.note) note = out.note;
+              // Show each one the moment it lands, rather than making them
+              // wait for the whole set: a Flow render is about a minute.
+              if (turnRef.current.blockId) patch(turnRef.current.blockId, { drawn: [...made] });
+            },
+          );
+        } catch (err) {
+          failed = err instanceof Error ? err.message : "the drawer stopped part-way.";
         }
 
         // Some of a set is still a result. Only nothing at all is a failure.

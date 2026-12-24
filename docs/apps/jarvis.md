@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-23 — The dashboard got a **Personas Swap** widget: paste a video link, it
+Record reviewed: 2026-12-24
 is saved, fetched by the PC and kept on a shelf to make persona videos from. Same day, Queue grew a
 **Downloads** tab: a video the phone cannot fetch is
 parked and finishes by itself the next time the PC is awake. Also that day: Forms became a page you
@@ -69,6 +69,11 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Several pictures are one matched set (Dec 24 2026)** — asking the chat for four pictures used
+  to call the drawer four times, so each was its own set and the four matched nothing. One request
+  now asks for the whole set, which is what lets the engine attach its lead image as a reference to
+  the rest. A set that fails part-way drops to Flux instead of asking Flow again, because Flow may
+  already have charged for part of it.
 - **Chat draws pictures (Dec 23 2026)** — until today Jarvis had forty-odd tools and not one that
   made an image, so "draw me X" ended in an apology with two free engines idle on the owner's own
   machine. The **`draw_image`** tool fixes that: Nano Banana 3 through the Flow quota, stepping
@@ -1403,6 +1408,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
+  call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures
+  that match nothing, and before the daily rule landed it also spent one Nano Banana 3 per picture.
 - **A picture Jarvis drew is labelled with the engine that really drew it.** The caption under each
   one says Nano Banana or Flux 2, read from what came back, never from what was asked for. The
   whole point of the step-down ladder is that the owner can tell which they got; a caption that
