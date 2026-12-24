@@ -1,5 +1,59 @@
 [
  {
+  "id": "eef6b5bc:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Regenerate for the Jarvis record",
+  "detail": "docs/apps/jarvis.md changed on main without the generated half being rebuilt, so check:records (part of verify and CI) was red on the default branch. Generated file only.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0adc9f25:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Record what the Forms open-pages and card-routing session found",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "216e83bd:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Sign in to Google Flow and Claude from a popup, and never stop a draw because of it",
+  "detail": "A signed-out site was reaching the owner as an error with a shell command in it, and in gflow's case it ended the whole set of pictures. Both are now ordinary states with a way out.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "216e83bd:images",
+  "date": "2026-12-24",
+  "slug": "images",
+  "title": "Sign in to Google Flow and Claude from a popup, and never stop a draw because of it",
+  "detail": "A signed-out site was reaching the owner as an error with a shell command in it, and in gflow's case it ended the whole set of pictures. Both are now ordinary states with a way out.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "216e83bd:signin",
+  "date": "2026-12-24",
+  "slug": "signin",
+  "title": "Sign in to Google Flow and Claude from a popup, and never stop a draw because of it",
+  "detail": "A signed-out site was reaching the owner as an error with a shell command in it, and in gflow's case it ended the whole set of pictures. Both are now ordinary states with a way out.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "216e83bd:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Sign in to Google Flow and Claude from a popup, and never stop a draw because of it",
+  "detail": "A signed-out site was reaching the owner as an error with a shell command in it, and in gflow's case it ended the whole set of pictures. Both are now ordinary states with a way out.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a20c5614:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
