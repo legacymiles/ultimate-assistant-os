@@ -184,7 +184,7 @@ export function ProfilePicker({
                   {openId === card.id
                     ? "Hide what is inside"
                     : card.facts > 0
-                      ? `See all ${card.facts} details`
+                      ? `See ${card.facts === 1 ? "the one detail" : `all ${card.facts} details`}`
                       : "See what's inside"}
                   <Icon.Chevron
                     width={13}
