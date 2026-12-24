@@ -1,5 +1,32 @@
 [
  {
+  "id": "d7876c9f:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7876c9f:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7876c9f:motion-lab",
+  "date": "2026-12-24",
+  "slug": "motion-lab",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "73784ceb:motion-lab",
   "date": "2026-12-23",
   "slug": "motion-lab",
