@@ -1,5 +1,23 @@
 [
  {
+  "id": "eefd203e:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "A fetched clip shows its own first frame, not a film glyph",
+  "detail": "The tile loads the video at #t=0.1 so the frame actually paints — a video parked at 0 shows grey on an iPhone, and grey reads as a broken clip. The play control sits over it on a scrim.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "eefd203e:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A fetched clip shows its own first frame, not a film glyph",
+  "detail": "The tile loads the video at #t=0.1 so the frame actually paints — a video parked at 0 shows grey on an iPhone, and grey reads as a broken clip. The play control sits over it on a scrim.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "05259f84:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
