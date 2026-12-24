@@ -17,6 +17,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
+import { BOARD_KEY } from "@/lib/social-personas/key";
+
+import { personaChoices, type PersonaBoardLike, type PersonaChoice } from "./personas";
 
 import {
   addClips,
@@ -201,3 +204,20 @@ export function useSwapClips() {
 }
 
 export type UseSwapClips = ReturnType<typeof useSwapClips>;
+
+// ---------------------------------------------------------------------------
+
+/**
+ * The personas a clip can be filed under, from the Personas Studio board.
+ *
+ * Read-only here: Personas Swap never writes to that board. It pulls the
+ * synced copy on mount so the picker is right even on a device that has not
+ * opened the studio yet.
+ */
+export function usePersonaChoices(): PersonaChoice[] {
+  const [choices, setChoices] = useState<PersonaChoice[]>(() =>
+    personaChoices(loadLocal<PersonaBoardLike>(BOARD_KEY, {})),
+  );
+  useRemotePull(BOARD_KEY, () => setChoices(personaChoices(loadLocal<PersonaBoardLike>(BOARD_KEY, {}))));
+  return choices;
+}

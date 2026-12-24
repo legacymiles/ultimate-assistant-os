@@ -108,9 +108,13 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   The paste box is the first and biggest thing in the card; one paste can hold a batch of links and
   the same post twice is said out loud ("1 saved, 1 already here") rather than silently dropped.
   Tapping the card opens the whole shelf, where a clip plays in place once the PC has fetched it.
-  Delete has Undo, which puts the clip back where it was rather than at the top. Each clip carries
-  the persona it is FOR — the swap step itself is not built yet and the sheet says so in words
-  instead of showing a button that does nothing. A pasted link is parked in the social-import
+  Delete has Undo, which puts the clip back where it was rather than at the top. Each clip is filed
+  under the persona it is FOR, picked from the Personas Studio board itself (never a second copy of
+  it), with "Open in Personas Studio" going straight to that persona; a persona deleted in the
+  studio still reads as the name it was filed under rather than quietly vanishing, and with no
+  personas yet the row says "Make a persona first" instead of showing an empty menu. The swap step
+  itself is not built yet and the sheet says so in words instead of showing a button that does
+  nothing. A pasted link is parked in the social-import
   download queue, which is why it works with the laptop shut. Rules and tests in
   `src/lib/personas-swap/clips.ts`, device state in `useSwapClips.ts` (synced key
   `personas-swap:v1`), screen in `src/components/new-jarvis/PersonasSwapWidget.tsx`, widget id

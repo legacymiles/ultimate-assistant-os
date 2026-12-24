@@ -24,7 +24,8 @@ import { useCallback, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { NumberTicker } from "../ui/number-ticker";
 import { clipStatus, type SwapClip } from "@/lib/personas-swap/clips";
-import { useSwapClips, type UseSwapClips } from "@/lib/personas-swap/useSwapClips";
+import { personaLabel, studioLink, type PersonaChoice } from "@/lib/personas-swap/personas";
+import { usePersonaChoices, useSwapClips, type UseSwapClips } from "@/lib/personas-swap/useSwapClips";
 import { PLATFORM_LABEL, type Platform } from "@/lib/social-import/platform";
 
 import { Widget, WidgetSheet, stop } from "./Widgets";
@@ -76,8 +77,88 @@ function Paste({ swap, autoFocus = false }: { swap: UseSwapClips; autoFocus?: bo
   );
 }
 
+/**
+ * Who this clip is for, and the way through to them.
+ *
+ * A plain <select>: the phone draws its own full-height picker, which beats
+ * any list we could build in a 46px row, and it is one tap either way.
+ */
+function WhoseClip({ clip, swap, choices }: { clip: SwapClip; swap: UseSwapClips; choices: PersonaChoice[] }) {
+  const named = personaLabel(choices, clip);
+  const known = choices.some((c) => c.id === clip.personaId);
+
+  // No personas yet: say what to do instead of showing an empty menu.
+  if (!choices.length) {
+    return (
+      <a
+        href="/apps/personas-studio"
+        target="_blank"
+        rel="noopener"
+        onClick={stop}
+        className="inline-flex min-h-[40px] items-center gap-1 rounded border border-line px-2 text-[11px] text-ink-muted transition hover:bg-elevated hover:text-ink"
+      >
+        <Icon.Users width={11} height={11} aria-hidden />
+        Make a persona first
+      </a>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <label className="sr-only" htmlFor={`whose-${clip.id}`}>
+        Whose video is this
+      </label>
+      <select
+        id={`whose-${clip.id}`}
+        // A persona deleted in the studio is still the one this clip is filed
+        // under, and the row says so — the picker must not disagree with it.
+        value={clip.personaId && (known || named) ? clip.personaId : ""}
+        onChange={(e) => {
+          const pick = choices.find((c) => c.id === e.target.value);
+          swap.setPersona(clip.id, pick ? { id: pick.id, name: pick.name } : null);
+        }}
+        className="min-h-[40px] max-w-[11rem] rounded border border-line bg-elevated px-1.5 text-[11.5px] text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--hud)]"
+      >
+        <option value="">Whose video? —</option>
+        {choices.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+            {c.group ? ` · ${c.group}` : ""}
+          </option>
+        ))}
+        {/* A persona deleted in the studio still reads as a name here. */}
+        {named && !known ? (
+          <option value={clip.personaId ?? ""}>{named} (gone)</option>
+        ) : null}
+      </select>
+
+      <a
+        href={studioLink(clip.personaId)}
+        target="_blank"
+        rel="noopener"
+        onClick={stop}
+        title="Open in Personas Studio"
+        className="inline-flex min-h-[40px] items-center gap-1 rounded border border-line px-2 text-[11px] text-ink-muted transition hover:bg-elevated hover:text-ink"
+      >
+        <Icon.Users width={11} height={11} aria-hidden />
+        Studio
+      </a>
+    </div>
+  );
+}
+
 /** One clip: the video when there is one, an honest placeholder when not. */
-function ClipTile({ clip, swap, big = false }: { clip: SwapClip; swap: UseSwapClips; big?: boolean }) {
+function ClipTile({
+  clip,
+  swap,
+  choices,
+  big = false,
+}: {
+  clip: SwapClip;
+  swap: UseSwapClips;
+  choices: PersonaChoice[];
+  big?: boolean;
+}) {
   const [playing, setPlaying] = useState(false);
   const site = PLATFORM_LABEL[clip.platform as Platform] ?? "Web";
 
@@ -117,10 +198,19 @@ function ClipTile({ clip, swap, big = false }: { clip: SwapClip; swap: UseSwapCl
         <p className="truncate text-[12.5px] text-ink">{clip.title || clip.url.replace(/^https?:\/\/(www\.)?/, "")}</p>
         <p className="truncate text-[11px] text-ink-muted">
           <span className="text-ink-faint">{site}</span>
-          {clip.personaName ? <span className="text-[var(--hud)]"> · {clip.personaName}</span> : null}
+          {personaLabel(choices, clip) ? (
+            <span className="text-[var(--hud)]"> · {personaLabel(choices, clip)}</span>
+          ) : null}
           {" · "}
           {clipStatus(clip, swap.pcOnline)}
         </p>
+        {/* The picker only on the big rows: the card stays a paste box with a
+            list under it, and setting a persona is one tap away in the sheet. */}
+        {big ? (
+          <div className="mt-1.5">
+            <WhoseClip clip={clip} swap={swap} choices={choices} />
+          </div>
+        ) : null}
       </div>
 
       <button
@@ -158,6 +248,7 @@ function Note({ swap }: { swap: UseSwapClips }) {
 
 export function PersonasSwapWidget({ onExpand }: { onExpand: () => void }) {
   const swap = useSwapClips();
+  const choices = usePersonaChoices();
 
   return (
     <Widget
@@ -184,7 +275,7 @@ export function PersonasSwapWidget({ onExpand }: { onExpand: () => void }) {
         ) : (
           <ul className="space-y-1.5">
             {swap.clips.slice(0, 3).map((clip) => (
-              <ClipTile key={clip.id} clip={clip} swap={swap} />
+              <ClipTile key={clip.id} clip={clip} swap={swap} choices={choices} />
             ))}
           </ul>
         )}
@@ -195,6 +286,7 @@ export function PersonasSwapWidget({ onExpand }: { onExpand: () => void }) {
 
 export function PersonasSwapExpanded({ onClose }: { onClose: () => void }) {
   const swap = useSwapClips();
+  const choices = usePersonaChoices();
 
   return (
     <WidgetSheet title="Personas Swap" kicker="Clips to make persona videos from" onClose={onClose}>
@@ -232,15 +324,16 @@ export function PersonasSwapExpanded({ onClose }: { onClose: () => void }) {
         ) : (
           <ul className="space-y-2.5">
             {swap.clips.map((clip) => (
-              <ClipTile key={clip.id} clip={clip} swap={swap} big />
+              <ClipTile key={clip.id} clip={clip} swap={swap} choices={choices} big />
             ))}
           </ul>
         )}
 
-        {/* Said plainly rather than shown as a button that does nothing. */}
+        {/* Honest about the one half that is not built, with the half that
+            is — filing a clip under a persona — sitting on every row above. */}
         <p className="border-t border-line pt-2 text-[11px] text-ink-faint">
-          Swapping a persona onto these clips comes next. For now this is the shelf you collect them on — every clip
-          keeps the persona it is for.
+          File each clip under the persona it is for, and open that persona in Personas Studio. Doing the swap itself
+          — their face on this video — comes next.
         </p>
       </div>
     </WidgetSheet>
