@@ -1,5 +1,41 @@
 [
  {
+  "id": "c6860b32:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Projects Timeline and the 24/7 Queue merged into one app that finds its own improvements",
+  "detail": "/apps/projects-timeline is now \"Self-Improving Apps\" — one route, five sections behind one rail: Apps, Improvements, Add an idea, 24/7 Queue and History.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6860b32:queue-247",
+  "date": "2026-12-23",
+  "slug": "queue-247",
+  "title": "Projects Timeline and the 24/7 Queue merged into one app that finds its own improvements",
+  "detail": "/apps/projects-timeline is now \"Self-Improving Apps\" — one route, five sections behind one rail: Apps, Improvements, Add an idea, 24/7 Queue and History.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c6860b32:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Projects Timeline and the 24/7 Queue merged into one app that finds its own improvements",
+  "detail": "/apps/projects-timeline is now \"Self-Improving Apps\" — one route, five sections behind one rail: Apps, Improvements, Add an idea, 24/7 Queue and History.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f7923501:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The cloud key was never missing",
+  "detail": "I wrote in the record that the deployed Worker had no cloud key. It did. `wrangler secret list` shows OPENROUTER_API_KEY among 21 secrets, and that key answers a real completion — so the sentence shipped as fact was an inference from a worktree with no .env.local, which says nothing about the live s",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a688e6c3:jarvis",
   "date": "2026-12-23",
   "slug": "jarvis",
