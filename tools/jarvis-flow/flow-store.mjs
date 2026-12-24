@@ -76,3 +76,49 @@ export function uploadsAllowed(ledger = loadLedger()) {
 export function rememberUploadsAllowed() {
   return saveLedger({ ...loadLedger(), uploadsAllowed: true });
 }
+
+// ---------------------------------------------------------------------------
+// The standing "Google wants you to sign in again" note.
+//
+// A CLI run, the HTTP endpoint and the keep-warm check each discover an expired
+// session in their own process, and the hub popup has to be able to ask about
+// it from a fourth. A file is the only thing all four see.
+//
+// It is a NOTE, not an error: the set it was found during still finished on the
+// local drawer. Nothing blocks on it, and it clears itself the moment a real
+// check says the session is back.
+// ---------------------------------------------------------------------------
+
+const SIGNIN_PATH = join(OUT_DIR, "flow-signin.json");
+
+/** Record that Flow needs signing in again. Keeps the FIRST time it was seen. */
+export function needSignin(why = "Google signed this profile out.", now = Date.now()) {
+  const had = signinNeeded();
+  const note = { needed: true, why, since: had?.since ?? now, at: now };
+  try {
+    ensureOut();
+    writeFileSync(SIGNIN_PATH, JSON.stringify(note, null, 2), "utf8");
+  } catch {
+    /* a note we could not write is not worth failing a draw over */
+  }
+  return note;
+}
+
+/** The standing note, or null when nothing is pending. */
+export function signinNeeded() {
+  try {
+    const note = JSON.parse(readFileSync(SIGNIN_PATH, "utf8"));
+    return note?.needed ? note : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Signed in again — forget it. */
+export function clearSignin() {
+  try {
+    writeFileSync(SIGNIN_PATH, JSON.stringify({ needed: false, at: Date.now() }, null, 2), "utf8");
+  } catch {
+    /* nothing to do */
+  }
+}

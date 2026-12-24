@@ -27,6 +27,7 @@
 // ---------------------------------------------------------------------------
 
 import { randomUUID } from "node:crypto";
+import { loginState } from "./auth-claude.mjs";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -137,12 +138,36 @@ export async function listHarnesses() {
   const out = [];
 
   let claudeWhy = "";
+  let signin = null;
+  // Tracked apart from claudeWhy, which now also carries "installed, but signed
+  // out" — a different problem with a different answer.
+  let sdkOk = true;
   try {
     await import("@anthropic-ai/claude-agent-sdk");
   } catch {
+    sdkOk = false;
     claudeWhy = "The Claude Agent SDK is not installed — run `npm install` in tools/jarvis-bridge.";
   }
-  out.push({ ...HARNESSES.claude, available: !claudeWhy, why: claudeWhy, routes: claudeRoutes({ sdk: !claudeWhy }) });
+  // Being INSTALLED is not being SIGNED IN, and for a long time this said
+  // "available" on the strength of the package alone. So the hub offered the
+  // owner's own plan as a brain, they picked it, and the first anybody heard
+  // about the empty credentials file was a job dying in the middle of a
+  // sentence. A thread that cannot authenticate is not an available harness.
+  if (!claudeWhy) {
+    signin = loginState();
+    if (!signin.signedIn) {
+      claudeWhy = `${signin.why} Press "Sign Claude in" in Jarvis — it opens Claude's own approval page and keeps this PC signed in for about a year.`;
+    }
+  }
+  out.push({
+    ...HARNESSES.claude,
+    available: !claudeWhy,
+    why: claudeWhy,
+    // What is wrong and what fixes it, so a page can draw a button instead of a
+    // sentence the owner can do nothing with.
+    signin: signin ? { state: signin.state, fix: signin.fix, hasToken: signin.hasToken, note: signin.note ?? "" } : null,
+    routes: claudeRoutes({ sdk: sdkOk }),
+  });
 
   const dshProblem = dshWhy();
   out.push({ ...HARNESSES.deepseek, available: !dshProblem, why: dshProblem });

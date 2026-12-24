@@ -31,15 +31,40 @@
 import { mkdirSync } from "node:fs";
 
 import { INSTALL_PLAYWRIGHT, loadPlaywright } from "../jarvis-bridge/playwright.mjs";
+import { signInHref } from "./flow-draw.mjs";
 import { PROFILE_DIR, ensureOut } from "./flow-store.mjs";
 
 export const FLOW_URL = "https://flow.google.com";
+
+
 
 /** Far enough off-screen that no real monitor arrangement shows it. */
 const OFFSCREEN = "--window-position=-3000,-3000";
 
 let context = null;
 let launchedVisible = null;
+
+/**
+ * The last verdict a REAL check reached, and when.
+ *
+ * `/health` is polled by hub pages; opening a 400 MB Chrome to answer it would
+ * be worse than not answering. So a check that really happened is remembered
+ * here and reported with its age, and the caller decides whether that is fresh
+ * enough. "I last knew at 11:04" is honest; "signed in" from no evidence is the
+ * lie this file has already told twice (see readSession below).
+ */
+let lastSession = { state: "unknown", at: 0 };
+
+/** What we last really knew, with its age in ms. Opens nothing. */
+export function knownSession(now = Date.now()) {
+  return { state: lastSession.state, at: lastSession.at, ageMs: lastSession.at ? now - lastSession.at : null };
+}
+
+/** Record a verdict a real check reached. */
+function remember(state, now = Date.now()) {
+  if (state === "in" || state === "out") lastSession = { state, at: now };
+  return state;
+}
 
 export function running() {
   return context !== null;
@@ -103,11 +128,15 @@ export function wantsVisible(visible) {
 }
 
 /** A page on Flow. Reuses the context's existing tab rather than piling them up. */
-export async function openFlow({ visible, url = FLOW_URL } = {}) {
+export async function openFlow({ visible, url } = {}) {
   const cx = await openContext({ visible });
   const page = cx.pages()[0] ?? (await cx.newPage());
-  if (!page.url().startsWith(FLOW_URL)) {
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  // An explicit url is always gone to. Only the default is skipped when the tab
+  // is already on Flow — asking for the sign-in page and being left on whatever
+  // was open is how the window ends up showing the wrong thing.
+  if (url) await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60_000 });
+  else if (!page.url().startsWith(FLOW_URL)) {
+    await page.goto(FLOW_URL, { waitUntil: "domcontentloaded", timeout: 60_000 });
   }
   return page;
 }
@@ -155,7 +184,10 @@ export function readSession(url) {
 export async function signedIn(context = null) {
   const cx = context ?? (await openContext({}));
   const urls = cx.pages().map((p) => p.url());
-  if (urls.some((u) => readSession(u) === "in")) return true;
+  if (urls.some((u) => readSession(u) === "in")) {
+    remember("in");
+    return true;
+  }
   return false;
 }
 
@@ -173,7 +205,81 @@ export async function verifySignedIn(context = null) {
   // An unrecognised URL is reported as signed out only if no other tab says
   // otherwise — "I did not recognise this" must never be louder than "a tab is
   // demonstrably in the app".
-  return verdict === "in" ? true : signedIn(cx);
+  if (verdict === "in") {
+    remember("in");
+    return true;
+  }
+  const other = await signedIn(cx);
+  if (!other && verdict === "out") remember("out");
+  return other;
+}
+
+/**
+ * Put the REAL Google sign-in screen in front of the owner, on screen.
+ *
+ * The owner, 2026-12-24: *"even if i have to sign in. please make a pop up
+ * screen of the actual login screen or something."* This is that screen — not a
+ * mirror of it, not a page that asks them to go and run a command. A context
+ * already open was launched off-screen and cannot be moved, so it is closed and
+ * reopened visible; `wantsVisible` is what tells us that is needed.
+ *
+ * It never types anything. Sign-in and Google's agreements are the owner's, by
+ * hand, in a window they can see — see API.md §10.
+ */
+export async function showSignin({ url } = {}) {
+  if (wantsVisible(true)) await close();
+  const page = await openFlow({ visible: true, ...(url ? { url } : {}) });
+
+  // Land ON the login box, not on the marketing page with a Sign in control
+  // somewhere in its header. Measured 2026-12-24: signed out, flow.google.com
+  // redirects to /about, and that is what the window showed — being asked to
+  // sign in and then having to hunt for where is exactly the unfriendliness
+  // this is meant to remove. The link is read off the page rather than written
+  // down, because its parameters are Google's to change (see signInHref).
+  // Settle BEFORE judging. `domcontentloaded` fires while the tab is still on
+  // flow.google.com/ and the bounce to /about has not happened yet — and
+  // flow.google.com/ reads as "in". So this guard looked at a signed-OUT
+  // profile, saw "in", skipped the login step and left the window on the
+  // marketing page. Twice. `verifySignedIn` already waits for exactly this
+  // reason; the wait is not optional, it is the measurement.
+  await page.waitForTimeout(3500);
+  if (!url && readSession(page.url()) !== "in") {
+    // The header is rendered by the app, not served in the HTML, so a link read
+    // the instant DOMContentLoaded fires finds nothing — which is how the first
+    // attempt at this quietly left the window on the marketing page. Tried a
+    // few times rather than once, because "not there yet" and "not there" look
+    // identical from a single read.
+    let href = "";
+    for (let i = 0; i < 6 && !href; i += 1) {
+      await page.waitForTimeout(1000);
+      href = await signInHref(page);
+    }
+    if (href) await page.goto(href, { waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => {});
+  }
+
+  // A window parked at -3000,-3000 for its whole life is no use to anybody if
+  // it opens behind the browser the owner is reading this in.
+  await page.bringToFront().catch(() => {});
+  return page;
+}
+
+/**
+ * A picture of what the sign-in window is showing right now, as a data URL.
+ *
+ * So the hub popup can prove the real window is open and say which step it is
+ * on. Never written to disk, never logged: it is a live view of the owner's own
+ * screen, served over loopback to their own browser and thrown away.
+ */
+export async function shot() {
+  if (!context) return null;
+  const page = context.pages()[0];
+  if (!page) return null;
+  try {
+    const buf = await page.screenshot({ type: "jpeg", quality: 55, scale: "css" });
+    return { url: page.url(), image: `data:image/jpeg;base64,${buf.toString("base64")}` };
+  } catch {
+    return { url: page.url(), image: null };
+  }
 }
 
 export async function close() {

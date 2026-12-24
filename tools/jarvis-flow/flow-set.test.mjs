@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PLANS, POOLS, emptyLedger, record, remaining } from "./flow-quota.mjs";
-import { LANES, allFellBack, planSet } from "./flow-set.mjs";
+import { LANES, allFellBack, fallBackToLocal, planSet } from "./flow-set.mjs";
 
 const T0 = Date.UTC(2026, 11, 18, 9, 0, 0);
 
@@ -232,5 +232,45 @@ describe("one Nano Banana 3 a day, then 2.1 (the owner's rule, 2026-12-24)", () 
     const tomorrow = T0 + 24 * 60 * 60 * 1000 + 1000;
     const { steps } = planSet({ count: 1, plan: PLANS.NONE, ledger: first.ledger, now: tomorrow });
     expect(steps[0].pool).toBe(POOLS.NB3_1K);
+  });
+});
+
+describe("a signed-out Google is a spent pool, not a dead end", () => {
+  it("rewrites every remaining Flow step to the local drawer", () => {
+    const { steps } = planSet({ count: 4, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    expect(steps.every((s) => s.lane === LANES.FLOW)).toBe(true);
+    const after = fallBackToLocal(steps);
+    expect(after.every((s) => s.lane === LANES.WANGP)).toBe(true);
+    expect(after.every((s) => s.pool === null)).toBe(true);
+    expect(allFellBack(after)).toBe(true);
+  });
+
+  it("leaves the images that already drew alone", () => {
+    const { steps } = planSet({ count: 4, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    const after = fallBackToLocal(steps, { from: 2 });
+    expect(after[0].lane).toBe(LANES.FLOW);
+    expect(after[1].lane).toBe(LANES.FLOW);
+    expect(after[2].lane).toBe(LANES.WANGP);
+    expect(after[3].lane).toBe(LANES.WANGP);
+  });
+
+  it("drops the lead reference, which only exists inside Flow", () => {
+    const { steps } = planSet({ count: 3, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    expect(steps[1].reference).toBe(true);
+    expect(fallBackToLocal(steps)[1].reference).toBe(false);
+  });
+
+  it("says why, in words a page can show the owner", () => {
+    const { steps } = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    const after = fallBackToLocal(steps, { why: "Flow is signed out, so Flux 2 drew this" });
+    expect(after[0].why).toContain("signed out");
+  });
+
+  it("does not touch a plan that was already all local", () => {
+    let led = emptyLedger();
+    led = spend(led, POOLS.NB3_1K, PLANS.NONE, T0);
+    led = spend(led, POOLS.NB21, PLANS.NONE, T0);
+    const { steps } = planSet({ count: 2, plan: PLANS.NONE, ledger: led, now: T0 });
+    expect(fallBackToLocal(steps)).toEqual(steps);
   });
 });

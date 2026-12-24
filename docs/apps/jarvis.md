@@ -2,7 +2,13 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-24
+Record reviewed: 2026-12-24 — **Borrowed sign-ins stopped being dead ends.** gflow (Google Flow)
+and Claude on the PC are both sessions Jarvis borrows from another site, and both expired without a
+way back: a gflow workflow stopped a whole set at the first step and handed the page a shell
+command, and Claude's own desktop app keeps its sign-in in memory, so every headless run — the
+chat's brain, harness threads, 24/7 agents — had nothing to use. Now one registry describes every
+borrowed session, a sign-in asks for itself as a **popup with the real login window mirrored inside
+it**, and gflow finishes the set on the owner's own card while it waits. Before that, 2026-12-23: The dashboard got a **Personas Swap** widget: paste a video link, it
 is saved, fetched by the PC and kept on a shelf to make persona videos from. Same day, Queue grew a
 **Downloads** tab: a video the phone cannot fetch is
 parked and finishes by itself the next time the PC is awake. Also that day: Forms became a page you
@@ -1406,6 +1412,31 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 - **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, pictures, clips and audio you attach show as thumbnails with their own remove cross, and everything this chat adds — the model picker, the browser and screen toggles, Enhance, the mic, the Cinema bar and the @ / # / / menus, which still own the Enter key while one of them is open — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
+- **Signing in to the sites Jarvis borrows, from inside Jarvis** — gflow draws with Nano Banana by
+  driving Google Flow in a browser on a separate Google account, and Claude on the PC runs the
+  chat's brain and every harness thread. Both are somebody else's session, both expire, and both
+  used to expire as an error with a terminal command in it. There is now one registry of borrowed
+  sessions (`src/lib/signin/connections.ts`: what it is, what stops working when it is out, what
+  happens instead, how long a sign-in lasts), one popup that raises itself from any failure whose
+  wording names a connection, and one row per connection under **Profile › Connections › Signed in
+  elsewhere** with a live badge and a "Check now".
+
+  The popup IS the login screen. For gflow it opens that profile's own Chrome **visible**, follows
+  Flow's own Sign in link so Google does not bounce it back, brings the window to the front, and
+  then mirrors it into the popup as a screenshot every 2.5 seconds until Google says signed in — at
+  which point the popup closes itself. For Claude it opens a real terminal running
+  `claude setup-token`, and takes a pasted `sk-ant-oat…` token instead if the owner already has
+  one. Nothing is ever typed for the owner: the account, the password and every agreement are
+  theirs, by hand, in that window.
+
+  **And a sign-out no longer costs the work.** A gflow set that hits a signed-out profile rewrites
+  its remaining steps to Flux 2 Klein on the owner's own card and finishes, reporting
+  `signinWanted` next to the finished pictures instead of in place of them; the same happens when
+  Flow's browser will not start at all. The token Claude needs is kept in the bridge's own
+  `out/claude-token.txt` — never a key file, because the key loader strips `CLAUDE_CODE_*` on
+  purpose — and is loaded into every brain call and harness thread, so signing in once lasts about
+  a year.
+
 ## Must keep working
 
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
@@ -1415,6 +1446,31 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   one says Nano Banana or Flux 2, read from what came back, never from what was asked for. The
   whole point of the step-down ladder is that the owner can tell which they got; a caption that
   guessed would make the ladder invisible and the quota untraceable.
+- **The sign-in card behaves like a modal, because it says it is one.** Focus moves into it on
+  open, Tab is trapped inside it, the rest of the page is `inert` and cannot scroll, and focus
+  goes back where it was on close. Two blind reviews caught the earlier version claiming
+  `aria-modal` while focus sat on `<body>` and the dashboard scrolled behind it.
+- **Closing the card never loses the ask, and one ask never replaces another.** Dismissing leaves
+  one chip per waiting connection — a queue, announced `aria-live="polite"`, taking the focus the
+  card gives up — and pressing a chip brings its card back. A single chip that overwrote the
+  previous one was the same dead end one level up.
+- **Nothing in the card may move the owner's focus after it opens.** The focus/trap/inert effect
+  keys on the connection id ALONE and reads the close handler from a ref. It once listed that
+  handler in its dependencies, which are rebuilt when the probe fills in the reason — so the effect
+  re-ran mid-use and re-focused the primary button, pulling the cursor out of the token box. A
+  blind review found it by typing: four of eleven characters were lost.
+- **A sign-in problem is a popup, never a terminal command in a chat bubble.** Every place that can
+  discover a borrowed session has expired — the gflow endpoint, the bridge, the chat, a workflow —
+  raises the popup through `askSignIn`. A page that answers "run `node flow.mjs signin`" or
+  "Claude isn't signed in on this PC" and stops is the regression this was built against.
+- **A signed-out Flow still draws the pictures.** `flow-run.mjs` steps the remaining steps down to
+  Flux 2 Klein and keeps going; it must never `break` the set again. The owner is told the Flow
+  profile needs signing in, but they are told next to the finished set.
+- **`/signin/status` never navigates the sign-in window.** It reads the session with `signedIn()`,
+  not `verifySignedIn()` — the verifying call navigates, and it yanked the owner off Google's login
+  page two seconds after it opened.
+- **Nobody signs in for the owner.** No password is typed, no account is created, no terms are
+  accepted, and the Claude token is never printed, logged or returned by any route.
 - **Jarvis never says it cannot draw without saying how to fix it.** Both engines are on the PC, so
   the PC being off is a real wall — and the house rule is that a dead end carries the way out. The
   message names the command. Replacing it with "I can't make images" is the regression.

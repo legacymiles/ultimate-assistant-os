@@ -59,9 +59,12 @@ node tools/jarvis-flow/flow-serve.mjs       # 127.0.0.1:3392
 
 | Route | Does |
 |---|---|
-| `GET /health` | `{ ok, busy, browserOpen, drawer: { up, model, why }, pools }` |
+| `GET /health` | `{ ok, busy, browserOpen, session, drawer: { up, model, why }, pools }` |
 | `GET /quota` | `{ ok, plan, pools }` |
 | `POST /draw` | the body below |
+| `POST /signin` | opens Google's own login screen, on screen and in front (§11) |
+| `GET /signin/status` | `{ signedIn, signingIn, at, image }` — poll it; `image` is a live screenshot |
+| `POST /signin/close` | parks the window off-screen again |
 
 ```jsonc
 // POST /draw
@@ -87,6 +90,10 @@ node tools/jarvis-flow/flow-serve.mjs       # 127.0.0.1:3392
   "log":   ["1/3  Nano Banana 3 (1K) — lead image", "..."]   // what the CLI would print
 }
 ```
+
+`/draw` also answers `signinWanted: true` when the set met an expired Google
+session. The pictures still come back (§11); this is what the caller turns into
+a sign-in prompt.
 
 Errors: `400` no prompt or bad JSON · `404` wrong path · **`429` already
 drawing** (one set at a time — Flow and the card each do one thing at once) ·
@@ -379,6 +386,20 @@ down with it.
    and positions shift as images land.
 10. **Chrome opens only when a Flow step needs it.** An all-local set must work
    while signed out — do not add an eager sign-in check.
+11. **`/signin/status` must use `signedIn`, never `verifySignedIn`.** The second
+   one NAVIGATES to Flow's home to settle the question, so polling it while the
+   owner is signing in throws them off the Google login page. Measured doing
+   exactly that on 2026-12-24: the window opened on the login box and the next
+   poll put it back on the marketing page.
+12. **A URL read at `domcontentloaded` is not the URL you end up on.** Signed
+   out, `flow.google.com/` holds for a moment before bouncing to `/about` — and
+   `flow.google.com/` reads as SIGNED IN. Anything judging the session has to
+   settle first; `verifySignedIn` waits 4 s for this reason, and `showSignin`
+   now waits too.
+13. **Google's login URL cannot be guessed.** A bare
+   `accounts.google.com/ServiceLogin?continue=…` is bounced back to the
+   marketing page; Flow's own link carries `passive`, `osid`, `followup` and
+   `ec`. So the link is READ off the page (`signInHref`), never written down.
 
 ---
 
@@ -391,3 +412,51 @@ down with it.
   agreements are the owner's, by hand, in the visible window.
 - **Not for bulk.** Twenty NB3 images a day. Placeholders, drafts, mockup art
   and anything iterative go straight to WanGP as they always did.
+
+
+---
+
+## 11. Signed out is not an error
+
+**Owner, 2026-12-24:** *"i shouldnt be getting errors to sign in on my workflows
+from gflow... we always need a solution for our problems."*
+
+A Google session that has lapsed used to end the whole set and hand the caller
+`"Not signed in. Run \`node flow.mjs signin\` first."` — a shell instruction, to
+a hub page with no shell. It no longer does.
+
+**A signed-out Flow is a spent pool.** Everything still to draw steps down the
+ladder to Flux 2 on the owner's card, exactly as it does when Nano Banana's
+daily quota runs out (`fallBackToLocal` in `flow-set.mjs`). The set finishes, the
+caller gets its pictures, and the sign-in is asked for *alongside* them:
+
+- `POST /draw` answers `signinWanted: true` and `ok: true` with the images.
+- A standing note is written (`flow-signin.json`), so a CLI run, the endpoint
+  and the keep-warm check all see the same thing.
+- `GET /health` carries `session: { state, ageMs, needsSignin, why, signingIn }`.
+- In the hub, `pcDraw` turns that into the sign-in popup (`src/lib/signin/`).
+
+**The same goes for a browser that will not start** (Playwright missing, no
+Chrome, a locked profile). Measured on 2026-12-24: that ALSO ended the set and
+returned nothing, with the free local drawer up and idle beside it. It steps
+down the same way now — no sign-in is asked for, because signing in would not
+fix a missing browser.
+
+### Staying signed in
+
+`flow-serve` visits Flow every four hours while nothing is drawing
+(`JARVIS_FLOW_WARM_MS`), plus once a minute after it starts. A real visit
+refreshes Google's own session cookies, and if the session has lapsed anyway the
+standing note is written **then** — while the owner is not waiting on anything —
+instead of in the middle of a job.
+
+### The sign-in window
+
+`POST /signin` opens the Flow profile's own Chrome, on screen and in front, and
+navigates to **Google's own login box** (the link read off Flow's page, trap 13).
+`GET /signin/status` returns whether it worked plus a live screenshot of that
+window, so the hub popup can show the owner the real screen rather than claim
+one exists. The screenshot is never written to disk and never logged.
+
+Nothing here types, and nothing accepts a term on the owner's behalf — §10 still
+holds in full.

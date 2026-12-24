@@ -192,7 +192,52 @@ chat cannot work around — it says so and names the command that fixes it
 
 ---
 
-## 7. Where everything is
+## 7. Signed out is never an error
+
+gflow drives a real browser on a **separate Google account**, and Google signs
+that profile out every so often. Until 2026-12-24 that ended a whole set: the
+run stopped at the first step, and the page was handed a shell command to run.
+
+It no longer stops. When Flow is signed out (or its browser will not start at
+all), the **remaining steps are rewritten to Flux 2 Klein on the owner's own
+card** (`fallBackToLocal` in `tools/jarvis-flow/flow-set.mjs`) and the set
+finishes. The reply still carries `signinWanted: true`, so the owner is told —
+but they are told next to the pictures, not instead of them.
+
+| Where | What it says |
+|---|---|
+| `POST /draw` reply | `signinWanted: true`, `ok: true`, every step drawn |
+| `GET /health` | `session: { state, needsSignin, why, signingIn }` |
+| The hub | the sign-in popup, raised by `askSignIn("gflow", why)` |
+
+**The popup is the sign-in** (`src/components/new-jarvis/SignInPopup.tsx`).
+`POST /signin` opens the Flow profile's own Chrome **visible**, follows Flow's
+own "Sign in" link so Google does not bounce it, and brings the window to the
+front; `GET /signin/status` mirrors that window into the popup as a live
+screenshot every 2.5 s and flips to "signed in" by itself. Nothing is typed for
+the owner — the account, the password and any agreement are theirs, by hand, in
+that window.
+
+The same popup covers **Claude on the PC**: the desktop app refreshes its OAuth
+in its own host process and never writes `~/.claude/.credentials.json`, so
+headless runs (the chat's brain, harness threads, 24/7 agents) had nothing to
+use. The fix is a long-lived token from `claude setup-token`, saved in the
+bridge's own `out/claude-token.txt` (never a key file — `keys.mjs` strips
+`CLAUDE_CODE_*` on purpose) and loaded into every brain and harness call by
+`loginEnv()` in `tools/jarvis-bridge/auth-claude.mjs`. The popup's button opens
+a real terminal window running that command; "I have a token already" takes a
+pasted `sk-ant-oat…` instead.
+
+One registry describes both, so a third borrowed session is one object:
+`src/lib/signin/connections.ts` (what it is, what it costs when it is out, what
+happens instead, how long a sign-in lasts) with `signInProblem(message)`
+matching a failure's wording to a connection, and `wordsFor()` writing every
+line the owner reads. Profile › Connections shows both rows under **"Signed in
+elsewhere"**.
+
+---
+
+## 8. Where everything is
 
 | Thing | Path |
 |---|---|
@@ -203,5 +248,8 @@ chat cannot work around — it says so and names the command that fixes it
 | The Flux client | `src/lib/image-studio/styleprint/localDraw.ts` |
 | gflow: CLI, engine, endpoint | `tools/jarvis-flow/` |
 | gflow: the full contract | `tools/jarvis-flow/API.md` |
+| Borrowed sign-ins: the registry and the words | `src/lib/signin/connections.ts` (+ `connections.test.ts`) |
+| Borrowed sign-ins: the popup | `src/components/new-jarvis/SignInPopup.tsx` |
+| Claude's long-lived token on the PC | `tools/jarvis-bridge/auth-claude.mjs` (+ `auth-claude.test.mjs`) |
 | The engine switch the owner sees | `src/components/image-studio/EngineSwitch.tsx` |
 | Build notes and every dead end | `~/.claude/memory/flow-nano-banana-drawer.md` |

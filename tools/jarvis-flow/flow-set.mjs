@@ -184,3 +184,29 @@ function step(index, lane, pool, reference, why) {
 export function allFellBack(steps) {
   return steps.length > 0 && steps.every((s) => s.lane === LANES.WANGP);
 }
+
+/**
+ * Turn every remaining Flow step into a local one.
+ *
+ * Being signed out of Google is not a different KIND of problem from a spent
+ * pool: in both cases Flow cannot draw this image and Flux 2 can. The run loop
+ * used to `break` on a signed-out session and hand the caller
+ * "Not signed in. Run `node flow.mjs signin` first." — a shell instruction, to
+ * a hub page that has no shell. A workflow died for a session it had no way to
+ * renew, with a free local drawer sitting idle.
+ *
+ * So it steps down the same ladder a spent pool steps down, and the sign-in is
+ * asked for ALONGSIDE the pictures instead of INSTEAD of them.
+ *
+ * @param {object[]} steps
+ * @param {object} [opts]
+ * @param {number} [opts.from]  first index to rewrite; earlier ones already drew
+ * @param {string} [opts.why]   what the log line should say
+ */
+export function fallBackToLocal(steps, { from = 0, why = "Flow is signed out, so Flux 2 drew this" } = {}) {
+  return steps.map((s, i) =>
+    i >= from && s.lane === LANES.FLOW
+      ? { ...s, lane: LANES.WANGP, pool: null, model: "Flux 2 Klein", reference: false, why }
+      : s,
+  );
+}

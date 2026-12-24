@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 
 import { POOL_LABEL, record, remaining } from "./flow-quota.mjs";
-import { LANES, planSet } from "./flow-set.mjs";
+import { LANES, fallBackToLocal, planSet } from "./flow-set.mjs";
 import { FLOW_REFS_WHY, loadRefs, refToFile } from "./flow-refs.mjs";
 import { asDataUrl, drawWithWanGP, probe } from "./flow-wangp.mjs";
 import {
@@ -35,7 +35,7 @@ import {
   waitForNewAssets,
 } from "./flow-draw.mjs";
 import { openContext, verifySignedIn } from "./flow-profile.mjs";
-import { loadLedger, plan, saveLedger, uploadsAllowed } from "./flow-store.mjs";
+import { clearSignin, loadLedger, needSignin, plan, saveLedger, uploadsAllowed } from "./flow-store.mjs";
 
 /**
  * Draw a set.
@@ -62,7 +62,10 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
   if (given.length && !canUpload) {
     line(`note: ${given.length === 1 ? "your reference image" : `your ${given.length} reference images`} can only be used by the Flux 2 lane — ${FLOW_REFS_WHY}.`);
   }
-  const { steps, notes } = planSet({ count, plan: plan(), ledger, now, size, pin });
+  const { steps: planned, notes } = planSet({ count, plan: plan(), ledger, now, size, pin });
+  // Rewritable: a session that turns out to be signed out re-routes whatever is
+  // left of the set to the local drawer rather than ending it. See fallBackToLocal.
+  let steps = planned;
   for (const n of notes) line(`note: ${n}`);
 
   let cx = null;
@@ -78,8 +81,10 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
       return { ok: false, code: 1, why: `Cannot start the browser: ${err.message}` };
     }
     if (!(await verifySignedIn(cx))) {
-      return { ok: false, code: 2, why: "Not signed in. Run `node flow.mjs signin` first." };
+      return { ok: false, code: 2, why: "Google has signed this profile out of Flow." };
     }
+    // A real check just said yes, so any standing "sign in again" note is stale.
+    clearSignin();
     page = cx.pages()[0] ?? (await cx.newPage());
     return { ok: true };
   };
@@ -90,8 +95,17 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
   // The lead image as a data URL, so the WanGP lane can match the set too.
   let leadRef = null;
   let fatal = null;
+  // True when the run met an expired Google session. The caller turns this into
+  // the sign-in popup; it is never the reason a draw "failed".
+  let signinWanted = false;
+  // Why Flow dropped out, kept for the ONE case where it matters: nothing drew
+  // at all, so the caller needs a reason rather than "Nothing was drawn." Both
+  // `flow.mjs` and the endpoint read it only when `images` is empty, which is
+  // what lets a set that fell back and succeeded carry no error at all.
 
-  for (const step of steps) {
+  // Indexed, because a signed-out session rewrites the steps that have not run.
+  for (let at = 0; at < steps.length; at += 1) {
+    const step = steps[at];
     const n = step.index + 1;
 
     if (step.lane === LANES.WANGP) {
@@ -131,9 +145,32 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
 
     const ready = await ensureFlow();
     if (!ready.ok) {
+      // A signed-out Google is a spent pool, not the end of the set. Everything
+      // still to draw goes to the free local drawer, the owner is ASKED to sign
+      // in alongside, and the workflow gets its pictures either way. Before this
+      // the loop broke here and handed a hub page the words
+      // "Run `node flow.mjs signin` first" — a shell instruction to something
+      // with no shell. That is the error the owner was getting.
       fatal = { code: ready.code, why: ready.why };
-      line(ready.why);
-      break;
+      if (ready.code === 2) {
+        needSignin("Google has signed the Flow profile out, so Nano Banana is unavailable until you sign in again.");
+        signinWanted = true;
+        line(`${n}/${steps.length}  ${ready.why} Drawing the rest on your own card instead.`);
+        steps = fallBackToLocal(steps, { from: at, why: "Flow is signed out, so Flux 2 drew this" });
+        at -= 1; // run this same image again, now as a local step
+        continue;
+      }
+      // The browser itself would not start (Playwright missing, no Chrome, a
+      // profile another copy has locked). Found by running the signed-out test
+      // on 2026-12-24: this ALSO ended the whole set and returned no picture,
+      // with the free local drawer sitting there up and idle. It is the same
+      // mistake as the signed-out one wearing a different hat -- Flow cannot
+      // draw, Flux can -- so it steps down the same way. No sign-in is asked
+      // for, because signing in would not fix a missing browser.
+      line(`${n}/${steps.length}  ${ready.why} Drawing the rest on your own card instead.`);
+      steps = fallBackToLocal(steps, { from: at, why: "Flow's browser would not start, so Flux 2 drew this" });
+      at -= 1;
+      continue;
     }
 
     try {
@@ -250,5 +287,5 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
     }
   }
 
-  return { images, notes, steps: steps.length, fatal };
+  return { images, notes, steps: steps.length, fatal, signinWanted };
 }

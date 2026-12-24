@@ -466,3 +466,39 @@ export function projectUrlOf(page) {
   const m = /^(https:\/\/flow\.google\.com\/project\/[0-9a-f-]+)/.exec(page.url());
   return m ? m[1] : null;
 }
+
+/**
+ * Flow's own "Sign in" link, read off the signed-out page.
+ *
+ * It is READ rather than written down because Google's login URL carries
+ * parameters that cannot be guessed. Measured 2026-12-24: a bare
+ * `accounts.google.com/ServiceLogin?continue=https://flow.google.com/` is
+ * bounced straight back to the marketing page, while Flow's own link —
+ * `…ServiceLogin?passive=1209600&osid=1&continue=…&followup=…&ec=GAZA7QU` —
+ * opens the login box. Hardcoding those would be copying something only Google
+ * gets to change; taking the link the page is already offering means the window
+ * opens on the real login whatever they change it to.
+ *
+ * Returns "" when there is no such link, which is also what being ALREADY
+ * SIGNED IN looks like. The caller leaves the page where it is in that case.
+ */
+export async function signInHref(page) {
+  try {
+    return await page.evaluate(() => {
+      for (const a of document.querySelectorAll("a[href]")) {
+        const href = a.getAttribute("href") || "";
+        const text = (a.innerText || a.textContent || "").trim();
+        if (/accounts\.google\.com/.test(href) && /sign ?in|log ?in/i.test(text)) return href;
+      }
+      // No matching text (another language, an icon-only link): fall back to any
+      // link that is plainly a login URL.
+      for (const a of document.querySelectorAll("a[href]")) {
+        const href = a.getAttribute("href") || "";
+        if (/accounts\.google\.com\/(ServiceLogin|signin)/.test(href)) return href;
+      }
+      return "";
+    });
+  } catch {
+    return "";
+  }
+}
