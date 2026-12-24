@@ -19,11 +19,14 @@
 // the real video once the PC has it, even if the laptop was shut at the time.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Icon } from "../icons";
+import { BlurFade } from "../magicui/blur-fade";
+import { Lens } from "../magicui/lens";
 import { NumberTicker } from "../ui/number-ticker";
 import { clipStatus, type SwapClip } from "@/lib/personas-swap/clips";
+import { clipLength, framePolicy, stillSource } from "@/lib/personas-swap/frame";
 import { personaLabel, studioLink, type PersonaChoice } from "@/lib/personas-swap/personas";
 import { usePersonaChoices, useSwapClips, type UseSwapClips } from "@/lib/personas-swap/useSwapClips";
 import { PLATFORM_LABEL, type Platform } from "@/lib/social-import/platform";
@@ -148,55 +151,139 @@ function WhoseClip({ clip, swap, choices }: { clip: SwapClip; swap: UseSwapClips
 }
 
 /** One clip: the video when there is one, an honest placeholder when not. */
+/**
+ * True once this tile has come within a screen of the viewport, and true for
+ * good after that.
+ *
+ * The shelf holds up to 60 clips and every still is a range request over the
+ * owner's phone data, so a tile far down the list stays a glyph until it is
+ * worth paying for. No observer (jsdom, an old browser) means load it.
+ */
+function useNearScreen(ref: React.RefObject<HTMLElement | null>) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (near) return;
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: "300px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near, ref]);
+  return near;
+}
+
 function ClipTile({
   clip,
   swap,
   choices,
+  index = 0,
   big = false,
 }: {
   clip: SwapClip;
   swap: UseSwapClips;
   choices: PersonaChoice[];
+  index?: number;
   big?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
+  const [length, setLength] = useState<string | null>(null);
+  const [painted, setPainted] = useState(false);
+  const tileRef = useRef<HTMLDivElement>(null);
+  const near = useNearScreen(tileRef);
   const site = PLATFORM_LABEL[clip.platform as Platform] ?? "Web";
+  const shows = framePolicy(clip, near);
+
+  // The still itself. It reports how long the clip runs the moment its
+  // metadata lands, and sharpens out of a blur once a frame is really there —
+  // the tile is never a thing that pops into place.
+  const still = clip.videoUrl ? (
+    <video
+      src={stillSource(clip.videoUrl)}
+      muted
+      playsInline
+      preload="metadata"
+      tabIndex={-1}
+      aria-hidden
+      onLoadedMetadata={(e) => setLength(clipLength(e.currentTarget.duration))}
+      onLoadedData={() => setPainted(true)}
+      className={`h-full w-full object-cover transition duration-500 ${painted ? "scale-100 blur-0" : "scale-105 blur-[6px]"}`}
+    />
+  ) : null;
 
   return (
-    <li className="flex items-start gap-2.5" onClick={stop} onKeyDown={stop}>
+    <li onClick={stop} onKeyDown={stop}>
+      <BlurFade
+        inView
+        delay={Math.min(index, 8) * 0.03}
+        className="flex items-start gap-2.5"
+        data-component="@magicui/blur-fade"
+      >
       <div
+        ref={tileRef}
         className={`relative shrink-0 overflow-hidden rounded-lg border border-line bg-elevated ${big ? "h-[84px] w-[132px]" : "h-[46px] w-[74px]"}`}
       >
-        {clip.state === "ready" && clip.videoUrl ? (
-          playing ? (
-            <video src={clip.videoUrl} controls autoPlay playsInline className="h-full w-full object-cover" />
+        {playing && clip.videoUrl ? (
+          <video src={clip.videoUrl} controls autoPlay playsInline className="h-full w-full object-cover" />
+        ) : shows === "frame" ? (
+          big ? (
+            // On the shelf the thumbnail is a zoom area: two clips of the same
+            // scene look identical at 132px, and this is where you tell them
+            // apart. Its zoomed copy only exists while the pointer is over it,
+            // so a phone — which never hovers — pays nothing for it.
+            <>
+              <div className="absolute inset-0 [&>div]:h-full [&>div]:rounded-none" data-component="@magicui/lens">
+                <Lens zoomFactor={2} lensSize={88} ariaLabel={`Zoom into ${clip.title || site}`}>
+                  {still}
+                </Lens>
+              </div>
+              <span className="pointer-events-none absolute inset-0 bg-black/20" aria-hidden />
+              {/*
+                On a pointer device the button is a 40px pill and the rest of
+                the thumbnail belongs to the zoom. A touch screen can never
+                hover, so there the button IS the whole thumbnail again — the
+                owner taps clips on a phone, and shrinking that target to 40px
+                to make room for an effect they cannot trigger is a bad trade.
+              */}
+              <button
+                type="button"
+                onClick={() => setPlaying(true)}
+                aria-label={`Play ${clip.title || site} clip`}
+                className="absolute left-1/2 top-1/2 z-30 inline-flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 [@media(hover:none)]:inset-0 [@media(hover:none)]:h-full [@media(hover:none)]:w-full [@media(hover:none)]:translate-x-0 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:rounded-none [@media(hover:none)]:bg-transparent [@media(hover:none)]:backdrop-blur-none"
+              >
+                <Icon.Play
+                  width={18}
+                  height={18}
+                  className="drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]"
+                  aria-hidden
+                />
+              </button>
+              {length ? (
+                <span className="pointer-events-none absolute bottom-1 right-1 z-30 rounded bg-black/65 px-1 py-px text-[10px] font-medium tabular-nums text-white backdrop-blur-sm">
+                  {length}
+                </span>
+              ) : null}
+            </>
           ) : (
             <button
               type="button"
               onClick={() => setPlaying(true)}
               aria-label={`Play ${clip.title || site} clip`}
-              className="group/play relative flex h-full w-full items-center justify-center bg-[color-mix(in_oklab,var(--hud)_10%,transparent)] transition"
+              className="group/play relative flex h-full w-full items-center justify-center transition"
             >
-              {/*
-                The clip's own first frame as the still. A `#t=0.1` fragment is
-                what makes it paint: an iPhone (and Chrome with metadata only)
-                shows a grey box for a video parked at 0, and the owner reads
-                that grey box as a broken clip. Muted + playsInline so no phone
-                treats this as autoplaying video.
-              */}
-              <video
-                src={`${clip.videoUrl}#t=0.1`}
-                muted
-                playsInline
-                preload="metadata"
-                tabIndex={-1}
-                aria-hidden
-                className="absolute inset-0 h-full w-full object-cover"
-              />
+              <span className="absolute inset-0">{still}</span>
               <span className="absolute inset-0 bg-black/25 transition group-hover/play:bg-black/10" aria-hidden />
               <Icon.Play
-                width={big ? 22 : 16}
-                height={big ? 22 : 16}
+                width={16}
+                height={16}
                 className="relative text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]"
                 aria-hidden
               />
@@ -204,7 +291,9 @@ function ClipTile({
           )
         ) : (
           // The placeholder the owner asked for: never blank, never a bare
-          // spinner — it says which state this clip is in.
+          // spinner — it says which state this clip is in. There is nothing to
+          // blur yet here: until the PC finishes, no frame of this clip exists
+          // on this device to show.
           <div className="flex h-full w-full items-center justify-center">
             <Icon.Film
               width={big ? 20 : 15}
@@ -245,6 +334,7 @@ function ClipTile({
       >
         <Icon.Trash width={14} height={14} aria-hidden />
       </button>
+      </BlurFade>
     </li>
   );
 }
@@ -296,8 +386,8 @@ export function PersonasSwapWidget({ onExpand }: { onExpand: () => void }) {
           </div>
         ) : (
           <ul className="space-y-1.5">
-            {swap.clips.slice(0, 3).map((clip) => (
-              <ClipTile key={clip.id} clip={clip} swap={swap} choices={choices} />
+            {swap.clips.slice(0, 3).map((clip, i) => (
+              <ClipTile key={clip.id} clip={clip} swap={swap} choices={choices} index={i} />
             ))}
           </ul>
         )}
@@ -345,8 +435,8 @@ export function PersonasSwapExpanded({ onClose }: { onClose: () => void }) {
           </p>
         ) : (
           <ul className="space-y-2.5">
-            {swap.clips.map((clip) => (
-              <ClipTile key={clip.id} clip={clip} swap={swap} choices={choices} big />
+            {swap.clips.map((clip, i) => (
+              <ClipTile key={clip.id} clip={clip} swap={swap} choices={choices} index={i} big />
             ))}
           </ul>
         )}

@@ -147,6 +147,12 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   Tapping the card opens the whole shelf, where a clip plays in place once the PC has fetched it.
   A fetched clip shows its OWN first frame as the still, not a glyph: the tile loads the video at
   `#t=0.1`, because a video parked at 0 paints grey on an iPhone and the owner reads grey as broken.
+  The still sharpens out of a blur as it decodes, carries how long the clip runs (`0:44`, read off
+  the file's own metadata), and is only fetched once its row comes within a screen — 60 clips are
+  60 range requests over the owner's phone data otherwise. Rows fade in with Magic UI's Blur Fade.
+  On the shelf a pointer can hover a thumbnail to zoom into it (Magic UI's Lens, 2x), which is how
+  two clips of the same scene are told apart; the zoomed copy only exists while the pointer is over
+  it. A touch screen cannot hover, so there the whole thumbnail stays the play button.
   Delete has Undo, which puts the clip back where it was rather than at the top. Each clip is filed
   under the persona it is FOR, picked from the Personas Studio board itself (never a second copy of
   it), with "Open in Personas Studio" going straight to that persona; a persona deleted in the
