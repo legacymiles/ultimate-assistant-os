@@ -1,5 +1,23 @@
 [
  {
+  "id": "82d8ecaf:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Gflow starts by itself at Windows sign-in",
+  "detail": "tools/jarvis-flow/install-autostart.ps1 (run once from the main checkout) puts a Startup shortcut at start-hidden.vbs, which runs flow-serve.mjs with no window and logs to out/flow-serve.log. A second start now says it is already running and exits instead of crashing. README, docs/images.md and the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a2cb2fce:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Refresh the app-records mirror for the Forms record entry",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "18b3fb22:jarvis-chat",
   "date": "2026-12-24",
   "slug": "jarvis-chat",
