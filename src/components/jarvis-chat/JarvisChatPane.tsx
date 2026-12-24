@@ -262,10 +262,21 @@ export function JarvisChatPane({
               <AnimatedShinyText shimmerWidth={60}>waking…</AnimatedShinyText>
             )}
           </span>
-          {/* Labelled and in the open, never behind an icon: which brain thinks
-              here is the owner's choice on every page, not only on Chat. */}
-          <ModelPicker value={model} onChange={setModel} />
         </header>
+
+        {/* Its own row, at the page's own text size, with the word in front of
+            it. The owner asked "where is the llm dropdown menu" while it WAS
+            on screen (2026-12-24) — ModelPicker's own trigger is 10.5px with a
+            sparkle on it, which beside 15px text reads as decoration. A control
+            the owner has to hunt for is a control that is not there. */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft px-2.5 py-2">
+          <span className="text-[15px] text-ink-muted">Thinking with</span>
+          <ModelPicker
+            value={model}
+            onChange={setModel}
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-[15px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
+          />
+        </div>
       </MagicCard>
 
       {asleep && (

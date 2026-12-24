@@ -90,6 +90,7 @@ export function PagePicker({
   /** An address given while the helper was off, opened the moment it is on. */
   const [held, setHeld] = useState("");
   const box = useRef<HTMLInputElement | null>(null);
+  const ways = useRef<HTMLDivElement | null>(null);
   const good = Boolean(normalUrl(address));
 
   // The held address is the promise this panel made; keep it.
@@ -110,8 +111,17 @@ export function PagePicker({
     }
     // No helper: the two ways forward, and put the cursor where the faster one
     // starts rather than making them find it.
+    //
+    // The press has to be SEEN. The owner pressed this on the live site and
+    // said "nothing happens" (2026-12-24) while the panel was already on the
+    // page — so a press that only changed a border colour was, to him, a press
+    // that did nothing. The answer appears on the press now, and the page
+    // scrolls to it.
     setPressed(true);
-    window.setTimeout(() => box.current?.focus(), 0);
+    window.setTimeout(() => {
+      ways.current?.scrollIntoView({ block: "nearest" });
+      box.current?.focus();
+    }, 0);
   }
 
   async function start() {
@@ -167,17 +177,21 @@ export function PagePicker({
         )}
       </div>
 
-      {/* No helper. Say what is true, then give both ways forward — the button
-          above has already been pressed by the time most people read this. */}
-      {!paired && (
-        <div
-          className={`rounded-lg border px-3 py-2.5 ${
-            pressed ? "border-accent/50 bg-accent/[0.07]" : "border-line-soft bg-black/20"
-          }`}
-        >
-          <p className="text-[15px] leading-snug text-ink-muted">
+      {/* Before the press: one line, so nothing is hidden and the button has a
+          reason. After it: the answer, which is what makes the press visible. */}
+      {!paired && !pressed && (
+        <p className="rounded-lg border border-line-soft bg-black/20 px-3 py-2 text-[15px] leading-snug text-ink-muted">
+          This PC is not connected yet. Press <strong className="text-ink">Show my open pages</strong> and Jarvis gives
+          you the two ways to get the form in front of it.
+        </p>
+      )}
+
+      {!paired && pressed && (
+        <div ref={ways} className="rounded-lg border border-accent/50 bg-accent/[0.07] px-3 py-2.5">
+          <h4 className="text-base font-semibold text-ink">Two ways to get the form in front of Jarvis</h4>
+          <p className="mt-1 text-[15px] leading-snug text-ink-muted">
             A website cannot list the tabs you have open — no website can, and Jarvis is a website here. What it CAN do
-            is drive a browser of its own on this PC. Two ways forward:
+            is drive a browser of its own on this PC.
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
