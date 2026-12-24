@@ -122,6 +122,8 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   The paste box is the first and biggest thing in the card; one paste can hold a batch of links and
   the same post twice is said out loud ("1 saved, 1 already here") rather than silently dropped.
   Tapping the card opens the whole shelf, where a clip plays in place once the PC has fetched it.
+  A fetched clip shows its OWN first frame as the still, not a glyph: the tile loads the video at
+  `#t=0.1`, because a video parked at 0 paints grey on an iPhone and the owner reads grey as broken.
   Delete has Undo, which puts the clip back where it was rather than at the top. Each clip is filed
   under the persona it is FOR, picked from the Personas Studio board itself (never a second copy of
   it), with "Open in Personas Studio" going straight to that persona; a persona deleted in the

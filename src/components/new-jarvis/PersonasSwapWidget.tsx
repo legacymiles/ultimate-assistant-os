@@ -175,9 +175,31 @@ function ClipTile({
               type="button"
               onClick={() => setPlaying(true)}
               aria-label={`Play ${clip.title || site} clip`}
-              className="group/play flex h-full w-full items-center justify-center bg-[color-mix(in_oklab,var(--hud)_10%,transparent)] transition hover:bg-[color-mix(in_oklab,var(--hud)_22%,transparent)]"
+              className="group/play relative flex h-full w-full items-center justify-center bg-[color-mix(in_oklab,var(--hud)_10%,transparent)] transition"
             >
-              <Icon.Play width={big ? 22 : 16} height={big ? 22 : 16} className="text-[var(--hud)]" aria-hidden />
+              {/*
+                The clip's own first frame as the still. A `#t=0.1` fragment is
+                what makes it paint: an iPhone (and Chrome with metadata only)
+                shows a grey box for a video parked at 0, and the owner reads
+                that grey box as a broken clip. Muted + playsInline so no phone
+                treats this as autoplaying video.
+              */}
+              <video
+                src={`${clip.videoUrl}#t=0.1`}
+                muted
+                playsInline
+                preload="metadata"
+                tabIndex={-1}
+                aria-hidden
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <span className="absolute inset-0 bg-black/25 transition group-hover/play:bg-black/10" aria-hidden />
+              <Icon.Play
+                width={big ? 22 : 16}
+                height={big ? 22 : 16}
+                className="relative text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]"
+                aria-hidden
+              />
             </button>
           )
         ) : (
