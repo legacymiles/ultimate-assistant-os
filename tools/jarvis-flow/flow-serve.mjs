@@ -28,8 +28,8 @@
 import http from "node:http";
 import { poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
-import { close, running } from "./flow-profile.mjs";
-import { loadLedger, plan, uploadsAllowed } from "./flow-store.mjs";
+import { close, knownSession, running, shot, showSignin, signedIn, verifySignedIn } from "./flow-profile.mjs";
+import { clearSignin, loadLedger, needSignin, plan, signinNeeded, uploadsAllowed } from "./flow-store.mjs";
 import { DRAWER, probe } from "./flow-wangp.mjs";
 
 const PORT = Number(process.env.JARVIS_FLOW_PORT || 3392);
@@ -39,6 +39,51 @@ const IDLE_MS = 10 * 60 * 1000;
 
 let busy = false;
 let idleTimer = null;
+/** True while a sign-in window is open and being waited on. */
+let signingIn = false;
+let warmTimer = null;
+
+/**
+ * Keep the Google session alive, and find out it has died BEFORE a workflow does.
+ *
+ * The owner, 2026-12-24: *"they should both stay signed in. i shouldnt be
+ * getting errors to sign in on my workflows."* A Google session that nothing
+ * ever visits is a session that quietly expires; the first thing to notice used
+ * to be a draw, which is the worst possible moment. So every few hours, while
+ * nothing is drawing, the profile visits Flow: that refreshes Google's own
+ * session cookies the way any real visit does, and if it has lapsed anyway the
+ * standing note is written NOW — while the owner is not waiting on anything —
+ * so the popup can ask them at their leisure instead of in the middle of a job.
+ *
+ * Chrome is closed again afterwards unless it was already open. ~400 MB is not
+ * worth holding for a check.
+ */
+const WARM_MS = Number(process.env.JARVIS_FLOW_WARM_MS || 4 * 60 * 60 * 1000);
+
+async function keepWarm() {
+  if (busy || signingIn) return;
+  const wasOpen = running();
+  try {
+    const ok = await verifySignedIn();
+    if (ok) {
+      clearSignin();
+      console.log("[jarvis-flow] session checked — still signed in");
+    } else {
+      needSignin("Google has signed the Flow profile out. Nano Banana needs you to sign in again; until then pictures come from your own card.");
+      console.log("[jarvis-flow] session checked — SIGNED OUT, a sign-in is waiting in Jarvis");
+    }
+  } catch (e) {
+    console.log(`[jarvis-flow] session check could not run: ${e?.message ?? e}`);
+  } finally {
+    if (!wasOpen && !busy && !signingIn) await close().catch(() => {});
+  }
+}
+
+function scheduleWarm() {
+  clearInterval(warmTimer);
+  warmTimer = setInterval(() => void keepWarm(), WARM_MS);
+  warmTimer.unref?.();
+}
 
 function touchIdle() {
   clearTimeout(idleTimer);
@@ -106,6 +151,17 @@ const server = http.createServer(async (req, res) => {
       // on the Flow lane, so it is reported rather than discovered.
       uploads: uploadsAllowed(),
       browserOpen: running(),
+      // What is known about the Google session WITHOUT opening a 400 MB Chrome
+      // to find out. `state` is the last real verdict, `ageMs` how old it is,
+      // and `needsSignin` the standing note any process can have written. A
+      // caller shows the sign-in button off this, before a draw rather than
+      // after one.
+      session: {
+        ...knownSession(),
+        needsSignin: Boolean(signinNeeded()),
+        why: signinNeeded()?.why ?? "",
+        signingIn,
+      },
       drawer: { up: drawer.up, model: drawer.model, why: drawer.why, at: DRAWER },
       pools: poolsNow(),
     });
@@ -160,6 +216,10 @@ const server = http.createServer(async (req, res) => {
         asked: run.steps,
         images,
         notes: run.notes,
+        // The set finished on the local card, and Nano Banana wants a sign-in.
+        // This is what turns an error the owner could do nothing about into a
+        // button they can press.
+        signinWanted: Boolean(run.signinWanted),
         log,
         // A set can come back partly drawn; say so rather than implying all is well.
         error: images.length ? null : run.fatal?.why || "Nothing was drawn.",
@@ -172,12 +232,78 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  send(res, 404, { ok: false, error: "No such endpoint. Try /health, /quota, or POST /draw." });
+  // ----- signing in, as a real window the owner can see --------------------
+  //
+  // The owner asked for "a pop up screen of the actual login screen". This
+  // opens exactly that: Google's own page, in the Flow profile's own Chrome,
+  // on screen and in front. Nothing here types, and nothing accepts a term on
+  // the owner's behalf — see API.md §10.
+  if (url.pathname === "/signin" && req.method === "POST") {
+    if (busy) {
+      return send(res, 429, {
+        ok: false,
+        error: "A set is drawing right now. The sign-in window would fight it for the browser — try again in a moment.",
+      });
+    }
+    try {
+      signingIn = true;
+      const page = await showSignin();
+      return send(res, 200, {
+        ok: true,
+        at: page.url(),
+        said: "Google's sign-in window is open on your screen. Sign in with the separate Gmail and this page will notice by itself.",
+      });
+    } catch (err) {
+      signingIn = false;
+      return send(res, 500, { ok: false, error: `Could not open the sign-in window: ${err?.message ?? err}` });
+    }
+  }
+
+  // Polled by the popup while the owner signs in. Judges on the URL across
+  // every tab (never a selector -- API.md trap 7) and clears the standing note
+  // the moment it is really back.
+  if (url.pathname === "/signin/status") {
+    // `signedIn`, NEVER `verifySignedIn`. The second one NAVIGATES to Flow's
+    // home to settle the question, and flow-profile.mjs says in so many words
+    // why that must not happen here — it yanks the owner off the Google login
+    // page mid-sign-in. Measured on 2026-12-24 doing exactly that: the window
+    // opened on the login box, the popup polled two seconds later, and the next
+    // screenshot was back on the marketing page. The non-destructive check
+    // reads the URL of every tab instead, which is all this needs.
+    const inOk = await signedIn().catch(() => false);
+    if (inOk) {
+      clearSignin();
+      signingIn = false;
+    }
+    const view = await shot().catch(() => null);
+    return send(res, 200, {
+      ok: true,
+      signedIn: inOk,
+      signingIn,
+      // A live picture of that window, so the popup can show the owner the real
+      // screen rather than claim one exists. Never stored, never logged.
+      at: view?.url ?? null,
+      image: view?.image ?? null,
+    });
+  }
+
+  // Done with the window: park it off-screen again.
+  if (url.pathname === "/signin/close" && req.method === "POST") {
+    signingIn = false;
+    await close().catch(() => {});
+    return send(res, 200, { ok: true });
+  }
+
+  send(res, 404, { ok: false, error: "No such endpoint. Try /health, /quota, POST /draw, or POST /signin." });
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`[jarvis-flow] drawing on http://127.0.0.1:${PORT}  (GET /health, GET /quota, POST /draw)`);
+  console.log(`[jarvis-flow] drawing on http://127.0.0.1:${PORT}  (GET /health, GET /quota, POST /draw, POST /signin)`);
   touchIdle();
+  scheduleWarm();
+  // One check a minute after start, so a session that died while the PC was off
+  // is known about before the first job of the day rather than by failing it.
+  setTimeout(() => void keepWarm(), 60_000).unref?.();
 });
 
 for (const sig of ["SIGINT", "SIGTERM"]) {

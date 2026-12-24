@@ -17,6 +17,7 @@ import { CATEGORY_LABEL, type Category } from "@/lib/armory/catalog";
 import { agentTaskForKeys, connectionRows } from "@/lib/new-jarvis/keySetup";
 import type { SetupStatus } from "@/lib/new-jarvis/useSetup";
 import { SimpleFinConnect } from "../jarvis/SimpleFinConnect";
+import { SignInRows } from "./SignInRows";
 
 /** Ask the Dashboard to show Profile › Connections, optionally opening one row. */
 export const OPEN_CONNECTIONS = "jarvis:open-connections";
@@ -83,6 +84,14 @@ export function Connections({
           Check again
         </button>
       </header>
+
+      {/*
+        First, above the keys. A key that was never set is a feature not switched
+        on yet; a session that has lapsed is a feature that WAS working and has
+        stopped, in the middle of the owner's work. The second is the one worth
+        seeing first.
+      */}
+      <SignInRows />
 
       {[...groups.entries()].map(([cat, list]) => (
         <section key={cat} aria-label={CATEGORY_LABEL[cat]}>

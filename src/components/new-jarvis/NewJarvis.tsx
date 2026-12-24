@@ -128,6 +128,8 @@ import type { DashboardStore, Profile } from "@/lib/new-dashboard/types";
 import { JARVIS_KEY, loadJarvis, saveJarvis, uid } from "@/lib/jarvis/store";
 import { addMemory } from "@/lib/jarvis/memoryClient";
 import { ApprovalPopup } from "./ApprovalPopup";
+import { SignInChips, SignInPopup, type SignInRequest } from "./SignInPopup";
+import { SIGNIN_EVENT, parseSignInAsk } from "@/lib/signin/client";
 import { memoryFromProposal, pendingApprovals, withoutProposal } from "@/lib/new-jarvis/approvals";
 import { isDashboardTool, runDashboardTool } from "@/lib/jarvis/dashboardBridge";
 import { isHubTool as isVideoHubTool } from "@/lib/video-hub/tools";
@@ -1591,6 +1593,27 @@ ${reflex.best.excerpt ?? ""}`.trim()
     return () => window.removeEventListener(ASK_EVENT, onAsk);
   }, []);
 
+  // A lapsed sign-in, from anywhere — a draw that fell back to the local card,
+  // a brain that refused, a badge he pressed. It arrives as a popup with the
+  // real login screen in it, never as an error in a message he can do nothing
+  // with. See src/lib/signin/.
+  const [signIn, setSignIn] = useState<SignInRequest | null>(null);
+  // Closed with a session still out: a chip stays until it is really signed in.
+  // Closing the card is not allowed to be how the problem disappears — and nor
+  // is a second service's chip replacing the first one's.
+  const [signInLeft, setSignInLeft] = useState<SignInRequest[]>([]);
+  useEffect(() => {
+    const onSignIn = (e: Event) => {
+      const ask = parseSignInAsk((e as CustomEvent).detail);
+      if (ask) {
+        setSignIn(ask);
+        setSignInLeft((was) => was.filter((a) => a.id !== ask.id));
+      }
+    };
+    window.addEventListener(SIGNIN_EVENT, onSignIn);
+    return () => window.removeEventListener(SIGNIN_EVENT, onSignIn);
+  }, []);
+
   const answerGate = useCallback(
     (id: string, yes: boolean | "always") => {
       const resolve = gateResolvers.current.get(id);
@@ -2371,6 +2394,24 @@ ${reflex.best.excerpt ?? ""}`.trim()
       {/* Anything waiting for a yes, in front of him, wherever he is on the
           page — never a button to go and find. */}
       <ApprovalPopup approvals={approvals} onGate={answerGateFromPopup} onMemory={answerMemory} />
+
+      {/* A website wants him to sign in again — shown with that website's own
+          login screen in it, and closed by itself the moment it works. */}
+      <SignInPopup
+        request={signIn}
+        onClose={(left) => {
+          setSignIn(null);
+          if (left) setSignInLeft((was) => [...was.filter((a) => a.id !== left.id), left]);
+        }}
+        onSignedIn={(id) => setSignInLeft((was) => was.filter((a) => a.id !== id))}
+      />
+      <SignInChips
+        asks={signInLeft}
+        onOpen={(ask) => {
+          setSignInLeft((was) => was.filter((a) => a.id !== ask.id));
+          setSignIn(ask);
+        }}
+      />
     </div>
   );
 }

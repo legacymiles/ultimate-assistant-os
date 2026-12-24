@@ -20,6 +20,7 @@
 // ---------------------------------------------------------------------------
 
 import { existsSync, readFileSync } from "node:fs";
+import { loginEnv } from "./auth-claude.mjs";
 import { join } from "node:path";
 
 import { DEFAULT_REPO } from "./worktree.mjs";
@@ -86,7 +87,7 @@ export function resolvePick(pick, { key } = {}) {
   const v = String(pick ?? "").trim();
 
   if (!v || v === "claude" || v === "claude-subscription") {
-    return { harness: "claude", model: "", route: "subscription", env: {} };
+    return { harness: "claude", model: "", route: "subscription", env: { ...loginEnv() } };
   }
   if (v === "deepseek") return { harness: "deepseek", model: "", route: "deepseek", env: {} };
 
@@ -95,7 +96,7 @@ export function resolvePick(pick, { key } = {}) {
     if (!SAFE_ID.test(model) || model.includes("/")) {
       throw Object.assign(new Error(`"${model}" isn't a Claude model name.`), { status: 400 });
     }
-    return { harness: "claude", model, route: "subscription", env: {} };
+    return { harness: "claude", model, route: "subscription", env: { ...loginEnv() } };
   }
 
   if (v.startsWith(OPENROUTER_PREFIX)) {
@@ -128,7 +129,11 @@ export function resolvePick(pick, { key } = {}) {
   }
 
   // A bare model name from an older caller ("claude-opus-5-5") is your plan.
-  if (SAFE_ID.test(v) && !v.includes("/")) return { harness: "claude", model: v, route: "subscription", env: {} };
+  // Your plan. `loginEnv()` adds the long-lived CLAUDE_CODE_OAUTH_TOKEN when the
+  // owner has minted one, which is what makes a subscription thread survive the
+  // desktop app refreshing its own auth in memory. Empty when there is none, so
+  // this can only add a working login, never remove one.
+  if (SAFE_ID.test(v) && !v.includes("/")) return { harness: "claude", model: v, route: "subscription", env: { ...loginEnv() } };
   throw Object.assign(new Error(`"${v}" isn't a model the harness knows how to run.`), { status: 400 });
 }
 

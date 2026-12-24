@@ -19,6 +19,8 @@
 // ---------------------------------------------------------------------------
 
 import { mkdirSync } from "node:fs";
+
+import { loginEnv, noteAttempt } from "./auth-claude.mjs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -157,7 +159,13 @@ function brainFailed(raw, status) {
   const problem = explainBrainError(raw);
   // A stop is the owner's doing, not a broken brain: recording it would grey
   // out a perfectly good plan because they changed their mind once.
-  if (problem !== "Stopped.") lastVerdict = { at: Date.now(), ok: false, problem };
+  if (problem !== "Stopped.") {
+    lastVerdict = { at: Date.now(), ok: false, problem };
+    // The sign-in verdict is shared with the harness and the health check, so
+    // one real refusal greys out every surface at once instead of each of them
+    // finding out separately, mid-job.
+    noteAttempt(false, problem);
+  }
   return Object.assign(new Error(problem), { status });
 }
 
@@ -173,6 +181,11 @@ export async function think({ system = "", tools = [], messages = [], model = ""
     throw brainFailed(e, 503);
   }
   mkdirSync(SCRATCH, { recursive: true });
+  // The long-lived token, if the owner has minted one. The SDK reads it from
+  // the environment; without it this falls back to ~/.claude/.credentials.json,
+  // which the desktop app leaves empty (see auth-claude.mjs). Assigning rather
+  // than passing it keeps every later call and child on the same login.
+  Object.assign(process.env, loginEnv());
 
   const { text, images } = transcript(messages);
   // `raw`: an app agent with its own reply format (the Folders agent answers in

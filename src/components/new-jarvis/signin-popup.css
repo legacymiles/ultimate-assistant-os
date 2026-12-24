@@ -1,0 +1,632 @@
+/* ---------------------------------------------------------------------------
+   The sign-in card.
+
+   Drawn into <body>, centred over everything, because a lapsed session is the
+   one thing that must not be behind a tab or inside a message. House standard:
+   big, glass, nothing small, nothing hidden. One question, one full-width
+   button, and the real login window shown live inside it so the owner can see
+   the thing they are being asked to use.
+
+   Same family as approval-popup.css on purpose — a sign-in and an approval are
+   both "Jarvis needs you for a second", and they should not look like two
+   different products.
+   --------------------------------------------------------------------------- */
+
+.njsi {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(4 6 10 / 0.58);
+  backdrop-filter: blur(6px);
+  animation: njsi-veil 220ms ease-out;
+  --njsi-key: #f6c177;
+}
+.njsi[data-tone="ok"] {
+  --njsi-key: #3ddc97;
+}
+.njsi[data-tone="wait"] {
+  --njsi-key: #47e8ff;
+}
+.njsi[data-tone="off"] {
+  --njsi-key: #7d8795;
+}
+
+@keyframes njsi-veil {
+  from {
+    opacity: 0;
+  }
+}
+
+.njsi__card {
+  position: relative;
+  width: min(580px, 100%);
+  max-height: calc(100dvh - 2.5rem);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.3rem 1.15rem;
+  border-radius: 22px;
+  border: 1px solid color-mix(in oklab, var(--njsi-key) 55%, transparent);
+  /* 88% let the page's own headings read straight through the card on a phone,
+     which is the one place this has to be readable at a glance. Glass, still —
+     just not a window. */
+  background: color-mix(in oklab, var(--color-panel, #0d1117) 97%, transparent);
+  backdrop-filter: blur(22px) saturate(1.25);
+  box-shadow:
+    0 28px 70px -22px rgb(0 0 0 / 0.78),
+    0 0 0 1px color-mix(in oklab, var(--njsi-key) 18%, transparent),
+    0 0 52px -20px color-mix(in oklab, var(--njsi-key) 70%, transparent);
+  animation: njsi-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes njsi-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* ----- head ------------------------------------------------------------- */
+
+/* The header is one row of icon + title + close, with the pill on a row of its
+   own underneath. It used to sit beside the title, which worked right up until
+   a two-line headline pushed it down next to the SUBTITLE and crushed that to
+   a narrow column with dead space beside it — caught in a blind review on a
+   real gflow card. A pill whose place depends on how long the headline is
+   isn't a layout. The zero-height ::after is the forced line break: a flex item
+   cannot be both "on its own row" and "only as wide as its text". */
+.njsi__head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  row-gap: 0.5rem;
+}
+
+.njsi__head::after {
+  content: "";
+  order: 4;
+  flex: 0 0 100%;
+  height: 0;
+}
+
+/* The state tone owns the card; the PROVIDER owns the mark, so a Google card
+   and a Claude card are told apart before a word is read. */
+.njsi[data-who="gflow"] .njsi__icon {
+  color: #8ab4f8;
+  background: color-mix(in oklab, #8ab4f8 16%, transparent);
+  border-color: color-mix(in oklab, #8ab4f8 42%, transparent);
+}
+
+.njsi__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  color: var(--njsi-key);
+  background: color-mix(in oklab, var(--njsi-key) 16%, transparent);
+  border: 1px solid color-mix(in oklab, var(--njsi-key) 38%, transparent);
+}
+
+.njsi__icon {
+  order: 1;
+}
+
+/* 1 1 0, not auto: an auto basis lets the headline claim the whole row and
+   pushes the close button onto a line of its own. */
+.njsi__title {
+  order: 2;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.njsi__title h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--color-text, #e8edf5);
+}
+
+/* 0.86rem at 68%, not 0.78 at 52%: this line says what the dead capability is
+   FOR, and it was measured at ~5.2:1 — the smallest, dimmest thing on a card
+   whose whole job is to be read. */
+.njsi__site {
+  margin: 0.2rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 68%, transparent);
+}
+
+.njsi__badge {
+  order: 5;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-left: 3.2rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--njsi-key);
+  background: color-mix(in oklab, var(--njsi-key) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--njsi-key) 34%, transparent);
+}
+
+/* "Not now", in words, 44 high. It was a bare 32x32 glyph: the only way out of
+   the card on a phone, and the smallest thing on it. */
+.njsi__x {
+  order: 3;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  margin: -0.35rem -0.35rem 0 0;
+  font: inherit;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 55%, transparent);
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
+}
+.njsi__x:hover {
+  background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.16);
+  color: var(--color-text, #e8edf5);
+}
+
+/* ----- body ------------------------------------------------------------- */
+
+.njsi__body {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 82%, transparent);
+}
+
+.njsi__said {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--njsi-key);
+  background: color-mix(in oklab, var(--njsi-key) 11%, transparent);
+  border: 1px solid color-mix(in oklab, var(--njsi-key) 26%, transparent);
+}
+
+/* ----- the real window, live -------------------------------------------- */
+
+.njsi__mirror {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--njsi-key) 30%, transparent);
+  background: rgb(0 0 0 / 0.35);
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+}
+
+.njsi__mirror img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 46dvh;
+  object-fit: contain;
+}
+
+.njsi__mirror-wait {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  font-size: 0.86rem;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 60%, transparent);
+}
+
+.njsi__at {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 70%, transparent);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78), transparent);
+}
+
+/* One focus ring for the whole card. The browser default is a near-white
+   0.8px hairline, which on an amber fill is effectively invisible — measured on
+   five of the six controls in a blind review. */
+.njsi :focus-visible,
+.njsi-chip:focus-visible {
+  outline: 2px solid var(--njsi-key, #f6c177);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* ----- actions ---------------------------------------------------------- */
+
+.njsi__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* What the press actually does. A button whose job is to launch something
+   outside the page has to say what will appear, or pressing it is a leap. */
+.njsi__after {
+  margin: 0.1rem 0 0.15rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  text-align: center;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 62%, transparent);
+}
+
+/* Big, obvious, full width — the Obvious Features Law. */
+.njsi__go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3.1rem;
+  padding: 0 1rem;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 620;
+  cursor: pointer;
+  color: #06080c;
+  background: var(--njsi-key);
+  border: 1px solid color-mix(in oklab, var(--njsi-key) 70%, white 10%);
+  box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--njsi-key) 85%, transparent);
+  transition: transform 140ms, filter 140ms, box-shadow 140ms;
+}
+.njsi__go:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow: 0 14px 34px -12px color-mix(in oklab, var(--njsi-key) 95%, transparent);
+}
+.njsi__go:active:not(:disabled) {
+  transform: translateY(0);
+  filter: brightness(0.96);
+}
+.njsi__go:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.njsi__alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 560;
+  cursor: pointer;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 78%, transparent);
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  transition: background 150ms, border-color 150ms, color 150ms;
+}
+/* A step you can see without a colour meter: a blind review measured the old
+   0.05 -> 0.10 fill as "pixel-identical to rest". */
+.njsi__alt:hover {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.3);
+  color: var(--color-text, #e8edf5);
+}
+.njsi__alt:active {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* ----- the token box ---------------------------------------------------- */
+
+.njsi__paste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.njsi__paste label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 80%, transparent);
+}
+.njsi__paste code {
+  font-size: 0.78rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.njsi__how {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 66%, transparent);
+}
+
+.njsi__how-row {
+  margin: 0.15rem 0 0;
+}
+
+.njsi__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.05);
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 82%, transparent);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 150ms, border-color 150ms;
+}
+.njsi__copy:hover {
+  background: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.26);
+}
+
+.njsi__paste-row {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.njsi__paste-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.7rem;
+  padding: 0 0.7rem;
+  border-radius: 11px;
+  font-size: 0.92rem;
+  color: var(--color-text, #e8edf5);
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+.njsi__paste-row input:focus {
+  outline: 2px solid color-mix(in oklab, var(--njsi-key) 70%, transparent);
+  outline-offset: 1px;
+}
+
+.njsi__paste-row button {
+  flex: 0 0 auto;
+  min-height: 2.7rem;
+  padding: 0 1.1rem;
+  border-radius: 11px;
+  font-size: 0.9rem;
+  font-weight: 620;
+  cursor: pointer;
+  color: #06080c;
+  background: var(--njsi-key);
+  border: none;
+}
+.njsi__paste-row button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.njsi__paste p {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: color-mix(in oklab, var(--color-text, #e8edf5) 52%, transparent);
+}
+
+/* ----- motion ----------------------------------------------------------- */
+
+.njsi__spin {
+  animation: njsi-spin 1s linear infinite;
+}
+
+@keyframes njsi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .njsi,
+  .njsi__card {
+    animation: none;
+  }
+  .njsi__spin {
+    animation-duration: 2.4s;
+  }
+  .njsi__go:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Nothing behind the card moves while it is up. `inert` takes the page out of
+   the tab order and the accessibility tree, but it does not stop a wheel, and
+   the dashboard was measured scrolling 300 px under a modal. */
+body.njsi-open {
+  overflow: hidden;
+}
+body.njsi-open .deck-scroll {
+  overflow: hidden !important;
+}
+
+/* The floating voice orb sits bottom-left, exactly where the card's big button
+   lands on a phone — measured overlap of ~61x14 px over the button's corner, so
+   a thumb aiming at "Open the Google sign-in window" could hit the orb. It
+   stands down while a card is up and comes straight back. */
+body.njsi-open .jav-chat__face {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* On a phone the card sits low, where the thumb already is. */
+@media (max-width: 560px) {
+  .njsi {
+    place-items: end center;
+    padding: 0.75rem;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .njsi__card {
+    border-radius: 20px 20px 16px 16px;
+  }
+  .njsi__go {
+    min-height: 3.4rem;
+  }
+
+  /* The header's own rules are width-independent now — see .njsi__head. */
+  .njsi__badge {
+    margin-left: 0;
+  }
+}
+
+/* ----- what is left behind -------------------------------------------------
+   Closing the card must not be how the problem disappears. The chip stays
+   until the session is really signed in, and presses back into the card. */
+
+.njsi__wrong {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #ffb4a2;
+}
+.njsi__wrong code {
+  font-size: 0.82em;
+}
+
+.njsi-chips {
+  position: fixed;
+  right: 1rem;
+  bottom: 5.25rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.njsi-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  max-width: min(92vw, 23rem);
+  padding: 0.55rem 0.95rem;
+  animation: njsi-chip-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, #f6c177 36%, transparent);
+  background: color-mix(in oklab, #f6c177 13%, rgb(10 12 18 / 0.86));
+  backdrop-filter: blur(14px);
+  color: #f6dfb8;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  line-height: 1.3;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.38);
+  transition: transform 140ms, background 150ms;
+}
+.njsi-chip:hover {
+  transform: translateY(-1px);
+  background: color-mix(in oklab, #f6c177 20%, rgb(10 12 18 / 0.9));
+}
+.njsi-chip b {
+  font-weight: 650;
+  color: #ffd79a;
+}
+
+.njsi-chip__dot {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #f6c177;
+  box-shadow: 0 0 0 0 color-mix(in oklab, #f6c177 60%, transparent);
+  animation: njsi-chip-pulse 2.4s ease-out infinite;
+}
+
+@keyframes njsi-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes njsi-chip-pulse {
+  70% {
+    box-shadow: 0 0 0 0.55rem color-mix(in oklab, #f6c177 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, #f6c177 0%, transparent);
+  }
+}
+
+@media (max-width: 560px) {
+  /* Clear of the bottom rail: the chip used to cover the top third of
+     Dashboard / Chat / Studio / More — measured, 21.6 px of overlap. */
+  .njsi-chips {
+    right: 0.75rem;
+    left: 0.75rem;
+    bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+    align-items: stretch;
+  }
+  .njsi-chip {
+    max-width: none;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .njsi-chip,
+  .njsi-chip__dot {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The card folds away rather than vanishing in a frame. */
+.njsi[data-closing="1"] {
+  animation: njsi-veil 160ms ease-in reverse both;
+}
+.njsi[data-closing="1"] .njsi__card {
+  animation: njsi-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes njsi-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .njsi[data-closing="1"],
+  .njsi[data-closing="1"] .njsi__card {
+    animation: none;
+  }
+}

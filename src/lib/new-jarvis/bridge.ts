@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { classify, type BridgeOp, type Verdict } from "./actions";
+import { raiseIfSignIn } from "@/lib/signin/raise";
 
 export const BRIDGE_URL = "http://127.0.0.1:42020";
 const TOKEN_KEY = "new-jarvis:bridge-token";
@@ -482,10 +483,16 @@ export async function call<T = Record<string, unknown>>(
 
   const data = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
   if (!res.ok) {
-    throw new BridgeError(
-      data.error ?? (res.status === 401 ? "This bridge does not know that token — re-pair it." : `The agent answered ${res.status}.`),
-      res.status,
-    );
+    const why =
+      data.error ?? (res.status === 401 ? "This bridge does not know that token — re-pair it." : `The agent answered ${res.status}.`);
+    // Every PC-side failure in the app comes through here — the chat's brain,
+    // mockups, a harness start. So this is the one place that has to recognise
+    // "Claude isn't signed in on this PC" and answer it with the popup and the
+    // real login screen, instead of passing the sentence up to be printed at
+    // the owner with nothing to press. It still throws: the caller's own
+    // handling is unchanged, and the popup is raised alongside it.
+    raiseIfSignIn(why);
+    throw new BridgeError(why, res.status);
   }
   return data as T;
 }
@@ -508,10 +515,10 @@ async function callViaRelay<T = Record<string, unknown>>(
 
   const data = JSON.parse(res.body || "{}") as { error?: string } & Record<string, unknown>;
   if (res.status >= 400) {
-    throw new BridgeError(
-      data.error ?? (res.status === 401 ? "This bridge does not know that token — re-pair it." : `The agent answered ${res.status}.`),
-      res.status,
-    );
+    const why =
+      data.error ?? (res.status === 401 ? "This bridge does not know that token — re-pair it." : `The agent answered ${res.status}.`);
+    raiseIfSignIn(why);
+    throw new BridgeError(why, res.status);
   }
   return data as T;
 }

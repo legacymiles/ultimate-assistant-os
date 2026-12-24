@@ -38,12 +38,20 @@
 
 import { drawLocally, probeLocalDrawer, type DrawerState } from "../image-studio/styleprint/localDraw";
 import { reportCaught } from "../site-errors/client";
+import { GFLOW_URL } from "../signin/connections";
+import { askSignIn, raiseIfSignIn } from "../signin/raise";
 
 /** WanGP takes at most this many reference pictures. */
 export const MAX_PC_REFS = 3;
 
-/** Where the gflow endpoint listens. Loopback by definition. */
-export const GFLOW = "http://127.0.0.1:3392";
+/**
+ * Where the gflow endpoint listens. Loopback by definition.
+ *
+ * The value itself lives in signin/connections.ts, which imports nothing, so
+ * the sign-in client can reach gflow without importing this file and this file
+ * can raise the sign-in popup without importing that client.
+ */
+export const GFLOW = GFLOW_URL;
 
 export type Engine = "gflow" | "flux";
 
@@ -193,10 +201,28 @@ async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImag
     gflowCache = null;
     throw new Error("gflow stopped answering part-way through the picture.");
   }
-  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; images?: GflowImage[] };
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+    images?: GflowImage[];
+    signinWanted?: boolean;
+  };
   if (res.status === 429) throw new Error("gflow is already drawing a picture.");
+  // The set finished -- on the local card, because Google signed the Flow
+  // profile out. The picture is here either way, so this is not an error; it is
+  // a popup with Google's own login screen in it, raised beside the result.
+  // Before this, the same situation ended the draw and handed the page
+  // "Run `node flow.mjs signin` first", which is the error the owner was
+  // getting in his workflows.
+  if (data.signinWanted) {
+    askSignIn("gflow", "A picture was just drawn on your own card because Nano Banana is signed out.");
+  }
   const first = data.images?.[0];
-  if (!res.ok || !data.ok || !first?.image) throw new Error(data.error || "gflow didn't return a picture.");
+  if (!res.ok || !data.ok || !first?.image) {
+    const why = data.error || "gflow didn't return a picture.";
+    raiseIfSignIn(why);
+    throw new Error(why);
+  }
   return first;
 }
 

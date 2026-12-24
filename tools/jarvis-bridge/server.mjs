@@ -48,6 +48,7 @@
 // ---------------------------------------------------------------------------
 
 import * as brain from "./brain.mjs";
+import * as claudeAuth from "./auth-claude.mjs";
 import * as local from "./local.mjs";
 import * as inventory from "./inventory.mjs";
 import * as rclone from "./rclone.mjs";
@@ -184,6 +185,36 @@ const ROUTES = {
   // unmodified Claude Code on this PC. See brain.mjs.
   "POST /brain/claude": (b) => brain.think(b),
   "POST /brain/claude/check": () => brain.check(),
+
+  // ----- keeping Claude signed in on this PC ------------------------------
+  //
+  // The owner, 2026-12-24: "they should both stay signed in... even if i have
+  // to sign in. please make a pop up screen of the actual login screen."
+  //
+  // `signin` opens Claude's OWN approval page (via `claude setup-token`) in a
+  // real window. `collect` is polled by that popup and picks the long-lived
+  // token up by itself. `paste` is the hand path for the run where the window's
+  // transcript catches nothing — a sign-in must never end in "now go and find
+  // it yourself". Nothing here ever returns the token. See auth-claude.mjs.
+  "POST /auth/claude": () => ({ claude: claudeAuth.loginState() }),
+  "POST /auth/claude/signin": () => ({ ...claudeAuth.startSignin(), claude: claudeAuth.loginState() }),
+  "POST /auth/claude/collect": () => {
+    const got = claudeAuth.collectSignin();
+    return { ...got, claude: claudeAuth.loginState() };
+  },
+  "POST /auth/claude/paste": (b) => {
+    const saved = claudeAuth.saveToken(b?.token);
+    if (saved) claudeAuth.noteAttempt(true);
+    return {
+      saved,
+      why: saved ? "" : "That does not look like a Claude token — it should start sk-ant-oat.",
+      claude: claudeAuth.loginState(),
+    };
+  },
+  "POST /auth/claude/forget": () => {
+    claudeAuth.forgetToken();
+    return { claude: claudeAuth.loginState() };
+  },
 
   // Jarvis thinking on the owner's OWN graphics card, through Bionic on this
   // PC. It goes through here rather than straight from the page because Bionic
@@ -550,6 +581,10 @@ const server = http.createServer(async (req, res) => {
       version: VERSION,
       name: "jarvis-bridge",
       capabilities: await capabilities(),
+      // Whether a headless Claude on this PC can actually sign in — reported
+      // BEFORE a job needs it, so the page can offer the button rather than let
+      // the owner find out in the middle of one.
+      claude: claudeAuth.loginState(),
       browserRunning: browser.browserRunning(),
       // The page pairs itself through /pair, so no token ever has to be copied.
       pairable: true,
