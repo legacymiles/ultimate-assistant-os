@@ -1,5 +1,59 @@
 [
  {
+  "id": "a20c5614:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "A detail told to the Forms chat lands as a card with a profile on it, whatever tool the model reaches for",
+  "detail": "Measured live: \"my mailing address is 418 Alder St, Apt 3\" came back as \"Saved your mailing address to your Life Record\" — no card, no profile, no yes, in the one screen built so the owner can see where a detail is going and say no.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a20c5614:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "A detail told to the Forms chat lands as a card with a profile on it, whatever tool the model reaches for",
+  "detail": "Measured live: \"my mailing address is 418 Alder St, Apt 3\" came back as \"Saved your mailing address to your Life Record\" — no card, no profile, no yes, in the one screen built so the owner can see where a detail is going and say no.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8b19ac09:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app record index for the matched-set change",
+  "detail": "I edited docs/apps/jarvis.md while verify was already running, so the gate never saw it and src/lib/timeline/app-records.json went stale -- clean-clone caught it on 89b69c74. The generated index now carries the two new bullets and today's review date.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "89b69c74:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Ask for four pictures and get four that match, not four strangers",
+  "detail": "Asking the chat for several pictures called the drawer once per picture, so each was its own set. The engine holds a set together by drawing the lead and attaching it as a reference to everything after it -- so a loop threw that away and returned pictures that looked like four different cameras had ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "89b69c74:images",
+  "date": "2026-12-24",
+  "slug": "images",
+  "title": "Ask for four pictures and get four that match, not four strangers",
+  "detail": "Asking the chat for several pictures called the drawer once per picture, so each was its own set. The engine holds a set together by drawing the lead and attaching it as a reference to everything after it -- so a loop threw that away and returned pictures that looked like four different cameras had ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9d27be32:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The open-pages press answers even when Jarvis's own browser is empty",
+  "detail": "Measured on the live site with a real click: before the press the step read \"Nothing is open in the browser Jarvis drives yet\", during it \"Looking…\", and after it the same sentence. The owner's helper was reachable all along, so the branch he pressed in was the empty-list one, not the unpaired one I",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e559a57a:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
