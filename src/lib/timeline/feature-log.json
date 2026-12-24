@@ -1,5 +1,14 @@
 [
  {
+  "id": "e559a57a:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The open-pages press answers even when Jarvis's own browser is empty",
+  "detail": "Measured on the live site with a real click: before the press the step read \"Nothing is open in the browser Jarvis drives yet\", during it \"Looking…\", and after it the same sentence. The owner's helper was reachable all along, so the branch he pressed in was the empty-list one, not the unpaired one I",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "00a7ef1a:jarvis-chat",
   "date": "2026-12-24",
   "slug": "jarvis-chat",
