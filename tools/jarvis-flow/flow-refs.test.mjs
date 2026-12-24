@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadRefs, mimeFromPath, refKind } from "./flow-refs.mjs";
+import { loadRefs, mimeFromPath, refKind, refToFile } from "./flow-refs.mjs";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
@@ -97,5 +97,36 @@ describe("loadRefs", () => {
     expect(loadRefs()).toEqual({ refs: [], bad: [] });
     expect(loadRefs([])).toEqual({ refs: [], bad: [] });
     expect(loadRefs(PNG)).toEqual({ refs: [PNG], bad: [] });
+  });
+});
+
+describe("refToFile", () => {
+  it("gives every reference a UNIQUE name, not just a unique folder", () => {
+    // Flow's ingredients list keeps every past upload and is matched by
+    // filename, so two runs that both produced "ref-1.jpg" would attach the
+    // older picture. This is the whole reason the name carries a stamp.
+    const a = refToFile(PNG, 0);
+    const b = refToFile(PNG, 0);
+    expect(a).not.toBe(null);
+    expect(b).not.toBe(null);
+    expect(a.split(/[\\/]/).pop()).not.toBe(b.split(/[\\/]/).pop());
+  });
+
+  it("keeps the picture's own kind in the extension", () => {
+    expect(refToFile(PNG, 0).endsWith(".png")).toBe(true);
+    expect(refToFile("data:image/jpeg;base64,/9j/4AAQ", 0).endsWith(".jpg")).toBe(true);
+    expect(refToFile("data:image/webp;base64,UklGRg==", 0).endsWith(".webp")).toBe(true);
+  });
+
+  it("writes the real bytes, so the file is the picture", () => {
+    const path = refToFile(PNG, 0);
+    const bytes = readFileSync(path);
+    expect(bytes.equals(Buffer.from("iVBORw0KGgo=", "base64"))).toBe(true);
+  });
+
+  it("refuses anything that is not an image data URL", () => {
+    expect(refToFile("C:/pictures/cat.png", 0)).toBe(null);
+    expect(refToFile("https://example.com/cat.png", 0)).toBe(null);
+    expect(refToFile("data:text/plain;base64,aGk=", 0)).toBe(null);
   });
 });

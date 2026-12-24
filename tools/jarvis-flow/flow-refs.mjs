@@ -12,22 +12,21 @@
 // takes, and because holding bytes in memory means nothing has to be cleaned up
 // afterwards.
 //
-// WHERE THEY ACTUALLY WORK, as of 2026-12-23: the Flux 2 lane on the owner's own
-// card. The Flow lane cannot use them yet -- Flow gates its first upload behind
-// a "Rights to use this image" agreement that only the owner can accept, so
-// nothing here clicks it. `flowCanUseRefs` is the single place that records
-// that, so when the agreement is given there is one flag to flip rather than a
-// hunt through the engine.
+// The Flux 2 lane takes them as data URLs. The Flow lane has to UPLOAD them,
+// and Flow gates the first upload of a profile behind a "Rights to use this
+// image" agreement that only the owner can accept -- so that is recorded on the
+// profile (`uploadsAllowed` in the store) rather than compiled in, and
+// `flow.mjs allow-uploads` is what puts the owner in front of the dialog.
+// Uploading needs a real file, so a data URL is spilled to a temp file first.
 // ---------------------------------------------------------------------------
 
-import { readFileSync } from "node:fs";
-
-/** Flow uploads are gated behind an agreement the owner has not given. */
-export const flowCanUseRefs = false;
+import { readFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /** Why a Flow step cannot honour a caller's reference. Shown, never swallowed. */
 export const FLOW_REFS_WHY =
-  "Flow needs your one-time 'Rights to use this image' agreement before it will accept an upload";
+  "Flow needs your one-time 'Rights to use this image' agreement — run `node flow.mjs allow-uploads`";
 
 /**
  * What a caller handed us.
@@ -95,4 +94,24 @@ export function loadRefs(refs = []) {
     }
   }
   return { refs: ok, bad };
+}
+
+/**
+ * A data URL as a real file on disk, because a file chooser needs one.
+ *
+ * Written to the system temp directory, not the project: these are somebody
+ * else's pictures passing through, and nothing should be left in a repo.
+ */
+export function refToFile(dataUrl, index = 0) {
+  const m = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(String(dataUrl).trim());
+  if (!m) return null;
+  const ext = m[1].includes("png") ? "png" : m[1].includes("webp") ? "webp" : m[1].includes("gif") ? "gif" : "jpg";
+  const dir = mkdtempSync(join(tmpdir(), "gflow-ref-"));
+  // The NAME has to be unique, not just the directory: Flow's ingredients list
+  // keeps every past upload, and it is matched by filename -- a second
+  // "ref-1.jpg" would attach the one from last week.
+  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const path = join(dir, `gflow-${stamp}-${index + 1}.${ext}`);
+  writeFileSync(path, Buffer.from(m[2], "base64"));
+  return path;
 }

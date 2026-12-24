@@ -345,6 +345,122 @@ export async function attachReference(page, assetUrl) {
   return { attached: ok, why: ok ? "lead image attached" : "menu would not close" };
 }
 
+/**
+ * Open the ingredients menu and start an upload, returning the file chooser.
+ *
+ * Shared by attachUpload and by the `allow-uploads` command, because the
+ * agreement dialog only appears once a file has actually been chosen -- there
+ * is no way to show the owner the dialog without getting this far.
+ */
+export async function startUpload(page) {
+  const trigger = page.locator(SEL.addIngredients).first();
+  if (!(await trigger.count().catch(() => 0))) throw new Error("no Add ingredients button (not in a project?)");
+  await trigger.click({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+
+  const upload = page.locator(".cdk-overlay-container button").filter({ hasText: /Upload media/i }).first();
+  if (!(await upload.count().catch(() => 0))) throw new Error("no 'Upload media' in the ingredients menu");
+
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: 20_000 }),
+    upload.click({ timeout: 8000 }),
+  ]);
+  return chooser;
+}
+
+/** Is Flow's "Rights to use this image" dialog on screen right now? */
+export async function rightsDialogOpen(page) {
+  return page.evaluate(() => {
+    const c = document.querySelector(".cdk-overlay-container");
+    if (!c) return false;
+    return /Rights to use this image/i.test(c.innerText || "");
+  });
+}
+
+/**
+ * Upload a picture from disk and attach it to the next prompt.
+ *
+ * The uploaded item is found by DIFFING the menu's thumbnails before and after,
+ * for the same reason attachReference matches by thumbnail URL: Flow titles by
+ * content, entries repeat, and positions shift as images land. Whatever is new
+ * after the upload is the upload.
+ *
+ * Returns { attached, why }. It never throws for an ordinary failure -- a set
+ * that loses its reference should say so and carry on, not die.
+ */
+export async function attachUpload(page, filePath, { timeoutMs = 90_000 } = {}) {
+  if (!filePath) return { attached: false, why: "no file to upload" };
+
+  // An uploaded file is listed by NAME with a generic file icon -- it has no
+  // <img> thumbnail, so diffing thumbnails (which is how the lead image is
+  // found) silently finds nothing and the reference is dropped. Measured
+  // 2026-12-23: after an upload the item reads "image fb-1.jpg Image" and the
+  // count of items carrying an <img> goes DOWN, not up.
+  const base = String(filePath).split(/[\\/]/).pop();
+  const findByName = () =>
+    page.evaluate((want) => {
+      const c = document.querySelector(".cdk-overlay-container");
+      const items = [...(c?.querySelectorAll('[role="menuitem"], button') ?? [])];
+      for (let i = 0; i < items.length; i += 1) {
+        const t = (items[i].innerText || "").replace(/\s+/g, " ").trim();
+        // "Uploading <name>" means it is still on its way up.
+        if (t.includes(want) && !/^Uploading/i.test(t)) return i;
+      }
+      return -1;
+    }, base);
+
+  let chooser;
+  try {
+    chooser = await startUpload(page);
+  } catch (err) {
+    await page.keyboard.press("Escape").catch(() => {});
+    return { attached: false, why: err.message };
+  }
+
+  await chooser.setFiles(filePath).catch(() => {});
+
+  // The agreement gate. Only the owner can pass it, so do not wait it out --
+  // say which command puts them in front of it.
+  await page.waitForTimeout(2500);
+  if (await rightsDialogOpen(page)) {
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(800);
+    return { attached: false, why: "Flow is asking to agree to its upload terms — run `node flow.mjs allow-uploads` once" };
+  }
+
+  const deadline = Date.now() + timeoutMs;
+  let idx = -1;
+  while (Date.now() < deadline) {
+    await page.waitForTimeout(1500);
+    idx = await findByName();
+    if (idx >= 0) break;
+  }
+  if (idx < 0) {
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(800);
+    return { attached: false, why: `the upload (${base}) never finished in the ingredients list` };
+  }
+
+  await page
+    .locator('.cdk-overlay-container [role="menuitem"], .cdk-overlay-container button')
+    .nth(idx)
+    .click({ timeout: 6000 })
+    .catch(() => {});
+  await page.waitForTimeout(1200);
+
+  const add = page.locator(".cdk-overlay-container button").filter({ hasText: /^Add to prompt$/i }).first();
+  if (await add.count().catch(() => 0)) {
+    await add.click({ timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(2000);
+  }
+
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(1000);
+
+  const ok = await page.locator(`${SEL.promptBox}:visible`).first().isVisible().catch(() => false);
+  return { attached: ok, why: ok ? "your reference uploaded and attached" : "menu would not close" };
+}
+
 /** The project a set is living in, once Flow has made one. */
 export function projectUrlOf(page) {
   const m = /^(https:\/\/flow\.google\.com\/project\/[0-9a-f-]+)/.exec(page.url());

@@ -59,3 +59,20 @@ export function plan() {
   const p = String(process.env.JARVIS_FLOW_PLAN || "none").toLowerCase();
   return ["none", "pro", "ultra"].includes(p) ? p : "none";
 }
+
+/**
+ * Has the owner accepted Flow's upload agreement on this profile?
+ *
+ * Flow gates the FIRST upload behind a "Rights to use this image" dialog. Only
+ * the owner can accept it, so this is recorded rather than compiled in: a
+ * source constant would mean editing code to turn on something the owner
+ * agreed to in a browser, and the agreement belongs to the profile on disk,
+ * which is exactly where the ledger already lives.
+ */
+export function uploadsAllowed(ledger = loadLedger()) {
+  return ledger?.uploadsAllowed === true;
+}
+
+export function rememberUploadsAllowed() {
+  return saveLedger({ ...loadLedger(), uploadsAllowed: true });
+}

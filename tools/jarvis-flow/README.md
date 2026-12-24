@@ -34,12 +34,15 @@ cannot use references at all:
 - **the lead reference** — automatic, always on: image 1 of a set is attached to
   every later image so the set matches. Nothing to pass.
 - **your own reference** — `--ref <path>` (CLI) or `"refs": ["data:image/..."]`
-  (HTTP). Works on the **Flux 2 lane**. The **Flow lane cannot use it yet**:
-  Flow gates the first upload behind a "Rights to use this image" agreement
-  that only the owner can accept, so nothing here clicks it, and a Flow step
-  with refs SAYS it could not use them rather than quietly drawing without.
+  (HTTP). Works on **both lanes**: uploaded and attached on Nano Banana, passed
+  as a data URL to Flux 2.
 
-See API.md §6 for how to unblock it, and why a reference lowers the render size.
+Flow asks once per profile to agree to its upload terms. Nothing here clicks
+that — `node flow.mjs allow-uploads` opens a visible window so the owner can,
+and records it only once Flow has really accepted an upload.
+
+See API.md §6 for the two upload traps, and why a reference lowers the Flux
+render size.
 
 ## Why this exists
 

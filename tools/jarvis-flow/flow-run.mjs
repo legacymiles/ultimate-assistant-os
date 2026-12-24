@@ -20,12 +20,13 @@ import { createHash } from "node:crypto";
 
 import { POOL_LABEL, record, remaining } from "./flow-quota.mjs";
 import { LANES, planSet } from "./flow-set.mjs";
-import { FLOW_REFS_WHY, flowCanUseRefs, loadRefs } from "./flow-refs.mjs";
+import { FLOW_REFS_WHY, loadRefs, refToFile } from "./flow-refs.mjs";
 import { asDataUrl, drawWithWanGP, probe } from "./flow-wangp.mjs";
 import {
   MODEL_RADIO,
   assetUrls,
   attachReference,
+  attachUpload,
   downloadAsset,
   openComposer,
   projectUrlOf,
@@ -34,7 +35,7 @@ import {
   waitForNewAssets,
 } from "./flow-draw.mjs";
 import { openContext, verifySignedIn } from "./flow-profile.mjs";
-import { loadLedger, plan, saveLedger } from "./flow-store.mjs";
+import { loadLedger, plan, saveLedger, uploadsAllowed } from "./flow-store.mjs";
 
 /**
  * Draw a set.
@@ -46,16 +47,21 @@ import { loadLedger, plan, saveLedger } from "./flow-store.mjs";
  */
 export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs = [] }, { onLine = () => {}, onImage = null } = {}) {
   const line = (s) => onLine(s);
-  // Caller-supplied references. Loaded once, before anything is drawn, so a
-  // typo in a path is reported immediately rather than after a minute of
-  // rendering.
-  const { refs: given, bad: badRefs } = loadRefs(refs);
-  for (const b of badRefs) line(`note: ignoring a reference — ${b}`);
-  if (given.length && !flowCanUseRefs) {
-    line(`note: ${given.length === 1 ? "your reference image" : `your ${given.length} reference images`} can only be used by the Flux 2 lane — ${FLOW_REFS_WHY}.`);
-  }
   const now = Date.now();
   let ledger = loadLedger();
+
+  // Caller-supplied references. Loaded once, before anything is drawn, so a
+  // typo in a path is reported immediately rather than after a minute of
+  // rendering. Must come AFTER the ledger exists -- it is what records whether
+  // the owner has agreed to Flow's upload terms.
+  const { refs: given, bad: badRefs } = loadRefs(refs);
+  for (const b of badRefs) line(`note: ignoring a reference — ${b}`);
+  // Flow needs real files to upload; Flux takes the data URLs as they are.
+  const canUpload = uploadsAllowed(ledger);
+  const refFiles = given.length && canUpload ? given.map((r, i) => refToFile(r, i)).filter(Boolean) : [];
+  if (given.length && !canUpload) {
+    line(`note: ${given.length === 1 ? "your reference image" : `your ${given.length} reference images`} can only be used by the Flux 2 lane — ${FLOW_REFS_WHY}.`);
+  }
   const { steps, notes } = planSet({ count, plan: plan(), ledger, now, size, pin });
   for (const n of notes) line(`note: ${n}`);
 
@@ -156,6 +162,14 @@ export async function drawSet({ prompt, count = 1, size = "1k", pin = null, refs
       // the next image on, once the project exists. Both pictures are kept and
       // both are charged, so the ledger matches what Flow actually did.
       line("      (first run: no project yet, so Flow draws this one on its own defaults — x2, and the model is Flow's)");
+    }
+
+    // The caller's own references go on EVERY Flow image: they are what holds a
+    // character or a product steady, and unlike the lead they are not implied
+    // by anything already in the project.
+    for (const file of refFiles) {
+      const up = await attachUpload(page, file);
+      line(`      ${up.attached ? "(your reference attached)" : `(your reference was not attached: ${up.why})`}`);
     }
 
     // The set's lead image, handed to every later prompt so 2.1 matches it.

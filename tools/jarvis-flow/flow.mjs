@@ -19,7 +19,9 @@ import { join } from "node:path";
 import { PLANS, poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
 import { FLOW_URL, close, openContext, openFlow, signedIn, verifySignedIn } from "./flow-profile.mjs";
-import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan } from "./flow-store.mjs";
+import { openComposer, rightsDialogOpen, startUpload } from "./flow-draw.mjs";
+import { refToFile } from "./flow-refs.mjs";
+import { LEDGER_PATH, PROFILE_DIR, loadLedger, plan, rememberUploadsAllowed, uploadsAllowed } from "./flow-store.mjs";
 
 const PLAN_LABEL = {
   [PLANS.NONE]: "no Google AI plan (20 NB3 · 400 NB2.1 a day)",
@@ -166,6 +168,80 @@ async function cmdDraw(argv) {
   return saved.length ? 0 : 1;
 }
 
+/**
+ * Put the owner in front of Flow's upload agreement, in a window they can see.
+ *
+ * Flow will not accept an uploaded reference until someone has agreed to
+ * "Rights to use this image" on that account. Accepting terms is the owner's
+ * to do, never the automation's -- so this opens a VISIBLE window, gets as far
+ * as the dialog, and then waits. It only records the agreement after Flow
+ * itself has accepted an upload, so a dismissed dialog cannot be mistaken for
+ * a yes.
+ */
+async function cmdAllowUploads() {
+  if (uploadsAllowed()) {
+    out("Uploads are already allowed on this profile — reference images work on Nano Banana.");
+    return 0;
+  }
+
+  const cx = await openContext({ visible: true });
+  try {
+    if (!(await verifySignedIn(cx))) {
+      out("Not signed in. Run `node flow.mjs signin` first.");
+      return 2;
+    }
+    const page = cx.pages()[0] ?? (await cx.newPage());
+    await openComposer(page, { projectUrl: loadLedger().projectUrl || null });
+
+    // A real file has to be chosen before Flow shows the dialog at all.
+    const sample = refToFile(
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    );
+    const chooser = await startUpload(page);
+    await chooser.setFiles(sample);
+    await page.waitForTimeout(3000);
+
+    if (await rightsDialogOpen(page)) {
+      out("");
+      out("  Flow is asking YOU to agree to its upload terms:");
+      out("");
+      out("    \"Rights to use this image — make sure you have the necessary rights");
+      out("     to any content you upload... comply with Google's Prohibited Use Policy.\"");
+      out("");
+      out("  Read it in the window and click 'I agree' if you accept. I will not click it.");
+      out("  Waiting up to 5 minutes...");
+      out("");
+    }
+
+    const deadline = Date.now() + 5 * 60_000;
+    let agreed = false;
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(2000);
+      if (await rightsDialogOpen(page)) continue;
+      // The dialog is gone. That alone is not a yes -- it is also what Cancel
+      // looks like. Flow accepting the upload is the proof, so wait for the
+      // picture to turn up in the ingredients list.
+      const landed = await page.evaluate(() => {
+        const c = document.querySelector(".cdk-overlay-container");
+        return [...(c?.querySelectorAll('[role="menuitem"], button') ?? [])].some((el) => el.querySelector("img"));
+      });
+      if (landed) { agreed = true; break; }
+    }
+
+    if (!agreed) {
+      out("No upload went through, so nothing was recorded. Run this again when you are ready.");
+      return 1;
+    }
+
+    rememberUploadsAllowed();
+    out("Agreed — uploads are allowed on this profile now.");
+    out("Reference images will be used on Nano Banana as well as Flux 2 from here on.");
+    return 0;
+  } finally {
+    await close(cx);
+  }
+}
+
 async function main() {
   const [cmd] = process.argv.slice(2);
   switch (cmd) {
@@ -175,6 +251,8 @@ async function main() {
       return cmdQuota();
     case "signin":
       return cmdSignin();
+    case "allow-uploads":
+      return cmdAllowUploads();
     case "draw":
       return cmdDraw(process.argv.slice(3));
     default:
@@ -183,7 +261,8 @@ async function main() {
       out("  node flow.mjs signin    sign in once, in a visible window");
       out("  node flow.mjs status    signed in? which plan? is the browser healthy?");
       out("  node flow.mjs quota     what is left in each pool today");
-      out('  node flow.mjs draw "<prompt>" [--count N] [--out DIR] [--model nb3|2.1]');
+      out("  node flow.mjs allow-uploads   agree once, so --ref works on Nano Banana");
+      out('  node flow.mjs draw "<prompt>" [--count N] [--out DIR] [--model nb3|2.1] [--ref PATH]');
       out("");
       out("  A set leads on Nano Banana 3 and continues on 2.1, with the lead");
       out("  attached as a reference so the rest match it.");

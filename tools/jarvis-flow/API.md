@@ -1,7 +1,7 @@
 # gflow image — the API
 
 **Read this before using gflow.** It is the contract: what it takes, what it
-gives back, what it costs, and the eight things that have already caught
+gives back, what it costs, and the ten things that have already caught
 somebody out. The skill (`jarvis-flow`) says *when* to reach for this tool; this
 file says *how* it behaves.
 
@@ -33,6 +33,7 @@ node tools\jarvis-flow\flow.mjs status      # is it signed in?
 node tools\jarvis-flow\flow.mjs quota       # what is left today
 node tools\jarvis-flow\flow.mjs draw "<prompt>" [options]
 node tools\jarvis-flow\flow.mjs signin      # opens a VISIBLE window for the owner
+node tools\jarvis-flow\flow.mjs allow-uploads   # once, so --ref works on Nano Banana
 ```
 
 | Option | Meaning |
@@ -41,7 +42,7 @@ node tools\jarvis-flow\flow.mjs signin      # opens a VISIBLE window for the own
 | `--out DIR` | Where to write them. Default: the current directory. |
 | `--model nb3\|2.1` | Pin every image to one model instead of using the ladder. |
 | `--size 1k\|2k` | 2k needs a paid Flow plan; on the free tier it is refused. |
-| `--ref PATH` | A reference image. Repeatable. **Read §6 first.** |
+| `--ref PATH` | Your own picture to draw from. Repeatable. Works on BOTH lanes. §6. |
 
 Exit codes: `0` drew at least one image · `1` drew nothing · `2` not signed in.
 
@@ -216,32 +217,46 @@ node tools\jarvis-flow\flow.mjs draw "the same helmet, underwater" --ref .\helme
 CLI takes **paths**; HTTP takes **data URLs** (it shares no filesystem with its
 caller). Both become data URLs internally. png / jpg / webp / gif. Max 8.
 
-**Where they actually work today (2026-12-23):**
+**Both lanes use them**, since 2026-12-23:
 
 | Lane | Uses your reference? |
 |---|---|
-| **Flux 2 Klein** (the owner's card) | **Yes** |
-| **Nano Banana 3 / 2.1** (Flow) | **No — blocked, see below** |
+| **Nano Banana 3 / 2.1** (Flow) | **Yes** — uploaded and attached per image |
+| **Flux 2 Klein** (the owner's card) | **Yes** — passed as a data URL |
 
-Flow gates its **first upload** behind a dialog the automation must not click:
+Flow gates the **first upload on a profile** behind a dialog the automation must
+not click:
 
 > **Rights to use this image** — "Make sure you have the necessary rights to any
 > content or files that you upload, including content of minors… you must comply
 > with Google's Prohibited Use Policy." **[Cancel] [I agree]**
 
-Accepting terms on the owner's behalf is not something a session does. So:
+Accepting terms on the owner's behalf is not something a session does. So there
+is a command that puts them in front of it and waits:
 
-- gflow **never** clicks it, and
-- when you pass `refs` and a Flow step runs, it **says so on that image** rather
-  than drawing something that ignores your picture. A silently ignored argument
-  is the worst outcome (see §5).
+```powershell
+node tools\jarvis-flow\flow.mjs allow-uploads
+```
 
-**To unblock it:** the owner runs `flow.mjs signin`, uploads any image once via
-the composer's **Add ingredients → Upload media**, and clicks **I agree**. It is
-asked once per account and sticks in the profile. Then flip `flowCanUseRefs` in
-`flow-refs.mjs` and wire `attachUpload` — the selector work is already scouted:
-the file chooser opens in ~40 ms from the "Upload media" button, and uploads are
-matched in the ingredients list by **thumbnail URL**, never by title.
+It opens a **visible** window, gets as far as the dialog, and records the
+agreement **only after Flow actually accepts an upload** — a dismissed dialog
+looks the same as a cancelled one, so the upload landing is the proof. The
+answer lives on the profile (`uploadsAllowed` in the ledger), not in source, so
+nothing has to be edited to switch it on. Until it is given, a Flow step with
+refs **says** it could not use them rather than drawing something that ignores
+your picture.
+
+**Two things about uploads that cost an hour:**
+
+- **An uploaded file has NO thumbnail.** It is listed by name with a generic
+  file icon (`image fb-1.jpg Image`), so the count of items carrying an `<img>`
+  goes *down* after an upload, not up. Diffing thumbnails — which is how the
+  lead image in 6a is found — silently finds nothing and drops the reference.
+  Uploads are matched by **filename**; library items are matched by thumbnail
+  URL. Two different lists, two different rules.
+- **The filename must be unique per run.** Flow keeps every past upload in that
+  list forever, so a second `ref-1.jpg` would attach the one from last week.
+  `refToFile` stamps each name.
 
 ### 6c. A reference costs VRAM
 
@@ -318,10 +333,13 @@ down with it.
 7. **The sign-in check lied twice** — it watched only the first tab, and a
    visible `accounts.google.com` link exists when you *are* signed in. It is
    judged on the URL now, across every tab (`readSession`).
-8. **Ingredients are matched by thumbnail URL, not title.** Flow auto-titles by
+8. **An upload has no thumbnail, a library item has no useful title.** Match
+   uploads by filename (unique per run) and library items by thumbnail URL
+   (§6b). Getting these the wrong way round drops the reference in silence.
+9. **Ingredients are matched by thumbnail URL, not title.** Flow auto-titles by
    content, so six foxes give six entries all called "Red fox on snowy ridge",
    and positions shift as images land.
-9. **Chrome opens only when a Flow step needs it.** An all-local set must work
+10. **Chrome opens only when a Flow step needs it.** An all-local set must work
    while signed out — do not add an eager sign-in check.
 
 ---
