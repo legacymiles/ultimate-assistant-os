@@ -85,6 +85,14 @@ export interface Block {
   gate: Gate | null;
   /** What was attached, as small previews. The media itself is not kept. */
   media?: { kind: "image" | "video" | "audio"; name: string; thumb: string }[];
+  /**
+   * Pictures `draw_image` made this turn, shown in the answer.
+   *
+   * Kept on the block rather than pushed through the answer text: a data URL
+   * in markdown would be thousands of characters of noise in the transcript,
+   * in the model's next context, and in anything that reads a block back.
+   */
+  drawn?: { image: string; label: string }[];
   /** The OpenRouter model picked for this block, when not the default. */
   model?: string;
   /**

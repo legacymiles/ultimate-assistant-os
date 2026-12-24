@@ -816,8 +816,15 @@ export function NewJarvis() {
   }, []);
 
 
-  /** The running turn's attachments and where it came from, for tools that take them (app_builder). */
-  const turnRef = useRef<{ media: ChatMedia[]; origin: "chat" | "autopilot" }>({ media: [], origin: "chat" });
+  /**
+   * The running turn's attachments, where it came from, and which block it is
+   * writing into — for tools that take them (app_builder, draw_image).
+   *
+   * `blockId` is how a tool puts something ON the answer while the turn is
+   * still going: draw_image shows each picture the moment it lands rather than
+   * holding a set back for a minute a piece.
+   */
+  const turnRef = useRef<{ media: ChatMedia[]; origin: "chat" | "autopilot"; blockId: string }>({ media: [], origin: "chat", blockId: "" });
 
   /**
    * One tool call, sent wherever it actually runs.
@@ -1038,6 +1045,51 @@ export function NewJarvis() {
           note: `App Builder is now OPEN on their screen with this request, and its super agent has started — it ${out.media ? "watches what was attached, " : ""}asks what the app is for, and proposes features to accept, deny or edit. Tell them in one short line that it's open in front of them and what to do next (answer its questions there). Do not paste the link.${
             filed?.said ? ` ${filed.said} Say that in the same line.` : ""
           }${filed?.needsClient ? " They said this is for a client but didn't say which one — ask whose it is in the same line, then call client_project save with their name." : ""}`,
+        };
+      }
+
+      if (tool === "draw_image") {
+        // The BROWSER draws. Both engines listen on 127.0.0.1 and the chat's
+        // server half is a Cloudflare Worker, which cannot reach them -- the
+        // same reason app_builder runs here. See docs/images.md.
+        const { drawOnMyPc, probeAnyDrawer } = await import("@/lib/images/pcDraw");
+        const { NO_DRAWER, planDraw, refsFrom, sayDrawn } = await import("@/lib/new-jarvis/drawImage");
+
+        const plan = planDraw(args);
+        if (!plan.prompt) throw new Error("Nothing to draw — say what the picture should be.");
+        if (!(await probeAnyDrawer(true)).up) throw new Error(NO_DRAWER);
+
+        // A photo on THIS message is the reference, without anyone saying so.
+        const refs = await refsFrom(turnRef.current.media);
+
+        const made: { image: string; label: string }[] = [];
+        let note: string | undefined;
+        let failed = "";
+        for (let i = 0; i < plan.count; i += 1) {
+          let out: Awaited<ReturnType<typeof drawOnMyPc>> = null;
+          try {
+            out = await drawOnMyPc({ prompt: plan.prompt, width: plan.width, height: plan.height, refs });
+          } catch (err) {
+            failed = err instanceof Error ? err.message : "the drawer stopped part-way.";
+            break;
+          }
+          if (!out) break;
+          made.push({ image: out.image, label: out.label });
+          if (out.note) note = out.note;
+          // Show each one the moment it lands, rather than making them wait
+          // for the whole set: a Flow render is about a minute.
+          if (turnRef.current.blockId) patch(turnRef.current.blockId, { drawn: [...made] });
+        }
+
+        // Some of a set is still a result. Only nothing at all is a failure.
+        if (!made.length) throw new Error(failed || NO_DRAWER);
+
+        return {
+          drawn: made.length,
+          engine: made[0].label,
+          ...(refs.length ? { usedTheirPhoto: refs.length } : {}),
+          ...(failed ? { stoppedAfter: failed } : {}),
+          note: sayDrawn(made.length, made[0].label, note),
         };
       }
 
@@ -1276,7 +1328,7 @@ export function NewJarvis() {
       // job handed over by setup.
       const handed = opts.media ?? null;
       const attached = handed ?? (source === "typed" && rawText === undefined ? media : []);
-      turnRef.current = { media: attached, origin: handed ? "autopilot" : "chat" };
+      turnRef.current = { media: attached, origin: handed ? "autopilot" : "chat", blockId: "" };
       const command = (rawText ?? input).trim() || (attached.length ? "Look at what I attached." : "");
       if (!command) return;
       const runMode = opts.mode ?? mode;
@@ -1345,6 +1397,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
         ...(attached.length ? { media: attached.map((m) => ({ kind: m.kind, name: m.name, thumb: m.thumb })) } : {}),
         ...(chatModel ? { model: chatModel } : {}),
       });
+      turnRef.current.blockId = block.id;
       setBlocks((bs) => [block, ...bs].slice(0, MAX_LIVE_BLOCKS));
       // A turn typed into the main box belongs on the Chat tab. A turn BORROWED
       // by a pane does not: the pane is already drawing the steps and the gates

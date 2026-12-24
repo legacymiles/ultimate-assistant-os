@@ -607,6 +607,24 @@ function Turn({
           {/* The brain changed mid-turn — said quietly, above the answer. */}
           {block.note && <p className="njc-note">{block.note}</p>}
 
+          {/* Pictures draw_image made. Above the words, because the picture IS
+              the answer — the sentence under it is the caption. */}
+          {block.drawn?.length ? (
+            <div className="njc-drawn" data-n={block.drawn.length}>
+              {block.drawn.map((d, i) => (
+                <figure key={i} className="njc-drawn__one">
+                  <img src={d.image} alt="" loading="lazy" />
+                  <figcaption>
+                    <span>{d.label}</span>
+                    <a href={d.image} download={`jarvis-${Date.now()}-${i + 1}.jpg`}>
+                      Save
+                    </a>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : null}
+
           {block.answer && (
             <div className="njc-answer">
               <Markdown text={block.answer} />

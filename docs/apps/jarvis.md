@@ -69,6 +69,20 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Chat draws pictures (Dec 23 2026)** — until today Jarvis had forty-odd tools and not one that
+  made an image, so "draw me X" ended in an apology with two free engines idle on the owner's own
+  machine. The **`draw_image`** tool fixes that: Nano Banana 3 through the Flow quota, stepping
+  down to Flux 2 on the owner's own card, both free. It is a **hub** tool, which means the owner's
+  own tab does the drawing — the chat's server half is a Cloudflare Worker and cannot reach
+  127.0.0.1, the same reason App Builder runs in the page. **A photo attached to the message is
+  used as a reference without anyone saying so**, which is how a person or a product stays the
+  same from one picture to the next; up to three, images only, and the original rather than the
+  composer's thumbnail. Asks for 1-4 at a time, in four shapes, and each picture appears in the
+  answer the moment it lands rather than the set being held back a minute a piece. Nothing to
+  approve — it costs nothing and nothing leaves the machine. With the PC off it says so and names
+  the command, because both engines live there and that is the one thing the chat cannot route
+  around. Full contract: `docs/images.md`.
+
 - **Forms: four things that did not work (Dec 23 2026)** — the owner opened the live tab and
   found the half that only ever worked on a laptop. Each root cause, and what it is now.
   - **A profile card could not be opened.** It counted its facts and showed three of them, which
@@ -1320,6 +1334,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A picture Jarvis drew is labelled with the engine that really drew it.** The caption under each
+  one says Nano Banana or Flux 2, read from what came back, never from what was asked for. The
+  whole point of the step-down ladder is that the owner can tell which they got; a caption that
+  guessed would make the ladder invisible and the quota untraceable.
+- **Jarvis never says it cannot draw without saying how to fix it.** Both engines are on the PC, so
+  the PC being off is a real wall — and the house rule is that a dead end carries the way out. The
+  message names the command. Replacing it with "I can't make images" is the regression.
+
 - **The model inventory is read, never remembered.** Every row on Router › On this PC exists
   because a file for it exists on the disk at that moment. The day somebody adds a fallback list
   of "models we know about" to make the page look fuller when the PC is off, it starts telling the
@@ -2022,6 +2044,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/chime.test.ts`
 - `src/lib/new-jarvis/devops.test.ts`
 - `src/lib/new-jarvis/dictation.test.ts`
+- `src/lib/new-jarvis/drawImage.test.ts`
+- `src/lib/new-jarvis/drawWiring.test.ts`
 - `src/lib/new-jarvis/errorFix.test.ts`
 - `src/lib/new-jarvis/felix.test.ts`
 - `src/lib/new-jarvis/forms/capture.test.ts`

@@ -77,6 +77,10 @@ export const SKIPPED = {
   "Projects Timeline: notes and files, no address field": [
     "projects-timeline:v1", "projects", "versions", "features", "files", "knowledge_entries",
     "src/lib/timeline/records.ts",
+    // Self-Improving Apps keeps the owner's decisions, the ideas they typed and
+    // the chat about them. The improvements themselves are recomputed from the
+    // record and log files on every load, so nothing with an address is stored.
+    "src/lib/self-improving/server/store.ts",
   ],
   "Money records: no web address": [
     "finance_accounts", "finance_alerts", "finance_bill_payments", "finance_bills",

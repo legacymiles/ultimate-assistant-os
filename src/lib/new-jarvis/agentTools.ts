@@ -767,6 +767,22 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "draw_image",
+    kind: "hub",
+    route: "hub/draw_image",
+    description:
+      "DRAW A PICTURE. Use this whenever they ask for an image, picture, photo, drawing, illustration, logo, icon, poster, wallpaper, album cover, thumbnail, mockup or 'show me what X looks like' — anything whose answer is a picture rather than words. It is FREE and runs on their own machine: Nano Banana 3 through their Google Flow quota, stepping down to Flux 2 on their own graphics card. Any photo attached to THIS message is used as a reference automatically, which is how a person, a pet or a product stays the same from one picture to the next — so 'put him on a beach' with a photo attached draws THAT person. Write `prompt` as a full visual description, not their words repeated: say the subject, the setting, the light and the style, because the drawer never sees the conversation. Ask for the whole set in ONE call (`count`), never one call per picture — the set is matched to its own first image that way, and separate calls are not. The picture appears in your answer on its own, so afterwards just say in one short line what you made: never paste a link, never describe it back to them, never offer to show it.",
+    parameters: {
+      type: "object",
+      properties: {
+        prompt: str("The picture, described in full: subject, setting, light, style. Not their sentence repeated."),
+        count: { type: "number", description: "How many, 1 to 4. One unless they asked for a few." },
+        aspect: { type: "string", enum: ["square", "portrait", "landscape", "wide"], description: "The shape. Square unless the use says otherwise — portrait for a phone wallpaper, wide for a banner." },
+      },
+      required: ["prompt"],
+    },
+  },
+  {
     name: "game_studio",
     kind: "hub",
     route: "hub/game_studio",

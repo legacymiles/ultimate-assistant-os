@@ -10,7 +10,7 @@ two engines on the owner's PC. Nothing here costs money.
 | A **hub page or component** (browser) | `drawOnMyPc()` | `src/lib/images/pcDraw.ts` |
 | A **Claude Code session** (shell) | `node tools/jarvis-flow/flow.mjs draw …` | `tools/jarvis-flow/` |
 | **Anything else on the PC** (a script, another repo) | `POST http://127.0.0.1:3392/draw` | `tools/jarvis-flow/flow-serve.mjs` |
-| **Jarvis chat** | *nothing yet — see §6* | — |
+| **Jarvis chat** | the `draw_image` tool — just ask it for a picture | §6 |
 
 Full argument-by-argument contract for the last two: **`tools/jarvis-flow/API.md`**.
 
@@ -125,17 +125,39 @@ reachable: on a phone, there is simply no PC to ask.
 
 ---
 
-## 6. Jarvis chat cannot draw yet
+## 6. Jarvis chat draws
 
-As of 2026-12-23 there is **no image tool in `src/lib/new-jarvis/agentTools.ts`**.
-Jarvis can build an app, search the web and queue work, but if asked for a
-picture it has nothing to call.
+Ask Jarvis for a picture and it makes one. The tool is `draw_image`
+(`src/lib/new-jarvis/agentTools.ts`), and it is a **hub** tool, which here means
+it runs in the owner's own browser tab: the chat's server half is a Cloudflare
+Worker and cannot reach 127.0.0.1, so the page is the only thing in the chain
+that can (§5). Its branch is in `src/components/new-jarvis/NewJarvis.tsx`,
+beside `app_builder`, which takes the same route for the same reason.
 
-The shape it would need: a browser-side tool calling `drawOnMyPc`, since the
-chat's server half is the Worker and cannot reach the PC — the same route
-`app_builder` already takes by handing work to the page.
+| It takes | Means |
+|---|---|
+| `prompt` | the picture described in full — the drawer never sees the conversation |
+| `count` | 1-4, capped so one slip cannot spend the day's Nano Banana quota |
+| `aspect` | `square`, `portrait`, `landscape`, `wide` |
 
-Until then, do not tell the owner Jarvis can draw.
+**A photo attached to the message is a reference, with nobody saying so.** That
+is the consistent-character case: attach a picture of someone and say "put him
+on a beach", and the drawer gets that person. Up to three, images only, and the
+ORIGINAL rather than the composer's thumbnail — drawing from the thumbnail
+would throw away the likeness that is the whole point. The pure half of this
+(`src/lib/new-jarvis/drawImage.ts`) is tested; everything in it is arithmetic
+that goes quietly wrong otherwise.
+
+Each picture appears in the answer the moment it lands, rather than a set being
+held back for a minute a piece: the branch patches `block.drawn` per image, and
+`ChatView` renders it above the words, because the picture IS the answer and
+the sentence under it is the caption.
+
+What it does NOT do: ask permission (it costs nothing and nothing leaves the
+machine, so `actions.ts` classifies it `read`/no-confirm), and it does not
+pretend when the PC is off. Both engines are local, so that is the one case the
+chat cannot work around — it says so and names the command that fixes it
+(`NO_DRAWER`), which is the house rule about dead ends.
 
 ---
 
@@ -144,6 +166,8 @@ Until then, do not tell the owner Jarvis can draw.
 | Thing | Path |
 |---|---|
 | The hub-side door, queue, reshape, engine choice | `src/lib/images/pcDraw.ts` (+ `pcDraw.test.ts`) |
+| Jarvis chat's tool: what its arguments mean | `src/lib/new-jarvis/drawImage.ts` (+ `drawImage.test.ts`) |
+| Jarvis chat's tool: that it is reachable at all | `src/lib/new-jarvis/drawWiring.test.ts` |
 | Which lane and why (pure, older layer) | `src/lib/images/lanes.ts` |
 | The Flux client | `src/lib/image-studio/styleprint/localDraw.ts` |
 | gflow: CLI, engine, endpoint | `tools/jarvis-flow/` |

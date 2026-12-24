@@ -462,6 +462,11 @@ export function classify(op: BridgeOp): Verdict {
       // (features, the build) is the owner's own tap there.
       return free(`Open "${truncate(String(args.idea ?? "a new app"), 50)}" in App Builder.`);
 
+    case "hub/draw_image":
+      // Draws on the owner's own machine, costs nothing, and makes a picture in
+      // the answer that they can ignore. Nothing to approve.
+      return free(`Draw "${truncate(String(args.prompt ?? "a picture"), 50)}".`);
+
     case "hub/web_search":
       return free(`Search the web for "${truncate(String(args.query ?? ""), 60)}".`);
 
