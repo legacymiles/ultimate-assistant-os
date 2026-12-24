@@ -94,6 +94,7 @@ import { RemoteGlance } from "../jarvis-remote/RemoteWidget";
 const EaLabWidget = dynamic(() => import("../ea-lab/EaLabWidget").then((m) => m.EaLabWidget), { ssr: false });
 const EaLabExpanded = dynamic(() => import("../ea-lab/EaLabWidget").then((m) => m.EaLabExpanded), { ssr: false });
 import { IphoneExpanded, IphoneWidget, type IphoneTab } from "../iphone-hub/IphoneWidget";
+import { PersonasSwapExpanded, PersonasSwapWidget } from "./PersonasSwapWidget";
 import type { UseQueue } from "@/lib/new-jarvis/useQueue";
 import { useIdeas } from "@/lib/new-jarvis/useIdeas";
 import type { AuditProposalLike } from "@/lib/new-jarvis/ideas";
@@ -751,6 +752,11 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
                 <DropWidget dest="viral-studio" onExpand={() => window.open("/apps/viral-studio-content", "_blank", "noopener")} />
               </WidgetSlot>
             )}
+            {!widgets.hidden.has("personasswap") && (
+              <WidgetSlot id="personasswap" label="Personas Swap" prefs={widgets}>
+                <PersonasSwapWidget onExpand={() => setExpanded("personasswap")} />
+              </WidgetSlot>
+            )}
             {!widgets.hidden.has("notifications") && (
               <WidgetSlot id="notifications" label="Notifications" prefs={widgets}>
                 <NotificationsWidget updates={updates} onExpand={() => setExpanded("notifications")} />
@@ -1019,6 +1025,7 @@ export function Deck({ go, ownerName, setupLeft, onSetup, updates, events, camer
       {expanded === "ealab" && <EaLabExpanded onClose={() => setExpanded(null)} />}
       {expanded === "findmy" && <FindMyLifeExpanded onClose={() => setExpanded(null)} />}
       {expanded === "iphone" && <IphoneExpanded tab={iphoneTab} onClose={() => setExpanded(null)} />}
+      {expanded === "personasswap" && <PersonasSwapExpanded onClose={() => setExpanded(null)} />}
 
       {(open || openFiled) && (() => {
         const shot = open ? shotOf(open) : openFiled!;

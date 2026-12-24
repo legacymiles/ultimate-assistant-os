@@ -45,6 +45,7 @@ export type WidgetId =
   | "remote"
   | "cookconnect"
   | "viralstudio"
+  | "personasswap"
   | "ealab";
 
 /**
@@ -60,6 +61,9 @@ export const WIDGETS: { id: WidgetId; label: string }[] = [
   { id: "cookconnect", label: "Cook Connect (paste a recipe)" },
   { id: "viralstudio", label: "Viral Studio Content (paste a clip)" },
   { id: "youtube", label: "YouTube videos (paste a video)" },
+  // Paste a clip to make a persona video from. It sits with the other link
+  // drops because that is the one thing it does today.
+  { id: "personasswap", label: "Personas Swap (paste a clip)" },
   { id: "notifications", label: "Notifications" },
   { id: "todo", label: "To-do" },
   { id: "calendar", label: "Calendar" },

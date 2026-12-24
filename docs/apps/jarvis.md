@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-23 — Queue grew a **Downloads** tab: a video the phone cannot fetch is
+Record reviewed: 2026-12-23 — The dashboard got a **Personas Swap** widget: paste a video link, it
+is saved, fetched by the PC and kept on a shelf to make persona videos from. Same day, Queue grew a
+**Downloads** tab: a video the phone cannot fetch is
 parked and finishes by itself the next time the PC is awake. Also that day: Forms became a page you
 can aim: the one Jarvis chat lives in it, the
 details it is told wait there to be kept or dropped, the owner's personal and business profiles are
@@ -94,6 +96,19 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     key present the same build answers in full. Fix is a key, not code — `claude` then `/login` on
     the PC, or `OPENROUTER_API_KEY` on the Worker.
 
+- **Personas Swap: paste a clip on the dashboard (Dec 23 2026)** — a widget for collecting the
+  videos a persona will later be swapped into, asked for as "i can add links and i click it it
+  shows all the links ive saved and i can delete them here ... it will show video in a placeholder".
+  The paste box is the first and biggest thing in the card; one paste can hold a batch of links and
+  the same post twice is said out loud ("1 saved, 1 already here") rather than silently dropped.
+  Tapping the card opens the whole shelf, where a clip plays in place once the PC has fetched it.
+  Delete has Undo, which puts the clip back where it was rather than at the top. Each clip carries
+  the persona it is FOR — the swap step itself is not built yet and the sheet says so in words
+  instead of showing a button that does nothing. A pasted link is parked in the social-import
+  download queue, which is why it works with the laptop shut. Rules and tests in
+  `src/lib/personas-swap/clips.ts`, device state in `useSwapClips.ts` (synced key
+  `personas-swap:v1`), screen in `src/components/new-jarvis/PersonasSwapWidget.tsx`, widget id
+  `personasswap`.
 - **Downloads wait for the PC instead of being lost (Dec 23 2026)** — the owner pastes video links
   from their phone, and the PC route is a `fetch` to `127.0.0.1`, which on a phone IS the phone: an
   open laptop never helped, and the failure was shown once and thrown away. Now the one server door
