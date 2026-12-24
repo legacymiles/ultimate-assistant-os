@@ -7,15 +7,26 @@ import { EXTENSION_FILES } from "./extensionBundle.generated";
 // of this bundle when there is not — which on Cloudflare is always. A bundle
 // that has drifted would hand the owner a working-looking zip containing last
 // month's extension, and nothing would say so. So: same names, same bytes.
+//
+// "Same bytes" means the canonical ones — LF for text. This checkout has
+// core.autocrlf on, so the same file is CRLF here and LF on CI's Linux runner;
+// comparing raw bytes would mean the test could only ever pass on one of them.
+// Line endings are the one difference a checkout is allowed to introduce.
 
 const SOURCE = path.resolve(process.cwd(), "extension/jarvis-record");
 const SKIP = new Set(["README.md"]);
+
+/** Mirrors `canonical` in scripts/extension-bundle.mjs: LF text, binary as-is. */
+function canonical(raw: Buffer): Buffer {
+  if (raw.includes(0)) return raw;
+  return Buffer.from(raw.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+}
 
 async function onDisk(): Promise<Map<string, Buffer>> {
   const out = new Map<string, Buffer>();
   for (const entry of await readdir(SOURCE, { withFileTypes: true })) {
     if (!entry.isFile() || SKIP.has(entry.name)) continue;
-    out.set(entry.name, await readFile(path.join(SOURCE, entry.name)));
+    out.set(entry.name, canonical(await readFile(path.join(SOURCE, entry.name))));
   }
   return out;
 }

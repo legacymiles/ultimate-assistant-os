@@ -14,6 +14,13 @@
 //
 // Run by `prebuild`, and checked by `check:extension` so a hand edit to the
 // extension cannot quietly ship yesterday's copy.
+//
+// Text is normalised to LF before encoding. This checkout has core.autocrlf on,
+// so background.js is CRLF on this disk and LF in git and on CI's Linux runner.
+// A generated file that is committed has to be the same on every machine, or it
+// is stale the moment someone else regenerates it — which is exactly what the
+// first CI run caught. The extension's own files are all web files, where LF is
+// what every browser and editor expects anyway.
 // ---------------------------------------------------------------------------
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
@@ -23,13 +30,25 @@ const SOURCE = "extension/jarvis-record";
 const OUT = "src/lib/jarvis/record/extensionBundle.generated.ts";
 const SKIP = new Set(["README.md"]);
 
+/**
+ * The file's bytes as they should be on every machine: LF for text, untouched
+ * for anything binary. A NUL byte is the test, not the extension, so a new
+ * binary file added to the extension is safe without anyone remembering to
+ * list it here.
+ */
+function canonical(raw) {
+  if (raw.includes(0)) return raw;
+  return Buffer.from(raw.toString("utf8").replace(/\r\n/g, "\n"), "utf8");
+}
+
 async function bundle() {
   const dir = path.resolve(process.cwd(), SOURCE);
   const found = await readdir(dir, { withFileTypes: true });
   const files = {};
   for (const entry of found.sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isFile() || SKIP.has(entry.name)) continue;
-    files[entry.name] = (await readFile(path.join(dir, entry.name))).toString("base64");
+    const raw = await readFile(path.join(dir, entry.name));
+    files[entry.name] = canonical(raw).toString("base64");
   }
   if (!files["manifest.json"]) throw new Error(`${SOURCE} has no manifest.json`);
 
