@@ -91,10 +91,16 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     `prebuild`, kept honest by `npm run check:extension` and a test that compares bundle bytes to
     the folder's). Disk still wins when there is one, so editing the extension and pressing
     download hands you what you just edited.
-  - **The chat did not answer.** Not a bug in Forms: the PC's Claude sign-in has expired and cannot
-    renew, and the deployed Worker has no cloud key, so both rungs of the ladder were out. With a
-    key present the same build answers in full. Fix is a key, not code — `claude` then `/login` on
-    the PC, or `OPENROUTER_API_KEY` on the Worker.
+  - **The chat did not answer.** Not a bug in Forms, and not the missing key I first wrote here:
+    the PC's Claude sign-in has expired and cannot renew (its own check says so), which takes out
+    the top rung of `src/lib/jarvis-brain/ladder.ts`. I inferred from a worktree with no
+    `.env.local` that the cloud rung was out too — it was not. `wrangler secret list` shows
+    `OPENROUTER_API_KEY` among 21 secrets, and that key answers a real completion. So the cloud
+    rung's KEY was there; only its value was unproven, and it was reset from the PC's `.env.local`
+    on Dec 23 (Worker version deployed 01:24Z). What a keyless checkout says about the live site
+    is worth nothing: read `wrangler secret list` before concluding a key is missing.
+    `/api/jarvis-brain` is behind the session wall, so the last word on whether the chat answers
+    belongs to a signed-in browser, not to a probe from here.
 
 - **Personas Swap: paste a clip on the dashboard (Dec 23 2026)** — a widget for collecting the
   videos a persona will later be swapped into, asked for as "i can add links and i click it it
