@@ -123,7 +123,9 @@ export function PagePicker({
   function press() {
     setNote("");
     setPressed(true);
-    setCheckedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    // Seconds, not minutes: two presses inside the same minute showed the
+    // same time, which is the complaint all over again.
+    setCheckedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }));
     if (paired) onRefresh();
     window.setTimeout(() => {
       ways.current?.scrollIntoView({ block: "nearest" });

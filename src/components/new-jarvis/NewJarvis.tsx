@@ -827,6 +827,18 @@ export function NewJarvis() {
    * holding a set back for a minute a piece.
    */
   const turnRef = useRef<{ media: ChatMedia[]; origin: "chat" | "autopilot"; blockId: string }>({ media: [], origin: "chat", blockId: "" });
+  /**
+   * The lane of the turn being run, for the hub tools, which are called
+   * from their own callback and cannot see `purpose`.
+   *
+   * Forms needs it: a detail the owner tells that chat must land as a card
+   * naming a profile, and record_set writes with no card, no profile and no
+   * yes. Measured live on 2026-12-24, the chat answered "Saved your mailing
+   * address to your Life Record" to a message whose whole point was to see
+   * which profile it was going to. Telling the model not to is necessary and
+   * not sufficient; this is the part that does not depend on it obeying.
+   */
+  const laneRef = useRef<PurposeId | undefined>(undefined);
 
   /**
    * One tool call, sent wherever it actually runs.
@@ -1325,6 +1337,39 @@ export function NewJarvis() {
         return { done: await runHubTool(tool, args) };
       }
 
+      // Forms: record_set lands as cards, not as a silent write. The tool is
+      // not taken away (a lane never removes one) — it is pointed at the door
+      // this screen is built around, so the owner sees the profile and says
+      // yes, which is what they asked for.
+      if (tool === "record_set" && laneRef.current === "forms") {
+        const { boardNow, proposeToProfiles } = await import("@/lib/new-jarvis/forms/useIntake");
+        const { scopeBoard } = await import("@/lib/new-jarvis/forms/scope");
+        const fields = (args.fields ?? {}) as Record<string, unknown>;
+        const data = boardNow();
+        const mine = scopeBoard(data).personal;
+        const rows = Object.entries(fields)
+          .map(([k, v]) => ({
+            ...(mine ? { profileId: mine.id } : {}),
+            profileName: mine?.name ?? "My Profile",
+            kind: "person" as const,
+            section: "Details",
+            k: labelForKey(k) || k,
+            v: String(v ?? "").trim(),
+            why: String(args.because ?? "").trim() || "You said so in the Forms chat.",
+          }))
+          .filter((f) => f.k && f.v);
+        if (!rows.length) throw new Error("Nothing to offer: say the detail and its value.");
+        const { added, skipped } = proposeToProfiles(rows, data);
+        go("forms");
+        return {
+          offered: added.map((f) => f.k),
+          ...(skipped.length ? { skipped } : {}),
+          note: added.length
+            ? `Waiting in Forms under ${mine?.name ?? "My Profile"} for Keep it / Not that — NOT saved. Say that in one short line, and never say it is saved.`
+            : `Nothing new to offer: ${skipped.join(" ")} Say that in one line.`,
+        };
+      }
+
       if (isDashboardTool(tool)) {
         const said = await runDashboardTool(tool, args);
         dash.refresh();
@@ -1429,6 +1474,7 @@ ${reflex.best.excerpt ?? ""}`.trim()
       // the Video or Website studio carries theirs, which changes what it
       // reaches for first and makes an off-lane ACT stop and ask.
       const purpose = purposeById(opts.purpose);
+      laneRef.current = opts.purpose;
 
       const outcome = await runBlock(
         {
