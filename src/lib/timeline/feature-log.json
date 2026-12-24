@@ -1,5 +1,23 @@
 [
  {
+  "id": "34f382a0:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Refresh the extension bundle and the app records after the rebase",
+  "detail": "main changed the extension folder while this branch was out, which is exactly what `check:extension` is for — it caught the stale bundle before the push.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c861fed0:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Open a profile, open a page, and a download that exists",
+  "detail": "Three of the four things the owner found broken on the live site. Each was the half that only ever worked on a laptop running out of the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "de5f09da:dashboard",
   "date": "2026-12-23",
   "slug": "dashboard",
