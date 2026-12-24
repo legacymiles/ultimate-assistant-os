@@ -1,5 +1,23 @@
 [
  {
+  "id": "1095c641:gods-army",
+  "date": "2026-12-24",
+  "slug": "gods-army",
+  "title": "Drift you can see, a share card, and pinch-zoom back on every app",
+  "detail": "The cards were a wall of 54 identical blocks. Each one now carries a bar scaled to how far that app has drifted, against the worst app in its own band, with the figure beside it and what made it on hover — a crash is 25, a stuck queue row 12, one point per shipped change nobody wrote down. The worst",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1095c641:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Drift you can see, a share card, and pinch-zoom back on every app",
+  "detail": "The cards were a wall of 54 identical blocks. Each one now carries a bar scaled to how far that app has drifted, against the worst app in its own band, with the figure beside it and what made it on hover — a crash is 25, a stuck queue row 12, one point per shipped change nobody wrote down. The worst",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b222d8b3:magicui",
   "date": "2026-12-24",
   "slug": "magicui",
