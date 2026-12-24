@@ -30,6 +30,7 @@ import type { ImproveKind } from "@/lib/self-improving/types";
 import { AppsBoard } from "./AppsBoard";
 import { IdeaBoard } from "./IdeaBoard";
 import { IdeaChat } from "./IdeaChat";
+import { BrokenNow } from "@/components/site-errors/LiveFeed";
 import dynamic from "next/dynamic";
 import "./self-improving.css";
 
@@ -282,6 +283,13 @@ export function SelfImprovingApp({ chromeless = false }: { chromeless?: boolean 
                   Scan again
                 </button>
               </p>
+            )}
+
+            {section === "apps" && (
+              /* What is broken right now, worst first — the owner asked for the
+                 error features here (2026-12-24). It shows nothing at all when
+                 nothing needs fixing. */
+              <BrokenNow />
             )}
 
             {section === "apps" && (

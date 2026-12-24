@@ -1961,6 +1961,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/components/jarvis/`
 - `src/components/new-dashboard/`
 - `src/components/new-jarvis/`
+- `src/components/site-errors/`
 - `src/components/studio-home/`
 - `src/lib/armory/`
 - `src/lib/bills/`
@@ -2049,6 +2050,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/new-jarvis/watch` | owner's sign-in |
 | POST | `/api/new-jarvis/web` | owner's sign-in |
 | GET PATCH | `/api/site-errors` | owner's sign-in |
+| POST | `/api/site-errors/autofile` | per-account key (no session) |
 | GET | `/api/site-errors/feed` | per-account key (no session) |
 | POST OPTIONS | `/api/site-errors/report` | per-account key (no session) |
 | GET POST | `/api/studio/card-versions` | owner's sign-in |
@@ -2123,15 +2125,17 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `JARVIS_CALL_PROVIDER` — `src/lib/telephony/provider.ts`
 - `JARVIS_CALL_TO_NUMBER` — `src/lib/telephony/provider.ts`
 - `JARVIS_CALL_WEBHOOK_SECRET` — `src/app/api/jarvis/call/webhook/route.ts`
-- `JARVIS_ERRORS_TOKEN` — `src/app/api/site-errors/feed/route.ts`
+- `JARVIS_ERRORS_TOKEN` — `src/app/api/site-errors/autofile/route.ts`, `src/app/api/site-errors/feed/route.ts`
 - `JARVIS_GITHUB_REPO` — `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_GITHUB_TOKEN` — `src/app/api/new-jarvis/board/route.ts`, `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_MCP_TOKEN` — `src/lib/jarvis/server/mcpAuth.ts`
 - `JARVIS_MCP_USER_ID` — `src/app/api/jarvis/capture/inbox/route.ts`, `src/app/api/jarvis/sync-status/route.ts` +1 more
+- `JARVIS_OWNER_UID` — `src/app/api/site-errors/autofile/route.ts`
 - `JARVIS_TYPING_MODEL` — `src/lib/new-jarvis/fastTyping.ts`
 - `JARVIS_UNCENSORED_MODELS` — `src/app/api/new-jarvis/agent/route.ts`, `src/lib/new-jarvis/fastTyping.ts`
 - `NEXT_PUBLIC_IPHONE_SETUP_VIDEO` — `src/components/new-jarvis/IphoneGuide.tsx`
 - `NEXT_PUBLIC_JARVIS_BUILD_HARNESS` — `src/lib/new-jarvis/harness/choice.ts`
+- `NEXT_PUBLIC_RELEASE` — `src/app/api/site-errors/autofile/route.ts`, `src/components/new-jarvis/SiteErrors.tsx` +2 more
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `OPENROUTER_API_KEY` — `src/lib/jarvis/server/embed.ts`
@@ -2156,6 +2160,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VERCEL_TEAM_SLUG` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
 - AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +17 more
+
+### Called on a schedule
+
+- .github/workflows/errors-nightly.yml calls /api/site-errors, /api/site-errors/autofile
 
 ### Tests
 
@@ -2291,7 +2299,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/workbench.test.ts`
 - `src/lib/passwords/crypto.test.ts`
 - `src/lib/passwords/vault.test.ts`
+- `src/lib/site-errors/autofile.test.ts`
 - `src/lib/site-errors/log.test.ts`
+- `src/lib/site-errors/triage.test.ts`
+- `src/lib/site-errors/watch.test.ts`
 - `src/lib/studio-home/sections.test.ts`
 - `src/lib/studio-home/wall.test.ts`
 - `src/lib/studio/cardVersions.test.ts`

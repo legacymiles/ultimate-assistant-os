@@ -27,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { askJarvisText } from "@/lib/jarvis-brain";
 import { reportCaught } from "@/lib/site-errors/client";
+import { showFailure } from "@/lib/site-errors/failure";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
 
 import { analyzeTrack, trackHash, type AnalyzeProgress } from "./analyze.client";
@@ -234,13 +235,19 @@ export function useMotionLab() {
   }, [commit]);
 
   const remove = useCallback(async (projectId: string) => {
-    try {
+    const go = async () => {
       await api.removeProject(projectId);
       if (api.lastOpened() === projectId) api.rememberOpened("");
       setProject((p) => (p?.id === projectId ? null : p));
       void refresh();
+    };
+    try {
+      await go();
     } catch (e) {
-      reportCaught(e, "motion-lab/remove");
+      // The owner's report of 2026-12-23 was exactly this failing with nothing
+      // to press. showFailure does all three things a failure owes: the log,
+      // plain words, and a Try again (CLAUDE.md › Errors: nothing fails silently).
+      showFailure({ err: e, what: plain(e, "That song couldn't be removed just now."), where: "motion-lab/remove", retry: go });
       setNote(plain(e, "It couldn't be removed just now."));
       void refresh();
     }

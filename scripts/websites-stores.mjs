@@ -124,6 +124,9 @@ export const SKIPPED = {
     "src/lib/realtime-agent/server/geminiUsage.ts", "src/lib/realtime-agent/server/keyStore.ts",
     "src/lib/realtime-agent/server/minutesStore.ts", "src/lib/realtime-agent/server/voiceStore.ts",
     "src/lib/site-errors/store.ts", "src/lib/social-personas/server/connectors.ts",
+    // Self-Improving Apps: which improvements the owner accepted or denied, the
+    // ideas they typed, and the chat. Its only links are this hub's own routes.
+    "src/lib/self-improving/server/store.ts",
     // Holds one mark per account: when the blob-to-tables import last ran and
     // how many rows it wrote. Counts and a timestamp, no addresses.
     "src/lib/social-personas/server/importBlob.ts",

@@ -23,6 +23,9 @@ export function reportError(err: unknown, kind: ErrorKind, extra?: { digest?: st
       stack: (e.stack ?? "").slice(0, 4_000),
       url: window.location.pathname,
       digest: extra?.digest,
+      // Which deploy this browser is running, so the log can mark a crash as
+      // new since the last one (see `weigh` in log.ts).
+      release: process.env.NEXT_PUBLIC_RELEASE,
     });
     // sendBeacon survives the page closing; fetch keepalive is the fallback.
     const sent = navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: "application/json" }));

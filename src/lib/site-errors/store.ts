@@ -25,6 +25,11 @@ export async function saveReport(report: ErrorReport): Promise<{ entry: ErrorEnt
   return { entry, saved };
 }
 
+/** Write the whole log back (the nightly auto-file stamps entries as filed). */
+export async function writeLog(log: ErrorLog): Promise<boolean> {
+  return writeDoc(DOC, dataDir(), log);
+}
+
 export async function setResolved(id: string, reopen: boolean): Promise<ErrorLog> {
   const doc = await readDocStrict<ErrorLog>(DOC, dataDir());
   const log = resolve({ entries: Array.isArray(doc?.entries) ? doc.entries : [] }, id, new Date(), reopen);

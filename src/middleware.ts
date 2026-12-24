@@ -38,6 +38,9 @@ const TOKEN_AUTH_PATHS = new Set([
   // and the bearer-token feed super-board reads. Both verify in the route.
   "/api/site-errors/report",
   "/api/site-errors/feed",
+  // Nightly, from GitHub: files the worst crashes as fix tasks. Needs the
+  // same bearer token as the feed, and does nothing without it.
+  "/api/site-errors/autofile",
   // Contradicting's recorder webhook (the Omi pendant/app has no session).
   // The per-account key in the URL is checked in the route.
   "/api/contradicting/omi",

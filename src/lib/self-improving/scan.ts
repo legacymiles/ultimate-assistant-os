@@ -49,6 +49,11 @@ export interface AppFacts {
   editsSinceReview: number;
   /** Unresolved entries in the crash log whose pages belong to this app. */
   crashes: number;
+  /** The same crashes weighed — see `crashFactsBySlug`. Absent on old callers. */
+  crashUrgent?: number;
+  crashFresh?: number;
+  deadControls?: number;
+  worstCrash?: { id: string; message: string; kind: string; count: number; why: string[]; isNew: boolean };
   /** Rows sitting in this app's In Queue folder. */
   queueOpen: number;
   /** 24/7 tasks for this app that failed or are stuck waiting on the owner. */
@@ -142,20 +147,63 @@ export function scanApp(app: AppFacts, now: Date): Improvement[] {
     );
   }
 
-  // 2. It is crashing and the log has been sitting there.
+  // 2. It is crashing and the log has been sitting there. The weighed facts
+  //    say WHICH one to start with and why, so this is a fix list and not a
+  //    count (owner, 2026-12-24: "things need to be identified and fixed
+  //    quickly"). Old callers that pass only `crashes` still get the count.
   if (app.crashes > 0) {
+    const worst = app.worstCrash;
+    const fresh = app.crashFresh ?? 0;
+    const urgent = app.crashUrgent ?? 0;
     out.push(
       make(
         app,
         "crash",
-        `Fix the ${app.crashes} unfixed crash${app.crashes === 1 ? "" : "es"} in ${app.title}`,
+        fresh > 0
+          ? `Fix what this deploy broke in ${app.title}`
+          : `Fix the ${app.crashes} unfixed crash${app.crashes === 1 ? "" : "es"} in ${app.title}`,
         {
-          why: `The crash log is holding ${app.crashes} error${app.crashes === 1 ? "" : "s"} from this app that nobody has marked fixed. Every one of them is something a real visit hit.`,
-          firstStep: "Read the entries in Jarvis › Site errors, reproduce the top one, fix it, then mark it resolved.",
+          why: [
+            `The crash log is holding ${app.crashes} error${app.crashes === 1 ? "" : "s"} from this app that nobody has marked fixed.`,
+            fresh > 0 ? `${fresh} of them arrived with the deploy that is live right now, so a single commit caused them.` : "",
+            urgent > 0 && fresh === 0 ? `${urgent} ${urgent === 1 ? "is" : "are"} hitting people today.` : "",
+            worst ? `The worst is: ${worst.message.slice(0, 160)}` : "Every one of them is something a real visit hit.",
+          ]
+            .filter(Boolean)
+            .join(" "),
+          firstStep: worst
+            ? `Start with "${worst.message.slice(0, 80)}" — ${worst.why.join(", ")}. Reproduce it, fix the cause, mark it resolved.`
+            : "Read the entries in Jarvis › Site errors, reproduce the top one, fix it, then mark it resolved.",
           effort: app.crashes > 3 ? "a session" : "hours",
-          confidence: 90,
-          evidence: [`Site errors: ${app.crashes} unresolved entr${app.crashes === 1 ? "y" : "ies"} on this app's pages`],
-          prompt: `${app.title}: fix the crashes in the site-error log.\n\nRead them with the site_errors connector tool first — do not ask me what broke. Fix the root cause of each, then mark the entries resolved.`,
+          confidence: fresh > 0 ? 97 : 90,
+          evidence: [
+            `Site errors: ${app.crashes} unresolved entr${app.crashes === 1 ? "y" : "ies"} on this app's pages`,
+            worst ? `Worst (${worst.kind}, ${worst.count}×): ${worst.message.slice(0, 180)}` : "",
+            fresh > 0 ? `${fresh} first seen on the live deploy` : "",
+          ].filter(Boolean),
+          prompt: `${app.title}: fix the crashes in the site-error log.\n\nRead them with the site_errors connector tool first — do not ask me what broke. They are ranked: take the worst one first${worst ? ` (${worst.message.slice(0, 120)})` : ""}.${fresh > 0 ? " At least one is NEW since the live deploy — find the commit that brought it and start there." : ""} Fix the root cause of each, add the test that would have caught it, then mark the entries resolved.`,
+        },
+        now,
+      ),
+    );
+  }
+
+  // 2b. Controls that were pressed and did nothing. No crash, no 500 — the
+  //     failure the owner could never report, now logged by itself.
+  if ((app.deadControls ?? 0) > 0) {
+    const n = app.deadControls!;
+    out.push(
+      make(
+        app,
+        "crash",
+        `${n} control${n === 1 ? "" : "s"} in ${app.title} do${n === 1 ? "es" : ""} nothing when pressed`,
+        {
+          why: `Someone pressed ${n === 1 ? "a button" : "these"} and the page did not navigate, draw anything, start a request or say a word. Nothing threw, so this would never have shown up as a crash.`,
+          firstStep: "Open the entries in Jarvis › Site errors — each names the words on the control and the page it is on — press it yourself, and wire it up or take it away.",
+          effort: n > 2 ? "a session" : "hours",
+          confidence: 85,
+          evidence: [`Site errors: ${n} "dead control" entr${n === 1 ? "y" : "ies"} on this app's pages`],
+          prompt: `${app.title}: ${n} control${n === 1 ? "" : "s"} do nothing when pressed.\n\nCall the site_errors connector tool and read the entries of kind "dead" — each one names the words on the control and the page. Press each one on the live site, then either make it do the obvious thing or remove it. A control that cannot work yet must say so on screen, never stay silent.`,
         },
         now,
       ),
