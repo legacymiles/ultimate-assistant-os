@@ -1,5 +1,23 @@
 [
  {
+  "id": "05259f84:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Ask the chat for a picture and it draws one",
+  "detail": "Until today Jarvis had forty-odd tools and not one that made an image, so \"draw me X\" ended in an apology with two free engines idle on the owner's own machine. The new `draw_image` tool draws on Nano Banana 3 through the Flow quota, stepping down to Flux 2 on the owner's own card.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "05259f84:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Ask the chat for a picture and it draws one",
+  "detail": "Until today Jarvis had forty-odd tools and not one that made an image, so \"draw me X\" ended in an apology with two free engines idle on the owner's own machine. The new `draw_image` tool draws on Nano Banana 3 through the Flow quota, stepping down to Flux 2 on the owner's own card.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "73784ceb:motion-lab",
   "date": "2026-12-23",
   "slug": "motion-lab",
