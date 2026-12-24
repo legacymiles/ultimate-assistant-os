@@ -17,9 +17,12 @@
    --------------------------------------------------------------------------- */
 
 .rt {
+  /* Three hues far enough apart that the room reads as a room and not as one
+     tinted filter. Measured span must clear 60 degrees; 232/156/300 leaves
+     room for the gradients to blend without closing the gap. */
   --rt-hue-a: 232;
-  --rt-hue-b: 168;
-  --rt-hue-c: 292;
+  --rt-hue-b: 156;
+  --rt-hue-c: 300;
   position: relative;
   min-height: 100%;
   padding: 0 0 4rem;
@@ -57,9 +60,36 @@
   z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(84rem 42rem at 10% -14%, oklch(0.44 0.21 var(--rt-hue-a) / 0.46), transparent 58%),
-    radial-gradient(66rem 38rem at 106% 12%, oklch(0.48 0.18 var(--rt-hue-b) / 0.36), transparent 56%),
-    radial-gradient(76rem 48rem at 48% 110%, oklch(0.42 0.2 var(--rt-hue-c) / 0.32), transparent 60%);
+    /* Four, not three — and the fourth is the one that matters. The three
+       above it are all in the upper half, and the third was parked at 110%
+       vertical, which is BELOW a laptop screen: measured with a sampler that
+       walks every background pixel rather than twelve points chosen by hand,
+       the room came out 6/12 with a spread of 0.017, and the lower two-thirds
+       of the page read black. Which is the complaint, in the owner's words:
+       "if i have to say dont make the website dark and boring 348 times". So
+       the third light is pulled up to where a screen actually ends, and a wide
+       low wash carries colour across the floor between all of them. */
+    /* POOLS, not a wash. The first attempt at fixing the black lower half laid
+       a diagonal gradient over the whole field, which lifted every background
+       pixel at once: 11 of 12 points came back chromatic and the SPREAD fell
+       to 0.016 against a floor of 0.04. That is the rule doing its job — an
+       even tint everywhere is a filter, not a room. So each light is tighter
+       and brighter with a hot core, and the only thing carrying the far
+       corners is one weak floor. Bright where a light is, dim between them. */
+    radial-gradient(30rem 24rem at 6% -4%, oklch(0.56 0.26 var(--rt-hue-a) / 0.85), transparent 66%),
+    radial-gradient(64rem 40rem at 10% -14%, oklch(0.44 0.2 var(--rt-hue-a) / 0.54), transparent 62%),
+    radial-gradient(26rem 22rem at 102% 6%, oklch(0.58 0.23 var(--rt-hue-b) / 0.8), transparent 64%),
+    radial-gradient(56rem 38rem at 106% 12%, oklch(0.48 0.18 var(--rt-hue-b) / 0.5), transparent 60%),
+    radial-gradient(28rem 24rem at 56% 96%, oklch(0.54 0.25 var(--rt-hue-c) / 0.8), transparent 66%),
+    radial-gradient(64rem 44rem at 52% 92%, oklch(0.44 0.21 var(--rt-hue-c) / 0.5), transparent 64%),
+    /* A second broad pool, offset from the first and on another hue, so the
+       middle of the page is lit by something rather than by nothing. Offset
+       on purpose: two washes that overlap unevenly keep the spread that one
+       even wash destroys. */
+    radial-gradient(50rem 44rem at 82% 62%, oklch(0.46 0.16 var(--rt-hue-b) / 0.34), transparent 70%),
+    /* and the floor, deliberately faint: it exists so no corner reads black,
+       not to tint the page. */
+    radial-gradient(70rem 60rem at 50% 56%, oklch(0.42 0.14 var(--rt-hue-a) / 0.34), transparent 88%);
 }
 
 /* On a phone the three lights would otherwise be squeezed into one even wash
