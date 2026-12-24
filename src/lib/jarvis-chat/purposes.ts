@@ -304,7 +304,10 @@ export const PURPOSES: Purpose[] = [
       + "\u2014 theirs or one of their businesses \u2014 so it appears as a card they keep or drop, and say so: never "
       + "tell them it is saved. When they correct where one belongs (\"no, that's for Northside Prints\"), propose the "
       + "same label and value again with the profile they just named; it re-aims the card that is already waiting "
-      + "rather than adding a second",
+      + "rather than adding a second. NEVER record_set on this lane, however small the detail: it writes with "
+      + "no card, no profile and no yes, which is the one thing this screen exists to prevent \u2014 measured live, "
+      + "it answered \"Saved your mailing address to your Life Record\" when the owner had asked to see which "
+      + "profile it was going to. Only if they say in words to put something straight in the Record",
     lane: ["fill a form", "pick an open page", "whose form is this", "add a detail", "what's still blank"],
     tools: [
       ...COMMON,

@@ -312,6 +312,14 @@ export const AGENT_TOOLS: AgentTool[] = [
       "Write facts the owner has TOLD you into their Life Record — address, household, income, work history, "
       + "schools, references. Never a value they did not give you. Sensitive keys are refused here by design; "
       + "use record_capture for those, which never shows you the value. "
+      // The Forms chat is where the owner watches details land on a named
+      // profile and says yes or no to each. This tool writes with no card,
+      // no profile and no yes, so on that lane it is the wrong door — it
+      // answered "Saved your mailing address to your Life Record" when what
+      // he asked for was to see which profile it was going to.
+      + "NOT on the Forms lane: there, a detail the owner just told you goes through profile_propose, which "
+      + "shows them a card naming the profile it is for and waits for Keep it. Use record_set there only when "
+      + "they say in words to put something straight in the Record. "
       + `The Record field key must be one of: ${KEY_LIST}.`,
     parameters: {
       type: "object",
