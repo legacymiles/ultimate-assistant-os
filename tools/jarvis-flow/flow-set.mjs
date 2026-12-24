@@ -16,13 +16,26 @@
 // still give six images that do not match each other, because nothing tied
 // them together.
 //
+// THE LEAK THAT RULE DID NOT COVER, and the owner's correction (2026-12-24:
+// "sessions are using gflow but they use nano 3 ... it needs to immediately
+// switch to nano 2.1"): the ladder was per SET, and a session that draws one
+// image at a time starts a new set every call, so every call led on NB3. Ten
+// one-off draws spent ten of the twenty. Half a day's good pool, gone, with
+// nobody doing anything wrong.
+//
+// So the lead is now rationed per DAY as well as per set: NB3 leads
+// `NB3_LEADS_PER_DAY` times inside the ledger's own 24-hour window, and every
+// set after that leads on 2.1. A caller that genuinely needs the good model
+// says so -- `--model nb3` / `pin` skips the ladder entirely, which is the
+// whole reason pinning exists. Deliberate beats accidental.
+//
 // This file is PURE. It plans; `flow.mjs` executes. Consumption is simulated
 // through `quota.record` as it plans, so asking for more images than the pools
 // can serve produces a plan that steps down part-way rather than a plan that
 // fails half-executed.
 // ---------------------------------------------------------------------------
 
-import { PLANS, POOLS, available, record, remaining } from "./flow-quota.mjs";
+import { PLANS, POOLS, available, record, remaining, usedToday } from "./flow-quota.mjs";
 
 /** What Flow's own model picker calls each pool. `flow-draw` selects by this. */
 export const FLOW_MODEL = {
@@ -30,6 +43,15 @@ export const FLOW_MODEL = {
   [POOLS.NB3_2K]: "Nano Banana 3",
   [POOLS.NB21]: "Nano Banana 2.1",
 };
+
+/**
+ * How many sets a day may LEAD on Nano Banana 3 before the ladder holds it back.
+ *
+ * One, by the owner's rule. The pool is 20 a day; this is not about running out,
+ * it is about not spending the good model on work nobody asked to be good.
+ * Raising it is one number -- but raise it only if the owner says so.
+ */
+export const NB3_LEADS_PER_DAY = 1;
 
 /** Where one image of the set gets drawn. */
 export const LANES = /** @type {const} */ ({ FLOW: "flow", WANGP: "wangp" });
@@ -80,7 +102,12 @@ export function planSet({ count, plan = PLANS.NONE, ledger, now, size = "1k", pi
     );
   }
 
-  const leadOn = pickLead(led, plan, now, leadPool);
+  // Has Nano Banana 3 already led a set inside the open window? If so this set
+  // leads on 2.1, however many NB3 images are technically left.
+  const nb3Today = usedToday(led, POOLS.NB3_1K, now) + usedToday(led, POOLS.NB3_2K, now);
+  const nb3Open = nb3Today < NB3_LEADS_PER_DAY;
+
+  const leadOn = pickLead(led, plan, now, leadPool, nb3Open);
   if (leadOn === leadPool) {
     steps.push(step(0, LANES.FLOW, leadPool, false, "lead image — Nano Banana 3 sets the look"));
     led = record(led, leadPool, now);
@@ -92,10 +119,26 @@ export function planSet({ count, plan = PLANS.NONE, ledger, now, size = "1k", pi
     leadRef = true;
     notes.push("Native 2K was unavailable, so the lead image was drawn at 1K.");
   } else if (leadOn === POOLS.NB21) {
-    steps.push(step(0, LANES.FLOW, POOLS.NB21, false, "Nano Banana 3 is spent, so 2.1 leads instead"));
+    // Held back and spent look identical in the output unless you say which,
+    // and they need opposite responses: one is "pin it if you meant it", the
+    // other is "come back tomorrow".
+    // Read the real cause rather than inferring it from the budget: pinning can
+    // empty the pool without ever taking the lead path, so "spent" and "held
+    // back" are both reachable and they need opposite responses — one is "pin
+    // it if you meant it", the other is "come back tomorrow".
+    const dry = remaining(led, POOLS.NB3_1K, plan, now) === 0;
+    const why = dry
+      ? "Nano Banana 3 is spent, so 2.1 leads instead"
+      : "Nano Banana 3 already drew today, so 2.1 leads — pin it if this one needs the good model";
+    steps.push(step(0, LANES.FLOW, POOLS.NB21, false, why));
     led = record(led, POOLS.NB21, now);
     leadRef = true;
-    notes.push("Nano Banana 3's daily pool is spent — the set leads on 2.1, so it will be a notch less sharp.");
+    notes.push(
+      dry
+        ? "Nano Banana 3's daily pool is spent — the set leads on 2.1, so it will be a notch less sharp."
+        : "Nano Banana 3 has already drawn today, so this set leads on 2.1 to keep the 20-a-day pool for work that needs it. " +
+          "Ask for it by name (`--model nb3`, or `\"model\": \"nb3\"`) when an image really has to be the good one.",
+    );
   } else {
     steps.push(step(0, LANES.WANGP, null, false, "both Flow pools are spent, so Flux 2 drew this"));
     notes.push("Both Flow pools are spent. The whole set fell back to Flux 2 on your PC — free, but not Nano Banana.");
@@ -121,8 +164,12 @@ export function planSet({ count, plan = PLANS.NONE, ledger, now, size = "1k", pi
 }
 
 /** The best pool still open for the lead image, or null for none. */
-function pickLead(ledger, plan, now, wanted) {
-  const ladder = wanted === POOLS.NB3_2K ? [POOLS.NB3_2K, POOLS.NB3_1K, POOLS.NB21] : [POOLS.NB3_1K, POOLS.NB21];
+function pickLead(ledger, plan, now, wanted, nb3Open = true) {
+  const ladder = !nb3Open
+    ? [POOLS.NB21]
+    : wanted === POOLS.NB3_2K
+      ? [POOLS.NB3_2K, POOLS.NB3_1K, POOLS.NB21]
+      : [POOLS.NB3_1K, POOLS.NB21];
   for (const pool of ladder) {
     if (available(pool, plan) && remaining(ledger, pool, plan, now) > 0) return pool;
   }

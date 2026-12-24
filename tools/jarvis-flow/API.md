@@ -115,9 +115,42 @@ image 2+ → Nano Banana 2.1        (lead attached, so they match)
 
 So a set of six costs **one** NB3 call, not six.
 
-> **Ask for the whole set in ONE call.** Six separate calls spend six NB3 calls
-> out of a daily twenty, and give six images that do not match each other. This
-> is the mistake that costs the most and is the easiest to make.
+### ONE Nano Banana 3 a day — the owner's rule, and it is enforced
+
+The ladder above is per **set**, and that left a hole: a session drawing one
+image at a time starts a new set every call, so every call led on NB3. Ten
+one-off draws spent ten of the twenty. Nobody was doing anything wrong.
+
+So since 2026-12-24 the lead is rationed **per day as well as per set**:
+
+```
+the day's FIRST set   → leads on Nano Banana 3
+every set after it    → leads on Nano Banana 2.1   (NB3 untouched)
+```
+
+It is not about running out — it holds the good model back even with nineteen
+left, because the point is not to spend it on work nobody asked to be good.
+The allowance returns when the ledger's 24-hour window rolls over, and the
+output says plainly when it held back:
+
+```
+note: Nano Banana 3 has already drawn today, so this set leads on 2.1 to keep
+      the 20-a-day pool for work that needs it.
+```
+
+**Need the good model anyway? Ask for it by name** — `--model nb3`, or
+`"model": "nb3"` over HTTP. A pin skips the ladder entirely and is the whole
+reason pinning exists: deliberate beats accidental. Use it for the one image
+that has to be right — a hero shot, an icon, anything with legible text — not
+as a habit.
+
+The knob is `NB3_LEADS_PER_DAY` in `flow-set.mjs`. **Do not raise it** unless
+the owner says so.
+
+> **Ask for the whole set in ONE call.** Separate calls do not match each
+> other, and only the first of the day gets the good model — so six one-image
+> calls now give you one good image and five that lead on 2.1 with nothing
+> tying them together. One call with `--count 6` gives six that match.
 
 When a pool is spent the step falls down the ladder and says so:
 

@@ -113,6 +113,26 @@ like one camera took it.
 Use **Flux** for volume and placeholders. Twenty Nano Banana 3 images a day is
 the whole budget; a grid of forty thumbnails should never touch it.
 
+### One Nano Banana 3 a day, then 2.1 — automatic, you cannot forget it
+
+The owner's rule (2026-12-24). The **first set of the day** leads on Nano
+Banana 3; **every set after it leads on 2.1**, even with nineteen NB3 images
+still in the pool. This is enforced in `tools/jarvis-flow/flow-set.mjs`
+(`NB3_LEADS_PER_DAY`), so `drawOnMyPc()` and Jarvis's `draw_image` already obey
+it — there is nothing to pass and nothing to remember.
+
+It exists because the ladder used to be per *set*, and a page or session that
+drew one image at a time started a new set every call, so every call spent an
+NB3. Ten one-off draws, ten of the twenty gone.
+
+**When one image genuinely has to be the good one**, ask for it by name:
+`"model": "nb3"` on `POST 127.0.0.1:3392/draw`, or `--model nb3` on the CLI. A
+pin skips the ladder. Do that for a hero shot, an icon, anything with legible
+text — not as a habit, and never in a loop.
+
+A draw that was held back says so in its note, and the caller should pass that
+sentence on rather than silently serving a slightly softer picture.
+
 ---
 
 ## 5. Why the browser, and not the server

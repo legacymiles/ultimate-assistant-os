@@ -116,6 +116,16 @@ export function windowOf(ledger, pool, now) {
   return entry;
 }
 
+/**
+ * How many this pool has drawn inside the window that is open right now.
+ *
+ * `remaining` answers "can I draw"; this answers "have I drawn", which is a
+ * different question and the one the one-a-day lead rule needs.
+ */
+export function usedToday(ledger, pool, now) {
+  return windowOf(ledger, pool, now)?.used ?? 0;
+}
+
 /** How many this pool can still draw right now. */
 export function remaining(ledger, pool, plan, now) {
   const cap = limitFor(pool, plan);

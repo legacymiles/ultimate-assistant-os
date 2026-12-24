@@ -118,9 +118,18 @@ describe("native 2K", () => {
   });
 
   it("falls from 2K to 1K before it falls to 2.1", () => {
+    // 2K is a paid pool, so asking for it on the free plan is the reachable
+    // way down this step: still Nano Banana 3, just not native 2K.
+    const { steps } = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0, size: "2k" });
+    expect(steps[0].pool).toBe(POOLS.NB3_1K);
+  });
+
+  it("does not fall 2K -> 1K once Nano Banana 3 has already drawn today", () => {
+    // The day budget outranks the size ladder: a second set is a second set,
+    // whatever size it asked for.
     const led = spend(emptyLedger(), POOLS.NB3_2K, PLANS.PRO, T0);
     const { steps } = planSet({ count: 1, plan: PLANS.PRO, ledger: led, now: T0, size: "2k" });
-    expect(steps[0].pool).toBe(POOLS.NB3_1K);
+    expect(steps[0].pool).toBe(POOLS.NB21);
   });
 });
 
@@ -169,5 +178,59 @@ describe("every step explains itself", () => {
     const { steps } = planSet({ count: 3, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
     expect(steps.every((s) => typeof s.why === "string" && s.why.length > 0)).toBe(true);
     expect(steps[0].why).toContain("Nano Banana 3");
+  });
+});
+
+describe("one Nano Banana 3 a day, then 2.1 (the owner's rule, 2026-12-24)", () => {
+  // The leak this closes: the ladder was per SET, so a session drawing one
+  // image at a time led on NB3 every single call and spent half the day's good
+  // pool without anyone doing anything wrong.
+  it("leads the first set of the day on Nano Banana 3", () => {
+    const { steps } = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    expect(steps[0].pool).toBe(POOLS.NB3_1K);
+  });
+
+  it("leads every later set on 2.1, even with nineteen NB3 images left", () => {
+    const first = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    expect(remaining(first.ledger, POOLS.NB3_1K, PLANS.NONE, T0)).toBe(19);
+
+    const second = planSet({ count: 1, plan: PLANS.NONE, ledger: first.ledger, now: T0 });
+    expect(second.steps[0].pool).toBe(POOLS.NB21);
+    const third = planSet({ count: 3, plan: PLANS.NONE, ledger: second.ledger, now: T0 });
+    expect(third.steps.map((s) => s.pool)).toEqual([POOLS.NB21, POOLS.NB21, POOLS.NB21]);
+  });
+
+  it("ten one-at-a-time draws cost ONE Nano Banana 3, not ten", () => {
+    let led = emptyLedger();
+    for (let i = 0; i < 10; i += 1) led = planSet({ count: 1, plan: PLANS.NONE, ledger: led, now: T0 }).ledger;
+    expect(remaining(led, POOLS.NB3_1K, PLANS.NONE, T0)).toBe(19);
+  });
+
+  it("says it held the good model back, and how to ask for it anyway", () => {
+    const first = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    const { steps, notes } = planSet({ count: 1, plan: PLANS.NONE, ledger: first.ledger, now: T0 });
+    expect(notes.join(" ")).toMatch(/already drawn today/);
+    expect(notes.join(" ")).toMatch(/--model nb3/);
+    expect(steps[0].why).toMatch(/pin it/);
+  });
+
+  it("a pin still gets Nano Banana 3 — deliberate beats accidental", () => {
+    const first = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    const { steps } = planSet({ count: 2, plan: PLANS.NONE, ledger: first.ledger, now: T0, pin: POOLS.NB3_1K });
+    expect(steps.map((s) => s.pool)).toEqual([POOLS.NB3_1K, POOLS.NB3_1K]);
+  });
+
+  it("the later set still matches itself — its own lead is the reference", () => {
+    const first = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    const { steps } = planSet({ count: 3, plan: PLANS.NONE, ledger: first.ledger, now: T0 });
+    expect(steps[0].reference).toBe(false);
+    expect(steps.slice(1).every((s) => s.reference === true)).toBe(true);
+  });
+
+  it("the allowance comes back when the window rolls over", () => {
+    const first = planSet({ count: 1, plan: PLANS.NONE, ledger: emptyLedger(), now: T0 });
+    const tomorrow = T0 + 24 * 60 * 60 * 1000 + 1000;
+    const { steps } = planSet({ count: 1, plan: PLANS.NONE, ledger: first.ledger, now: tomorrow });
+    expect(steps[0].pool).toBe(POOLS.NB3_1K);
   });
 });
