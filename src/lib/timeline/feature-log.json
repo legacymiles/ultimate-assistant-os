@@ -1,5 +1,32 @@
 [
  {
+  "id": "a688e6c3:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Paste a clip on the dashboard with the new Personas Swap widget",
+  "detail": "The owner asked for a shelf on the Jarvis dashboard: \"i can add links and i click it it shows all the links ive saved and i can delete them here. it will show video in a placeholder ... make it so users can add videos quickly\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a688e6c3:personas-swap",
+  "date": "2026-12-23",
+  "slug": "personas-swap",
+  "title": "Paste a clip on the dashboard with the new Personas Swap widget",
+  "detail": "The owner asked for a shelf on the Jarvis dashboard: \"i can add links and i click it it shows all the links ive saved and i can delete them here. it will show video in a placeholder ... make it so users can add videos quickly\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a688e6c3:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Paste a clip on the dashboard with the new Personas Swap widget",
+  "detail": "The owner asked for a shelf on the Jarvis dashboard: \"i can add links and i click it it shows all the links ive saved and i can delete them here. it will show video in a placeholder ... make it so users can add videos quickly\".",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "159fe611:image-studio",
   "date": "2026-12-23",
   "slug": "image-studio",
