@@ -1,9 +1,16 @@
 "use client"
 
-import { useEffect, useRef, type ComponentPropsWithoutRef } from "react"
+import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithoutRef } from "react"
 import { useInView, useMotionValue, useReducedMotion, useSpring } from "motion/react"
 
 import { cn } from "@/lib/utils"
+
+// useReducedMotion() cannot know the answer on the server, so the markup must
+// not depend on it: the server and the first client render both write
+// startValue, and the figure is put in before the browser paints. Branching in
+// the returned JSX instead is what caused a hydration mismatch (React #418) on
+// every ticker on the page for anyone with reduced motion on.
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect
 
 interface NumberTickerProps extends ComponentPropsWithoutRef<"span"> {
   value: number
@@ -33,7 +40,7 @@ export function NumberTicker({
   })
   const isInView = useInView(ref, { once: true, margin: "0px" })
 
-  useEffect(() => {
+  useBeforePaint(() => {
     let timer: ReturnType<typeof setTimeout> | null = null
 
     if (still) {
@@ -81,7 +88,7 @@ export function NumberTicker({
       )}
       {...props}
     >
-      {still ? value : startValue}
+      {startValue}
     </span>
   )
 }

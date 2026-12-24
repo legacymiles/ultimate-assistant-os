@@ -12,6 +12,8 @@ import { VoiceProvider } from "@/components/voice/VoiceProvider";
 // be built first. It said "Projects Timeline" until 2026-11-07, which is what
 // the browser tab, a link preview and anyone cloning the repo all read.
 export const metadata: Metadata = {
+  // Relative openGraph/canonical urls need a base, or they are dropped.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://bighomieai.com"),
   title: "Ultimate Assistant OS",
   description:
     "One hub for every app: AI assistants and agents, video and music studios, image tools, automations, websites and trading — all in one place.",
@@ -21,7 +23,12 @@ export const viewport: Viewport = {
   themeColor: "#0a0b0f",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale and no userScalable:false. Locking zoom is an axe
+  // violation on every page here ("Zooming and scaling must not be disabled"),
+  // and these apps are full of small mono numbers on a phone — pinch-to-zoom
+  // is exactly the fallback that was being taken away. iOS has not needed the
+  // lock since the 300ms tap delay went, and every input in this app is 16px+,
+  // so nothing auto-zooms on focus either.
 };
 
 export default function RootLayout({

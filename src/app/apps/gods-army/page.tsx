@@ -12,8 +12,9 @@ export const metadata: Metadata = {
   },
 };
 
-// The hub locks pinch-zoom; the lobby lets people zoom (the match itself
-// ignores pinch through touch-action on the canvas).
+// The hub no longer locks pinch-zoom (that was an axe violation on every
+// page), so this is just the lobby saying how far it will zoom; the match
+// itself ignores pinch through touch-action on the canvas.
 export const viewport: Viewport = {
   themeColor: "#05060a",
   width: "device-width",

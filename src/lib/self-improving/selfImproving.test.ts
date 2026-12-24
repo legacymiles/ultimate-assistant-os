@@ -15,7 +15,18 @@ import {
 } from "./decide";
 import { appFromText, draftFromChat, offlineReply, titleFrom, buildDeepenDigest } from "./chat";
 import { coerceDoc, coerceImprovement, emptyDoc, improvementId, type Improvement } from "./types";
-import { crashesBySlug, healthOf, queueOpenBySlug, queueStuckBySlug, slugFromUrl, tilesFrom } from "./facts";
+import {
+  crashesBySlug,
+  driftWhy,
+  healthOf,
+  queueOpenBySlug,
+  queueStuckBySlug,
+  severityOf,
+  slugFromUrl,
+  tilesFrom,
+  worstOf,
+  type AppTile,
+} from "./facts";
 
 const NOW = new Date("2026-12-23T12:00:00.000Z");
 
@@ -446,5 +457,115 @@ describe("coerceImprovement", () => {
     expect(made?.slug).toBe("cook-connect");
     expect(made?.confidence).toBe(100);
     expect(made?.id).toBe(improvementId("jarvis", "cook-connect", "Do a thing"));
+  });
+});
+
+describe("how far an app has drifted", () => {
+  const tile = (over: Partial<AppTile>): AppTile => ({
+    slug: "x",
+    title: "X",
+    category: "Apps",
+    tag: "",
+    route: "/apps/x",
+    hasRecord: true,
+    editCount: 0,
+    lastEdit: null,
+    reviewed: null,
+    editsSinceReview: 0,
+    crashes: 0,
+    queueOpen: 0,
+    queueStuck: 0,
+    tests: 3,
+    openIdeas: 0,
+    health: "good",
+    ...over,
+  });
+
+  it("puts one crash above a long documentation drift", () => {
+    // Someone hit the crash today; the stale record has been stale for weeks.
+    expect(severityOf(tile({ crashes: 1 }))).toBeGreaterThan(severityOf(tile({ editsSinceReview: 20 })));
+  });
+
+  it("counts one point per shipped change nobody wrote down", () => {
+    expect(severityOf(tile({ editsSinceReview: 13 }))).toBe(13);
+    expect(severityOf(tile({ editsSinceReview: 127 }))).toBeGreaterThan(severityOf(tile({ editsSinceReview: 13 })));
+  });
+
+  it("stops one wildly stale record from flattening every other bar", () => {
+    // Without the cap a 400-behind app would make every other bar invisible.
+    expect(severityOf(tile({ editsSinceReview: 400 }))).toBe(120);
+  });
+
+  it("treats an app with no record at all as drifting", () => {
+    expect(severityOf(tile({ hasRecord: false }))).toBeGreaterThan(0);
+  });
+
+  it("never divides by zero when nothing has drifted", () => {
+    expect(worstOf([tile({})])).toBe(1);
+  });
+
+  it("gives the band its worst app to scale against", () => {
+    expect(worstOf([tile({ editsSinceReview: 5 }), tile({ editsSinceReview: 40 })])).toBe(40);
+  });
+});
+
+describe("why an app scored what it scored", () => {
+  const base: AppTile = {
+    slug: "a",
+    title: "A",
+    category: "AI",
+    tag: "",
+    route: "/apps/a",
+    hasRecord: true,
+    reviewed: null,
+    editCount: 0,
+    editsSinceReview: 0,
+    lastEdit: null,
+    crashes: 0,
+    queueOpen: 0,
+    queueStuck: 0,
+    tests: 3,
+    openIdeas: 0,
+    health: "good",
+  };
+
+  it("says the thing that outranks the behind count", () => {
+    // The bug this exists for: a tile 13 behind sorted above a tile 18 behind,
+    // and nothing on screen explained it.
+    const quiet = { ...base, editsSinceReview: 13, tests: 0 };
+    const behind = { ...base, editsSinceReview: 18 };
+    expect(severityOf(quiet)).toBeGreaterThan(severityOf(behind));
+    expect(driftWhy(quiet)).toEqual(["13 changes not written down", "no tests"]);
+  });
+
+  it("puts a crash first, because a crash is the headline", () => {
+    expect(driftWhy({ ...base, crashes: 2, editsSinceReview: 4 })[0]).toBe("2 crashes");
+  });
+
+  it("counts one of a thing in the singular", () => {
+    expect(driftWhy({ ...base, crashes: 1, editsSinceReview: 1 })).toEqual([
+      "1 crash",
+      "1 change not written down",
+    ]);
+  });
+
+  it("says no record rather than no tests, which is the smaller worry", () => {
+    expect(driftWhy({ ...base, hasRecord: false, tests: 0 })).toEqual(["no record"]);
+  });
+
+  it("says nothing at all about an app with nothing wrong", () => {
+    expect(driftWhy(base)).toEqual([]);
+    expect(severityOf(base)).toBe(0);
+  });
+
+  it("admits when the count was capped, so 'drift 120' over '127 behind' reads on purpose", () => {
+    expect(driftWhy({ ...base, editsSinceReview: 127 })).toEqual([
+      "127 changes not written down (counted to 120)",
+    ]);
+    expect(driftWhy({ ...base, editsSinceReview: 120 })).toEqual(["120 changes not written down"]);
+  });
+
+  it("names a stuck queue row", () => {
+    expect(driftWhy({ ...base, queueStuck: 3 })).toEqual(["3 stuck in the queue"]);
   });
 });

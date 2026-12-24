@@ -18,7 +18,7 @@ import Link from "next/link";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { Icon } from "../icons";
-import type { AppHealth, AppTile } from "@/lib/self-improving/facts";
+import { driftWhy, severityOf, worstOf, type AppHealth, type AppTile } from "@/lib/self-improving/facts";
 
 /**
  * What the dot means. "Nothing broken" rather than "Healthy", because a tile
@@ -109,8 +109,12 @@ export function AppsBoard({
       ) : (
         <div data-component="@magicui/bento-grid" className="space-y-7">
   {BANDS.map((band) => {
-    const inBand = list.filter((t) => t.health === band.health);
-    if (inBand.length === 0) return null;
+            const inBand = list.filter((t) => t.health === band.health);
+            if (inBand.length === 0) return null;
+            // One scale per band: a bar means "how far gone compared with the
+            // worst thing in this group", not against the whole portfolio,
+            // where one 400-behind app would flatten everything else to a dot.
+            const worst = worstOf(inBand);
     return (
       <section key={band.health} aria-label={band.label}>
         {/* Six screens of identical cards say nothing. The page already
@@ -123,14 +127,16 @@ export function AppsBoard({
           <span className="sia-band-why">{band.why}</span>
         </h2>
         <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {inBand.map((t) => (
+          {inBand.map((tile, n) => (
             <Tile
-              key={t.slug}
-              t={t}
-              open={selected === t.slug}
+              key={tile.slug}
+              t={tile}
+              open={selected === tile.slug}
               onSelect={onSelect}
               onDeepen={onDeepen}
               thinking={thinking}
+              worst={worst}
+              lead={n === 0 && band.health !== "good" && inBand.length > 2}
             />
           ))}
         </div>
@@ -163,15 +169,28 @@ function Tile({
   onSelect,
   onDeepen,
   thinking,
+  worst,
+  lead,
 }: {
   t: AppTile;
   open: boolean;
   onSelect: (slug: string) => void;
   onDeepen: (slug: string) => void;
   thinking: boolean;
+  /** The band's worst drift, so every bar in it is drawn to one scale. */
+  worst: number;
+  /** The worst app in the band takes the width of two, so the eye lands there first. */
+  lead?: boolean;
 }) {
+  const drift = severityOf(t);
+  const why = driftWhy(t);
+  const share = Math.round((drift / worst) * 100);
   return (
-    <article className="sia-tile" data-health={t.health} data-open={open ? "" : undefined}>
+    <article
+      className={`sia-tile${lead ? " sia-tile-lead" : ""}`}
+      data-health={t.health}
+      data-open={open ? "" : undefined}
+    >
       {t.health === "attention" && (
         <BorderBeam
           size={120}
@@ -189,6 +208,23 @@ function Tile({
           <p className="mt-0.5 truncate text-[15px] text-[var(--sia-faint)]">
             {t.category} · {HEALTH_WORD[t.health]}
           </p>
+          {/* Drift, drawn. A number said "127 behind" and read the same as
+              "13 behind"; this is the same fact as a length, scaled against
+              the worst app in its own band, so the band reads as a shape. */}
+          {drift > 0 && (
+            <div className="sia-driftrow" title={`drift ${drift} — ${why.join(", ")}`}>
+              <div className="sia-drift" data-health={t.health} aria-hidden>
+                <span style={{ width: `${Math.max(4, share)}%` }} />
+              </div>
+              {/* The figure that sorts the band, said out loud. Without it a
+                  card can sit above one with a bigger "behind" number and
+                  read as a bug. */}
+              <span className="sia-mono sia-driftnum" aria-hidden>
+                {drift}
+              </span>
+              <span className="sr-only">Drift {drift}: {why.join(", ")}.</span>
+            </div>
+          )}
         </div>
         {/* The ticker animates its digits in, so the number itself is
             never in the accessibility tree. A read-aloud line carries

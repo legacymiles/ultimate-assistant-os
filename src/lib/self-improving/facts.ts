@@ -230,10 +230,63 @@ export function tilesFrom(facts: AppFacts[], openIdeas: Record<string, number> =
   return tiles.sort(
     (a, b) =>
       Number(b.health === "attention") - Number(a.health === "attention") ||
+      severityOf(b) - severityOf(a) ||
       b.openIdeas - a.openIdeas ||
       (b.lastEdit ?? "").localeCompare(a.lastEdit ?? "") ||
       a.title.localeCompare(b.title),
   );
+}
+
+/**
+ * How far one app has drifted, as a single number.
+ *
+ * The board's whole idea is trajectory, and a coloured dot cannot show it: two
+ * apps, one 13 edits past its record and one 127, looked identical. This is
+ * what the bar under a tile's name is drawn from, and what orders a band, so
+ * the eye reads severity from shape before it reads any number.
+ *
+ * A crash outranks everything — it is the only kind that means someone hit it
+ * today. Stuck work is next, then documentation drift, which is one point per
+ * shipped change nobody wrote down.
+ */
+/** However far behind an app is, it stops counting here, so a crash still tells. */
+export const DRIFT_CAP = 120;
+
+export function severityOf(t: AppTile): number {
+  return (
+    t.crashes * 25 +
+    t.queueStuck * 12 +
+    Math.min(t.editsSinceReview, DRIFT_CAP) +
+    (t.hasRecord ? 0 : 18) +
+    (t.tests === 0 && t.hasRecord ? 6 : 0)
+  );
+}
+
+/**
+ * What made that number, in the owner's words. The bar ranks the band, so the
+ * card has to be able to say why it sits where it does — a tile reading
+ * "13 behind" above a tile reading "18 behind" looks broken until you can see
+ * that the first one also has no tests.
+ */
+export function driftWhy(t: AppTile): string[] {
+  const why: string[] = [];
+  if (t.crashes > 0) why.push(`${t.crashes} ${t.crashes === 1 ? "crash" : "crashes"}`);
+  if (t.queueStuck > 0) why.push(`${t.queueStuck} stuck in the queue`);
+  if (t.editsSinceReview > 0) {
+    const n = t.editsSinceReview;
+    // Say the cap out loud. Otherwise the card reads "drift 120" over
+    // "127 behind" and the figure looks wrong rather than deliberate.
+    const capped = n > DRIFT_CAP ? ` (counted to ${DRIFT_CAP})` : "";
+    why.push(`${n} ${n === 1 ? "change" : "changes"} not written down${capped}`);
+  }
+  if (!t.hasRecord) why.push("no record");
+  else if (t.tests === 0) why.push("no tests");
+  return why;
+}
+
+/** The biggest severity in a group, never 0, so a bar can be drawn against it. */
+export function worstOf(tiles: AppTile[]): number {
+  return Math.max(1, ...tiles.map(severityOf));
 }
 
 /** The lines about one app the deeper look is shown. */

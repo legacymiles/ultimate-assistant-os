@@ -559,3 +559,64 @@
   background: linear-gradient(180deg, rgba(5, 7, 12, 0.94) 72%, rgba(5, 7, 12, 0));
   backdrop-filter: blur(10px);
 }
+
+/* Drift, as a length. The number alone read the same at 13 and at 127. */
+.sia-drift {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.sia-drift > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.5), var(--sia-need));
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sia-drift[data-health="attention"] > span {
+  background: linear-gradient(90deg, rgba(251, 146, 60, 0.6), var(--sia-bad));
+}
+.sia-drift[data-health="good"] > span {
+  background: linear-gradient(90deg, rgba(134, 239, 172, 0.3), rgba(134, 239, 172, 0.62));
+}
+
+/* The worst app in a band takes the width of two, so a wall of equal cards
+   has a place for the eye to land first. */
+@media (min-width: 640px) {
+  .sia-tile-lead {
+    grid-column: span 2;
+  }
+  .sia-tile-lead h3 {
+    font-size: 22px;
+  }
+  .sia-tile-lead .sia-drift {
+    height: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sia-drift > span {
+    transition: none;
+  }
+}
+
+/* The bar and the figure that made it, on one line, so saying why costs no
+   extra height on a page that is already 54 cards long. */
+.sia-driftrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sia-driftrow .sia-drift {
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+.sia-driftnum {
+  flex: 0 0 auto;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--sia-faint);
+  font-variant-numeric: tabular-nums;
+}
