@@ -13,7 +13,7 @@
 | **AI Rankings** | `/apps/ai-rankings` | A public leaderboard of AI models, one category at a time: LLMs, coding agents, text-to-speech, realtime voice, speech-to-text, image, image editing, text-to-video, image-to-vid… |
 | **Prompt Architect** | `/apps/prompt-architect` | Turn a vague, half-formed idea into an amazing, build-ready prompt. |
 | **Client Review** | `/apps/client-review` | Send each website client a private link: their site fills the screen with a draggable Chat Intake on top, where they type as many edit requests as they like, point at the exact … |
-| **Projects Timeline** | `/apps/projects-timeline` | A project intelligence system that becomes the single source of truth for every one of your projects. |
+| **Self-Improving Apps** | `/apps/projects-timeline` | Every app you have built, on one board, with the next move for each already worked out. |
 | **App Builder** | `/apps/app-builder` | Type an app idea — one line or a full brief — or drop a screen recording or screenshots of an app or workflow you want recreated or changed. |
 | **YouTube videos** | `/apps/youtube-videos` | Paste any YouTube, Shorts, TikTok, Instagram, Facebook, X, Vimeo or Twitch link (or several at once, or paste anywhere on the page) and it lands at the top of your watch-later l… |
 | **Profiles** | `/apps/profiles` | A web of folders for your life: your son, your girlfriend, your businesses, your jobs. |

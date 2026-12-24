@@ -363,14 +363,20 @@ export const PROJECTS: CatalogProject[] = [
   },
   {
     slug: "projects-timeline",
-    title: "Projects Timeline",
-    tag: "Project intelligence",
+    title: "Self-Improving Apps",
+    tag: "Your apps, and what should happen to each one next",
     category: "AI",
     overview:
-      "A project intelligence system that becomes the single source of truth for every one of your projects. " +
-      "Capture features, versions, files and a Knowledge Inbox (notes, ideas, AI chats, PDFs and images), " +
-      "then let the AI Project Analyst keep the documentation, summaries and feature lists current as the " +
-      "project evolves. Built for makers who run a lot of projects in parallel and need them to stay organised.",
+      "Every app you have built, on one board, with the next move for each already worked out. It reads what it " +
+      "already has — each app's record, every change ever shipped, the crash log, your build queue and the 24/7 " +
+      "queue — and turns that into improvements worth making: things you wrote down and never built, crashes " +
+      "nobody fixed, tables with no security policy, routes with no test, records that no longer describe the " +
+      "app, apps that went quiet with work still open. It costs nothing to look, so it looks again every minute. " +
+      "Each one arrives as a card showing exactly what was noticed and how sure it is, and you accept or deny it: " +
+      "accept files the whole brief into that app's build queue for Claude Code to pick up, deny means it is never " +
+      "offered again. You can type ideas of your own, in your own words, and they become cards the same way — then " +
+      "Jarvis says what the idea needs alongside it. The 24/7 Queue lives inside it, and the full shipped history " +
+      "of every app is still here as its History section.",
     status: "live",
     appUrl: "/apps/projects-timeline",
     iconStyle: "aurora",

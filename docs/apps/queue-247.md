@@ -1,8 +1,10 @@
 # 24/7 Queue
 
-Route: `/apps/queue-247` · Category: AI · Live
+Route: `/apps/queue-247` → redirects to `/apps/projects-timeline?section=queue` · Category: AI · Live
 
-Record reviewed: 2026-11-25
+Record reviewed: 2026-12-23 — merged into **Self-Improving Apps** (23 Dec 2026) as its 24/7 Queue
+section. Same command center, same database, same API, same connector tools; only the way in
+changed. `MERGED_INTO` drops its hub tile and its App plugins card, and its catalog entry stays.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -75,6 +77,10 @@ that did the work.
 - **Notifications** — notable discoveries, questions, approvals and failures.
 
 ## Must keep working
+
+- Every `/apps/queue-247` link anyone already holds still lands on the queue.
+- Embedded inside Self-Improving Apps it is the whole command center, not a cut-down view, and it
+  still says plainly when its database is not configured rather than showing an empty board.
 
 - A task filed on the board or from Jarvis chat appears at once and is claimed by the VPS worker
   within seconds when one is online; with no worker online the board says so instead of showing

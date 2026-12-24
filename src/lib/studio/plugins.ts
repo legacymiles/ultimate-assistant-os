@@ -69,7 +69,8 @@ export const PLUGIN_SLUGS = [
   "3d-studio",
   "realtime-lucy",
   "realtime-agent",
-  "queue-247",
+  // "queue-247" left this list on 2026-12-23: it is now a section of
+  // Self-Improving Apps, which has the card. MERGED_INTO below is the record.
   "friends-night-out",
   "std-safe",
 ] as const;
@@ -134,6 +135,11 @@ export const MERGED_INTO: Record<string, string> = {
   "fire-reveal": "website-redesigner",
   "kart-showcase": "website-redesigner",
   "financial-bible": "money-agent-studio",
+  // The 24/7 Queue moved inside Self-Improving Apps (Dec 2026, the owner's
+  // ask: "move the 24/7 in queue app inside of this project timeline app").
+  // Same command center, now one of its five sections; /apps/queue-247
+  // redirects to ?section=queue so every link already out there still lands.
+  "queue-247": "projects-timeline",
 };
 
 /** Whether this app now lives inside another app, and so has no tile of its own. */

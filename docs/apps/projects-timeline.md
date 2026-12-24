@@ -1,6 +1,12 @@
-# Projects Timeline
+# Self-Improving Apps
 
-Route: **`/apps/projects-timeline`** · Category: AI · one of the 40 apps in this hub.
+Route: **`/apps/projects-timeline`** · Category: AI · one of the 54 apps in this hub.
+
+Was **Projects Timeline**. Renamed and rebuilt 23 Dec 2026 on the owner's ask — *"i want it to be
+self improving apps… it will always be looking for new improvements… a way for users to accept or
+deny it… a chat feature for users to add improvement ideas… move the 24/7 in queue app inside of
+this project timeline app… all merged and redesigned into 1 better app"*. The slug, the route and
+every saved project are unchanged; the old timeline is now its History section.
 
 > This page used to be the repository's root `README.md`, which made every tool that
 > cloned the repo believe the whole project was this one app. The root README now
@@ -19,6 +25,79 @@ your browser via `localStorage`) and ships with seed projects, including the
 ---
 
 ## Features
+
+### Self-Improving Apps (23 Dec 2026) — the shell
+
+Five sections behind one always-visible Feature Rail (`SelfImprovingApp.tsx`, `?section=`, last
+section remembered per device). Dark glass, house standard; `AnimatedGridPattern`, `NumberTicker`
+and `BorderBeam` are the real components on the page.
+
+- **Apps** — every app with a record as a tile: how many improvements wait on it (ticking), how it
+  is doing and why (*Needs you* when it is crashing or a 24/7 task of its failed, *Drifting* when
+  the record is 5+ edits behind or routes have no test, else *Nothing broken*), changes shipped,
+  when it last shipped, crashes, queued rows. Needs-attention first, ringed with a border beam.
+  "Want something" / "Every app", a find box, and three buttons per tile: see its ideas, look
+  deeper, open it.
+- **Improvements** — the accept/deny board. One card, one decision, everything needed on the card:
+  what would change, why, **what was actually noticed**, how sure the scanner is (drawn, not
+  claimed), and the first step. **Accept** files the whole brief into that app's In Queue folder
+  (`app:<slug>`) for Claude Code; **Deny** asks why in one optional line and is permanent. Views:
+  To decide · Accepted · Shipped · Denied, plus a chip per kind.
+- **Add an idea** — the owner types an improvement in their own words and it becomes a real,
+  acceptable card **before any model runs** (`draftFromChat`, pure). Naming an app files it there;
+  the app open on the Apps board is the fallback. A model is then asked only what the idea *needs
+  alongside it*, and anything it proposes lands in To decide like any other suggestion.
+- **24/7 Queue** — the whole command center (`CommandCenter embedded`), moved in from
+  `/apps/queue-247`, which now redirects to `?section=queue`.
+- **History** — the original Projects Timeline (`AppShell chromeless`): sidebar, folders, projects,
+  Build Lab, records, app edits — untouched.
+
+### Always looking
+
+The scan is pure and local (`src/lib/self-improving/scan.ts`), so it costs nothing and reruns
+every 60 s while the tab is visible rather than needing a job somebody keeps alive. It reads only
+things already in the repo or the account — each app's record, the shipped-edit log, the crash log,
+In Queue, the 24/7 tasks — and an improvement disappears by itself once the code it complained
+about changes. Seven rules, each with measured evidence and an honest confidence:
+
+| Rule | What it reads | Sure |
+|---|---|---|
+| You asked for it | the record's Requested list, one card per line | 95% |
+| Crashing | unresolved site-error entries on the app's pages | 90% |
+| Not locked down | tables with no RLS policy / data routes with no sign-in check | 80% / 65% |
+| Untested | server routes with no test file | 85% |
+| Record behind | 5+ changes shipped since `Record reviewed:` | 90% |
+| Gone quiet | 90+ days with nothing shipped **and** work still open | 70% |
+| Stuck in the queue | 24/7 tasks failed or waiting on the owner | 95% |
+
+Only decisions, the owner's own ideas and the chat are stored (one server document per account,
+`.self-improving.<uid>.json`, no migration). Scanned cards are never stored — which is why a
+denial has to be remembered, and is.
+
+The scan line under the title names what it read **and what it could not reach**, so a 24/7 queue
+with no database shows as "couldn't reach … so there may be more" instead of quietly scanning less.
+
+### The look, after the jury pass (23 Dec 2026)
+
+- Apps are grouped into three bands — **Needs you · Drifting · Nothing broken** — each with its
+  count and one line on what the band means, instead of 4,000 px of identical cards.
+- A **skip link** is the first keyboard stop, so the board is one Tab away rather than thirteen.
+- The page closes on a footer saying when it last looked, with **Look now**.
+- The 24/7 Queue and History sections are fetched only when opened (`next/dynamic`), which is what
+  keeps the first load small — they are two whole apps.
+- Counters write their real figure immediately under `prefers-reduced-motion` (fixed in the shared
+  `NumberTicker`, so every app that uses it benefits), and the accent buttons and the selected tab
+  keep their colour under the pointer.
+- The four headline counts are plain figures, not odometers: the primary button quotes one of them,
+  and a tile still climbing to 128 beside a button that says 128 is the page arguing with itself.
+  (It was also the layout shift — desktop CLS 0.13 → 0.)
+- The **feature rail follows you down the page** (sticky, outside the header so it is not bounded
+  by it) — five sections over four thousand pixels of cards meant "go to Improvements" used to
+  mean "scroll all the way back".
+- The **Apps board is drawn on the first frame**: every record ships with the page, so nothing waits
+  on the server; the live counts (crashes, queued work) fill in behind it. Only the sections that
+  depend on stored decisions wait, because a denied idea must never flash back onto the board.
+
 
 - **Left sidebar** — searchable, scrolling list of every project (name · one-line summary · last-updated), with a Create Project button. Built to handle hundreds of projects.
 - **Project view** — title, one-line summary, plain-English overview, and metadata.
@@ -44,6 +123,22 @@ your browser via `localStorage`) and ships with seed projects, including the
 
 ## Must keep working
 
+- `/apps/projects-timeline` opens Self-Improving Apps; `/apps/queue-247` redirects to
+  `?section=queue`; the History section still holds the whole original timeline, Build Lab
+  included, with every saved project.
+- Typing an idea makes a card with **no model involved** — the owner's words verbatim — and a
+  dead or missing AI key costs only the extras, never the feature.
+- Accept files the brief into the app's In Queue folder **before** the decision is recorded; a
+  card never says "accepted" when nothing was queued.
+- Deny is permanent: the scanner reruns every minute, so a forgotten "no" is the same card back.
+- Every card names what was noticed; an improvement with no evidence is dropped, not padded.
+- A signal that refuses (crash log 401, 24/7 queue with no database) means fewer sources and a
+  scan line that leaves it out, says so, and never a broken page or an invented reading.
+- Every count on screen is the real count: under `prefers-reduced-motion` the figures are written
+  out, never counted up to and never left on a number the data never had.
+- Accept and Deny keep their colour under the pointer — the one rule that made the most important
+  button on the page go nearly invisible when it was broken.
+- The skip link is the first keyboard stop, and the page has exactly one `data-primary`.
 - Opening a project lands in its Build Lab; Overview, Features, Versions, Knowledge, Edit project, Delete project and Super Prompt are buttons in its header.
 - A lab turn with the PC's Claude signed out still gets answered by a cloud model, with one line saying which.
 - The prototype never reaches the network or the hub's origin (sandbox without `allow-same-origin`, CSP first in `<head>`); full screen is an in-page overlay, never a blob: URL.
@@ -53,7 +148,8 @@ your browser via `localStorage`) and ships with seed projects, including the
 - Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.
 - Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read.
 
-Record reviewed: 2026-12-17 — every chat on the page moved onto the hub's one shared composer.
+Record reviewed: 2026-12-23 — rebuilt as Self-Improving Apps: the scanner, the accept/deny
+board, the idea chat, and the 24/7 Queue merged in.
 
 ---
 
@@ -117,8 +213,11 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - Page `/apps/projects-timeline` — owner's sign-in
 - `src/app/api/regenerate/`
+- `src/app/api/self-improving/`
 - `src/app/api/timeline-unlock/`
+- `src/components/self-improving/`
 - `src/lib/repo/`
+- `src/lib/self-improving/`
 - `src/lib/timeline/`
 
 ### Sign-in & who can use it
@@ -131,6 +230,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | Methods | Route | Who can call it |
 |---|---|---|
 | POST | `/api/regenerate` | owner's sign-in |
+| GET POST | `/api/self-improving` | owner's sign-in |
+| POST | `/api/self-improving/chat` | owner's sign-in |
 | POST DELETE | `/api/timeline-unlock` | owner's sign-in |
 
 ### Data & database rules
@@ -148,16 +249,17 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
   - policy public.versions · versions_owner — for all using (public.owns_project(project_id)) with check (public.owns_project(project_id))
 - Saved data `projects-timeline:v1` — `src/lib/repo/local.ts`
 - Saved data `timeline-lab:model:v1` — `src/lib/timeline/lab/useLab.ts`
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/timeline/records.ts`
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/self-improving/server/store.ts`, `src/lib/timeline/records.ts`
 
 ### Keys & outside services
 
 - `AI_MODEL` — `src/app/api/regenerate/route.ts`
 - `TIMELINE_PASSWORD` — `src/app/api/timeline-unlock/route.ts`
-- AI calls through `src/lib/ai/provider.ts` — `src/app/api/regenerate/route.ts`
+- AI calls through `src/lib/ai/provider.ts` — `src/app/api/regenerate/route.ts`, `src/app/api/self-improving/chat/route.ts`
 
 ### Tests
 
+- `src/lib/self-improving/selfImproving.test.ts`
 - `src/lib/timeline/appEdits.test.ts`
 - `src/lib/timeline/lab/engine.test.ts`
 - `src/lib/timeline/records.test.ts`

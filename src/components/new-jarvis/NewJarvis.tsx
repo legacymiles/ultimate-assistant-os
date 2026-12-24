@@ -81,7 +81,7 @@ import { reflex as runReflex, savedACall } from "@/lib/new-jarvis/reflex";
 import { PluginsTab } from "../jarvis/PluginsTab";
 import { RouterTab } from "../jarvis/router/RouterTab";
 import { SettingsTab } from "../jarvis/SettingsTab";
-import { AppShell } from "../AppShell";
+import { SelfImprovingApp } from "../self-improving/SelfImprovingApp";
 
 // The Dashboard, which now carries Memory, the Profile and the self-audit as
 // panels rather than as three more entries in the rail.
@@ -2239,7 +2239,10 @@ ${reflex.best.excerpt ?? ""}`.trim()
                     bridgeUp={bridge.health.up && bridge.health.paired}
                   />
                 )}
-                {tab === "timeline" && <AppShell chromeless />}
+                {/* The same app as /apps/projects-timeline — Self-Improving Apps,
+                    which holds the old timeline as its History section. Two
+                    front doors, one app. */}
+                {tab === "timeline" && <SelfImprovingApp chromeless />}
                 {tab === "plugins" && <PluginsTab onDashboard={() => go("dashboard")} />}
                 {/* SettingsTab's `go` is typed against the OLD shell's tab
                     union, which is a superset of this one for the ids it

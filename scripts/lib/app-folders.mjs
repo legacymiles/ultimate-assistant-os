@@ -56,6 +56,9 @@ export const FOLDER_TO_SLUG = {
   bible: "financial-bible",
   repo: "projects-timeline",
   timeline: "projects-timeline",
+  // Projects Timeline became Self-Improving Apps (Dec 2026): the scanner, the
+  // accept/deny board and the idea chat live under self-improving/.
+  "self-improving": "projects-timeline",
   regenerate: "projects-timeline",
   "timeline-unlock": "projects-timeline",
   "recall-unlock": "dashboard",

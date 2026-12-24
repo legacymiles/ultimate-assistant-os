@@ -6,7 +6,7 @@ import { callerIsHubOwner } from "@/lib/hubOwner";
 // The gated app's own title, so the lock screen does not inherit another
 // app's name from the root layout.
 export const metadata = {
-  title: "Unlock Projects Timeline · Ultimate Assistant OS",
+  title: "Unlock Self-Improving Apps · Ultimate Assistant OS",
   description: "Private workspace.",
 };
 
@@ -33,7 +33,7 @@ export default async function TimelineUnlockPage({
 
   return (
     <UnlockScreen
-      title="Projects Timeline"
+      title="Self-Improving Apps"
       subtitle="This is a private workspace."
       endpoint="/api/timeline-unlock"
       defaultNext="/apps/projects-timeline"

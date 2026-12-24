@@ -1,0 +1,561 @@
+/* ---------------------------------------------------------------------------
+   Self-Improving Apps — the look.
+
+   House standard: large, minimal, glass, futuristic, dark. Everything here is
+   scoped under .sia so it cannot leak into the rest of the hub, and every
+   control is big enough to be obvious — the Obvious Features Law: nothing
+   small, nothing hidden, no unlabelled icon, two clicks to anything.
+
+   Motion is real but respectful: the scan pulse, the idea cards arriving, the
+   counts counting. All of it stops under prefers-reduced-motion.
+--------------------------------------------------------------------------- */
+
+.sia {
+  /* The skip link is positioned against this. */
+  position: relative;
+  --sia-bg: #05070c;
+  --sia-bg-2: #080b13;
+  --sia-glass: rgba(255, 255, 255, 0.038);
+  --sia-glass-2: rgba(255, 255, 255, 0.062);
+  --sia-line: rgba(255, 255, 255, 0.1);
+  --sia-line-2: rgba(255, 255, 255, 0.18);
+  --sia-ink: #f2f5fb;
+  --sia-muted: rgba(226, 234, 248, 0.68);
+  /* 0.64, not 0.42: at 0.42 these labels read at 3.2:1 on the dark glass,
+     under WCAG AA. Measured 5.3:1 on the page background and 5.0:1 inside
+     a glass panel — faint enough to recede, legible enough to read. */
+  --sia-faint: rgba(206, 218, 240, 0.64);
+
+  --sia-live: #4ade80;
+  --sia-need: #fb923c;
+  --sia-bad: #f87171;
+  --sia-cool: #7dd3fc;
+  --sia-you: #c4b5fd;
+
+  color: var(--sia-ink);
+  font-family: var(--font-vs-sans), ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(125, 211, 252, 0.11), transparent 62%),
+    radial-gradient(900px 520px at 92% 4%, rgba(196, 181, 253, 0.09), transparent 58%),
+    var(--sia-bg);
+}
+
+.sia ::selection {
+  background: rgba(125, 211, 252, 0.28);
+}
+
+.sia-mono {
+  font-family: var(--font-vs-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- panels ---------------------------------------------------------------- */
+
+.sia-glass {
+  background: linear-gradient(180deg, var(--sia-glass-2), var(--sia-glass));
+  border: 1px solid var(--sia-line);
+  border-radius: 20px;
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+}
+
+.sia-glass-flat {
+  background: var(--sia-glass);
+  border: 1px solid var(--sia-line);
+  border-radius: 16px;
+}
+
+/* --- the feature rail: big, labelled, always on screen ---------------------- */
+
+.sia-rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  scroll-snap-type: x proximity;
+}
+.sia-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.sia-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  min-height: 56px;
+  border-radius: 16px;
+  border: 1px solid var(--sia-line);
+  background: var(--sia-glass);
+  color: var(--sia-muted);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  transition: color 180ms ease, background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.sia-tab:hover {
+  color: var(--sia-ink);
+  background: var(--sia-glass-2);
+  border-color: var(--sia-line-2);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px -22px rgba(125, 211, 252, 0.9);
+}
+.sia-tab[aria-selected="true"] {
+  color: #04070e;
+  background: linear-gradient(180deg, #e8f1ff, #b9d4f5);
+  border-color: transparent;
+  box-shadow: 0 10px 34px -16px rgba(185, 212, 245, 0.95);
+}
+.sia-tab[aria-selected="true"]:hover {
+  background: linear-gradient(180deg, #ffffff, #cfe2fb);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 38px -18px rgba(185, 212, 245, 0.95);
+}
+.sia-tab-count {
+  display: inline-flex;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 15px;
+  font-weight: 700;
+}
+.sia-tab[aria-selected="true"] .sia-tab-count {
+  background: rgba(4, 7, 14, 0.14);
+}
+.sia-tab-count[data-tone="need"] {
+  background: rgba(251, 146, 60, 0.22);
+  color: #ffd2ab;
+}
+.sia-tab[aria-selected="true"] .sia-tab-count[data-tone="need"] {
+  background: rgba(180, 70, 0, 0.18);
+  color: #6b2d00;
+}
+
+/* --- bands ------------------------------------------------------------------ */
+
+.sia-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sia-line);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.sia-band[data-health="attention"] {
+  color: var(--sia-bad);
+  border-bottom-color: rgba(248, 113, 113, 0.35);
+}
+.sia-band[data-health="watch"] {
+  color: var(--sia-need);
+  border-bottom-color: rgba(251, 146, 60, 0.3);
+}
+.sia-band-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sia-glass-2);
+  border: 1px solid var(--sia-line);
+  color: var(--sia-ink);
+  font-family: var(--font-vs-mono), ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sia-band-why {
+  flex: 1 1 auto;
+  min-width: 180px;
+  color: var(--sia-faint);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* --- skip link -------------------------------------------------------------- */
+
+.sia-skip {
+  position: absolute;
+  left: 16px;
+  top: -200px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #e8f1ff, #b9d4f5);
+  color: #04070e;
+  font-size: 15px;
+  font-weight: 700;
+  transition: top 160ms ease;
+}
+.sia-skip:focus-visible,
+.sia-skip:focus {
+  top: 16px;
+}
+
+/* --- buttons: one size, big ------------------------------------------------- */
+
+.sia-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid var(--sia-line-2);
+  background: var(--sia-glass-2);
+  color: var(--sia-ink);
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 140ms ease, background 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+.sia-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px -22px rgba(255, 255, 255, 0.6);
+}
+.sia-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+.sia-btn:disabled {
+  opacity: 0.45;
+}
+.sia-btn[data-kind="yes"] {
+  background: linear-gradient(180deg, #d8ffe8, #86efac);
+  border-color: transparent;
+  color: #042c16;
+  box-shadow: 0 12px 34px -18px rgba(134, 239, 172, 0.9);
+}
+.sia-btn[data-kind="no"] {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.32);
+  color: #ffc9c9;
+}
+/* Hover keeps the fill and goes one step brighter. Without these, the plain
+   .sia-btn:hover rule above (more specific than [data-kind]) washed the accent
+   away and the green Accept button turned near-black under the pointer. */
+.sia-btn[data-kind="yes"]:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff, #a7f3c4);
+  box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.35), 0 18px 38px -16px rgba(134, 239, 172, 1);
+}
+.sia-btn[data-kind="no"]:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.2);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+.sia-btn[data-kind="quiet"] {
+  background: transparent;
+  border-color: var(--sia-line);
+  color: var(--sia-muted);
+}
+.sia-btn[data-size="sm"] {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+  border-radius: 11px;
+}
+
+.sia-focus:focus-visible,
+.sia-btn:focus-visible,
+.sia-tab:focus-visible {
+  outline: 2px solid var(--sia-cool);
+  outline-offset: 2px;
+}
+
+/* --- the live scan pulse ------------------------------------------------------ */
+
+.sia-pulse {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--sia-live);
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: sia-pulse 2.4s ease-out infinite;
+}
+.sia-pulse[data-busy="true"] {
+  animation-duration: 0.9s;
+}
+@keyframes sia-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+
+/* --- the scan line that sweeps the header ------------------------------------- */
+
+.sia-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sia-sweep::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.13), transparent);
+  animation: sia-sweep 7s linear infinite;
+}
+@keyframes sia-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* --- app tiles ------------------------------------------------------------------ */
+
+.sia-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--sia-line);
+  background: linear-gradient(180deg, var(--sia-glass-2), var(--sia-glass));
+  overflow: hidden;
+  text-align: left;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1), border-color 220ms ease, box-shadow 220ms ease;
+}
+.sia-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--sia-line-2);
+  box-shadow: 0 26px 60px -34px rgba(0, 0, 0, 0.95);
+}
+.sia-tile[data-health="attention"] {
+  border-color: rgba(248, 113, 113, 0.34);
+}
+.sia-tile[data-health="watch"] {
+  border-color: rgba(251, 146, 60, 0.26);
+}
+.sia-tile[data-open] {
+  border-color: rgba(125, 211, 252, 0.6);
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.3), 0 26px 60px -34px rgba(0, 0, 0, 0.95);
+}
+
+.sia-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+.sia-dot[data-health="good"] {
+  background: var(--sia-live);
+}
+.sia-dot[data-health="watch"] {
+  background: var(--sia-need);
+}
+.sia-dot[data-health="attention"] {
+  background: var(--sia-bad);
+  animation: sia-pulse 2s ease-out infinite;
+}
+
+/* --- idea cards, arriving ---------------------------------------------------------- */
+
+.sia-card {
+  position: relative;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid var(--sia-line);
+  background: linear-gradient(180deg, var(--sia-glass-2), var(--sia-glass));
+  animation: sia-in 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes sia-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sia-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+}
+.sia-kind[data-kind="requested"],
+.sia-kind[data-kind="owner"] {
+  background: rgba(196, 181, 253, 0.14);
+  border-color: rgba(196, 181, 253, 0.36);
+  color: #ddd6fe;
+}
+.sia-kind[data-kind="crash"],
+.sia-kind[data-kind="security"] {
+  background: rgba(248, 113, 113, 0.13);
+  border-color: rgba(248, 113, 113, 0.34);
+  color: #fecaca;
+}
+.sia-kind[data-kind="queue"],
+.sia-kind[data-kind="quiet"] {
+  background: rgba(251, 146, 60, 0.13);
+  border-color: rgba(251, 146, 60, 0.32);
+  color: #fed7aa;
+}
+.sia-kind[data-kind="tests"],
+.sia-kind[data-kind="record"],
+.sia-kind[data-kind="jarvis"] {
+  background: rgba(125, 211, 252, 0.12);
+  border-color: rgba(125, 211, 252, 0.3);
+  color: #bae6fd;
+}
+
+/* Confidence, drawn rather than claimed. */
+.sia-conf {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.sia-conf > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--sia-cool), #a5b4fc);
+  transition: width 700ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* --- chat ------------------------------------------------------------------------- */
+
+.sia-turn {
+  max-width: 74ch;
+  padding: 14px 18px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  animation: sia-in 320ms ease both;
+}
+.sia-turn[data-role="you"] {
+  margin-left: auto;
+  background: linear-gradient(180deg, rgba(196, 181, 253, 0.2), rgba(196, 181, 253, 0.1));
+  border: 1px solid rgba(196, 181, 253, 0.3);
+}
+.sia-turn[data-role="jarvis"] {
+  background: var(--sia-glass);
+  border: 1px solid var(--sia-line);
+  color: var(--sia-muted);
+}
+
+.sia-input {
+  width: 100%;
+  min-height: 68px;
+  max-height: 220px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--sia-line-2);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--sia-ink);
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+}
+.sia-input::placeholder {
+  color: var(--sia-faint);
+}
+.sia-input:focus {
+  outline: none;
+  border-color: rgba(125, 211, 252, 0.5);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Three dots while a model is reading. */
+.sia-think > i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 999px;
+  background: var(--sia-faint);
+  animation: sia-blink 1.2s ease-in-out infinite;
+}
+.sia-think > i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.sia-think > i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes sia-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* --- embedded apps keep their own full height ---------------------------------------- */
+
+.sia-embed {
+  border-radius: 20px;
+  border: 1px solid var(--sia-line);
+  overflow: hidden;
+  background: var(--sia-bg-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sia *,
+  .sia *::after,
+  .sia *::before {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .sia-tile:hover {
+    transform: none;
+  }
+}
+
+/* An app mounted inside a section fills its box rather than claiming the
+   viewport — the 24/7 command center and the original timeline both size
+   themselves to the window when they are the whole page. */
+.sia-embed-fill > * {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* The rail follows you down the page: five sections and four thousand pixels
+   of cards means "go to Improvements" must never mean "scroll back up". */
+.sia-rail-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: 10px 0 10px;
+  background: linear-gradient(180deg, rgba(5, 7, 12, 0.94) 72%, rgba(5, 7, 12, 0));
+  backdrop-filter: blur(10px);
+}

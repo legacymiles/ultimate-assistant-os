@@ -35,7 +35,7 @@ export const APP_GATES: AppGate[] = [
     cookie: "timeline_auth",
     unlockPath: "/timeline-unlock",
     password: process.env.TIMELINE_PASSWORD ?? "",
-    label: "Projects Timeline",
+    label: "Self-Improving Apps",
   },
 ];
 

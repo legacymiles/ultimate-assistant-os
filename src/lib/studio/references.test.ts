@@ -219,7 +219,7 @@ describe("app plugins", () => {
   // home it moved into is itself offered somewhere.
   it("keeps merged apps in the catalog but off the hub and the plugin page", async () => {
     const { PROJECTS } = await import("@/lib/catalog");
-    const { MERGED_INTO, PLUGIN_SLUGS, hubProjects, studioPlugins, homeOf } = await import("./plugins");
+    const { MERGED_INTO, PLUGIN_SLUGS, TOOLBOX_SLUGS, hubProjects, studioPlugins, homeOf } = await import("./plugins");
     const { onTheWall } = await import("@/lib/studio-home/panels");
     const hub = hubProjects().map((p) => p.slug);
     const plugins = studioPlugins().map((p) => p.slug);
@@ -236,9 +236,13 @@ describe("app plugins", () => {
       expect(PLUGIN_SLUGS as readonly string[]).not.toContain(slug);
       const home = homeOf(slug)!;
       expect(home).toBeTruthy();
-      // Offered somewhere: a hub tile, a plugin card, or a panel on the wall.
+      // Offered somewhere: a hub tile, a plugin card, a Toolbox tab inside
+      // Jarvis, or a panel on the wall.
       expect(
-        hub.includes(home) || plugins.includes(home) || onTheWall(home),
+        hub.includes(home) ||
+          plugins.includes(home) ||
+          (TOOLBOX_SLUGS as readonly string[]).includes(home) ||
+          onTheWall(home),
         `${slug} merged into ${home}, which is offered nowhere`,
       ).toBe(true);
     }
