@@ -1,5 +1,32 @@
 [
  {
+  "id": "159fe611:image-studio",
+  "date": "2026-12-23",
+  "slug": "image-studio",
+  "title": "A photo you attach can now go to Nano Banana, not only Flux",
+  "detail": "gflow was already the hub's lead image lane, but it carried a limit that was true when it was written and stopped being true today: every draw with an attached photo was diverted to Flux with \"gflow can't carry a face yet\". Now that Flow uploads work, that diversion was costing the better engine on ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "159fe611:images",
+  "date": "2026-12-23",
+  "slug": "images",
+  "title": "A photo you attach can now go to Nano Banana, not only Flux",
+  "detail": "gflow was already the hub's lead image lane, but it carried a limit that was true when it was written and stopped being true today: every draw with an attached photo was diverted to Flux with \"gflow can't carry a face yet\". Now that Flow uploads work, that diversion was costing the better engine on ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4e832b67:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The same bytes on every machine",
+  "detail": "CI went red on the test I had just added, which is the test doing its job.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "34f382a0:projects-timeline",
   "date": "2026-12-23",
   "slug": "projects-timeline",
