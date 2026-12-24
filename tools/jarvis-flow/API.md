@@ -5,6 +5,11 @@ gives back, what it costs, and the ten things that have already caught
 somebody out. The skill (`jarvis-flow`) says *when* to reach for this tool; this
 file says *how* it behaves.
 
+**Writing code inside the plugins app?** Read **`docs/images.md`** instead —
+a hub page does not call this endpoint directly, it calls `drawOnMyPc()`, which
+handles queueing, reshaping and the step down to Flux. This file is the
+contract for the CLI and the HTTP endpoint themselves.
+
 Owner's name for it: **gflow image**, or just **gflow**. The folder and skill id
 stay `jarvis-flow` — the title is what people say, the id is what code points
 at. Do not rename the id.
