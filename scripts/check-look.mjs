@@ -101,7 +101,10 @@ const LEGACY = new Set([
 // "chat-shell" is the one shared composer every chat mounts. It is furniture,
 // like "ui" above: it has no page of its own to carry a standout, and the
 // screen that mounts it carries one already.
-const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared", "chat-shell"]);
+// "site-errors" is the Broken-right-now feed: a strip other screens mount
+// (Self-Improving Apps, Jarvis's Site errors), never a screen of its own, so
+// it carries no standout — the screen around it does.
+const NOT_A_SCREEN = new Set(["ui", "icons", "providers", "shared", "chat-shell", "site-errors"]);
 
 const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return ""; } };
 

@@ -19,7 +19,9 @@ import { Icon } from "../icons";
 import { MiniBtn, Widget, WidgetSheet } from "./Widgets";
 import { CHECKLIST } from "@/lib/new-jarvis/felix";
 import { sendToBoard, ticketForError } from "@/lib/new-jarvis/board";
-import type { ErrorEntry } from "@/lib/site-errors/log";
+import { byImpact, type ErrorEntry } from "@/lib/site-errors/log";
+import { LiveFeed, UrgencyPill, reasons } from "@/components/site-errors/LiveFeed";
+import { showFailure } from "@/lib/site-errors/failure";
 
 interface ErrorsState {
   open: ErrorEntry[];
@@ -45,7 +47,12 @@ export function useSiteErrors(): UseSiteErrors {
         setData(d);
         setError(null);
       })
-      .catch(() => setError("Couldn't load the error log just now."));
+      .catch((e: unknown) => {
+        setError("Couldn't load the error log just now.");
+        // The log's own failure gets a button too, or this page is the one
+        // dead end in the app that exists to find dead ends.
+        showFailure({ err: e, what: "Couldn't load the error log just now.", where: "site-errors/list", retry: load, log: false });
+      });
   }, []);
   useEffect(() => {
     load();
@@ -133,13 +140,20 @@ export function SiteErrorsExpanded({ errors, onClose }: { errors: UseSiteErrors;
 export function SiteErrorsPage() {
   const errors = useSiteErrors();
   const open = errors.data?.open ?? [];
+  const ranked = byImpact({ entries: open }, new Date(), process.env.NEXT_PUBLIC_RELEASE);
+  const nowCount = ranked.filter((w) => w.urgency === "now").length;
+  const newCount = ranked.filter((w) => w.isNew).length;
   return (
     <div className="deck mx-auto max-w-5xl p-3 sm:p-6">
       <div className="deck-glass overflow-hidden">
         <header className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Icon.Flag width={14} height={14} className="text-[var(--hud)]" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="deck-kicker">{`${open.length} open · ${errors.data?.week ?? 0} this week · hub and client sites`}</p>
+            <p className="deck-kicker">
+              {[`${open.length} open`, nowCount ? `${nowCount} to fix now` : "", newCount ? `${newCount} new since this deploy` : "", `${errors.data?.week ?? 0} this week`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
             <h1 className="deck-display text-[17px] font-semibold text-ink">Site errors</h1>
           </div>
           <button type="button" className="deck-btn" onClick={errors.refresh}>
@@ -153,8 +167,18 @@ export function SiteErrorsPage() {
   );
 }
 
+// --- Which ones matter, and the feed of them -------------------------------
+//
+// The log used to be newest-first, which says nothing about what to fix. Every
+// entry is now weighed (site-errors/log.ts › weigh): what broke, how many
+// browsers hit it, how often, how recently, and whether it arrived with the
+// deploy that is live. The worst few ride at the top as a live feed — each new
+// crash slides in as it lands (Magic UI Animated List) — and the whole log
+// stays underneath, dense, in the same order.
+
 function SiteErrorsBody({ errors }: { errors: UseSiteErrors }) {
   const open = errors.data?.open ?? [];
+  const ranked = byImpact({ entries: open }, new Date(), process.env.NEXT_PUBLIC_RELEASE);
   const [note, setNote] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
   const origin = typeof window === "undefined" ? "https://bighomieai.com" : window.location.origin;
@@ -167,21 +191,37 @@ function SiteErrorsBody({ errors }: { errors: UseSiteErrors }) {
         </p>
       )}
 
+      {ranked.some((w) => w.urgency !== "watch") && (
+        <section className="border-b border-line px-4 py-3">
+          <h3 className="deck-kicker mb-2">Worst first — what to fix next</h3>
+          <LiveFeed ranked={ranked} />
+        </section>
+      )}
+
       {open.length === 0 ? (
-        <p className="p-6 text-[12px] text-ink-muted">No open crashes. Every crash on the hub — and on any client site with the script below — shows up here on its own.</p>
+        <p className="p-6 text-[12px] text-ink-muted">
+          No open crashes. Every crash on the hub — and on any client site with the script below — shows up here on its own, as does every failed request and every control that gets pressed and does nothing.
+        </p>
       ) : (
         <ul className="divide-y divide-line-soft">
-          {open.map((e) => (
+          {ranked.map(({ entry: e, ...w }) => (
             <li key={e.id} className="px-4 py-2.5">
               <div className="flex items-baseline gap-2">
+                <UrgencyPill urgency={w.urgency} />
                 <span className="shrink-0 rounded border border-line px-1.5 font-mono text-[10px] text-ink-muted">{e.site}</span>
                 <p className="min-w-0 flex-1 text-[12.5px] text-ink">{e.message}</p>
                 <span className="shrink-0 font-mono text-[10.5px] text-[var(--hud)]" data-num>
                   {e.count}×
                 </span>
               </div>
+              <p className="mt-0.5 text-[11px] text-ink-muted">
+                {w.isNew && <span className="mr-1 font-semibold text-rose-300">New since this deploy.</span>}
+                {reasons({ entry: e, ...w })}
+              </p>
               <p className="mt-0.5 font-mono text-[10.5px] text-ink-faint">
                 {e.kind} · first {ago(e.firstSeen)} · last {ago(e.lastSeen)}
+                {e.firstRelease ? ` · deploy ${e.firstRelease}` : ""}
+                {e.filedAt ? " · filed itself as a fix task" : ""}
                 {e.urls.length ? ` · ${e.urls.slice(0, 3).join(", ")}` : ""}
                 {e.agents.length ? ` · ${e.agents.join(", ")}` : ""}
               </p>

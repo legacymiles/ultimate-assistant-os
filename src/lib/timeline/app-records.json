@@ -264,6 +264,7 @@
     "src/components/jarvis/",
     "src/components/new-dashboard/",
     "src/components/new-jarvis/",
+    "src/components/site-errors/",
     "src/components/studio-home/",
     "src/lib/armory/",
     "src/lib/bills/",
@@ -823,6 +824,14 @@
      "file": "src/app/api/site-errors/route.ts"
     },
     {
+     "path": "/api/site-errors/autofile",
+     "methods": [
+      "POST"
+     ],
+     "access": "token",
+     "file": "src/app/api/site-errors/autofile/route.ts"
+    },
+    {
      "path": "/api/site-errors/feed",
      "methods": [
       "GET"
@@ -1284,6 +1293,7 @@
     {
      "what": "JARVIS_ERRORS_TOKEN",
      "files": [
+      "src/app/api/site-errors/autofile/route.ts",
       "src/app/api/site-errors/feed/route.ts"
      ]
     },
@@ -1315,6 +1325,12 @@
      ]
     },
     {
+     "what": "JARVIS_OWNER_UID",
+     "files": [
+      "src/app/api/site-errors/autofile/route.ts"
+     ]
+    },
+    {
      "what": "JARVIS_TYPING_MODEL",
      "files": [
       "src/lib/new-jarvis/fastTyping.ts"
@@ -1337,6 +1353,15 @@
      "what": "NEXT_PUBLIC_JARVIS_BUILD_HARNESS",
      "files": [
       "src/lib/new-jarvis/harness/choice.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_RELEASE",
+     "files": [
+      "src/app/api/site-errors/autofile/route.ts",
+      "src/components/new-jarvis/SiteErrors.tsx",
+      "src/components/site-errors/LiveFeed.tsx",
+      "src/lib/site-errors/client.ts"
      ]
     },
     {
@@ -1501,7 +1526,14 @@
     "src/lib/jarvis/server/agent.ts",
     "src/lib/new-jarvis/fastTyping.ts"
    ],
-   "callers": [],
+   "callers": [
+    {
+     "what": ".github/workflows/errors-nightly.yml calls /api/site-errors, /api/site-errors/autofile",
+     "files": [
+      ".github/workflows/errors-nightly.yml"
+     ]
+    }
+   ],
    "tests": [
     "src/components/new-jarvis/blocks.render.test.ts",
     "src/lib/armory/catalog.test.ts",
@@ -1630,7 +1662,10 @@
     "src/lib/new-jarvis/workbench.test.ts",
     "src/lib/passwords/crypto.test.ts",
     "src/lib/passwords/vault.test.ts",
+    "src/lib/site-errors/autofile.test.ts",
     "src/lib/site-errors/log.test.ts",
+    "src/lib/site-errors/triage.test.ts",
+    "src/lib/site-errors/watch.test.ts",
     "src/lib/studio-home/sections.test.ts",
     "src/lib/studio-home/wall.test.ts",
     "src/lib/studio/cardVersions.test.ts",
@@ -4470,7 +4505,7 @@
   "title": "Self-Improving Apps",
   "route": "/apps/projects-timeline",
   "category": "AI",
-  "reviewed": "2026-12-23",
+  "reviewed": "2026-12-24",
   "seeded": null,
   "whatItDoes": "Every app you have built, on one board, with the next move for each already worked out. It reads what it already has — each app's record, every change ever shipped, the crash log, your build queue and the 24/7 queue — and turns that into improvements worth making: things you wrote down and never built, crashes nobody fixed, tables with no security policy, routes with no test, records that no longer describe the app, apps that went quiet with work still open. It costs nothing to look, so it looks again every minute. Each one arrives as a card showing exactly what was noticed and how sure it is, and you accept or deny it: accept files the whole brief into that app's build queue for Claude Code to pick up, deny means it is never offered again. You can type ideas of your own, in your own words, and they become cards the same way — then Jarvis says what the idea needs alongside it. The 24/7 Queue lives inside it, and the full shipped history of every app is still here as its History section.",
   "features": [
@@ -4479,6 +4514,14 @@
    "Add an idea — the owner types an improvement in their own words and it becomes a real, acceptable card before any model runs (`draftFromChat`, pure). Naming an app files it there; the app open on the Apps board is the fallback. A model is then asked only what the idea *needs alongside it*, and anything it proposes lands in To decide like any other suggestion.",
    "24/7 Queue — the whole command center (`CommandCenter embedded`), moved in from `/apps/queue-247`, which now redirects to `?section=queue`.",
    "History — the original Projects Timeline (`AppShell chromeless`): sidebar, folders, projects, Build Lab, records, app edits — untouched.",
+   "Every request reports itself — `window.fetch` is wrapped once (`src/lib/site-errors/fetchGuard.ts`): a 4xx/5xx or a request that never answers goes to the log as kind `http`, and the response is handed back untouched, so no caller can tell. 347 call sites covered without editing one of them.",
+   "Dead controls — a button, link or tab that is pressed and produces no navigation, no screen change, no request, no scroll and no new focus within 1.2 s is logged as kind `dead`, with the words that were on it and the page (`deadClick.ts`, rules in `watch.ts`). Built to under-report: checkboxes, selects and file pickers are left out because their answer is invisible to a DOM watcher, and `style` changes do not count as a response (the motion library writes them every frame).",
+   "Which errors actually matter — `weigh()` in `site-errors/log.ts` scores each entry by what broke, how many browsers hit it, how often, how recently, and whether it is new since the deploy that is live (`NEXT_PUBLIC_RELEASE`, the commit, set in `next.config.mjs`). Urgency `now` / `soon` / `watch` with the reasons in plain words.",
+   "A live incident feed, \"Broken right now\" — at the top of this app's Apps tab, the worst four slide in as they land (Magic UI `AnimatedList`, `src/components/ui/animated-list.tsx`), each with an urgency pill, the reasons in plain words and \"New since this deploy\". It shows nothing at all when nothing needs fixing. It is here, not in the Jarvis rail: the owner took Site errors off the rail on 2026-12-23 and asked on 2026-12-24 for the error features in this app instead. The shared component is `src/components/site-errors/LiveFeed.tsx` (`BrokenNow` fetches its own data); the Jarvis Site errors screen uses the same feed over the dense log it already had.",
+   "Crashes that file themselves — nightly, the worst ones land in that app's In Queue with the stack and the commit to start at (`site-errors/autofile.ts`, `/api/site-errors/autofile`, `.github/workflows/errors-nightly.yml`). The propose-only contract holds: filing a fix task changes no app.",
+   "The nightly live crawl — `scripts/live-crawl.mjs` walks the live site at 390 and 1440 px, presses the controls, and files 5xx, crash pages, empty renders, sideways scroll and console errors into the same log.",
+   "No dead ends — `showFailure()` (`site-errors/failure.ts`) does all three things a failure owes in one call: the log, plain words, and a real button. `FailureToasts` renders it.",
+   "The ratchet — `npm run check:errors` counts failures thrown away with no reason written (398 at the baseline, in `scripts/silent-failures.json`) and fails the build when the number goes up. A comment saying why stops a line counting.",
    "Apps are grouped into three bands — Needs you · Drifting · Nothing broken — each with its count and one line on what the band means, instead of 4,000 px of identical cards.",
    "A skip link is the first keyboard stop, so the board is one Tab away rather than thirteen.",
    "The page closes on a footer saying when it last looked, with Look now.",
@@ -4685,6 +4728,12 @@
      "what": "AI_MODEL",
      "files": [
       "src/app/api/regenerate/route.ts"
+     ]
+    },
+    {
+     "what": "NEXT_PUBLIC_RELEASE",
+     "files": [
+      "src/lib/self-improving/useSelfImproving.ts"
      ]
     },
     {

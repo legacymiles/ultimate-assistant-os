@@ -29,7 +29,8 @@ import {
   type Board,
   type BoardQuery,
 } from "./decide";
-import { allFacts, appRefs, crashesBySlug, editLinesFor, queueOpenBySlug, queueStuckBySlug, recordBySlug, tilesFrom, type AppTile, type Counts } from "./facts";
+import { allFacts, appRefs, crashFactsBySlug, crashesBySlug, editLinesFor, queueOpenBySlug, queueStuckBySlug, recordBySlug, tilesFrom, type AppTile, type Counts } from "./facts";
+import type { ErrorEntry } from "../site-errors/log";
 import { scan, summarize, type AppFacts, type ScanSummary } from "./scan";
 import { buildDeepenDigest, draftFromChat, offlineReply, MIN_IDEA_CHARS } from "./chat";
 import { coerceDoc, emptyDoc, type ImproveDoc, type Improvement } from "./types";
@@ -106,13 +107,16 @@ export function useSelfImproving(query: BoardQuery = {}): UseSelfImproving {
   const rescan = useCallback(async () => {
     setScanning(true);
     const [errors, queue, tasks] = await Promise.all([
-      getJson<{ open?: { urls?: string[]; resolvedAt?: string }[] }>("/api/site-errors"),
+      getJson<{ open?: ErrorEntry[] }>("/api/site-errors"),
       getJson<{ doc?: { requests?: { folder?: string }[] } }>("/api/new-jarvis/requests"),
       getJson<{ tasks?: { app?: string; status?: string }[] }>("/api/queue247/tasks"),
     ]);
     if (!alive.current) return;
     setCounts({
       crashes: errors?.open ? crashesBySlug(errors.open) : {},
+      // The same crashes weighed, so an improvement can say which one to start
+      // with and whether this deploy caused it.
+      crashFacts: errors?.open ? crashFactsBySlug(errors.open, new Date(), process.env.NEXT_PUBLIC_RELEASE) : {},
       queueOpen: queue?.doc?.requests ? queueOpenBySlug(queue.doc.requests) : {},
       queueStuck: tasks?.tasks ? queueStuckBySlug(tasks.tasks) : {},
     });

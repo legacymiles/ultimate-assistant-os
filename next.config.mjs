@@ -1,6 +1,24 @@
+import { execSync } from "node:child_process";
+
+// Which deploy this is, so the error log can say "this crash is NEW since the
+// last deploy" and name the commit that brought it (owner, 2026-12-24: "things
+// need to be identified and fixed quickly"). The commit is the useful answer;
+// the build time is the fallback, and it changes per deploy too, which is all
+// the regression check actually needs. Never allowed to fail a build.
+function releaseId() {
+  try {
+    const sha = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    if (/^[0-9a-f]{7,40}$/.test(sha)) return sha;
+  } catch {
+    // No git in the build image, or not a checkout — the timestamp below is fine.
+  }
+  return `t${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_RELEASE: releaseId() },
   // Self-hosting (Coolify, or the laptop): bundles the server and only the
   // node_modules it traces into .next/standalone, so the image needs no
   // node_modules of its own. Vercel ignores it, so this is safe on both.
