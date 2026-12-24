@@ -1,5 +1,32 @@
 [
  {
+  "id": "05a9d562:image-studio",
+  "date": "2026-12-24",
+  "slug": "image-studio",
+  "title": "Styleprint's banner says gflow takes your photo, and the drawer probe reports whether it will",
+  "detail": "The notice kept saying every attached photo goes to Flux 2 Klein after gflow learned to carry one. probeAnyDrawer now returns gflow's uploads flag and the banner reads it. Checked with the owner's photo on Image Studio, Styleprint and Inspire: each sent it as one reference with a one-line prompt to ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "05a9d562:images",
+  "date": "2026-12-24",
+  "slug": "images",
+  "title": "Styleprint's banner says gflow takes your photo, and the drawer probe reports whether it will",
+  "detail": "The notice kept saying every attached photo goes to Flux 2 Klein after gflow learned to carry one. probeAnyDrawer now returns gflow's uploads flag and the banner reads it. Checked with the owner's photo on Image Studio, Styleprint and Inspire: each sent it as one reference with a one-line prompt to ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "05a9d562:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Styleprint's banner says gflow takes your photo, and the drawer probe reports whether it will",
+  "detail": "The notice kept saying every attached photo goes to Flux 2 Klein after gflow learned to carry one. probeAnyDrawer now returns gflow's uploads flag and the banner reads it. Checked with the owner's photo on Image Studio, Styleprint and Inspire: each sent it as one reference with a one-line prompt to ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2a66396f:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
