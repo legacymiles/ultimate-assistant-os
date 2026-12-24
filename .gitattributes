@@ -13,3 +13,22 @@
 # ---------------------------------------------------------------------------
 
 *.sh text eol=lf
+
+# ---------------------------------------------------------------------------
+# Generated files that a checker compares BYTE FOR BYTE.
+#
+# Added 2026-12-23. `npm run check:extension` regenerates the bundle and
+# compares it to the file on disk. The generator writes LF; on Windows with
+# core.autocrlf=true git checks the file out as CRLF, so the comparison failed
+# on every Windows clone and verify went red for a reason that had nothing to
+# do with the change being tested. Committing the regenerated file does not fix
+# it -- git converts it straight back on the next checkout, so the diff is
+# empty and the check is red again.
+#
+# Pinning it to LF is the fix: the bytes on disk are then the bytes the
+# generator writes, everywhere. That is what 4e832b67 was reaching for.
+#
+# Any future generated-and-compared file belongs here too.
+# ---------------------------------------------------------------------------
+
+src/lib/jarvis/record/extensionBundle.generated.ts text eol=lf
