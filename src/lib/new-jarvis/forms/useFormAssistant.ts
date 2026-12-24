@@ -57,7 +57,7 @@ import {
 } from "./memory";
 import { recognize, siteOf, type RawFieldsPayload } from "./recognize";
 import { reportCaught } from "@/lib/site-errors/client";
-import { reachOf, scopeBoard, scopeChoices, type ProfileCard, type ScopeBoard } from "./scope";
+import { normalUrl, reachOf, scopeBoard, scopeChoices, type ProfileCard, type ScopeBoard } from "./scope";
 import { filledKeys, offerList, resolve, valueForStep } from "./resolve";
 import { applyToRecord, asDraft, offersFrom, type LearnOffer } from "./learn";
 import type { Decision, FillMode, FormControl, FormSnapshot, Proposal } from "./types";
@@ -83,6 +83,8 @@ export interface FormAssistantState {
   tabsBusy: boolean;
   /** The owner's own profile and each of their businesses. */
   board: ScopeBoard;
+  /** The board itself, so a card can be opened and read row by row. */
+  boardData: ProfilesData | null;
   /** The card a fill is answering as, or null for "everything on file". */
   scope: ProfileCard | null;
 }
@@ -130,6 +132,15 @@ export interface UseFormAssistant extends FormAssistantState {
   reset: () => void;
   /** Ask the browser what is open. Returns the list, for a caller that needs it now. */
   loadTabs: () => Promise<OpenPage[]>;
+  /**
+   * Open a page in the browser Jarvis drives, and return it ready to pick.
+   *
+   * Without this, step 1 was a dead end the moment that browser had nothing in
+   * it: the button answered "nothing is open" and the only way forward was to
+   * go and open something somewhere else. A form filler whose first step can
+   * fail with no next move is the button that "doesn't work".
+   */
+  openPage: (address: string) => Promise<OpenPage | null>;
   /** Answer this form as this profile. "" means everything on file. */
   setScope: (cardId: string) => void;
   /** Re-read Profiles, after the owner keeps a fact the chat proposed. */
@@ -168,11 +179,15 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
   const [scopeId, setScopeId] = useState("");
   const [boardTick, setBoardTick] = useState(0);
 
-  const board = useMemo(
-    () => scopeBoard(readBoard()),
+  const boardData = useMemo(
+    () => readBoard(),
     // Re-read when a kept fact changes Profiles; the store is a plain blob, so
     // nothing else tells us.
     [boardTick],
+  );
+  const board = useMemo(
+    () => scopeBoard(boardData),
+    [boardData],
   );
   const scope = useMemo(() => scopeChoices(board).find((c) => c.id === scopeId) ?? null, [board, scopeId]);
   const reach = useMemo(() => (scopeId ? reachOf(board, scopeId) : []), [board, scopeId]);
@@ -199,6 +214,37 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
       setTabsBusy(false);
     }
   }, [fail, paired, run]);
+
+  const openPage = useCallback(
+    async (address: string) => {
+      const url = normalUrl(address);
+      if (!url) {
+        setError("That does not look like a web address. Paste the whole thing, like example.com/apply.");
+        return null;
+      }
+      if (!paired) {
+        setError("This PC is not connected, so Jarvis cannot open a page.");
+        return null;
+      }
+      setTabsBusy(true);
+      setError("");
+      try {
+        const res = (await run("browser/open", { url })) as { tabId?: string; url?: string; title?: string };
+        const open = await (async () => {
+          const list = (await run("browser/tabs", {})) as { tabs?: OpenPage[] };
+          return (list?.tabs ?? []).filter((t) => t && typeof t.tabId === "string");
+        })();
+        setTabs(open);
+        return open.find((t) => t.tabId === res?.tabId) ?? open[open.length - 1] ?? null;
+      } catch (e) {
+        fail(e, "open-page");
+        return null;
+      } finally {
+        setTabsBusy(false);
+      }
+    },
+    [fail, paired, run],
+  );
 
   const controls = useMemo(() => {
     const map = new Map<string, FormControl>();
@@ -495,8 +541,10 @@ export function useFormAssistant(run: Run, paired: boolean): UseFormAssistant {
     tabs,
     tabsBusy,
     board,
+    boardData,
     scope,
     loadTabs,
+    openPage,
     setScope: setScopeId,
     refreshBoard: () => setBoardTick((n) => n + 1),
     setMode,

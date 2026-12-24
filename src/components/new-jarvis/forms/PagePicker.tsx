@@ -15,7 +15,9 @@
 // by its site and not by a tab index.
 // ---------------------------------------------------------------------------
 
+import { useState } from "react";
 import { Icon } from "../../icons";
+import { normalUrl } from "@/lib/new-jarvis/forms/scope";
 import type { OpenPage } from "@/lib/new-jarvis/forms/useFormAssistant";
 
 /** The host, as a person reads it. A page with no address shows its title only. */
@@ -45,6 +47,7 @@ export function PagePicker({
   paired,
   onPick,
   onRefresh,
+  onOpen,
 }: {
   pages: OpenPage[];
   busy: boolean;
@@ -53,7 +56,11 @@ export function PagePicker({
   paired: boolean;
   onPick: (tabId: string) => void;
   onRefresh: () => void;
+  /** Open an address in the browser Jarvis drives and pick it. */
+  onOpen?: (address: string) => void;
 }) {
+  const [address, setAddress] = useState("");
+  const good = Boolean(normalUrl(address));
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -82,9 +89,52 @@ export function PagePicker({
 
       {paired && !busy && !pages.length && (
         <p className="rounded-lg border border-line-soft bg-black/20 px-3 py-2 text-[15px] leading-snug text-ink-muted">
-          Nothing is open in the browser Jarvis drives yet. Ask it in the chat below to open the form&apos;s address, or press
-          the button above once you have.
+          Nothing is open in the browser Jarvis drives yet — that is its own window, not the one you are reading this in.
+          Put the form&apos;s address in the box below and Jarvis opens it there, ready to fill.
         </p>
+      )}
+
+      {/* Always here, not only when the list is empty. The form the owner wants
+          is usually one they have the link to, and "open it for me" is fewer
+          moves than "go and open it, then come back and press refresh". */}
+      {paired && onOpen && (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!good) return;
+            onOpen(address);
+            setAddress("");
+          }}
+        >
+          <label htmlFor="forms-open-address" className="sr-only">
+            The form&apos;s web address
+          </label>
+          <input
+            id="forms-open-address"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Paste the form's address — dmv.ca.gov/apply"
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-black/30 px-3 py-2 text-[15px] text-ink outline-none transition placeholder:text-ink-faint focus:border-accent/60"
+          />
+          <button
+            type="submit"
+            disabled={!good || busy}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-[15px] font-semibold text-ink transition hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Icon.Launch width={14} height={14} />
+            {busy ? "Opening…" : "Open it"}
+          </button>
+          {address && !good && (
+            <span className="w-full text-[15px] text-amber-300/90">
+              That does not look like a web address yet — paste the whole thing, like dmv.ca.gov/apply.
+            </span>
+          )}
+        </form>
       )}
 
       {pages.length > 0 && (

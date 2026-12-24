@@ -67,6 +67,33 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Forms: four things that did not work (Dec 23 2026)** — the owner opened the live tab and
+  found the half that only ever worked on a laptop. Each root cause, and what it is now.
+  - **A profile card could not be opened.** It counted its facts and showed three of them, which
+    is a number you are asked to trust. Every card now has **See all N details** and opens a panel
+    listing every row, grouped by section, with a profile nested inside it kept under its own name
+    — "8KTR 214" means one thing under Car and nothing in a flat list. Rows marked secret or
+    keep-from-AI are COUNTED and said ("2 kept back"), never silently dropped.
+    `cardDetail` in `src/lib/new-jarvis/forms/scope.ts`, pure and tested.
+  - **"Show my open pages" looked dead.** It was honest and useless: the browser Jarvis drives is
+    its own window, and with nothing in it the button answered "nothing is open" with no way
+    forward. Step 1 now carries an address box — paste the form's address, Jarvis opens it in that
+    browser and picks it in one move (`openPage` in `useFormAssistant.ts`, `normalUrl` in
+    `scope.ts`, which refuses a typed sentence and any scheme that is not http/https, because this
+    value is handed to a browser the agent drives).
+  - **"Set up in one click" had nothing behind it on the real site.** The download route read the
+    extension off disk with `readdir`; this hub is a Cloudflare Worker, which has no filesystem and
+    no repo, so it answered "This host does not have the extension's source files" — a 500 on the
+    only site the owner uses. The files are now carried inside the build
+    (`scripts/extension-bundle.mjs` → `src/lib/jarvis/record/extensionBundle.generated.ts`, run by
+    `prebuild`, kept honest by `npm run check:extension` and a test that compares bundle bytes to
+    the folder's). Disk still wins when there is one, so editing the extension and pressing
+    download hands you what you just edited.
+  - **The chat did not answer.** Not a bug in Forms: the PC's Claude sign-in has expired and cannot
+    renew, and the deployed Worker has no cloud key, so both rungs of the ladder were out. With a
+    key present the same build answers in full. Fix is a key, not code — `claude` then `/login` on
+    the PC, or `OPENROUTER_API_KEY` on the Worker.
+
 - **Downloads wait for the PC instead of being lost (Dec 23 2026)** — the owner pastes video links
   from their phone, and the PC route is a `fetch` to `127.0.0.1`, which on a phone IS the phone: an
   open laptop never helped, and the failure was shown once and thrown away. Now the one server door
@@ -1926,6 +1953,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/jarvis/jarvis.test.ts`
 - `src/lib/jarvis/mcpProtocol.test.ts`
 - `src/lib/jarvis/record/diff.test.ts`
+- `src/lib/jarvis/record/extensionBundle.test.ts`
 - `src/lib/jarvis/record/fields.test.ts`
 - `src/lib/jarvis/record/files.test.ts`
 - `src/lib/jarvis/record/record.test.ts`

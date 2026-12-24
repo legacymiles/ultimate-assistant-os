@@ -8,7 +8,7 @@
   "packageManager": "npm@11.11.0",
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/timeline-log.mjs --quiet-fail",
+    "prebuild": "node scripts/extension-bundle.mjs && node scripts/timeline-log.mjs --quiet-fail",
     "build": "node scripts/build-lock.mjs node scripts/build-retry.mjs",
     "start": "next start",
     "cf:build": "node scripts/build-lock.mjs node scripts/cf-build.mjs",
@@ -19,7 +19,7 @@
     "dev:preview": "node scripts/dev-preview.mjs 3210",
     "tts:phonon": "node tools/phonon-tts/start.mjs",
     "test": "vitest run",
-    "verify": "npm run check:apps && npm run check:records && npm run check:fonts && npm run check:skins && npm run check:chats && npm run check:websites && npm run check:look && npx tsc -p tsconfig.json --noEmit && npm test && npm run build",
+    "verify": "npm run check:apps && npm run check:records && npm run check:fonts && npm run check:skins && npm run check:chats && npm run check:websites && npm run check:extension && npm run check:look && npx tsc -p tsconfig.json --noEmit && npm test && npm run build",
     "test:watch": "vitest",
     "check:router": "node scripts/check-router.mjs",
     "apps:index": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/apps-index.mjs",
@@ -40,7 +40,9 @@
     "skills:sync": "node scripts/skill-sync.mjs sync",
     "timeline:log": "node scripts/timeline-log.mjs",
     "memory:index": "node scripts/sync-folder-rag.mjs",
-    "memory:index:check": "node scripts/sync-folder-rag.mjs --check"
+    "memory:index:check": "node scripts/sync-folder-rag.mjs --check",
+    "extension:bundle": "node scripts/extension-bundle.mjs",
+    "check:extension": "node scripts/extension-bundle.mjs --check"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.80",

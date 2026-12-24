@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardFor, inScope, reachOf, scopeBoard, scopeChoices, scopeKindOf, scopeLine } from "./scope";
+import { cardDetail, cardFor, normalUrl, inScope, reachOf, scopeBoard, scopeChoices, scopeKindOf, scopeLine } from "./scope";
 import { ROOT } from "@/lib/profiles/seed";
 import type { Item, ProfileNode, ProfilesData, Section } from "@/lib/profiles/types";
 import type { Origin } from "./types";
@@ -134,5 +134,69 @@ describe("holding a fill to the chosen profile", () => {
     expect(scopeLine(b.businesses[0])).toContain("nothing from another business");
     expect(scopeLine(b.personal)).toContain("nothing from a business");
     expect(scopeLine(null)).toContain("everything on file");
+  });
+});
+
+describe("opening a card shows what is really inside it", () => {
+  it("keeps a nested profile's rows under its own name", () => {
+    const d = cardDetail(board(), "prints");
+    expect(d).not.toBeNull();
+    expect(d!.groups.map((g) => g.name)).toEqual(["Northside Prints", "Equipment"]);
+    expect(d!.groups[0].self).toBe(true);
+    expect(d!.groups[1].self).toBe(false);
+    // "Heat press serial HP-4471" means one thing under Equipment and nothing
+    // at all in a flat list, which is why the grouping is the point.
+    expect(d!.groups[1].sections[0]).toEqual({
+      title: "Machines",
+      rows: [{ k: "Heat press serial", v: "HP-4471" }],
+    });
+  });
+
+  it("counts a secret rather than showing it, and says how many", () => {
+    const d = cardDetail(board(), "prints")!;
+    const rows = d.groups.flatMap((g) => g.sections.flatMap((s) => s.rows.map((r) => r.k)));
+    // The EIN is marked secret on this board, so it is on the card and not in
+    // the list. Saying "1 kept back" is the honest version of leaving it out.
+    expect(rows).not.toContain("EIN");
+    expect(rows).toEqual(["Trading name", "Heat press serial"]);
+    expect(d.hidden).toBe(1);
+  });
+
+  it("agrees with the count the card itself shows", () => {
+    const data = board();
+    for (const id of ["me", "prints", "resell", "son"]) {
+      expect(cardDetail(data, id)!.facts).toBe(cardFor(data, id)!.facts);
+    }
+  });
+
+  it("answers null for a profile that is not there, instead of an empty card", () => {
+    expect(cardDetail(board(), "nope")).toBeNull();
+    expect(cardDetail(null, "me")).toBeNull();
+  });
+});
+
+describe("the address someone typed", () => {
+  it("accepts what people actually paste", () => {
+    expect(normalUrl("example.com")).toBe("https://example.com/");
+    expect(normalUrl("  dmv.ca.gov/apply  ")).toBe("https://dmv.ca.gov/apply");
+    expect(normalUrl("http://localhost:3331/x")).toBe("http://localhost:3331/x");
+    expect(normalUrl("https://a.example.com/f?q=1")).toBe("https://a.example.com/f?q=1");
+  });
+
+  it("refuses a sentence, a bare word and an empty box", () => {
+    // "my ein is 88-1234567" has a dot in it nowhere, but "a. b" does - and
+    // prepending https:// to a typed sentence would open it as a site.
+    expect(normalUrl("my ein is 88-1234567")).toBe("");
+    expect(normalUrl("apply")).toBe("");
+    expect(normalUrl("")).toBe("");
+    expect(normalUrl("   ")).toBe("");
+  });
+
+  it("refuses an address that is not a web page", () => {
+    // This value is handed to a browser the agent drives, so the scheme is a
+    // gate, not a formality.
+    expect(normalUrl("javascript:alert(1)")).toBe("");
+    expect(normalUrl("data:text/html,<p>hi</p>")).toBe("");
+    expect(normalUrl("file:///C:/Users/honey/secrets.txt")).toBe("");
   });
 });

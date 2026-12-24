@@ -218,3 +218,129 @@ export function scopeLine(card: ProfileCard | null): string {
     ? `Answering as ${card.name} — its own details first, and nothing from another business.`
     : `Answering as ${card.name} — your own details, and nothing from a business.`;
 }
+
+// --- opening a card -------------------------------------------------------
+//
+// A card says "12 saved details" and shows four of them. That is enough to pick
+// the right profile and not enough to trust it: the owner asked to be able to
+// OPEN a profile and see what is actually inside, because a card that only
+// counts its facts is a promise, and a form filled from a promise is how a
+// wrong address reaches a government portal.
+//
+// So this is the same reading `cardFor` counts with, kept whole instead of
+// summarised: every profile the card reaches, its sections, and its rows. What
+// is held back is COUNTED and said, never silently dropped — "4 kept back"
+// tells the owner their secrets are on the board and are not going anywhere,
+// which is a different and better sentence than showing nothing.
+
+/** One profile's worth of detail: the card itself, or something inside it. */
+export interface DetailGroup {
+  id: string;
+  name: string;
+  /** True for the card itself, false for a profile nested inside it. */
+  self: boolean;
+  sections: { title: string; rows: { k: string; v: string }[] }[];
+  /** Rows on this profile that are secret or marked keep-from-AI. */
+  hidden: number;
+}
+
+export interface CardDetail {
+  id: string;
+  name: string;
+  groups: DetailGroup[];
+  /** Readable rows, card and everything inside it. Matches ProfileCard.facts. */
+  facts: number;
+  /** Rows kept back, card and everything inside it. */
+  hidden: number;
+}
+
+/** Rows a profile holds but will not hand out. Counted so the page can say so. */
+function heldBack(n: ProfileNode): number {
+  let count = 0;
+  for (const s of n.sections) {
+    for (const i of s.items) {
+      if (!i.k?.trim() || !i.v?.trim()) continue;
+      if (i.secret || i.noAi) count += 1;
+    }
+  }
+  return count;
+}
+
+function groupFor(n: ProfileNode, self: boolean): DetailGroup {
+  const sections: DetailGroup["sections"] = [];
+  for (const s of n.sections) {
+    const rows: { k: string; v: string }[] = [];
+    for (const i of s.items) {
+      if (i.secret || i.noAi) continue;
+      const v = i.v?.trim();
+      const k = i.k?.trim();
+      if (!v || !k) continue;
+      rows.push({ k, v });
+    }
+    if (rows.length) sections.push({ title: s.title, rows });
+  }
+  return { id: n.id, name: n.name, self, sections, hidden: heldBack(n) };
+}
+
+/**
+ * Everything a card can answer with, grouped the way the board holds it.
+ *
+ * Profiles inside the card come after it and keep their own name, because
+ * "Plate 8KTR 214" means one thing under Car and another under Van, and a flat
+ * list of rows would lose exactly the distinction the owner opened the card to
+ * check. A profile with no readable rows is left out of the list but its held-
+ * back rows are still counted: an empty-looking group would read as a bug.
+ */
+export function cardDetail(data: ProfilesData | null | undefined, id: string): CardDetail | null {
+  if (!data) return null;
+  const node = data.nodes[id];
+  if (!alive(node)) return null;
+
+  const groups: DetailGroup[] = [];
+  let hidden = 0;
+
+  const own = groupFor(node, true);
+  hidden += own.hidden;
+  if (own.sections.length) groups.push(own);
+
+  for (const child of descendants(data, id).filter(alive)) {
+    const g = groupFor(child, false);
+    hidden += g.hidden;
+    if (g.sections.length) groups.push(g);
+  }
+
+  const facts = groups.reduce(
+    (n, g) => n + g.sections.reduce((m, s) => m + s.rows.length, 0),
+    0,
+  );
+
+  return { id: node.id, name: node.name, groups, facts, hidden };
+}
+
+// --- the address the owner typed ------------------------------------------
+
+/**
+ * Turn what someone typed into an address worth opening, or nothing.
+ *
+ * People paste "dmv.ca.gov/apply", type "example.com", and sometimes paste a
+ * whole sentence. Prepending https:// to anything with a dot would happily open
+ * "my ein is 88-1234567" as a website, so the test is a real hostname with a
+ * dot and no spaces. A `javascript:` or `data:` address is refused outright:
+ * this value reaches a browser the agent drives.
+ */
+export function normalUrl(raw: string): string {
+  const text = (raw ?? "").trim();
+  if (!text || /\s/.test(text)) return "";
+
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`;
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return "";
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+  // A bare word ("apply") parses as a hostname and is not an address.
+  if (!url.hostname.includes(".") && url.hostname !== "localhost") return "";
+  return url.toString();
+}

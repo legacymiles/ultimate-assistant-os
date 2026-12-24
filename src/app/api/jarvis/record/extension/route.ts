@@ -4,6 +4,7 @@ import path from "node:path";
 import { mintToken } from "@/lib/jarvis/record/inbox";
 import { sessionUid, storageFailed } from "@/lib/jarvis/record/http";
 import { zipSync, type ZipEntry } from "@/lib/server/zip";
+import { EXTENSION_FILES } from "@/lib/jarvis/record/extensionBundle.generated";
 
 // POST — hand back the browser extension, already paired with this hub.
 //
@@ -43,6 +44,22 @@ async function sources(dir: string): Promise<ZipEntry[]> {
     out.push({ name: entry.name, body: await readFile(path.join(dir, entry.name)) });
   }
   return out;
+}
+
+/**
+ * The same files, carried inside the build.
+ *
+ * This hub is a Cloudflare Worker: no filesystem, no repo, so `sources` throws
+ * there and the download used to answer "this host does not have the
+ * extension's source files" — which is a 500 and a dead end on the only site
+ * the owner actually uses. The bundle is written by scripts/extension-bundle.mjs
+ * and kept honest by `npm run check:extension`.
+ */
+function bundled(): ZipEntry[] {
+  return Object.entries(EXTENSION_FILES).map(([name, b64]) => ({
+    name,
+    body: Buffer.from(b64, "base64"),
+  }));
 }
 
 /**
@@ -251,17 +268,14 @@ export async function POST(req: Request) {
   const origin = hubOrigin(req);
   const dir = path.resolve(process.cwd(), SOURCE);
 
+  // Disk first, so editing the extension and pressing download hands you what
+  // you just edited; the bundle is what makes the deployed site work at all.
   let files: ZipEntry[];
   try {
     files = await sources(dir);
+    if (!files.some((f) => f.name === "manifest.json")) files = bundled();
   } catch {
-    return NextResponse.json(
-      {
-        error:
-          "This host does not have the extension's source files. Download it from a hub running out of the repo.",
-      },
-      { status: 500 },
-    );
+    files = bundled();
   }
 
   if (!files.some((f) => f.name === "manifest.json")) {

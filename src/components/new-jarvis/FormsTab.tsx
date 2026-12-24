@@ -212,12 +212,26 @@ export function FormsTab({
                 paired={Boolean(paired)}
                 onPick={setPage}
                 onRefresh={() => void a.loadTabs()}
+                onOpen={(address) => {
+                  // Opening a page IS picking it: the owner typed its address,
+                  // so making them choose it again from a one-row list would be
+                  // a step that asks them to confirm what they just said.
+                  void a.openPage(address).then((p) => {
+                    if (p) setPage(p.tabId);
+                  });
+                }}
               />
             </Step>
 
             <Step n={2} title="Whose form is this?" done={Boolean(a.scope)}>
               <p className="mb-2 text-[15px] leading-snug text-ink-muted">{scopeLine(a.scope)}</p>
-              <ProfilePicker board={a.board} picked={a.scope?.id ?? ""} onPick={a.setScope} onOpenProfiles={onOpenProfiles} />
+              <ProfilePicker
+                board={a.board}
+                data={a.boardData}
+                picked={a.scope?.id ?? ""}
+                onPick={a.setScope}
+                onOpenProfiles={onOpenProfiles}
+              />
             </Step>
 
             <Step n={3} title="Read it and fill it in" done={false} last>
