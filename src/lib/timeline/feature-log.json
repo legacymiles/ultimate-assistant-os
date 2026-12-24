@@ -1,5 +1,23 @@
 [
  {
+  "id": "2a66396f:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "A profile with one detail says \"the one detail\", not \"1 details\"",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b869053f:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Log the Self-Improving Apps polish round",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1095c641:gods-army",
   "date": "2026-12-24",
   "slug": "gods-army",
