@@ -88,6 +88,32 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   the command, because both engines live there and that is the one thing the chat cannot route
   around. Full contract: `docs/images.md`.
 
+- **Forms: "nothing happens" was two different buttons, and the second one was the real
+  one (Dec 24 2026, later still)** — the owner pressed *Show my open pages* on the live
+  site twice more and said nothing happened both times. The first fix had gone to the
+  wrong branch. Measured on bighomieai.com with a real click: before the press the step
+  read "Nothing is open in the browser Jarvis drives yet", during it "Looking…", and
+  after it THE SAME SENTENCE. His helper was reachable all along, so he was never in the
+  unpaired case — he was in the empty-list one, which said the same thing before and
+  after. **A press whose answer is already on screen is a press that did nothing.** Now
+  the answer is withheld until it is one: a line telling you to press, then a panel with
+  the clock time it looked (seconds, because two presses inside a minute read the same),
+  why that window is not the one you are reading this in, and the cursor in the address
+  box. Pasting an address opens it in Jarvis's browser and it appears as a pickable page
+  — both halves of what he asked for. Two more things came out of the same session: the
+  model picker WAS on the pane and he still asked where it was, because ModelPicker's own
+  trigger is 10.5px with a sparkle on it, which beside 15px text reads as decoration — it
+  now sits on its own row as "Thinking with <model>", 44px tall; and the chat answered
+  "Saved your mailing address to your Life Record" to a detail told in Forms. Taking
+  `record_set` off the lane was not enough, because a lane only makes an off-lane ACT ask
+  first and the owner's full-access switch means nothing asks. On that lane `record_set`
+  is now re-pointed to `profile_propose`'s door, so whatever the model reaches for, the
+  detail lands as a card naming a profile. Verified live end to end: a told detail drew
+  "Offer Mailing address for my shop to keep or drop", "no, that's for Northside Prints"
+  re-aimed that same card ("Moved here from my shop, because you said so in the chat"),
+  and Keep it took the profile from "1 saved detail" to "See all 2 details" with no
+  reload. The test row was removed afterwards.
+
 - **Forms: a disabled button, and a detail with nowhere to land (Dec 24 2026, later)** — the
   owner listed it again, and the "show open pages" line was the third time: *"i noticed that u
   keep opening it but it does not work for me … if i click it it should be working."* Measured on
