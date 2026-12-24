@@ -102,9 +102,10 @@ export function ProviderNotice({ me }: { me: Me | null }) {
   // answers; the server's word is only used until it has.
   const [tab, setTab] = useState<boolean | null>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
+  const [uploads, setUploads] = useState(false);
   useEffect(() => {
     let live = true;
-    const look = () => void probeAnyDrawer(true).then((d) => { if (live) { setTab(d.up); setEngine(d.engine); } });
+    const look = () => void probeAnyDrawer(true).then((d) => { if (live) { setTab(d.up); setEngine(d.engine); setUploads(d.uploads); } });
     look();
     window.addEventListener("image-engine-change", look);
     return () => { live = false; window.removeEventListener("image-engine-change", look); };
@@ -129,7 +130,9 @@ export function ProviderNotice({ me }: { me: Me | null }) {
               gives a different picture with a reference than without. */}
           <b>Drawing free from your own PC.</b>{" "}
           {engine === "gflow"
-            ? `${ENGINE_LABEL.gflow} draws it — a photo you attach goes to Flux 2 Klein instead, which keeps the likeness.`
+            ? uploads
+              ? `${ENGINE_LABEL.gflow} draws it, and takes the photo you attach so the picture keeps the likeness.`
+              : `${ENGINE_LABEL.gflow} draws it — until you allow Flow uploads (run flow.mjs allow-uploads once) a photo you attach goes to Flux 2 Klein instead, which keeps the likeness.`
             : "Flux 2 Klein, in WanGP on your PC — it takes the photo you attach and keeps the likeness."}{" "}
           Nothing here is charged to you
           {paidUp

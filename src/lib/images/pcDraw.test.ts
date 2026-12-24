@@ -260,6 +260,41 @@ describe("sizeForRatio", () => {
   });
 });
 
+describe("the drawer probe the banners read", () => {
+  it("reports gflow, and whether it will take a photo, so a banner never promises what a draw will not do", async () => {
+    fakePc({ uploads: true });
+    const { probeAnyDrawer } = await load();
+    const d = await probeAnyDrawer(true);
+    expect(d.engine).toBe("gflow");
+    expect(d.uploads).toBe(true);
+  });
+
+  it("says a photo cannot go to gflow until Flow's upload terms are accepted", async () => {
+    fakePc({ uploads: false });
+    const { probeAnyDrawer } = await load();
+    const d = await probeAnyDrawer(true);
+    expect(d.engine).toBe("gflow");
+    expect(d.uploads).toBe(false);
+  });
+
+  it("reports Flux as able to take a photo when Flux is the one drawing", async () => {
+    fakePc({ engine: "flux" });
+    const { probeAnyDrawer } = await load();
+    const d = await probeAnyDrawer(true);
+    expect(d.engine).toBe("flux");
+    expect(d.uploads).toBe(true);
+  });
+
+  it("reports nothing reachable as no engine and no uploads", async () => {
+    fakePc({ gflow: "down", flux: "down" });
+    const { probeAnyDrawer } = await load();
+    const d = await probeAnyDrawer(true);
+    expect(d.up).toBe(false);
+    expect(d.engine).toBeNull();
+    expect(d.uploads).toBe(false);
+  });
+});
+
 describe("the switch", () => {
   it("defaults to gflow and remembers Flux", async () => {
     vi.stubGlobal("window", { dispatchEvent() {} });

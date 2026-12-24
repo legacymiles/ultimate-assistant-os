@@ -304,14 +304,16 @@ async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
  * screen can swap one for the other. Counts gflow when it is the engine the
  * owner wants first; Flux alone otherwise.
  */
-export async function probeAnyDrawer(force = false): Promise<DrawerState & { engine: Engine | null }> {
+export async function probeAnyDrawer(force = false): Promise<DrawerState & { engine: Engine | null; uploads: boolean }> {
   const flux = await probeLocalDrawer(force);
-  const gflow = preferredEngine() === "gflow" ? (await probeGflowState(force)).up : false;
-  if (gflow) return { up: true, busy: flux.busy, model: "gflow", why: "", engine: "gflow" };
-  if (flux.up) return { ...flux, engine: "flux" };
+  const gflow = preferredEngine() === "gflow" ? await probeGflowState(force) : { up: false, uploads: false };
+  if (gflow.up) return { up: true, busy: flux.busy, model: "gflow", why: "", engine: "gflow", uploads: gflow.uploads };
+  // Flux takes a photo directly, so for the banner "uploads" is true whenever Flux is the one drawing.
+  if (flux.up) return { ...flux, engine: "flux", uploads: true };
   return {
     ...flux,
     engine: null,
+    uploads: false,
     why: preferredEngine() === "gflow"
       ? "Nothing on your PC is answering. Start gflow (node tools/jarvis-flow/flow-serve.mjs) or WanGP in Pinokio, then press Generate again."
       : flux.why,
