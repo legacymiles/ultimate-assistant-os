@@ -1,5 +1,23 @@
 [
  {
+  "id": "18b3fb22:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "Forms' open-pages button always does something, and a told detail becomes a card with a profile on it",
+  "detail": "The owner pressed \"Show my open pages\" on the live site and nothing happened. Measured there before changing anything: the button's disabled was true, the address box was not in the DOM, and there was no model dropdown. All three come from assuming the PC helper is reachable — on https, reaching 127",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "18b3fb22:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Forms' open-pages button always does something, and a told detail becomes a card with a profile on it",
+  "detail": "The owner pressed \"Show my open pages\" on the live site and nothing happened. Measured there before changing anything: the button's disabled was true, the address box was not in the DOM, and there was no model dropdown. All three come from assuming the PC helper is reachable — on https, reaching 127",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "05a9d562:image-studio",
   "date": "2026-12-24",
   "slug": "image-studio",
