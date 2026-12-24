@@ -83,6 +83,29 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   the command, because both engines live there and that is the one thing the chat cannot route
   around. Full contract: `docs/images.md`.
 
+- **Forms: the count lied, and the chat had no memory (Dec 24 2026)** — the owner opened the
+  live tab after the Dec 23 work and said nothing had been fixed. He was right about both
+  things he named, and the causes were not the ones written below.
+  - **"I should be able to click and open my profile."** The panel added on Dec 23 was fine;
+    the NUMBER was wrong. `ProfilePicker` drew the fact count with Magic UI's `NumberTicker`,
+    which renders its `startValue` (0) until an IntersectionObserver says it is on screen and a
+    spring runs — and in this wall it never fired. So every card read **0 saved details**,
+    including his own holding twelve, and the open button was gated on `facts > 0`, which made
+    the cards he most wanted inert. Two fixes: the count is plain text now (a figure you are
+    asked to trust must be right in the first frame, with no observer in the way), and **every**
+    card opens, empty ones included — `cardDetail` lists every live profile and reports
+    `photos` and `inside`, so an empty one says "nothing a form can use, 4 pictures, 1 inside"
+    instead of nothing. Lesson: `a-pick-must-change-the-thing` again — the state was right and
+    the renderer threw it away.
+  - **"It should be a chat harness that I can respond to."** `JarvisChatPane` rendered the
+    LATEST answer and nothing else — not the question that caused it, and nothing said before.
+    Sending worked; the pane just never looked like a conversation, and you cannot reply to
+    something you cannot see. It now renders the whole thing: `src/lib/jarvis-chat/transcript.ts`
+    (pure, tested) folds agent turns (`liveChat` blocks, which carry the owner's words as
+    `command`) and direct cloud answers into one list, oldest first, and the pane shows his words
+    over each answer with "thinking…" under a turn still running. This fixes every lane, not just
+    Forms. The `alone` state became a LIST for the same reason.
+
 - **Forms: four things that did not work (Dec 23 2026)** — the owner opened the live tab and
   found the half that only ever worked on a laptop. Each root cause, and what it is now.
   - **A profile card could not be opened.** It counted its facts and showed three of them, which

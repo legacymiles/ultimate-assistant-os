@@ -242,16 +242,31 @@ export interface DetailGroup {
   sections: { title: string; rows: { k: string; v: string }[] }[];
   /** Rows on this profile that are secret or marked keep-from-AI. */
   hidden: number;
+  /** Pictures filed on this profile. Not a form answer, but it is something. */
+  photos: number;
 }
 
 export interface CardDetail {
   id: string;
   name: string;
+  /**
+   * The card, then everything that lives inside it — INCLUDING the ones with
+   * nothing readable on them.
+   *
+   * They used to be dropped, which read as a bug the moment a card was empty:
+   * the owner pressed a card holding four photos and a child profile and got
+   * an empty panel, or no way in at all. A profile that is there is listed,
+   * and says what it has.
+   */
   groups: DetailGroup[];
   /** Readable rows, card and everything inside it. Matches ProfileCard.facts. */
   facts: number;
   /** Rows kept back, card and everything inside it. */
   hidden: number;
+  /** Pictures, card and everything inside it. */
+  photos: number;
+  /** Profiles that live inside this one, by name, for "Inside it: Car, My Son". */
+  inside: string[];
 }
 
 /** Rows a profile holds but will not hand out. Counted so the page can say so. */
@@ -279,7 +294,14 @@ function groupFor(n: ProfileNode, self: boolean): DetailGroup {
     }
     if (rows.length) sections.push({ title: s.title, rows });
   }
-  return { id: n.id, name: n.name, self, sections, hidden: heldBack(n) };
+  return {
+    id: n.id,
+    name: n.name,
+    self,
+    sections,
+    hidden: heldBack(n),
+    photos: n.media?.length ?? 0,
+  };
 }
 
 /**
@@ -288,8 +310,13 @@ function groupFor(n: ProfileNode, self: boolean): DetailGroup {
  * Profiles inside the card come after it and keep their own name, because
  * "Plate 8KTR 214" means one thing under Car and another under Van, and a flat
  * list of rows would lose exactly the distinction the owner opened the card to
- * check. A profile with no readable rows is left out of the list but its held-
- * back rows are still counted: an empty-looking group would read as a bug.
+ * check.
+ *
+ * Every live profile is listed, empty ones included. Leaving them out was the
+ * tidier answer and the wrong one: on the owner's real board most profiles
+ * carry photos and children but no form rows yet, so the tidy version had
+ * nothing to show and the card could not be opened at all. "Nothing a form can
+ * use, 4 photos, 1 inside" is an answer; a card that does not respond is not.
  */
 export function cardDetail(data: ProfilesData | null | undefined, id: string): CardDetail | null {
   if (!data) return null;
@@ -301,20 +328,23 @@ export function cardDetail(data: ProfilesData | null | undefined, id: string): C
 
   const own = groupFor(node, true);
   hidden += own.hidden;
-  if (own.sections.length) groups.push(own);
+  groups.push(own);
 
+  const inside: string[] = [];
   for (const child of descendants(data, id).filter(alive)) {
     const g = groupFor(child, false);
     hidden += g.hidden;
-    if (g.sections.length) groups.push(g);
+    groups.push(g);
+    inside.push(child.name);
   }
 
   const facts = groups.reduce(
     (n, g) => n + g.sections.reduce((m, s) => m + s.rows.length, 0),
     0,
   );
+  const photos = groups.reduce((n, g) => n + g.photos, 0);
 
-  return { id: node.id, name: node.name, groups, facts, hidden };
+  return { id: node.id, name: node.name, groups, facts, hidden, photos, inside };
 }
 
 // --- the address the owner typed ------------------------------------------

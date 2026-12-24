@@ -173,6 +173,41 @@ describe("opening a card shows what is really inside it", () => {
     expect(cardDetail(board(), "nope")).toBeNull();
     expect(cardDetail(null, "me")).toBeNull();
   });
+
+  // The owner's real board, December 2026: almost every profile carries photos
+  // and children and NO form rows yet. The first version dropped empty groups,
+  // so opening "My Profile" showed nothing and the card could not be opened at
+  // all — which is what he reported as "I should be able to open my profile
+  // and see info inside of it".
+  it("opens a profile that has no form rows, and says what it does have", () => {
+    const data = board();
+    data.nodes.empty = node("empty", {
+      name: "My Profile",
+      kind: "person",
+      label: "You",
+      children: ["pup"],
+      media: [{ id: "m1" }, { id: "m2" }, { id: "m3" }, { id: "m4" }] as ProfileNode["media"],
+    });
+    data.nodes.pup = node("pup", { name: "Royce", kind: "person", label: "Person" });
+
+    const d = cardDetail(data, "empty");
+    expect(d).not.toBeNull();
+    // It opens, and both profiles are listed even though neither has a row.
+    expect(d!.groups.map((g) => g.name)).toEqual(["My Profile", "Royce"]);
+    expect(d!.facts).toBe(0);
+    // And it can say something true rather than showing a blank panel.
+    expect(d!.photos).toBe(4);
+    expect(d!.inside).toEqual(["Royce"]);
+  });
+
+  it("still counts photos and children on a card that does have rows", () => {
+    const data = board();
+    data.nodes.prints.media = [{ id: "m1" }] as ProfileNode["media"];
+    const d = cardDetail(data, "prints")!;
+    expect(d.photos).toBe(1);
+    expect(d.inside).toEqual(["Equipment"]);
+    expect(d.facts).toBe(cardFor(data, "prints")!.facts);
+  });
 });
 
 describe("the address someone typed", () => {

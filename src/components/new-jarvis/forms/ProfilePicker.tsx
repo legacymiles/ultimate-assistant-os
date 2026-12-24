@@ -19,7 +19,6 @@
 import { useState } from "react";
 import { Icon } from "../../icons";
 import { MagicCard } from "../../magicui/magic-card";
-import { NumberTicker } from "../../magicui/number-ticker";
 import type { ProfileCard, ScopeBoard } from "@/lib/new-jarvis/forms/scope";
 import { cardDetail, scopeChoices } from "@/lib/new-jarvis/forms/scope";
 import type { ProfilesData } from "@/lib/profiles/types";
@@ -120,9 +119,16 @@ export function ProfilePicker({
                   </span>
 
                   <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[15px] text-ink-muted">
-                    <span className="font-semibold tabular-nums text-ink">
-                      <NumberTicker value={card.facts} />
-                    </span>
+                    {/* The figure itself, not a ticker.
+                        
+                        NumberTicker renders its startValue (0) until an
+                        IntersectionObserver says it is in view and a spring
+                        runs. In this wall it never fired, so EVERY card read
+                        "0 saved details" — including the owner's own, holding
+                        twelve. He read that as the app losing his profile. A
+                        count is data: it has to be right in the first frame,
+                        with no animation and no observer in the way. */}
+                    <span className="font-semibold tabular-nums text-ink">{card.facts}</span>
                     <span>{card.facts === 1 ? "saved detail" : "saved details"}</span>
                     {card.example && (
                       <span className="rounded-full border border-line-soft px-1.5 py-px text-[15px] text-ink-muted">example</span>
@@ -162,23 +168,31 @@ export function ProfilePicker({
                 </button>
 
                 {/* Opening is its own control, outside the radio: a card you
-                    cannot read is a number you are asked to trust. */}
-                {card.facts > 0 && (
-                  <button
-                    type="button"
-                    aria-expanded={openId === card.id}
-                    onClick={() => setOpenId(openId === card.id ? "" : card.id)}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-b-xl border-t border-line-soft px-3 py-2 text-[15px] font-medium text-ink-muted transition hover:bg-white/[0.04] hover:text-ink"
-                  >
-                    {openId === card.id ? "Hide what is inside" : `See all ${card.facts} details`}
-                    <Icon.Chevron
-                      width={13}
-                      height={13}
-                      aria-hidden
-                      className={openId === card.id ? "rotate-90 transition" : "transition"}
-                    />
-                  </button>
-                )}
+                    cannot read is a number you are asked to trust.
+                    
+                    On EVERY card, including one with no form rows. Gating this
+                    on facts > 0 is what the owner hit: on his real board almost
+                    every profile holds photos and children and no rows yet, so
+                    the cards he most wanted to open were the inert ones. An
+                    empty profile still has something to say. */}
+                <button
+                  type="button"
+                  aria-expanded={openId === card.id}
+                  onClick={() => setOpenId(openId === card.id ? "" : card.id)}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 rounded-b-xl border-t border-line-soft px-3 py-2 text-[15px] font-medium text-ink-muted transition hover:bg-white/[0.04] hover:text-ink"
+                >
+                  {openId === card.id
+                    ? "Hide what is inside"
+                    : card.facts > 0
+                      ? `See all ${card.facts} details`
+                      : "See what's inside"}
+                  <Icon.Chevron
+                    width={13}
+                    height={13}
+                    aria-hidden
+                    className={openId === card.id ? "rotate-90 transition" : "transition"}
+                  />
+                </button>
               </MagicCard>
             </li>
           );
@@ -198,8 +212,25 @@ export function ProfilePicker({
             <p className="text-[15px] text-ink-muted">
               {open.facts} {open.facts === 1 ? "detail" : "details"} a form can use
               {open.hidden > 0 ? ` · ${open.hidden} kept back` : ""}
+              {open.photos > 0 ? ` · ${open.photos} ${open.photos === 1 ? "photo" : "photos"}` : ""}
+              {open.inside.length > 0 ? ` · ${open.inside.length} inside` : ""}
             </p>
           </div>
+
+          {/* An empty profile is not an error, and it is not nothing either.
+              Say which of the two it is, and what IS on it, so the panel is
+              never blank. */}
+          {open.facts === 0 && (
+            <p className="mt-1 text-[15px] leading-snug text-amber-300/90">
+              Nothing a form can use is saved on {open.name} yet
+              {open.photos > 0 || open.inside.length > 0 ? ", though it does hold " : ". "}
+              {open.photos > 0 ? `${open.photos} ${open.photos === 1 ? "picture" : "pictures"}` : ""}
+              {open.photos > 0 && open.inside.length > 0 ? " and " : ""}
+              {open.inside.length > 0 ? `${open.inside.join(", ")}` : ""}
+              {open.photos > 0 || open.inside.length > 0 ? ". " : ""}
+              Tell the chat a detail — &ldquo;my address is …&rdquo; — and it waits above for your yes.
+            </p>
+          )}
 
           {open.hidden > 0 && (
             <p className="mt-1 text-[15px] leading-snug text-ink-muted">
@@ -213,6 +244,13 @@ export function ProfilePicker({
             {open.groups.map((g) => (
               <div key={g.id}>
                 {!g.self && <p className="mb-1 text-[15px] font-semibold text-ink">Inside it · {g.name}</p>}
+                {g.sections.length === 0 && (
+                  <p className="text-[15px] leading-snug text-ink-muted">
+                    {g.self ? "No rows on the card itself" : "Nothing saved on it"}
+                    {g.photos > 0 ? ` · ${g.photos} ${g.photos === 1 ? "photo" : "photos"}` : ""}
+                    {g.hidden > 0 ? ` · ${g.hidden} kept back` : ""}
+                  </p>
+                )}
                 <div className="flex flex-col gap-2">
                   {g.sections.map((sec) => (
                     <div key={`${g.id}-${sec.title}`}>

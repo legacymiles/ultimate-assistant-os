@@ -37,6 +37,7 @@ import { askJarvisText } from "@/lib/jarvis-brain";
 import { mine, stepLine, subscribe, type LiveChat } from "@/lib/new-jarvis/liveChat";
 import { fileRequest } from "@/lib/studio-home/fileRequest";
 import { laneChips, purposeById, purposeNote, type PurposeId } from "@/lib/jarvis-chat/purposes";
+import { transcript, type AloneTurn } from "@/lib/jarvis-chat/transcript";
 import { useWake } from "@/lib/jarvis-chat/useWake";
 import { wakeLine } from "@/lib/jarvis-chat/wake";
 import type { Block } from "@/lib/new-jarvis/types";
@@ -106,7 +107,11 @@ export function JarvisChatPane({
   const [files, setFiles] = useState<File[]>([]);
   // What a brain answered when there was no agent to borrow. Held here rather
   // than in liveChat because no run exists to hang it on.
-  const [alone, setAlone] = useState<{ text: string; note: string } | null>(null);
+  //
+  // A LIST, not the last one: the pane shows a conversation now, and a pane
+  // with no agent (a studio opened as its own page) would otherwise be the one
+  // place that still forgot everything said before this sentence.
+  const [alone, setAlone] = useState<AloneTurn[]>([]);
   const [thinking, setThinking] = useState(false);
   // The words this pane sent, so it can claim its own blocks out of the one
   // shared stack (liveChat.mine explains why text+time and not an id).
@@ -145,6 +150,9 @@ export function JarvisChatPane({
     [chat, sentN],
   );
   const latest: Block | undefined = blocks[blocks.length - 1];
+  /** The conversation, oldest first — this pane's turns, however they were answered. */
+  const turns = useMemo(() => transcript(blocks, alone), [blocks, alone]);
+  const endRef = useRef<HTMLDivElement | null>(null);
   const working = blocks.some((b) => b.status === "running" || b.status === "waiting");
   const borrowed = chat !== null;
 
@@ -153,7 +161,6 @@ export function JarvisChatPane({
     if (!t) return;
     setText("");
     setFiled("");
-    setAlone(null);
 
     if (borrowed) {
       sentRef.current.push({ text: t, at: Date.now() });
@@ -172,17 +179,24 @@ export function JarvisChatPane({
     // to work from, not a question, so it is filed where it can be opened.
     if (brainWhenAlone && !files.length) {
       setThinking(true);
+      // The question goes up FIRST, with no answer on it. Waiting for the
+      // reply to show both is how the pane used to look dead for forty
+      // seconds with the owner's own words nowhere on screen.
+      const at = Date.now();
+      setAlone((list) => [...list, { you: t, at, text: "" }]);
       try {
         const answer = await askJarvisText({
           prompt: t,
           system: `${purposeNote(purpose)}\n\nYou are answering from inside the studio with no agent on this page, so you cannot run tools this turn. Answer properly anyway. If doing it needs the owner's PC, say so in one short line and tell them to attach it or send it to In Queue — never refuse, and never say this is not what this chat is for.`,
         });
-        setAlone({ text: answer.text, note: answer.note });
+        setAlone((list) => list.map((a) => (a.at === at ? { ...a, text: answer.text, note: answer.note } : a)));
         return;
       } catch (e) {
         // Every brain failed. Fall through and file it rather than leave them
         // holding an error with nothing done.
-        setFiled(e instanceof Error ? `${e.message} Filing it in In Queue instead.` : "No brain answered. Filing it in In Queue instead.");
+        const why = e instanceof Error ? `${e.message} Filing it in In Queue instead.` : "No brain answered. Filing it in In Queue instead.";
+        setAlone((list) => list.map((a) => (a.at === at ? { ...a, error: why } : a)));
+        setFiled(why);
       } finally {
         setThinking(false);
       }
@@ -197,6 +211,13 @@ export function JarvisChatPane({
       setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
     }
   }, [borrowed, brainWhenAlone, files, purpose, queueFolder, text]);
+
+  // Follow the conversation down as it grows, the way every chat does. Not
+  // smooth: a pane that animates on every token fights the reader's own
+  // scrolling, and this fires on each new turn and each arriving answer.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [turns.length, turns[turns.length - 1]?.answer]);
 
   const asleep = wakeLine(wake);
 
@@ -245,7 +266,7 @@ export function JarvisChatPane({
         </p>
       )}
 
-      {!blocks.length && (
+      {!turns.length && (
         <ul className="flex flex-wrap gap-1.5">
           {laneChips(purpose).map((chip) => (
             <li
@@ -325,15 +346,40 @@ export function JarvisChatPane({
         </div>
       ) : null}
 
-      {/* The brain changed mid-turn: say so, once, above the answer. */}
-      {latest?.note && <p className="text-[15px] leading-snug text-ink-muted">{latest.note}</p>}
-      {latest?.answer && <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{latest.answer}</p>}
-      {latest?.error && <p className="text-[15px] leading-snug text-ink-muted">{latest.error}</p>}
+      {/* THE CONVERSATION.
+          
+          This pane used to render the latest answer and nothing else — not the
+          question that caused it, and nothing said before. The owner's words,
+          2026-12-24: "it should be a chat harness that i can respond to". You
+          cannot reply to something you cannot see. So: every turn, his words
+          over the answer, oldest at the top, scrolled to the newest. */}
+      {turns.length > 0 && (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-chat-log>
+          {turns.map((turn) => (
+            <article key={turn.id} className="flex flex-col gap-1.5">
+              {turn.you && (
+                <p className="self-end max-w-[85%] rounded-lg rounded-br-sm border border-line-soft bg-white/[0.06] px-2.5 py-1.5 text-[15px] leading-relaxed whitespace-pre-wrap">
+                  {turn.you}
+                </p>
+              )}
+              {turn.note && <p className="text-[15px] leading-snug text-ink-muted">{turn.note}</p>}
+              {turn.answer && (
+                <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{turn.answer}</p>
+              )}
+              {turn.error && <p className="text-[15px] leading-snug text-amber-300/90">{turn.error}</p>}
+              {turn.status === "running" && !turn.answer && (
+                <p className="text-[15px] text-ink-muted">
+                  <AnimatedShinyText shimmerWidth={70}>thinking…</AnimatedShinyText>
+                </p>
+              )}
+            </article>
+          ))}
+          <div ref={endRef} />
+        </div>
+      )}
+
       {filed && <p className="text-[15px] text-ink-muted">{filed}</p>}
-      {thinking && <p className="text-[15px] text-ink-muted">Thinking…</p>}
-      {alone?.note && <p className="text-[15px] leading-snug text-ink-muted">{alone.note}</p>}
-      {alone?.text && <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{alone.text}</p>}
-      {!borrowed && !filed && !alone && !thinking && (
+      {!borrowed && !filed && !turns.length && !thinking && (
         <p className="text-[15px] leading-snug text-ink-muted">
           {brainWhenAlone
             ? "Jarvis isn't open on this page, so there's no agent to borrow. Questions are answered right here; anything that needs your PC — or any picture you attach — goes to In Queue."
