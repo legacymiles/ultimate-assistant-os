@@ -89,6 +89,8 @@ export function PagePicker({
   const [note, setNote] = useState("");
   /** An address given while the helper was off, opened the moment it is on. */
   const [held, setHeld] = useState("");
+  /** The clock time of the last press, so a press that finds nothing still answers. */
+  const [checkedAt, setCheckedAt] = useState("");
   const box = useRef<HTMLInputElement | null>(null);
   const ways = useRef<HTMLDivElement | null>(null);
   const good = Boolean(normalUrl(address));
@@ -102,22 +104,27 @@ export function PagePicker({
     onOpen(url);
   }, [held, onOpen, paired]);
 
-  /** The one big button. It always does something. */
+  /**
+   * The one big button. It always does something, and the something is SEEN.
+   *
+   * The owner pressed this on the live site twice and said "nothing happens"
+   * both times (2026-12-24). The second time was measured here with a real
+   * click: before the press the step read "Nothing is open in the browser
+   * Jarvis drives yet", during it "Looking…", and after it THE SAME SENTENCE.
+   * His helper was reachable all along, so the empty-list branch — not the
+   * unpaired one — is the one he was in, and that branch said the same thing
+   * before and after. A press whose answer was already on screen is a press
+   * that did nothing.
+   *
+   * So the answer is withheld until it IS an answer: before a press, one line
+   * telling you to press; after it, a panel with the time it looked, what it
+   * found, and the cursor in the box that gets you the rest of the way.
+   */
   function press() {
     setNote("");
-    if (paired) {
-      onRefresh();
-      return;
-    }
-    // No helper: the two ways forward, and put the cursor where the faster one
-    // starts rather than making them find it.
-    //
-    // The press has to be SEEN. The owner pressed this on the live site and
-    // said "nothing happens" (2026-12-24) while the panel was already on the
-    // page — so a press that only changed a border colour was, to him, a press
-    // that did nothing. The answer appears on the press now, and the page
-    // scrolls to it.
     setPressed(true);
+    setCheckedAt(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    if (paired) onRefresh();
     window.setTimeout(() => {
       ways.current?.scrollIntoView({ block: "nearest" });
       box.current?.focus();
@@ -173,17 +180,42 @@ export function PagePicker({
         {pages.length > 0 && (
           <span className="text-[15px] text-ink-muted">
             {pages.length} {pages.length === 1 ? "page" : "pages"} open — pick the one with the form on it.
+            {checkedAt ? ` Looked at ${checkedAt}.` : ""}
           </span>
         )}
       </div>
 
       {/* Before the press: one line, so nothing is hidden and the button has a
           reason. After it: the answer, which is what makes the press visible. */}
-      {!paired && !pressed && (
+      {!pressed && (
         <p className="rounded-lg border border-line-soft bg-black/20 px-3 py-2 text-[15px] leading-snug text-ink-muted">
-          This PC is not connected yet. Press <strong className="text-ink">Show my open pages</strong> and Jarvis gives
-          you the two ways to get the form in front of it.
+          {paired ? (
+            <>
+              Jarvis drives a browser window of its own on this PC. Press{" "}
+              <strong className="text-ink">Show my open pages</strong> to look in it.
+            </>
+          ) : (
+            <>
+              This PC is not connected yet. Press <strong className="text-ink">Show my open pages</strong> and Jarvis
+              gives you the two ways to get the form in front of it.
+            </>
+          )}
         </p>
+      )}
+
+      {/* Pressed, helper up, and it found nothing. This is the branch the owner
+          was in: it has to say that it LOOKED, and when. */}
+      {paired && pressed && !busy && !pages.length && (
+        <div ref={ways} className="rounded-lg border border-accent/50 bg-accent/[0.07] px-3 py-2.5">
+          <h4 className="text-base font-semibold text-ink">
+            Nothing is open in Jarvis&apos;s own browser{checkedAt ? ` — looked at ${checkedAt}` : ""}
+          </h4>
+          <p className="mt-1 text-[15px] leading-snug text-ink-muted">
+            That window is its own, not the one you are reading this in — a website cannot list the tabs of the browser
+            it is read in, and no website can. Paste the form&apos;s address in the box below and Jarvis opens it there,
+            ready to fill.
+          </p>
+        </div>
       )}
 
       {!paired && pressed && (
@@ -208,13 +240,6 @@ export function PagePicker({
             </span>
           </div>
         </div>
-      )}
-
-      {paired && !busy && !pages.length && (
-        <p className="rounded-lg border border-line-soft bg-black/20 px-3 py-2 text-[15px] leading-snug text-ink-muted">
-          Nothing is open in the browser Jarvis drives yet — that is its own window, not the one you are reading this in.
-          Put the form&apos;s address in the box below and Jarvis opens it there, ready to fill.
-        </p>
       )}
 
       {/* Always here: not only when the list is empty, and not only when the
