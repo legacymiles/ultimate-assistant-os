@@ -4,7 +4,7 @@
 //
 //   node tools/jarvis-flow/flow-serve.mjs        # 127.0.0.1:3392
 //
-//   GET  /health   -> { ok, busy, drawer, pools }
+//   GET  /health   -> { ok, busy, uploads, drawer, pools }
 //   GET  /quota    -> { ok, plan, pools }
 //   POST /draw     -> { ok, images: [{ image: dataURL, ... }], log, notes }
 //
@@ -29,7 +29,7 @@ import http from "node:http";
 import { poolFromName, summary } from "./flow-quota.mjs";
 import { drawSet } from "./flow-run.mjs";
 import { close, running } from "./flow-profile.mjs";
-import { loadLedger, plan } from "./flow-store.mjs";
+import { loadLedger, plan, uploadsAllowed } from "./flow-store.mjs";
 import { DRAWER, probe } from "./flow-wangp.mjs";
 
 const PORT = Number(process.env.JARVIS_FLOW_PORT || 3392);
@@ -101,6 +101,10 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, {
       ok: true,
       busy,
+      // Whether the Flow lane may use a caller's reference picture. A caller
+      // that sends refs while this is false would have them silently dropped
+      // on the Flow lane, so it is reported rather than discovered.
+      uploads: uploadsAllowed(),
       browserOpen: running(),
       drawer: { up: drawer.up, model: drawer.model, why: drawer.why, at: DRAWER },
       pools: poolsNow(),

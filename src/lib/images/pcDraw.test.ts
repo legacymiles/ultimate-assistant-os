@@ -14,10 +14,12 @@ interface Setup {
   gflow?: "up" | "down" | "fails" | "steps-down";
   flux?: "up" | "down";
   engine?: "gflow" | "flux";
+  /** Has Flow's upload agreement been given? Default no, as on a fresh profile. */
+  uploads?: boolean;
 }
 
 /** A fake PC: gflow on 3392, WanGP on 3391. Records every call. */
-function fakePc({ gflow = "up", flux = "up", engine }: Setup = {}) {
+function fakePc({ gflow = "up", flux = "up", engine, uploads = false }: Setup = {}) {
   const calls: { url: string; body?: Record<string, unknown> }[] = [];
   vi.stubGlobal("window", { dispatchEvent() {} });
   vi.stubGlobal("localStorage", { getItem: () => engine ?? null, setItem() {} });
@@ -28,7 +30,8 @@ function fakePc({ gflow = "up", flux = "up", engine }: Setup = {}) {
       const isGflow = url.includes(":3392");
       const state = isGflow ? gflow : flux;
       if (state === "down") throw new Error("connection refused");
-      if (url.endsWith("/health")) return new Response(JSON.stringify({ ok: true, hasWanGP: true, model: "flux2_klein_4b" }));
+      if (url.endsWith("/health"))
+        return new Response(JSON.stringify({ ok: true, hasWanGP: true, model: "flux2_klein_4b", ...(isGflow ? { uploads } : {}) }));
       if (isGflow) {
         if (gflow === "fails") return new Response(JSON.stringify({ ok: false, error: "Flow said no" }), { status: 500 });
         const lane = gflow === "steps-down" ? "wangp" : "flow";
@@ -55,16 +58,45 @@ describe("engine choice", () => {
     expect(drew(calls, ":3391")).toBe(false);
   });
 
-  it("sends a draw that carries a photo to Flux, because gflow cannot take one", async () => {
+  it("sends a photo to Flux while Flow has not been allowed to accept uploads", async () => {
     const calls = fakePc();
     const { drawOnMyPc } = await load();
     const out = await drawOnMyPc({ prompt: "me riding a bike", width: 768, height: 1024, refs: [PIC] });
     expect(out?.engine).toBe("flux");
     expect(out?.label).toBe("Flux 2 Klein on your PC");
     expect(out?.refsUsed).toBe(1);
-    expect(out?.note).toMatch(/photo/i);
+    expect(out?.note).toMatch(/allow-uploads/);
     expect(drew(calls, ":3392")).toBe(false);
     expect((calls.find((c) => c.url.endsWith(":3391/generate"))?.body as { refs: unknown[] }).refs).toEqual([{ image: PIC }]);
+  });
+
+  it("sends the photo to gflow once uploads are allowed, so Nano Banana keeps the character", async () => {
+    const calls = fakePc({ uploads: true });
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "the same man, on a beach", width: 1024, height: 576, refs: [PIC] });
+    expect(out?.engine).toBe("gflow");
+    expect(out?.refsUsed).toBe(1);
+    expect(out?.note).toBeUndefined();
+    expect(drew(calls, ":3391")).toBe(false);
+    expect((calls.find((c) => c.url.endsWith(":3392/draw"))?.body as { refs: string[] }).refs).toEqual([PIC]);
+  });
+
+  it("treats an older gflow with no uploads field as not allowed, rather than guessing yes", async () => {
+    // A gflow from before 23 Dec answers /health without `uploads`. Reading
+    // that as yes would send it a photo it drops in silence.
+    const calls = fakePc();
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "me on a bike", width: 1024, height: 576, refs: [PIC] });
+    expect(out?.engine).toBe("flux");
+    expect(drew(calls, ":3392")).toBe(false);
+  });
+
+  it("still uses gflow for a plain prompt even when uploads are not allowed", async () => {
+    const calls = fakePc();
+    const { drawOnMyPc } = await load();
+    const out = await drawOnMyPc({ prompt: "a lighthouse", width: 1024, height: 576 });
+    expect(out?.engine).toBe("gflow");
+    expect(drew(calls, ":3391")).toBe(false);
   });
 
   it("honours the switch back to Flux and never touches gflow", async () => {

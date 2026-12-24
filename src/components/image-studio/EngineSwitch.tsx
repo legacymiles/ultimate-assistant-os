@@ -26,7 +26,7 @@ export function EngineSwitch({ className }: { className?: string }) {
   return (
     <label
       className={className}
-      title="gflow draws with Nano Banana on your free Flow quota. A picture drawn from an attached photo always uses Flux 2 Klein, which keeps the likeness."
+      title="gflow draws with Nano Banana on your free Flow quota, and can draw from a photo you attach so a character stays the same. Until Flow has been allowed to accept uploads, a draw with a photo uses Flux 2 Klein instead."
       style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 14, minHeight: 40 }}
     >
       <span style={{ opacity: 0.75 }}>Draws with</span>

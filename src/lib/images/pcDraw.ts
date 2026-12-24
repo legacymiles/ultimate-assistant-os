@@ -16,9 +16,13 @@
 // NB3 -> NB2.1 -> Flux when a daily pool is spent, so it never comes back short.
 //
 // Two honest limits, handled HERE rather than papered over in each screen:
-//   * gflow cannot take an attached photo (its /draw has no reference input),
-//     so a draw WITH a photo goes to Flux, which keeps the likeness. Sending it
-//     to gflow would silently drop the photo -- the exact bug fixed on 17 Dec.
+//   * gflow CAN now carry an attached photo (23 Dec) -- Nano Banana uploads it
+//     and draws from it, which is how a character stays the same across a set.
+//     But Flow refuses uploads until the owner has accepted its "Rights to use
+//     this image" dialog once, so /health reports `uploads` and a photo only
+//     goes to gflow when that is true. Otherwise it goes to Flux, which keeps
+//     the likeness -- never to gflow, which would silently drop the photo, the
+//     exact bug fixed on 17 Dec.
 //   * gflow always draws 16:9 (1344x756) and has no aspect control, so the
 //     result is composed-for and centre-cropped to the frame the screen asked
 //     for, instead of every shape coming back as the same landscape.
@@ -131,21 +135,34 @@ async function fitToFrame(dataUrl: string, wantW: number, wantH: number): Promis
 const GFLOW_MS = 12 * 60 * 1000;
 const PROBE_MS = 3500;
 const TTL_MS = 10_000;
-let gflowCache: { at: number; up: boolean } | null = null;
+let gflowCache: { at: number; state: GflowState } | null = null;
 
-export async function probeGflow(force = false): Promise<boolean> {
-  if (typeof window === "undefined") return false;
+/** What gflow can do right now. `uploads` is whether it may carry a photo. */
+export interface GflowState {
+  up: boolean;
+  uploads: boolean;
+}
+
+export async function probeGflowState(force = false): Promise<GflowState> {
+  if (typeof window === "undefined") return { up: false, uploads: false };
   const now = Date.now();
-  if (!force && gflowCache && now - gflowCache.at < TTL_MS) return gflowCache.up;
-  let up = false;
+  if (!force && gflowCache && now - gflowCache.at < TTL_MS) return gflowCache.state;
+  let state: GflowState = { up: false, uploads: false };
   try {
     const res = await fetch(`${GFLOW}/health`, { signal: AbortSignal.timeout(PROBE_MS), cache: "no-store" });
-    up = res.ok && Boolean(((await res.json()) as { ok?: boolean }).ok);
+    const body = (await res.json()) as { ok?: boolean; uploads?: boolean };
+    // An older gflow has no `uploads` key. Reading that as "yes" would send it
+    // a photo it cannot use, so a missing key means no.
+    if (res.ok && body?.ok) state = { up: true, uploads: body.uploads === true };
   } catch {
-    up = false;
+    state = { up: false, uploads: false };
   }
-  gflowCache = { at: now, up };
-  return up;
+  gflowCache = { at: now, state };
+  return state;
+}
+
+export async function probeGflow(force = false): Promise<boolean> {
+  return (await probeGflowState(force)).up;
 }
 
 interface GflowImage {
@@ -165,11 +182,11 @@ export function oneLine(prompt: string): string {
   return prompt.replace(/\s*[\r\n]+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 }
 
-async function gflowDraw(prompt: string): Promise<GflowImage> {
+async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImage> {
   const res = await fetch(`${GFLOW}/draw`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: oneLine(prompt), count: 1 }),
+    body: JSON.stringify({ prompt: oneLine(prompt), count: 1, ...(refs.length ? { refs } : {}) }),
     signal: AbortSignal.timeout(GFLOW_MS),
   }).catch(() => null);
   if (!res) {
@@ -235,16 +252,23 @@ async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
   let note: string | undefined;
   let gflowError = "";
 
-  if (wantGflow && refs.length) {
-    note = "Your photo went to Flux 2 Klein, because gflow can't carry a face yet.";
-  } else if (wantGflow && (await probeGflow(true))) {
+  const gflow = wantGflow ? await probeGflowState(true) : { up: false, uploads: false };
+  // A photo may only go to gflow once Flow's upload agreement has been given;
+  // otherwise the Flow lane would draw without it and nobody would be told.
+  const gflowTakesRefs = !refs.length || gflow.uploads;
+
+  if (wantGflow && refs.length && gflow.up && !gflow.uploads) {
+    note =
+      "Your photo went to Flux 2 Klein: gflow can carry one, but Flow hasn't been " +
+      "given permission to accept uploads yet. Run `node tools/jarvis-flow/flow.mjs allow-uploads` once.";
+  } else if (wantGflow && gflow.up && gflowTakesRefs) {
     try {
-      const got = await gflowDraw(input.prompt + frameHint(input.width, input.height));
+      const got = await gflowDraw(input.prompt + frameHint(input.width, input.height), refs);
       const real = got.lane === "flow";
       return {
         image: await fitToFrame(got.image, input.width, input.height),
         model: real ? "gflow/nano-banana" : "wangp/flux2_klein_4b",
-        refsUsed: 0,
+        refsUsed: refs.length,
         engine: real ? "gflow" : "flux",
         label: real ? `${got.label || "Nano Banana"} via gflow` : FLUX_CAPTION,
       };
@@ -282,7 +306,7 @@ async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
  */
 export async function probeAnyDrawer(force = false): Promise<DrawerState & { engine: Engine | null }> {
   const flux = await probeLocalDrawer(force);
-  const gflow = preferredEngine() === "gflow" ? await probeGflow(force) : false;
+  const gflow = preferredEngine() === "gflow" ? (await probeGflowState(force)).up : false;
   if (gflow) return { up: true, busy: flux.busy, model: "gflow", why: "", engine: "gflow" };
   if (flux.up) return { ...flux, engine: "flux" };
   return {
