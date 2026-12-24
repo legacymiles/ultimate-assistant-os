@@ -1,5 +1,32 @@
 [
  {
+  "id": "e9bbc77d:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "Every chat shows the conversation, and a profile card tells the truth about what is on it",
+  "detail": "Two things the owner reported as \"u didnt fix anything i told u to\", with the causes that were actually behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9bbc77d:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Every chat shows the conversation, and a profile card tells the truth about what is on it",
+  "detail": "Two things the owner reported as \"u didnt fix anything i told u to\", with the causes that were actually behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e9bbc77d:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Every chat shows the conversation, and a profile card tells the truth about what is on it",
+  "detail": "Two things the owner reported as \"u didnt fix anything i told u to\", with the causes that were actually behind them.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "eefd203e:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
