@@ -1,5 +1,50 @@
 [
  {
+  "id": "7eafacaf:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "Say whose video a clip is, and open that persona",
+  "detail": "The widget stored a persona on every clip and gave nobody a way to set one — a capability that existed only in the data. Each clip in the shelf now has a \"Whose video?\" picker, and beside it \"Open in Personas Studio\", which goes straight to that persona (?persona=<id>, the id the studio already read",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7eafacaf:personas-swap",
+  "date": "2026-12-23",
+  "slug": "personas-swap",
+  "title": "Say whose video a clip is, and open that persona",
+  "detail": "The widget stored a persona on every clip and gave nobody a way to set one — a capability that existed only in the data. Each clip in the shelf now has a \"Whose video?\" picker, and beside it \"Open in Personas Studio\", which goes straight to that persona (?persona=<id>, the id the studio already read",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7eafacaf:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Say whose video a clip is, and open that persona",
+  "detail": "The widget stored a persona on every clip and gave nobody a way to set one — a capability that existed only in the data. Each clip in the shelf now has a \"Whose video?\" picker, and beside it \"Open in Personas Studio\", which goes straight to that persona (?persona=<id>, the id the studio already read",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0570ce97:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "One page that says how anything here draws a picture",
+  "detail": "A session was told gflow \"can't use reference images for image generation\", which was wrong, and the reason it could be wrong is that nothing written down was aimed at somebody working INSIDE this repo. API.md is the contract for the CLI and the HTTP endpoint; a hub page should never call that endpo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1fc9cc89:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "Regenerate the app records index after rebase",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c6860b32:projects-timeline",
   "date": "2026-12-23",
   "slug": "projects-timeline",
