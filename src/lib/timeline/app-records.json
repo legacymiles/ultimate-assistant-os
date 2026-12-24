@@ -4485,6 +4485,7 @@
    "The 24/7 Queue and History sections are fetched only when opened (`next/dynamic`), which is what keeps the first load small — they are two whole apps.",
    "Counters write their real figure immediately under `prefers-reduced-motion` (fixed in the shared `NumberTicker`, so every app that uses it benefits), and the accent buttons and the selected tab keep their colour under the pointer.",
    "The four headline counts are plain figures, not odometers: the primary button quotes one of them, and a tile still climbing to 128 beside a button that says 128 is the page arguing with itself. (It was also the layout shift — desktop CLS 0.13 → 0.)",
+   "The feature rail follows you down the page (sticky, outside the header so it is not bounded by it) — five sections over four thousand pixels of cards meant \"go to Improvements\" used to mean \"scroll all the way back\".",
    "The Apps board is drawn on the first frame: every record ships with the page, so nothing waits on the server; the live counts (crashes, queued work) fill in behind it. Only the sections that depend on stored decisions wait, because a denied idea must never flash back onto the board.",
    "Left sidebar — searchable, scrolling list of every project (name · one-line summary · last-updated), with a Create Project button. Built to handle hundreds of projects.",
    "Project view — title, one-line summary, plain-English overview, and metadata.",
