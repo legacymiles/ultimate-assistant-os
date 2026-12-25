@@ -303,6 +303,32 @@ describe("the drawer probe the banners read", () => {
   });
 });
 
+describe("why a picture is not what you asked for", () => {
+  it("repeats gflow's own reason when gflow steps down to Flux", async () => {
+    const { stepDownNote } = await load();
+    const note = stepDownNote(["Nano Banana 3 has already drawn today, so this set leads on 2.1."]);
+    expect(note).toContain("already drawn today");
+    expect(note).toContain("Flux 2 Klein");
+  });
+
+  it("still says something useful when gflow gives no reason", async () => {
+    const { stepDownNote } = await load();
+    expect(stepDownNote([])).toMatch(/Flux 2 Klein/);
+    expect(stepDownNote()).toMatch(/likeness/);
+  });
+
+  it("keeps gflow's words on a failure instead of the bare fallback", async () => {
+    const { gflowFailure } = await load();
+    const said = gflowFailure({ error: "Nothing was drawn.", notes: ["Flow signed this profile out."] }, "gflow didn't return a picture.");
+    expect(said).toBe("Nothing was drawn. Flow signed this profile out.");
+  });
+
+  it("falls back to our sentence only when gflow said nothing at all", async () => {
+    const { gflowFailure } = await load();
+    expect(gflowFailure({}, "gflow didn't return a picture.")).toBe("gflow didn't return a picture.");
+  });
+});
+
 describe("the switch", () => {
   it("defaults to gflow and remembers Flux", async () => {
     vi.stubGlobal("window", { dispatchEvent() {} });
