@@ -1,5 +1,41 @@
 [
  {
+  "id": "480fa27e:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:jarvis",
+  "date": "2026-12-25",
+  "slug": "jarvis",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6d28829f:ai-rankings",
   "date": "2026-12-25",
   "slug": "ai-rankings",
