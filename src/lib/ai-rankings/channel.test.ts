@@ -23,6 +23,7 @@ import {
 } from "./channelAdd";
 import {
   buildOrIndex,
+  categoryForOrModel,
   isTextOnly,
   matchOrModel,
   normaliseCatalogue,
@@ -339,6 +340,52 @@ describe("normaliseCatalogue", () => {
   it("drops an entry with no id rather than inventing one", () => {
     expect(normaliseCatalogue([{ name: "No id" }])).toEqual([]);
     expect(normaliseCatalogue(null)).toEqual([]);
+  });
+});
+
+describe("categoryForOrModel — which shelf a clicked model lands on", () => {
+  it("files a text-only model under LLMs", () => {
+    expect(categoryForOrModel({ outputModalities: ["text"] })).toBe("llm");
+  });
+
+  it("files by what it PUTS OUT, never by the name", () => {
+    expect(categoryForOrModel({ outputModalities: ["image"] })).toBe("image");
+    expect(categoryForOrModel({ outputModalities: ["text", "video"] })).toBe("text-to-video");
+    expect(categoryForOrModel({ outputModalities: ["text", "audio"] })).toBe("tts");
+  });
+
+  it("falls back to LLMs when OpenRouter lists nothing", () => {
+    expect(categoryForOrModel({ outputModalities: [] })).toBe("llm");
+  });
+
+  it("prefers video over image when a model does both", () => {
+    expect(categoryForOrModel({ outputModalities: ["image", "video"] })).toBe("text-to-video");
+  });
+});
+
+// The owner typed "qwen3.5" into the page's own search box and got nothing,
+// and read that as the site not being connected to OpenRouter. The matching
+// was fine; the box was only ever searching the board. These lock the four
+// spellings a person actually types.
+describe("searchOrModels — the owner's own words", () => {
+  const qwen35: OrModel = {
+    id: "qwen/qwen3.5-9b", name: "Qwen3.5-9B", vendor: "Qwen", summary: "", created: 3,
+    contextLength: 262144, pin: 0.04, pout: 0.14, inputModalities: ["text"], outputModalities: ["text"],
+    openWeights: true, hfId: "Qwen/Qwen3.5-9B", free: false, elo: null, supportsTools: true, supportsVision: false,
+  };
+  const qwen4: OrModel = { ...qwen35, id: "qwen/qwen4-max", name: "Qwen4 Max", hfId: null, openWeights: false };
+
+  it("finds a version the way the owner types it", () => {
+    const pool = [qwen35, qwen4, byId("google/gemini-helium")];
+    for (const typed of ["qwen3.5", "Qwen3.5", "qwen 3.5", "qwen3.5-9b"]) {
+      const hits = searchOrModels(pool, typed);
+      expect(hits.length, `"${typed}" found nothing`).toBeGreaterThan(0);
+      expect(hits[0].id, `"${typed}" ranked the wrong model first`).toBe("qwen/qwen3.5-9b");
+    }
+  });
+
+  it("does not match a model that misses one of the words", () => {
+    expect(searchOrModels([qwen4], "qwen3.5")).toEqual([]);
   });
 });
 

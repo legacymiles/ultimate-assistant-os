@@ -48,6 +48,10 @@ interface Payload {
 }
 
 /** Each kind gets a hue of its own, so a row's sort is readable at a glance. */
+/** When this browser last checked the channel by itself, and how often it may. */
+const AUTO_CHECK_KEY = "ai-rankings:news:auto-check";
+const AUTO_CHECK_EVERY_MS = 60 * 60 * 1000;
+
 const KIND_HUE: Record<ItemKind, number | null> = {
   llm: 186,
   image: 305,
@@ -307,9 +311,9 @@ export function ChannelFeed({ onBoardChanged }: { onBoardChanged?: () => void })
     }
   };
 
-  const checkNow = async () => {
+  const checkNow = async (auto = false) => {
     setBusy("refresh");
-    setFlash("Reading the channel…");
+    setFlash(auto ? "Checking the channel for a new video…" : "Reading the channel…");
     try {
       const res = await fetch("/api/ai-rankings/channel", {
         method: "POST",
@@ -327,6 +331,38 @@ export function ChannelFeed({ onBoardChanged }: { onBoardChanged?: () => void })
       setBusy(null);
     }
   };
+
+  /**
+   * "Auto update when the channel drops a new video."
+   *
+   * The daily sweep is the real answer, but it only runs once and only if its
+   * token is set, and a feed the owner has to press a button to refresh is
+   * not automatic by any reading. So opening this tab checks by itself, at
+   * most once an hour per browser. The check is idempotent — it adds only the
+   * language models that are missing — so running it on open costs one cached
+   * request and can never add anything twice.
+   */
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!data?.canEdit || autoRan.current) return;
+    autoRan.current = true;
+    let last = 0;
+    try {
+      last = Number(window.localStorage.getItem(AUTO_CHECK_KEY) ?? 0);
+    } catch {
+      // A browser with storage switched off simply checks every time it opens.
+    }
+    if (Date.now() - last < AUTO_CHECK_EVERY_MS) return;
+    try {
+      window.localStorage.setItem(AUTO_CHECK_KEY, String(Date.now()));
+    } catch {
+      // Same: not being able to remember is not a reason to skip the check.
+    }
+    void checkNow(true);
+    // checkNow is stable enough here: it only reads setters and `load`, and
+    // the ref makes this run once per mount whatever the identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.canEdit]);
 
   const tally = useMemo(() => {
     const rows = (data?.videos ?? []).flatMap((v) => v.items);

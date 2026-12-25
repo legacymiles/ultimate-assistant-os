@@ -570,7 +570,7 @@ export function PerfLab() {
       <section className="ar-charts mt-5 rounded-[18px] border border-line bg-panel p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
-            <h2 className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink">Charts</h2>
+            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink">Charts</h1>
             <p className="mt-1 text-[13.5px] text-ink-muted">All three live here. Pick the question you are asking.</p>
           </div>
           <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">{shownCount} of {models.length} plotted</span>
