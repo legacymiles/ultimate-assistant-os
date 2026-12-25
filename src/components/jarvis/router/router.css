@@ -80,6 +80,12 @@
     radial-gradient(64rem 40rem at 10% -14%, oklch(0.44 0.2 var(--rt-hue-a) / 0.54), transparent 62%),
     radial-gradient(26rem 22rem at 102% 6%, oklch(0.58 0.23 var(--rt-hue-b) / 0.8), transparent 64%),
     radial-gradient(56rem 38rem at 106% 12%, oklch(0.48 0.18 var(--rt-hue-b) / 0.5), transparent 60%),
+    /* The left edge, lower-middle. Below the fold the panels cover almost the
+       whole width, so the only room left to light is the gutter down the left
+       — and with no light near it, every point measured there read the same
+       faint floor. That is what held the SPREAD at 0.022 while the page was
+       already 9/12 chromatic: colour everywhere, contrast nowhere. */
+    radial-gradient(22rem 20rem at 1% 62%, oklch(0.58 0.27 var(--rt-hue-b) / 0.9), transparent 68%),
     radial-gradient(28rem 24rem at 56% 96%, oklch(0.54 0.25 var(--rt-hue-c) / 0.8), transparent 66%),
     radial-gradient(64rem 44rem at 52% 92%, oklch(0.44 0.21 var(--rt-hue-c) / 0.5), transparent 64%),
     /* A second broad pool, offset from the first and on another hue, so the
@@ -89,7 +95,7 @@
     radial-gradient(50rem 44rem at 82% 62%, oklch(0.46 0.16 var(--rt-hue-b) / 0.34), transparent 70%),
     /* and the floor, deliberately faint: it exists so no corner reads black,
        not to tint the page. */
-    radial-gradient(70rem 60rem at 50% 56%, oklch(0.42 0.14 var(--rt-hue-a) / 0.34), transparent 88%);
+    radial-gradient(70rem 60rem at 50% 56%, oklch(0.42 0.14 var(--rt-hue-a) / 0.28), transparent 88%);
 }
 
 /* On a phone the three lights would otherwise be squeezed into one even wash
