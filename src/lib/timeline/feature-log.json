@@ -1,5 +1,23 @@
 [
  {
+  "id": "1bc97d6c:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "A row can be held back from the AI, and the board says when one should be",
+  "detail": "Found while photographing the Forms profile wall: My Son carried a row labelled `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — the only thing that had ever set `secret`/`noAi` was `imports.ts`, when the Life record said a field was sensitive. The same number type",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1bc97d6c:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A row can be held back from the AI, and the board says when one should be",
+  "detail": "Found while photographing the Forms profile wall: My Son carried a row labelled `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — the only thing that had ever set `secret`/`noAi` was `imports.ts`, when the Life record said a field was sensitive. The same number type",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e7993a66:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
