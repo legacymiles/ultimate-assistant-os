@@ -1,5 +1,14 @@
 [
  {
+  "id": "a41aceb2:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "The warning on an unheld row stops claiming the row is held",
+  "detail": "Caught by the live test on the son's profile. The amber line only ever appears on a row that is NOT held back — it is the warning, not the receipt — but its \"never\" wording read \"ssn is held back from the AI\", with the number in plain sight two lines above it. A warning that says the opposite of wha",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1bc97d6c:profiles",
   "date": "2026-12-25",
   "slug": "profiles",
