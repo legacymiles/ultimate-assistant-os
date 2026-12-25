@@ -36,7 +36,10 @@ const COMMIT = process.argv.includes("--commit");
 
 // Never copy these, wherever they appear.
 const SKIP_DIRS = new Set(["node_modules", "work", ".venv", "__pycache__", ".git", "cache", "dist"]);
-const SKIP_FILES = new Set(["config.json", ".credentials.json"]);
+// projects.json under tools/dev-team is live state (local absolute paths to whatever
+// was last built), not durable setup — the tools recreate it. Everything else there is
+// generic build tooling with no secrets in it.
+const SKIP_FILES = new Set(["config.json", ".credentials.json", "projects.json"]);
 const SKIP_EXT = [".jsonl", ".log"];
 
 function shouldSkip(src) {
@@ -69,6 +72,13 @@ const SOURCES = [
   { from: join(CLAUDE, "skills"), to: join(DEST, "skills"), label: "skills" },
   { from: join(CLAUDE, "CLAUDE.md"), to: join(DEST, "CLAUDE.md"), label: "global CLAUDE.md" },
   { from: join(CLAUDE, "settings.json"), to: join(DEST, "settings.json"), label: "settings" },
+  // The dev company: the ten specialist agents, the build commands they run, and the
+  // gate tools that fail a build (board, click-audit, flowmap, journeys, acceptance,
+  // checkpoint). These lived only on this laptop until 2026-12-24, so a wipe lost them
+  // and a cloud session could not run a single gate.
+  { from: join(CLAUDE, "agents"), to: join(DEST, "agents"), label: "agents" },
+  { from: join(CLAUDE, "commands"), to: join(DEST, "commands"), label: "commands" },
+  { from: join(CLAUDE, "tools", "dev-team"), to: join(DEST, "tools", "dev-team"), label: "tools/dev-team" },
 ];
 
 // Memory lives per project under projects/<slug>/memory/. Mirror just those.
