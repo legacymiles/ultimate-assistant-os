@@ -131,7 +131,7 @@ export interface ScopeBoard {
 
 const ME = new Set(["me", "myself", "my", "i"]);
 
-function isOwner(n: ProfileNode): boolean {
+export function isOwner(n: ProfileNode): boolean {
   if (n.kind !== "person") return false;
   if ((n.aliases ?? []).some((a) => ME.has(a.trim().toLowerCase()))) return true;
   return /^(you|me|owner)$/i.test(n.label?.trim() ?? "");

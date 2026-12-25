@@ -717,6 +717,13 @@
 .pf-row:focus-within .pf-row-act {
   pointer-events: auto;
 }
+/* The warning line is part of the row, so centring the action strip on the row
+   drops it onto the amber box — which paints over it and eats the clicks. On a
+   warned row the strip rides the first line instead. */
+.pf-row:has(.pf-hold) .pf-row-act {
+  top: 10px;
+  translate: 0 0;
+}
 .pf-row:hover .pf-row-act,
 .pf-row:focus-within .pf-row-act {
   opacity: 1;

@@ -23,7 +23,7 @@
 // ---------------------------------------------------------------------------
 
 import { normalise, ALIAS_NORMALISED } from "./synonyms";
-import { scopeKindOf, type ScopeKind } from "./scope";
+import { isOwner, scopeKindOf, type ScopeKind } from "./scope";
 import { descendants } from "@/lib/profiles/tree";
 import { ROOT } from "@/lib/profiles/seed";
 import type { ProfileNode, ProfilesData } from "@/lib/profiles/types";
@@ -44,7 +44,7 @@ export interface Removable {
   /** True when the row is secret or keep-from-AI: the value is not carried. */
   secret?: boolean;
   /** How sure this is the row: an exact label beats a word found inside one. */
-  how: "exact" | "alias" | "partial";
+  how: "exact" | "alias" | "value" | "partial";
 }
 
 function alive(n: ProfileNode | undefined): n is ProfileNode {
@@ -65,6 +65,42 @@ function canon(label: string): string {
  * treats the two differently — one exact hit is actionable, a pile of partials
  * is a question.
  */
+/**
+ * Words that say nothing on their own. "Delete my old address" asked against a
+ * VALUE must not match the first row with a number in it, so these are dropped
+ * before a value is compared, and what is left has to be specific.
+ */
+const VAGUE = new Set([
+  "my", "mine", "the", "that", "this", "a", "an", "and", "old", "new", "previous", "former",
+  "address", "number", "no", "phone", "email", "street", "st", "apt", "unit", "line",
+  "please", "off", "from", "on", "it", "one",
+]);
+
+/**
+ * Does what the owner said match the row's VALUE rather than its label?
+ *
+ * This is the half that was missing, and it is the half he used. Asked to take
+ * "418 alder and that apt number" off his profile, the chat looked for rows
+ * LABELLED "address", "street address", "mailing address" — found none it was
+ * sure of, and gave up, on a board that was carrying the address the whole
+ * time. People say the thing, not the field name.
+ *
+ * Kept deliberately strict: every content word must be in the value, and at
+ * least one of them must carry a digit or be four letters long, so "my old
+ * address" alone can never match a value.
+ */
+function gradeValue(value: string, asked: string): "value" | null {
+  const v = normalise(value);
+  const b = normalise(asked);
+  if (!v || !b) return null;
+  if (v === b) return "value";
+  const words = new Set(v.split(" ").filter(Boolean));
+  const content = b.split(" ").filter((w) => w && !VAGUE.has(w));
+  if (!content.length) return null;
+  if (!content.some((w) => /\d/.test(w) || w.length >= 4)) return null;
+  return content.every((w) => words.has(w)) ? "value" : null;
+}
+
 function grade(rowLabel: string, asked: string): Removable["how"] | null {
   const a = normalise(rowLabel);
   const b = normalise(asked);
@@ -83,10 +119,23 @@ function grade(rowLabel: string, asked: string): Removable["how"] | null {
   return null;
 }
 
+/**
+ * What the owner calls their OWN profile. Without this, "remove it off my
+ * profile" found nothing: the model passes `profile: "me"`, the node is called
+ * "My Profile", and the word-out-of-the-label path below drops anything under
+ * three letters — so "me" matched nothing on a board that obviously had it.
+ * Measured on the owner's own board, 2026-12-25.
+ */
+const SELF = new Set([
+  "me", "my", "i", "mine", "myself", "self", "personal", "my own",
+  "my profile", "my own profile", "personal profile", "my page", "my record", "my details",
+]);
+
 /** Does this profile answer to the name the owner used? */
 function named(node: ProfileNode, profile: string): boolean {
   const want = normalise(profile);
   if (!want) return true;
+  if (SELF.has(want)) return isOwner(node);
   if (normalise(node.name) === want) return true;
   if (node.aliases?.some((x) => normalise(x) === want)) return true;
   // "my shop" / "the business" — a word out of its own label is enough to tell
@@ -124,9 +173,12 @@ export function findRemovable(
       for (const item of section.items) {
         const k = item.k?.trim();
         if (!k || !item.id) continue;
-        const how = grade(k, asked);
-        if (!how) continue;
         const held = Boolean(item.secret || item.noAi);
+        // Label first, then the value. A held row's value is matched here and
+        // never carried out: the comparison happens on this device, against
+        // words the owner just typed, and the candidate still ships `v: ""`.
+        const how = grade(k, asked) ?? gradeValue(item.v ?? "", asked);
+        if (!how) continue;
         out.push({
           profileId: node.id,
           profileName: node.name,
@@ -142,15 +194,47 @@ export function findRemovable(
     }
   }
 
-  const rank = (r: Removable) => (r.how === "exact" ? 0 : r.how === "alias" ? 1 : 2);
+  const rank = (r: Removable) => (r.how === "exact" ? 0 : r.how === "value" ? 1 : r.how === "alias" ? 2 : 3);
   return out.sort((a, z) => rank(a) - rank(z) || (a.kind === "person" ? -1 : z.kind === "person" ? 1 : 0));
+}
+
+/**
+ * What that profile actually holds, so "I couldn't find it" is never the whole
+ * answer.
+ *
+ * The owner asked for an address to come off and was told, in effect, "tell me
+ * what it is labelled" — by the thing that can read the board. A dead end with
+ * a question attached is still a dead end. When nothing matches, the chat says
+ * what IS there and he picks.
+ */
+export function whatIsThere(
+  data: ProfilesData | null | undefined,
+  profile?: string,
+  limit = 14,
+): { profileName: string; labels: string[] }[] {
+  if (!data) return [];
+  const root = data.nodes[ROOT];
+  const out: { profileName: string; labels: string[] }[] = [];
+  for (const node of [root, ...descendants(data, ROOT)].filter(alive)) {
+    if (node.id === ROOT) continue;
+    if (profile && !named(node, profile)) continue;
+    const labels: string[] = [];
+    for (const s of node.sections) {
+      for (const i of s.items) {
+        const k = i.k?.trim();
+        if (k && i.id) labels.push(k);
+      }
+    }
+    if (labels.length) out.push({ profileName: node.name, labels: labels.slice(0, limit) });
+  }
+  return out;
 }
 
 /** The line the chat says when a word matched nothing at all. */
 export function nothingToRemove(what: string, profile?: string): string {
   return profile
-    ? `Nothing on ${profile} is labelled anything like "${what}".`
-    : `Nothing on your board is labelled anything like "${what}".`;
+    ? `Nothing on ${profile} is labelled or written anything like "${what}".`
+    : `Nothing on your board is labelled or written anything like "${what}".`;
 }
 
 /**

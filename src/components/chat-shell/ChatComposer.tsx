@@ -53,6 +53,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { useDictation } from "@/lib/new-jarvis/useDictation";
 
 /** The tallest the box grows before it scrolls instead. About nine lines. */
 const MAX_HEIGHT = 240;
@@ -135,6 +136,15 @@ export interface ChatComposerProps {
   controls?: ReactNode;
   /** The dock's right end, just before send: a mic, a voice avatar. */
   trailing?: ReactNode;
+  /**
+   * The built-in talk-to-type mic. ON everywhere by default.
+   *
+   * The owner, 2026-12-25: *"all chats should have a mic so i can just talk to
+   * it."* Only two chats had one, so every pane that mounts this composer —
+   * which is all of them — gets it here rather than each one remembering.
+   * Pass false only where the page already puts its own mic in `trailing`.
+   */
+  mic?: boolean;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
   sendLabel?: string;
   /** One line under the dock: what this will cost, why it is disabled, what went wrong. */
@@ -196,6 +206,7 @@ export function ChatComposer({
   attachLabel = "Add a picture",
   controls,
   trailing,
+  mic = true,
   sendLabel = "Send",
   footnote,
   above,
@@ -222,6 +233,28 @@ export function ChatComposer({
   // Two chats can sit on one page (the Jarvis shell beside a studio's pane),
   // and a hardcoded id made the second box's label point at the first.
   const boxId = useId();
+
+  // Talk to type. The browser does the listening, so it works the same on every
+  // model — including one that takes no audio, which is when the owner found
+  // the old mic greyed out and unclickable. Words land in the box; nothing is
+  // sent until he presses Send.
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const talk = useDictation(
+    () => valueRef.current,
+    (next) => onChange(next),
+  );
+  const [micNote, setMicNote] = useState("");
+  const pressMic = () => {
+    // Never a disabled mic. A control that cannot be pressed and does not say
+    // why is the dead end he reported; this one answers.
+    if (!talk.supported) {
+      setMicNote("This browser can't listen. Chrome, Edge or Safari can — or keep typing, it all works the same.");
+      return;
+    }
+    setMicNote("");
+    talk.toggle();
+  };
 
   const shown = attachments.map(asAttachment);
   const full = attachments.length >= maxAttachments;
@@ -407,6 +440,31 @@ export function ChatComposer({
         {controls}
 
         <span className="ml-auto flex shrink-0 items-center gap-2">
+          {mic ? (
+            <button
+              type="button"
+              onClick={pressMic}
+              title={talk.on ? "Stop listening" : "Talk instead of typing"}
+              aria-label={talk.on ? "Stop listening" : "Talk instead of typing"}
+              aria-pressed={talk.on}
+              data-on={talk.on || undefined}
+              className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[15px] font-medium transition sm:px-4 ${
+                talk.on
+                  ? "border-brand bg-brand/15 text-brand"
+                  : "border-line bg-elevated text-ink hover:border-brand hover:bg-brand/10 hover:text-brand"
+              }`}
+            >
+              {talk.on ? (
+                <span className="block h-2.5 w-2.5 animate-pulse rounded-[2px] bg-current" aria-hidden />
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                  <rect x="6.5" y="2.25" width="5" height="8.5" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M4 8.25a5 5 0 0 0 10 0M9 13.25v2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              )}
+              <span>{talk.on ? "Listening" : "Talk"}</span>
+            </button>
+          ) : null}
           {trailing}
           {/* While a turn runs, the one button calls it off rather than sitting
               there as a spinner you cannot press. Without `onStop` it is the
@@ -444,7 +502,11 @@ export function ChatComposer({
         </span>
       </div>
 
-      {footnote ? <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p> : null}
+      {talk.error || micNote ? (
+        <p className="border-t border-line-soft px-4 py-2 text-[15px] text-brand">{talk.error || micNote}</p>
+      ) : footnote ? (
+        <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p>
+      ) : null}
     </div>
   );
 }

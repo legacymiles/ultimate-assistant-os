@@ -394,16 +394,22 @@ export const AGENT_TOOLS: AgentTool[] = [
     route: "hub/profile_remove",
     description:
       "Offer to TAKE A DETAIL OFF one of the owner's profiles, when they ask you to remove, delete, take off or get "
-      + "rid of something on it. Say what it is labelled as they said it (\"my old address\" -> \"address\") and, when "
-      + "they named one, which profile. It finds the matching row and puts a confirm card in front of them showing "
+      + "rid of something on it. Put THEIR OWN WORDS in `what` — the label if they named one (\"EIN\"), or the value "
+      + "itself if that is what they spelled out (\"418 Alder St\", \"513-555-0184\"). The tool matches labels AND "
+      + "values, so do not translate what they said into a field name you guessed: that is how an address they read "
+      + "out loud went unfound on a board that was holding it. For `profile`, pass their word as they said it — "
+      + "\"me\", \"my profile\" and \"mine\" all mean their own. One call per thing they named. It finds the "
+      + "matching row and puts a confirm card in front of them showing "
       + "the profile and the value: NOTHING is removed until they say yes, so tell them the card is up, never that "
       + "it is gone. If several profiles carry that label the tool says which ones and removes nothing — ask them "
       + "which one they mean and call it again with profile set. If the label matches nothing it says so; do not "
-      + "guess a different row. A row marked secret can be taken off too, and its value is never shown to you.",
+      + "guess a different row — but the answer then carries `holds`, every row those profiles DO have: name those "
+      + "back to them and ask which, instead of asking how it is labelled. A row marked secret can be taken off too, "
+      + "and its value is never shown to you.",
     parameters: {
       type: "object",
       properties: {
-        what: str("What the row is labelled, in the owner's words: \"mailing address\", \"EIN\", \"old phone\"."),
+        what: str("The owner's own words for what should go: a label (\"mailing address\", \"EIN\") or the value they spelled out (\"418 Alder St\")."),
         profile: str("Which profile it is on, when they named one: \"Northside Prints\", \"me\". Leave out if they did not."),
         because: str("Why they said it should go, for the line under the card."),
       },

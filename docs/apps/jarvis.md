@@ -2,7 +2,13 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-25 — **Borrowed sign-ins stopped being dead ends, and the Router found
+Record reviewed: 2026-12-25 — **Every chat got a mic, a removal finds the thing you
+named by name, and the chat grew a Desk.** Dictation sits in the one composer, so every chat
+pane has a labelled Talk button that is never disabled — it listens in the browser, so the
+model being text-only changes nothing. "remove 418 alder from my profile" now finds the row
+by the words the owner said, with "my profile" meaning theirs, and a miss answers with what
+is actually on the profile instead of asking for a label. At desktop width the approvals
+stand in a **Desk** column beside the chat instead of a popup over it. The same day: **Borrowed sign-ins stopped being dead ends, and the Router found
 the models it could not see.** gflow (Google Flow) and Claude on the PC are both sessions Jarvis
 borrows from another site, and both expired without a way back: a gflow workflow stopped a whole
 set at the first step and handed the page a shell command, and Claude's own desktop app keeps its
@@ -78,6 +84,44 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **The Desk: a column that always says what is about to change (Dec 25 2026)** — he picked this
+  direction out of three coded mockups, then: *"the desk make sure it matches my website color"*.
+  So it is drawn entirely in the hub's own tokens (`canvas`, `panel`, `line`, `ink`, brand
+  indigo), never a palette of its own. On a screen 1280px or wider the chat keeps a right-hand
+  column holding every card waiting on him, plus what the profile in play already carries and how
+  many rows are held back from the AI. It is the SAME queue as the popup — `pendingApprovals`,
+  `approvalHeading`/`approvalAnswers`/`approvalTone`, the same callbacks — so the two can never say
+  different things about one card, and the popup is suppressed while the column is on screen.
+  Narrower than that there is no column and the popup does exactly what it did before. This is the
+  third answer to one complaint: *"i had to go search to find it before, users shouldnt have to
+  search"*.
+
+- **Every chat has a mic, and a removal finds the thing you NAMED (Dec 25 2026)** — three reports
+  in one message: *"i thought i had 1 universal smart power jarvis this is acting like it cant do
+  much"*, *"i asked for it to delete a address that was on my profile it didnt understand and
+  didnt delete it even though i spelled the address by name i just didnt say joshua profile i
+  just my profile"*, and *"all chats should have a mic so i can just talk to it … it is disabled
+  and i cant click the mic when i am on a llm model that doesnt accept audio"*. His chat log is
+  the evidence: *"remove 418 alder and that apt numbers from my profile"* → *"I couldn't find any
+  rows labelled like 'address,' 'street address,' 'mailing address'"* — on a board holding that
+  address the whole time.
+  - **It matches the VALUE, not only the label** (`forms/remove.ts` `gradeValue`). People say the
+    thing, not the field name. Strict on purpose: every content word must be in the value and one
+    of them must carry a digit or be four letters, so "my old address" can never match a value by
+    itself. A held-back row is matched here too — on the device, against words he just typed —
+    and its value still never leaves.
+  - **"my profile" means his.** `named()` dropped anything under three letters, so the model's
+    `profile: "me"` matched nothing. A `SELF` set now routes me/my/mine/myself/my profile to the
+    owner's own node through the same `isOwner` test Forms uses.
+  - **A miss is no longer a dead end.** When nothing matches, the tool hands back `holds` — every
+    row those profiles DO carry — and the model is told to name them back and ask which, instead
+    of asking him how a row is labelled on a board it can read.
+  - **The one composer grew a mic** (`chat-shell/ChatComposer`, `mic` prop, on by default), so
+    every pane that mounts it has one. It is the browser's own speech, so it works on every
+    model — including one that takes no audio — and it never sends: the words land in the box.
+    It is never disabled either: with no speech engine it says so when pressed, rather than
+    greying out with no reason.
 
 - **Several pictures are one matched set (Dec 24 2026)** — asking the chat for four pictures used
   to call the drawer four times, so each was its own set and the four matched nothing. One request
@@ -1523,6 +1567,15 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **One approval queue.** The Desk column and the popup read the same `pendingApprovals` and
+  answer through the same callbacks. Never a second card path, and never both on screen at once.
+
+- **A removal is found by what the owner said** — label or value, and "my/me/mine" means their
+  own profile. A chat that answers "tell me how it is labelled" has failed.
+- **A model still never deletes.** `profile_remove` only ever raises the confirm card.
+- **Every chat keeps a mic, and it is never disabled.** It is dictation, not an audio model: no
+  chat may gate it on which model is picked.
+
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
   call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures
   that match nothing, and before the daily rule landed it also spent one Nano Banana 3 per picture.
@@ -2036,7 +2089,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Sign-in & who can use it
 
 - Needs a signed-in user (requireUser / auth.getUser) — `src/lib/finance/server/context.ts`, `src/lib/jarvis/record/server/files.ts`, `src/lib/jarvis/server/memory.ts`
-- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`, `src/lib/new-jarvis/forms/scope.ts`
+- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`, `src/lib/new-jarvis/forms/remove.ts`, `src/lib/new-jarvis/forms/scope.ts`
 
 ### Server routes
 

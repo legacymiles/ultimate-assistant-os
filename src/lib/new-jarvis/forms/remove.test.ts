@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findRemovable, nothingToRemove, whichOne } from "./remove";
+import { findRemovable, nothingToRemove, whatIsThere, whichOne } from "./remove";
 import { addFacts, changesFor, emptyIntake, keptLine, type IntakeFact } from "./intake";
 import type { ProfilesData } from "@/lib/profiles/types";
 
@@ -183,5 +183,81 @@ describe("a removal as an intake card", () => {
     );
     expect(r.added).toHaveLength(1);
     expect(r.added[0].v).toBe("");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// What the owner actually typed, 2026-12-25: "remove 418 alder and that apt
+// numbers from my profile". The chat looked for rows LABELLED "address",
+// "street address", "mailing address", found none it was sure of, and asked
+// him how they were labelled — on a board that was carrying the address the
+// whole time. Two things were wrong, and both are held here.
+// ---------------------------------------------------------------------------
+describe("the address he read out loud", () => {
+  it("finds the row by its VALUE, not only its label", () => {
+    const hit = findRemovable(board(), "418 alder");
+    expect(hit.map((r) => r.itemId)).toEqual(["i1"]);
+    expect(hit[0].how).toBe("value");
+    expect(hit[0].k).toBe("Mailing address");
+  });
+
+  it("finds it with the filler words he used", () => {
+    expect(findRemovable(board(), "that 418 alder address")[0]?.itemId).toBe("i1");
+  });
+
+  it("still takes the label when he uses one", () => {
+    expect(findRemovable(board(), "EIN")[0]?.how).toBe("exact");
+  });
+
+  it("never matches a value on vague words alone", () => {
+    // "my old address" against values would hit the first row with a number.
+    expect(findRemovable(board(), "my old address").every((r) => r.how !== "value")).toBe(true);
+    expect(findRemovable(board(), "the number").every((r) => r.how !== "value")).toBe(true);
+  });
+
+  it("needs every word he said, not just one of them", () => {
+    expect(findRemovable(board(), "418 beechwood")).toEqual([]);
+  });
+
+  it("matches a held-back row by value without ever carrying the value", () => {
+    const hit = findRemovable(board(), "123-45-6789");
+    expect(hit[0]?.itemId).toBe("i3");
+    expect(hit[0]?.secret).toBe(true);
+    expect(hit[0]?.v).toBe("");
+  });
+});
+
+describe('"my profile" means his', () => {
+  it.each(["me", "my", "my profile", "mine", "myself", "my own profile"])(
+    "narrows to the owner's own profile for %s",
+    (said) => {
+      const hit = findRemovable(board(), "mailing address", said);
+      expect(hit.map((r) => r.profileId)).toEqual(["me"]);
+    },
+  );
+
+  it("still tells one business from another", () => {
+    expect(findRemovable(board(), "mailing address", "Northside").map((r) => r.profileId)).toEqual(["shop"]);
+  });
+
+  it("asks when no profile was named and two carry the label", () => {
+    expect(new Set(findRemovable(board(), "mailing address").map((r) => r.profileId)).size).toBeGreaterThan(1);
+  });
+});
+
+describe("a miss is never a dead end", () => {
+  it("hands back what the profile DOES hold", () => {
+    const holds = whatIsThere(board(), "me");
+    expect(holds.map((h) => h.profileName)).toEqual(["Joshua"]);
+    expect(holds[0].labels).toContain("Mailing address");
+    expect(holds[0].labels).toContain("Phone");
+  });
+
+  it("covers the whole board when no profile was named", () => {
+    expect(whatIsThere(board()).length).toBeGreaterThan(1);
+  });
+
+  it("says it looked at values too", () => {
+    expect(nothingToRemove("passport", "My Profile")).toContain("labelled or written");
   });
 });
