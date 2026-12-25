@@ -1,6 +1,6 @@
 {
   "note": "Swallowed failures with no reason written, per file. The ratchet in scripts/check-errors.mjs fails when a number goes up. Lower one and commit it.",
-  "total": 398,
+  "total": 397,
   "files": {
     "src/app/api/buildflip-2/plan/generate/route.ts": 2,
     "src/app/api/client-projects/route.ts": 1,
@@ -200,7 +200,6 @@
     "src/lib/identity/sync.ts": 2,
     "src/lib/image-studio/styleprint/localDraw.ts": 1,
     "src/lib/image-studio/styleprint/useStyleprint.ts": 1,
-    "src/lib/images/pcDraw.ts": 1,
     "src/lib/jarvis/record/fileStore.ts": 1,
     "src/lib/jarvis-chat/useWake.ts": 1,
     "src/lib/jarvis-remote/server/service.ts": 5,

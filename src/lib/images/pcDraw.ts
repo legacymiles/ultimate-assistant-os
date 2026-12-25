@@ -188,6 +188,8 @@ async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImag
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt: oneLine(prompt), count: 1, ...(refs.length ? { refs } : {}) }),
     signal: AbortSignal.timeout(GFLOW_MS),
+    // Not swallowed: the `if (!res)` right below turns this null into a thrown
+    // error with plain words, which the caller shows the person (check:errors).
   }).catch(() => null);
   if (!res) {
     gflowCache = null;
@@ -213,6 +215,8 @@ async function gflowDrawSet(prompt: string, count: number, refs: string[] = []):
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt: oneLine(prompt), count, ...(refs.length ? { refs } : {}) }),
     signal: AbortSignal.timeout(setTimeoutMs(count)),
+    // Not swallowed: the `if (!res)` right below turns this null into a thrown
+    // error with plain words, which the caller shows the person (check:errors).
   }).catch(() => null);
   if (!res) {
     gflowCache = null;
