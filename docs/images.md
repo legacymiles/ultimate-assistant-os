@@ -125,6 +125,11 @@ It exists because the ladder used to be per *set*, and a page or session that
 drew one image at a time started a new set every call, so every call spent an
 NB3. Ten one-off draws, ten of the twenty gone.
 
+The count is the **account's**, not the folder's: the ledger and the Chrome
+profile live in `~/.jarvis-flow`, shared by every checkout (`JARVIS_FLOW_OUT`
+overrides). Before 2026-12-24 each clone and worktree kept its own, so two of
+them could each take a daily Nano Banana 3 lead.
+
 **When one image genuinely has to be the good one**, ask for it by name:
 `"model": "nb3"` on `POST 127.0.0.1:3392/draw`, or `--model nb3` on the CLI. A
 pin skips the ladder. Do that for a hero shot, an icon, anything with legible

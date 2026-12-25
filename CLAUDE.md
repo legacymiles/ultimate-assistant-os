@@ -105,6 +105,15 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
 
 ## Rules that bite
 
+- **Mockups are SHOWN, twice, before anything with a screen is built** (owner, 2026-12-24:
+  *"i havent seen one mock up"*). First three coded style directions; once they pick, every page a
+  user walks through rebuilt in that style on one board at 390 and 1440, each card carrying its
+  screen id so `cart: make the total bigger` edits one file. Coded HTML, written in parallel,
+  never an image model. **A board on disk is not shown** - `SendUserFile` it or publish it, then
+  record it: `node claude-home/tools/dev-team/board.mjs <dir> --shown "how"`.
+  `board.mjs <dir> --check` exits non-zero until every screen exists AND it reached them, and it
+  runs with nothing installed. Skipped only for "quick", "rough", "just do it" or a change with
+  nothing visible. Full rule: the global CLAUDE.md, "Mockups are SHOWN".
 - **`npm run verify` before you commit.** It IS the `clean-clone` CI workflow, in its order:
   `check:apps`, `check:fonts`, `tsc --noEmit`, `npm test`, `npm run build`. Typecheck-plus-tests
   is not the gate and misses two things that have each opened a red PR: `tsc --noEmit` passes on a

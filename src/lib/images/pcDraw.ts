@@ -179,6 +179,40 @@ interface GflowImage {
   label?: string;
 }
 
+/** What one /draw call gives back: the pictures, and WHY they are what they are. */
+interface GflowAnswer {
+  images: GflowImage[];
+  notes: string[];
+}
+
+/**
+ * gflow has a ladder of its own -- Nano Banana 3, then 2.1, then Flux on the
+ * owner's card -- and it explains every step down in `notes`. Those notes used
+ * to be dropped here, so a picture that quietly came out of Flux was captioned
+ * "Flux 2 Klein on your PC" and nothing said why. The owner reported exactly
+ * that as "the image it generated was terrible... it looks nothing like me":
+ * the engine had changed under them with no trace. A failure owes a reason, so
+ * the reason is carried through to the thread. (2026-12-25)
+ */
+export function stepDownNote(notes: string[] = []): string {
+  const said = notes.map((n) => String(n).trim()).filter(Boolean);
+  return said.length
+    ? `${said.join(" ")} Flux 2 Klein on your PC drew it instead.`
+    : "gflow handed this one to Flux 2 Klein on your PC, so it will not hold a likeness as closely.";
+}
+
+/**
+ * The same thing for a FAILED call. "gflow didn't return a picture." on its own
+ * tells the owner nothing they can act on, and gflow nearly always said why in
+ * `notes` -- it was signed out, the set collided with another job, the pool was
+ * spent. Keep its words; fall back to ours only when it gave none.
+ */
+export function gflowFailure(data: { error?: string; notes?: string[] }, fallback: string): string {
+  const said = (data.notes ?? []).map((n) => String(n).trim()).filter(Boolean);
+  const first = String(data.error ?? "").trim() || fallback;
+  return said.length ? `${first} ${said.join(" ")}` : first;
+}
+
 /**
  * Flow's prompt box is typed into by a script, and a line break in the text is
  * an Enter keypress -- it submits the prompt half-written. Image Studio builds
@@ -190,12 +224,14 @@ export function oneLine(prompt: string): string {
   return prompt.replace(/\s*[\r\n]+\s*/g, " ").replace(/\s{2,}/g, " ").trim();
 }
 
-async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImage> {
+async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowAnswer> {
   const res = await fetch(`${GFLOW}/draw`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt: oneLine(prompt), count: 1, ...(refs.length ? { refs } : {}) }),
     signal: AbortSignal.timeout(GFLOW_MS),
+    // Not swallowed: the `if (!res)` right below turns this null into a thrown
+    // error with plain words, which the caller shows the person (check:errors).
   }).catch(() => null);
   if (!res) {
     gflowCache = null;
@@ -206,6 +242,7 @@ async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImag
     error?: string;
     images?: GflowImage[];
     signinWanted?: boolean;
+    notes?: string[];
   };
   if (res.status === 429) throw new Error("gflow is already drawing a picture.");
   // The set finished -- on the local card, because Google signed the Flow
@@ -219,11 +256,14 @@ async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImag
   }
   const first = data.images?.[0];
   if (!res.ok || !data.ok || !first?.image) {
-    const why = data.error || "gflow didn't return a picture.";
+    // Both halves matter: gflowFailure() turns gflow's own notes into the
+    // reason, and raiseIfSignIn() still raises the Google popup when that
+    // reason is a signed-out profile.
+    const why = gflowFailure(data, "gflow didn't return a picture.");
     raiseIfSignIn(why);
     throw new Error(why);
   }
-  return first;
+  return { images: [first], notes: data.notes ?? [] };
 }
 
 /**
@@ -233,22 +273,24 @@ async function gflowDraw(prompt: string, refs: string[] = []): Promise<GflowImag
  * unrelated pictures -- and, since 2026-12-24, only the first of the day could
  * lead on Nano Banana 3 anyway.
  */
-async function gflowDrawSet(prompt: string, count: number, refs: string[] = []): Promise<GflowImage[]> {
+async function gflowDrawSet(prompt: string, count: number, refs: string[] = []): Promise<GflowAnswer> {
   const res = await fetch(`${GFLOW}/draw`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt: oneLine(prompt), count, ...(refs.length ? { refs } : {}) }),
     signal: AbortSignal.timeout(setTimeoutMs(count)),
+    // Not swallowed: the `if (!res)` right below turns this null into a thrown
+    // error with plain words, which the caller shows the person (check:errors).
   }).catch(() => null);
   if (!res) {
     gflowCache = null;
     throw new Error("gflow stopped answering part-way through the set.");
   }
-  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; images?: GflowImage[] };
+  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; images?: GflowImage[]; notes?: string[] };
   if (res.status === 429) throw new Error("gflow is already drawing a picture.");
   const images = (data.images ?? []).filter((i) => i?.image);
-  if (!res.ok || !data.ok || !images.length) throw new Error(data.error || "gflow didn't return any pictures.");
-  return images;
+  if (!res.ok || !data.ok || !images.length) throw new Error(gflowFailure(data, "gflow didn't return any pictures."));
+  return { images, notes: data.notes ?? [] };
 }
 
 /** The most pictures one request may ask for. */
@@ -358,14 +400,20 @@ async function drawSetNow(
   if (wantGflow && gflow.up && gflowTakesRefs) {
     try {
       const got = await gflowDrawSet(input.prompt + frameHint(input.width, input.height), count, refs);
-      for (const g of got) {
+      // Said once for the set, on the first picture gflow handed to Flux --
+      // not once per picture, which would repeat the same line four times.
+      let toldWhy = false;
+      for (const g of got.images) {
         const real = g.lane === "flow";
+        const sayWhy = !real && !toldWhy;
+        if (sayWhy) toldWhy = true;
         keep({
           image: await fitToFrame(g.image, input.width, input.height),
           model: real ? "gflow/nano-banana" : "wangp/flux2_klein_4b",
           refsUsed: refs.length,
           engine: real ? "gflow" : "flux",
           label: real ? `${g.label || "Nano Banana"} via gflow` : FLUX_CAPTION,
+          ...(sayWhy ? { note: stepDownNote(got.notes) } : {}),
         });
       }
       return done;
@@ -429,13 +477,15 @@ async function drawNow(input: PcDrawInput): Promise<PcDrawOutput | null> {
   } else if (wantGflow && gflow.up && gflowTakesRefs) {
     try {
       const got = await gflowDraw(input.prompt + frameHint(input.width, input.height), refs);
-      const real = got.lane === "flow";
+      const first = got.images[0];
+      const real = first.lane === "flow";
       return {
-        image: await fitToFrame(got.image, input.width, input.height),
+        image: await fitToFrame(first.image, input.width, input.height),
         model: real ? "gflow/nano-banana" : "wangp/flux2_klein_4b",
         refsUsed: refs.length,
         engine: real ? "gflow" : "flux",
-        label: real ? `${got.label || "Nano Banana"} via gflow` : FLUX_CAPTION,
+        label: real ? `${first.label || "Nano Banana"} via gflow` : FLUX_CAPTION,
+        ...(real ? {} : { note: stepDownNote(got.notes) }),
       };
     } catch (err) {
       gflowError = err instanceof Error ? err.message : "gflow couldn't draw this.";

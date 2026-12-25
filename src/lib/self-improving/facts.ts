@@ -19,6 +19,7 @@ import { PROJECTS } from "../catalog";
 import type { AppEditEntry } from "../types";
 import type { AppRecord } from "../timeline/records";
 import type { AppFacts } from "./scan";
+import { byImpact, type ErrorEntry } from "../site-errors/log";
 
 /** `/apps/cook-connect/play` → `cook-connect`. Anything else → "". */
 export function slugFromUrl(url: string): string {
@@ -35,6 +36,38 @@ export function crashesBySlug(
     if (e.resolvedAt) continue;
     const slugs = new Set((e.urls ?? []).map(slugFromUrl).filter(Boolean));
     for (const slug of slugs) out[slug] = (out[slug] ?? 0) + 1;
+  }
+  return out;
+}
+
+/**
+ * The same crashes, weighed (owner, 2026-12-24: a count is not an impact).
+ * Per app: how many are open, how many are urgent on their own weight, how
+ * many arrived with the deploy that is live, how many are controls that do
+ * nothing — and the worst one, in its own words, so the improvement can say
+ * what broke instead of "there are 3 errors".
+ */
+export interface CrashFacts {
+  count: number;
+  urgent: number;
+  fresh: number;
+  dead: number;
+  worst?: { id: string; message: string; kind: string; count: number; why: string[]; isNew: boolean };
+}
+
+export function crashFactsBySlug(entries: ErrorEntry[], now: Date, release?: string): Record<string, CrashFacts> {
+  const out: Record<string, CrashFacts> = {};
+  for (const w of byImpact({ entries }, now, release)) {
+    const slugs = new Set(w.entry.urls.map(slugFromUrl).filter(Boolean));
+    for (const slug of slugs) {
+      const f = (out[slug] ??= { count: 0, urgent: 0, fresh: 0, dead: 0 });
+      f.count++;
+      if (w.urgency === "now") f.urgent++;
+      if (w.isNew) f.fresh++;
+      if (w.entry.kind === "dead") f.dead++;
+      // byImpact is already worst-first, so the first one to land is the worst.
+      f.worst ??= { id: w.entry.id, message: w.entry.message, kind: w.entry.kind, count: w.entry.count, why: w.why, isNew: w.isNew };
+    }
   }
   return out;
 }
@@ -66,6 +99,7 @@ export function queueStuckBySlug(tasks: { app?: string; status?: string }[]): Re
 
 export interface Counts {
   crashes?: Record<string, number>;
+  crashFacts?: Record<string, CrashFacts>;
   queueOpen?: Record<string, number>;
   queueStuck?: Record<string, number>;
 }
@@ -117,6 +151,10 @@ export function factsForRecord(
     lastEdit: edits[0]?.date ?? null,
     editsSinceReview: since,
     crashes: counts.crashes?.[record.slug] ?? 0,
+    crashUrgent: counts.crashFacts?.[record.slug]?.urgent ?? 0,
+    crashFresh: counts.crashFacts?.[record.slug]?.fresh ?? 0,
+    deadControls: counts.crashFacts?.[record.slug]?.dead ?? 0,
+    worstCrash: counts.crashFacts?.[record.slug]?.worst,
     queueOpen: counts.queueOpen?.[record.slug] ?? 0,
     queueStuck: counts.queueStuck?.[record.slug] ?? 0,
   };

@@ -8,6 +8,8 @@ import { InboxPanel } from "./InboxPanel";
 import { LlmGraph } from "./LlmGraph";
 import { ModelSheet } from "./ModelSheet";
 import { PerfLab } from "./PerfLab";
+import { ChannelFeed } from "./ChannelFeed";
+import { AddFromOpenRouter } from "./AddFromOpenRouter";
 import { Coverage, DimCells, DimChips, DimHeader, Flag, ModelFlags, RankMark, ScoreBar, SlideOver, Toggle } from "./parts";
 import { SourcePanel } from "./SourcePanel";
 import * as oldStore from "@/lib/ai-rankings/store";
@@ -53,6 +55,17 @@ const RELEASED: { id: ReleasedWithin; label: string }[] = [
 
 const IMPORT_DISMISSED_KEY = "ai-rankings:import-dismissed";
 
+/**
+ * The views that are not the ranked board.
+ *
+ * `perf` is the one Charts tab — every chart, picked with one click, which is
+ * what replaced the handful of chart sections you had to scroll to find.
+ * `news` is the weekly AI News feed. Both are whole pages rather than a panel
+ * on the board, so both are a link you can send.
+ */
+export type PageView = "perf" | "news";
+const VIEWS: string[] = ["perf", "news"];
+
 // ----- URL state: a category and its filters are a link you can share ---------------
 
 /** True when the URL asks for the live graph rather than the board. */
@@ -60,13 +73,13 @@ function readLive(): boolean {
   return new URLSearchParams(window.location.search).get("v") === "graph";
 }
 
-function readUrl(): { category: string | null; filters: BoardFilters; sort: string; view: string | null } {
+function readUrl(): { category: string | null; filters: BoardFilters; sort: string; view: PageView | null } {
   const p = new URLSearchParams(window.location.search);
   const c = p.get("c");
   const r = p.get("r");
   const s = p.get("s") ?? "";
   return {
-    view: p.get("view") === "perf" ? "perf" : null,
+    view: VIEWS.includes(p.get("view") ?? "") ? (p.get("view") as PageView) : null,
     category: c && categoryOf(c) ? c : null,
     // A sort only means something inside a category, so it is validated
     // against that category's own dimensions.
@@ -127,8 +140,12 @@ export function Leaderboard() {
   const canEdit = canEditRaw && !visitorPreview;
 
   const [category, setCategory] = useState<string | null>(null);
-  /** The Performance lab (?view=perf): live intelligence/speed/cost charts, its own data route. */
-  const [perfView, setPerfView] = useState(false);
+  /**
+   * Which non-board view is open, if any: the Charts tab (?view=perf) or the
+   * AI News feed (?view=news). One value rather than a flag per view, so two
+   * of them can never be on at once.
+   */
+  const [view, setView] = useState<PageView | null>(null);
   const [filters, setFilters] = useState<BoardFilters>(NO_FILTERS);
   const [sort, setSort] = useState<string>(OVERALL);
   const [urlReady, setUrlReady] = useState(false);
@@ -141,6 +158,8 @@ export function Leaderboard() {
   const [busyInboxId, setBusyInboxId] = useState<string | null>(null);
   const [sweeping, setSweeping] = useState(false);
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
+  /** The OpenRouter search: type a model, click it, it is on the board. */
+  const [orOpen, setOrOpen] = useState(false);
   const [flash, setFlash] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
   const [oldBoard, setOldBoard] = useState<{ models: Partial<Model>[]; skipped: number } | null>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -168,7 +187,7 @@ export function Leaderboard() {
   useEffect(() => {
     const u = readUrl();
     setCategory(u.category);
-    setPerfView(u.view === "perf");
+    setView(u.view);
     setFilters(u.filters);
     setSort(u.sort);
     setLive(readLive());
@@ -180,9 +199,9 @@ export function Leaderboard() {
   // throws once replaceState is called too many times in a row.
   useEffect(() => {
     if (!urlReady || live) return;
-    const t = setTimeout(() => writeUrl(category, filters, sort, perfView ? "perf" : null), 150);
+    const t = setTimeout(() => writeUrl(category, filters, sort, view), 150);
     return () => clearTimeout(t);
-  }, [category, filters, sort, urlReady, live, perfView]);
+  }, [category, filters, sort, urlReady, live, view]);
 
   useEffect(() => {
     if (!flash) return;
@@ -390,7 +409,7 @@ export function Leaderboard() {
   }, []);
 
   const pick = (id: string | null) => {
-    setPerfView(false);
+    setView(null);
     setCategory(id);
     // A sort belongs to the category it was chosen in: "cheapest" means
     // nothing once you are looking at a different field.
@@ -422,17 +441,17 @@ export function Leaderboard() {
    */
   const goLive = (v: boolean) => {
     setLive(v);
-    setPerfView(false);
+    setView(null);
     window.history.replaceState(null, "", v ? `${window.location.pathname}?v=graph` : window.location.pathname);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
-  /** The Performance lab link: same real-link contract as the category rail. */
-  const perfClick = (e: React.MouseEvent) => {
+  /** Charts and AI News: the same real-link contract as the category rail. */
+  const viewClick = (v: PageView) => (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     setLive(false);
-    setPerfView(true);
+    setView(v);
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
@@ -452,7 +471,7 @@ export function Leaderboard() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 pt-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 sm:flex-nowrap sm:px-6">
           {canEdit && (
             <Link href="/" data-back className="hidden items-center gap-1 rounded-md px-1.5 py-1 text-[12px] text-ink-muted transition hover:text-ink sm:inline-flex" aria-label="Back">
               <Icon.ArrowLeft width={12} height={12} aria-hidden="true" /> Hub
@@ -479,14 +498,24 @@ export function Leaderboard() {
           </label>
 
           {canEdit && (
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto">
               <button
-                onClick={() => setAnalyzeOpen(true)}
-                aria-label="Add a model"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-brand-2 px-2.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-press active:scale-[0.98] pointer-coarse:min-h-11"
+                onClick={() => setOrOpen(true)}
+                aria-label="Add a model from OpenRouter"
+                title="Search every model on OpenRouter and click to add it"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-brand-2 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand-press active:scale-[0.98] pointer-coarse:min-h-11"
               >
                 <Icon.Plus width={12} height={12} aria-hidden="true" />
-                <span className="hidden sm:inline">Add</span>
+                <span>Add model</span>
+              </button>
+              <button
+                onClick={() => setAnalyzeOpen(true)}
+                aria-label="Add a model from a link"
+                title="Paste a link to something OpenRouter doesn't serve"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-[12px] text-ink-muted transition hover:border-ink-faint hover:text-ink pointer-coarse:min-h-11"
+              >
+                <Icon.Link width={13} height={13} aria-hidden="true" />
+                <span>From a link</span>
               </button>
               <button
                 onClick={() => setInboxOpen(true)}
@@ -494,7 +523,7 @@ export function Leaderboard() {
                 aria-label={`Inbox, ${inbox.length} new releases`}
               >
                 <Icon.Inbox width={13} height={13} aria-hidden="true" />
-                <span className="hidden lg:inline">Inbox</span>
+                <span>Inbox</span>
                 {inbox.length > 0 && (
                   // Amber here is right: the inbox is the one thing on this
                   // page that is genuinely waiting on the owner. Freshness
@@ -528,10 +557,10 @@ export function Leaderboard() {
               <button
                 key={String(v)}
                 type="button"
-                aria-pressed={v ? live : !live && !perfView}
+                aria-pressed={v ? live : !live && !view}
                 onClick={() => goLive(v)}
                 className={`min-h-11 rounded-[8px] px-4 text-[15px] font-medium transition ${
-                  (v ? live : !live && !perfView) ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+                  (v ? live : !live && !view) ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {v ? "Cost vs intelligence" : "Ranked board"}
@@ -548,12 +577,15 @@ export function Leaderboard() {
         {/* Category rail: families as quiet labels, categories as the targets. */}
         {!live && (
         <nav aria-label="Categories" className="mx-auto max-w-[1320px]">
-          <div className="flex items-center gap-1 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
-            <RailLink active={category === null && !perfView} href={urlFor(null, filters)} onClick={linkClick(null)}>
+          <div className="flex items-center gap-2.5 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
+            <RailLink active={category === null && !view} href={urlFor(null, filters)} onClick={linkClick(null)}>
               Overview
             </RailLink>
-            <RailLink active={perfView} href="?view=perf" onClick={perfClick} fresh>
-              ⚡ Performance lab
+            <RailLink active={view === "perf"} href="?view=perf" onClick={viewClick("perf")} fresh>
+              ⚡ Charts
+            </RailLink>
+            <RailLink active={view === "news"} href="?view=news" onClick={viewClick("news")} fresh>
+              📺 AI News
             </RailLink>
             {FAMILIES.map((fam) => (
               <div key={fam.id} className="flex shrink-0 items-center gap-1">
@@ -591,7 +623,7 @@ export function Leaderboard() {
       {/* Filters sit OUTSIDE the sticky header and scroll away with the page.
           Pinned, the header took 137px of an 844px phone screen; what has to
           stay pinned is the search box and the categories, not these. */}
-      {!perfView && (
+      {!view && (
       <div className="border-b border-line bg-canvas">
         <div className="mx-auto flex max-w-[1320px] items-center gap-1.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
           <Toggle on={filters.openSource} onClick={() => setF("openSource", !filters.openSource)}>Open source</Toggle>
@@ -619,8 +651,9 @@ export function Leaderboard() {
       )}
 
       <main id="board" className="mx-auto max-w-[1320px] px-4 pb-16 pt-6 sm:px-6">
-        {perfView && <PerfLab />}
-        {!perfView && canEdit && oldBoard && (
+        {view === "perf" && <PerfLab />}
+        {view === "news" && <ChannelFeed onBoardChanged={() => void load()} />}
+        {!view && canEdit && oldBoard && (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-brand/40 bg-brand/10 px-4 py-3">
             <Icon.Upload width={14} height={14} className="text-brand" aria-hidden="true" />
             <p className="flex-1 text-[13px] text-ink">
@@ -639,9 +672,9 @@ export function Leaderboard() {
           </div>
         )}
 
-        {!perfView && status === "loading" && <Skeleton />}
+        {!view && status === "loading" && <Skeleton />}
 
-        {!perfView && status === "error" && (
+        {!view && status === "error" && (
           <div className="mx-auto max-w-md py-24 text-center">
             <p className="text-[15px] text-ink">The leaderboard didn&apos;t load</p>
             <p className="mt-1 text-[13px] text-ink-muted">{flash?.text ?? "Something went wrong on the way."}</p>
@@ -649,7 +682,7 @@ export function Leaderboard() {
           </div>
         )}
 
-        {!perfView && status === "ready" && !cat && (
+        {!view && status === "ready" && !cat && (
           <Overview
             byCategory={byCategory}
             filtered={filtered}
@@ -666,7 +699,7 @@ export function Leaderboard() {
           />
         )}
 
-        {!perfView && status === "ready" && cat && (
+        {!view && status === "ready" && cat && (
           <CategoryView
             label={cat.label}
             blurb={cat.blurb}
@@ -749,6 +782,8 @@ export function Leaderboard() {
           onClose={() => setInboxOpen(false)}
         />
       </SlideOver>
+
+      <AddFromOpenRouter open={orOpen && canEdit} onClose={() => setOrOpen(false)} onAdded={() => void load()} />
 
       {analyzeOpen && canEdit && (
         <AnalyzeLink

@@ -140,7 +140,7 @@ export function StylePicker({
       <MagicCard className="mvc-sc" gradientColor="rgba(255,77,157,0.14)" gradientFrom="#e8a33d" gradientTo="#00cae0" data-component="@magicui/magic-card">
         <button type="button" className="mvc-scbtn" onClick={() => setPicking(slot)} aria-label={`Change this style — currently ${style.name}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cutImage(style.id)} alt={`A frame cut in the ${style.name} style`} />
+          <img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={cutImage(style.id)} alt={`A frame cut in the ${style.name} style`} />
           <span className="mvc-scn">
             <b>{style.name}</b>
             <s>{cutLine(style, bpm)}</s>
@@ -227,7 +227,7 @@ export function StylePicker({
                           }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={cutImage(p.id)} alt="" />
+                          <img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={cutImage(p.id)} alt="" />
                           <span>
                             <b>{p.name}</b>
                             <s>{cutLine(p, bpm)}</s>
@@ -320,7 +320,7 @@ export function StylePicker({
                           <li key={id} className={current ? "is-on" : ""}>
                             <button type="button" onClick={() => setSpec(s)} disabled={current}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={cutImage(s.a)} alt="" />
+                              <img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={cutImage(s.a)} alt="" />
                               <span>
                                 <b>{mixLabel(sa, sb, s.blend)}</b>
                                 <s>{sb ? `${Math.round((1 - s.blend) * 100)}/${Math.round(s.blend * 100)} · ` : "on its own · "}{cutsPerMinute(r, bpm)} cuts a min</s>
@@ -345,7 +345,7 @@ export function StylePicker({
           <div className="mvc-mb">
             <div className="mvc-big">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <figure><img src={bigLook.image} alt={`A frame rendered as ${bigLook.name}`} />{lookFor(look, mixed) === bigLook.id && <span className="mvc-chz">{look === "auto" ? "Chosen by the director" : "Chosen"}</span>}</figure>
+              <figure><img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={bigLook.image} alt={`A frame rendered as ${bigLook.name}`} />{lookFor(look, mixed) === bigLook.id && <span className="mvc-chz">{look === "auto" ? "Chosen by the director" : "Chosen"}</span>}</figure>
               <div className="mvc-gen">rendering style</div>
               <h3>{bigLook.name}</h3>
               <p>{bigLook.plain}</p>
@@ -368,7 +368,7 @@ export function StylePicker({
                     onClick={() => onPickLook(l.id)}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={l.image} alt="" />
+                    <img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={l.image} alt="" />
                     <b>{l.name}</b>
                   </button>
                 </li>

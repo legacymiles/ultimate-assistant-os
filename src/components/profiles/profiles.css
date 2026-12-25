@@ -627,6 +627,78 @@
 .pf-row .pf-money {
   font-variant-numeric: tabular-nums;
 }
+/* A row the AI never sees says so, without being hovered. */
+.pf-held {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pf-ink-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.pf-held svg {
+  width: 11px;
+  height: 11px;
+}
+/* A number that reads sensitive and is still being handed out. Loud, in the
+   row, with the fix on it — the hover strip is invisible on a phone. */
+.pf-hold {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--pf-ink);
+  background: color-mix(in oklab, #f59e0b 12%, transparent);
+  border: 1px solid color-mix(in oklab, #f59e0b 36%, transparent);
+  backdrop-filter: blur(8px);
+}
+.pf-hold svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #fbbf24;
+}
+.pf-hold span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.pf-hold button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0b0d12;
+  background: #fbbf24;
+}
+.pf-hold button:hover {
+  background: #fcd34d;
+}
+.pf-hold button:focus-visible {
+  outline: 2px solid #fde68a;
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .pf-hold button {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+}
 .pf-row-act {
   position: absolute;
   right: -6px;

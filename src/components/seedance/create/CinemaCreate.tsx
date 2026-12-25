@@ -43,7 +43,25 @@ import { IdeaShelf } from "./IdeaShelf";
 import { cutImage, cutLine, lookFor, lookImage, LOOKS, shuffleStyles } from "@/lib/seedance/create/styles";
 import { idOf, mixLabel, resolveMix, specOf } from "@/lib/seedance/create/mix";
 import type { Idea } from "@/lib/seedance/create/ideas";
+import { audioIntensity, hasSteadyBeat, songFeel } from "@/lib/seedance/create/styleWall";
+import { reportCaught } from "@/lib/site-errors/client";
+import { SongStep } from "./SongStep";
+import { StyleWall } from "./StyleWall";
 import "./create.css";
+import "./wall.css";
+
+/**
+ * The front is three pages, in the order the owner asked for: the song first
+ * ("the music can be uploaded before the styles for easier user page to page
+ * flows"), then a director style off the wall, then the chat that directs it.
+ * Every step can be reached from the rail at any time; none is a gate.
+ */
+type Step = "song" | "style" | "direct";
+const STEPS: { id: Step; n: number; name: string }[] = [
+  { id: "song", n: 1, name: "Audio" },
+  { id: "style", n: 2, name: "Style" },
+  { id: "direct", n: 3, name: "Direct" },
+];
 
 const STORE = "mv-create:v1";
 
@@ -125,6 +143,7 @@ export function CinemaCreate() {
   /** Which half of the big picker is open, or null when it is closed. */
   const [picker, setPicker] = useState<StyleTab | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [step, setStep] = useState<Step>("song");
 
   const analysis = useRef<Promise<Song | null> | null>(null);
   const songRef = useRef<Song | null>(null);
@@ -156,12 +175,14 @@ export function CinemaCreate() {
     const ro = new ResizeObserver(() => setCompH(el.getBoundingClientRect().height));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [step]);
 
   // ----- persistence: settings and the conversation text, never the media -----
   useEffect(() => {
     const s = loadLocal<Saved | null>(STORE, null);
     if (s) setSaved({ ...s, messages: (s.messages ?? []).map((m) => (m.role === "jarvis" ? { ...m, live: false } : { ...m, refs: m.refs.map((r) => ({ ...r, url: undefined })) })) });
+    // Someone already mid-conversation comes back to it, not to step 1.
+    if (s?.messages?.some((m) => m.role === "you")) setStep("direct");
     setPresetState(loadLocal<PresetState>(PRESET_STATE_KEY, emptyPresetState()));
   }, []);
   useEffect(() => {
@@ -186,6 +207,14 @@ export function CinemaCreate() {
     [presets],
   );
   const preset = presetFor(saved.presetId);
+  // What the style wall ranks against. Audio with no steady beat (speech,
+  // ambient, effects) is measured from its samples, because its section energy
+  // is relative to nothing; measured once per file, not per render.
+  const wallSong = useMemo(() => {
+    if (!song) return null;
+    const beat = hasSteadyBeat(song.timeline.bpmConfidence);
+    return { ...songFeel(song.map, beat, beat ? undefined : audioIntensity(song.audio.samples, song.audio.sampleRate)), name: song.name };
+  }, [song]);
   const set = (patch: Partial<Saved>) => setSaved((s) => ({ ...s, ...patch }));
   const say = (m: Omit<Extract<Msg, { role: "jarvis" }>, "id" | "role">) =>
     setSaved((s) => ({ ...s, messages: [...s.messages.map((x) => (x.role === "jarvis" ? { ...x, live: false } : x)), { id: uid(), role: "jarvis", ...m }] }));
@@ -231,6 +260,7 @@ export function CinemaCreate() {
         return s;
       } catch (e) {
         setSongError(e instanceof Error ? e.message : "That file couldn't be read.");
+        reportCaught(e, "seedance-studio/create/song");
         return null;
       } finally {
         setAnalysing(false);
@@ -255,7 +285,7 @@ export function CinemaCreate() {
   }, [pending, sentRefs]);
 
   const takeFiles = useCallback((files: File[]) => {
-    const audio = files.find((f) => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|flac|ogg|aac)$/i.test(f.name));
+    const audio = files.find((f) => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|flac|ogg|oga|opus|aac|weba)$/i.test(f.name));
     if (audio) loadSong(audio);
     void addImages(files);
   }, [addImages, loadSong]);
@@ -499,6 +529,29 @@ export function CinemaCreate() {
     }
   };
 
+  /**
+   * A director style off the wall: the cut becomes that style and the look
+   * goes back to the style's own picture ("auto" resolves to it), because the
+   * wall sold the two together — Starry Night Motion IS a painting. Look can
+   * still be changed on its own afterwards.
+   */
+  const useStyle = (next: DirectorPreset) => {
+    const was = preset;
+    remember(next.id);
+    set({ presetId: next.id, pinned: true, look: "auto" });
+    setStep("direct");
+    const lookName = LOOKS.find((l) => l.id === next.visual.renderingStyles[0])?.name ?? next.visual.renderingStyles[0];
+    if (song && plan) {
+      const { d } = replan(song, { vision, presetId: next.id, coverage: saved.coverage, surprise: saved.surprise, aspect: saved.aspect, variation, refs: sentRefs });
+      const before = plan;
+      setPlan(d);
+      say({ reply: replyFor(d, song.map, next, sentRefs.map(({ name, role }) => ({ name, role }))), changed: changedLine(before, d, was.name, next.name) || `Now directed as ${next.name}.`, live: true });
+    } else {
+      say({ changed: `Style set: ${next.name} — ${cutLine(next, song?.map.bpm ?? 100)} Every shot as ${lookName}. ${song ? "Say what it should feel like and I'll plan it." : "Drop your song and say what it should feel like."}` });
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   /** An idea from the shelf: sets both choices and writes the first message. */
   const useIdea = (idea: Idea) => {
     set({ presetId: idea.presetId, pinned: true, look: idea.look });
@@ -523,7 +576,7 @@ export function CinemaCreate() {
       // one thing to do. Once there is a conversation it pins to the bottom,
       // because a composer that scrolls away is a composer you hunt for.
       className={`mvc ${started ? "" : "is-start "}${h3Serif.variable} ${isaBody.variable}`}
-      style={{ paddingBottom: compH + 48 }}
+      style={{ paddingBottom: step === "direct" ? compH + 48 : 48 }}
       onDragOver={(e) => {
         if (!Array.from(e.dataTransfer.types).includes("Files")) return;
         e.preventDefault();
@@ -545,6 +598,47 @@ export function CinemaCreate() {
         <span className="mvc-sp" />
         <Link href="/apps/seedance-studio?mode=director" className="mvc-dm" onClick={handOff}>Director mode →</Link>
       </header>
+
+      <nav className="mvw-rail" aria-label="Steps">
+        {STEPS.map((x, i) => {
+          const done = x.id === "song" ? !!song : x.id === "style" ? saved.pinned : started;
+          const note = x.id === "song" ? (analysing ? "listening…" : song ? title : "") : x.id === "style" ? (saved.pinned ? preset.name : "") : "";
+          return (
+            <span key={x.id} style={{ display: "contents" }}>
+              {i > 0 && <span className="mvw-rail-sep" aria-hidden="true" />}
+              <button type="button" aria-current={step === x.id ? "step" : undefined} className={done && step !== x.id ? "is-done" : ""} onClick={() => setStep(x.id)}>
+                <i>{done && step !== x.id ? "✓" : x.n}</i>
+                {x.name}
+                {note && <s>{note}</s>}
+              </button>
+            </span>
+          );
+        })}
+      </nav>
+
+      {step === "song" && (
+        <SongStep
+          song={song ? { name: song.name, durationSec: song.durationSec, map: song.map, words: song.words, beat: hasSteadyBeat(song.timeline.bpmConfidence) } : null}
+          analysing={analysing}
+          error={songError}
+          onFile={loadSong}
+          onNext={() => setStep("style")}
+          onSkip={() => setStep("direct")}
+        />
+      )}
+
+      {step === "style" && (
+        <StyleWall
+          presets={presets}
+          song={wallSong}
+          selectedId={saved.pinned ? specOf(saved.presetId).a : ""}
+          photos={[...sentRefs, ...pending].map((r) => r.url).filter((u): u is string => !!u)}
+          onUse={useStyle}
+          onBack={() => setStep("song")}
+        />
+      )}
+
+      {step === "direct" && (<>
 
       {/* The screen leads with the chat. The stage only exists once there is
           something to watch — the preview cut, or the finished film. */}
@@ -663,13 +757,13 @@ export function CinemaCreate() {
         <div className="mvc-opts">
           <button type="button" className="mvc-opt" onClick={() => setPicker("look")} aria-haspopup="dialog">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <span className="mvc-oth"><img src={lookImage(lookFor(saved.look, preset))} alt="" /></span>
+            <span className="mvc-oth"><img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={lookImage(lookFor(saved.look, preset))} alt="" /></span>
             <b>Look</b>
             <s>{saved.look === "auto" ? "Director's choice" : LOOKS.find((l) => l.id === saved.look)?.name}</s>
           </button>
           <button type="button" className="mvc-opt is-on" onClick={() => setPicker("cut")} aria-haspopup="dialog">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <span className="mvc-oth"><img src={cutImage(preset.id)} alt="" /></span>
+            <span className="mvc-oth"><img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={cutImage(preset.id)} alt="" /></span>
             <b>Cut</b>
             {/* A mix reads with its split ("Velvet Noir × Raw Kinetic 62/38"),
                 because the two names alone do not say which one is leading. */}
@@ -753,12 +847,13 @@ export function CinemaCreate() {
           </button>
         </div>
         <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
-        <input ref={songInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadSong(f); e.target.value = ""; }} />
+        <input ref={songInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadSong(f); e.target.value = ""; }} />
       </form>
 
       {/* Under the chat, and only on the empty screen: once a conversation is
           going, the ideas are behind you and the thread is what matters. */}
       {!started && <IdeaShelf onPick={useIdea} />}
+      </>)}
 
       {picker && (
         <StylePicker

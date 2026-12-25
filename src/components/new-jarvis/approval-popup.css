@@ -286,3 +286,33 @@
   box-shadow: 0 20px 50px -22px rgb(0 0 0 / 0.7);
   animation: njap-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+/* ---------------------------------------------------------------------------
+   "See everything on <profile> first".
+
+   On a card that adds to or deletes from the owner's own record, the way to
+   CHECK before answering is part of the question, not a link somewhere else
+   (owner, 2026-12-24). Full width above the answers, at the page's own text
+   size, so it reads as a third thing you can do and not as a caption.
+   --------------------------------------------------------------------------- */
+.njap__open {
+  min-height: 44px;
+  margin-top: 0.3rem;
+  padding: 0 0.9rem;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-ink, #e8edf5);
+  background: color-mix(in oklab, var(--njap-key) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--njap-key) 45%, transparent);
+  transition: background-color 140ms, border-color 140ms;
+}
+.njap__open:hover {
+  background: color-mix(in oklab, var(--njap-key) 22%, transparent);
+}
+.njap__open:focus-visible {
+  outline: 2px solid var(--njap-key);
+  outline-offset: 2px;
+}

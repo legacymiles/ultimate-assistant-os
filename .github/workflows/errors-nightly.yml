@@ -1,0 +1,46 @@
+# The morning check — walks the LIVE site and files what broke overnight.
+#
+# Two steps, both aimed at the owner's rule of 2026-12-24 ("things need to be
+# identified and fixed quickly"):
+#
+#   1. live-crawl   loads every public page at phone and desktop width, presses
+#                   the controls, and files 5xx, crash pages, empty renders,
+#                   sideways scroll and console errors into the crash log.
+#   2. autofile     weighs the whole log and files the worst crashes as fix
+#                   tasks in each app's In Queue, with the stack and the deploy
+#                   that brought them. Needs JARVIS_ERRORS_TOKEN here and on
+#                   Cloudflare, plus JARVIS_OWNER_UID on Cloudflare; without
+#                   them it says so and the crawl still runs.
+#
+# Never goes red for a broken site — the crash log is the report. It goes red
+# only if the crawl itself could not run.
+name: errors-nightly
+on:
+  schedule:
+    - cron: "15 7 * * *" # 07:15 UTC, a little after the owner's night
+  workflow_dispatch: {}
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get a browser engine (not a dependency of the repo)
+        run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Walk the live site
+        env:
+          LIVE_SITE: ${{ vars.LIVE_SITE_URL || 'https://bighomieai.com' }}
+        run: node scripts/live-crawl.mjs --site "$LIVE_SITE"
+      - name: Let the worst crashes file themselves
+        env:
+          TOKEN: ${{ secrets.JARVIS_ERRORS_TOKEN }}
+          LIVE_SITE: ${{ vars.LIVE_SITE_URL || 'https://bighomieai.com' }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "JARVIS_ERRORS_TOKEN is not set here, so nothing was filed. Add it as a repository secret (same value as on Cloudflare)."
+            exit 0
+          fi
+          curl -sS --max-time 90 -X POST -H "Authorization: Bearer $TOKEN" "$LIVE_SITE/api/site-errors/autofile" || echo "autofile did not answer; tomorrow retries"

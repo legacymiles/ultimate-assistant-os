@@ -1,5 +1,7 @@
+import { reportServer } from "@/lib/site-errors/store";
 import { NextResponse } from "next/server";
 import { readBoard, saveBoard, viewerCanEdit } from "@/lib/ai-rankings/boardServer";
+import { applyChannelAdds, checkChannel, saveChannelDoc } from "@/lib/ai-rankings/channelServer";
 import { mergeInbox, runSweep } from "@/lib/ai-rankings/sweep";
 import { AA_BOARDS, applyScoreRefresh, countApplied, refreshScores, scoreNote } from "@/lib/ai-rankings/scores";
 import {
@@ -61,14 +63,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Couldn't reach storage. The next run will try again." }, { status: 503 });
   }
 
-  // All three halves read the web, so they run together; none of them writes.
+  // All four halves read the web, so they run together; none of them writes.
   const key = process.env.ARTIFICIAL_ANALYSIS_API_KEY;
-  const [result, scores, measures] = await Promise.all([
+  const at = new Date().toISOString();
+  const [result, scores, measures, channel] = await Promise.all([
     runSweep(board),
     refreshScores(board, { apiKey: key }),
     refreshMetrics(board, { apiKey: key }),
+    // The AI News channel. This is the half that makes a weekly round-up turn
+    // into board records on its own: it decides, and the upsert happens below
+    // through the same action pipeline a hand-typed model goes through.
+    checkChannel(board, at).catch(async (err) => {
+      await reportServer(err, "ai-rankings/sweep-channel");
+      return null;
+    }),
   ]);
-  const at = new Date().toISOString();
   const nowMs = Date.parse(at);
 
   // Discovery from the arenas, out of entries the two refreshes already
@@ -117,7 +126,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Couldn't reach storage. The next run will try again." }, { status: 503 });
   }
   const scored = applyScoreRefresh(latest, scores, at);
-  const measured = applyMetricRefresh(scored, measures, at);
+  let measured = applyMetricRefresh(scored, measures, at);
+
+  // The channel's language models, added through applyAction so each is
+  // cleaned exactly as a hand-typed one is. A record that fails cleaning is
+  // skipped and left on the feed for the owner rather than dropped silently.
+  let channelAdded: string[] = [];
+  if (channel) {
+    const fromChannel = applyChannelAdds(measured, channel, at);
+    measured = fromChannel.board;
+    channelAdded = fromChannel.added;
+    await saveChannelDoc(channel.doc);
+  }
   const applied = countApplied(latest, scored, scores);
   const metricsApplied = countMetricsApplied(scored, measured, measures);
   const note = [
@@ -127,6 +147,7 @@ export async function POST(req: Request) {
       : "No new releases") + (result.failed.length ? ` · couldn't read ${result.failed.join(", ")}` : ""),
     scoreNote(scores, applied),
     metricNote(measures, metricsApplied),
+    channel ? `AI News: ${channel.note}` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -138,6 +159,14 @@ export async function POST(req: Request) {
   return NextResponse.json({
     added: n,
     fromArenas: arena.length,
+    channel: channel
+      ? {
+          newVideo: channel.newVideo,
+          latestTitle: channel.latestTitle,
+          autoAdded: channelAdded,
+          waitingOnYou: channel.waiting,
+        }
+      : null,
     failed: result.failed,
     measurements: {
       updated: metricsApplied,

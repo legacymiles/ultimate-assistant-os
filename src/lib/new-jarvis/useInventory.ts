@@ -25,12 +25,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { call } from "./bridge";
 import { changes, type Scan } from "./inventory";
+import type { MediaScan } from "./storage";
 
 /** How often the disk is re-read while the Router is open. */
 const EVERY_MS = 20_000;
 
 export interface InventoryState {
   scan: Scan | null;
+  /** How much disk the renders, songs and clips take. Null until measured. */
+  media: MediaScan | null;
   /** True when `scan` came off this machine's disk in this session. */
   live: boolean;
   /** Which machine the scan describes, when it is remembered rather than live. */
@@ -47,6 +50,7 @@ export interface InventoryState {
 
 export function useInventory(active: boolean): InventoryState {
   const [scan, setScan] = useState<Scan | null>(null);
+  const [media, setMedia] = useState<MediaScan | null>(null);
   const [live, setLive] = useState(false);
   const [from, setFrom] = useState("");
   const [loading, setLoading] = useState(true);
@@ -66,9 +70,11 @@ export function useInventory(active: boolean): InventoryState {
     if (!active) return;
     let alive = true;
     fetch("/api/new-jarvis/inventory", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ scan: Scan | null }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ scan: Scan | null; media: MediaScan | null }>) : null))
       .then((d) => {
-        if (!alive || !d?.scan) return;
+        if (!alive) return;
+        if (d?.media) setMedia((current) => current ?? d.media);
+        if (!d?.scan) return;
         setScan((current) => current ?? d.scan);
         setFrom((f) => f || d.scan!.machine);
       })
@@ -101,13 +107,31 @@ export function useInventory(active: boolean): InventoryState {
         setWhy("");
         setLoading(false);
         if (diff.added.length || diff.gone.length) setMoved(diff);
+
+        // And the other half of the disk: how much the renders, songs and clips
+        // take. It is counted rather than listed, which costs seconds against
+        // the scan's milliseconds, so it is asked for on its own and never held
+        // in front of the models — the list is on screen either way. The bridge
+        // caches it for a minute, so asking on every pass costs one round trip.
+        let madeOf: MediaScan | null = null;
+        try {
+          const made = await call<MediaScan>("models/media", {}, { signal: controller.signal });
+          if (alive && Array.isArray(made?.places)) {
+            madeOf = made;
+            setMedia(made);
+          }
+        } catch {
+          // An older bridge has no such route. The chart then shows the models
+          // alone, which is honest, rather than an error about a folder count.
+        }
+
         // Remember it for every other device. A failure here changes nothing
         // the owner can see, so it is not reported: the live answer is already
         // on screen.
         void fetch("/api/new-jarvis/inventory", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ scan: fresh }),
+          body: JSON.stringify(madeOf ? { scan: fresh, media: madeOf } : { scan: fresh }),
         }).catch(() => undefined);
       } catch {
         if (!alive) return;
@@ -133,5 +157,5 @@ export function useInventory(active: boolean): InventoryState {
     };
   }, [active, tick]);
 
-  return { scan, live, from, at: scan?.scannedAt ?? "", loading, why, moved, refresh };
+  return { scan, media, live, from, at: scan?.scannedAt ?? "", loading, why, moved, refresh };
 }

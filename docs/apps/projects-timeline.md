@@ -63,7 +63,8 @@ about changes. Seven rules, each with measured evidence and an honest confidence
 | Rule | What it reads | Sure |
 |---|---|---|
 | You asked for it | the record's Requested list, one card per line | 95% |
-| Crashing | unresolved site-error entries on the app's pages | 90% |
+| Crashing | unresolved site-error entries on the app's pages, **weighed** | 90% / 97% new |
+| Controls that do nothing | "dead control" entries — pressed, no response | 85% |
 | Not locked down | tables with no RLS policy / data routes with no sign-in check | 80% / 65% |
 | Untested | server routes with no test file | 85% |
 | Record behind | 5+ changes shipped since `Record reviewed:` | 90% |
@@ -76,6 +77,46 @@ denial has to be remembered, and is.
 
 The scan line under the title names what it read **and what it could not reach**, so a 24/7 queue
 with no database shows as "couldn't reach … so there may be more" instead of quietly scanning less.
+
+### Errors: nothing fails silently (24 Dec 2026)
+
+The owner's ask — *"there should be way better error handling … any website that doesnt work any
+button that gets pushed and gets a error, or doesnt work and gets no action … things need to be
+identified and fixed quickly."* Measured that day: **347 files called `fetch(` and 26 reported a
+failure.** Eight changes, most of them site-wide, all feeding this app's Crashing rule:
+
+- **Every request reports itself** — `window.fetch` is wrapped once
+  (`src/lib/site-errors/fetchGuard.ts`): a 4xx/5xx or a request that never answers goes to the log
+  as kind `http`, and the response is handed back untouched, so no caller can tell. 347 call sites
+  covered without editing one of them.
+- **Dead controls** — a button, link or tab that is pressed and produces no navigation, no screen
+  change, no request, no scroll and no new focus within 1.2 s is logged as kind `dead`, with the
+  words that were on it and the page (`deadClick.ts`, rules in `watch.ts`). Built to under-report:
+  checkboxes, selects and file pickers are left out because their answer is invisible to a DOM
+  watcher, and `style` changes do not count as a response (the motion library writes them every frame).
+- **Which errors actually matter** — `weigh()` in `site-errors/log.ts` scores each entry by what
+  broke, how many browsers hit it, how often, how recently, and whether it is **new since the
+  deploy that is live** (`NEXT_PUBLIC_RELEASE`, the commit, set in `next.config.mjs`). Urgency
+  `now` / `soon` / `watch` with the reasons in plain words.
+- **A live incident feed, "Broken right now"** — at the top of this app's Apps tab, the worst four
+  slide in as they land (Magic UI `AnimatedList`, `src/components/ui/animated-list.tsx`), each with
+  an urgency pill, the reasons in plain words and "New since this deploy". It shows nothing at all
+  when nothing needs fixing. It is here, not in the Jarvis rail: the owner took Site errors off the
+  rail on 2026-12-23 and asked on 2026-12-24 for the error features in this app instead. The shared
+  component is `src/components/site-errors/LiveFeed.tsx` (`BrokenNow` fetches its own data); the
+  Jarvis Site errors screen uses the same feed over the dense log it already had.
+- **Crashes that file themselves** — nightly, the worst ones land in that app's In Queue with the
+  stack and the commit to start at (`site-errors/autofile.ts`, `/api/site-errors/autofile`,
+  `.github/workflows/errors-nightly.yml`). The propose-only contract holds: filing a fix task
+  changes no app.
+- **The nightly live crawl** — `scripts/live-crawl.mjs` walks the live site at 390 and 1440 px,
+  presses the controls, and files 5xx, crash pages, empty renders, sideways scroll and console
+  errors into the same log.
+- **No dead ends** — `showFailure()` (`site-errors/failure.ts`) does all three things a failure
+  owes in one call: the log, plain words, and a real button. `FailureToasts` renders it.
+- **The ratchet** — `npm run check:errors` counts failures thrown away with no reason written
+  (398 at the baseline, in `scripts/silent-failures.json`) and fails the build when the number goes
+  up. A comment saying why stops a line counting.
 
 ### The look, after the jury pass (23 Dec 2026)
 
@@ -162,8 +203,9 @@ with no database shows as "couldn't reach … so there may be more" instead of q
 - Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.
 - Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read.
 
-Record reviewed: 2026-12-23 — rebuilt as Self-Improving Apps: the scanner, the accept/deny
-board, the idea chat, and the 24/7 Queue merged in.
+Record reviewed: 2026-12-24 — error handling across every app: failed requests and dead controls
+report themselves, errors are weighed and ranked, the worst file themselves as fix tasks, the live
+site is crawled nightly, and every failure now owes a trace, plain words and a button.
 
 ---
 
@@ -268,6 +310,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Keys & outside services
 
 - `AI_MODEL` — `src/app/api/regenerate/route.ts`
+- `NEXT_PUBLIC_RELEASE` — `src/lib/self-improving/useSelfImproving.ts`
 - `TIMELINE_PASSWORD` — `src/app/api/timeline-unlock/route.ts`
 - AI calls through `src/lib/ai/provider.ts` — `src/app/api/regenerate/route.ts`, `src/app/api/self-improving/chat/route.ts`
 

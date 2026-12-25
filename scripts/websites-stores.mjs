@@ -102,6 +102,12 @@ export const SKIPPED = {
     // the library the moment it is accepted; Not that forgets it. Wiring this
     // store in as well would list an address the owner has not accepted yet.
     "forms-intake:v1",
+    // AI Rankings' AI News feed. Every address in here is a model page the
+    // weekly round-up MENTIONED, cached with the video it came from, not
+    // something the owner saved. The moment one is added to the board it is in
+    // `boardServer.ts`, which the library already reads; the rest sit as "Your
+    // call" and listing them would fill the library with links nobody kept.
+    "src/lib/ai-rankings/channelServer.ts",
   ],
   "Settings, queues, keys and machine plumbing": [
     "ai-live-studio:v1", "ai-live-studio:perf:v1", "ea-world:v1", "h3lab:v1", "timeline-lab:model:v1",
@@ -118,6 +124,9 @@ export const SKIPPED = {
     "src/lib/realtime-agent/server/geminiUsage.ts", "src/lib/realtime-agent/server/keyStore.ts",
     "src/lib/realtime-agent/server/minutesStore.ts", "src/lib/realtime-agent/server/voiceStore.ts",
     "src/lib/site-errors/store.ts", "src/lib/social-personas/server/connectors.ts",
+    // Self-Improving Apps: which improvements the owner accepted or denied, the
+    // ideas they typed, and the chat. Its only links are this hub's own routes.
+    "src/lib/self-improving/server/store.ts",
     // Holds one mark per account: when the blob-to-tables import last ran and
     // how many rows it wrote. Counts and a timestamp, no addresses.
     "src/lib/social-personas/server/importBlob.ts",

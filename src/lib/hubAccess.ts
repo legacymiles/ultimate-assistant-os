@@ -63,6 +63,13 @@ export const AI_RANKINGS_PUBLIC = [
   "/api/ai-rankings/board",
   "/api/ai-rankings/llm-graph",
   "/api/ai-rankings/perf",
+  // The AI News feed and the OpenRouter catalogue are the same shape of risk
+  // again: both GET-only, both reading a public RSS feed and a public model
+  // list and storing nothing. The owner's own decisions about those links are
+  // held back inside the route, which checks for the owner before returning
+  // them — the page itself is readable by anyone, like the board beside it.
+  "/api/ai-rankings/channel",
+  "/api/ai-rankings/openrouter",
 ];
 
 /**

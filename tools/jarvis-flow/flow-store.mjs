@@ -8,18 +8,80 @@
 // One small JSON file next to the Chrome profile. No database, no migration.
 // ---------------------------------------------------------------------------
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-export const OUT_DIR = process.env.JARVIS_FLOW_OUT || join(HERE, "out");
+/**
+ * ONE home per MACHINE, not one per checkout.
+ *
+ * This used to be `out/` beside the script, which quietly meant every clone
+ * and every git worktree kept its own quota ledger AND its own Chrome profile
+ * -- while all of them signed in to the SAME Google account. So "one Nano
+ * Banana 3 a day" was counted per folder: two checkouts could each take their
+ * own daily lead and the real spend against Google's 20 was double what either
+ * ledger believed. It also meant a new worktree had to sign in to Flow again
+ * and re-accept the upload terms, for no reason anybody could see.
+ *
+ * A path under the home directory is the same path from every checkout, so the
+ * ledger is now the account's, which is the thing being rationed.
+ */
+export function sharedHome() {
+  return join(homedir(), ".jarvis-flow");
+}
+
+export const OUT_DIR = process.env.JARVIS_FLOW_OUT || sharedHome();
+
+/** Where a checkout used to keep its own copy. Adopted once, then ignored. */
+export const LOCAL_OUT = join(HERE, "out");
+
 export const PROFILE_DIR = join(OUT_DIR, "chrome-profile");
 export const LEDGER_PATH = join(OUT_DIR, "flow-quota.json");
 
+/** The state worth carrying across; a log is not state. */
+const CARRY = ["flow-quota.json", "chrome-profile", "flow-plan.json", "flow-notes.json"];
+
+/**
+ * Move a checkout's old `out/` into the shared home, once.
+ *
+ * Only ever fills a GAP: anything already in the shared home wins, so the
+ * first checkout to run after this change donates its signed-in profile and
+ * its real ledger, and every checkout after that adds nothing. Never throws --
+ * a profile Chrome still holds open cannot be moved, and failing to tidy up is
+ * not a reason to refuse to draw.
+ */
+export function adoptInto(target = OUT_DIR, local = LOCAL_OUT) {
+  const moved = [];
+  if (target === local || !existsSync(local)) return moved;
+  for (const name of CARRY) {
+    const from = join(local, name);
+    const to = join(target, name);
+    if (!existsSync(from) || existsSync(to)) continue;
+    try {
+      renameSync(from, to);
+      moved.push(name);
+    } catch {
+      // Different drive, or Chrome is holding the profile open. Copy instead,
+      // and leave the original alone rather than risk half a profile.
+      try {
+        cpSync(from, to, { recursive: true });
+        rmSync(from, { recursive: true, force: true });
+        moved.push(name);
+      } catch {
+        /* Keep going: one awkward file must not block the rest. */
+      }
+    }
+  }
+  return moved;
+}
+
 export function ensureOut() {
   mkdirSync(OUT_DIR, { recursive: true });
+  const moved = adoptInto();
+  if (moved.length) console.warn(`[flow] moved ${moved.join(", ")} into the shared home ${OUT_DIR}`);
   return OUT_DIR;
 }
 
@@ -32,8 +94,14 @@ export function ensureOut() {
  */
 export function loadLedger() {
   try {
-    if (!existsSync(LEDGER_PATH)) return { pools: {} };
-    const raw = JSON.parse(readFileSync(LEDGER_PATH, "utf8"));
+    // A machine that has not been migrated yet still has its real spending in
+    // the old place. Reading the shared home as EMPTY there would hand out a
+    // fresh Nano Banana 3 lead on a pool that is already part spent -- so an
+    // un-migrated ledger is read where it lies. Erring towards "already drawn"
+    // costs a slightly softer picture; erring the other way costs the quota.
+    const path = existsSync(LEDGER_PATH) ? LEDGER_PATH : join(LOCAL_OUT, "flow-quota.json");
+    if (!existsSync(path)) return { pools: {} };
+    const raw = JSON.parse(readFileSync(path, "utf8"));
     return raw && typeof raw === "object" && raw.pools ? raw : { pools: {} };
   } catch {
     return { pools: {} };

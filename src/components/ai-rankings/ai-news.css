@@ -1,0 +1,64 @@
+/* ---------------------------------------------------------------------------
+   AI News — the motion.
+
+   Two things move, and only two: the hero's aurora, which says the page is
+   live without asking for attention, and each video card, which arrives as it
+   is scrolled to so a 12-video feed reads as a feed and not as a wall. Both
+   stop dead under prefers-reduced-motion — the numbers and the buttons are the
+   point, and nobody should have to sit through an entrance to reach them.
+--------------------------------------------------------------------------- */
+
+.ar-feed .ar-news-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+/* A slow aurora behind the hero copy. Pure CSS, no paint on scroll. */
+.ar-feed .ar-news-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto -10%;
+  height: 180%;
+  z-index: -1;
+  background:
+    radial-gradient(42% 56% at 12% 18%, color-mix(in oklab, var(--brand, #6d5efc) 24%, transparent), transparent 70%),
+    radial-gradient(38% 50% at 82% 8%, color-mix(in oklab, #22d3ee 16%, transparent), transparent 72%);
+  filter: blur(26px);
+  opacity: 0.75;
+  animation: ar-news-drift 22s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes ar-news-drift {
+  from { transform: translate3d(-2%, -1.5%, 0) scale(1); }
+  to   { transform: translate3d(3%, 2%, 0) scale(1.08); }
+}
+
+/* Each video card arrives on scroll.
+
+   The default is VISIBLE and only the script hides a card, by setting
+   data-shown="0" at the moment it starts watching it. Written the other way
+   round — hidden by default, shown by the observer — one broken observer makes
+   the whole feed disappear, which is exactly what happened the first time this
+   was written: twelve cards at opacity 0 because a 6,000 px card never crossed
+   a 4% threshold. A feed nobody can see is a worse failure than a feed that
+   does not animate. */
+.ar-feed .ar-reveal {
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ar-feed .ar-reveal[data-shown="0"] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-feed .ar-news-hero::before { animation: none; }
+  .ar-feed .ar-reveal,
+  .ar-feed .ar-reveal[data-shown="0"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

@@ -147,6 +147,9 @@ export const TECHNIQUES: Technique[] = [
   T("impossible-move", "Impossible camera move", "camera", "shoot", "A move no rig could make.", {
     prompt: "one continuous impossible camera move that passes through solid objects and changes scale",
   }),
+  T("fpv-dive", "FPV drone dive", "camera", "shoot", "A racing drone dives, banks and threads through gaps in one continuous move.", {
+    prompt: "an FPV racing-drone camera dives, banks and threads through tight gaps at speed in one continuous move",
+  }),
 
   // ----- motion & time --------------------------------------------------------
   T("speed-ramp", "Speed ramp", "motion", "post", "Slow to fast (or back) inside one shot, landing on the beat."),
@@ -177,6 +180,30 @@ export const TECHNIQUES: Technique[] = [
   T("liquid-distortion", "Liquid distortion", "vfx", "shoot", "The world ripples like water.", { prompt: "the scene ripples and warps like a reflection in disturbed water" }),
   T("scene-transformation", "Scene transformation", "vfx", "shoot", "The set changes into another place mid-shot.", {
     prompt: "the set transforms into a different place mid-shot while the camera keeps moving",
+  }),
+  // Added 2026-12-24 from the owner's references (the sports hype edit, the gym edit, the painted film).
+  T("elemental-fx", "Elemental VFX", "vfx", "shoot", "Fire, water, ice or lightning forming around the subject's motion — the sports-edit power-up.", {
+    prompt: "elemental visual effects — ribbons of fire, splashing water, shards of ice or crackling lightning — form around the subject and trace their movement",
+    obscures: 0.2,
+  }),
+  T("glowing-eyes", "Glowing eyes", "vfx", "shoot", "The subject's eyes ignite with light — the moment the power arrives.", {
+    prompt: "the subject's eyes glow with intense cyan light that leaves faint wisps as they move",
+  }),
+  T("color-pop", "Colour pop", "vfx", "shoot", "The world in black and white, only the subject in colour.", {
+    prompt: "the whole world is black and white; only the subject stays in full warm colour",
+  }),
+  T("shatter", "Shatter", "vfx", "shoot", "The frame or the set breaks into flying glass shards on the hit.", {
+    prompt: "on the impact the scene shatters into flying shards of glass in slow motion",
+    obscures: 0.3,
+  }),
+  T("speed-lines", "Speed lines", "vfx", "shoot", "Anime speed lines and impact frames burst from the action.", {
+    prompt: "anime speed lines and ink impact frames burst outward from the action",
+  }),
+  T("brushstroke-motion", "Living brushstrokes", "vfx", "shoot", "Every surface is thick paint that keeps moving — a painting that breathes.", {
+    prompt: "every surface is built from thick swirling impasto brushstrokes that flow and curl like wind",
+  }),
+  T("thermal-vision", "Thermal vision", "vfx", "shoot", "Seen through a thermal camera — bodies white-hot in a cold world.", {
+    prompt: "seen through a thermal imaging camera, heat-map palette of white, yellow, magenta and deep blue",
   }),
   T("pixel-sort", "Pixel sort", "vfx", "planned", "Bright pixels drag into streaks. Needs a custom pass."),
   T("displacement", "Image displacement", "vfx", "planned", "Picture pushed around by a texture map."),

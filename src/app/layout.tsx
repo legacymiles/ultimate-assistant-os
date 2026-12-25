@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { IdentityBoundary } from "@/components/IdentityBoundary";
 import { ErrorReporter } from "@/components/ErrorReporter";
+import { FailureToasts } from "@/components/FailureToasts";
 import { JarvisWake } from "@/components/jarvis-chat/JarvisWake";
 import { BackNav } from "@/components/BackNav";
 import { VoiceProvider } from "@/components/voice/VoiceProvider";
@@ -41,6 +42,9 @@ export default function RootLayout({
       <body>
         <IdentityBoundary />
         <ErrorReporter />
+        {/* Every showFailure() lands here: plain words and a real button, so
+            no failure is a dead end (components/FailureToasts.tsx). */}
+        <FailureToasts />
         {/* Asks once, on arrival, whether there is a brain to answer with —
             so no chat on any page finds out mid-sentence (jarvis-chat/wake). */}
         <JarvisWake />

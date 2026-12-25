@@ -2,7 +2,7 @@
 
 Route: **`/apps/ai-rankings`** · Category: AI · **public**: visitors browse, only the owner edits.
 
-Record reviewed: 2026-12-15
+Record reviewed: 2026-12-24
 
 A category-first leaderboard of AI models. A visitor picks a category (text-to-speech, realtime
 voice, image-to-video…) and sees two lists for it: **Top ranked** and **Just dropped**. One-tap
@@ -254,14 +254,125 @@ moderation and the Hugging Face repo.
   everything past the filters, and name the unscored remainder in the note. A number that
   disagrees with the picture it labels is worse than no number.
 
+## AI News — every model the weekly round-up talked about (2026-12-24)
+
+**📺 AI News** in the rail (`?view=news`) reads the [AI Search](https://www.youtube.com/@theAIsearch)
+channel, which publishes a round-up most weeks and lists every model it covers in the video
+description. The feed shows each video and each of those links, says what each one is, and says
+plainly whether it is on the board and why.
+
+**It is read from YouTube's own RSS feed** — `https://www.youtube.com/feeds/videos.xml?channel_id=…`
+— because `<media:description>` carries the FULL description, links and all. No API key, no quota,
+no OAuth; the Data API would cost all three to return the same text.
+
+A description has a fixed shape and all of it is parsed in `src/lib/ai-rankings/channel.ts` (pure,
+tested against a real description): intro prose with the sponsor link, a chapter block
+(`09:35 Gemini Helium`), a link block (`Gemini Helium https://…`), hashtags, then the channel's own
+socials and affiliate gear. The link block is found **by position** — everything after the last
+chapter line — which is what keeps the sponsor link out without having to name sponsors; the
+channel's own hosts (`amzn.to`, `ko-fi`, `substack`, `nvda.ws`, its X and newsletter) are blocked by
+host. Chapter and link are paired on normalised containment either way round, so chapter
+"Kling 4.5" finds link "Kling 4.5 Preview", and each row carries its timestamp as a link straight to
+that moment in the video. `splitNames` turns "Mistral 5 Nano and Flash" into two names, carrying the
+stem onto the short half.
+
+**Language models are added on their own; nothing else ever is.** The gate is one field of the live
+OpenRouter catalogue: `architecture.output_modalities`. A model whose outputs are text and nothing
+else writes words; one that lists audio, image or video among them does not — however its name
+reads. That distinction is not available from a keyword list, and the week this shipped proved it:
+**Lyria 4** and **Gemini Helium** were announced in the same video by the same company with the same
+shape of version number, and the only thing separating them is that Lyria's outputs are
+`["text","audio"]`. Confirmed is therefore exactly two things (`isConfirmedLlm` in `channelAdd.ts`):
+
+1. the OpenRouter catalogue lists it and every output modality is `text`;
+2. its link is a Hugging Face repo whose `pipeline_tag` writes text
+   (`text-generation`, `text2text-generation`, `image-text-to-text`).
+
+A name is never evidence. A model with no stated modality fails the gate — unknown is not a yes.
+Every row prints the reason it was or was not added ("On OpenRouter as `google/lyria-4`, but it
+outputs text + audio — not a language model, so it was left for you"), so the rule can be checked
+rather than trusted.
+
+**Undo really undoes.** Clearing the decision alone would leave the model sitting on the board,
+where the row reads "Already on your board" and offers nothing — the owner pressed Undo and the
+thing they undid stayed. So **Undo on an add takes the model back off the board** (unless they have
+since scored it by hand: `metricsFrom` holding `owner` means their work outranks this feed), and it
+leaves behind an `open` decision rather than no decision, so **the nightly run never puts it back**.
+Once the owner has touched a link, that link is theirs.
+
+**Each row's state answers the owner's one question** — is this on my rankings? — in a word:
+*Added automatically* (green), *Added by you*, *Already on your board*, *Left off*, or *Your call*
+(amber) with **Add to rankings** and **Leave it** beside it, and **Undo** after either. A decision
+is stored per link in its own server doc (`ai-rankings-channel`), so it survives a re-read and the
+same link is never offered twice.
+
+**Auto-update** is the fourth half of the existing daily sweep (`checkChannel`): the channel posts
+weekly, the sweep runs daily, so a new round-up is read and its language models are on the board
+within a day with nobody pressing anything. The owner can also press **Check for a new video**.
+Added models arrive **measured** — price per 1M (3:1 blended, the board's own cost unit) and context
+window straight from the catalogue, each marked `OpenRouter` in `metricsFrom` so the daily refresh
+may keep them current and a number typed by hand is never overwritten.
+
+**Must keep working**
+
+- An image, video, music, 3D or research release is NEVER added without the owner pressing Add.
+  The modality gate is the only thing standing between the LLM board and a video model with a
+  chat-model name.
+- A model with no OpenRouter entry is never auto-added, even when everything about its name says
+  LLM — there is no price to add it with and no evidence it writes text.
+- The sponsor link and the affiliate gear stay off the feed.
+- A link the owner left off stays off after the feed is re-read.
+- `releasedAt` stays blank when the catalogue has no date: dating a model to the day it was found
+  would hand it a full recency score it had not earned.
+- Undo takes the model back off the board, and the daily run never re-adds a link the owner has
+  decided about — an automatic add that is undone and quietly restored the next night is the worst
+  version of this feature.
+- The video's one-line blurb is the description's first line with the sponsor plug and its
+  affiliate address cut off (`headlineOf`): an advert under the video title is not news.
+- Every failure here leaves a trace as well as a message: the browser calls `reportCaught`
+  (`ai-rankings/news-*`), the routes call `reportServer`, and the empty state offers **Try again**.
+- **The hero is drawn in every state** — reading, failed and loaded. It is what the page is and
+  needs no data to say so, so the title, the blurb and Check for a new video are on screen in
+  under a second while the feed is still being matched against OpenRouter; only the five numbers
+  and the video cards wait. The design check caught the cost of the old behaviour: with one grey
+  sentence on screen the page had no `data-standout` at all.
+
+## Add a model from OpenRouter (2026-12-24)
+
+**+ Add model** in the header opens a search over the whole OpenRouter catalogue (~490 models),
+fetched once and filtered in the browser so every keystroke is instant. Filters: All, Language
+(text in, text out), Free, Open weights, Not on my board. A clicked model lands on the board with
+its real price, context window, open-weights flag, vision/tools support and any Design Arena Elo
+OpenRouter publishes — filed under whichever category the picker names, LLMs by default. Rows
+already on the board say "On your board" instead of offering to add them twice.
+
+The text-only rule does **not** apply here. Search shows every model OpenRouter serves, image and
+video ones included, because this is the owner clicking; the rule only ever governs what is added
+*without being asked*. The old paste-a-link add is still there beside it, as **From a link**, for
+anything OpenRouter does not serve.
+
 ## Performance lab — intelligence vs measured speed (2026-12-15)
 
-A third view beside the board and the graph: **⚡ Performance lab** in the category rail (`?view=perf`),
+A third view beside the board and the graph: **⚡ Charts** in the category rail (`?view=perf`, named the Performance lab until 2026-12-24),
 for the question *"which model is smartest, fastest, cheapest — and best value?"*. Where Cost vs
 intelligence plots every OpenRouter model by price, the lab plots a selected field (~50 LLMs) by
-**measured** intelligence against **measured** output speed, with task cost as bubble size and a
-second chart of cost vs speed — every model labelled on the chart, zoom/pan, search, free/paid/
-open-weight filters, rankings, a free-vs-paid panel and a 2–5 model comparison table.
+**measured** intelligence against **measured** output speed, with task cost as bubble size — every
+model labelled on the chart, zoom/pan, search, free/paid/open-weight filters, rankings, a
+free-vs-paid panel and a 2–5 model comparison table.
+
+**All three charts live in one tab, picked with one click** (2026-12-24). They used to be separate
+sections you scrolled to find — and only two of them existed. Now one picker names the question each
+chart answers, and the three are the ones the owner asked for, in `CHARTS` in `PerfLab.tsx`:
+
+| Chart | The question | Where the good models are |
+|---|---|---|
+| Intelligence vs Speed | Which smart model is also quick? | top right |
+| **Cost vs Intelligence** (new) | What is the cheapest model this smart? | top left |
+| Cost vs Speed | What is the cheapest model this fast? | top left |
+
+All three are drawn at one size, so switching never makes the page jump, and the pinned model, the
+filters and the labels carry across all three. The A/B/C/D/E/F/G section lettering is gone: the
+letters named nothing and two of them had already been merged into one section.
 
 **It re-reads its sources on a clock** (`src/lib/ai-rankings/perf.ts`, pure parsers tested in
 `perf.test.ts`): the Artificial Analysis leaderboard (Intelligence Index at the model's stated
@@ -366,8 +477,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 |---|---|---|
 | POST | `/api/ai-rankings/analyze-url` | owner's sign-in |
 | GET POST | `/api/ai-rankings/board` | public |
+| GET POST | `/api/ai-rankings/channel` | public |
 | POST | `/api/ai-rankings/classify` | owner's sign-in |
 | GET | `/api/ai-rankings/llm-graph` | public |
+| GET POST | `/api/ai-rankings/openrouter` | public |
 | GET | `/api/ai-rankings/perf` | public |
 | POST | `/api/ai-rankings/site-url` | owner's sign-in |
 | POST | `/api/ai-rankings/sweep` | per-account key (no session) |
@@ -375,7 +488,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Data & database rules
 
 - Saved data `ai-rankings:v2` — `src/lib/ai-rankings/store.ts`
-- Server docs (server_docs via readDoc/writeDoc) — `src/lib/ai-rankings/boardServer.ts`
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/ai-rankings/boardServer.ts`, `src/lib/ai-rankings/channelServer.ts`
 
 ### Keys & outside services
 
@@ -394,6 +507,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/ai-rankings/analyzeLink.test.ts`
 - `src/lib/ai-rankings/backfillUrls.test.ts`
 - `src/lib/ai-rankings/boardActions.test.ts`
+- `src/lib/ai-rankings/channel.test.ts`
 - `src/lib/ai-rankings/dimensions.test.ts`
 - `src/lib/ai-rankings/fromDashboard.test.ts`
 - `src/lib/ai-rankings/fromOldBoard.test.ts`

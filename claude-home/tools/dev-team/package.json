@@ -1,0 +1,9 @@
+{
+  "name": "dev-team-tools",
+  "private": true,
+  "type": "module",
+  "description": "Machine-wide test/repair tools for the app-pipeline: click-audit, journey runner, flow map, checkpoints, project state.",
+  "dependencies": {
+    "playwright-core": "^1.58.0"
+  }
+}

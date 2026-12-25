@@ -347,9 +347,31 @@ room, believe Flow.
 | `flow-wangp.mjs` | the Flux 2 lane on the owner's card |
 | `flow-profile.mjs` | the dedicated Chrome profile and the sign-in check |
 | `flow-store.mjs` | where the ledger and profile live on disk |
-| `out/` | the Chrome profile and the ledger. Gitignored; never commit it |
+| `~/.jarvis-flow/` | **the shared home: the Chrome profile and the ledger.** §8a |
 
 Tests: `*.test.mjs` beside the code, run by the repo's `npm run verify`.
+
+### 8a. One home per machine, not one per checkout
+
+The ledger and the Chrome profile live in **`~/.jarvis-flow`** (changed
+2026-12-24). They used to live in `out/` beside the script, which quietly meant
+every clone and every git worktree kept **its own ledger and its own profile**
+while all of them signed in to the same Google account. So "one Nano Banana 3 a
+day" was counted per FOLDER: two checkouts could each take their own daily lead
+and the real spend against Google's 20 was double what either ledger believed.
+A new worktree also had to sign in to Flow again and re-accept the upload
+terms, for no reason anyone could see.
+
+- `JARVIS_FLOW_OUT` still overrides it, and still wins.
+- A checkout's old `out/` is **adopted once** into the shared home
+  (`adoptInto` in `flow-store.mjs`): it only ever fills a gap, so the first
+  checkout to run donates its signed-in profile and its real ledger, and every
+  one after that adds nothing. A log is not state and stays where it is.
+- Where the shared home has no ledger yet, `loadLedger` reads the old local one
+  rather than reporting an empty pool — erring towards "already drawn" costs a
+  slightly softer picture, erring the other way costs the quota.
+- On this machine the old paths are **junctions** to `~/.jarvis-flow`, so a
+  checkout still running older code lands in the same place.
 
 **If Flow's UI moves, fix `flow-draw.mjs` and nothing else.** The lanes and the
 engine are deliberately separate so a Flow redesign cannot take the fallback

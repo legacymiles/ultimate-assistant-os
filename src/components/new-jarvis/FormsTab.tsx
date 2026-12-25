@@ -126,17 +126,6 @@ export function FormsTab({
     publish(saved);
   }, []);
 
-  // Keeping a detail changes what a form can answer, so the profile cards and
-  // their counts have to be re-read — they come off a plain blob and nothing
-  // else would tell them.
-  const keep = useCallback(
-    (fact: Parameters<typeof intake.keep>[0]) => {
-      intake.keep(fact);
-      a.refreshBoard();
-    },
-    [a, intake],
-  );
-
   const picked = a.tabs.find((t) => t.tabId === page);
   const canFill = Boolean(paired) && Boolean(page);
 
@@ -186,11 +175,12 @@ export function FormsTab({
                 </span>
               )}
               <p className="w-full text-[15px] leading-snug text-ink-muted sm:w-auto sm:flex-1">
-                Details the chat was told. Jarvis never writes to a profile by itself.
+                Details the chat was told, and anything it was asked to take off. You answer each one on the card at the
+                bottom of your screen — this is just the list of them.
               </p>
             </header>
             <div className="border-t border-line-soft px-4 py-3">
-              <IntakeQueue facts={intake.pending} said={intake.said} onKeep={keep} onDrop={intake.drop} />
+              <IntakeQueue facts={intake.pending} said={intake.said} />
             </div>
           </section>
 
@@ -295,8 +285,9 @@ export function FormsTab({
                 CAPTCHAs are not fields as far as either half is concerned.
               </li>
               <li>
-                <span className="text-ink-muted">Save what you tell the chat.</span> Every detail waits above with Keep it
-                / Not that. The chat proposes; your yes is what writes it.
+                <span className="text-ink-muted">Save or delete anything by itself.</span> Every detail it was told, and
+                every row it was asked to take off, comes back to you as one card with two buttons. The chat proposes;
+                your yes is what writes it.
               </li>
               <li>
                 <span className="text-ink-muted">Mix a business up with you.</span> Pick a business in step 2 and no other

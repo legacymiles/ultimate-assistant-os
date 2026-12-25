@@ -2,13 +2,17 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-24 — **Borrowed sign-ins stopped being dead ends.** gflow (Google Flow)
-and Claude on the PC are both sessions Jarvis borrows from another site, and both expired without a
-way back: a gflow workflow stopped a whole set at the first step and handed the page a shell
-command, and Claude's own desktop app keeps its sign-in in memory, so every headless run — the
-chat's brain, harness threads, 24/7 agents — had nothing to use. Now one registry describes every
-borrowed session, a sign-in asks for itself as a **popup with the real login window mirrored inside
-it**, and gflow finishes the set on the owner's own card while it waits. Before that, 2026-12-23: The dashboard got a **Personas Swap** widget: paste a video link, it
+Record reviewed: 2026-12-25 — **Borrowed sign-ins stopped being dead ends, and the Router found
+the models it could not see.** gflow (Google Flow) and Claude on the PC are both sessions Jarvis
+borrows from another site, and both expired without a way back: a gflow workflow stopped a whole
+set at the first step and handed the page a shell command, and Claude's own desktop app keeps its
+sign-in in memory, so every headless run — the chat's brain, harness threads, 24/7 agents — had
+nothing to use. Now one registry describes every borrowed session, a sign-in asks for itself as a
+**popup with the real login window mirrored inside it**, and gflow finishes the set on the owner's
+own card while it waits. Alongside it the Router found the voice models it was missing (live
+talking, text to speech, speech to speech) and gained **Where it all goes**: an interactive donut
+of every model, render and song on the machine, built from the scan so a deletion leaves it by
+itself. Asking for several pictures also started asking the drawer once. Before that, 2026-12-23: The dashboard got a **Personas Swap** widget: paste a video link, it
 is saved, fetched by the PC and kept on a shelf to make persona videos from. Same day, Queue grew a
 **Downloads** tab: a video the phone cannot fetch is
 parked and finishes by itself the next time the PC is awake. Also that day: Forms became a page you
@@ -304,6 +308,35 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
     `NewJarvis.tsx` now falls back to the part before the first dash when the whole hash is not a
     tab, which fixes every future rail as well.
 
+- **The Router finds the voice models, and says where the disk went (Dec 24 2026)** — the owner
+  opened it and half the machine was missing: *"so my router is missing things still like the live
+  talking and tts and sts models i have downloaded etc … i want to see all my media storage
+  downloads … i want to see where my storage is going u can make the website cooler by adding a
+  super cool interactive pie chart with all of storage u are showing inside of the pie chart on
+  auto sync so it removes automatically when removed"*. Four folders were invisible and each held
+  something in use: `app/postprocessing` (Seed-VC's speaker encoder — a `.bin`, and the whole
+  speech-to-speech lane), `C:\dev\livetalking` (Wav2Lip, the talking face — not a Pinokio app, so
+  nothing was going to find it), the Hugging Face cache (Phonon, Jarvis's own speaking voice) and
+  the PyTorch cache (the face finder the lip sync needs). `tools/jarvis-bridge/inventory.mjs` now
+  reads `.bin` — the 8 MB floor was always what filtered tokenizer data, never the extension list
+  — gives each root its own `depth` because a cache is four folders deep before a weight, and
+  counts a blob that several folders point at once. `src/lib/new-jarvis/inventory.ts` gained the
+  kind **voice**, with the three jobs named apart (text to speech · speech to speech · live
+  talking) plus rules for Whisper, face finders, MMAudio, RIFE and upscalers, so the next download
+  of those kinds is recognised rather than listed as unknown. **Where it all goes** is a new Router
+  face (`src/components/jarvis/router/Storage.tsx`, pure engine + tests
+  `src/lib/new-jarvis/storage.ts`): one donut with the total inside it, built from the scan and
+  nothing else, so a model deleted off the disk leaves the ring, the bars and the total together on
+  the next pass. It counts **both** halves of the disk — the models and the things they have made
+  — the second measured by a new bridge route `POST /models/media` (counted, never listed: 629
+  renders is a number, not 629 rows; cached a minute because it costs seconds where the scan costs
+  milliseconds) and remembered beside the scan in `.pc-models.<uid>.json` so a phone sees it too. A
+  slice lifts when read and opens when pressed, ranked bars underneath carry the comparison a pie
+  cannot make, the same figures are a table for anyone the colours do not reach, and it names the
+  same download kept twice — Phonon is on this disk three times because the cache saved revisions
+  instead of linking them. Palette: the chart skill's eight categorical hues, validated against
+  this page's own surface (lightness, chroma, CVD separation on deutan and tritan, the
+  normal-vision floor and contrast all pass).
 - **The Router is now the inventory of this machine (Dec 23 2026)** — it used to be one page
   about money. The owner's question was "what have I actually got", so it is four faces behind a
   Feature Rail: **On this PC** (every model weight downloaded, grouped into the models themselves
@@ -338,6 +371,23 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   which two are alternative 21 GB checkpoints, and summing the folder would have told the owner
   their main video engine cannot run on a machine it runs on every day. WanGP streams layers,
   so a flat VRAM verdict would be a lie — this says what they actually feel, which is speed.
+- **"Which model does what" moved into the Router (Dec 23 2026)** — it was Connections › Models,
+  and the owner asked why: *"whats all these routers in the models tab in the connections app in
+  my jarvis, can u intergrate this into my router app instead"*. Right question — a page about
+  what is CONNECTED is not a page about which model runs where. The table itself is unchanged
+  (`src/components/jarvis/ToolsTab.tsx`, 29 scanned rows: OpenRouter, Supabase, the Vercel AI
+  Gateway, RunPod, Google APIs and the rest, with their call sites), just mounted as the Router's
+  third face. `ArmoryTab.tsx` is now a thin wrapper around `Armory` with no face switcher, so
+  Connections opens straight onto "What it can do".
+- **gflow is on the Router, live (Dec 23 2026)** — the owner's words: *"i dont see my gflow skill,
+  its my main image generation tool right now so it should be saved here also"*. It was missing
+  because every other list here is built from FILES — weights on disk, binaries on PATH — and
+  gflow is a program listening on a port. So the bridge asks it: `tools/jarvis-bridge/services.mjs`
+  → `POST /services/list` GETs each known local service's own `/health` with a 2.5 s timeout, and
+  Router › Tools in use leads with **Running on this PC**. Read live on 2026-12-23: *"gflow — 611
+  of 620 free images left today · falls back to flux2_klein_4b"*. Down is an answer too, and says
+  what to run rather than hiding the row — that is how it went missing in the first place. Pure
+  reading of the health in `src/lib/new-jarvis/services.ts` (+ 7 tests).
 - **A Toolbox front door (Dec 23 2026)** — `src/components/new-jarvis/ToolboxHome.tsx`, the rail
   entry Toolbox › Everything. Four live counts (models downloaded and their disk, brains you can
   pick, connections working, whether this PC is connected) over a rail of all nine Toolbox
@@ -1463,11 +1513,30 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   purpose — and is loaded into every brain call and harness thread, so signing in once lasts about
   a year.
 
+- **Forms: a profile opens as a popup, and ONE card asks about every entry and every deletion (Dec 24 2026, later again)** — Three complaints in one message, and all three were the same shape: the thing he pressed did something somewhere he was not looking.
+
+  *"it should be like a popup when useers click on a profile it opens bigger so u can see all of the info."* Pressing a profile card used to toggle the form's scope silently and hide "what is inside" behind a chevron that grew the page BELOW the wall of cards — in a 22rem column on a laptop, under the fold. So he pressed a profile, nothing he could see happened, and he reported that profiles do not open. They now open in a real dialog over the page (`src/components/new-jarvis/forms/ProfileSheet.tsx`): full width, scrolled by itself, Escape or Close to shut, every section and every row of the profile and of everything inside it. The card has exactly two labelled acts — press the card to OPEN it, press the bar underneath to *Use this one for the form* — so neither press is a guess.
+
+  *"the accept or deny for entries and deletions should be only 1 and it should be a popup in the chat. i had to go search to find it before."* The cards were drawn in a "Waiting for you" section of the Forms page, which is the searching he meant. They now go into the one queue that already comes to him — `pendingApprovals` in `src/lib/new-jarvis/approvals.ts`, drawn by `ApprovalPopup` over whatever he is looking at, the same place a stopped harness run and a proposed memory arrive. The chat no longer switches him to the Forms tab either; the card finds him. "Waiting for you" kept its list and LOST its buttons, because two Keep it buttons in two places are two answers to one question.
+
+  *"i should be able to talk to my jarvis and tell it to remove things from my profile and it shows the pop up with the info asking to confirm the deletion from that profile."* There was no door for that at all — the chat could only tell him to go and do it in Profiles. A removal now takes the same road as an entry: the new `profile_remove` tool (`src/lib/new-jarvis/forms/remove.ts`, pure, 16 tests) finds the row by its label as he said it, and the confirm card names the profile, shows what would go, and offers *See everything on {name} first* which opens the profile dialog over the card. Nothing is deleted by a model, ever. A label on more than one profile is a QUESTION — it returns the list and removes nothing — and a row marked secret can be taken off while its value is never carried, never shown and never sent to a model. A yes becomes Profiles' own `remove_item`, so it is in "Changed today" with an undo, and the card says so.
+
 ## Must keep working
 
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
   call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures
   that match nothing, and before the daily rule landed it also spent one Nano Banana 3 per picture.
+- **A model deleted off the disk must leave the Router by itself.** No list, no cache to clear:
+  the page is the scan. That now includes the storage donut, its ranked bars and its total, which
+  are the same arithmetic over the same scan — if one of them ever disagrees with the list, one of
+  them is remembering something it should not.
+- **The voice lane stays visible.** Live talking, text to speech and speech to speech are three
+  different jobs and each keeps its own row. Seed-VC's weight is a `.bin`; dropping `.bin` from
+  `WEIGHT_EXT` deletes the owner's speech-to-speech ability from the page again.
+- **The storage chart counts both halves of the disk.** Models alone answers a question nobody
+  asked. If `POST /models/media` is missing or fails, the chart shows the models by themselves and
+  says so — it never shows an error where a folder count belongs.
+
 - **A picture Jarvis drew is labelled with the engine that really drew it.** The caption under each
   one says Nano Banana or Flux 2, read from what came back, never from what was asked for. The
   whole point of the step-down ladder is that the owner can tell which they got; a caption that
@@ -1506,6 +1575,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   of "models we know about" to make the page look fuller when the PC is off, it starts telling the
   owner they have a model they deleted — which is the exact failure this page was built to end.
   A cached scan is allowed, and only when it is stamped with when and whose machine it was.
+- **One list of models, in one place.** Connections answers "what is Jarvis connected to"; the
+  Router answers "what does it run, and which model does which job". The Models face was moved out
+  of Connections on 2026-12-23 for exactly that reason, and putting a second model list back into
+  Connections would recreate the thing the owner asked about.
+- **A local helper that is down still gets its row.** gflow went unnoticed for weeks because lists
+  built from files cannot see a program on a port. `services.mjs` asks, and `status()` in
+  `services.ts` returns "Not running on this PC" with the command to start it. Dropping the row
+  when a service does not answer is the bug, not the tidy version.
 - **The Router never says a model "does not fit".** WanGP streams a model's layers through the
   card from system memory, so the 21 GB checkpoint the owner runs every day sits on a 6 GB card
   perfectly well. `runsHere` answers about speed, and only ever about ONE checkpoint — never a
@@ -1894,6 +1971,22 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   views; events, clashes, the today pill and the selected day behave exactly as before, with the
   bill chips added under the date.
 
+- **A profile opens over the page, never under it.** `ProfileSheet` is a portal dialog. If a future
+  edit puts the profile's rows back inline, this breaks in exactly the way the owner reported twice:
+  on his board the panel lands below the fold of a narrow column and the press reads as dead.
+
+- **One accept/deny, in the popup.** Entries and deletions both become `ProfileApproval`s in
+  `pendingApprovals`. No surface draws its own Keep it button for an intake card — a second one is a
+  second answer to the same question, and the Forms page's list is deliberately read-only.
+
+- **A model never deletes.** `profile_remove` only ever proposes; the owner's yes is what calls
+  `remove_item`. Several profiles carrying the label returns the list, not a guess. A secret row's
+  value is never put in the candidate, the card or a prompt.
+
+- **A dialog over the approval card owns the keyboard.** `ApprovalPopup` bails out of its Y/N
+  shortcut while any `[role="dialog"][aria-modal="true"]` is open, so reading the profile behind a
+  deletion and pressing Escape or N goes back instead of answering it.
+
 ## Requested, not built yet
 
 - **Missed payments, as its own thing** — the owner's words, 7 Dec 2026: *"u would have to set up
@@ -1924,6 +2017,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/components/jarvis/`
 - `src/components/new-dashboard/`
 - `src/components/new-jarvis/`
+- `src/components/site-errors/`
 - `src/components/studio-home/`
 - `src/lib/armory/`
 - `src/lib/bills/`
@@ -2012,6 +2106,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | POST | `/api/new-jarvis/watch` | owner's sign-in |
 | POST | `/api/new-jarvis/web` | owner's sign-in |
 | GET PATCH | `/api/site-errors` | owner's sign-in |
+| POST | `/api/site-errors/autofile` | per-account key (no session) |
 | GET | `/api/site-errors/feed` | per-account key (no session) |
 | POST OPTIONS | `/api/site-errors/report` | per-account key (no session) |
 | GET POST | `/api/studio/card-versions` | owner's sign-in |
@@ -2086,15 +2181,17 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `JARVIS_CALL_PROVIDER` — `src/lib/telephony/provider.ts`
 - `JARVIS_CALL_TO_NUMBER` — `src/lib/telephony/provider.ts`
 - `JARVIS_CALL_WEBHOOK_SECRET` — `src/app/api/jarvis/call/webhook/route.ts`
-- `JARVIS_ERRORS_TOKEN` — `src/app/api/site-errors/feed/route.ts`
+- `JARVIS_ERRORS_TOKEN` — `src/app/api/site-errors/autofile/route.ts`, `src/app/api/site-errors/feed/route.ts`
 - `JARVIS_GITHUB_REPO` — `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_GITHUB_TOKEN` — `src/app/api/new-jarvis/board/route.ts`, `src/app/api/new-jarvis/devops/route.ts`
 - `JARVIS_MCP_TOKEN` — `src/lib/jarvis/server/mcpAuth.ts`
 - `JARVIS_MCP_USER_ID` — `src/app/api/jarvis/capture/inbox/route.ts`, `src/app/api/jarvis/sync-status/route.ts` +1 more
+- `JARVIS_OWNER_UID` — `src/app/api/site-errors/autofile/route.ts`
 - `JARVIS_TYPING_MODEL` — `src/lib/new-jarvis/fastTyping.ts`
 - `JARVIS_UNCENSORED_MODELS` — `src/app/api/new-jarvis/agent/route.ts`, `src/lib/new-jarvis/fastTyping.ts`
 - `NEXT_PUBLIC_IPHONE_SETUP_VIDEO` — `src/components/new-jarvis/IphoneGuide.tsx`
 - `NEXT_PUBLIC_JARVIS_BUILD_HARNESS` — `src/lib/new-jarvis/harness/choice.ts`
+- `NEXT_PUBLIC_RELEASE` — `src/app/api/site-errors/autofile/route.ts`, `src/components/new-jarvis/SiteErrors.tsx` +2 more
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `NEXT_PUBLIC_SUPABASE_URL` — `src/lib/new-jarvis/server/requestsAuth.ts`
 - `OPENROUTER_API_KEY` — `src/lib/jarvis/server/embed.ts`
@@ -2119,6 +2216,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `VERCEL_TEAM_SLUG` — `src/app/api/new-jarvis/devops/route.ts`
 - `VERCEL_TOKEN` — `src/app/api/new-jarvis/devops/route.ts`
 - AI calls through `src/lib/ai/provider.ts` — `src/app/api/jarvis-profile/learn/route.ts`, `src/app/api/jarvis/capture/detect/route.ts`, `src/app/api/jarvis/capture/inbox/route.ts` +17 more
+
+### Called on a schedule
+
+- .github/workflows/errors-nightly.yml calls /api/site-errors, /api/site-errors/autofile
 
 ### Tests
 
@@ -2212,6 +2313,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/forms/intake.test.ts`
 - `src/lib/new-jarvis/forms/keys.test.ts`
 - `src/lib/new-jarvis/forms/match.test.ts`
+- `src/lib/new-jarvis/forms/remove.test.ts`
 - `src/lib/new-jarvis/forms/resolve.test.ts`
 - `src/lib/new-jarvis/forms/scope.test.ts`
 - `src/lib/new-jarvis/forms/wire.test.ts`
@@ -2238,8 +2340,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/requests.test.ts`
 - `src/lib/new-jarvis/runner.test.ts`
 - `src/lib/new-jarvis/screenCapture.test.ts`
+- `src/lib/new-jarvis/services.test.ts`
 - `src/lib/new-jarvis/shareUp.test.ts`
 - `src/lib/new-jarvis/spectrum.test.ts`
+- `src/lib/new-jarvis/storage.test.ts`
 - `src/lib/new-jarvis/talk.test.ts`
 - `src/lib/new-jarvis/threads.test.ts`
 - `src/lib/new-jarvis/triage.test.ts`
@@ -2251,7 +2355,10 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/workbench.test.ts`
 - `src/lib/passwords/crypto.test.ts`
 - `src/lib/passwords/vault.test.ts`
+- `src/lib/site-errors/autofile.test.ts`
 - `src/lib/site-errors/log.test.ts`
+- `src/lib/site-errors/triage.test.ts`
+- `src/lib/site-errors/watch.test.ts`
 - `src/lib/studio-home/sections.test.ts`
 - `src/lib/studio-home/wall.test.ts`
 - `src/lib/studio/cardVersions.test.ts`

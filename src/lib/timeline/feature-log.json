@@ -1,19 +1,100 @@
 [
  {
+  "id": "61589b3f:images",
+  "date": "2026-12-25",
+  "slug": "images",
+  "title": "A picture never changes engine in silence",
+  "detail": "gflow explains every step down its own ladder in the notes of its answer, and pcDraw read only images and dropped them. A draw that quietly came out of Flux was captioned 'Flux 2 Klein on your PC' with no reason, and a failure said only 'gflow didn't return a picture.' stepDownNote() now repeats gfl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "61589b3f:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A picture never changes engine in silence",
+  "detail": "gflow explains every step down its own ladder in the notes of its answer, and pcDraw read only images and dropped them. A draw that quietly came out of Flux was captioned 'Flux 2 Klein on your PC' with no reason, and a failure said only 'gflow didn't return a picture.' stepDownNote() now repeats gfl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b06aa2d3:seedance-studio",
+  "date": "2026-12-25",
+  "slug": "seedance-studio",
+  "title": "40 director styles you can watch on hover, the audio first, and any audio works",
+  "detail": "- 32 new director styles (40 in all), each a different director's camera, transitions, VFX and picture look: wild camera (Orbit Drop, Crash Zoom Frenzy, Handheld Riot, Night Shift Fisheye), smooth morphing (Liquid Morph, Silk Transitions), VFX (Elemental Fury, Neon Blade, Glitch Prophet, Thermal Vis",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b06aa2d3:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "40 director styles you can watch on hover, the audio first, and any audio works",
+  "detail": "- 32 new director styles (40 in all), each a different director's camera, transitions, VFX and picture look: wild camera (Orbit Drop, Crash Zoom Frenzy, Handheld Riot, Night Shift Fisheye), smooth morphing (Liquid Morph, Silk Transitions), VFX (Elemental Fury, Neon Blade, Glitch Prophet, Thermal Vis",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "eb12503d:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Say why three board reads are allowed to come back empty",
+  "detail": "The new check:errors ratchet lands with this branch, and the AI Rankings news and search routes merged into main a few minutes earlier. All three are real visible downgrades, not lost errors - the board is read only to mark rows that are already on it, and a missing channel doc means the owner has n",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "598f3786:images",
+  "date": "2026-12-25",
+  "slug": "images",
+  "title": "Say why the two gflow fetch catches are not swallows",
+  "detail": "main added a second `.catch(() => null)` in src/lib/images/pcDraw.ts while this branch was open, and the new check:errors ratchet caught it. Neither one is a swallow: both are followed immediately by `if (!res) throw` with plain words the caller shows the person. Written as a comment on each, per th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b44208fc:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "The warning on an unheld row stops claiming the row is held",
+  "detail": "Caught by the live test on the son's profile. The amber line only ever appears on a row that is NOT held back — it is the warning, not the receipt — but its \"never\" wording read \"ssn is held back from the AI\", with the number in plain sight two lines above it. A warning that says the opposite of wha",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a41aceb2:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "The warning on an unheld row stops claiming the row is held",
+  "detail": "Caught by the live test on the son's profile. The amber line only ever appears on a row that is NOT held back — it is the warning, not the receipt — but its \"never\" wording read \"ssn is held back from the AI\", with the number in plain sight two lines above it. A warning that says the opposite of wha",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1bc97d6c:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "A row can be held back from the AI, and the board says when one should be",
+  "detail": "Found while photographing the Forms profile wall: My Son carried a row labelled `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — the only thing that had ever set `secret`/`noAi` was `imports.ts`, when the Life record said a field was sensitive. The same number type",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1bc97d6c:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A row can be held back from the AI, and the board says when one should be",
+  "detail": "Found while photographing the Forms profile wall: My Son carried a row labelled `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — the only thing that had ever set `secret`/`noAi` was `imports.ts`, when the Life record said a field was sensitive. The same number type",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "eef6b5bc:projects-timeline",
   "date": "2026-12-24",
   "slug": "projects-timeline",
   "title": "Regenerate for the Jarvis record",
   "detail": "docs/apps/jarvis.md changed on main without the generated half being rebuilt, so check:records (part of verify and CI) was red on the default branch. Generated file only.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "0adc9f25:projects-timeline",
-  "date": "2026-12-24",
-  "slug": "projects-timeline",
-  "title": "Record what the Forms open-pages and card-routing session found",
-  "detail": "",
   "group": "supporting",
   "source": "git"
  },
@@ -54,6 +135,177 @@
   "source": "git"
  },
  {
+  "id": "e255d58a:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e255d58a:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e255d58a:motion-lab",
+  "date": "2026-12-24",
+  "slug": "motion-lab",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "54c940dc:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Log the AI Rankings news tab, charts tab and OpenRouter search",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb2350be:ai-rankings",
+  "date": "2026-12-24",
+  "slug": "ai-rankings",
+  "title": "A weekly AI News tab that adds the language models by itself, one Charts tab, and search-to-add from OpenRouter",
+  "detail": "AI News (new tab) reads the AI Search channel's RSS feed each day, pulls every model link out of the description with its chapter, and checks each name against the live OpenRouter catalogue. A model is added on its own ONLY when every output modality it lists is text, or its Hugging Face pipeline sa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e7993a66:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room, measured over the whole page",
+  "detail": "The colour-of-the-room check was failing and my own measurements had been hiding it. Three bugs, each of which produced a confident wrong number:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4aca5737:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Rebuild the generated files over the rebased rows",
+  "detail": "The verify gate caught src/lib/timeline/app-records.json stale at HEAD while it was current in the working tree, which looked impossible until the cause showed itself: app-records.mjs reads feature-log.json, and feature-log.json had been resolved during a rebase by taking one side whole rather than ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "513e0f5a:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room properly, measured rather than eyeballed",
+  "detail": "The colour of the room was failing and two rounds of my own measurement had been hiding it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6bc4262c:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A test copy can no longer steal the Startup shortcut",
+  "detail": "selfHeal re-points the owner's \"New Jarvis agent\" shortcut at whatever folder the bridge is running in. That is right for an install and wrong for a bridge started out of a git worktree to test a change: the worktree is deleted when the session ends, and the bridge then stops starting at sign-in wit",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fafdaff:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The Router finds the voice models, and shows where the disk went",
+  "detail": "The owner opened the Router and found half their machine missing: \"the live talking and tts and sts models i have downloaded etc\", and then asked where the storage is going.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf39e9c:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf39e9c:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf39e9c:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "180a5a80:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room, measured over the whole page",
+  "detail": "The colour-of-the-room check was failing and my own measurements had been hiding it. Three bugs, each of which produced a confident wrong number:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cbdd8875:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Rebuild the generated files over the rebased rows",
+  "detail": "The verify gate caught src/lib/timeline/app-records.json stale at HEAD while it was current in the working tree, which looked impossible until the cause showed itself: app-records.mjs reads feature-log.json, and feature-log.json had been resolved during a rebase by taking one side whole rather than ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8da31855:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room properly, measured rather than eyeballed",
+  "detail": "The colour of the room was failing and two rounds of my own measurement had been hiding it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "626cc79d:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A test copy can no longer steal the Startup shortcut",
+  "detail": "selfHeal re-points the owner's \"New Jarvis agent\" shortcut at whatever folder the bridge is running in. That is right for an install and wrong for a bridge started out of a git worktree to test a change: the worktree is deleted when the session ends, and the bridge then stops starting at sign-in wit",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8f0c6feb:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The Router finds the voice models, and shows where the disk went",
+  "detail": "The owner opened the Router and found half their machine missing: \"the live talking and tts and sts models i have downloaded etc\", and then asked where the storage is going.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "0adc9f25:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Record what the Forms open-pages and card-routing session found",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a20c5614:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
@@ -68,6 +320,33 @@
   "slug": "jarvis-chat",
   "title": "A detail told to the Forms chat lands as a card with a profile on it, whatever tool the model reaches for",
   "detail": "Measured live: \"my mailing address is 418 Alder St, Apt 3\" came back as \"Saved your mailing address to your Life Record\" — no card, no profile, no yes, in the one screen built so the owner can see where a detail is going and say no.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c3585457:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room properly, measured rather than eyeballed",
+  "detail": "The colour of the room was failing and two rounds of my own measurement had been hiding it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f069427a:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A test copy can no longer steal the Startup shortcut",
+  "detail": "selfHeal re-points the owner's \"New Jarvis agent\" shortcut at whatever folder the bridge is running in. That is right for an install and wrong for a bridge started out of a git worktree to test a change: the worktree is deleted when the session ends, and the bridge then stops starting at sign-in wit",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8b76c527:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The Router finds the voice models, and shows where the disk went",
+  "detail": "The owner opened the Router and found half their machine missing: \"the live talking and tts and sts models i have downloaded etc\", and then asked where the storage is going.",
   "group": "supporting",
   "source": "git"
  },
@@ -108,15 +387,6 @@
   "source": "git"
  },
  {
-  "id": "e559a57a:jarvis",
-  "date": "2026-12-24",
-  "slug": "jarvis",
-  "title": "The open-pages press answers even when Jarvis's own browser is empty",
-  "detail": "Measured on the live site with a real click: before the press the step read \"Nothing is open in the browser Jarvis drives yet\", during it \"Looking…\", and after it the same sentence. The owner's helper was reachable all along, so the branch he pressed in was the empty-list one, not the unpaired one I",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "00a7ef1a:jarvis-chat",
   "date": "2026-12-24",
   "slug": "jarvis-chat",
@@ -140,6 +410,15 @@
   "slug": "projects-timeline",
   "title": "Gflow starts by itself at Windows sign-in",
   "detail": "tools/jarvis-flow/install-autostart.ps1 (run once from the main checkout) puts a Startup shortcut at start-hidden.vbs, which runs flow-serve.mjs with no window and logs to out/flow-serve.log. A second start now says it is already running and exits instead of crashing. README, docs/images.md and the ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "684e0907:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The Router finds the voice models, and shows where the disk went",
+  "detail": "The owner opened the Router and found half their machine missing: \"the live talking and tts and sts models i have downloaded etc\", and then asked where the storage is going.",
   "group": "supporting",
   "source": "git"
  },
@@ -311,6 +590,78 @@
   "slug": "projects-timeline",
   "title": "A fetched clip shows its own first frame, not a film glyph",
   "detail": "The tile loads the video at #t=0.1 so the frame actually paints — a video parked at 0 shows grey on an iPhone, and grey reads as a broken clip. The play control sits over it on a scrim.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ba87cd77:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ba87cd77:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "00f32943:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "00f32943:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7049022:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "d7049022:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3315f8e2:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3315f8e2:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
   "group": "supporting",
   "source": "git"
  },

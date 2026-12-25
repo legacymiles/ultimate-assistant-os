@@ -169,7 +169,12 @@ export async function pasteClaudeToken(token: string): Promise<{ ok: boolean; sa
 /** Park the gflow window off-screen again once it is done with. */
 export async function closeSignIn(id: ConnectionId): Promise<void> {
   if (id !== "gflow") return;
-  await fetch(`${GFLOW}/signin/close`, { method: "POST" }).catch(() => {});
+  await fetch(`${GFLOW}/signin/close`, { method: "POST" }).catch(() => {
+    // Nothing is owed for this one. The sign-in popup has already closed and the
+    // person is signed in either way; this call only parks gflow's own browser
+    // window back off-screen. A failure changes nothing they can see and leaves
+    // them nothing to retry, so it is not reported and not shown.
+  });
 }
 
 // ---------------------------------------------------------------------------
