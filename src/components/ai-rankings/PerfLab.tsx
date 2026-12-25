@@ -229,14 +229,123 @@ function Scatter({
 
 // ----- scales -------------------------------------------------------------------
 
+// Every chart is drawn at one size, so switching between them never makes the
+// page jump — which is the whole point of putting them in one place.
+const CHART_W = 1180;
+const CHART_H = 600;
+
 const mainX = (v: number) => 78 + (Math.min(v, 370) / 370) * 1074;
 const mainY = (v: number) => 26 + (68 - Math.min(v, 68)) / 68 * 492;
+/** Output speed on a full-height chart — the Y axis of "cost vs speed". */
+const speedY = (v: number) => 26 + (360 - Math.min(v, 360)) / 360 * 492;
 const costX = (v: number) => {
   const lo = -5.2, hi = -0.7;
   const t = (Math.log10(Math.max(v, 1e-5)) - lo) / (hi - lo);
   return 78 + Math.max(0, Math.min(1, t)) * 1074;
 };
-const costY = (v: number) => 26 + (360 - Math.min(v, 360)) / 360 * 428;
+
+// ----- the three charts ----------------------------------------------------------
+//
+// The owner's three questions, in their words: cost vs speed, intelligence vs
+// speed, cost vs intelligence. They used to be separate sections you scrolled
+// to find — two of them, with the third missing entirely. One picker, three
+// charts, same axes, same dots, no scrolling.
+
+export type ChartId = "intel-speed" | "cost-intel" | "cost-speed";
+
+interface ChartSpec {
+  id: ChartId;
+  title: string;
+  /** The question this chart answers, in one line, on the button. */
+  question: string;
+  /** Where the good models sit, so the chart reads itself. */
+  sweet: string;
+  x: (v: number) => number;
+  y: (v: number) => number;
+  px: (m: PerfView) => number | null;
+  py: (m: PerfView) => number | null;
+  xticks: { v: number; l: string }[];
+  yticks: { v: number; l: string }[];
+  xlabel: string;
+  ylabel: string;
+  note: React.ReactNode;
+}
+
+const SPEED_TICKS = [0, 50, 100, 150, 200, 250, 300, 350].map((v) => ({ v, l: v + " tok/s" }));
+const INTEL_TICKS = [0, 10, 20, 30, 40, 50, 60, 65].map((v) => ({ v, l: "" + v }));
+const COST_TICKS = [0.0002, 0.001, 0.005, 0.02, 0.08, 0.16].map((v) => ({ v, l: fmt$(v) }));
+const SPEED_Y_TICKS = [0, 100, 200, 300].map((v) => ({ v, l: v + " tok/s" }));
+
+const COST_NOTE = (
+  <>
+    Cost is the standard task — 10,000 tokens in and 2,000 out at OpenRouter prices, on a log scale because $0.001 → $0.01
+    is the same size of step as $0.01 → $0.10. $0 sits at the far-left edge: a genuinely free <code>:free</code> endpoint
+    (rate-limited), not paid hosting of the same open weights.
+  </>
+);
+
+export const CHARTS: ChartSpec[] = [
+  {
+    id: "intel-speed",
+    title: "Intelligence vs Speed",
+    question: "Which smart model is also quick?",
+    sweet: "Top right is smart and fast",
+    x: mainX,
+    y: mainY,
+    px: (m) => (m.tps === null ? null : mainX(m.tps)),
+    py: (m) => (m.intel === null ? null : mainY(m.intel)),
+    xticks: SPEED_TICKS,
+    yticks: INTEL_TICKS,
+    xlabel: "Measured output speed → tokens per second (faster →)",
+    ylabel: "← Artificial Analysis Intelligence Index (smarter ↑)",
+    note: (
+      <>
+        <b className="text-ink">X</b> = measured output speed (tok/s, Artificial Analysis end-to-end, first-token time
+        included). <b className="text-ink">Y</b> = AA Intelligence Index at the effort in each tooltip.
+      </>
+    ),
+  },
+  {
+    id: "cost-intel",
+    title: "Cost vs Intelligence",
+    question: "What is the cheapest model this smart?",
+    sweet: "Top left is smart and cheap",
+    x: costX,
+    y: mainY,
+    px: (m) => (m.taskCost === null ? null : costX(m.taskCost)),
+    py: (m) => (m.intel === null ? null : mainY(m.intel)),
+    xticks: COST_TICKS,
+    yticks: INTEL_TICKS,
+    xlabel: "Standard-task cost $ (log) → cheaper is left · $0 = free endpoint",
+    ylabel: "← Artificial Analysis Intelligence Index (smarter ↑)",
+    note: (
+      <>
+        <b className="text-ink">X</b> = what one standard task costs. <b className="text-ink">Y</b> = AA Intelligence
+        Index. The models along the top-left edge are the frontier: nothing is both smarter and cheaper. {COST_NOTE}
+      </>
+    ),
+  },
+  {
+    id: "cost-speed",
+    title: "Cost vs Speed",
+    question: "What is the cheapest model this fast?",
+    sweet: "Top left is fast and cheap",
+    x: costX,
+    y: speedY,
+    px: (m) => (m.taskCost === null ? null : costX(m.taskCost)),
+    py: (m) => (m.tps === null ? null : speedY(m.tps)),
+    xticks: COST_TICKS,
+    yticks: SPEED_Y_TICKS,
+    xlabel: "Standard-task cost $ (log) → cheaper is left · $0 = free endpoint",
+    ylabel: "← Measured output tokens/sec (faster ↑)",
+    note: (
+      <>
+        <b className="text-ink">X</b> = what one standard task costs. <b className="text-ink">Y</b> = measured tok/s.
+        {" "}{COST_NOTE}
+      </>
+    ),
+  },
+];
 
 // ----- the lab ------------------------------------------------------------------
 
@@ -255,6 +364,8 @@ export function PerfLab() {
   const [tip, setTip] = useState<{ m: PerfView; x: number; y: number } | null>(null);
   const [compare, setCompare] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "intel", dir: -1 });
+  /** Which of the three charts is on screen. One tab, one click, no scrolling. */
+  const [chart, setChart] = useState<ChartId>("intel-speed");
 
   useEffect(() => {
     let alive = true;
@@ -387,6 +498,7 @@ export function PerfLab() {
   });
 
   const shownCount = visible.length;
+  const active = CHARTS.find((c) => c.id === chart) ?? CHARTS[0]!;
   const chartModels = models;
   const commonChart = {
     models: chartModels,
@@ -455,52 +567,71 @@ export function PerfLab() {
         <span className="text-[11.5px] text-ink-muted">{shownCount} shown</span>
       </div>
 
-      <section className="mt-5 rounded-[14px] border border-line bg-panel p-4 sm:p-5">
-        <h2 className="text-[20px] font-bold text-ink">A · Intelligence vs Speed — the main chart</h2>
-        <p className="mt-1 max-w-[98ch] text-[13px] leading-relaxed text-ink-muted">
-          <b className="text-ink">X</b> = measured output speed (tok/s, Artificial Analysis end-to-end, first-token time included).{" "}
-          <b className="text-ink">Y</b> = AA Intelligence Index at the effort in each tooltip. <b className="text-ink">Bubble</b> = standard-task cost.{" "}
-          <span style={{ color: GREEN }}>● free</span> · <span style={{ color: BLUE }}>● paid proprietary</span> · <span style={{ color: PURPLE }}>● open-weight, paid hosting</span>. Every name is printed beside its dot.
-        </p>
-        <div className="mt-3">
-          <Scatter
-            {...commonChart}
-            W={1180} H={600}
-            x={mainX} y={mainY}
-            px={(m) => (m.tps === null ? null : mainX(m.tps))}
-            py={(m) => (m.intel === null ? null : mainY(m.intel))}
-            xticks={[0, 50, 100, 150, 200, 250, 300, 350].map((v) => ({ v, l: v + " tok/s" }))}
-            yticks={[0, 10, 20, 30, 40, 50, 60, 65].map((v) => ({ v, l: "" + v }))}
-            xlabel="Measured output speed → tokens per second (faster →)"
-            ylabel="← Artificial Analysis Intelligence Index (smarter ↑)"
-          />
+      <section className="ar-charts mt-5 rounded-[18px] border border-line bg-panel p-4 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div>
+            <h2 className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink">Charts</h2>
+            <p className="mt-1 text-[13.5px] text-ink-muted">All three live here. Pick the question you are asking.</p>
+          </div>
+          <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">{shownCount} of {models.length} plotted</span>
+        </div>
+
+        {/* The picker. Three full-width buttons, each naming its question, so
+            nothing has to be hunted for — the owner's complaint was four tabs
+            they had to go looking for. */}
+        <div role="tablist" aria-label="Which chart to show" className="mt-4 grid gap-2.5 sm:grid-cols-3">
+          {CHARTS.map((c) => {
+            const on = chart === c.id;
+            return (
+              <button
+                key={c.id}
+                role="tab"
+                aria-selected={on}
+                aria-controls="ar-chart-panel"
+                onClick={() => setChart(c.id)}
+                className={`ar-chart-tab rounded-[14px] border px-4 py-3 text-left transition ${
+                  on
+                    ? "border-brand/70 bg-brand/15 text-ink shadow-[0_0_0_1px_rgba(57,213,232,0.25),0_8px_30px_-12px_rgba(57,213,232,0.6)]"
+                    : "border-line bg-panel-2/40 text-ink-muted hover:border-brand/40 hover:text-ink"
+                }`}
+              >
+                <span className="block text-[16px] font-bold leading-tight">{c.title}</span>
+                <span className="mt-1 block text-[12.5px] leading-snug opacity-85">{c.question}</span>
+                <span className={`mt-2 block font-mono text-[10.5px] uppercase tracking-[0.14em] ${on ? "text-brand" : "text-ink-faint"}`}>
+                  {c.sweet}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div id="ar-chart-panel" role="tabpanel" className="mt-4">
+          <p className="max-w-[98ch] text-[13px] leading-relaxed text-ink-muted">
+            {active.note}{" "}
+            <b className="text-ink">Bubble size</b> = standard-task cost.{" "}
+            <span style={{ color: GREEN }}>● free</span> · <span style={{ color: BLUE }}>● paid proprietary</span> ·{" "}
+            <span style={{ color: PURPLE }}>● open-weight, paid hosting</span>. Every name is printed beside its dot.
+          </p>
+          <div className="mt-3">
+            <Scatter
+              key={active.id}
+              {...commonChart}
+              W={CHART_W} H={CHART_H}
+              x={active.x} y={active.y}
+              px={active.px}
+              py={active.py}
+              xticks={active.xticks}
+              yticks={active.yticks}
+              xlabel={active.xlabel}
+              ylabel={active.ylabel}
+            />
+          </div>
         </div>
       </section>
 
       <section className="mt-5 rounded-[14px] border border-line bg-panel p-4 sm:p-5">
-        <h2 className="text-[20px] font-bold text-ink">B · Cost vs Speed — value for money</h2>
-        <p className="mt-1 max-w-[98ch] text-[13px] leading-relaxed text-ink-muted">
-          <b className="text-ink">X</b> = standard-task cost, log scale (10,000 in + 2,000 out at OpenRouter prices). <b className="text-ink">Y</b> = measured tok/s.
-          Top-left = fast &amp; cheap. $0 sits at the far-left edge: a genuinely free <code>:free</code> endpoint (rate-limited), not paid hosting of the same weights.
-        </p>
-        <div className="mt-3">
-          <Scatter
-            {...commonChart}
-            W={1180} H={540}
-            x={costX} y={costY}
-            px={(m) => (m.taskCost === null ? null : costX(m.taskCost))}
-            py={(m) => (m.tps === null ? null : costY(m.tps))}
-            xticks={[0.0002, 0.001, 0.005, 0.02, 0.08, 0.16].map((v) => ({ v, l: fmt$(v) }))}
-            yticks={[0, 100, 200, 300].map((v) => ({ v, l: v + " tok/s" }))}
-            xlabel="Standard-task cost $ (10,000 in + 2,000 out, log) → cheaper is left · $0 = free endpoint"
-            ylabel="← Measured output tokens/sec (faster ↑)"
-          />
-        </div>
-      </section>
-
-      <section className="mt-5 rounded-[14px] border border-line bg-panel p-4 sm:p-5">
-        <h2 className="text-[20px] font-bold text-ink">C · D · E — Rankings</h2>
-        <p className="mt-1 text-[13px] text-ink-muted">Click a row to pin that model on both charts.</p>
+        <h2 className="text-[22px] font-bold tracking-[-0.01em] text-ink">Leaders</h2>
+        <p className="mt-1 text-[13px] text-ink-muted">Click a row to pin that model on the chart above.</p>
         <div className="mt-3 grid gap-6 lg:grid-cols-3">
           <div><h3 className="mb-2 text-[14px] font-bold text-ink">🧠 Smartest</h3>{rankList(visible, (m) => m.intel, (m) => "" + (m.intel ?? "N/A"))}</div>
           <div><h3 className="mb-2 text-[14px] font-bold text-ink">⚡ Fastest output</h3>{rankList(visible, (m) => m.tps, (m) => (m.tps ?? "N/A") + " tok/s")}</div>
@@ -512,7 +643,7 @@ export function PerfLab() {
       </section>
 
       <section className="mt-5 rounded-[14px] border border-line bg-panel p-4 sm:p-5">
-        <h2 className="text-[20px] font-bold text-ink">F · Free vs Paid — can free compete?</h2>
+        <h2 className="text-[20px] font-bold text-ink">Free vs paid — can free compete?</h2>
         <div className="mt-3 grid gap-5 lg:grid-cols-2">
           <div className="rounded-[12px] border border-line p-4">
             <h3 className="text-[15px] font-bold" style={{ color: GREEN }}>● Completely free on OpenRouter</h3>
@@ -540,7 +671,7 @@ export function PerfLab() {
       </section>
 
       <section className="mt-5 rounded-[14px] border border-line bg-panel p-4 sm:p-5">
-        <h2 className="text-[20px] font-bold text-ink">G · Model comparison — pick 2–5</h2>
+        <h2 className="text-[20px] font-bold text-ink">Compare models — pick 2 to 5</h2>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {visible.map((m) => (
             <button key={m.slug} aria-pressed={compare.has(m.name)}
@@ -581,7 +712,7 @@ export function PerfLab() {
       </section>
 
       <section className="mt-5 rounded-[14px] border border-line bg-panel p-4 sm:p-5">
-        <h2 className="text-[20px] font-bold text-ink">All data — every number, every source</h2>
+        <h2 className="text-[20px] font-bold text-ink">All the data — every number, every source</h2>
         <p className="mt-1 text-[13px] text-ink-muted">Click a column header to sort. “Est. 2,000-token time” = 2000 ÷ measured speed (speed already includes first-token time) — derived, shown apart from measured TTFA.</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-[12.5px]">

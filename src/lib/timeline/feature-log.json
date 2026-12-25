@@ -18,6 +18,24 @@
   "source": "git"
  },
  {
+  "id": "54c940dc:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Log the AI Rankings news tab, charts tab and OpenRouter search",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "bb2350be:ai-rankings",
+  "date": "2026-12-24",
+  "slug": "ai-rankings",
+  "title": "A weekly AI News tab that adds the language models by itself, one Charts tab, and search-to-add from OpenRouter",
+  "detail": "AI News (new tab) reads the AI Search channel's RSS feed each day, pulls every model link out of the description with its chapter, and checks each name against the live OpenRouter catalogue. A model is added on its own ONLY when every output modality it lists is text, or its Hugging Face pipeline sa",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e7993a66:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
