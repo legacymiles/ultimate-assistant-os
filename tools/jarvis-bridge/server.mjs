@@ -38,6 +38,7 @@
 //   POST /face/own/status|wear         the owner's own face for it (own-face.mjs)
 //   POST /face/own/upload              raw video bytes (video/*, ≤ 200 MB), not JSON
 //   POST /models/inventory            every model weight downloaded on this PC
+//   POST /models/media                how much disk the renders, songs and clips take
 //   POST /files/list|read|write
 //   POST /system/windows|focus|launch|screenshot|info
 //   POST /system/clipboard/read|write
@@ -51,6 +52,7 @@ import * as brain from "./brain.mjs";
 import * as claudeAuth from "./auth-claude.mjs";
 import * as local from "./local.mjs";
 import * as inventory from "./inventory.mjs";
+import * as services from "./services.mjs";
 import * as rclone from "./rclone.mjs";
 import * as face from "./face.mjs";
 import * as remote from "./remote/agent.mjs";
@@ -175,6 +177,18 @@ inheritGitHubToken();
 // Routes
 // ---------------------------------------------------------------------------
 
+/** The media count, at most once a minute. See the route below. */
+let mediaAt = 0;
+let mediaWas = null;
+function mediaCached() {
+  const now = Date.now();
+  if (!mediaWas || now - mediaAt > 60_000) {
+    mediaWas = inventory.media();
+    mediaAt = now;
+  }
+  return mediaWas;
+}
+
 const ROUTES = {
   // One click: bring main in, push the branch, merge the PR. The agent gets
   // the conflict sentence if git needs a human-sized fix.
@@ -227,6 +241,11 @@ const ROUTES = {
   // asked, so a model the owner deletes leaves the Router by itself. See
   // inventory.mjs for why none of this can live in the hub.
   "POST /models/inventory": () => inventory.scan(),
+  // Media is counted, not listed, and it costs seconds rather than the scan's
+  // milliseconds — thousands of files instead of thirty. So it is cached for a
+  // minute: the page polls on a timer and nobody's renders folder changes
+  // faster than that.
+  "POST /models/media": () => mediaCached(),
 
   // Read-only list of the owner's rclone remotes and their real storage, for
   // the Backups dashboard. See rclone.mjs.
@@ -339,6 +358,7 @@ const ROUTES = {
 
   // The CLIs this PC has, and installing one it does not. See cli.mjs.
   "POST /cli/list": () => cli.listTools(),
+  "POST /services/list": () => services.list(),
   "POST /cli/install": (b) => cli.installTool(b),
 
   "POST /files/list": (b) => computer.listDir(b),
@@ -428,6 +448,9 @@ async function capabilities() {
     // Same reasoning: reading the disk needs nothing installed. What varies is
     // whether any model folder EXISTS, which is the scan's own answer.
     models: true,
+    // Asking a local port costs nothing and needs nothing installed, so the
+    // page may always ask; what varies is whether anything answers.
+    services: true,
     vault: where.exists,
     vaultRoot: where.root,
     vaultWhy: where.exists ? "" : `No vault at ${where.root}. Create it, or set JARVIS_VAULT.`,

@@ -102,9 +102,23 @@ async function ensurePackages(here) {
   return true;
 }
 
-/** Run on every start. Never throws. */
+/**
+ * Run on every start. Never throws.
+ *
+ * `JARVIS_BRIDGE_NO_SELFHEAL=1` turns it off, and there is one reason to:
+ * a bridge started from a git worktree to test a change. Self-heal re-points
+ * the owner's Startup shortcut at whatever folder it is running in, and a
+ * worktree is deleted when the session ends — so a half-hour test leaves the
+ * bridge not starting at sign-in, silently, which is exactly what happened on
+ * 24 Dec 2026. The flag is for that case and nothing else: a real install
+ * wants every line of this.
+ */
 export async function selfHeal(here, restart) {
   if (!isWindows) return;
+  if (process.env.JARVIS_BRIDGE_NO_SELFHEAL === "1") {
+    console.log("  self-heal: off (JARVIS_BRIDGE_NO_SELFHEAL) — the Startup shortcut is left alone");
+    return;
+  }
   try {
     await ensureStartup(here);
     await ensureProtocol(here);
