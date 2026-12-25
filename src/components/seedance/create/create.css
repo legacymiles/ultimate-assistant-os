@@ -65,6 +65,7 @@ video.mvc-hero-media { object-fit: contain; }
   line-height: 1; letter-spacing: -0.025em;
 }
 .mvc-title em {
+  padding-right: .12em; margin-right: -.06em;
   font-style: italic;
   background: var(--ribbon); -webkit-background-clip: text; background-clip: text; color: transparent;
 }

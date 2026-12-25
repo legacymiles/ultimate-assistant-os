@@ -31,7 +31,10 @@ export type RenderingStyleId =
   | "hand-drawn"
   | "stop-motion"
   | "pixel-art"
-  | "surreal-illustration";
+  | "surreal-illustration"
+  | "living-painting"
+  | "paper-collage"
+  | "ink-wash";
 
 export interface RenderingStyle {
   id: RenderingStyleId;
@@ -54,6 +57,9 @@ export const RENDERING_STYLES: RenderingStyle[] = [
   { id: "stop-motion", name: "Stop motion", prompt: "stop-motion animation of real miniature objects, choppy 12 fps cadence, tactile materials" },
   { id: "pixel-art", name: "Pixel art", prompt: "pixel-art animation, limited palette, crisp square pixels, sprite-like motion" },
   { id: "surreal-illustration", name: "Surreal illustration", prompt: "surreal painterly illustration in motion, dreamlike impossible architecture, soft airbrushed gradients" },
+  { id: "living-painting", name: "Living painting", prompt: "a moving post-impressionist oil painting, thick impasto brushstrokes, swirling skies, bold complementary colours, every stroke visible and flowing" },
+  { id: "paper-collage", name: "Paper collage", prompt: "cut-paper collage animation, magazine cut-outs and torn coloured card, visible paper edges and soft tabletop shadows" },
+  { id: "ink-wash", name: "Ink wash", prompt: "East Asian ink-wash painting in motion, black sumi ink on rice paper, soft washes of grey, generous empty space" },
 ];
 
 export type CompositionId =

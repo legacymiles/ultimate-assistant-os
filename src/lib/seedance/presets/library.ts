@@ -11,12 +11,14 @@
 // fails on a typo — and every "post" one is rendered for real by the bridge.
 // ---------------------------------------------------------------------------
 
+import { DIRECTOR_STYLES } from "./directors";
 import type { DirectorPreset } from "./types";
 
 const CREATED = "2026-12-02";
 const base = { version: 1, createdAt: CREATED, status: "approved" as const, history: [], tests: [] };
 
-export const BUILT_IN_PRESETS: DirectorPreset[] = [
+/** The first eight, written by hand (2026-12-02). */
+export const ORIGINAL_PRESETS: DirectorPreset[] = [
   {
     ...base,
     id: "larger-than-life",
@@ -588,3 +590,10 @@ export const BUILT_IN_PRESETS: DirectorPreset[] = [
     },
   },
 ];
+
+/**
+ * Every built-in style: the first eight plus the 32 director styles in
+ * directors.ts (2026-12-24). One list, so the picker, the mixer, the chat brief
+ * and the server-side lookup all see the same library.
+ */
+export const BUILT_IN_PRESETS: DirectorPreset[] = [...ORIGINAL_PRESETS, ...DIRECTOR_STYLES];

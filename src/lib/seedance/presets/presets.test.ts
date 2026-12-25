@@ -42,9 +42,10 @@ describe("the built-in library", () => {
     }
   });
 
-  it("is eight distinct, approved presets", () => {
-    expect(BUILT_IN_PRESETS).toHaveLength(8);
-    expect(new Set(BUILT_IN_PRESETS.map((p) => p.id)).size).toBe(8);
+  it("is the first eight plus at least 25 director styles, all distinct and approved", () => {
+    expect(BUILT_IN_PRESETS.length).toBeGreaterThanOrEqual(33);
+    expect(new Set(BUILT_IN_PRESETS.map((p) => p.id)).size).toBe(BUILT_IN_PRESETS.length);
+    expect(new Set(BUILT_IN_PRESETS.map((p) => p.name)).size).toBe(BUILT_IN_PRESETS.length);
     for (const p of BUILT_IN_PRESETS) expect(p.status).toBe("approved");
   });
 

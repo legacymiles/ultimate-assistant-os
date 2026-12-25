@@ -38,7 +38,7 @@ export async function analyzeSong(file: File): Promise<AnalyzeResult> {
     audio = await loadAudio(file);
   } catch {
     throw new Error(
-      `This browser couldn't decode ${file.name || "that file"}. MP3, WAV, M4A and FLAC all work.`,
+      `This browser couldn't read any sound in ${file.name || "that file"}. Songs and any other audio work — MP3, WAV, M4A, FLAC, OGG — and so does the sound of most videos.`,
     );
   }
 

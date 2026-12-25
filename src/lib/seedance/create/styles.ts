@@ -99,6 +99,9 @@ const PLAIN: Record<RenderingStyleId, string> = {
   "stop-motion": "Real objects moved by hand, with that choppy 12-frame step.",
   "pixel-art": "Crisp square pixels and a small palette, like an old game.",
   "surreal-illustration": "Painted dreamlike places with impossible architecture.",
+  "living-painting": "A moving oil painting — thick swirling brushstrokes, like Van Gogh come alive.",
+  "paper-collage": "Cut-out paper and magazine scraps, animated on a craft table.",
+  "ink-wash": "Black brush ink and soft grey washes on rice paper, lots of open space.",
 };
 
 export const LOOKS: LookOption[] = RENDERING_STYLES.map((s) => ({
