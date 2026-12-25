@@ -1,5 +1,32 @@
 [
  {
+  "id": "eb12503d:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Say why three board reads are allowed to come back empty",
+  "detail": "The new check:errors ratchet lands with this branch, and the AI Rankings news and search routes merged into main a few minutes earlier. All three are real visible downgrades, not lost errors - the board is read only to mark rows that are already on it, and a missing channel doc means the owner has n",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "598f3786:images",
+  "date": "2026-12-25",
+  "slug": "images",
+  "title": "Say why the two gflow fetch catches are not swallows",
+  "detail": "main added a second `.catch(() => null)` in src/lib/images/pcDraw.ts while this branch was open, and the new check:errors ratchet caught it. Neither one is a swallow: both are followed immediately by `if (!res) throw` with plain words the caller shows the person. Written as a comment on each, per th",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b44208fc:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "The warning on an unheld row stops claiming the row is held",
+  "detail": "Caught by the live test on the son's profile. The amber line only ever appears on a row that is NOT held back — it is the warning, not the receipt — but its \"never\" wording read \"ssn is held back from the AI\", with the number in plain sight two lines above it. A warning that says the opposite of wha",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a41aceb2:profiles",
   "date": "2026-12-25",
   "slug": "profiles",
@@ -23,6 +50,33 @@
   "slug": "projects-timeline",
   "title": "A row can be held back from the AI, and the board says when one should be",
   "detail": "Found while photographing the Forms profile wall: My Son carried a row labelled `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — the only thing that had ever set `secret`/`noAi` was `imports.ts`, when the Life record said a field was sensitive. The same number type",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e255d58a:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e255d58a:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e255d58a:motion-lab",
+  "date": "2026-12-24",
+  "slug": "motion-lab",
+  "title": "Nothing fails silently — every failure leaves a trace, plain words and a way out",
+  "detail": "The owner, 2026-12-24: \"any website that doesnt work any button that gets pushed and gets a error, or doesnt work and gets no action\". Measured here: 347 files call fetch, 26 reported a failure, and a button that silently did nothing was invisible to every tool in the repo.",
   "group": "supporting",
   "source": "git"
  },
