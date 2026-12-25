@@ -7,10 +7,11 @@
 
 import { motion } from "motion/react";
 import {
-  ArrowUpRight, Calendar, ChevronDown, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, ImagePlus, Images, Pencil, Plus, Settings2, Sparkles, Trash2, X,
+  ArrowUpRight, Calendar, ChevronDown, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, ImagePlus, Images, Lock, LockOpen, Pencil, Plus, Settings2, ShieldAlert, Sparkles, Trash2, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ROOT } from "@/lib/profiles/seed";
+import { sensitivityNote, sensitivityOf } from "@/lib/profiles/sensitive";
 import { childrenOf, fromNow, hueOf, linksOf, mediaUnder, nextDate, parentOf, pathTo, shortDate } from "@/lib/profiles/tree";
 import type { Item, Media, ProfileNode, ProfilesData, Section } from "@/lib/profiles/types";
 import type { ProfilesStore } from "@/lib/profiles/useProfiles";
@@ -482,6 +483,16 @@ function Row({ store, node, item, hue, flash, revealed, setReveal, nav }: { stor
   const [val, setVal] = useState(item.v);
   const ref = useRef<HTMLDivElement>(null);
   const masked = item.secret && store.data.settings.mask && !revealed;
+  // Held back = the AI never sees it. The owner still can, right here.
+  const held = Boolean(item.secret || item.noAi);
+  const level = sensitivityOf(item.k, item.v);
+  const hold = (on: boolean) => {
+    store.apply(
+      [{ op: "hold_item", item: item.id, secret: on, noAi: on }],
+      on ? `Held ${item.k} back from the AI` : `${item.k} can be handed out again`,
+    );
+    nav.toast(on ? `${item.k} is held back from the AI` : `${item.k} can be handed out again`, "last");
+  };
   useEffect(() => {
     if (flash) ref.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [flash]);
@@ -501,6 +512,11 @@ function Row({ store, node, item, hue, flash, revealed, setReveal, nav }: { stor
     <div ref={ref} className={`pf-row${flash ? " flash" : ""}`} style={sty({ "--h": hue })}>
       <span className="pf-k">
         {item.k}
+        {held ? (
+          <span className="pf-held" title="The AI never sees this row">
+            <Lock aria-hidden="true" /> held back
+          </span>
+        ) : null}
         {item.meta && item.money !== undefined ? <small>{item.meta}</small> : null}
       </span>
       {editing ? (
@@ -523,6 +539,9 @@ function Row({ store, node, item, hue, flash, revealed, setReveal, nav }: { stor
             <EyeOff />
           </button>
         ) : null}
+        <button type="button" onClick={() => hold(!held)} aria-label={held ? `Let ${item.k} be handed out again` : `Hold ${item.k} back from the AI`}>
+          {held ? <LockOpen /> : <Lock />}
+        </button>
         <button type="button" onClick={copy} aria-label={`Copy ${item.k}`}>
           <Copy />
         </button>
@@ -540,6 +559,15 @@ function Row({ store, node, item, hue, flash, revealed, setReveal, nav }: { stor
           <Trash2 />
         </button>
       </span>
+      {level && !held ? (
+        <p className="pf-hold">
+          <ShieldAlert aria-hidden="true" />
+          <span>{sensitivityNote(level, item.k)}</span>
+          <button type="button" onClick={() => hold(true)} style={sty({ "--h": hue })}>
+            Keep it private
+          </button>
+        </p>
+      ) : null}
     </div>
   );
 }

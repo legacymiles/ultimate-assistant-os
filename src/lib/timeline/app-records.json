@@ -6360,10 +6360,11 @@
   "title": "Profiles",
   "route": "/apps/profiles",
   "category": "AI",
-  "reviewed": "2026-12-09",
+  "reviewed": "2026-12-25",
   "seeded": null,
   "whatItDoes": "A web of folders for the owner's life — their son, girlfriend, businesses, jobs — where every\nprofile opens into its own world of information. Only the current level is ever shown; you click\nto go deeper. Jarvis is the way information gets in and gets found: the owner tells it things in\nplain words (or drops photos in), Jarvis works out where each piece belongs and proposes the\nchanges, and nothing is saved until the owner taps Save. The chat is answered by the owner's\n**Jarvis harness** on their PC (Claude or DeepSeek, through the local bridge) when it is on, the\nhub's cloud model when it is not, and an offline reader with neither.\n\nDesign rule from the owner: show the current level, click to go deeper, use Jarvis to find or\nmanage anything. Not a dashboard, not a CRM, not a file manager — no charts, stats, sidebars or\ntab bars.",
   "features": [
+   "A row can be held back from the AI, and the board says when one should be (Dec 25 2026) — found in passing while photographing the Forms profile wall: My Son carried a row labelled `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — until now the only thing that ever set `secret`/`noAi` was `imports.ts`, when the Life record said a field was sensitive. A number typed by hand, said in a chat or read off a photo sat in plain sight, counted as \"a detail a form can use\", and showed in the profile card's sample. The owner asked for one thing — *\"Yes, mark it secret\"* — and there was no way to do it: no change op touched those flags and no button existed. clears `secret` + `noAi` on one row, with an inverse that carries the exact prior flags back, so a row that was masked but AI-readable returns to being exactly that. It is not in `PUBLIC_OPS`: a brain that could un-hold a row could help itself to the number the row is keeping from it. `held back` chip beside its label — visible without hovering, because the strip is invisible on a phone. IN the row: what it is, and a `Keep it private` button. One press, right where the problem is. SHAPE of its value in two tiers. `never` — SSN, password, PIN, CVV, API key, seed phrase — is held back the moment the row is made, however it was typed, including when a model filed it. `warn` — account/routing/card/licence/passport number, or a run of 13+ digits — is left alone and nudged, because a form may genuinely need it and holding a row stops it being fillable at all. Counted in digits, not characters: a phone number is not a card number, and a warning that cries wolf is a warning nobody reads.",
    "Each profile card has its own spotlight (Dec 9 2026) — the bento cards are wrapped in Magic UI's Magic Card in orb mode (`data-component=\"@magicui/magic-card\"`), a spring-tracked glow in that profile's own hue, behind the glass. It REPLACES the card's hand-rolled `::after` spotlight rather than sitting on top of it: two spotlights on one card is mud, and the CSS one could not be sprung, blurred, or stilled under reduced motion. The 3D tilt stays.",
    "Talk to it — the hub's voice (\"Jarvis, …\") goes to the Profiles chat on any Profiles page, opens the answer in the peek card and reads it back, saying when changes are waiting for Save. Its one voice button is Jarvis's living 3D avatar (Nov 2026): at the start of the chat bar, in place of the old decorative orb, and in the open chat where the Dictate mic was (the Dictate mic is gone — one voice button, owner's rule). Tap the face to talk, tap again to stop; the ▾ beside it opens the avatar's settings above it.",
    "The one Profiles app (Nov 2026) — the same app is Jarvis › Dashboard › Profile, the Dashboard's Profiles tab and `/apps/profiles`. The old Profile tabs (Who you are, Business & personal, Life record, How you work) are gone from Jarvis; Connections, the Backend checklist, Finish setup and Saved documents live in Profiles › Settings (inside Jarvis). `/apps/jarvis#connections` opens Settings with Connections expanded.",
@@ -6403,6 +6404,10 @@
    "Syncs across devices via the hub's app_state blob sync when Supabase is configured; local only otherwise."
   ],
   "mustKeep": [
+   "A held row is held everywhere. `secret`/`noAi` rows stay out of `resolve.ts` candidates, the `forAgent` digest, `recallBridge` notes, the Websites library and `cardDetail`'s rows — they are counted as \"kept back\" instead. Marking a row private has to be the end of it.",
+   "No model may flip it. `hold_item` stays out of `PUBLIC_OPS`, so `sanitizeChanges` drops it from anything a brain returns.",
+   "Nothing is held back quietly that a form might need. Only `never`-level rows are marked on their own; `warn` asks.",
+   "The lock and the chip survive a phone. The row's action strip only appears on hover, so the `held back` chip and the amber `Keep it private` line must stay outside it.",
    "One spotlight per card, in that profile's hue. Both ends of the glow AND the rim gradient (`gradientFrom`/`gradientTo`, which colour the rim in orb mode too) stay inside the profile's own hue family. Left at the component's defaults they washed every card purple-and-pink whatever its hue.",
    "Jarvis › Profile shows only Profiles, and Profiles › Settings shows Connections and the Backend checklist working.",
    "Profiles never writes the Dashboard store on a device that has no Dashboard copy (it would overwrite the account's real folders); it reconciles first (`recallBridge.ts` `syncToRecall`).",
@@ -6502,6 +6507,7 @@
     "src/lib/profiles/integrations.test.ts",
     "src/lib/profiles/profiles.test.ts",
     "src/lib/profiles/research.test.ts",
+    "src/lib/profiles/sensitive.test.ts",
     "src/lib/profiles/style.test.ts"
    ]
   }

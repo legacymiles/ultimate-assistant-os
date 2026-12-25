@@ -312,6 +312,9 @@ export type Change =
   | { op: "add_item"; node: string; section: string; k: string; v: string; secret?: boolean; date?: string; money?: number; meta?: string }
   | { op: "set_item"; item: string; v: string; date?: string }
   | { op: "remove_item"; item: string }
+  // The owner's own privacy flip on one row. Never from a brain: a model
+  // must not be able to un-hold the number it is being kept away from.
+  | { op: "hold_item"; item: string; secret?: boolean; noAi?: boolean }
   | { op: "move_node"; node: string; parent: string }
   | { op: "link_node"; node: string; into: string }
   | { op: "rename_node"; node: string; name?: string; sub?: string }
