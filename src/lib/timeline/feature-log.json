@@ -1,5 +1,77 @@
 [
  {
+  "id": "e7993a66:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room, measured over the whole page",
+  "detail": "The colour-of-the-room check was failing and my own measurements had been hiding it. Three bugs, each of which produced a confident wrong number:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4aca5737:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "Rebuild the generated files over the rebased rows",
+  "detail": "The verify gate caught src/lib/timeline/app-records.json stale at HEAD while it was current in the working tree, which looked impossible until the cause showed itself: app-records.mjs reads feature-log.json, and feature-log.json had been resolved during a rebase by taking one side whole rather than ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "513e0f5a:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "Light the Router's room properly, measured rather than eyeballed",
+  "detail": "The colour of the room was failing and two rounds of my own measurement had been hiding it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6bc4262c:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A test copy can no longer steal the Startup shortcut",
+  "detail": "selfHeal re-points the owner's \"New Jarvis agent\" shortcut at whatever folder the bridge is running in. That is right for an install and wrong for a bridge started out of a git worktree to test a change: the worktree is deleted when the session ends, and the bridge then stops starting at sign-in wit",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6fafdaff:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "The Router finds the voice models, and shows where the disk went",
+  "detail": "The owner opened the Router and found half their machine missing: \"the live talking and tts and sts models i have downloaded etc\", and then asked where the storage is going.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf39e9c:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf39e9c:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf39e9c:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "180a5a80:jarvis",
   "date": "2026-12-24",
   "slug": "jarvis",
@@ -338,6 +410,24 @@
   "slug": "projects-timeline",
   "title": "A fetched clip shows its own first frame, not a film glyph",
   "detail": "The tile loads the video at #t=0.1 so the frame actually paints — a video parked at 0 shows grey on an iPhone, and grey reads as a broken clip. The play control sits over it on a scrim.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ba87cd77:jarvis",
+  "date": "2026-12-23",
+  "slug": "jarvis",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "ba87cd77:projects-timeline",
+  "date": "2026-12-23",
+  "slug": "projects-timeline",
+  "title": "The Router takes in the model table, and gflow finally shows up",
+  "detail": "Two asks, both about the same confusion: there were two places listing models, and the tool actually being used was on neither.",
   "group": "supporting",
   "source": "git"
  },
