@@ -1,5 +1,23 @@
 [
  {
+  "id": "61589b3f:images",
+  "date": "2026-12-25",
+  "slug": "images",
+  "title": "A picture never changes engine in silence",
+  "detail": "gflow explains every step down its own ladder in the notes of its answer, and pcDraw read only images and dropped them. A draw that quietly came out of Flux was captioned 'Flux 2 Klein on your PC' with no reason, and a failure said only 'gflow didn't return a picture.' stepDownNote() now repeats gfl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "61589b3f:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A picture never changes engine in silence",
+  "detail": "gflow explains every step down its own ladder in the notes of its answer, and pcDraw read only images and dropped them. A draw that quietly came out of Flux was captioned 'Flux 2 Klein on your PC' with no reason, and a failure said only 'gflow didn't return a picture.' stepDownNote() now repeats gfl",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "b06aa2d3:seedance-studio",
   "date": "2026-12-25",
   "slug": "seedance-studio",
