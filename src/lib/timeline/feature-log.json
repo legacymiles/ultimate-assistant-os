@@ -1,5 +1,32 @@
 [
  {
+  "id": "4500e949:jarvis",
+  "date": "2026-12-24",
+  "slug": "jarvis",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4500e949:jarvis-chat",
+  "date": "2026-12-24",
+  "slug": "jarvis-chat",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "4500e949:projects-timeline",
+  "date": "2026-12-24",
+  "slug": "projects-timeline",
+  "title": "A profile opens as a popup, and one card asks about every entry and deletion",
+  "detail": "Three complaints in one message, all the same shape: the thing he pressed did something somewhere he was not looking.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "0adc9f25:projects-timeline",
   "date": "2026-12-24",
   "slug": "projects-timeline",
