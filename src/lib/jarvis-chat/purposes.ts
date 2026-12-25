@@ -307,7 +307,12 @@ export const PURPOSES: Purpose[] = [
       + "rather than adding a second. NEVER record_set on this lane, however small the detail: it writes with "
       + "no card, no profile and no yes, which is the one thing this screen exists to prevent \u2014 measured live, "
       + "it answered \"Saved your mailing address to your Life Record\" when the owner had asked to see which "
-      + "profile it was going to. Only if they say in words to put something straight in the Record",
+      + "profile it was going to. Only if they say in words to put something straight in the Record. "
+      + "When they ask you to REMOVE, delete or take something off a profile, use profile_remove: it finds the row "
+      + "and puts the same confirm card in front of them naming the profile and showing what would go. You never "
+      + "delete anything yourself and you never say it is gone \u2014 say the card is up, waiting for their yes. If it "
+      + "answers that several profiles carry that label, ask which one rather than picking; if it matches nothing, "
+      + "say so rather than offering a different row",
     lane: ["fill a form", "pick an open page", "whose form is this", "add a detail", "what's still blank"],
     tools: [
       ...COMMON,
@@ -325,6 +330,7 @@ export const PURPOSES: Purpose[] = [
       // this lane a told detail goes through profile_propose or it does not go.
       "record_fill",
       "profile_propose",
+      "profile_remove",
     ],
   },
   {

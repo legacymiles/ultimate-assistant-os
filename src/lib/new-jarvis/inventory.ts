@@ -122,12 +122,13 @@ export function biggestMain(family: Family): number {
 }
 
 /** What a model is for, in the owner's terms rather than the vendor's. */
-export type ModelKind = "image" | "video" | "music" | "chat" | "sees" | "tool";
+export type ModelKind = "image" | "video" | "music" | "voice" | "chat" | "sees" | "tool";
 
 export const KIND_LABEL: Record<ModelKind, string> = {
   image: "Pictures",
   video: "Video",
   music: "Music & sound",
+  voice: "Voice & talking faces",
   chat: "Models you can talk to",
   sees: "Models that look at things",
   tool: "Tools",
@@ -137,13 +138,15 @@ export const KIND_NOTE: Record<ModelKind, string> = {
   image: "Draws and edits stills on your own graphics card. Free, and nothing leaves the machine.",
   video: "Turns a still into a moving shot. Free, and slow — minutes, not seconds.",
   music: "Writes, sings and reads music.",
+  voice:
+    "Speaking, lip sync and voice swapping \u2014 text to speech, speech to speech, and making a still face talk.",
   chat: "GGUF models in Bionic. Free and uncensored, and smaller than any Claude.",
   sees: "Shown a picture, they write about what is in it.",
   tool: "Small, single-job models the bigger ones lean on.",
 };
 
 /** Reading order: what the owner makes most often, first. */
-export const KIND_ORDER: ModelKind[] = ["video", "image", "music", "chat", "sees", "tool"];
+export const KIND_ORDER: ModelKind[] = ["video", "image", "voice", "music", "chat", "sees", "tool"];
 
 /** Which half of a family a file is. */
 export type Role = "main" | "part" | "addon";
@@ -235,6 +238,72 @@ const RULES: Rule[] = [
     kind: "tool",
     what: "Cuts a person or an object out of a picture.",
   },
+
+  // ---- Voice, speech and talking faces -------------------------------
+  //
+  // The lane the first version of this page left out entirely, and the owner
+  // noticed within a day: "the live talking and tts and sts models". Each of
+  // the three is a different job and gets its own row, named for the job and
+  // not for the paper it came from.
+  {
+    // Live talking. Wav2Lip is what LiveTalking drives; the others are the
+    // same job by other names, and cost nothing to recognise in advance.
+    test: /wav2lip|musetalk|ernerf|sadtalker|syncnet|liveportrait/,
+    family: "Wav2Lip",
+    kind: "voice",
+    what: "Live talking: makes a still face speak in time with a voice.",
+  },
+  {
+    // Jarvis's own speaking voice, on the CPU. See phonon-local-tts.
+    test: /phonon/,
+    family: "Phonon",
+    kind: "voice",
+    what: "Text to speech: Jarvis's own speaking voice, on the processor rather than the card.",
+  },
+  {
+    // Speech to speech. campplus is Seed-VC's speaker encoder, which IS the
+    // ability — without it there is no voice to convert to.
+    test: /seedvc|seed[-_]vc|campplus|(^|\/)rvc(\/|[-_])|so[-_]?vits/,
+    family: "Seed-VC",
+    kind: "voice",
+    what: "Speech to speech: keeps the words and the timing, swaps whose voice says them.",
+  },
+  {
+    test: /xtts|styletts|piper|kokoro|f5[-_]?tts|chatterbox|(^|\/)bark(\/|[-_])|coqui|vits/,
+    family: "Text to speech",
+    kind: "voice",
+    what: "Text to speech: types words and says them aloud.",
+  },
+  {
+    test: /whisper|wav2vec|paraformer/,
+    family: "Whisper",
+    kind: "voice",
+    what: "Speech to text: writes down what was said in a recording.",
+  },
+  {
+    test: /s3fd|retinaface|face[-_]?detect|scrfd|yolo[-_]?face/,
+    family: "Face finder",
+    kind: "tool",
+    what: "Finds the face in a frame, so the lip sync knows where the mouth is.",
+  },
+  {
+    test: /mmaudio|prismaudio|audiogen/,
+    family: "MMAudio",
+    kind: "music",
+    what: "Listens to a silent clip and writes the sound for it.",
+  },
+  {
+    test: /(^|\/)rife(\/|[-_])|film[-_]?net|interp/,
+    family: "RIFE",
+    kind: "tool",
+    what: "Fills in frames between frames, so a clip runs smoother.",
+  },
+  {
+    test: /seedvr|flashvsr|esrgan|swinir|chain[-_]?of[-_]?zoom/,
+    family: "Upscaler",
+    kind: "tool",
+    what: "Makes a finished picture or clip bigger without going soft.",
+  },
 ];
 
 /** The supporting halves. A VAE is not a model anybody picks. */
@@ -290,7 +359,7 @@ export function describe(file: WeightFile): Described {
   // Unknown, and said so. Inventing a description for a file nobody wrote a
   // rule for is how this page would start lying the week after it shipped.
   return {
-    family: file.name.replace(/\.(safetensors|gguf|ckpt|pt|pth|onnx|sft)$/i, "").replace(/[-_]/g, " "),
+    family: file.name.replace(/\.(safetensors|gguf|ckpt|pt|pth|onnx|sft|bin)$/i, "").replace(/[-_]/g, " "),
     kind: "tool",
     what: "Downloaded here. Nothing in Jarvis claims to know what it is yet.",
     role,
@@ -322,6 +391,9 @@ export const ENGINE_LABEL: Record<string, string> = {
   wan: "WanGP · Pinokio",
   bionic: "Bionic",
   comfy: "ComfyUI · Pinokio",
+  livetalking: "LiveTalking",
+  huggingface: "Hugging Face cache",
+  torch: "PyTorch cache",
 };
 
 export function engineLabel(app: string): string {

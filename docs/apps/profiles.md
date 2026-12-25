@@ -2,7 +2,7 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-09 — voice and writing samples, and the record Claude Code can read, written by hand
+Record reviewed: 2026-12-25 — a row can be held back from the AI, and the board says when one should be
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -24,6 +24,33 @@ manage anything. Not a dashboard, not a CRM, not a file manager — no charts, s
 tab bars.
 
 ## Features
+
+- **A row can be held back from the AI, and the board says when one should be (Dec 25 2026)** —
+  found in passing while photographing the Forms profile wall: My Son carried a row labelled
+  `ssn` as an ORDINARY row. Nothing was leaking, and nothing was stopping it either — until now
+  the only thing that ever set `secret`/`noAi` was `imports.ts`, when the Life record said a
+  field was sensitive. A number typed by hand, said in a chat or read off a photo sat in plain
+  sight, counted as "a detail a form can use", and showed in the profile card's sample. The
+  owner asked for one thing — *"Yes, mark it secret"* — and there was no way to do it: no change
+  op touched those flags and no button existed.
+  - **The flip.** `hold_item` (`src/lib/profiles/types.ts`, applied in `changes.ts`) sets or
+    clears `secret` + `noAi` on one row, with an inverse that carries the exact prior flags back,
+    so a row that was masked but AI-readable returns to being exactly that. It is **not** in
+    `PUBLIC_OPS`: a brain that could un-hold a row could help itself to the number the row is
+    keeping from it.
+  - **The control.** Every row has a lock in its action strip, and a held row wears a visible
+    `held back` chip beside its label — visible without hovering, because the strip is invisible
+    on a phone.
+  - **The nudge.** A row that reads sensitive and is still being handed out shows an amber line
+    IN the row: what it is, and a `Keep it private` button. One press, right where the problem
+    is.
+  - **The guard.** `sensitivityOf` (`src/lib/profiles/sensitive.ts`) grades a label and the
+    SHAPE of its value in two tiers. `never` — SSN, password, PIN, CVV, API key, seed phrase —
+    is held back the moment the row is made, however it was typed, including when a model filed
+    it. `warn` — account/routing/card/licence/passport number, or a run of 13+ digits — is left
+    alone and nudged, because a form may genuinely need it and holding a row stops it being
+    fillable at all. Counted in digits, not characters: a phone number is not a card number, and
+    a warning that cries wolf is a warning nobody reads.
 
 - **Each profile card has its own spotlight (Dec 9 2026)** — the bento cards are wrapped in
   Magic UI's Magic Card in orb mode (`data-component="@magicui/magic-card"`), a spring-tracked
@@ -217,6 +244,16 @@ tab bars.
 
 ## Must keep working
 
+- **A held row is held everywhere.** `secret`/`noAi` rows stay out of `resolve.ts` candidates,
+  the `forAgent` digest, `recallBridge` notes, the Websites library and `cardDetail`'s rows —
+  they are counted as "kept back" instead. Marking a row private has to be the end of it.
+- **No model may flip it.** `hold_item` stays out of `PUBLIC_OPS`, so `sanitizeChanges` drops it
+  from anything a brain returns.
+- **Nothing is held back quietly that a form might need.** Only `never`-level rows are marked on
+  their own; `warn` asks.
+- **The lock and the chip survive a phone.** The row's action strip only appears on hover, so the
+  `held back` chip and the amber `Keep it private` line must stay outside it.
+
 - **One spotlight per card, in that profile's hue.** Both ends of the glow AND the rim gradient
   (`gradientFrom`/`gradientTo`, which colour the rim in orb mode too) stay inside the profile's
   own hue family. Left at the component's defaults they washed every card purple-and-pink
@@ -298,5 +335,6 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/profiles/integrations.test.ts`
 - `src/lib/profiles/profiles.test.ts`
 - `src/lib/profiles/research.test.ts`
+- `src/lib/profiles/sensitive.test.ts`
 - `src/lib/profiles/style.test.ts`
 <!-- code:end -->

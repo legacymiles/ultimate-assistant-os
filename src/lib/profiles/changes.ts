@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { ROOT } from "./seed";
+import { sensitivityOf } from "./sensitive";
 import { findItem, isInside, parentOf, whereLabel } from "./tree";
 import type { Change, Item, ProfileNode, ProfilesData, Section } from "./types";
 
@@ -109,6 +110,14 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
         const s = sectionFor(n, c.section);
         const item: Item = { id: newId("i"), k: c.k.trim(), v: String(c.v ?? "").trim() };
         if (c.secret) item.secret = true;
+        // A Social Security number, a password, an API key: held back from the
+        // AI the moment it lands, however it was typed. The owner can let it out
+        // again from the row. "warn"-level rows are left alone and nudged on the
+        // page instead, because a form may genuinely need them.
+        if (sensitivityOf(item.k, item.v) === "never") {
+          item.secret = true;
+          item.noAi = true;
+        }
         if (c.date && /^\d{4}-\d{2}-\d{2}$/.test(c.date)) item.date = c.date;
         if (typeof c.money === "number" && Number.isFinite(c.money)) item.money = c.money;
         if (c.meta) item.meta = c.meta;
@@ -150,6 +159,27 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
           break;
         }
         if (!hit) skipped.push("Couldn't find the row to remove.");
+        break;
+      }
+      case "hold_item": {
+        const found = findItem(data, c.item);
+        if (!found) {
+          skipped.push("Couldn't find the row to hold back.");
+          break;
+        }
+        // The inverse carries the exact flags back, so a row that was `secret`
+        // but not `noAi` returns to being exactly that.
+        undo.unshift({ op: "hold_item", item: c.item, secret: Boolean(found.item.secret), noAi: Boolean(found.item.noAi) });
+        if (c.secret) found.item.secret = true;
+        else delete found.item.secret;
+        if (c.noAi) found.item.noAi = true;
+        else delete found.item.noAi;
+        done.push(
+          c.secret || c.noAi
+            ? `Held ${found.item.k} back from the AI`
+            : `${found.item.k} can be handed out again`,
+        );
+        focus = focus ?? found.node.id;
         break;
       }
       case "restore_item": {
@@ -363,6 +393,17 @@ export function describeChanges(data: ProfilesData, changes: Change[]): ChangeLi
       case "set_item": {
         const f = findItem(data, c.item);
         out.push({ mark: "edit", title: `${f?.item.k ?? "Row"} · ${f?.item.secret ? "••••" : (f?.item.v ?? "")} → ${f?.item.secret ? "••••" : c.v}`, detail: f?.section.title ?? "", where: f ? whereLabel(data, f.node.id) : "" });
+        break;
+      }
+      case "hold_item": {
+        const f = findItem(data, c.item);
+        const held = Boolean(c.secret || c.noAi);
+        out.push({
+          mark: "edit",
+          title: held ? `Hold ${f?.item.k ?? "row"} back from the AI` : `Let ${f?.item.k ?? "row"} be handed out again`,
+          detail: f?.section.title ?? "",
+          where: f ? whereLabel(data, f.node.id) : "",
+        });
         break;
       }
       case "remove_item": {

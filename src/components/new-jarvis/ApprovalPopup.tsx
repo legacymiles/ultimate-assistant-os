@@ -24,9 +24,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Shield, Brain, AlertTriangle } from "lucide-react";
+import { Shield, Brain, AlertTriangle, UserCog, Trash2 } from "lucide-react";
 import { BorderBeam } from "../magicui/border-beam";
-import { approvalHeading, approvalTone, chimeToneFor, stackBehind, type Approval } from "@/lib/new-jarvis/approvals";
+import { approvalAnswers, approvalHeading, approvalTone, chimeToneFor, stackBehind, type Approval } from "@/lib/new-jarvis/approvals";
 import { playChime } from "@/lib/new-jarvis/chime";
 import { describeKind } from "@/lib/new-jarvis/trust";
 import "./approval-popup.css";
@@ -35,12 +35,18 @@ export function ApprovalPopup({
   approvals,
   onGate,
   onMemory,
+  onProfile,
+  onOpenProfile,
 }: {
   approvals: Approval[];
   /** A harness gate: yes, "always" for this kind, or no. Returns what to say back. */
   onGate: (blockId: string, answer: boolean | "always") => string | Promise<string>;
   /** A proposed memory: keep it, or let it go. Returns what to say back. */
   onMemory: (proposalId: string, keep: boolean) => string | Promise<string>;
+  /** A detail for a profile, or one to take off it. Returns what to say back. */
+  onProfile?: (factId: string, yes: boolean) => string | Promise<string>;
+  /** Show the whole profile this card is about, so a yes is not blind. */
+  onOpenProfile?: (profileId: string, name: string) => void;
 }) {
   const top = approvals[0];
   const waiting = approvals.length;
@@ -53,10 +59,15 @@ export function ApprovalPopup({
   const answer = useCallback(
     async (yes: boolean | "always") => {
       if (!top) return;
-      const said = top.kind === "gate" ? await onGate(top.blockId, yes) : await onMemory(top.proposalId, yes !== false);
+      const said =
+        top.kind === "gate"
+          ? await onGate(top.blockId, yes)
+          : top.kind === "profile"
+            ? await (onProfile?.(top.factId, yes !== false) ?? "")
+            : await onMemory(top.proposalId, yes !== false);
       setFlash(said || "Done.");
     },
-    [top, onGate, onMemory],
+    [top, onGate, onMemory, onProfile],
   );
 
   useEffect(() => {
@@ -86,6 +97,11 @@ export function ApprovalPopup({
       const el = document.activeElement;
       const typing = el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
       if (typing) return;
+      // A dialog opened over this card owns the keyboard. Without this, reading
+      // the profile behind a deletion and pressing N to go back would answer
+      // the deletion instead — a shortcut that refuses something you were in
+      // the middle of checking is worse than no shortcut.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (e.key === "Escape" || e.key.toLowerCase() === "n") {
         e.preventDefault();
         void answer(false);
@@ -113,7 +129,17 @@ export function ApprovalPopup({
   }
 
   const tone = approvalTone(top);
-  const Mark = top.kind === "memory" ? Brain : tone === "grave" ? AlertTriangle : Shield;
+  const answers = approvalAnswers(top);
+  const Mark =
+    top.kind === "memory"
+      ? Brain
+      : top.kind === "profile"
+        ? top.op === "remove"
+          ? Trash2
+          : UserCog
+        : tone === "grave"
+          ? AlertTriangle
+          : Shield;
 
   return createPortal(
     <div className="njap" role="dialog" aria-modal="false" aria-label="Needs your yes" data-tone={tone}>
@@ -144,9 +170,21 @@ export function ApprovalPopup({
         {top.why && <p className="njap__why">{top.why}</p>}
         {top.context && <p className="njap__ctx">{top.kind === "gate" ? `While doing: ${top.context}` : top.context}</p>}
 
+        {/* A yes that deletes something must not be blind: the whole profile is
+            one press away, in a popup over this one, before answering. */}
+        {top.kind === "profile" && top.profileId && onOpenProfile && (
+          <button
+            type="button"
+            className="njap__open"
+            onClick={() => onOpenProfile(top.profileId as string, top.profileName)}
+          >
+            See everything on {top.profileName} first
+          </button>
+        )}
+
         <div className="njap__acts">
           <button type="button" className="njap__yes" onClick={() => void answer(true)}>
-            {top.kind === "memory" ? "Save it" : tone === "grave" ? "Yes, do it" : "Do it"}
+            {answers.yes}
           </button>
           {top.kind === "gate" && top.gateKind && (
             <button
@@ -159,7 +197,7 @@ export function ApprovalPopup({
             </button>
           )}
           <button ref={no} type="button" className="njap__no" onClick={() => void answer(false)}>
-            {top.kind === "memory" ? "Not that" : "No"}
+            {answers.no}
           </button>
         </div>
 
