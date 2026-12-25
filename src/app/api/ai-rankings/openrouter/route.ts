@@ -26,6 +26,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET() {
   try {
     const [{ models }, canEdit] = await Promise.all([getOrCatalogue(), viewerCanEdit()]);
+    // Same as the channel route: the board only marks rows as already added, so a null
+    // here costs the Added badge and nothing else. The search itself still answers.
     const board = await readBoard().catch(() => null);
 
     // Each row says whether it is already on the board, so the search can show

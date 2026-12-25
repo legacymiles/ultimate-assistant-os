@@ -39,8 +39,12 @@ function onBoardFinder(models: Parameters<typeof findExisting>[0]) {
 export async function GET() {
   try {
     const [feed, canEdit] = await Promise.all([getChannelFeed(), viewerCanEdit()]);
+    // The board is read only to mark rows that are already on it: when it cannot be
+    // read the tab still works, so this null is a visible downgrade, not a lost error.
     const board = await readBoard().catch(() => null);
     const isOnBoard = board ? onBoardFinder(board.models) : () => false;
+    // No doc means the owner has made no decisions yet, which is the same as a doc that
+    // will not read: every row shows its plain state instead of the whole tab failing.
     const doc = canEdit ? await readChannelDoc().catch(() => null) : null;
     const decisions: Decisions = doc?.decisions ?? {};
 
