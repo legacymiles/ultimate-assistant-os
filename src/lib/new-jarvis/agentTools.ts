@@ -342,9 +342,10 @@ export const AGENT_TOOLS: AgentTool[] = [
       "Offer details the owner has TOLD you for one of their profiles — their own, or one of their businesses. "
       + "Use this for anything a form would ask that the Life Record has no field for: a company's legal and trading "
       + "name, its EIN or company number, its registered and mailing address, its own phone and email, a licence "
-      + "number, an account reference with a supplier, a vehicle's VIN. Each detail becomes a card in Forms with "
-      + "Keep it / Not that, so NOTHING is saved until the owner says yes — tell them the cards are up in front of "
-      + "them, never that it is saved. Name the profile the way they do ('Northside Prints', 'me'); an unknown name "
+      + "number, an account reference with a supplier, a vehicle's VIN. Each detail becomes a card in the popup over "
+      + "whatever they are looking at, with Keep it / Not that, so NOTHING is saved until the owner says yes — tell "
+      + "them the card is up in front of them, never that it is saved, and never send them to a tab to find it. "
+      + "Name the profile the way they do ('Northside Prints', 'me'); an unknown name "
       + "creates that profile when they keep the first detail. Never a value they did not give you, and never a "
       + "password, card number or Social Security number — those go through record_capture, which never shows you "
       + "the value. A detail kept here is a normal row on the profile, so forms can use it; the owner hides it in "
@@ -380,6 +381,33 @@ export const AGENT_TOOLS: AgentTool[] = [
         },
       },
       required: ["profile", "facts"],
+    },
+  },
+  {
+    // Taking a row OFF a profile. Same door as putting one on: the owner's yes
+    // is what acts, and the card names the profile and shows what would go
+    // (owner, 2026-12-24: "i should be able to talk to my jarvis and tell it to
+    // remove things from my profile and it shows the pop up with the info
+    // asking to confirm the deletion from that profile").
+    name: "profile_remove",
+    kind: "hub",
+    route: "hub/profile_remove",
+    description:
+      "Offer to TAKE A DETAIL OFF one of the owner's profiles, when they ask you to remove, delete, take off or get "
+      + "rid of something on it. Say what it is labelled as they said it (\"my old address\" -> \"address\") and, when "
+      + "they named one, which profile. It finds the matching row and puts a confirm card in front of them showing "
+      + "the profile and the value: NOTHING is removed until they say yes, so tell them the card is up, never that "
+      + "it is gone. If several profiles carry that label the tool says which ones and removes nothing — ask them "
+      + "which one they mean and call it again with profile set. If the label matches nothing it says so; do not "
+      + "guess a different row. A row marked secret can be taken off too, and its value is never shown to you.",
+    parameters: {
+      type: "object",
+      properties: {
+        what: str("What the row is labelled, in the owner's words: \"mailing address\", \"EIN\", \"old phone\"."),
+        profile: str("Which profile it is on, when they named one: \"Northside Prints\", \"me\". Leave out if they did not."),
+        because: str("Why they said it should go, for the line under the card."),
+      },
+      required: ["what"],
     },
   },
   {

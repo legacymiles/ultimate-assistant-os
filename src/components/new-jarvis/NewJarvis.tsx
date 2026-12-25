@@ -129,6 +129,8 @@ import { JARVIS_KEY, loadJarvis, saveJarvis, uid } from "@/lib/jarvis/store";
 import { addMemory } from "@/lib/jarvis/memoryClient";
 import { ApprovalPopup } from "./ApprovalPopup";
 import { memoryFromProposal, pendingApprovals, withoutProposal } from "@/lib/new-jarvis/approvals";
+import { useIntake } from "@/lib/new-jarvis/forms/useIntake";
+import { ProfileSheet } from "./forms/ProfileSheet";
 import { isDashboardTool, runDashboardTool } from "@/lib/jarvis/dashboardBridge";
 import { isHubTool as isVideoHubTool } from "@/lib/video-hub/tools";
 import { isPersonaTool } from "@/lib/social-personas/jarvisTools";
@@ -418,6 +420,12 @@ export function NewJarvis() {
   // same bridge. A second browser would mean a second set of logins, which is
   // the whole thing the persistent profile exists to avoid.
   const forms = useFormAssistant(bridge.run, bridge.health.up && bridge.health.paired);
+  // What the Forms chat is waiting on. Read here as well as on the Forms page
+  // because the popup that asks about it is mounted here, over everything.
+  const intake = useIntake();
+  // The profile shown over the popup, so a yes that writes to his record is
+  // never the first time he sees what is on it.
+  const [openProfile, setOpenProfile] = useState("");
 
   // The chat bar's two senses.
   //
@@ -957,9 +965,11 @@ export function NewJarvis() {
           data,
         );
 
-        // Put the cards where they can be answered, so "it's up in front of
-        // you" is true rather than a direction to go somewhere.
-        if (added.length || moved.length) go("forms");
+        // No tab change. The card is answered in the popup over whatever he is
+        // looking at (owner, 2026-12-24: *"it should be a popup in the chat"*),
+        // so sending him to the Forms page would be moving him away from the
+        // chat he is talking to — the older code did that because the cards
+        // only existed down there.
 
         const where = match?.name ?? named;
         return {
@@ -975,6 +985,60 @@ export function NewJarvis() {
                   match ? "" : ` ${named} is not a profile yet — keeping the first one creates it.`
                 }`
               : `Nothing new to offer: ${skipped.join(" ")} Say that in one line.`,
+        };
+      }
+
+      if (tool === "profile_remove") {
+        // Taking a row off is the same road as putting one on: find it, show it,
+        // wait. The model never deletes, and it is never told the value of a row
+        // the owner has marked secret.
+        const { boardNow, proposeToProfiles } = await import("@/lib/new-jarvis/forms/useIntake");
+        const { findRemovable, nothingToRemove, whichOne } = await import("@/lib/new-jarvis/forms/remove");
+
+        const what = String(args.what ?? "").trim();
+        if (!what) throw new Error("Say what the row is labelled, in their words.");
+        const profile = String(args.profile ?? "").trim();
+
+        const data = boardNow();
+        const found = findRemovable(data, what, profile || undefined);
+        if (!found.length) {
+          return { removed: [], note: `${nothingToRemove(what, profile || undefined)} Say that in one line and ask what they meant.` };
+        }
+
+        // More than one profile carrying the label is a QUESTION, not a guess.
+        // Several rows on the SAME profile are one answer, so they go up
+        // together — "take my old phone numbers off the shop" means all of them.
+        const profiles = new Set(found.map((f) => f.profileId));
+        if (profiles.size > 1) {
+          return {
+            candidates: found.map((f) => ({ profile: f.profileName, label: f.k })),
+            note: `${whichOne(found)} Ask which one; remove nothing.`,
+          };
+        }
+
+        const { added, skipped } = proposeToProfiles(
+          found.map((f) => ({
+            op: "remove" as const,
+            itemId: f.itemId,
+            profileId: f.profileId,
+            profileName: f.profileName,
+            kind: f.kind,
+            section: f.section,
+            k: f.k,
+            v: f.v,
+            why: String(args.because ?? "").trim() || "You asked Jarvis to take it off.",
+          })),
+          data,
+        );
+
+        const where = found[0].profileName;
+        return {
+          asking: added.map((f) => f.k),
+          profile: where,
+          ...(skipped.length ? { skipped } : {}),
+          note: added.length
+            ? `${added.length === 1 ? "A confirm card is" : `${added.length} confirm cards are`} up in front of them now, naming ${where} and showing what would go — NOTHING is removed yet. Say so in one short line and never say it is deleted.`
+            : `Nothing to ask: ${skipped.join(" ")} Say that in one line.`,
         };
       }
 
@@ -1358,12 +1422,11 @@ export function NewJarvis() {
           .filter((f) => f.k && f.v);
         if (!rows.length) throw new Error("Nothing to offer: say the detail and its value.");
         const { added, skipped } = proposeToProfiles(rows, data);
-        go("forms");
         return {
           offered: added.map((f) => f.k),
           ...(skipped.length ? { skipped } : {}),
           note: added.length
-            ? `Waiting in Forms under ${mine?.name ?? "My Profile"} for Keep it / Not that — NOT saved. Say that in one short line, and never say it is saved.`
+            ? `A card is up in front of them now, under ${mine?.name ?? "My Profile"}, with Keep it / Not that — NOT saved. Say that in one short line, and never say it is saved.`
             : `Nothing new to offer: ${skipped.join(" ")} Say that in one line.`,
         };
       }
@@ -1676,7 +1739,35 @@ ${reflex.best.excerpt ?? ""}`.trim()
   // Nothing that needs a yes is left inside a message to be scrolled past
   // (owner, 2026-12-15). Gates and proposed memories go to one popup over the
   // conversation; see lib/new-jarvis/approvals.ts.
-  const approvals = useMemo(() => pendingApprovals(blocks, store?.proposals ?? []), [blocks, store?.proposals]);
+  //
+  // Forms' cards come here too (owner, 2026-12-24: *"the accept or deny for
+  // entries and deletions should be only 1 and it should be a popup in the
+  // chat. i had to go search to find it before"*). They used to be answered in
+  // a section of the Forms page, which is the searching he meant: a detail he
+  // had just dictated was waiting below the fold. One queue, one popup, over
+  // whatever he is looking at.
+  const approvals = useMemo(
+    () => pendingApprovals(blocks, store?.proposals ?? [], intake.pending),
+    [blocks, store?.proposals, intake.pending],
+  );
+
+  /** Keep it / take it off — answered on the popup, written by Profiles. */
+  const answerProfileCard = useCallback(
+    (factId: string, yes: boolean): string => {
+      const fact = intake.pending.find((f) => f.id === factId);
+      if (!fact) return "That one is already answered.";
+      if (yes) {
+        intake.keep(fact);
+        forms.refreshBoard();
+        return fact.op === "remove"
+          ? `Taken off ${fact.profileName}. You can put it back in Profiles under "Changed today".`
+          : `Saved to ${fact.profileName} › ${fact.section}.`;
+      }
+      intake.drop(fact);
+      return fact.op === "remove" ? `Left alone — it stays on ${fact.profileName}.` : "Dropped, and not saved.";
+    },
+    [forms, intake],
+  );
 
   const answerGateFromPopup = useCallback(
     (id: string, yes: boolean | "always") => {
@@ -2429,7 +2520,24 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
       {/* Anything waiting for a yes, in front of him, wherever he is on the
           page — never a button to go and find. */}
-      <ApprovalPopup approvals={approvals} onGate={answerGateFromPopup} onMemory={answerMemory} />
+      <ApprovalPopup
+        approvals={approvals}
+        onGate={answerGateFromPopup}
+        onMemory={answerMemory}
+        onProfile={answerProfileCard}
+        onOpenProfile={(id) => setOpenProfile(id)}
+      />
+      {/* Opened from the card above, over it, so the check and the answer are
+          one flow instead of two places. */}
+      <ProfileSheet
+        profileId={openProfile}
+        data={forms.boardData}
+        onClose={() => setOpenProfile("")}
+        onOpenProfiles={() => {
+          setOpenProfile("");
+          go("profiles");
+        }}
+      />
     </div>
   );
 }

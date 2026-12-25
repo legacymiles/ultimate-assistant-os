@@ -1432,6 +1432,14 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **Refresh arena scores daily, and show what a filter hides** — A leaderboard whose scores are only ever typed in by hand goes quietly wrong, so the daily check now has two halves: Hugging Face for new releases, which still land in the inbox for approval, and Art…
 - **The same chat bar as every other app.** The composer is the hub's one shared `ChatComposer` (`src/components/chat-shell/ChatComposer.tsx`): the box grows as you type and only then scrolls, Enter sends and Shift+Enter makes a new line, pictures, clips and audio you attach show as thumbnails with their own remove cross, and everything this chat adds — the model picker, the browser and screen toggles, Enhance, the mic, the Cinema bar and the @ / # / / menus, which still own the Enter key while one of them is open — sits inside that one bar rather than replacing it. What the chat can reach, and the lane it runs in, are unchanged.
 
+- **Forms: a profile opens as a popup, and ONE card asks about every entry and every deletion (Dec 24 2026, later again)** — Three complaints in one message, and all three were the same shape: the thing he pressed did something somewhere he was not looking.
+
+  *"it should be like a popup when useers click on a profile it opens bigger so u can see all of the info."* Pressing a profile card used to toggle the form's scope silently and hide "what is inside" behind a chevron that grew the page BELOW the wall of cards — in a 22rem column on a laptop, under the fold. So he pressed a profile, nothing he could see happened, and he reported that profiles do not open. They now open in a real dialog over the page (`src/components/new-jarvis/forms/ProfileSheet.tsx`): full width, scrolled by itself, Escape or Close to shut, every section and every row of the profile and of everything inside it. The card has exactly two labelled acts — press the card to OPEN it, press the bar underneath to *Use this one for the form* — so neither press is a guess.
+
+  *"the accept or deny for entries and deletions should be only 1 and it should be a popup in the chat. i had to go search to find it before."* The cards were drawn in a "Waiting for you" section of the Forms page, which is the searching he meant. They now go into the one queue that already comes to him — `pendingApprovals` in `src/lib/new-jarvis/approvals.ts`, drawn by `ApprovalPopup` over whatever he is looking at, the same place a stopped harness run and a proposed memory arrive. The chat no longer switches him to the Forms tab either; the card finds him. "Waiting for you" kept its list and LOST its buttons, because two Keep it buttons in two places are two answers to one question.
+
+  *"i should be able to talk to my jarvis and tell it to remove things from my profile and it shows the pop up with the info asking to confirm the deletion from that profile."* There was no door for that at all — the chat could only tell him to go and do it in Profiles. A removal now takes the same road as an entry: the new `profile_remove` tool (`src/lib/new-jarvis/forms/remove.ts`, pure, 16 tests) finds the row by its label as he said it, and the confirm card names the profile, shows what would go, and offers *See everything on {name} first* which opens the profile dialog over the card. Nothing is deleted by a model, ever. A label on more than one profile is a QUESTION — it returns the list and removes nothing — and a row marked secret can be taken off while its value is never carried, never shown and never sent to a model. A yes becomes Profiles' own `remove_item`, so it is in "Changed today" with an undo, and the card says so.
+
 ## Must keep working
 
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
@@ -1838,6 +1846,22 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
   views; events, clashes, the today pill and the selected day behave exactly as before, with the
   bill chips added under the date.
 
+- **A profile opens over the page, never under it.** `ProfileSheet` is a portal dialog. If a future
+  edit puts the profile's rows back inline, this breaks in exactly the way the owner reported twice:
+  on his board the panel lands below the fold of a narrow column and the press reads as dead.
+
+- **One accept/deny, in the popup.** Entries and deletions both become `ProfileApproval`s in
+  `pendingApprovals`. No surface draws its own Keep it button for an intake card — a second one is a
+  second answer to the same question, and the Forms page's list is deliberately read-only.
+
+- **A model never deletes.** `profile_remove` only ever proposes; the owner's yes is what calls
+  `remove_item`. Several profiles carrying the label returns the list, not a guess. A secret row's
+  value is never put in the candidate, the card or a prompt.
+
+- **A dialog over the approval card owns the keyboard.** `ApprovalPopup` bails out of its Y/N
+  shortcut while any `[role="dialog"][aria-modal="true"]` is open, so reading the profile behind a
+  deletion and pressing Escape or N goes back instead of answering it.
+
 ## Requested, not built yet
 
 - **Missed payments, as its own thing** — the owner's words, 7 Dec 2026: *"u would have to set up
@@ -2156,6 +2180,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/forms/intake.test.ts`
 - `src/lib/new-jarvis/forms/keys.test.ts`
 - `src/lib/new-jarvis/forms/match.test.ts`
+- `src/lib/new-jarvis/forms/remove.test.ts`
 - `src/lib/new-jarvis/forms/resolve.test.ts`
 - `src/lib/new-jarvis/forms/scope.test.ts`
 - `src/lib/new-jarvis/forms/wire.test.ts`

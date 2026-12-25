@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  approvalAnswers,
   approvalHeading,
   approvalTone,
   chimeToneFor,
@@ -10,6 +11,23 @@ import {
 } from "./approvals";
 import { newBlock, type Block, type Gate } from "./types";
 import type { JarvisStore, MemoryProposal } from "@/lib/jarvis/types";
+import type { IntakeFact } from "./forms/intake";
+
+function card(over: Partial<IntakeFact> = {}): IntakeFact {
+  return {
+    id: "f1",
+    profileId: "shop",
+    profileName: "Northside Prints",
+    kind: "business",
+    section: "Details",
+    k: "EIN",
+    v: "88-1234567",
+    why: "You told Jarvis in the Forms chat.",
+    at: "2026-12-24T10:00:00.000Z",
+    state: "pending",
+    ...over,
+  };
+}
 
 function block(command: string, gate: Partial<Gate> | null = null): Block {
   const b = newBlock({ command, mode: "do" });
@@ -139,5 +157,64 @@ describe("chimeToneFor", () => {
     expect(chimeToneFor(pendingApprovals([], [proposal("p1", "2026-12-15T10:00:00.000Z")])[0])).toBe("memory");
     expect(chimeToneFor(pendingApprovals([block("a", { risk: "act" })], [])[0])).toBe("ask");
     expect(chimeToneFor(pendingApprovals([block("a", { risk: "grave" })], [])[0])).toBe("grave");
+  });
+});
+
+
+// ---------------------------------------------------------------------------
+// The Forms cards, in the ONE popup.
+//
+// Owner, 2026-12-24: *"the accept or deny for entries and deletions should be
+// only 1 and it should be a popup in the chat. i had to go search to find it
+// before."* These hold the queue to that: both kinds arrive here, they are
+// worded as themselves, and a card that has been answered leaves.
+// ---------------------------------------------------------------------------
+describe("profile cards in the one queue", () => {
+  it("asks about a detail the chat was told, naming the profile", () => {
+    const [a] = pendingApprovals([], [], [card()]);
+    expect(a.kind).toBe("profile");
+    expect(approvalHeading(a)).toBe("Add this to Northside Prints?");
+    expect(a.title).toBe("EIN — 88-1234567");
+    expect(approvalAnswers(a)).toEqual({ yes: "Keep it", no: "Not that" });
+    expect(approvalTone(a)).toBe("ask");
+  });
+
+  it("asks about a deletion in the same place, worded as a deletion", () => {
+    const [a] = pendingApprovals([], [], [card({ op: "remove", itemId: "i5" })]);
+    expect(approvalHeading(a)).toBe("Take this off Northside Prints?");
+    expect(approvalAnswers(a)).toEqual({ yes: "Yes, take it off", no: "No, keep it" });
+    // Not grave — Profiles keeps the undo — but not a plain yes either.
+    expect(approvalTone(a)).toBe("careful");
+    expect(a.why).toContain("Forms stop filling from it");
+  });
+
+  it("never shows the value of a row the owner keeps back", () => {
+    const [a] = pendingApprovals([], [], [card({ op: "remove", itemId: "i3", k: "Social Security number", v: "" })]);
+    expect(a.title).toBe("Social Security number");
+    expect(a.why).toContain("kept back");
+  });
+
+  it("says when a card was re-aimed, instead of leaving it a mystery", () => {
+    const [a] = pendingApprovals([], [], [card({ movedFrom: "my shop" })]);
+    expect(a.context).toContain("Moved here from my shop");
+  });
+
+  it("leaves the queue once it is answered", () => {
+    expect(pendingApprovals([], [], [card({ state: "kept" }), card({ id: "f2", state: "dropped" })])).toEqual([]);
+  });
+
+  it("comes after a stopped run and before a memory, and never changes a gate", () => {
+    const list = pendingApprovals(
+      [block("a", { risk: "act" })],
+      [proposal("p1", "2026-12-24T10:00:00.000Z")],
+      [card()],
+    );
+    expect(list.map((a) => a.kind)).toEqual(["gate", "profile", "memory"]);
+    expect(approvalAnswers(list[0])).toEqual({ yes: "Do it", no: "No" });
+    expect(approvalAnswers(list[2])).toEqual({ yes: "Save it", no: "Not that" });
+  });
+
+  it("is unchanged for every chat that has no Forms cards", () => {
+    expect(pendingApprovals([block("a", { risk: "act" })], [])).toHaveLength(1);
   });
 });

@@ -47,6 +47,23 @@ export const INTAKE_KEY = "forms-intake:v1";
 /** One detail the chat was told, and where it thinks it belongs. */
 export interface IntakeFact {
   id: string;
+  /**
+   * What the owner is being asked.
+   *
+   * "add" is a detail the chat was told. "remove" is a row already on a profile
+   * that they asked to take off it (owner, 2026-12-24) — the same card, the same
+   * yes, because a deletion needs that confirmation more than an entry does, not
+   * less. Absent means "add": every card written before removals existed.
+   */
+  op?: "add" | "remove";
+  /**
+   * For a removal: the Profiles item id the yes acts on.
+   *
+   * The id, not the label, because by the time the card is answered the owner
+   * may have edited the row in Profiles — and removing "whatever is labelled
+   * Mailing address now" is not what they agreed to.
+   */
+  itemId?: string;
   /** The profile it is for, when the chat matched one on the board. */
   profileId?: string;
   /**
@@ -106,9 +123,15 @@ export function readIntake(raw: unknown): IntakeStore {
   for (const f of r.facts) {
     const k = String(f?.k ?? "").trim();
     const v = String(f?.v ?? "").trim();
-    if (!k || !v) continue;
+    const op = f?.op === "remove" ? "remove" : "add";
+    const itemId = String(f?.itemId ?? "").trim();
+    // A removal needs no value (a secret row carries none) but it is nothing
+    // without the row it acts on. An entry is nothing without its value.
+    if (!k) continue;
+    if (op === "remove" ? !itemId : !v) continue;
     facts.push({
       id: String(f.id ?? `f-${facts.length}`),
+      ...(op === "remove" ? { op: "remove" as const, itemId } : {}),
       ...(f.profileId ? { profileId: String(f.profileId) } : {}),
       profileName: String(f.profileName ?? "You").trim() || "You",
       kind: f.kind === "business" ? "business" : "person",
@@ -124,10 +147,25 @@ export function readIntake(raw: unknown): IntakeStore {
   return { version: 1, facts };
 }
 
-/** Two facts are the same when they target the same profile with the same label. */
-function sameTarget(a: Pick<IntakeFact, "profileId" | "profileName" | "k">, b: Pick<IntakeFact, "profileId" | "profileName" | "k">): boolean {
+/**
+ * Two facts are the same when they target the same profile with the same label.
+ *
+ * Two REMOVALS are the same when they act on the same row, whatever it is
+ * called — and a removal is never the same card as an entry, because "add my
+ * new address" and "take the old one off" are two questions and answering one
+ * must not be read as answering the other.
+ */
+function sameTarget(a: Pick<IntakeFact, "profileId" | "profileName" | "k" | "op" | "itemId">, b: Pick<IntakeFact, "profileId" | "profileName" | "k" | "op" | "itemId">): boolean {
+  const aRemove = a.op === "remove";
+  if (aRemove !== (b.op === "remove")) return false;
+  if (aRemove) return Boolean(a.itemId) && a.itemId === b.itemId;
   const target = a.profileId && b.profileId ? a.profileId === b.profileId : normalise(a.profileName) === normalise(b.profileName);
   return target && normalise(a.k) === normalise(b.k);
+}
+
+/** True when this card asks to take a row off a profile rather than add one. */
+export function isRemoval(fact: Pick<IntakeFact, "op">): boolean {
+  return fact.op === "remove";
 }
 
 /** True when the board already holds this exact row, so there is nothing to ask. */
@@ -171,18 +209,21 @@ export function addFacts(
   for (const raw of incoming) {
     const k = raw.k?.trim();
     const v = raw.v?.trim();
-    if (!k || !v) {
-      skipped.push("A detail with no label or no value.");
+    const removal = raw.op === "remove";
+    const itemId = raw.itemId?.trim();
+    if (!k || (removal ? !itemId : !v)) {
+      skipped.push(removal ? "A removal with no row to act on." : "A detail with no label or no value.");
       continue;
     }
     const fact: IntakeFact = {
       id: `fact-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      ...(removal ? { op: "remove" as const, itemId: itemId as string } : {}),
       ...(raw.profileId ? { profileId: raw.profileId } : {}),
       profileName: raw.profileName?.trim() || "You",
       kind: raw.kind === "business" ? "business" : "person",
       section: raw.section?.trim() || "Details",
       k,
-      v,
+      v: v ?? "",
       why: raw.why?.trim() || "You told Jarvis in the Forms chat.",
       at: raw.at ?? new Date().toISOString(),
       state: "pending",
@@ -206,13 +247,21 @@ export function addFacts(
       // through and lands as a normal card for the profile they just named.
     }
 
-    if (alreadyOnBoard(data, fact)) {
+    if (!removal && alreadyOnBoard(data, fact)) {
       skipped.push(`${fact.profileName} already has that ${fact.k}.`);
       continue;
     }
 
     const at = facts.findIndex((f) => f.state !== "kept" && sameTarget(f, fact));
     if (at >= 0) {
+      if (removal) {
+        skipped.push(
+          facts[at].state === "dropped"
+            ? `You already said to keep that ${fact.k}.`
+            : `Taking off that ${fact.k} is already waiting for your yes.`,
+        );
+        continue;
+      }
       if (normalise(facts[at].v) === normalise(fact.v)) {
         skipped.push(
           facts[at].state === "dropped"
@@ -264,6 +313,13 @@ export function forget(store: IntakeStore, id: string): IntakeStore {
 export function changesFor(fact: IntakeFact, data: ProfilesData | null | undefined): Change[] {
   const node = fact.profileId ? data?.nodes?.[fact.profileId] : undefined;
 
+  // A removal acts on the row itself, so it needs no profile lookup and never
+  // creates anything. Profiles' own `remove_item` keeps the undo, which is why
+  // a deletion answered here can still be taken back in "Changed today".
+  if (fact.op === "remove") {
+    return fact.itemId ? [{ op: "remove_item", item: fact.itemId }] : [];
+  }
+
   if (!node) {
     const ref = `new:${fact.id}`;
     return [
@@ -293,6 +349,9 @@ export function changesFor(fact: IntakeFact, data: ProfilesData | null | undefin
 
 /** The sentence the page shows when a fact is kept. */
 export function keptLine(fact: IntakeFact, created: boolean): string {
+  if (fact.op === "remove") {
+    return `Taken off ${fact.profileName} › ${fact.section}. Forms no longer fill from it. You can put it back in Profiles under "Changed today".`;
+  }
   return created
     ? `Saved to a new ${fact.kind === "business" ? "business" : "person"} profile, ${fact.profileName}. Forms fill from it now.`
     : `Saved to ${fact.profileName} › ${fact.section}. Forms fill from it now.`;
