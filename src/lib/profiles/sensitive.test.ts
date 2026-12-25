@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyChanges, describeChanges, sanitizeChanges } from "./changes";
 import { seedProfiles } from "./seed";
-import { sensitivityOf } from "./sensitive";
+import { sensitivityNote, sensitivityOf } from "./sensitive";
 import { findItem } from "./tree";
 import type { Item, ProfilesData } from "./types";
 
@@ -42,6 +42,21 @@ describe("what counts as sensitive", () => {
     expect(sensitivityOf("Shirt size", "Youth M")).toBe(null);
     expect(sensitivityOf("Phone", "513-555-0184")).toBe(null);
     expect(sensitivityOf("Pickup", "3:05 pm, east gate")).toBe(null);
+  });
+});
+
+describe("what the warning says", () => {
+  // The line shows on a row that is NOT held back. Saying "is held back" there
+  // told the owner a number was safe while it sat in the open two lines above.
+  it("describes the row as it stands, both tiers", () => {
+    expect(sensitivityNote("never", "ssn")).toContain("Right now it still is");
+    expect(sensitivityNote("never", "ssn")).not.toMatch(/is held back/);
+    expect(sensitivityNote("warn", "Account number")).toContain("still being handed out");
+  });
+
+  it("names the row and never the value", () => {
+    expect(sensitivityNote("never", "ssn").startsWith("ssn")).toBe(true);
+    expect(sensitivityNote("never", "  ")).toContain("This row");
   });
 });
 

@@ -61,10 +61,16 @@ export function sensitivityOf(label: string, value = ""): Sensitivity {
   return null;
 }
 
-/** Said on the row itself, so the owner knows what it is warning about. */
+/**
+ * Said on the row itself. This line only ever appears on a row that is NOT
+ * held back yet — it is the warning, not the receipt — so both tiers describe
+ * the row as it stands. Written the other way round it told the owner his
+ * son's Social Security number was held back while it sat in the open two
+ * lines above, which is worse than saying nothing.
+ */
 export function sensitivityNote(level: Exclude<Sensitivity, null>, label: string): string {
   const k = label.trim() || "This row";
   return level === "never"
-    ? `${k} is held back from the AI. You can still see and copy it here.`
-    : `${k} reads like a number the AI should not see. It is still being handed out.`;
+    ? `${k} should never be handed to the AI. Right now it still is.`
+    : `${k} reads like a number the AI should not see. Right now it is still being handed out.`;
 }
