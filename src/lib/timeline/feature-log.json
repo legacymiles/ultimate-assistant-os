@@ -1,10 +1,28 @@
 [
  {
+  "id": "b6d7657e:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
+  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "cf368bc5:chat-shell",
   "date": "2026-12-25",
   "slug": "chat-shell",
   "title": "The Generate button actually paints its gradient",
   "detail": "A global unlayered 'button { background: none }' rule beat every Tailwind bg-* utility, so the send button had no colour at all. The gradient now lives in a .chat-send class, which outranks that rule.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "de2317fa:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
+  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
   "group": "supporting",
   "source": "git"
  },
