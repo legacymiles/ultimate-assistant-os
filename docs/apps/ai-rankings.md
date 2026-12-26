@@ -73,6 +73,16 @@ everything else, and below the column layout the same sort is a select. A `Best 
 names the leaders the overall order hides. The holes above are only filled in while the list is in
 rank order: sorted by cost, a missing #2 is not a hole.
 
+
+**Must keep working**
+- The header search reaches OpenRouter on **every** view, not just the ranked board. On
+  Charts especially: that is where comparing happens.
+- Searching for a model you already own answers "already on your board". It must never
+  come back empty — an empty answer reads as a broken connection.
+- A model Artificial Analysis has not measured is never given an invented intelligence
+  or speed, and is never dropped without a word. It goes in the amber panel under the
+  chart with its real price.
+
 ## Staying current
 
 `.github/workflows/ai-rankings-sweep.yml` calls `POST /api/ai-rankings/sweep` once a day (13:17
@@ -395,6 +405,49 @@ and the 2026-12-24 run log says exactly that. The repo variable `PERSONAS_SITE_U
 `https://bighomieai.com`; it is the **secret** that is missing. Until it is set in both places —
 `gh secret set AI_RANKINGS_SWEEP_TOKEN` and the same value as a Cloudflare Worker secret — the
 only thing that refreshes the live board is opening the app. A green check is not a working job.
+
+## Searching OpenRouter from anywhere, and comparing a model nobody measured (2026-12-25)
+
+The owner, still unable to do the thing the previous change was supposed to deliver:
+*"U DONT HAVE A CLI, MCP OR API FOR OPENROUTER? WHY CANT I SEARCH OTHER MODELS STILL
+LIKE IF I WAANT TO COMPARE OPUS 5.5 U DONT HAVE TO ADD IT I WANT TO DO IT FROM
+OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM."*
+
+Three separate causes, each measured on the live site before anything was changed.
+
+**1. The inline OpenRouter results only rendered on the ranked board.** The search box
+sits in the header of all three views, but the panel under it was gated on `!view`, so
+on **Charts** — the one page you go to in order to *compare* two models — typing a name
+did nothing whatsoever. It now runs on every view, and renders directly under the
+header instead of below the entire page, where it was invisible even once it did run.
+
+**2. A model you already own came back as nothing.** The panel filtered out anything
+with `onBoard`, and `anthropic/claude-opus-5.5` is on the board. So the one search the
+owner actually ran returned an empty result, which reads exactly like "not connected".
+Results now include what you own, marked **✓ Already on your board**, ordered by how
+well they match rather than by whether you have them — typing "opus 5.5" puts Opus 5.5
+first and offers Opus 5.6 under it.
+
+**3. The Charts page held 53 models and OpenRouter has ~350.** This is the real one.
+Intelligence and measured speed come from Artificial Analysis, which has benchmarked
+**46 of OpenRouter's 347 text models**. Opus 5.5 is one of the other 301, so it could
+not be put on a chart at any price — the lab's own search box only ever filtered the
+measured 53. That box now reaches the whole catalogue (`orSuggestions` in `PerfLab.tsx`,
+fetched once on the first keystroke). Picking an unmeasured model adds it with its real
+OpenRouter price, context window and standard-task cost, and it appears under the chart
+in a marked panel: *"1 model here with no measured speed or intelligence"*, saying AA
+has not benchmarked it yet. It is never estimated onto the plot and never silently
+dropped — those were the only two previous outcomes, and both were wrong.
+
+A model added this way lives in that browser session only: the lab's dataset is rebuilt
+from AA and OpenRouter every six hours, and writing a blank-metric row into it would put
+a permanent empty row on everyone's charts. **+ Add model** on the board is how one is
+kept.
+
+Also: `:batch` endpoints and `~` moving aliases are second doors to models already in
+the list. Searching "opus" returned seventeen rows, eight of them "(batch)" copies.
+`isAliasId` keeps them out of the inline panel and ranks them last everywhere else; the
+full OpenRouter panel still lists them.
 
 ## Performance lab — intelligence vs measured speed (2026-12-15)
 

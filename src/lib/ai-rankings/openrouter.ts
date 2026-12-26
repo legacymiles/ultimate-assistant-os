@@ -285,6 +285,9 @@ export function searchOrModels(models: OrModel[], query: string, limit = 40): Or
     // model with no free endpoint just because "qwen" hit.
     if (missed) continue;
     if (m.free) score += 3;
+    // A ":batch" endpoint or a "~" alias is the same model by another door:
+    // still findable, never ahead of the real entry it duplicates.
+    if (isAliasId(m.id)) score -= 1000;
     hits.push({ model: m, score });
   }
 
@@ -307,4 +310,67 @@ export function categoryForOrModel(m: Pick<OrModel, "outputModalities">): string
   if (out.includes("image")) return "image";
   if (out.includes("audio")) return "tts";
   return "llm";
+}
+
+/**
+ * An id that is a second door to a model already in the list, not a model.
+ *
+ * OpenRouter publishes ":batch" endpoints and "~" moving aliases beside the
+ * real entries. Searching "opus" returned seventeen rows, eight of them
+ * "(batch)" copies of the same model — noise the owner has to read past
+ * before finding the one they meant. They are still in the catalogue; they
+ * just stop competing for the first screenful.
+ */
+export function isAliasId(id: string): boolean {
+  return id.startsWith("~") || id.includes(":batch");
+}
+
+/**
+ * An OpenRouter model as a row the Charts page can hold.
+ *
+ * Price, context and what it costs to run are real, read straight from
+ * OpenRouter. Intelligence and speed are left null ON PURPOSE: those are
+ * Artificial Analysis measurements, and AA has measured 46 of OpenRouter's
+ * ~350 text models. A model it has not measured enters the lab with its
+ * true prices and says plainly that it has no measured numbers yet, rather
+ * than being estimated onto a chart or silently dropped — which is what it
+ * did before, and is why "I can't compare Opus 5.5" was true.
+ */
+export function orToPerfRow(m: OrModel): {
+  name: string;
+  vendor: string;
+  slug: string;
+  orId: string;
+  intel: null;
+  effort: string;
+  tps: null;
+  ttfa: null;
+  aaCost: null;
+  aaTime: null;
+  pin: number | null;
+  pout: number | null;
+  ctx: string;
+  type: "free" | "paid";
+  open: boolean;
+  note: string;
+} {
+  const ctx = m.contextLength;
+  return {
+    name: m.name,
+    vendor: m.vendor,
+    slug: m.id.replace(/[^a-z0-9]+/gi, "-").toLowerCase(),
+    orId: m.id,
+    intel: null,
+    effort: "",
+    tps: null,
+    ttfa: null,
+    aaCost: null,
+    aaTime: null,
+    pin: m.pin,
+    pout: m.pout,
+    ctx: ctx === null ? "N/A" : ctx >= 1e6 ? `${Math.round(ctx / 1e5) / 10}M` : ctx >= 1000 ? `${Math.round(ctx / 1000)}K` : String(ctx),
+    type: m.free ? "free" : "paid",
+    open: m.openWeights,
+    note: "Added from OpenRouter. Artificial Analysis has not measured its speed or intelligence yet.",
+  };
 }

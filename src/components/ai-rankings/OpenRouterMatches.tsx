@@ -22,7 +22,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { reportCaught } from "@/lib/site-errors/client";
 import { Icon } from "@/components/icons";
-import { categoryForOrModel, searchOrModels, type OrModel } from "@/lib/ai-rankings/openrouter";
+import { categoryForOrModel, isAliasId, searchOrModels, type OrModel } from "@/lib/ai-rankings/openrouter";
 import { CATEGORIES } from "@/lib/ai-rankings/leaderboard";
 
 type Row = OrModel & { onBoard: boolean; textOnly: boolean };
@@ -82,10 +82,21 @@ export function OpenRouterMatches({
     };
   }, [q, rows, error]);
 
+  // Everything OpenRouter has for these words, INCLUDING what is already on
+  // the board. Hiding those was the second half of the same bug: searching
+  // "opus 5.5" — a model the board already held — came back with nothing from
+  // OpenRouter, which reads exactly like "not connected". A model you own
+  // now answers "you already have this one" instead of staying silent.
   const hits = useMemo(() => {
     if (!rows || q.length < 2) return [];
-    return searchOrModels(rows.filter((m) => !m.onBoard && !added.has(m.id)), q, 60) as Row[];
-  }, [rows, q, added]);
+    // ":batch" endpoints and "~" aliases are second doors to models already
+    // in this list. Searching "opus 5.5" put two "(batch)" rows above the
+    // model actually meant; they live in the full panel, not here.
+    return searchOrModels(rows.filter((m) => !isAliasId(m.id)), q, 60) as Row[];
+  }, [rows, q]);
+
+  const toAdd = useMemo(() => hits.filter((m) => !m.onBoard && !added.has(m.id)), [hits, added]);
+  const yours = useMemo(() => hits.filter((m) => m.onBoard || added.has(m.id)), [hits, added]);
 
   const add = async (m: Row) => {
     setBusy(m.id);
@@ -133,9 +144,13 @@ export function OpenRouterMatches({
     );
   }
 
-  if (hits.length === 0 && added.size === 0) return null;
+  if (hits.length === 0) return null;
 
-  const shown = all ? hits.slice(0, 40) : hits.slice(0, SHOWN);
+  // Best match first, owned or not. Sorting the addable ones to the top put
+  // Opus 5.6 above the Opus 5.5 that was typed, which answers a question
+  // nobody asked.
+  const ordered = hits;
+  const shown = all ? ordered.slice(0, 40) : ordered.slice(0, SHOWN);
 
   return (
     <section
@@ -145,10 +160,12 @@ export function OpenRouterMatches({
     >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-brand/25 px-4 py-3">
         <h2 className="text-[15px] font-semibold text-ink">
-          Not on your board yet — {hits.length} on OpenRouter
+          &ldquo;{q}&rdquo; on OpenRouter — {toAdd.length} to add
+          {yours.length > 0 && <span className="font-normal text-ink-muted"> · {yours.length} already yours</span>}
         </h2>
         <p className="text-[13px] text-ink-muted">
-          Live from openrouter.ai. Press Add and it lands on the chart with its real price and context window.
+          Live from openrouter.ai, all {rows.length} models. Press Add and it lands on your board with its real price
+          and context window.
         </p>
       </header>
 
@@ -159,6 +176,7 @@ export function OpenRouterMatches({
       <ul className="divide-y divide-line">
         {shown.map((m) => {
           const cat = categoryForOrModel(m);
+          const owned = m.onBoard || added.has(m.id);
           return (
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <div className="min-w-0 flex-1">
@@ -183,23 +201,29 @@ export function OpenRouterMatches({
               <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[12px] text-ink-muted">
                 {labelOf(cat)}
               </span>
-              <button
-                onClick={() => void add(m)}
-                disabled={busy === m.id}
-                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-brand-2 px-4 text-[14px] font-semibold text-white transition hover:bg-brand-press active:scale-[0.98] disabled:opacity-60"
-              >
-                <Icon.Plus width={13} height={13} aria-hidden="true" />
-                {busy === m.id ? "Adding…" : "Add to rankings"}
-              </button>
+              {owned ? (
+                <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-emerald-400/40 bg-emerald-400/10 px-4 text-[14px] font-semibold text-emerald-200">
+                  ✓ Already on your board
+                </span>
+              ) : (
+                <button
+                  onClick={() => void add(m)}
+                  disabled={busy === m.id}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md bg-brand-2 px-4 text-[14px] font-semibold text-white transition hover:bg-brand-press active:scale-[0.98] disabled:opacity-60"
+                >
+                  <Icon.Plus width={13} height={13} aria-hidden="true" />
+                  {busy === m.id ? "Adding…" : "Add to rankings"}
+                </button>
+              )}
             </li>
           );
         })}
       </ul>
 
       <footer className="flex flex-wrap items-center gap-3 border-t border-brand/25 px-4 py-3">
-        {hits.length > shown.length && (
+        {ordered.length > shown.length && (
           <button onClick={() => setAll(true)} className="min-h-11 rounded-md border border-line px-3 text-[13px] text-ink transition hover:border-ink-faint">
-            Show all {hits.length}
+            Show all {ordered.length}
           </button>
         )}
         <button onClick={onSeeAll} className="min-h-11 rounded-md border border-line px-3 text-[13px] text-ink-muted transition hover:border-ink-faint hover:text-ink">

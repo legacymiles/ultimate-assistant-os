@@ -24,6 +24,8 @@ import {
 import {
   buildOrIndex,
   categoryForOrModel,
+  isAliasId,
+  orToPerfRow,
   isTextOnly,
   matchOrModel,
   normaliseCatalogue,
@@ -714,5 +716,62 @@ describe("undo leaves the row to the owner", () => {
     ];
     const picked = autoAddable(videos, { a: { state: "open", at: "t" } }, () => false);
     expect(picked.map((i) => i.key)).toEqual(["b"]);
+  });
+});
+
+
+// "WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5"
+//
+// Two separate causes, both locked here. Claude Opus 5.5 is on OpenRouter
+// seventeen "opus" rows deep, eight of them ":batch" twins of models already
+// in the list; and Artificial Analysis has measured 46 of OpenRouter's ~350
+// text models, so the Charts page — which only ever held the measured ones —
+// could not show it at all.
+describe("comparing a model the measured set does not hold", () => {
+  const opus55: OrModel = {
+    id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", vendor: "Anthropic", summary: "", created: 9,
+    contextLength: 1_000_000, pin: 5, pout: 25, inputModalities: ["text"], outputModalities: ["text"],
+    openWeights: false, hfId: null, free: false, elo: null, supportsTools: true, supportsVision: true,
+  };
+  const opus55batch: OrModel = { ...opus55, id: "anthropic/claude-opus-5.5:batch", name: "Claude Opus 5.5 (batch)", created: 8 };
+  const opusAlias: OrModel = { ...opus55, id: "~anthropic/claude-opus-latest", name: "Claude Opus Latest", created: 10 };
+
+  it("knows a second door to a model from a model", () => {
+    expect(isAliasId("anthropic/claude-opus-5.5")).toBe(false);
+    expect(isAliasId("anthropic/claude-opus-5.5:batch")).toBe(true);
+    expect(isAliasId("~anthropic/claude-opus-latest")).toBe(true);
+  });
+
+  it("ranks the real model above its batch twin and its alias", () => {
+    const hits = searchOrModels([opusAlias, opus55batch, opus55], "opus 5.5");
+    expect(hits[0].id).toBe("anthropic/claude-opus-5.5");
+    // Still findable, just never first.
+    expect(hits.map((h) => h.id)).toContain("anthropic/claude-opus-5.5:batch");
+  });
+
+  it("carries the real price and context onto the chart, and refuses to invent the rest", () => {
+    const row = orToPerfRow(opus55);
+    expect(row.name).toBe("Claude Opus 5.5");
+    expect(row.orId).toBe("anthropic/claude-opus-5.5");
+    expect(row.pin).toBe(5);
+    expect(row.pout).toBe(25);
+    expect(row.ctx).toBe("1M");
+    expect(row.type).toBe("paid");
+    // The whole point: measured columns stay empty rather than estimated.
+    expect(row.intel).toBeNull();
+    expect(row.tps).toBeNull();
+    expect(row.ttfa).toBeNull();
+    expect(row.note).toMatch(/not measured/i);
+  });
+
+  it("reads a free open-weight model as free and open", () => {
+    const row = orToPerfRow({ ...opus55, id: "z/q:free", name: "Q", free: true, openWeights: true, contextLength: 32768, pin: 0, pout: 0 });
+    expect(row.type).toBe("free");
+    expect(row.open).toBe(true);
+    expect(row.ctx).toBe("33K");
+  });
+
+  it("says N/A rather than guessing an unknown context window", () => {
+    expect(orToPerfRow({ ...opus55, contextLength: null }).ctx).toBe("N/A");
   });
 });

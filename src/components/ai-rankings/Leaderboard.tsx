@@ -684,20 +684,25 @@ export function Leaderboard() {
       )}
 
       <main id="board" className="mx-auto max-w-[1320px] px-4 pb-16 pt-6 sm:px-6">
-        {view === "perf" && <PerfLab />}
-        {view === "news" && <ChannelFeed onBoardChanged={() => void load()} />}
-
         {/* The search box reaches OpenRouter too. Typing "qwen3.5" used to
             find nothing, because this box only ever searched the models
             already on the board — the 490-model catalogue was behind a
-            button the owner never found. */}
-        {!view && canEdit && (
+            button the owner never found.
+
+            It runs on EVERY view, not just the ranked board. The box sits in
+            the header of all three, so on Charts — the one page where you go
+            to COMPARE two models — typing a name used to do nothing at all.
+            That is the whole of "why can't I search other models still". */}
+        {canEdit && (
           <OpenRouterMatches
             query={filters.query}
             onAdded={() => void load()}
             onSeeAll={() => setOrOpen(true)}
           />
         )}
+        {view === "perf" && <PerfLab />}
+        {view === "news" && <ChannelFeed onBoardChanged={() => void load()} />}
+
         {!view && canEdit && oldBoard && (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-brand/40 bg-brand/10 px-4 py-3">
             <Icon.Upload width={14} height={14} className="text-brand" aria-hidden="true" />

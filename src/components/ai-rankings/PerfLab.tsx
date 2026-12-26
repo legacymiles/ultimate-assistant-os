@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PerfModel } from "@/lib/ai-rankings/perf";
+import { isAliasId, orToPerfRow, searchOrModels, type OrModel } from "@/lib/ai-rankings/openrouter";
+import { reportCaught } from "@/lib/site-errors/client";
 import "./perf-lab.css";
 
 /**
@@ -366,6 +368,20 @@ export function PerfLab() {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>({ key: "intel", dir: -1 });
   /** Which of the three charts is on screen. One tab, one click, no scrolling. */
   const [chart, setChart] = useState<ChartId>("intel-speed");
+  /**
+   * The whole OpenRouter catalogue, fetched the first time a name is typed
+   * that the measured set does not hold.
+   *
+   * Artificial Analysis measures intelligence and speed for 46 of
+   * OpenRouter's ~350 text models. Before this, the other ~300 — Claude Opus
+   * 5.5 among them — could not be searched for here at all: the box filtered
+   * the 53 rows AA had measured, so typing "opus 5.5" returned nothing and
+   * there was no way to put it on a chart. Now the box reaches both, and a
+   * model AA has not measured enters with its real OpenRouter price and
+   * context, saying plainly that it has no measured numbers yet.
+   */
+  const [orRows, setOrRows] = useState<OrModel[] | null>(null);
+  const [orError, setOrError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -401,6 +417,66 @@ export function PerfLab() {
     setPinned(name);
     if (name && focus) setFocusName(name);
   };
+
+  // The catalogue is read once, the first time a name is typed that the
+  // measured set does not already hold — never on load, so a reader who only
+  // looks at the chart never pays for 490 models.
+  useEffect(() => {
+    if (query.trim().length < 2 || orRows || orError) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/ai-rankings/openrouter", { cache: "no-store" });
+        const json = (await res.json()) as { models?: OrModel[]; error?: string };
+        if (!alive) return;
+        if (!res.ok || json.error) throw new Error(json.error || "OpenRouter couldn't be read.");
+        setOrRows(json.models ?? []);
+      } catch (err) {
+        reportCaught(err, "ai-rankings/perf-openrouter");
+        if (alive) setOrError("OpenRouter couldn't be reached just now.");
+      }
+    })();
+    return () => { alive = false; };
+  }, [query, orRows, orError]);
+
+  /** OpenRouter models matching the words typed that the lab does not hold. */
+  const orSuggestions = useMemo(() => {
+    const q = query.trim();
+    if (!orRows || q.length < 2 || !models) return [];
+    const have = new Set<string>();
+    for (const m of models) {
+      if (m.orId) have.add(m.orId.toLowerCase());
+      have.add(m.name.toLowerCase());
+    }
+    return searchOrModels(
+      orRows.filter((m) => !isAliasId(m.id) && !have.has(m.id.toLowerCase()) && !have.has(m.name.toLowerCase())),
+      q,
+      6,
+    );
+  }, [orRows, query, models]);
+
+  /**
+   * Put an OpenRouter model on the page with its real numbers.
+   *
+   * It is added to this session's view only — the lab's dataset is rebuilt
+   * from Artificial Analysis and OpenRouter every six hours, and writing a
+   * model with no measurements into it would put a permanent blank row in
+   * everyone's charts. Press "+ Add model" on the board to keep one.
+   */
+  const addFromOpenRouter = (m: OrModel) => {
+    const row = enrich(orToPerfRow(m) as PerfModel);
+    setModels((prev) => (prev ? [...prev, row] : [row]));
+    setQuery("");
+    setSuggestOpen(false);
+    pinModel(row.name, true);
+    setCompare((prev) => new Set(prev).add(row.name));
+  };
+
+  /** In the lab, but with no measured speed or intelligence to plot. */
+  const unmeasured = useMemo(
+    () => (models ?? []).filter((m) => m.intel === null && m.tps === null),
+    [models],
+  );
 
   const smartest = useMemo(() => [...(models ?? [])].sort((a, b) => (b.intel ?? -1) - (a.intel ?? -1))[0], [models]);
   const bestFree = useMemo(() => (models ?? []).filter((m) => m.type === "free").sort((a, b) => (b.intel ?? -1) - (a.intel ?? -1))[0], [models]);
@@ -499,6 +575,14 @@ export function PerfLab() {
 
   const shownCount = visible.length;
   const active = CHARTS.find((c) => c.id === chart) ?? CHARTS[0]!;
+  /**
+   * How many of them this chart can actually place a dot for.
+   *
+   * A plain expression, not a useMemo: everything from here down runs after
+   * the loading guard above, so a hook here would change the hook count
+   * between renders. Fifty-odd rows cost nothing to count.
+   */
+  const plottedCount = visible.filter((m) => active.px(m) !== null && active.py(m) !== null).length;
   const chartModels = models;
   const commonChart = {
     models: chartModels,
@@ -535,11 +619,11 @@ export function PerfLab() {
             onChange={(e) => { setQuery(e.target.value); setSuggestOpen(true); }}
             onFocus={() => setSuggestOpen(true)}
             onBlur={() => setTimeout(() => setSuggestOpen(false), 150)}
-            placeholder="Search a model… e.g. DeepSeek, Fable, Luna"
+            placeholder="Search any model on OpenRouter… e.g. Opus 5.5, DeepSeek, Qwen"
             className="w-full rounded-md border border-line bg-panel px-3 py-2 text-[13.5px] text-ink placeholder:text-ink-faint focus:border-brand"
-            aria-label="Search models in the performance lab"
+            aria-label="Search models, measured here or anywhere on OpenRouter"
           />
-          {suggestOpen && suggestions.length > 0 && (
+          {suggestOpen && (suggestions.length > 0 || orSuggestions.length > 0 || query.trim().length >= 2) && (
             <div className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-[10px] border border-line bg-elevated shadow-xl">
               {suggestions.map((m) => (
                 <button key={m.slug} onClick={() => { setQuery(""); setSuggestOpen(false); pinModel(m.name, true); }} className="flex w-full items-center justify-between px-3 py-2 text-left text-[13px] text-ink hover:bg-panel-2">
@@ -547,6 +631,40 @@ export function PerfLab() {
                   <span className="text-[11.5px] text-ink-muted">intel {m.intel ?? "N/A"} · {m.tps ?? "N/A"} tok/s · {fmt$(m.taskCost)}/task</span>
                 </button>
               ))}
+
+              {/* Everything else OpenRouter serves. This is the half that was
+                  missing: the measured set is 53 models, the catalogue is
+                  ~350, and the owner was searching for one of the other 300. */}
+              {orSuggestions.length > 0 && (
+                <>
+                  <p className="border-t border-line bg-panel-2/60 px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-muted">
+                    On OpenRouter · no measured speed or intelligence yet
+                  </p>
+                  {orSuggestions.map((m) => (
+                    <button
+                      key={m.id}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => addFromOpenRouter(m)}
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] text-ink hover:bg-panel-2"
+                    >
+                      <span className="min-w-0 truncate">{m.name} <small className="text-ink-muted">{m.vendor}</small></span>
+                      <span className="shrink-0 text-[11.5px] text-ink-muted">
+                        {m.pin === null ? "price N/A" : fmtP(m.pin) + " in"} · add to chart
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
+
+              {query.trim().length >= 2 && suggestions.length === 0 && orSuggestions.length === 0 && (
+                <p className="px-3 py-2 text-[12.5px] text-ink-muted">
+                  {orError
+                    ? orError
+                    : orRows
+                      ? `Nothing on OpenRouter matches “${query.trim()}”.`
+                      : "Looking on OpenRouter…"}
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -567,13 +685,16 @@ export function PerfLab() {
         <span className="text-[11.5px] text-ink-muted">{shownCount} shown</span>
       </div>
 
-      <section className="ar-charts mt-5 rounded-[18px] border border-line bg-panel p-4 sm:p-6">
+      <section data-standout="live-chart" className="ar-charts mt-5 rounded-[18px] border border-line bg-panel p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
             <h1 className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink">Charts</h1>
             <p className="mt-1 text-[13.5px] text-ink-muted">All three live here. Pick the question you are asking.</p>
           </div>
-          <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">{shownCount} of {models.length} plotted</span>
+          <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">
+            {plottedCount} of {models.length} plotted
+            {plottedCount < shownCount && <span className="text-amber-200"> · {shownCount - plottedCount} with no dot yet</span>}
+          </span>
         </div>
 
         {/* The picker. Three full-width buttons, each naming its question, so
@@ -626,6 +747,41 @@ export function PerfLab() {
               ylabel={active.ylabel}
             />
           </div>
+
+          {/* A model you asked for that cannot be a dot, said out loud.
+              Artificial Analysis publishes intelligence and measured speed
+              for 46 of OpenRouter's ~350 text models; the rest have a real
+              price and a real context window and nothing else. Estimating
+              them onto this chart would be a lie, and dropping them silently
+              is what made "I can't compare Opus 5.5" true. So they sit here,
+              under the chart, with what IS known about them. */}
+          {unmeasured.length > 0 && (
+            <div
+              data-component="perf-unmeasured"
+              className="mt-4 rounded-[12px] border border-amber-400/35 bg-amber-400/[0.07] px-4 py-3"
+            >
+              <h3 className="text-[14px] font-semibold text-amber-100">
+                {unmeasured.length} model{unmeasured.length === 1 ? "" : "s"} here with no measured speed or intelligence
+              </h3>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
+                Artificial Analysis has not benchmarked {unmeasured.length === 1 ? "it" : "them"} yet, so
+                {unmeasured.length === 1 ? " it has" : " they have"} no dot on this chart. The price and context window
+                below are read live from OpenRouter and are real.
+              </p>
+              <ul className="mt-2 divide-y divide-amber-400/15">
+                {unmeasured.map((m) => (
+                  <li key={m.slug} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                    <span className="min-w-0 text-[13.5px] text-ink">
+                      <b>{m.name}</b> <small className="text-ink-muted">{m.vendor}</small>
+                    </span>
+                    <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-muted">
+                      {fmtP(m.pin)} in · {fmtP(m.pout)} out · {m.ctx} ctx · task {fmt$(m.taskCost)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </section>
 
@@ -633,10 +789,10 @@ export function PerfLab() {
         <h2 className="text-[22px] font-bold tracking-[-0.01em] text-ink">Leaders</h2>
         <p className="mt-1 text-[13px] text-ink-muted">Click a row to pin that model on the chart above.</p>
         <div className="mt-3 grid gap-6 lg:grid-cols-3">
-          <div><h3 className="mb-2 text-[14px] font-bold text-ink">🧠 Smartest</h3>{rankList(visible, (m) => m.intel, (m) => "" + (m.intel ?? "N/A"))}</div>
-          <div><h3 className="mb-2 text-[14px] font-bold text-ink">⚡ Fastest output</h3>{rankList(visible, (m) => m.tps, (m) => (m.tps ?? "N/A") + " tok/s")}</div>
+          <div><h3 className="mb-2 text-[14px] font-bold text-ink">Smartest</h3>{rankList(visible, (m) => m.intel, (m) => "" + (m.intel ?? "N/A"))}</div>
+          <div><h3 className="mb-2 text-[14px] font-bold text-ink">Fastest output</h3>{rankList(visible, (m) => m.tps, (m) => (m.tps ?? "N/A") + " tok/s")}</div>
           <div>
-            <h3 className="mb-2 text-[14px] font-bold text-ink">💸 Cheapest standard task</h3>
+            <h3 className="mb-2 text-[14px] font-bold text-ink">Cheapest standard task</h3>
             {rankList(visible, (m) => (m.taskCost === null ? null : 1 / (m.taskCost + 1e-6)), (m) => fmt$(m.taskCost))}
           </div>
         </div>
