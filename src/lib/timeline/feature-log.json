@@ -1,5 +1,14 @@
 [
  {
+  "id": "34f5b602:jarvis",
+  "date": "2026-12-26",
+  "slug": "jarvis",
+  "title": "The Router header and Set models strip fit a phone",
+  "detail": "Two things the live phone test found on bighomieai.com, both measured rather than eyeballed.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "a5e041c9:image-studio",
   "date": "2026-12-26",
   "slug": "image-studio",
