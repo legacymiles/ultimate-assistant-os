@@ -2723,3 +2723,22 @@ video.dance-tile__player { object-fit: cover; }
 @supports not (backdrop-filter: blur(1px)) {
   .chat-composer { background: var(--color-panel); }
 }
+
+/* The shared composer's send button (ChatComposer). One bright sheen sweeps
+   across it on a slow loop so the one thing to press is the one thing that
+   moves. Still under reduced motion. */
+.chat-send-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: chat-send-sweep 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes chat-send-sweep {
+  0%, 62% { transform: translateX(-120%); }
+  86%, 100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-send-sheen { animation: none; opacity: 0; }
+}

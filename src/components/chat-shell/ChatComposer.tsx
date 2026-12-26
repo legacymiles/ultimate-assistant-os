@@ -487,9 +487,12 @@ export function ChatComposer({
               onClick={send}
               disabled={!canSend}
               title={sendLabel}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-[15px] font-semibold text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint sm:px-5"
+              className="chat-send relative inline-flex h-12 shrink-0 items-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-pink-500 px-5 text-[16px] font-bold tracking-wide text-white shadow-[0_10px_30px_rgba(124,92,255,.42)] transition hover:brightness-110 disabled:bg-none disabled:bg-elevated disabled:text-ink-faint disabled:shadow-none sm:px-6"
             >
-              <span>{sendLabel}</span>
+              {/* The sheen is what tells the eye this is the one thing to press.
+                  Reduced-motion users get the button without the movement. */}
+              <span className="chat-send-sheen" aria-hidden />
+              <span className="relative">{sendLabel}</span>
               {busy ? (
                 <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (

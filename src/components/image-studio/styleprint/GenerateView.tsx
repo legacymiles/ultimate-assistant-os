@@ -471,7 +471,7 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
           maxAttachments={MAX_SHOTS}
           placeholder={`What should ${style.name} draw? A woman stepping out of a taxi outside a chip shop…`}
           label={`What should ${style.name} draw?`}
-          sendLabel="Draw it"
+          sendLabel="Generate"
           controls={
             <div className="sp-dock">
               {/* NOT cloudOnly. That flag is for a surface the SERVER runs, and it is
