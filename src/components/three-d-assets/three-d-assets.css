@@ -430,7 +430,12 @@ html:has(.tda) { scroll-padding-bottom: 120px; scroll-padding-top: 20px; }
 /* The chat's fixed parts keep their height; only its message list gives way and scrolls. */
 .tda-chat > * { flex-shrink: 0; }
 .tda-chat > [class*="overflow-y-auto"] { flex-shrink: 1; min-height: 72px; }
-/* The chat's lane card (a glow card with a fixed dark fill) as a paper tag with an ink border. */
-.tda-chat > :first-child { background: var(--ink) !important; border-radius: 10px; }
-.tda-chat > :first-child > [class*="inset-px"][class*="z-20"] { background: #fff7d6 !important; }
-.tda-chat > :first-child * { color: var(--ink); }
+/* The chat's header strip (its spotlight card) reads as a pale tag on the paper, edged in ink. */
+.tda-chat { border: 2px solid var(--ink) !important; }
+.tda-chat > [data-component="magicui/magic-card"] { --color-panel-2: #fff7d6; }
+/* The chat names its lane in the page's type, small enough to fit beside the model button. */
+.tda-chat header h2 { font-size: 15px; letter-spacing: .02em; white-space: normal; overflow: visible; line-height: 1.15; }
+.tda-chat header { flex-wrap: wrap; row-gap: 6px; }
+.tda-chat header > span.flex-1 { flex-basis: calc(100% - 46px); }
+.tda-chat header > div { margin-left: 42px; max-width: calc(100% - 42px); }
+.tda-chat header > div button { max-width: 100%; min-height: 44px; }
