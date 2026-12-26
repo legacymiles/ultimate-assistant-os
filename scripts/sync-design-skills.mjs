@@ -46,6 +46,8 @@ const NOT_DESIGN = new Set([
   "imagegen-frontend-mobile",
   "higgsfield-models",
   "video-analyzer",
+  // An asset pipeline (picture -> CAD -> Three.js model), not a look to redesign with.
+  "3d-builds",
   // Process, scoring and pipeline skills. Each runs *around* a design - none is a
   // look you can redesign a page into, so none has a skin, or ever should.
   "design-intelligence",

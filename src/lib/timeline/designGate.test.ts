@@ -62,3 +62,19 @@ describe("design brief", () => {
     expect(AXES).toHaveLength(8);
   });
 });
+
+describe("design brief sources and assets", () => {
+  it("needs a gallery and a registry reference", () => {
+    const b = copy();
+    b.references = [{ url: "https://example.com", took: "nothing in particular here really" }];
+    const f = checkBrief(b, g).join();
+    expect(f).toMatch(/Awwwards/);
+    expect(f).toMatch(/21st\.dev/);
+  });
+
+  it("needs an asset skill from the free studio", () => {
+    const b = copy();
+    b.assets = [{ skill: "supabase", makes: "nothing visible" }];
+    expect(checkBrief(b, g).join()).toMatch(/asset skill/);
+  });
+});

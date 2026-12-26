@@ -127,7 +127,24 @@ export function checkBrief(b, g, recent = []) {
     if (worn.length) fail.push(`components: ${worn.map((c) => c.name).join(", ")} - on every AI-made site already. Swap for something that acts out this site's world, or add "reason" (why it belongs HERE, six words or more)`);
   }
 
-  // 7. Novelty against the last three builds.
+  // 7. The owner's own sources (owner, 2026-12-26: "it has to use the websites that i gave u
+  //    before for components and ideas like, 21st.dev, awwards, etc.").
+  const refs = Array.isArray(b.references) ? b.references : [];
+  const host = (r) => String(r.url || r.source || "").toLowerCase();
+  const isGallery = (r) => (g.reference_galleries || []).some((d) => host(r).includes(d));
+  const isRegistry = (r) => (g.reference_registries || []).some((d) => host(r).includes(d));
+  if (!refs.some(isGallery)) fail.push("references: at least one site you really looked at on Awwwards, Codrops, Godly, Siteinspire, Lapa… - {url, took: what you are taking from it}");
+  if (!refs.some(isRegistry)) fail.push("references: at least one component page on 21st.dev, Magic UI, Aceternity, React Bits, Kokonut, Cult, Skiper… - {url, took}");
+  const vague = refs.filter((r) => words(r.took).length < 4);
+  if (vague.length) fail.push(`references: say what you are taking from ${vague.map(host).join(", ")} (four words or more)`);
+
+  // 8. Generated assets from the owner's free studio - never a plain page (owner: "i have really
+  //    cool design skills that should be using my h3 video to make super cool scroll videos, or loops").
+  const assets = (Array.isArray(b.assets) ? b.assets : []).map((a) => String(a.skill || a).trim());
+  if (!assets.some((a) => (g.asset_skills || []).includes(a)))
+    fail.push(`assets: name at least one asset skill this build uses ({skill, makes}) - ${(g.asset_skills || []).slice(0, 10).join(", ")}…`);
+
+  // 9. Novelty against the last three builds.
   const ax = b.axes || {};
   const missing = AXES.filter((k) => !String(ax[k] || "").trim());
   if (missing.length) fail.push(`axes: fill ${missing.join(", ")} (they go into the design bank)`);
@@ -161,6 +178,14 @@ export const EXAMPLE = {
     { name: "As asked", layout: "control-room", lead: "interactive-web-studio" },
     { name: "Polished", layout: "broadcast-ticker", lead: "cinematic-ui" },
     { name: "Bold", layout: "kinetic-poster", lead: "awwwards" },
+  ],
+  references: [
+    { url: "https://www.awwwards.com/sites/messenger", took: "a world you move through instead of stacked sections" },
+    { url: "https://kokonutui.com/docs/components/status-island", took: "the render queue living in a morphing status pill" },
+  ],
+  assets: [
+    { skill: "promo-poster", makes: "key art for each show in the scene switcher" },
+    { skill: "h3-scroll-world", makes: "a looping studio fly-through behind the GO LIVE moment" },
   ],
   signature: "press GO LIVE and the whole studio counts down, the tally lights go red and your drafts roll like a broadcast",
   components: [

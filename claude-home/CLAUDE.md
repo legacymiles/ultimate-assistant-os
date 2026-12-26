@@ -353,6 +353,21 @@ order, before any page, component or stylesheet may be written:
    bank fills itself.
 3. **The boards were delivered** (the section above).
 
+**The brief also has to show its sources and its assets** (owner, same day: *"it has to use the
+websites that i gave u before for components and ideas like, 21st.dev, awwards, etc. … i have
+really cool design skills that should be using my h3 video to make super cool scroll videos, or
+loops … u have to be more creative and use them. no more basic"*):
+
+- `references` — at least one site really looked at on a gallery (Awwwards, Codrops, Godly /
+  recent.design, Siteinspire, Lapa Ninja, Land-book, Mobbin) AND at least one component page on a
+  registry (21st.dev, Magic UI, Aceternity, React Bits, Kokonut, Cult UI, Skiper, Motion Primitives,
+  Origin), each with what is being taken from it.
+- `assets` — at least one asset skill from the free studio: `3d-builds`, `h3-scroll-world`,
+  `scroll-craft`, `blender-to-web`, `exploded-showcase`, `anymachine`, `oil-motion`,
+  `webgl-trail-reveal`, `promo-poster`, `real-estate-reveal`… A page with nothing generated on it is
+  the plain page the owner keeps rejecting. The **3D Assets** library (`/apps/3d-assets`) is the first
+  place to look: a model already built is free to reuse.
+
 How to think it through — `~/.claude/skills/house-standard/references/personality.md`: the request
 → who it is for → three feeling words only THIS site fits → the world it lives in (a metaphor) →
 the layout archetype that metaphor implies → the signature interaction → the components that make
