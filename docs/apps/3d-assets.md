@@ -35,6 +35,8 @@ Every 3D build in one place. New machines arrive three at a time as concepts dra
 - The ruler's five detents work by click and arrow keys; the exploded picture (or GLB) follows.
 - Every failure shows plain words and a button (Reload / OK) and is logged with `reportCaught` / `reportServer`.
 - No sideways scroll at 390 px; the phone layout is one stack.
+- A picture the PC publishes ({slug, files} only) never renames the machine or blanks its material and size — only the fields an update carries change.
+- The rail's labels fit on one line at every width from 901 to 1440 px.
 - `forge publish` with the connector token lands files and the parts list in the library.
 
 ## Requested, not built yet
