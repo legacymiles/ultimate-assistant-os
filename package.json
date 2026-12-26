@@ -25,6 +25,7 @@
     "apps:index": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/apps-index.mjs",
     "check:apps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/apps-index.mjs --check",
     "apps:records": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/app-records.mjs",
+    "gaps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/app-gaps.mjs",
     "check:records": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/app-records.mjs --check",
     "change-it": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/app-records.mjs --change",
     "fonts:fetch": "node scripts/fetch-fonts.mjs",

@@ -4,6 +4,7 @@
 //   node board.mjs design [--out design/board.html] [--sitemap docs/project/sitemap.json]
 //   node board.mjs design --shown "how it was delivered"   record that the owner really saw it
 //   node board.mjs design --check                         fail unless every screen exists AND it was shown
+//   node board.mjs design --skip "why"                     record that this change has nothing visible
 //
 // The owner, 2026-12-24: "i havent seen one mock up". The board was being built and left on
 // disk. A file on disk is not shown, so --check is what fails when that happens again: it is
@@ -17,6 +18,7 @@
 // frame (1440) of the real file, and an Open link. The design-system screen always leads.
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 
 // This file keeps its own copy of parseArgs instead of importing it from lib.mjs,
 // because lib.mjs loads playwright-core at module level. board.mjs renders HTML and
@@ -38,6 +40,34 @@ function parseArgs(argv = process.argv.slice(2)) {
 
 const args = parseArgs();
 const dir = path.resolve(args._[0] || "design");
+// Every delivery is ALSO recorded machine-wide, because the mockup-gate hook
+// (~/.claude/tools/mockup-gate/gate.mjs) is the thing that actually blocks a build until the
+// owner has seen a board, and it has to find the receipt without knowing which folder this
+// board happened to live in. The folder receipt stays the human-readable one.
+const LEDGER = path.join(process.env.MOCKUP_GATE_STATE || path.join(os.homedir(), ".claude", "state", "mockup-gate"), "deliveries.jsonl");
+function record(entry) {
+  try {
+    fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
+    fs.appendFileSync(LEDGER, `${JSON.stringify({ at: new Date().toISOString(), dir, ...entry })}\n`);
+  } catch {
+    // Best effort: without it the gate simply stays shut, which is the safe direction.
+  }
+}
+
+// The escape hatch, with the reason written down. Deliberately BEFORE the manifest is read:
+// a change with nothing visible has no board folder at all, so requiring screens.json here
+// would make the honest way out the only impossible one.
+if (args.skip) {
+  const why = String(args.skip);
+  if (why.trim().split(/\s+/).length < 3) {
+    console.error("board --skip: say WHY in words, e.g. --skip \"pure backend, nothing on screen changes\".");
+    process.exit(1);
+  }
+  record({ how: `SKIPPED: ${why}`, skipped: true });
+  console.log(`board: skip recorded - ${why}`);
+  process.exit(0);
+}
+
 const manifest = JSON.parse(fs.readFileSync(path.join(dir, "screens.json"), "utf8"));
 const out = path.resolve(args.out || path.join(dir, "board.html"));
 const receipt = path.join(dir, "shown.json");
@@ -48,6 +78,7 @@ if (args.shown) {
   const was = fs.existsSync(receipt) ? JSON.parse(fs.readFileSync(receipt, "utf8")) : { deliveries: [] };
   was.deliveries.push({ at: new Date().toISOString(), how: String(args.shown), screens: manifest.screens.length });
   fs.writeFileSync(receipt, JSON.stringify(was, null, 1));
+  record({ how: String(args.shown), screens: manifest.screens.length });
   console.log(`board: shown recorded (${was.deliveries.length}) → ${receipt}`);
   process.exit(0);
 }

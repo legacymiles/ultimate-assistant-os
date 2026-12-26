@@ -187,11 +187,28 @@ is exactly how this was missed for weeks. Deliver it: `SendUserFile` the board (
 an artifact and give the link) in chat; in the apps, the bake-off and Client Review's LookPass
 already show it. Then wait.
 
-**It fails when skipped, because a written rule is not enforcement:**
-`node ~/.claude/tools/dev-team/board.mjs <dir> --check` exits non-zero when a screen in the
-manifest has no file, or when `<dir>/shown.json` holds no delivery receipt. Record the receipt
-only after really delivering it: `board.mjs <dir> --shown "sent the board in chat"`. The ship gate
-and the auditor cite that check, and "done" is not said while it is red.
+**It is ENFORCED BY A HOOK, because a written rule is not enforcement.** This section was written
+on 2026-12-24; the next day's builds produced ZERO boards, and the owner said so again on
+2026-12-26 — *"i still am not getting mockups, and user page flows like im supposed to. they only
+come in sometimes."* Meanwhile the build-checklist line appeared in every single turn, because it
+is a hook. Prose asks the model to remember; a hook does not care whether it did.
+
+So **`~/.claude/tools/mockup-gate/gate.mjs`** runs on every turn:
+
+- A request with a screen in it **arms** the gate and prints a line saying so, so it is visible
+  rather than silent. Creation and look words only — never `fix`, `broken`, `error`, and never a
+  request carrying *quick · rough · just do it · no mockups*, which disarm it.
+- While armed, the first **Write or Edit to any `page.tsx`, component or stylesheet is DENIED**
+  until a board has really been delivered. `src/lib`, `src/app/api`, migrations, tests, scripts
+  and docs are never gated — which is also the correct build order: the data layer does not wait
+  for a board.
+- `board.mjs <dir> --shown "how"` records the delivery, in the folder and in a machine-wide
+  ledger (`~/.claude/state/mockup-gate/deliveries.jsonl`) that the hook reads, and that releases
+  the gate. `board.mjs <dir> --check` still fails a build whose screens or receipt are missing.
+- Genuinely nothing visible? Say so to the owner and record why: `board.mjs <dir> --skip "<why>"`.
+  It refuses a non-reason of under three words, so the way out is written down rather than quiet.
+- Switch it off by removing its two lines from `~/.claude/settings.json`. Nothing else disables it,
+  and routing around it with a different tool is the same failure as skipping the boards.
 
 Skipped only for **"quick", "rough", "scratch", "just show me", "no mockups", "just do it"**, or a
 change with nothing visible. Unattended runs build the recommended direction, say so, and still
@@ -212,6 +229,28 @@ builds with the felix skill."* Felix's Speed pass applies to the mockups themsel
 - **One-screen edits only.** A refinement touches that screen's file, never the set.
 - **Reuse.** The picked direction is logged in `~/.claude/aios/design-bank.md` with its tokens, so
   the next build starts from a real style instead of a blank page.
+
+## What shipped is audited, not assumed (owner, 2026-12-26)
+
+The owner: *"the websites that are being built are missing a lot … i want to just start a new
+session and have this be like A ongoing thing to improve my code and websites from the ground up
+instead of prompting every fix."*
+
+The gate above stops the NEXT build skipping its boards. This is the other half: finding what the
+last fifty builds quietly dropped — by machine, instead of by the owner noticing weeks later.
+
+**`npm run gaps`** in the plugins app reads every `docs/apps/<slug>.md` and reports, worst app
+first: things promised in writing under "Requested, not built yet" and never built, how many edits
+the record is behind the code, and whether an app has no tests at all. Measured the day it was
+written: **79 promises in writing across 54 apps**, 11 records behind, 12 apps untested.
+`npm run gaps -- --app <slug>` names that app's promises one by one.
+
+- **Run it for the app before changing that app.** A promise already in writing outranks a new idea.
+- **A gap closes only by being BUILT.** Editing the record to drop a promise lowers the number and
+  fixes nothing — the next run must go down because the thing now exists.
+- **24/7 agent `a-r67pum`** runs it unattended and builds one promise per pass that needs no design
+  decision, filing anything with a look to it into In Queue `app:<slug>` for an attended session
+  with boards. An unattended run can never satisfy the mockup gate: nobody is there to pick.
 
 ## Website edits → three coded mockups first (`website-edit-mockups` skill)
 
@@ -283,6 +322,42 @@ is genuinely fine to ignore, say why in a comment on that line.
   RareUI component on EVERY page, marked `data-component`; the design check fails it
   otherwise. Polished and Bold mockups each show one moving. Search the Magic UI and shadcn MCPs
   before writing layout code.
+
+## Personality first, a design skill INVOKED, never the tile grid — enforced (owner, 2026-12-26)
+
+The owner: *"they need personality … its not using new, cool or unique components like dropdowns
+… every website has the same boring look with big blocks and tiles … it shouldnt have the exact
+same layout as before just square boring blocks with a new background color … this has to use a
+design skills from now on as an enforeced rule. every single time … i want to be suprised every
+single time."*
+
+Measured that day: the Surprise Engine (house-standard §2e) had been the rule for three days and
+the design bank held **one** line. Prose again. So the mockup gate now checks three things, in
+order, before any page, component or stylesheet may be written:
+
+1. **A design lead skill was really INVOKED** with the Skill tool — chosen for THIS request, not
+   defaulted. A PostToolUse hook records every skill call; naming one in a sentence does not count.
+   Pick by the request's personality: `interactive-web-studio` (interactive, playful, 3D),
+   `awwwards` (bold editorial, kinetic type), `hallmark` (an ownable brand look), `taste-skill`
+   (polished product/company), `cinematic-ui` (film-grade), `soft-skill` (warm luxury),
+   `brutalist-skill`, `minimalist-skill`, `frontend-design:frontend-design`, `design-md-library`
+   ("like <site>"). Specialists stack on top: `animate`, `scroll-craft`, `promo-poster`,
+   `webgl-trail-reveal`, `oil-motion`, `blender-to-web`, `dataviz`.
+2. **A design brief passed `node ~/.claude/tools/mockup-gate/brief.mjs <brief.json>`**
+   (`--example` prints one, `--grammar` the choices). It refuses: a personality of "modern, clean,
+   sleek"; a card/tile grid as the layout; three directions that share a layout (a new background
+   colour is not a new direction); fewer than four registry components or none that is a CONTROL
+   (dropdown, menu, select, picker, command, tabs, drawer); and eight axes that repeat any of the
+   last three builds in `~/.claude/aios/design-bank.md`. A brief naming a lead that was never
+   invoked is refused by the gate. On pass it writes the build's line into the design bank, so the
+   bank fills itself.
+3. **The boards were delivered** (the section above).
+
+How to think it through — `~/.claude/skills/house-standard/references/personality.md`: the request
+→ who it is for → three feeling words only THIS site fits → the world it lives in (a metaphor) →
+the layout archetype that metaphor implies → the signature interaction → the components that make
+the controls themselves feel new. *A content creator studio* is a TV control room ten seconds
+before going live, not a dashboard of tiles.
 
 ## Never ship a default-looking interface
 
@@ -385,6 +460,40 @@ on the owner's own GPU. It costs nothing, so no need to ask before using it.
   Skills that still default H3 to RunPod or muapi are overridden by this line.
 - This covers *generating* media only. Watching or analyzing a video (`video-analyzer`) is not
   generation and keeps its own route.
+
+## Any app, every app, reads the picture it was given (owner, 2026-12-26)
+
+The owner's words, after handing a picture to Styleprint: *"we have to make a global agent md
+rule that make sure any app and all apps get images correctly. even if there is no harness to
+switch models."*
+
+**The second sentence is the rule.** Most apps have no model picker. The app names one model, or
+none, and it still has to work the moment somebody drops a photo, a recording, a clip or a PDF on
+it. So, in every project:
+
+- **Media never goes straight to a provider.** It goes through the one call that knows what the
+  body carries, puts a reader that can actually SEE in front of whatever the app named, skips
+  models that cannot read it, and retries down a chain. In the plugins app that is `aiFetch`
+  (`src/lib/ai/provider.ts`), the pins are `src/lib/ai/assigned.ts`, and `npm run check:images`
+  fails a build that bypasses it. A new project gets the same shape before its first image call.
+- **A model pick never beats capability.** A pick says how well a question should be answered; it
+  never claims the model can see. Overruling capability with it is what produced *"the vision
+  model couldn't read that image"* with a free reader sitting right there.
+- **A free-only image path is an outage, not a saving.** Measured 2026-12-26: NVIDIA's free
+  `nemotron-3.5-super-vl:free` answered **503 to every image** for minutes while answering text in
+  1.4 s, and the free Omni took 181 s before aborting; the paid Nemotron answered in 449 ms for
+  $0.00005. Free leads, but the chain must reach something that can see, and a model whose
+  provider is 503-ing gets benched rather than asked again by every call.
+- **Cap the answer and the thinking comes out of it.** Both free readers think by default;
+  `max_tokens` with reasoning on has produced an empty reply and truncated JSON. Send
+  `reasoning: {enabled: false}` on any capped call to a thinking model.
+- **A picture that could not be read is a LOGGED failure**, with plain words and a button — never
+  a silent empty result. Then read the log (`site_errors`) before asking the owner what broke.
+
+**Free decisions run on Nemotron, not Jev** (same message): a yes/no, a pick-one or a score asked
+as a strict JSON schema, free, ~1.2 s measured, and it reads pictures — so deciding about a photo
+or a screenshot costs nothing. Jev stays as the net for a path somebody is waiting on to the
+millisecond.
 
 ## Video-engine routing — one engine, one skill, no crossover
 

@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+// The design brief the mockup gate requires before any screen is written.
+// The script lives in claude-home (mirrored to ~/.claude/tools/mockup-gate).
+import { AXES, bankRows, checkBrief, EXAMPLE, loadGrammar, similar } from "../../../claude-home/tools/mockup-gate/brief.mjs";
+
+const g = loadGrammar(new URL("../../../claude-home/tools/mockup-gate/grammar.json", import.meta.url).pathname.replace(/^\/(\w:)/, "$1"));
+const copy = () => JSON.parse(JSON.stringify(EXAMPLE));
+
+describe("design brief", () => {
+  it("passes the worked example", () => {
+    expect(checkBrief(copy(), g, [])).toEqual([]);
+  });
+
+  it("refuses the tile grid the owner named", () => {
+    const b = copy();
+    b.layout = "card-grid";
+    expect(checkBrief(b, g).join()).toMatch(/boring default/);
+  });
+
+  it("refuses feelings that fit every website", () => {
+    const b = copy();
+    b.personality.feeling = ["modern", "clean", "sleek"];
+    expect(checkBrief(b, g).join()).toMatch(/every website/);
+  });
+
+  it("refuses a lead that is not a design skill", () => {
+    const b = copy();
+    b.lead.skill = "supabase";
+    expect(checkBrief(b, g).join()).toMatch(/not a design lead/);
+  });
+
+  it("needs three directions on three different layouts", () => {
+    const b = copy();
+    b.directions = b.directions.map((d: { layout: string }) => ({ ...d, layout: "control-room" }));
+    expect(checkBrief(b, g).join()).toMatch(/three DIFFERENT layouts/);
+  });
+
+  it("needs a control among the components", () => {
+    const b = copy();
+    b.components = b.components.map((c: { job: string }) => ({ ...c, job: "text" }));
+    expect(checkBrief(b, g).join()).toMatch(/CONTROL/);
+  });
+
+  it("refuses a look that repeats a recent build", () => {
+    const recent = [{ date: "2026-12-25", app: "Old", ...EXAMPLE.axes }];
+    expect(checkBrief(copy(), g, recent).join()).toMatch(/only 0 of 8 differ/);
+  });
+
+  it("counts a re-planned app once", () => {
+    const row = { date: "2026-12-25", app: "Old", ...EXAMPLE.axes };
+    expect(checkBrief(copy(), g, [row, row]).filter((f: string) => f.includes("differ"))).toHaveLength(1);
+  });
+
+  it("reads the design bank table", () => {
+    const md = "| Date | App |\n|---|---|\n| 2026-12-23 | Motion Lab | a | b | c | d | e | f | g | h | not run |\n";
+    expect(bankRows(md)).toEqual([{ date: "2026-12-23", app: "Motion Lab", ground: "a", palette: "b", type: "c", layout: "d", hero: "e", signature: "f", imagery: "g", motion: "h" }]);
+  });
+
+  it("treats shared words as the same axis value", () => {
+    expect(similar("warm studio black with tungsten", "studio black, tungsten glow")).toBe(true);
+    expect(similar("bright daylight paper", "neon night city")).toBe(false);
+    expect(AXES).toHaveLength(8);
+  });
+});

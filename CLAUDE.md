@@ -111,9 +111,32 @@ of it is the **New Dashboard** app (`/apps/new-dashboard`).
   screen id so `cart: make the total bigger` edits one file. Coded HTML, written in parallel,
   never an image model. **A board on disk is not shown** - `SendUserFile` it or publish it, then
   record it: `node claude-home/tools/dev-team/board.mjs <dir> --shown "how"`.
-  `board.mjs <dir> --check` exits non-zero until every screen exists AND it reached them, and it
-  runs with nothing installed. Skipped only for "quick", "rough", "just do it" or a change with
-  nothing visible. Full rule: the global CLAUDE.md, "Mockups are SHOWN".
+  **It is enforced by a hook, not by this paragraph** (owner, 2026-12-26: *"i still am not getting
+  mockups … they only come in sometimes"* — the rule written two days earlier produced zero boards).
+  `~/.claude/tools/mockup-gate/gate.mjs` arms on a request with a screen in it and DENIES the first
+  Write or Edit to any `page.tsx`, component or stylesheet until a board was really delivered;
+  `src/lib`, `src/app/api`, migrations, tests and scripts are never gated, which is also the right
+  build order. Record a delivery with `board.mjs <dir> --shown "how"`, or, for a change with truly
+  nothing visible, `board.mjs <dir> --skip "<why>"`. `board.mjs <dir> --check` still fails a build
+  whose screens or receipt are missing, and runs with nothing installed. Skipped only for "quick",
+  "rough", "just do it" or a change with nothing visible. Full rule: the global CLAUDE.md,
+  "Mockups are SHOWN".
+- **A design skill is INVOKED and a brief passes before any screen is written** (owner, 2026-12-26:
+  *"every website has the same boring look with big blocks and tiles … this has to use a design skills
+  from now on as an enforeced rule. every single time"*). The same gate checks, in order: a design lead
+  skill was really called with the Skill tool (a PostToolUse hook records it), then
+  `node claude-home/tools/mockup-gate/brief.mjs <brief.json>` passed — personality from the request,
+  the lead and why, a layout archetype that is not a card/tile grid, three directions on three different
+  layouts, four+ registry components including a control, eight axes that differ from the last three
+  builds in the design bank — then the boards. Full rule: the global CLAUDE.md, "Personality first";
+  the method: `claude-home/skills/house-standard/references/personality.md`.
+- **`npm run gaps` before you change an app, and a promise in writing outranks a new idea.** It reads
+  every `docs/apps/<slug>.md` and ranks the apps by what they promised under "Requested, not built
+  yet" and never built, how far the record is behind the code, and whether the app has no tests;
+  `npm run gaps -- --app <slug>` names them one by one. Measured 2026-12-26: **79 promises in writing
+  across 54 apps**. A gap closes by being BUILT — editing the record to drop a promise lowers the
+  number and fixes nothing. Pure half tested in `src/lib/timeline/appGaps.test.ts`; 24/7 agent
+  `a-r67pum` works the list unattended and files anything needing a look into `app:<slug>`.
 - **`npm run verify` before you commit.** It IS the `clean-clone` CI workflow, in its order:
   `check:apps`, `check:fonts`, `tsc --noEmit`, `npm test`, `npm run build`. Typecheck-plus-tests
   is not the gate and misses two things that have each opened a red PR: `tsc --noEmit` passes on a

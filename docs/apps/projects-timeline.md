@@ -26,6 +26,29 @@ your browser via `localStorage`) and ships with seed projects, including the
 
 ## Features
 
+### The gap auditor — what every app promised and never built (26 Dec 2026)
+
+`npm run gaps` reads every `docs/apps/<slug>.md` and ranks all 54 apps by what they promised in
+writing under "Requested, not built yet" and never delivered, how many logged edits the record is
+behind the code, and whether the app has no tests at all. `npm run gaps -- --app <slug>` names that
+app's promises one by one. First measurement, the day it was written: **79 promises in writing
+across 54 apps**, 11 records behind, 12 apps untested.
+
+Built because the owner said the sites were *"missing a lot"* and wanted it found without
+prompting every fix. It counts nothing it has to guess at and needs no browser or model, so 24/7
+agent `a-r67pum` runs it unattended and builds one no-design-needed promise per pass, filing
+anything with a look to it into In Queue `app:<slug>`. Script `scripts/app-gaps.mjs` (pure half
+exported), tests `src/lib/timeline/appGaps.test.ts`.
+
+### The design brief the mockup gate checks (26 Dec 2026)
+
+The other half of the same ask: sites came out as *"the same boring look with big blocks and tiles"*.
+The mockup gate (`claude-home/tools/mockup-gate/`) now refuses any page, component or stylesheet
+write until a design lead skill was really invoked and a brief passed `brief.mjs`: a personality from
+the request, a layout archetype that is not a card/tile grid, three directions on three different
+layouts, four+ registry components including a control, and eight axes that differ from the last
+three builds in the design bank. Pure half tested in `src/lib/timeline/designGate.test.ts`.
+
 ### Self-Improving Apps (23 Dec 2026) — the shell
 
 Five sections behind one always-visible Feature Rail (`SelfImprovingApp.tsx`, `?section=`, last
@@ -203,7 +226,8 @@ failure.** Eight changes, most of them site-wide, all feeding this app's Crashin
 - Starting from an app never overwrites a section that already has words, and never brings back a rejected feature.
 - Reference pictures are only sent to models that can see them; a text-only model gets the notes, never a picture it can't read.
 
-Record reviewed: 2026-12-24 — error handling across every app: failed requests and dead controls
+Record reviewed: 2026-12-26 — the design brief gate and the gap auditor (`npm run gaps`), which measures what every app
+promised and never built; before that, error handling across every app: failed requests and dead controls
 report themselves, errors are weighed and ranked, the worst file themselves as fix tasks, the live
 site is crawled nightly, and every failure now owes a trace, plain words and a button.
 
@@ -318,6 +342,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 
 - `src/lib/self-improving/selfImproving.test.ts`
 - `src/lib/timeline/appEdits.test.ts`
+- `src/lib/timeline/appGaps.test.ts`
+- `src/lib/timeline/designGate.test.ts`
 - `src/lib/timeline/lab/engine.test.ts`
 - `src/lib/timeline/records.test.ts`
 <!-- code:end -->

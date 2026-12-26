@@ -5,22 +5,108 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/dev/jarvis-plugins-studios/scripts/sync-design-skills.mjs\"",
-            "timeout": 60,
-            "async": true
+            "command": "\"C:\\Program Files\\nodejs\\node.exe\" \"C:\\Users\\honey\\Projects\\ultimate-assistant-os\\scripts\\skill-sync.mjs\" pull --quiet"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\honey\\.claude\\tools\\reap-stale-servers.ps1\"",
+            "timeout": 120,
+            "async": true,
+            "statusMessage": "Reaping stale dev servers..."
           }
         ]
       }
     ],
     "PostToolUse": [
       {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Program Files\\nodejs\\node.exe\" \"C:\\Users\\honey\\Projects\\ultimate-assistant-os\\scripts\\skill-sync.mjs\" usage --quiet",
+            "async": true,
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"C:/Users/honey/.claude/tools/mockup-gate/gate.mjs\" skill",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Program Files\\nodejs\\node.exe\" \"C:\\Users\\honey\\Projects\\ultimate-assistant-os\\scripts\\skill-sync.mjs\" push --quiet"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Program Files\\nodejs\\node.exe\" \"C:\\Users\\honey\\.claude\\tools\\capture-hook.mjs\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Program Files\\nodejs\\node.exe\" \"C:\\Users\\honey\\Projects\\ultimate-assistant-os\\scripts\\skill-sync.mjs\" usage-cost --quiet",
+            "async": true,
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:/Users/honey/.claude/tools/deny-force-push.mjs\"",
+            "if": "Bash(git push:*)",
+            "timeout": 10,
+            "onFailure": "block",
+            "statusMessage": "Checking the push is not a force..."
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/dev/jarvis-plugins-studios/scripts/sync-design-skills.mjs\"",
-            "timeout": 60,
-            "async": true
+            "command": "node \"C:/Users/honey/.claude/tools/mockup-gate/gate.mjs\" tool"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:\\Program Files\\nodejs\\node.exe\" \"C:\\Users\\honey\\Projects\\ultimate-assistant-os\\scripts\\skill-sync.mjs\" usage --quiet",
+            "async": true,
+            "timeout": 20
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:/Users/honey/.claude/tools/mockup-gate/gate.mjs\" prompt"
           }
         ]
       }
@@ -35,5 +121,21 @@
     "frontend-design@claude-plugins-official": true
   },
   "autoUpdatesChannel": "latest",
-  "theme": "dark-daltonized"
+  "theme": "dark-daltonized",
+  "switchModelsOnFlag": false,
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/tools/mods/site-features;~/.claude/tools/mods/build-checklist",
+    "CHROME_PATH": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --mirror:*)",
+      "Bash(git push --delete:*)"
+    ]
+  }
 }

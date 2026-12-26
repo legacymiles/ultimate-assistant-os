@@ -79,6 +79,11 @@ const SOURCES = [
   { from: join(CLAUDE, "agents"), to: join(DEST, "agents"), label: "agents" },
   { from: join(CLAUDE, "commands"), to: join(DEST, "commands"), label: "commands" },
   { from: join(CLAUDE, "tools", "dev-team"), to: join(DEST, "tools", "dev-team"), label: "tools/dev-team" },
+  // The mockup gate: the hook that DENIES a write to any page, component or stylesheet until the
+  // owner has really been shown a board. Mirrored because a rule living only in prose produced
+  // zero boards between 2026-12-24 and 2026-12-26, and because a wipe would take the enforcement
+  // with it.
+  { from: join(CLAUDE, "tools", "mockup-gate"), to: join(DEST, "tools", "mockup-gate"), label: "tools/mockup-gate" },
 ];
 
 // Memory lives per project under projects/<slug>/memory/. Mirror just those.
