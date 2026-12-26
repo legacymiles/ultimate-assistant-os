@@ -54,7 +54,7 @@ function tableFrom(source) {
   return models;
 }
 
-const table = tableFrom(readFileSync(SOURCE, "utf8"));
+const table = tableFrom(readFileSync(SOURCE, "utf8").replace(/\r\n/g, "\n"));
 if (table.length === 0) {
   console.error(`Could not read ROUTER_MODELS out of ${SOURCE}.`);
   process.exit(2);

@@ -151,7 +151,7 @@ describe("aiFetch model choice", () => {
   it("with no pick, the router answers and never sends the Claude sentinel", async () => {
     doc = null;
     const { aiFetch, DEFAULT_MODEL } = await fresh();
-    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
+    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "prime-intellect/intellect-4:free" });
     expect(models.some((m) => m.startsWith("anthropic/"))).toBe(false);
   });
 
@@ -167,9 +167,9 @@ describe("aiFetch model choice", () => {
   // request down the ladder rather than up it.
   it("with no pick, a failing free model retries on the next cheapest one", async () => {
     doc = null;
-    answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" ? new Response("nope", { status: 404 }) : Response.json({ model }));
+    answer = (model) => (model === "prime-intellect/intellect-4:free" ? new Response("nope", { status: 404 }) : Response.json({ model }));
     const { aiFetch, DEFAULT_MODEL } = await fresh();
-    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" });
+    expect(await (await aiFetch({ body: ask(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
   });
 
   // 7 Dec 2026, the failure that forced the last-resort rung: an OpenRouter
@@ -373,7 +373,7 @@ describe("aiFetch model choice", () => {
     await aiFetch({
       body: JSON.stringify({ model: DEFAULT_MODEL, messages: [{ role: "user", content: "hi" }], task: { models: [] } }),
     });
-    expect(models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(models[0]).toBe("prime-intellect/intellect-4:free");
   });
 
   // The body is built per ATTEMPT, not per model: `usage: {include: true}` is
@@ -677,8 +677,8 @@ describe("a model that lives at one provider", () => {
     doc = { model: "orca/orcacyber-flash-1.0", fallbackModels: ["google/gemini-3.8-flash"] };
     const { aiFetch, DEFAULT_MODEL } = await fresh();
     const res = await aiFetch({ body: ask(DEFAULT_MODEL) });
-    expect(await res.json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
-    expect(calls.map((c) => c.model)).toEqual(["nvidia/nemotron-3.5-super-vl:free"]);
+    expect(await res.json()).toEqual({ model: "prime-intellect/intellect-4:free" });
+    expect(calls.map((c) => c.model)).toEqual(["prime-intellect/intellect-4:free"]);
   });
 
   // Measured on OrcaRouter, 7 Dec 2026: `max_tokens: 16` to orcacyber-flash came

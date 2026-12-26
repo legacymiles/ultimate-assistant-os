@@ -93,7 +93,7 @@ describe("how hard it is", () => {
     expect(req.systemChars).toBe(20_000);
     expect(req.chars).toBe(22);
     expect(difficultyOf(req)).toBe("simple");
-    expect(planRoute(req).models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(planRoute(req).models[0]).toBe("prime-intellect/intellect-4:free");
   });
 
   // It still has to FIT, though — that is a different question from how hard it is.
@@ -125,7 +125,7 @@ describe("how hard it is", () => {
   // counting them meant neither ever reached the free rung.
   it("does not escalate a request just because it carries tools", () => {
     expect(difficultyOf(readRequest(body({ tools: [{ type: "function", function: { name: "f" } }] })))).toBe("simple");
-    expect(plan({ tools: [{ type: "function", function: { name: "f" } }] }).models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(plan({ tools: [{ type: "function", function: { name: "f" } }] }).models[0]).toBe("prime-intellect/intellect-4:free");
   });
 
   it("counts a long conversation and a chapter-length prompt", () => {
@@ -150,11 +150,11 @@ describe("how hard it is", () => {
 });
 
 describe("the owner's rules", () => {
-  it("sends ordinary text to the free model", () => {
-    expect(plan().models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+  it("sends ordinary text to the free text model", () => {
+    expect(plan().models[0]).toBe("prime-intellect/intellect-4:free");
   });
 
-  it("sends an image or a video prompt to the free model too, because it is free", () => {
+  it("sends an image or a video prompt to the free vision model", () => {
     const withImage = plan({
       messages: [{ role: "user", content: [{ type: "text", text: "a" }, { type: "image_url", image_url: { url: "u" } }] }],
     });
@@ -209,9 +209,9 @@ describe("what outranks what", () => {
   // every strict-JSON call in the hub — which is most of them, because the apps
   // parse what they get back — bought the paid rung. Nemotron 3.5 Super VL has a
   // JSON mode, so now it does not.
-  it("strict JSON stays free, because the free vision rung answers in JSON", () => {
+  it("strict JSON stays free, because the free text rung answers in JSON", () => {
     const p = plan({ response_format: { type: "json_object" } });
-    expect(p.models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(p.models[0]).toBe("prime-intellect/intellect-4:free");
   });
 
   // The listener is the exception, and the rule still holds for it: it has no

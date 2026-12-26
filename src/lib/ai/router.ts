@@ -44,7 +44,7 @@
 export type Modality = "text" | "image" | "audio" | "video" | "file";
 
 /** Which rung of the ladder a model is. */
-export type TierId = "free" | "free-audio" | "harder" | "hardest" | "everything" | "long";
+export type TierId = "free" | "free-text" | "free-audio" | "harder" | "hardest" | "everything" | "long";
 
 export type Difficulty = "simple" | "harder" | "hardest";
 
@@ -95,15 +95,15 @@ export interface RouterModel {
  * The ladder, cheapest first.
  *
  * Every field is a fact read off OpenRouter's public model list — the paid rungs
- * on 30 Sep 2026, the two free ones on 2 Dec 2026 — not a guess. `npm run check:router` re-reads that list and fails when a
- * model's modalities, JSON support, context or price have moved under us.
+ * on 30 Sep 2026, the free ones on 2 Dec 2026 and 26 Dec 2026 — not a guess.
+ * `npm run check:router` re-reads that list and fails when a model's modalities,
+ * JSON support, context or price have moved under us.
  */
 export const ROUTER_MODELS: RouterModel[] = [
   {
     // The owner's pinned reader for anything with a picture in it (models.ts
-    // VISION_MODEL), named here too so the ladder and the pin agree. Unlike the
-    // free models before it, this one HAS a JSON mode — which is why the free
-    // rung no longer loses every strict-JSON call to a paid one.
+    // VISION_MODEL), named here too so the ladder and the pin agree. It has a
+    // JSON mode, so a JSON-shaped call with a picture stays free.
     id: "nvidia/nemotron-3.5-super-vl:free",
     label: "Nemotron 3.5 Super VL (free)",
     tier: "free",
@@ -112,7 +112,21 @@ export const ROUTER_MODELS: RouterModel[] = [
     context: 1_000_000,
     price: [0, 0],
     rank: 1,
-    why: "Everything it can take, because it is free. Text, pictures and video prompts all start here, and it answers in JSON.",
+    why: "Pictures and video, because it is free, reads both, and answers in JSON.",
+  },
+  {
+    // The free TEXT rung. Intellect-4 is free and text-only, so ordinary text
+    // questions no longer need the free VISION model to read them; pictures and
+    // video still start on the rung above.
+    id: "prime-intellect/intellect-4:free",
+    label: "INTELLECT-4 (free)",
+    tier: "free-text",
+    reads: ["text"],
+    json: true,
+    context: 1_048_576,
+    price: [0, 0],
+    rank: 1,
+    why: "Ordinary text questions, because it is free and answers in JSON.",
   },
   {
     // models.ts AUDIO_MODEL. It reads all four modalities, so audio AND video in
@@ -403,7 +417,9 @@ function wantedTier(req: RouteRequest, difficulty: Difficulty, long: boolean): T
   if (req.need.includes("audio")) return "free-audio";
   if (difficulty === "hardest") return "hardest";
   if (difficulty === "harder") return "harder";
-  return "free";
+  // Simple work: a picture or a video needs the free vision model; plain text
+  // goes to the free text model. A file still falls through the way it did.
+  return req.need.length ? "free" : "free-text";
 }
 
 /**
@@ -470,7 +486,8 @@ function reason(req: RouteRequest, difficulty: Difficulty, long: boolean, tier: 
 
 /** The table the Toolbox shows: one row per rung, in the order the router asks them. */
 export const TIER_RULES: { tier: TierId; when: string; model: RouterModel }[] = [
-  { tier: "free", when: "Text, pictures or a video prompt — anything the free model can read", model: tierModel("free") },
+  { tier: "free", when: "Pictures or a video prompt", model: tierModel("free") },
+  { tier: "free-text", when: "Ordinary text questions", model: tierModel("free-text") },
   { tier: "free-audio", when: "Audio anywhere in the prompt", model: tierModel("free-audio") },
   { tier: "harder", when: "A bit more complicated, or strict JSON was asked for", model: tierModel("harder") },
   { tier: "everything", when: "Sound or video the free listener could not take, or that needs strict JSON", model: tierModel("everything") },
