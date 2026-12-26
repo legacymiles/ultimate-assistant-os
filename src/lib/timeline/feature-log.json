@@ -1,5 +1,23 @@
 [
  {
+  "id": "a5e041c9:image-studio",
+  "date": "2026-12-26",
+  "slug": "image-studio",
+  "title": "Create reads your picture again, and the Director can see it",
+  "detail": "Styleprint's Create tab stopped reading uploads, and nothing in Styleprint had changed. The hub's pinned free picture-reader, nvidia/nemotron-3.5-super-vl:free, answers 503 \"content safety screening is temporarily unavailable\" to every image — measured four times in a row — and it was the only fast ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a5e041c9:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Create reads your picture again, and the Director can see it",
+  "detail": "Styleprint's Create tab stopped reading uploads, and nothing in Styleprint had changed. The hub's pinned free picture-reader, nvidia/nemotron-3.5-super-vl:free, answers 503 \"content safety screening is temporarily unavailable\" to every image — measured four times in a row — and it was the only fast ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "53413fc3:jarvis-chat",
   "date": "2026-12-26",
   "slug": "jarvis-chat",
