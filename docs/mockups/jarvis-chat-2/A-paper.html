@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mockup-label" content="Paper">
+<meta name="mockup-reading" content="No bubbles, no glow. Your conversation typeset like a page — light, calm, big readable type, one red accent for anything that acts.">
+<title>Jarvis chat — Paper</title>
+<style>
+  :root{
+    --paper:#f6f3ee; --paper-2:#fffdfa; --rule:#dfd8cd; --rule-2:#eae4da;
+    --ink:#17171a; --ink-2:#55535a; --ink-3:#8b8880;
+    --act:#c8432a; --act-soft:#fdeee9;
+    --ok:#2f6b46;
+    --serif: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --sans: ui-sans-serif,-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+  }
+  :root{color-scheme:light}
+  *{box-sizing:border-box;margin:0;padding:0}
+  button,textarea,input{appearance:none;-webkit-appearance:none}
+  body{background:#e7e2d9;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  .frame{max-width:1120px;margin:0 auto;min-height:100vh;background:var(--paper);
+    box-shadow:0 0 0 1px var(--rule), 0 30px 80px -40px rgba(30,20,10,.4);display:flex;flex-direction:column}
+
+  /* top */
+  header{display:flex;align-items:center;gap:14px;padding:16px 28px;border-bottom:1px solid var(--rule)}
+  .mark{font-family:var(--serif);font-size:19px;letter-spacing:-.01em}
+  .mark b{font-weight:600}
+  .meta{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rule);background:var(--paper-2);
+    border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-2);min-height:36px}
+  .pill b{color:var(--ink);font-weight:550}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  .pill.btn{cursor:pointer}
+  .pill.btn:hover{border-color:var(--ink-3);background:#fff}
+
+  /* transcript */
+  main{flex:1;overflow:auto}
+  .sheet{max-width:720px;margin:0 auto;padding:40px 28px 24px}
+  .turn{padding:0 0 34px}
+  .who{font-family:var(--sans);font-size:11px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px}
+  .turn.you .who{color:var(--act)}
+  .say{font-family:var(--serif);font-size:19px;line-height:1.62;letter-spacing:-.005em}
+  .turn.you .say{font-weight:500}
+  .turn.jarvis .say{color:#232227}
+  .rule{height:1px;background:var(--rule-2);margin:0 0 34px}
+
+  /* the card — a slip of paper */
+  .slip{margin:20px 0 4px;border:1px solid var(--rule);background:var(--paper-2);border-radius:4px;
+    box-shadow:0 1px 0 var(--rule-2), 0 14px 28px -24px rgba(40,25,10,.6)}
+  .slip__top{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px dashed var(--rule)}
+  .slip__kicker{font-size:11px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--act)}
+  .slip__body{padding:16px 18px 6px}
+  .slip h3{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:-.01em;margin-bottom:14px}
+  .field{display:flex;gap:14px;padding:11px 0;border-top:1px solid var(--rule-2);font-size:15px}
+  .field:first-of-type{border-top:0}
+  .field dt{width:118px;flex:none;color:var(--ink-3);font-size:13px;padding-top:2px}
+  .field dd{font-weight:550;font-variant-numeric:tabular-nums}
+  .cost{margin:14px 0 2px;padding:11px 13px;background:var(--act-soft);border-left:3px solid var(--act);
+    font-size:14px;line-height:1.5;color:#7a2d1c}
+  .slip__acts{display:flex;gap:10px;padding:16px 18px;flex-wrap:wrap}
+  .btn{min-height:46px;padding:0 20px;border-radius:3px;border:1px solid var(--ink);background:var(--ink);color:var(--paper-2);
+    font:inherit;font-size:15px;font-weight:550;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{background:#000}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+  .btn.ghost:hover{border-color:var(--ink);background:#fff}
+  .btn.link{border:0;background:none;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px;padding:0 4px}
+  .btn.link:hover{color:var(--act)}
+  .undo{padding:0 18px 16px;font-size:13px;color:var(--ink-3)}
+
+  .done{display:inline-flex;align-items:center;gap:9px;margin-top:14px;font-size:14px;color:var(--ok);font-weight:550}
+  .done svg{width:17px;height:17px}
+
+  /* composer */
+  footer{border-top:1px solid var(--rule);background:var(--paper-2);padding:16px 28px 20px}
+  .bar{max-width:720px;margin:0 auto}
+  .box{display:flex;align-items:flex-end;gap:12px;border:1px solid var(--rule);border-radius:4px;background:#fff;
+    padding:10px 10px 10px 16px;transition:border-color .18s}
+  .box:focus-within{border-color:var(--ink-3)}
+  .box textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-family:var(--serif);font-size:18px;line-height:1.5;
+    color:var(--ink);background:none;min-height:30px;padding:5px 0}
+  .box textarea::placeholder{color:var(--ink-3)}
+  .tools{display:flex;gap:8px;align-items:center}
+  .talk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);
+    border-radius:999px;background:var(--paper);font:inherit;font-size:14px;color:var(--ink-2);cursor:pointer}
+  .talk:hover{border-color:var(--act);color:var(--act)}
+  .talk svg{width:16px;height:16px}
+  .send{width:44px;height:44px;border-radius:50%;border:0;background:var(--act);color:#fff;cursor:pointer;
+    display:grid;place-items:center}
+  .send:hover{background:#a8351f}
+  .send svg{width:19px;height:19px}
+  .under{display:flex;gap:16px;margin-top:10px;font-size:12.5px;color:var(--ink-3);flex-wrap:wrap}
+  .under b{color:var(--ink-2);font-weight:550}
+
+  @media (max-width:720px){
+    .sheet{padding:28px 20px 18px}
+    header,footer{padding-left:18px;padding-right:18px}
+    .say{font-size:18px}
+    .field dt{width:92px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <div class="mark"><b>Jarvis</b> &nbsp;·&nbsp; <span style="color:var(--ink-2)">chat</span></div>
+    <div class="meta">
+      <button class="pill btn">Sonnet 5.5 — <b>my subscription</b> ▾</button>
+      <span class="pill"><span class="dot"></span> PC on</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="sheet">
+
+      <div class="turn you">
+        <div class="who">You</div>
+        <p class="say">take the street address off my profile</p>
+      </div>
+      <div class="rule"></div>
+
+      <div class="turn jarvis">
+        <div class="who">Jarvis</div>
+        <p class="say">Found it on your own profile. Nothing is removed until you say so.</p>
+
+        <div class="slip">
+          <div class="slip__top"><span class="slip__kicker">Needs your yes</span></div>
+          <div class="slip__body">
+            <h3>Take this off My Profile?</h3>
+            <dl>
+              <div class="field"><dt>Street address</dt><dd>4810 Rosedale Rd</dd></div>
+              <div class="field"><dt>Lives in</dt><dd>My Profile › Contact</dd></div>
+            </dl>
+            <p class="cost">Forms stop filling from it. You can put it back from Profiles all day.</p>
+          </div>
+          <div class="slip__acts">
+            <button class="btn">Yes, take it off</button>
+            <button class="btn ghost">No, keep it</button>
+            <button class="btn link">See everything on My Profile</button>
+          </div>
+        </div>
+      </div>
+      <div class="rule"></div>
+
+      <div class="turn you">
+        <div class="who">You</div>
+        <p class="say">now the apt number too</p>
+      </div>
+      <div class="rule"></div>
+
+      <div class="turn jarvis">
+        <div class="who">Jarvis</div>
+        <p class="say">Both gone. My Profile is down to 6 details, and the address is out of your Life Record too — it won't come back on the next page load.</p>
+        <div class="done">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Undo lives in Profiles, under “Changed today”.
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="bar">
+      <div class="box">
+        <textarea rows="1" placeholder="Tell Jarvis what to do…"></textarea>
+        <div class="tools">
+          <button class="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>Talk</button>
+          <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="under">
+        <span><b>Talk</b> works on every model, even text-only ones.</span>
+        <span>Shift + Enter for a new line</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

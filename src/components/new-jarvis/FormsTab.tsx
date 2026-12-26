@@ -304,9 +304,11 @@ export function FormsTab({
 
         {/* --- 1. the one chat ------------------------------------------- */}
         <section id="forms-chat" className="scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
-          <div className="rounded-2xl border border-line bg-panel p-3">
+          {/* No box of our own: the pane draws the one border now, so the
+              chat is a single panel instead of a card inside a card. */}
+          <div>
             <JarvisChatPane purpose="forms" queueFolder="app:jarvis" accent={ACCENT} brainWhenAlone />
-            <p className="mt-2 text-[15px] leading-snug text-ink-muted">
+            <p className="mt-2.5 text-[15px] leading-snug text-ink-muted">
               Say a detail (&quot;my EIN is 88-1234567&quot;) and it appears under <strong className="text-ink-muted">Waiting
               for you</strong>. Say which page (&quot;fill the one on the DMV tab&quot;) and it reads that one.
             </p>

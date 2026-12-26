@@ -2,7 +2,15 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-26 — **The Router says what every model TAKES and MAKES, names the
+Record reviewed: 2026-12-26 — **The chat panel is one box again.** The owner: *"I SAID MAKE
+THE CHAT DIFFERENT ITS UGLY SHOW ME MOCKUPS"*, then *"these are complete new web designs when i
+said to change the chat on the right"*. Four mockups of the right-hand column were shown beside
+a rebuild of what was live, he picked **Clean**, and that is what shipped: one border round the
+whole pane instead of a card inside a card inside the host's own panel, the name, the brain and
+the model dropdown on a single header row, the lane's jobs as real 44px chips that write
+themselves into the box, and Picture · Talk · Send on ONE row at the same height.
+
+Before that — **The Router says what every model TAKES and MAKES, names the
 models that are set, and free decisions moved off Jev onto a free Nemotron.** Every model row —
 in Set models, in Brains and on the ladder — now carries icons with their words for text, images,
 audio, video and files, in and out. A **Set models** strip sits above the Feature Rail naming the
@@ -16,7 +24,7 @@ free; Jev stays as the net for a path somebody is waiting on. Found while provin
 so a 503 now benches a model for five minutes and AGENTS.md §10 is the standing rule that every
 app's media goes through `aiFetch`, enforced by `npm run check:images`.
 
-Before that — **Every chat got a mic, a removal finds the thing you
+Before that again — **Every chat got a mic, a removal finds the thing you
 named by name, and the chat grew a Desk.** Dictation sits in the one composer, so every chat
 pane has a labelled Talk button that is never disabled — it listens in the browser, so the
 model being text-only changes nothing. a removal now finds the row
@@ -170,6 +178,28 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
   Narrower than that there is no column and the popup does exactly what it did before. This is the
   third answer to one complaint: *"i had to go search to find it before, users shouldnt have to
   search"*.
+
+- **The chat panel is one box, not three (Dec 26 2026)** — *"I SAID MAKE THE CHAT DIFFERENT ITS
+  UGLY SHOW ME MOCKUPS"*. The first set of mockups was four whole pages, which earned the right
+  correction: *"none these are ugly complete new web designs when i said to change the chat on
+  the right"*. The second set was the 22rem column alone — what is live today rebuilt beside
+  three redraws, same width, same tokens (`docs/mockups/jarvis-chat-2/right-column.html`). He
+  picked **Clean**, built in `JarvisChatPane`:
+  - **One border.** The pane draws the panel now (`shell`, default true): header strip, body,
+    footer. It used to be a bordered MagicCard holding the title, a second bordered row holding
+    "Thinking with", and a third border on the model button — all inside the host's own bordered
+    box. FormsTab dropped its wrapper; the dock and the client folder pass `shell={false}`
+    because they already draw one.
+  - **One header row** — a status orb, the title, which brain is answering underneath it, and
+    the model dropdown on the same line, still 44px. The picker is `shrink-0` with a ceiling:
+    sharing the row with a `flex-1` title squeezed it to "Cl…" first time out.
+  - **The lane's jobs are buttons.** Five bare words on three ragged lines became 44px chips
+    that write themselves into the box and leave the cursor there. They never send for you.
+  - **One row of controls.** `ChatComposer` gained `compact` for a narrow column: every word
+    stays on every button, but Picture · Talk · Send sit on one line at 44px each, where they
+    used to wrap onto two rows at three different heights.
+  - **A middle, not a hole.** With nothing said yet the body carries the lane's one-line job
+    instead of empty space.
 
 - **Every chat has a mic, and a removal finds the thing you NAMED (Dec 25 2026)** — three reports
   in one message: *"i thought i had 1 universal smart power jarvis this is acting like it cant do
@@ -1652,6 +1682,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 - **A model still never deletes.** `profile_remove` only ever raises the confirm card.
 - **Every chat keeps a mic, and it is never disabled.** It is dictation, not an audio model: no
   chat may gate it on which model is picked.
+- **One box round a chat pane.** Either the pane draws the panel (`shell`, the default) or its
+  host does and it is mounted with `shell={false}` — never both. A card inside a card inside a
+  card is what the owner was looking at when he said the chat was ugly.
+- **The model dropdown stays readable in a 22rem column.** It shares the header with the title
+  and must not be squeezed to an ellipsis; the title truncates first.
+- **Picture, Talk and Send stay on one row at 44px in a pane.** That is what `compact` is for,
+  and it never takes the words off a button.
 
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
   call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures

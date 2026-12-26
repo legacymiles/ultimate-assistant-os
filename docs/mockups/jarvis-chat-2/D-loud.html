@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mockup-label" content="Loud">
+<meta name="mockup-reading" content="Big and confident. Huge type, flat colour blocks, buttons you cannot miss. Jarvis talks in headlines, and anything needing your yes becomes a full colour block across the chat.">
+<title>Jarvis chat — Loud</title>
+<style>
+  :root{
+    --bg:#f2f0eb; --card:#ffffff; --ink:#0d0d10; --ink-2:#4b4b55; --ink-3:#86868f;
+    --blue:#1f3bff; --yellow:#f5e03c; --black:#0d0d10;
+    --sans: ui-sans-serif,-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+  }
+  :root{color-scheme:light}
+  *{box-sizing:border-box;margin:0;padding:0}
+  button,textarea,input{appearance:none;-webkit-appearance:none}
+  body{background:#dedbd3;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  .frame{max-width:1160px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+
+  header{display:flex;align-items:center;gap:12px;padding:18px 26px;background:var(--black);color:#fff}
+  .mark{font-size:22px;font-weight:800;letter-spacing:-.035em}
+  .mark span{color:var(--yellow)}
+  .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border-radius:999px;
+    border:2px solid #34343c;background:#1a1a20;font-size:13.5px;font-weight:600;color:#d7d7de;cursor:pointer}
+  .pill b{color:#fff}
+  .pill:hover{border-color:var(--yellow);color:#fff}
+  .pill.flat{cursor:default;border-color:#2a2a31}
+  .dot{width:8px;height:8px;border-radius:50%;background:#49e08a}
+
+  main{flex:1;overflow:auto}
+  .stream{max-width:800px;margin:0 auto;padding:34px 26px 22px;display:flex;flex-direction:column;gap:26px}
+
+  .you{align-self:flex-end;max-width:min(84%,560px);background:var(--black);color:#fff;border-radius:20px 20px 6px 20px;
+    padding:15px 20px;font-size:18px;font-weight:600;line-height:1.4}
+
+  .jv .say{font-size:25px;font-weight:700;letter-spacing:-.025em;line-height:1.26;max-width:22ch}
+  .jv .say em{font-style:normal;background:var(--yellow);padding:0 .14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .jv .sub{margin-top:12px;font-size:16.5px;line-height:1.55;color:var(--ink-2);max-width:48ch}
+
+  /* the block */
+  .block{margin-top:20px;background:var(--blue);color:#fff;border-radius:22px;padding:24px 24px 20px;
+    box-shadow:0 18px 40px -26px rgba(31,59,255,.9)}
+  .block .kick{display:inline-block;background:var(--yellow);color:var(--black);font-size:12px;font-weight:800;
+    letter-spacing:.1em;text-transform:uppercase;padding:6px 11px;border-radius:999px}
+  .block h3{margin:14px 0 0;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  .facts{margin-top:18px;display:flex;flex-direction:column;gap:2px}
+  .fact{display:flex;gap:14px;background:rgba(255,255,255,.12);border-radius:10px;padding:12px 15px;font-size:16px}
+  .fact dt{width:120px;flex:none;opacity:.82;font-size:14px;padding-top:2px}
+  .fact dd{font-weight:700}
+  .cost{margin-top:16px;font-size:15.5px;line-height:1.5;opacity:.92}
+  .acts{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .big{min-height:56px;padding:0 26px;border-radius:14px;border:0;background:var(--yellow);color:var(--black);
+    font:inherit;font-size:17px;font-weight:800;letter-spacing:-.01em;cursor:pointer}
+  .big:hover{background:#fff}
+  .big.out{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);font-weight:700}
+  .big.out:hover{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 2px #fff}
+  .seeall{margin-top:14px;font-size:14.5px;font-weight:600;color:#fff;opacity:.9;text-decoration:underline;
+    text-underline-offset:5px;background:none;border:0;cursor:pointer;padding:0}
+  .seeall:hover{opacity:1}
+
+  .done{margin-top:18px;background:var(--black);color:#fff;border-radius:16px;padding:16px 20px;display:flex;
+    align-items:center;gap:12px;font-size:16px;font-weight:600}
+  .done svg{width:20px;height:20px;color:var(--yellow);flex:none}
+  .done span{font-weight:450;color:#b9b9c2;font-size:14.5px}
+
+  footer{background:var(--black);padding:16px 26px 22px}
+  .bar{max-width:800px;margin:0 auto}
+  .box{display:flex;align-items:flex-end;gap:10px;background:#1a1a20;border:2px solid #2d2d35;border-radius:18px;
+    padding:10px 10px 10px 18px}
+  .box:focus-within{border-color:var(--yellow)}
+  .box textarea{flex:1;border:0;outline:0;resize:none;background:none;font:inherit;font-size:18px;font-weight:500;
+    line-height:1.45;color:#fff;min-height:30px;padding:7px 0}
+  .box textarea::placeholder{color:#6d6d77;font-weight:450}
+  .talk{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 17px;border-radius:12px;border:2px solid #34343c;
+    background:transparent;font:inherit;font-size:14.5px;font-weight:700;color:#d7d7de;cursor:pointer}
+  .talk:hover{border-color:var(--yellow);color:#fff}
+  .talk svg{width:16px;height:16px}
+  .send{min-height:46px;padding:0 22px;border-radius:12px;border:0;background:var(--yellow);color:var(--black);
+    font:inherit;font-size:15.5px;font-weight:800;cursor:pointer}
+  .send:hover{background:#fff}
+  .under{display:flex;gap:18px;margin-top:11px;font-size:13px;color:#86868f;flex-wrap:wrap}
+  .under b{color:#d7d7de;font-weight:700}
+
+  @media (max-width:720px){
+    .stream{padding:24px 18px 18px}
+    header,footer{padding-left:18px;padding-right:18px}
+    .jv .say{font-size:22px}
+    .block h3{font-size:25px}
+    .fact dt{width:96px}
+    .acts{flex-direction:column}
+    .big{width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <div class="mark">JARVIS<span>.</span></div>
+    <div class="meta">
+      <button class="pill">Sonnet 5.5 · <b>my subscription</b> ▾</button>
+      <span class="pill flat"><span class="dot"></span> PC on</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="stream">
+
+      <div class="you">take the street address off my profile</div>
+
+      <div class="jv">
+        <p class="say">Found it on <em>your own profile</em>.</p>
+        <p class="sub">You didn't have to name it. Nothing is removed until you say so.</p>
+
+        <div class="block">
+          <span class="kick">Needs your yes</span>
+          <h3>Take this off My Profile?</h3>
+          <dl class="facts">
+            <div class="fact"><dt>Street address</dt><dd>4810 Rosedale Rd</dd></div>
+            <div class="fact"><dt>Lives in</dt><dd>My Profile › Contact</dd></div>
+          </dl>
+          <p class="cost">Forms stop filling from it. You can put it back from Profiles any time.</p>
+          <div class="acts">
+            <button class="big">Yes, take it off</button>
+            <button class="big out">No, keep it</button>
+          </div>
+          <button class="seeall">See everything on My Profile first</button>
+        </div>
+      </div>
+
+      <div class="you">now the apt number too</div>
+
+      <div class="jv">
+        <p class="say">Both gone — and they <em>stay</em> gone.</p>
+        <p class="sub">My Profile is down to 6 details, and the address is out of your Life Record too, so it won't come back on the next page load.</p>
+        <div class="done">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Removed 2 details <span>· undo lives in Profiles, under “Changed today”</span>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="bar">
+      <div class="box">
+        <textarea rows="1" placeholder="Tell Jarvis what to do…"></textarea>
+        <button class="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>Talk</button>
+        <button class="send">Send</button>
+      </div>
+      <div class="under">
+        <span><b>Talk</b> works on every model, even text-only ones.</span>
+        <span>Shift + Enter for a new line</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

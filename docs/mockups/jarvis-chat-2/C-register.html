@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mockup-label" content="Register">
+<meta name="mockup-reading" content="The dense, database look you like. A left gutter of times and status marks, every turn a numbered line, a live status strip across the top. Nothing is wasted and nothing is hidden.">
+<title>Jarvis chat — Register</title>
+<style>
+  :root{
+    --bg:#0b0c0e; --bg-2:#0f1113; --panel:#14161a; --panel-2:#191c21; --line:#23262c; --line-2:#2e333a;
+    --ink:#e8eaec; --ink-2:#9fa5ad; --ink-3:#6a7079;
+    --sig:#b8f14a; --sig-dim:#2a3315; --amber:#f0a63a; --red:#f05a6a; --ok:#54d08a;
+    --mono: ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Consolas,monospace;
+    --sans: ui-sans-serif,-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#070809;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  .frame{max-width:1240px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;
+    border-left:1px solid var(--line);border-right:1px solid var(--line)}
+
+  /* status strip */
+  .strip{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:var(--bg-2);font-family:var(--mono);font-size:11.5px}
+  .cell{display:flex;align-items:center;gap:8px;padding:11px 14px;border-right:1px solid var(--line);color:var(--ink-3);
+    letter-spacing:.04em;white-space:nowrap}
+  .cell b{color:var(--ink);font-weight:500;letter-spacing:0}
+  .cell.k{color:var(--ink-3);text-transform:uppercase;letter-spacing:.14em}
+  .cell.on b{color:var(--sig)}
+  .cell:last-child{border-right:0;margin-left:auto;border-left:1px solid var(--line)}
+  .led{width:6px;height:6px;border-radius:1px;background:var(--ok)}
+  .cell button{all:unset;cursor:pointer;color:var(--ink);border-bottom:1px dotted var(--ink-3)}
+  .cell button:hover{color:var(--sig);border-color:var(--sig)}
+
+  main{flex:1;overflow:auto}
+  .log{display:flex;flex-direction:column}
+
+  .line{display:grid;grid-template-columns:86px 1fr;border-bottom:1px solid var(--line)}
+  .line:hover{background:#0f1114}
+  .gut{border-right:1px solid var(--line);padding:14px 10px 14px 14px;font-family:var(--mono);font-size:10.5px;
+    color:var(--ink-3);letter-spacing:.04em;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .tag{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border-radius:3px;font-size:9.5px;
+    letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line-2);color:var(--ink-2)}
+  .tag.you{border-color:#3b4a1c;color:var(--sig);background:var(--sig-dim)}
+  .tag.jv{border-color:var(--line-2);color:var(--ink-2)}
+  .body{padding:14px 18px;min-width:0}
+  .body p{font-size:15.5px;line-height:1.6;color:#dfe2e6}
+  .body p + p{margin-top:10px}
+  .line.you .body p{color:#fff;font-weight:500}
+
+  /* card as a bordered record */
+  .rec{margin:14px 0 4px;border:1px solid var(--line-2);background:var(--panel);border-radius:5px}
+  .rec__head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+    background:var(--panel-2);font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+  .rec__head .mk{width:6px;height:6px;border-radius:1px;background:var(--amber)}
+  .rec__head .id{margin-left:auto;color:var(--ink-3);letter-spacing:.1em}
+  .rec h3{padding:14px 14px 0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{text-align:left;padding:9px 14px;border-top:1px solid var(--line);font-size:14px}
+  th{width:132px;color:var(--ink-3);font-weight:450;font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase;vertical-align:top}
+  td{font-weight:500;font-variant-numeric:tabular-nums}
+  .note{margin:0;padding:11px 14px;border-top:1px solid var(--line);background:#16130c;color:#e2bd7e;font-size:13.5px;line-height:1.5}
+  .acts{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .btn{min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--sig);background:var(--sig);color:#0b0c0e;
+    font:inherit;font-size:14.5px;font-weight:650;cursor:pointer}
+  .btn:hover{background:#c6fb5e}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line-2);font-weight:500}
+  .btn.ghost:hover{border-color:var(--ink-3);background:var(--panel-2)}
+  .btn.x{background:transparent;border-color:#4a2026;color:var(--red);font-weight:500}
+  .btn.x:hover{background:#1c1113}
+
+  .ok{display:flex;align-items:center;gap:9px;margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--ok);letter-spacing:.03em}
+  .ok svg{width:15px;height:15px}
+  .counts{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.08em}
+  .counts b{color:var(--ink);font-weight:500}
+
+  footer{border-top:1px solid var(--line);background:var(--bg-2);padding:12px 14px 16px}
+  .box{display:flex;align-items:flex-end;gap:8px;border:1px solid var(--line-2);border-radius:5px;background:var(--panel);
+    padding:8px 8px 8px 12px}
+  .box:focus-within{border-color:var(--sig)}
+  .chev{font-family:var(--mono);color:var(--sig);font-size:15px;padding:9px 2px 0 0}
+  .box textarea{flex:1;border:0;outline:0;resize:none;background:none;font:inherit;font-size:16px;line-height:1.5;
+    color:var(--ink);min-height:28px;padding:6px 0}
+  .box textarea::placeholder{color:var(--ink-3)}
+  .talk{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border:1px solid var(--line-2);
+    border-radius:4px;background:var(--panel-2);font:inherit;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+  .talk:hover{color:var(--sig);border-color:#3b4a1c}
+  .talk svg{width:15px;height:15px}
+  .send{min-height:42px;padding:0 16px;border-radius:4px;border:0;background:var(--sig);color:#0b0c0e;font:inherit;
+    font-size:14px;font-weight:650;cursor:pointer}
+  .send:hover{background:#c6fb5e}
+  .under{display:flex;gap:16px;margin-top:9px;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
+    letter-spacing:.06em;flex-wrap:wrap}
+  .under b{color:var(--ink-2);font-weight:500}
+
+  @media (max-width:720px){
+    .line{grid-template-columns:62px 1fr}
+    .gut{padding:12px 6px 12px 10px}
+    .body{padding:12px 14px}
+    th{width:96px}
+    .strip{flex-wrap:wrap}
+    .cell:last-child{margin-left:0;border-left:0}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <div class="strip">
+    <div class="cell k">Jarvis</div>
+    <div class="cell">model <button>Sonnet 5.5 · my subscription ▾</button></div>
+    <div class="cell on"><span class="led"></span> pc <b>on</b></div>
+    <div class="cell">mic <b>ready</b></div>
+    <div class="cell">waiting on you <b>1</b></div>
+    <div class="cell">my profile <b>8 details</b></div>
+  </div>
+
+  <main>
+    <div class="log">
+
+      <div class="line you">
+        <div class="gut"><span>10:42:07</span><span class="tag you">you</span></div>
+        <div class="body"><p>take the street address off my profile</p></div>
+      </div>
+
+      <div class="line">
+        <div class="gut"><span>10:42:08</span><span class="tag jv">jarvis</span></div>
+        <div class="body">
+          <p>Found it on your own profile — you didn't have to name it. Nothing is removed until you say so.</p>
+
+          <div class="rec">
+            <div class="rec__head"><span class="mk"></span> needs your yes <span class="id">remove · 01</span></div>
+            <h3>Take this off My Profile?</h3>
+            <table>
+              <tr><th>Street address</th><td>4810 Rosedale Rd</td></tr>
+              <tr><th>Lives in</th><td>My Profile › Contact</td></tr>
+              <tr><th>Also clears</th><td>Life Record · address_line1</td></tr>
+            </table>
+            <p class="note">Forms stop filling from it. Undo puts both halves back.</p>
+            <div class="acts">
+              <button class="btn">Yes, take it off</button>
+              <button class="btn ghost">No, keep it</button>
+              <button class="btn ghost">See everything on My Profile</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="line you">
+        <div class="gut"><span>10:42:31</span><span class="tag you">you</span></div>
+        <div class="body"><p>now the apt number too</p></div>
+      </div>
+
+      <div class="line">
+        <div class="gut"><span>10:42:32</span><span class="tag jv">jarvis</span></div>
+        <div class="body">
+          <p>Both gone, record and all — it won't come back on the next page load.</p>
+          <div class="ok">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            removed 2 · record cleared · undo kept
+          </div>
+          <div class="counts">
+            <span>my profile <b>6 details</b></span>
+            <span>contact <b>empty</b></span>
+            <span>undo <b>in Profiles › Changed today</b></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="box">
+      <span class="chev">&gt;</span>
+      <textarea rows="1" placeholder="Tell Jarvis what to do…"></textarea>
+      <button class="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>Talk</button>
+      <button class="send">Send</button>
+    </div>
+    <div class="under">
+      <span><b>talk</b> works on every model, text-only included</span>
+      <span>shift + enter — new line</span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

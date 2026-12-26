@@ -33,7 +33,9 @@ export function JarvisChatDock({ label, ...pane }: JarvisChatPaneProps & { label
       >
         {open ? "Hide" : (label ?? `Ask Jarvis — ${purpose.title.toLowerCase()}`)}
       </button>
-      {open && <JarvisChatPane {...pane} className={`jcp-dock-pane ${pane.className ?? ""}`} />}
+      {/* shell={false}: the dock already draws the box in its own CSS
+          (.jcp-dock-pane), so the pane must not draw a second one. */}
+      {open && <JarvisChatPane {...pane} shell={false} className={`jcp-dock-pane ${pane.className ?? ""}`} />}
     </div>
   );
 }

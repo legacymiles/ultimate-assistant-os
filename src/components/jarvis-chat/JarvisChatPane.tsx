@@ -86,6 +86,16 @@ export interface JarvisChatPaneProps {
    * work that needs the PC is filed.
    */
   brainWhenAlone?: boolean;
+  /**
+   * Draw the panel's one border, header strip and footer strip (the default).
+   *
+   * The owner picked the Clean direction on 2026-12-26 after "I SAID MAKE THE
+   * CHAT DIFFERENT ITS UGLY": one box round the whole chat instead of a
+   * bordered card, a bordered model row and a bordered input all sitting
+   * inside the host's own bordered panel. A host that already draws a box
+   * round the pane (the dock) passes false so there is still only one.
+   */
+  shell?: boolean;
   className?: string;
 }
 
@@ -97,6 +107,7 @@ export function JarvisChatPane({
   accent = "#47e8ff",
   ask,
   brainWhenAlone = false,
+  shell = true,
   className = "",
 }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
@@ -124,6 +135,8 @@ export function JarvisChatPane({
   // shared stack (liveChat.mine explains why text+time and not an id).
   const sentRef = useRef<{ text: string; at: number }[]>([]);
   const [sentN, setSentN] = useState(0);
+  // The box itself, so pressing one of the lane chips leaves the cursor in it.
+  const boxRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => subscribe(setChat), []);
 
@@ -231,54 +244,90 @@ export function JarvisChatPane({
 
   return (
     <section
-      className={`flex min-h-0 flex-col gap-3 ${className}`}
+      className={`flex min-h-0 flex-col ${shell ? "overflow-hidden rounded-2xl border border-line bg-panel" : "gap-3"} ${className}`}
       style={{ ["--jcp-accent" as string]: accent }}
       data-purpose={purpose.id}
     >
+      {/* ONE header row, because this used to be three stacked boxes — a
+          bordered card holding the title, a second rule holding "Thinking
+          with" and a third border around the model button, all inside the
+          host's own bordered panel. The owner, 2026-12-26: "I SAID MAKE THE
+          CHAT DIFFERENT ITS UGLY". He picked the Clean direction: one border
+          round the whole panel, and the name, the state and the model on a
+          single line. */}
       {/* The lane, felt rather than read: the spotlight follows the pointer in
-          this studio's own accent, so a glance says which chat this is. */}
+          this studio's own accent. It is the header's SURFACE now, not a card
+          around it — restingBorder is transparent, so away from the pointer
+          there is no second edge, and the panel still reads as one box. Both
+          registry components are part of this pane's contract
+          (pane.render.test.ts): every chat that adopts it inherits them, and
+          the design check fails a page carrying none. */}
       <MagicCard
         mode="gradient"
         gradientColor={accent}
-        gradientOpacity={0.14}
-        gradientSize={160}
-        className="rounded-lg"
+        gradientOpacity={0.1}
+        gradientSize={200}
+        gradientFrom={accent}
+        gradientTo={accent}
+        restingBorder="transparent"
+        surface="var(--color-panel-2)"
+        className={shell ? "rounded-none border-0" : "rounded-xl"}
         data-component="magicui/magic-card"
       >
-        <header className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-2.5 py-2">
-          <h2 className="text-[15px] font-semibold tracking-tight">{purpose.title}</h2>
-          <p className="text-[15px] text-ink-muted">{purpose.tagline}</p>
-          <span className="ml-auto flex items-center gap-1.5 text-[15px] text-ink-muted" title="Which brain answers here">
-            <span
-              aria-hidden
-              className="size-1.5 rounded-full"
-              style={{ background: wake.plan || wake.cloud ? "var(--jcp-accent)" : "#6b7280" }}
-            />
-            {/* Coming alive, not sitting dead: the greeting shimmers only while
-                the wake is still asking, and settles the moment it answers. */}
+      <header
+        className={`flex items-center gap-2.5 px-3 py-2.5 ${shell ? "border-b border-line" : "rounded-xl border border-line"}`}
+      >
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-[10px] border"
+          style={{ borderColor: `color-mix(in oklab, ${accent} 40%, transparent)`, background: `color-mix(in oklab, ${accent} 10%, transparent)` }}
+        >
+          <span
+            className="size-2 rounded-full"
+            style={{
+              background: wake.plan || wake.cloud ? "var(--jcp-accent)" : "#6b7280",
+              boxShadow: wake.plan || wake.cloud ? "0 0 8px var(--jcp-accent)" : undefined,
+            }}
+          />
+        </span>
+        <span className="min-w-0 flex-1 basis-0">
+          <h2 className="truncate text-[15px] font-semibold tracking-tight">{purpose.title}</h2>
+          {/* Under the name: which brain is answering, so that fact keeps a
+              place of its own. It shimmers only while the wake is still
+              asking, and settles the moment it answers. */}
+          <span className="block truncate text-[13.5px] text-ink-muted" title="Which brain answers here">
             {wake.probed ? (
               wake.plan ? "your Claude" : wake.cloud ? "cloud model" : "no brain"
             ) : (
               <AnimatedShinyText shimmerWidth={60}>waking…</AnimatedShinyText>
             )}
           </span>
-        </header>
-
-        {/* Its own row, at the page's own text size, with the word in front of
-            it. The owner asked "where is the llm dropdown menu" while it WAS
-            on screen (2026-12-24) — ModelPicker's own trigger is 10.5px with a
-            sparkle on it, which beside 15px text reads as decoration. A control
-            the owner has to hunt for is a control that is not there. */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-line-soft px-2.5 py-2">
-          <span className="text-[15px] text-ink-muted">Thinking with</span>
-          <ModelPicker
-            value={model}
-            onChange={setModel}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-[15px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
-          />
-        </div>
+        </span>
+        {/* The dropdown the owner asked for, on the same line as the name.
+            Still 44px tall and still carrying the model's own words — it is
+            the row below it that went, not the control. */}
+        <ModelPicker
+          value={model}
+          onChange={setModel}
+          // shrink-0 with a ceiling, not `shrink`: sharing the row with a
+          // flex-1 title squeezed it to "Cl…", which is a dropdown nobody can
+          // read. The title truncates instead — it is the one thing on this
+          // panel you already know.
+          className="inline-flex min-h-11 max-w-[11.5rem] shrink-0 items-center gap-1.5 truncate rounded-xl border border-line bg-panel px-2.5 py-2 text-[13.5px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
+        />
+      </header>
       </MagicCard>
 
+      {/* The body: everything that is the conversation, in one scroller, so
+          the panel has a middle instead of a stack of loose slabs. */}
+      <div className={`flex min-h-[7rem] flex-1 flex-col gap-2.5 overflow-y-auto ${shell ? "px-3 py-3" : ""}`} data-chat-log>
+      {/* A panel with a hole in the middle looks broken. One line saying what
+          this chat is for, until there is a conversation to put there. */}
+      {!turns.length && !asleep && !filed && borrowed && (
+        <p className="m-auto max-w-[22rem] text-center text-[15px] leading-relaxed text-ink-muted">
+          {purpose.tagline}
+        </p>
+      )}
       {asleep && (
         <p className="rounded-md border border-line-soft bg-black/20 px-2.5 py-2 text-[15px] leading-snug text-ink-muted">
           {asleep}{" "}
@@ -286,19 +335,6 @@ export function JarvisChatPane({
             Check again
           </button>
         </p>
-      )}
-
-      {!turns.length && (
-        <ul className="flex flex-wrap gap-1.5">
-          {laneChips(purpose).map((chip) => (
-            <li
-              key={chip}
-              className="rounded-full border border-line-soft px-2 py-0.5 text-[15px] text-ink-muted"
-            >
-              {chip}
-            </li>
-          ))}
-        </ul>
       )}
 
       {/* The ledger. Each row lands when the work that produced it finished,
@@ -376,7 +412,7 @@ export function JarvisChatPane({
           cannot reply to something you cannot see. So: every turn, his words
           over the answer, oldest at the top, scrolled to the newest. */}
       {turns.length > 0 && (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" data-chat-log>
+        <div className="flex flex-col gap-3">
           {turns.map((turn) => (
             <article key={turn.id} className="flex flex-col gap-1.5">
               {turn.you && (
@@ -396,7 +432,6 @@ export function JarvisChatPane({
               )}
             </article>
           ))}
-          <div ref={endRef} />
         </div>
       )}
 
@@ -408,7 +443,33 @@ export function JarvisChatPane({
             : "Jarvis isn't open on this page, so there's no agent to borrow. What you send goes to In Queue and Claude Code picks it up."}
         </p>
       )}
+        <div ref={endRef} />
+      </div>
 
+      {/* What this chat reaches for first, as buttons rather than the five
+          bare words on three ragged lines they were. Pressing one writes it in
+          the box and leaves the cursor there — it never sends for you, which
+          is the same rule the rest of the pane runs on. */}
+      {!turns.length && (
+        <ul className={`flex flex-wrap gap-1.5 ${shell ? "px-3 pb-3" : ""}`}>
+          {laneChips(purpose).map((chip) => (
+            <li key={chip}>
+              <button
+                type="button"
+                onClick={() => {
+                  setText(chip);
+                  boxRef.current?.focus();
+                }}
+                className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel-2 px-3.5 text-[14px] text-ink-muted transition hover:border-[color:var(--jcp-accent)] hover:text-ink"
+              >
+                {chip}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className={shell ? "border-t border-line bg-panel-2 p-2.5" : ""}>
       {/* The one composer (chat-shell/ChatComposer). Every pane that mounts
           this component — and every studio that mounts a pane — gets the same
           growing box, the same thumbnails and the same Enter as Chat itself.
@@ -418,6 +479,11 @@ export function JarvisChatPane({
         value={text}
         onChange={setText}
         onSend={() => void send()}
+        textareaRef={boxRef}
+        // A pane lives in a 22rem column, where three full-width pill buttons
+        // wrapped onto two ragged rows. Compact keeps every word on them and
+        // puts them on one line at the same height.
+        compact
         busy={working || thinking}
         placeholder={purpose.placeholder}
         label={`${purpose.title} — what should Jarvis do?`}
@@ -434,6 +500,7 @@ export function JarvisChatPane({
           working ? <BorderBeam size={120} duration={6} colorFrom={accent} colorTo={BEAM_TO} borderWidth={1.5} /> : null
         }
       />
+      </div>
     </section>
   );
 }

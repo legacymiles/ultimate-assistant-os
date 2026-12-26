@@ -594,7 +594,9 @@ export function ClientFolderPanel({ id, siteName, clientName, onOpenChat }: Prop
               </button>
             </li>
           </ul>
-          <JarvisChatPane purpose="website" queueFolder="app:website-studio" accent="#f0a431" ask={ask} className="cf-agent-pane" />
+          {/* shell={false}: .cf-agent is already the bordered panel, with its
+              own orb and heading above this. One box, not two. */}
+          <JarvisChatPane purpose="website" queueFolder="app:website-studio" accent="#f0a431" ask={ask} shell={false} className="cf-agent-pane" />
         </aside>
       </div>
 

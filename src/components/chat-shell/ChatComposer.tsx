@@ -152,6 +152,17 @@ export interface ChatComposerProps {
    * which is all of them — gets it here rather than each one remembering.
    * Pass false only where the page already puts its own mic in `trailing`.
    */
+  /**
+   * Narrow column: keep every control's words, but put them on ONE row.
+   *
+   * In a 22rem studio column the full-size buttons wrapped — "Add a picture"
+   * on its own line, then Talk and Send on a second, three different heights
+   * between them. That is what the owner was looking at when he said the chat
+   * was ugly (2026-12-26). Compact shortens the attach label and matches all
+   * three heights; it never takes a word off a button, because an unlabelled
+   * icon is the failure this composer was built to end.
+   */
+  compact?: boolean;
   mic?: boolean;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
   sendLabel?: string;
@@ -219,6 +230,7 @@ export function ChatComposer({
   controls,
   trailing,
   mic = true,
+  compact = false,
   sendLabel = "Send",
   footnote,
   above,
@@ -437,14 +449,16 @@ export function ChatComposer({
               onClick={() => (onAttachClick ? onAttachClick() : file.current?.click())}
               disabled={disabled || full}
               title={full ? `${maxAttachments} is the most one message can carry.` : attachLabel}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-elevated px-3.5 text-[15px] font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 sm:px-4"
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-elevated font-medium text-ink transition hover:border-brand hover:bg-brand/10 hover:text-brand disabled:opacity-40 ${
+                compact ? "h-11 gap-1.5 px-2.5 text-[14px]" : "h-10 px-3.5 text-[15px] sm:px-4"
+              }`}
             >
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
                 <rect x="2.25" y="3.75" width="13.5" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
                 <circle cx="6.75" cy="7.5" r="1.25" fill="currentColor" />
                 <path d="m3 12.25 3.5-3 2.75 2.25L12 9l3 3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span>{attachments.length ? attachedLabel : attachLabel}</span>
+              <span>{attachments.length ? attachedLabel : compact ? "Picture" : attachLabel}</span>
             </button>
           </>
         ) : null}
@@ -460,7 +474,9 @@ export function ChatComposer({
               aria-label={talk.on ? "Stop listening" : "Talk instead of typing"}
               aria-pressed={talk.on}
               data-on={talk.on || undefined}
-              className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[15px] font-medium transition sm:px-4 ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border font-medium transition ${
+                compact ? "h-11 gap-1.5 px-2.5 text-[14px]" : "h-10 px-3.5 text-[15px] sm:px-4"
+              } ${
                 talk.on
                   ? "border-brand bg-brand/15 text-brand"
                   : "border-line bg-elevated text-ink hover:border-brand hover:bg-brand/10 hover:text-brand"
@@ -502,7 +518,9 @@ export function ChatComposer({
               onClick={send}
               disabled={!canSend}
               title={sendLabel}
-              className="chat-send relative inline-flex h-12 shrink-0 items-center gap-2 overflow-hidden rounded-2xl px-5 text-[16px] font-bold tracking-wide text-white shadow-[0_10px_30px_rgba(124,92,255,.42)] transition hover:brightness-110 disabled:text-ink-faint disabled:shadow-none sm:px-6"
+              className={`chat-send relative inline-flex shrink-0 items-center gap-2 overflow-hidden font-bold tracking-wide text-white shadow-[0_10px_30px_rgba(124,92,255,.42)] transition hover:brightness-110 disabled:text-ink-faint disabled:shadow-none ${
+                compact ? "h-11 gap-1.5 rounded-full px-4 text-[14px]" : "h-12 rounded-2xl px-5 text-[16px] sm:px-6"
+              }`}
             >
               {/* The sheen is what tells the eye this is the one thing to press.
                   Reduced-motion users get the button without the movement. */}
@@ -582,7 +600,9 @@ export function ChatComposer({
         {label}
       </label>
       {fieldEl}
-      <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+      {/* compact: in a 22rem studio column the full-size controls wrapped onto
+          two ragged rows. One row, no wrap, same height on all three. */}
+      <div className={compact ? "flex flex-nowrap items-center gap-1.5 px-2 pb-2" : "flex flex-wrap items-center gap-2 px-3 pb-3"}>
         {attachEl}
         {controls}
         <span className="ml-auto flex shrink-0 items-center gap-2">
