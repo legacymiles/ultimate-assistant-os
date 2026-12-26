@@ -30,9 +30,14 @@ import { PERF_SEED, PERF_SEED_RETRIEVED_AT, type PerfSeedModel } from "./perfSee
 export const AA_LEADERBOARD_URL = "https://artificialanalysis.ai/leaderboards/models";
 export const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 export const PERF_TTL_MS = 6 * 60 * 60 * 1000;
-const TOP_BY_INTEL = 34;
+// Every model on the leaderboard that AA actually scores, plus the fastest
+// few it does not. The old numbers (34 / 10 / 54) threw away scored rows we
+// had already fetched — measured 2026-12-25: 44 rows came back with an
+// Intelligence Index and 40 survived the cut. A model that misses this slice
+// is still reachable: adding it asks AA for its own page.
+const TOP_BY_INTEL = 60;
 const TOP_BY_SPEED = 10;
-const MAX_MODELS = 54;
+const MAX_MODELS = 80;
 const FETCH_TIMEOUT_MS = 15_000;
 
 /** One model on the lab chart. Null means "not measured/read", never zero. */
@@ -415,4 +420,71 @@ export async function getPerfDataset(fetcher: typeof fetch = fetch, now = Date.n
 export function resetPerfCache(): void {
   cache = null;
   inflight = null;
+}
+
+// ---------------------------------------------------------------------------
+// One model's own Artificial Analysis page.
+//
+// The leaderboard page we read is a top slice, and selectPerfRows cuts it
+// again to MAX_MODELS. So "Artificial Analysis has not benchmarked it" was
+// the wrong thing to tell the owner about Claude Opus 5.5: AA ranks 73
+// models and has a full page for it — Intelligence Index 55, output speed
+// 120 tok/s, time to first answer token 269.96s. It simply never reached our
+// chart, because it is 19th by intelligence and our cut keeps the top 34 by
+// intelligence plus the 10 fastest, which it misses on both counts.
+//
+// So when a model is added from OpenRouter and the leaderboard has no row
+// for it, we ask AA for that one page. One request, on demand, for the model
+// the person actually asked about.
+// ---------------------------------------------------------------------------
+
+/** What a model's own AA page measures. Null anywhere means "not published". */
+export interface AaModelPage {
+  intel: number | null;
+  effort: string;
+  tps: number | null;
+  ttfa: number | null;
+  aaCost: number | null;
+  aaTime: number | null;
+}
+
+const num = (s: string | undefined): number | null => {
+  if (!s) return null;
+  const n = Number(s.replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+};
+
+export function parseAaModelPage(html: string): AaModelPage {
+  const clean = html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  const grab = (re: RegExp): string | undefined => re.exec(clean)?.[1];
+  return {
+    intel: num(grab(/([0-9]{1,3}(?:\.[0-9]+)?)\s+Artificial Analysis Intelligence Index/)),
+    // "Claude Opus 5.5 (Max, Default Fallback) is above average..."
+    effort: grab(/\(([^()]{1,40})\)\s+is (?:above|below|about)/) ?? "",
+    tps: num(grab(/Output speed\s+([0-9]+(?:\.[0-9]+)?)\s*tok\/s/)),
+    ttfa: num(grab(/Time to first answer token\s+([0-9]+(?:\.[0-9]+)?)\s*s/)),
+    aaCost: num(grab(/\$([0-9][0-9,]*(?:\.[0-9]+)?)\s+Cost per Intelligence Index task/)),
+    aaTime: num(grab(/([0-9]+(?:\.[0-9]+)?)\s+Time per Intelligence Index task/)),
+  };
+}
+
+/**
+ * The slugs AA might file a model under, best first.
+ *
+ * AA writes "claude-opus-5-5" where OpenRouter writes
+ * "anthropic/claude-opus-5.5" — the vendor prefix dropped and the dots in
+ * the version turned into dashes. The display name is tried as well, since
+ * open-weight models are often named differently by the two sites.
+ */
+export function aaSlugCandidates(orId: string, name = ""): string[] {
+  const out: string[] = [];
+  const push = (s: string) => {
+    const v = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (v && !out.includes(v)) out.push(v);
+  };
+  const tail = orId.split("/").slice(1).join("/") || orId;
+  push(tail.replace(/:(free|beta|extended|thinking|batch|tee)$/i, ""));
+  if (name) push(name);
+  push(orId.replace("/", "-"));
+  return out;
 }

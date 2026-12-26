@@ -34,6 +34,7 @@ import {
   searchOrModels,
   type OrModel,
 } from "./openrouter";
+import { aaSlugCandidates, parseAaModelPage } from "./perf";
 import type { FeedItem, FeedVideo } from "./channel";
 
 // A real description from the channel, trimmed in the middle. The shape is
@@ -773,5 +774,44 @@ describe("comparing a model the measured set does not hold", () => {
 
   it("says N/A rather than guessing an unknown context window", () => {
     expect(orToPerfRow({ ...opus55, contextLength: null }).ctx).toBe("N/A");
+  });
+});
+
+// "I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES" — and he was right. The
+// leaderboard page we read is a top slice, cut again to 54 rows, so Claude
+// Opus 5.5 (19th of AA's 73) missed both halves of the cut. Its own AA page
+// carries everything. Fixture text is the real page, flattened.
+describe("one model's own Artificial Analysis page", () => {
+  const OPUS55 =
+    "Model summary Intelligence Updated # 19 / 73 55 Artificial Analysis Intelligence Index 3 out of 4 " +
+    "units for Intelligence. Performance # 65 / 73 Time to first answer token 269.96s Output speed 120 tok/s " +
+    "27.9 Time per Intelligence Index task (minutes) 4 out of 4 units for Performance. Cost # 67 / 73 In $4.00 " +
+    "Out $20.00 Cache discount 95% $12.22 Cost per Intelligence Index task 4 out of 4 units for Cost. " +
+    "Claude Opus 5.5 (Max, Default Fallback) is above average in intelligence, but somewhat slow.";
+
+  it("reads every number off the page", () => {
+    const p = parseAaModelPage(`<div>${OPUS55}</div>`);
+    expect(p.intel).toBe(55);
+    expect(p.tps).toBe(120);
+    expect(p.ttfa).toBe(269.96);
+    expect(p.aaTime).toBe(27.9);
+    expect(p.aaCost).toBe(12.22);
+    expect(p.effort).toBe("Max, Default Fallback");
+  });
+
+  it("reports nothing rather than zero when the page measures nothing", () => {
+    const p = parseAaModelPage("<div>Model summary Coming soon</div>");
+    expect(p.intel).toBeNull();
+    expect(p.tps).toBeNull();
+    expect(p.aaCost).toBeNull();
+  });
+
+  it("turns an OpenRouter id into the slug Artificial Analysis files it under", () => {
+    expect(aaSlugCandidates("anthropic/claude-opus-5.5", "Claude Opus 5.5")[0]).toBe("claude-opus-5-5");
+    expect(aaSlugCandidates("qwen/qwen3.5-122b-a10b")[0]).toBe("qwen3-5-122b-a10b");
+    // A :free endpoint is the same model AA measured.
+    expect(aaSlugCandidates("deepseek/deepseek-v4.1:free")[0]).toBe("deepseek-v4-1");
+    // The display name is a second guess, not a duplicate of the first.
+    expect(aaSlugCandidates("x-ai/grok-5", "Grok 5")).toEqual(["grok-5", "x-ai-grok-5"]);
   });
 });

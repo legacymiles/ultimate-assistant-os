@@ -83,6 +83,13 @@ rank order: sorted by cost, a missing #2 is not a hole.
   or speed, and is never dropped without a word. It goes in the amber panel under the
   chart with its real price.
 
+
+**Must keep working**
+- Adding a model from OpenRouter looks it up on Artificial Analysis by slug and fills in
+  its real intelligence and speed. A model with published scores must get a dot.
+- The amber panel never claims AA has not benchmarked something. It says only that the
+  lookup came back with nothing published.
+
 ## Staying current
 
 `.github/workflows/ai-rankings-sweep.yml` calls `POST /api/ai-rankings/sweep` once a day (13:17
@@ -449,6 +456,39 @@ the list. Searching "opus" returned seventeen rows, eight of them "(batch)" copi
 `isAliasId` keeps them out of the inline panel and ranks them last everywhere else; the
 full OpenRouter panel still lists them.
 
+## A model's own Artificial Analysis page (2026-12-26)
+
+The owner, on the amber panel the section above added: *"WHY DO I GET THIS ERROR? I SAID
+IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES."*
+
+He was right, and the panel's wording was wrong. It said *"Artificial Analysis has not
+benchmarked them yet"*. AA had: `artificialanalysis.ai/models/claude-opus-5-5` answers
+200 with **Intelligence Index 55, output speed 120 tok/s, time to first answer token
+269.96s, $12.22 and 27.9 minutes per Intelligence Index task**.
+
+The real cause was our own cut. `getPerfDataset` reads the AA leaderboard page, which
+parsed to 218 rows of which 44 carried a readable Intelligence Index, and then
+`selectPerfRows` kept the top 34 by intelligence plus the 10 fastest, capped at 54 —
+40 rows survived. Claude Opus 5.5 is 19th of the 73 models AA ranks and misses both
+halves of that cut, so it was never in the dataset, and nothing in the UI went looking.
+
+Two changes:
+
+1. **The cut no longer throws away scores we already fetched** — 60 / 10 / 80 instead of
+   34 / 10 / 54, so every scored leaderboard row is kept.
+2. **Adding a model from OpenRouter asks AA for that model's own page.**
+   `parseAaModelPage` (pure, tested against the real page text) reads intelligence,
+   output speed, TTFA, cost and time per task; `aaSlugCandidates` turns an OpenRouter id
+   into AA's slug — `anthropic/claude-opus-5.5` → `claude-opus-5-5`, a `:free` suffix
+   dropped, the display name tried second. Route `/api/ai-rankings/perf/model`
+   (public, cached a day, never 500s — a failure just leaves the model unmeasured). The
+   browser cannot fetch AA itself: no CORS.
+
+So picking Opus 5.5 out of the chart's search now puts a labelled dot on the chart with
+intelligence 55 and 120 tok/s, and the amber panel disappears because there is nothing
+left to warn about. The panel now says only that *these* came back with nothing
+published, which is the claim the evidence actually supports.
+
 ## Performance lab — intelligence vs measured speed (2026-12-15)
 
 A third view beside the board and the graph: **⚡ Charts** in the category rail (`?view=perf`, named the Performance lab until 2026-12-24),
@@ -580,6 +620,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/ai-rankings/llm-graph` | public |
 | GET POST | `/api/ai-rankings/openrouter` | public |
 | GET | `/api/ai-rankings/perf` | public |
+| GET | `/api/ai-rankings/perf/model` | public |
 | POST | `/api/ai-rankings/site-url` | owner's sign-in |
 | POST | `/api/ai-rankings/sweep` | per-account key (no session) |
 

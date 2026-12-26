@@ -382,6 +382,8 @@ export function PerfLab() {
    */
   const [orRows, setOrRows] = useState<OrModel[] | null>(null);
   const [orError, setOrError] = useState("");
+  /** Models we are currently asking Artificial Analysis about, by name. */
+  const [measuring, setMeasuring] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -470,6 +472,51 @@ export function PerfLab() {
     setSuggestOpen(false);
     pinModel(row.name, true);
     setCompare((prev) => new Set(prev).add(row.name));
+
+    // Then go and get its real measurements. The leaderboard we read is a
+    // top slice — Claude Opus 5.5 is 19th of the 73 models AA ranks and
+    // misses both halves of our cut — but AA has a full page for it, with
+    // the Intelligence Index and the measured output speed on it. One
+    // request, for the model actually asked about, and the dot appears.
+    void (async () => {
+      setMeasuring((prev) => new Set(prev).add(row.name));
+      try {
+        const res = await fetch(
+          `/api/ai-rankings/perf/model?or=${encodeURIComponent(m.id)}&name=${encodeURIComponent(m.name)}`,
+          { cache: "no-store" },
+        );
+        const j = (await res.json()) as {
+          found?: boolean; intel?: number | null; tps?: number | null; ttfa?: number | null;
+          aaCost?: number | null; aaTime?: number | null; effort?: string; slug?: string;
+        };
+        if (!j.found) return;
+        setModels((prev) =>
+          (prev ?? []).map((x) =>
+            x.name === row.name
+              ? enrich({
+                  ...x,
+                  intel: j.intel ?? null,
+                  tps: j.tps ?? null,
+                  ttfa: j.ttfa ?? null,
+                  aaCost: j.aaCost ?? null,
+                  aaTime: j.aaTime ?? null,
+                  effort: j.effort || x.effort,
+                  slug: j.slug || x.slug,
+                  note: undefined,
+                } as PerfModel)
+              : x,
+          ),
+        );
+      } catch (err) {
+        reportCaught(err, "ai-rankings/perf-measure");
+      } finally {
+        setMeasuring((prev) => {
+          const next = new Set(prev);
+          next.delete(row.name);
+          return next;
+        });
+      }
+    })();
   };
 
   /** In the lab, but with no measured speed or intelligence to plot. */
@@ -764,9 +811,9 @@ export function PerfLab() {
                 {unmeasured.length} model{unmeasured.length === 1 ? "" : "s"} here with no measured speed or intelligence
               </h3>
               <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
-                Artificial Analysis has not benchmarked {unmeasured.length === 1 ? "it" : "them"} yet, so
-                {unmeasured.length === 1 ? " it has" : " they have"} no dot on this chart. The price and context window
-                below are read live from OpenRouter and are real.
+                Every model added here is looked up on Artificial Analysis by name. These came back with no published
+                Intelligence Index and no measured output speed, so {unmeasured.length === 1 ? "it has" : "they have"} no
+                dot on this chart. The price and context window below are read live from OpenRouter and are real.
               </p>
               <ul className="mt-2 divide-y divide-amber-400/15">
                 {unmeasured.map((m) => (
@@ -775,7 +822,9 @@ export function PerfLab() {
                       <b>{m.name}</b> <small className="text-ink-muted">{m.vendor}</small>
                     </span>
                     <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-muted">
-                      {fmtP(m.pin)} in · {fmtP(m.pout)} out · {m.ctx} ctx · task {fmt$(m.taskCost)}
+                      {measuring.has(m.name)
+                        ? "asking Artificial Analysis…"
+                        : `${fmtP(m.pin)} in · ${fmtP(m.pout)} out · ${m.ctx} ctx · task ${fmt$(m.taskCost)}`}
                     </span>
                   </li>
                 ))}

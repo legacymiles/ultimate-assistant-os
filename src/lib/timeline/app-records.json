@@ -2776,6 +2776,14 @@
      "file": "src/app/api/ai-rankings/perf/route.ts"
     },
     {
+     "path": "/api/ai-rankings/perf/model",
+     "methods": [
+      "GET"
+     ],
+     "access": "public",
+     "file": "src/app/api/ai-rankings/perf/model/route.ts"
+    },
+    {
      "path": "/api/ai-rankings/site-url",
      "methods": [
       "POST"
