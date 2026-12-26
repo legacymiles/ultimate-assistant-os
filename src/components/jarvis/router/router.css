@@ -131,6 +131,13 @@
 .rt-headrow {
   display: grid;
   gap: 1.25rem;
+  /* A bare `display: grid` gives ONE auto column, and an auto column is sized to
+     its widest item's max-content. The widest item here is .rt-meta, which is
+     `white-space: nowrap`, so on a 375px phone the column measured 391px inside
+     a 335px page: the title, the strapline and the reading pill were all cut off
+     at the right edge, with no way to scroll to them. Measured 2026-12-26 on the
+     live site. minmax(0, 1fr) lets the column shrink to the page instead. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 @media (min-width: 1040px) {
@@ -460,7 +467,15 @@
   /* --color-ink-faint reads at about 3.9:1 on this field, which is under AA for
      text this size. Muted clears it at ~7:1 and still reads as secondary. */
   color: var(--color-ink-muted);
-  white-space: nowrap;
+  /* Wraps by default: this sentence is wider than a phone, and the column above
+     can no longer stretch to hold it on one line. */
+  white-space: normal;
+}
+
+@media (min-width: 1040px) {
+  .rt-meta {
+    white-space: nowrap;
+  }
 }
 
 /* --- pills ------------------------------------------------------------------ */
@@ -1141,6 +1156,25 @@
 }
 .rt-setmore svg {
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* On a phone the 44px badge and the Show all pill take the row, and the words
+   between them shrank to 121px — eight wrapped lines for one sentence (measured
+   2026-12-26 on the live site). Below 560px the header wraps instead: badge and
+   pill share the first row, the words get the whole width underneath. */
+@media (max-width: 559px) {
+  .rt-sethead {
+    flex-wrap: wrap;
+    row-gap: 0.75rem;
+  }
+  .rt-settext {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .rt-setmore {
+    margin-left: auto;
+    align-self: center;
+  }
 }
 
 /* Closed: the two pinned readers only — the rows that answer "what takes my
