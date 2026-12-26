@@ -1,5 +1,50 @@
 [
  {
+  "id": "feddc4e6:chat-shell",
+  "date": "2026-12-26",
+  "slug": "chat-shell",
+  "title": "The chat panel is one box, not three",
+  "detail": "The owner picked the Clean direction after seeing what is live rebuilt beside three redraws of the 22rem column alone.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "feddc4e6:jarvis-chat",
+  "date": "2026-12-26",
+  "slug": "jarvis-chat",
+  "title": "The chat panel is one box, not three",
+  "detail": "The owner picked the Clean direction after seeing what is live rebuilt beside three redraws of the 22rem column alone.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "feddc4e6:jarvis",
+  "date": "2026-12-26",
+  "slug": "jarvis",
+  "title": "The chat panel is one box, not three",
+  "detail": "The owner picked the Clean direction after seeing what is live rebuilt beside three redraws of the 22rem column alone.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "feddc4e6:website-studio",
+  "date": "2026-12-26",
+  "slug": "website-studio",
+  "title": "The chat panel is one box, not three",
+  "detail": "The owner picked the Clean direction after seeing what is live rebuilt beside three redraws of the 22rem column alone.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "feddc4e6:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "The chat panel is one box, not three",
+  "detail": "The owner picked the Clean direction after seeing what is live rebuilt beside three redraws of the 22rem column alone.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8eefc9f3:jarvis",
   "date": "2026-12-26",
   "slug": "jarvis",

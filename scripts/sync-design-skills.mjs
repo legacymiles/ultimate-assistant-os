@@ -60,6 +60,11 @@ const NOT_DESIGN = new Set([
   "promo-video",
   "supercut",
   "expo-design-system",
+  // Objects, not pages: this makes real 3D assets a site can SHOW. Its
+  // description says "website" because that is where the asset ends up, but
+  // there is no page it could restyle - the look round it still comes from a
+  // design skill.
+  "3d-builds",
 ]);
 
 /**
