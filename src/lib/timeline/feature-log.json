@@ -1,5 +1,59 @@
 [
  {
+  "id": "3162efd9:ai-rankings",
+  "date": "2026-12-26",
+  "slug": "ai-rankings",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3162efd9:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "79c426d2:ai-rankings",
+  "date": "2026-12-26",
+  "slug": "ai-rankings",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "79c426d2:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fa8611b0:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "Styleprint's chat is the Clear layout the owner approved",
+  "detail": "Numbered two-step composer: 1 say what you want, with the photo under it; 2 settings, each labelled above its control; one big Generate bar. Built as layout=\"clear\" on the shared ChatComposer, so any chat can take it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fa8611b0:image-studio",
+  "date": "2026-12-25",
+  "slug": "image-studio",
+  "title": "Styleprint's chat is the Clear layout the owner approved",
+  "detail": "Numbered two-step composer: 1 say what you want, with the photo under it; 2 settings, each labelled above its control; one big Generate bar. Built as layout=\"clear\" on the shared ChatComposer, so any chat can take it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c9643bc2:jarvis",
   "date": "2026-12-25",
   "slug": "jarvis",
@@ -36,65 +90,20 @@
   "source": "git"
  },
  {
-  "id": "c96c95c5:jarvis",
-  "date": "2026-12-25",
-  "slug": "jarvis",
-  "title": "A detail you take off stays off",
-  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "c96c95c5:profiles",
-  "date": "2026-12-25",
-  "slug": "profiles",
-  "title": "A detail you take off stays off",
-  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "c96c95c5:projects-timeline",
-  "date": "2026-12-25",
-  "slug": "projects-timeline",
-  "title": "A detail you take off stays off",
-  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "abf2d8de:jarvis",
-  "date": "2026-12-25",
-  "slug": "jarvis",
-  "title": "A detail you take off stays off",
-  "detail": "Found by testing it live, not by reading code. The chat found both rows from \"remove 418 alder and that apt number from my profile\", both cards were answered, both rows went — and both were back on the next page load.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "abf2d8de:profiles",
-  "date": "2026-12-25",
-  "slug": "profiles",
-  "title": "A detail you take off stays off",
-  "detail": "Found by testing it live, not by reading code. The chat found both rows from \"remove 418 alder and that apt number from my profile\", both cards were answered, both rows went — and both were back on the next page load.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "abf2d8de:projects-timeline",
-  "date": "2026-12-25",
-  "slug": "projects-timeline",
-  "title": "A detail you take off stays off",
-  "detail": "Found by testing it live, not by reading code. The chat found both rows from \"remove 418 alder and that apt number from my profile\", both cards were answered, both rows went — and both were back on the next page load.",
-  "group": "supporting",
-  "source": "git"
- },
- {
   "id": "cf368bc5:chat-shell",
   "date": "2026-12-25",
   "slug": "chat-shell",
   "title": "The Generate button actually paints its gradient",
   "detail": "A global unlayered 'button { background: none }' rule beat every Tailwind bg-* utility, so the send button had no colour at all. The gradient now lives in a .chat-send class, which outranks that rule.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "de2317fa:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
+  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
   "group": "supporting",
   "source": "git"
  },
