@@ -309,14 +309,14 @@ export function JarvisChatPane({
         <ModelPicker
           value={model}
           onChange={setModel}
-          // shrink-0 with a ceiling, not `shrink`: sharing the row with a
-          // flex-1 title squeezed it to "Cl…", which is a dropdown nobody can
-          // read. The title truncates instead — it is the one thing on this
-          // panel you already know.
-          // The ceiling is a SHARE of the row, not a fixed width: 11.5rem
-          // clipped "Sonnet 5.5 · my subscription" on a wide pane with 600px
-          // going spare, while still being right in the 22rem column.
-          className="inline-flex min-h-11 max-w-[60%] shrink-0 items-center gap-1.5 truncate rounded-xl border border-line bg-panel px-2.5 py-2 text-[13.5px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
+          // No ceiling at all, in the end. Measured live twice: a fixed
+          // 11.5rem clipped the label on a wide pane, and a percentage is
+          // worse — ModelPicker wraps its button in a shrink-0 div, so a %
+          // resolves against a box the button itself sizes. That shrink-0 is
+          // also why no ceiling is needed: the picker keeps its natural width
+          // and the TITLE truncates, which is the one thing on this panel you
+          // already know.
+          className="inline-flex min-h-11 items-center gap-1.5 truncate rounded-xl border border-line bg-panel px-2.5 py-2 text-[13.5px] font-semibold text-ink transition hover:border-line-soft hover:bg-elevated"
         />
       </header>
       </MagicCard>
