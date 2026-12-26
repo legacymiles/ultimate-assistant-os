@@ -1,5 +1,14 @@
 [
  {
+  "id": "ecb309f4:jarvis-chat",
+  "date": "2026-12-26",
+  "slug": "jarvis-chat",
+  "title": "The model button shows its whole name",
+  "detail": "The last fix was wrong and made it narrower: ModelPicker wraps its button in a shrink-0 div, so a percentage max-width resolves against a box the button itself sizes - measured live at 136px, under the 184px it replaced. That shrink-0 is also why no ceiling is needed at all.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "34f5b602:jarvis",
   "date": "2026-12-26",
   "slug": "jarvis",
