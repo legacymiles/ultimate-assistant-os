@@ -1,5 +1,41 @@
 [
  {
+  "id": "7dd0edd1:jarvis",
+  "date": "2026-12-26",
+  "slug": "jarvis",
+  "title": "INTELLECT-4's capped turns answer, and a text chain keeps its paid net",
+  "detail": "The free-text rung landed earlier today. Three things assumed it would not:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7dd0edd1:skills-library",
+  "date": "2026-12-26",
+  "slug": "skills-library",
+  "title": "INTELLECT-4's capped turns answer, and a text chain keeps its paid net",
+  "detail": "The free-text rung landed earlier today. Three things assumed it would not:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "7dd0edd1:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "INTELLECT-4's capped turns answer, and a text chain keeps its paid net",
+  "detail": "The free-text rung landed earlier today. Three things assumed it would not:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "83191339:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Roster 3d-builds as an object skill, not a page look",
+  "detail": "check:skins arrived with main and blocks every commit until each design skill on disk has a skin. 3d-builds makes real 3D objects a site can SHOW; its description says \"website\" because that is where the asset ends up, but there is no page it could restyle, so it goes in NOT_DESIGN beside promo-post",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "feddc4e6:chat-shell",
   "date": "2026-12-26",
   "slug": "chat-shell",
