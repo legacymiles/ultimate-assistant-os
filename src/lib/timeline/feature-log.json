@@ -1,5 +1,23 @@
 [
  {
+  "id": "8eefc9f3:jarvis",
+  "date": "2026-12-26",
+  "slug": "jarvis",
+  "title": "The Router shows what every model takes and makes, and free decisions move to Nemotron",
+  "detail": "Four things the owner asked for, plus the outage they were really hitting.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8eefc9f3:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "The Router shows what every model takes and makes, and free decisions move to Nemotron",
+  "detail": "Four things the owner asked for, plus the outage they were really hitting.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "3162efd9:ai-rankings",
   "date": "2026-12-26",
   "slug": "ai-rankings",
