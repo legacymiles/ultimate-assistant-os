@@ -1,5 +1,50 @@
 [
  {
+  "id": "cf368bc5:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "The Generate button actually paints its gradient",
+  "detail": "A global unlayered 'button { background: none }' rule beat every Tailwind bg-* utility, so the send button had no colour at all. The gradient now lives in a .chat-send class, which outranks that rule.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1252fea2:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "The chat's send button is the Generate button, the Clear look",
+  "detail": "The owner picked Clear from the mockup board. The send button in the one shared composer is now a large gradient button with a slow sheen (still under reduced motion), and Styleprint says Generate instead of Draw it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1252fea2:image-studio",
+  "date": "2026-12-25",
+  "slug": "image-studio",
+  "title": "The chat's send button is the Generate button, the Clear look",
+  "detail": "The owner picked Clear from the mockup board. The send button in the one shared composer is now a large gradient button with a slow sheen (still under reduced motion), and Styleprint says Generate instead of Draw it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1252fea2:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "The chat's send button is the Generate button, the Clear look",
+  "detail": "The owner picked Clear from the mockup board. The send button in the one shared composer is now a large gradient button with a slow sheen (still under reduced motion), and Styleprint says Generate instead of Draw it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cef2ca4c:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "Regenerate after the Jarvis record merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "480fa27e:chat-shell",
   "date": "2026-12-25",
   "slug": "chat-shell",
