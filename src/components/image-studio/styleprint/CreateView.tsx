@@ -371,8 +371,8 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
             <h2 className="h4">3 · Style Director</h2>
             {!draft ? (
               <Empty
-                title="The Director edits a style in words"
-                line="Once a reference has been read, say things like “colder, and lose the flash” or “keep the grain, make the light softer” — it changes only the fields you meant, and shows you which ones moved."
+                title="The Director edits a style in words — and it can see your picture"
+                line="Once a reference has been read, the Director looks at it with you. Ask it “what do you see?”, or say “colder, and lose the flash”, “you missed the grain”, “fill in the fields you left blank” — it changes only the fields you meant, and shows you which ones moved."
                 icon="wand"
                 primary={false}
               />
@@ -383,8 +383,9 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                     <div className="msg" data-role="director">
                       <div className="bubble">
                         <p>
-                          I read your reference into {filledFacets(draft.spec).length} characteristics. Tell me what to change — the light, the colour, the grain, the framing — and I
-                          will change only those and show you exactly what moved.
+                          I read your reference into {filledFacets(draft.spec).length} of 14 characteristics
+                          {draft.referenceIds.length ? ", and I can still see the picture" : ""}. Tell me what to change — the light, the colour, the grain, the framing — or ask me
+                          what I see and I will read a field straight off it. I change only the fields you meant, and show you exactly what moved.
                         </p>
                       </div>
                     </div>
@@ -404,14 +405,20 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                     rows={2}
                     value={chat}
                     onChange={(e) => setChat(e.target.value)}
-                    placeholder="Colder, and keep the grain"
-                    aria-label="Tell the Style Director what to change"
+                    placeholder={draft.referenceIds.length ? "What do you see in my picture? — or: colder, keep the grain" : "Colder, and keep the grain"}
+                    aria-label="Tell the Style Director what to change, or ask it about your picture"
                   />
                   <button className="btn" type="button" onClick={() => void send()} disabled={!chat.trim() || api.busy === "direct"}>
                     <Icon name="wand" />
                     <span>{api.busy === "direct" ? "Changing…" : "Change the style"}</span>
                   </button>
                 </div>
+                {draft.referenceIds.length ? (
+                  <p className="muted">
+                    <Icon name="eye" size={14} /> Your reference {draft.referenceIds.length === 1 ? "picture is" : "pictures are"} attached to every message, so you can talk about
+                    what is actually in {draft.referenceIds.length === 1 ? "it" : "them"}.
+                  </p>
+                ) : null}
                 {draft.history.length ? (
                   <div className="history">
                     <b>Versions</b>

@@ -110,6 +110,49 @@ describe("the pinned readers", () => {
     expect(pinnedReader(new Set(["audio", "video"]))).toBe(AUDIO_MODEL);
   });
 
+  /**
+   * One rung is not a ladder.
+   *
+   * On 26 Dec 2026 Styleprint's Create screen stopped reading uploaded
+   * pictures. Nothing in Styleprint had changed: the pinned reader answered 503
+   * "content safety screening is temporarily unavailable" four times in a row,
+   * and the only model behind it reads audio as well and takes three minutes,
+   * so the Director timed out too. Every free pool refuses sometimes — they are
+   * shared and the providers rate-limit them — so what matters is that a
+   * refusal has somewhere to go. These tests are that somewhere.
+   */
+  it("hands back EVERY free reader that can take the request, best first", async () => {
+    const { freeReaders, VISION_MODEL, AUDIO_MODEL } = await import("./models");
+    const forPhoto = freeReaders(new Set(["image"]));
+    expect(forPhoto[0]).toBe(VISION_MODEL);
+    expect(forPhoto.length).toBeGreaterThan(2);
+    expect(new Set(forPhoto).size).toBe(forPhoto.length);
+    // The slow all-modality one is the last resort, never the second try.
+    expect(forPhoto[forPhoto.length - 1]).toBe(AUDIO_MODEL);
+  });
+
+  it("drops the readers that cannot take what the request carries", async () => {
+    const { freeReaders, AUDIO_MODEL } = await import("./models");
+    expect(freeReaders(new Set(["audio"]))).toEqual([AUDIO_MODEL]);
+    expect(freeReaders(new Set(["video"])).length).toBeGreaterThan(1);
+    expect(freeReaders(new Set(["video"]))).not.toContain("particle-ai/particle-1:free");
+    expect(freeReaders(new Set(["file"]))).toEqual([]);
+    expect(freeReaders(new Set())).toEqual([]);
+  });
+
+  it("drops a reader with no JSON mode when strict JSON was asked for", async () => {
+    const { freeReaders, AUDIO_MODEL } = await import("./models");
+    expect(freeReaders(new Set(["image"]), true)).not.toContain(AUDIO_MODEL);
+    expect(freeReaders(new Set(["audio"]), true)).toEqual([]);
+  });
+
+  it("agrees with pinnedReader about who leads", async () => {
+    const { freeReaders, pinnedReader } = await import("./models");
+    for (const need of [["image"], ["video"], ["audio"], ["image", "video"], ["audio", "image"]]) {
+      expect(pinnedReader(new Set(need))).toBe(freeReaders(new Set(need))[0] ?? null);
+    }
+  });
+
   it("pins nothing to plain text, or to a PDF neither of them reads", async () => {
     const { pinnedReader } = await import("./models");
     expect(pinnedReader(new Set())).toBeNull();

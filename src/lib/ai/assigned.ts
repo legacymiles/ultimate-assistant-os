@@ -67,11 +67,30 @@ export const DEFAULT_FALLBACKS = [VISION_MODEL, AUDIO_MODEL];
 /** The paid pair DEFAULT_FALLBACKS used to be, so a stored copy of it can be recognised. */
 export const LEGACY_PAID_FALLBACKS = ["google/gemini-3.8-flash", "openai/gpt-5.6-sol"];
 
-/** What each pinned reader can take, so a chain can be built without a catalogue fetch. */
+/**
+ * What each pinned reader can take, so a chain can be built without a
+ * catalogue fetch.
+ *
+ * There are FOUR of them rather than two, and that is the whole lesson of 26
+ * Dec 2026: Styleprint's Create screen stopped reading uploaded pictures, and
+ * the reason was not Styleprint. VISION_MODEL answered every image with 503
+ * "content safety screening is temporarily unavailable" — measured four times
+ * in a row, while answering TEXT in 1.4 s — and it was the only fast reader a
+ * picture could reach, because the model standing behind it reads audio too
+ * and OpenRouter aborts it at about 180 seconds. One rung is not a ladder: a
+ * free pool that goes down takes the feature with it.
+ *
+ * Narrowest first, so a plain photo goes to a reader built for pictures and
+ * only a prompt that actually carries sound reaches the one that listens, and
+ * fastest first within that, so a refusal costs seconds rather than a timeout.
+ */
 export const PINNED: { model: string; reads: Modality[]; json: boolean }[] = [
-  // Narrowest first, so a plain photo goes to the reader built for pictures and
-  // only a prompt that actually carries sound reaches the one that listens.
   { model: VISION_MODEL, reads: ["text", "image", "video"], json: true },
+  // Facts read off OpenRouter's own model list on 26 Dec 2026. Both are free,
+  // both take response_format, and Particle answered a real photograph in 5.8 s
+  // while the reader above was refusing everything.
+  { model: "particle-ai/particle-1:free", reads: ["text", "image"], json: true },
+  { model: "google/gemma-4-31b-it:free", reads: ["text", "image", "video"], json: true },
   { model: AUDIO_MODEL, reads: ["text", "image", "audio", "video"], json: false },
 ];
 

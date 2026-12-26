@@ -2,11 +2,14 @@ import { errorResponse, HttpError, readJson } from "@/lib/image-studio/styleprin
 import { getDraft, getStyleprint, putDraft, putStyleprint } from "@/lib/image-studio/styleprint/server/store";
 import { spendGate } from "@/lib/image-studio/styleprint/server/quota";
 import { direct } from "@/lib/image-studio/styleprint/server/ai";
+import { refDataUrl } from "@/lib/image-studio/styleprint/server/images";
 import { diffSpec } from "@/lib/image-studio/styleprint/spec";
 import * as v from "@/lib/image-studio/styleprint/server/validate";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+// 300, matching /analyse: a Director turn now carries the reference picture,
+// so it can land on the same slow free reader the read does.
+export const maxDuration = 300;
 
 // POST /api/image-studio/styleprint/direct
 // Body: { draftId | styleprintId, instruction }
@@ -31,7 +34,16 @@ export async function POST(req: Request) {
     if (draftId) {
       const draft = await getDraft(draftId);
       if (!draft || draft.ownerId !== gate.who.id) throw new HttpError(404, "That draft isn't here.");
-      const out = await direct(draft, instruction, draft.chat);
+      // The Director looks at the reference it read, so the owner can argue
+      // with it about the actual picture: "the light is harder than that",
+      // "you missed the grain", "fill in the fields you left blank". The bytes
+      // live in the private bucket and are read per turn rather than carried
+      // in the draft, because a draft is loaded by the browser and a reference
+      // picture is private forever.
+      const refs = (await Promise.all(draft.referenceIds.slice(-2).map((id) => refDataUrl(id).catch(() => null)))).filter(
+        (url): url is string => typeof url === "string",
+      );
+      const out = await direct(draft, instruction, draft.chat, undefined, refs);
       if (!out.offline) await gate.charge();
       const before = draft.spec;
       const next = {

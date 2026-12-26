@@ -176,12 +176,33 @@ const THINKS_BY_DEFAULT = new Set([
   VISION_MODEL,
   AUDIO_MODEL,
   "prime-intellect/intellect-4:free",
+  // The two readers added behind VISION_MODEL on 26 Dec 2026 think by default
+  // too, and a capped turn with reasoning on comes back empty.
+  "particle-ai/particle-1:free",
+  "google/gemma-4-31b-it:free",
   ...ORCA_MODELS.map((m) => m.id),
 ]);
 
 /** True when this model thinks unless told not to, so a cap has to make room. */
 export function thinksByDefault(model: string): boolean {
   return THINKS_BY_DEFAULT.has(model);
+}
+
+/**
+ * EVERY free reader that can take `need`, best first.
+ *
+ * `pinnedReader` answers "who leads this chain"; this answers "and who catches
+ * it when they refuse". A free pool returning 503 or 429 is an ordinary
+ * Tuesday — the pools are shared and the providers rate-limit them — so the
+ * reader behind the leader is what stands between a 503 and a screen that says
+ * the picture could not be read.
+ */
+export function freeReaders(need: Set<string>, strictJson = false): string[] {
+  if (!need.size) return [];
+  return PINNED.filter(
+    // `need` is read off a request body, so it is plain strings, not Modality.
+    (p) => [...need].every((n) => (p.reads as readonly string[]).includes(n)) && (!strictJson || p.json),
+  ).map((p) => p.model);
 }
 
 /**
@@ -197,13 +218,7 @@ export function thinksByDefault(model: string): boolean {
  * through to whatever would have taken them.
  */
 export function pinnedReader(need: Set<string>, strictJson = false): string | null {
-  if (!need.size) return null;
-  for (const p of PINNED) {
-    if (![...need].every((n) => (p.reads as readonly string[]).includes(n))) continue;
-    if (strictJson && !p.json) continue;
-    return p.model;
-  }
-  return null;
+  return freeReaders(need, strictJson)[0] ?? null;
 }
 
 /** True when a body asks the provider for a JSON object or schema it must obey. */

@@ -57,7 +57,22 @@ Describe only HOW it was made and how it looks, so the style can be applied to a
 Wrong: "a woman in a red slip dress on a Paris balcony at dusk".
 Right: "low evening sun raking across the frame from one side, deep shadow on the opposite cheek".`;
 
-async function ask(system: string, user: string | Part[], maxTokens = 1600, temperature = 0.3, model = MODEL()): Promise<string> {
+/**
+ * How long a reader gets to answer.
+ *
+ * 110 seconds was the number, and it is what hid the last free rung. When the
+ * pinned reader was down on 26 Dec 2026 the chain fell through to the omni
+ * model, which DOES read pictures and is free — measured at 181 seconds on a
+ * real photograph. It was never slow in a way that mattered; it was slow in a
+ * way that was cut off, and the screen then said no model would look at the
+ * picture while a free one was mid-sentence. Reading a reference is the one
+ * call in this app a person knowingly waits for, so it gets four minutes; a
+ * Director turn stays short because it is a conversation.
+ */
+const READ_MS = 240_000;
+const TALK_MS = 110_000;
+
+async function ask(system: string, user: string | Part[], maxTokens = 1600, temperature = 0.3, model = MODEL(), timeoutMs = TALK_MS): Promise<string> {
   const json = await chat(
     model,
     [
@@ -65,11 +80,48 @@ async function ask(system: string, user: string | Part[], maxTokens = 1600, temp
       { role: "user", content: user },
     ],
     { temperature, max_tokens: maxTokens },
-    110_000,
+    timeoutMs,
   );
   const out = extractResult(json).text;
-  if (!out.trim()) console.warn("[styleprint] empty answer from", model, JSON.stringify(json).slice(0, 700));
+  if (!out.trim()) {
+    // A 200 that CARRIES an error is the worst shape a failure takes, and it is
+    // what the free readers were doing on 26 Dec 2026: the omni reader answered
+    // HTTP 200 after 182 seconds with no `choices` and
+    // {"error":{"message":"The operation was aborted","code":504}} in the body.
+    // Read as "an empty answer" that became "the model said nothing", which is
+    // the one thing it did not say — and it cost this session the real reason.
+    const said = (json as { error?: { message?: string } | string } | null)?.error;
+    const message = typeof said === "string" ? said : said?.message;
+    if (message) throw new Error(String(message));
+    console.warn("[styleprint] empty answer from", model, JSON.stringify(json).slice(0, 700));
+  }
   return out;
+}
+
+/**
+ * Why no model read the picture, in words a person can act on.
+ *
+ * `chat()` throws `"<status>: <body>"`, and aiFetch's body already names every
+ * model it tried and what each one said. Showing "the vision model didn't
+ * answer" instead threw that away, and on 26 Dec 2026 it cost a whole session:
+ * the real answer was that the free pool was returning 503 "content safety
+ * screening is temporarily unavailable", which is not something a person can
+ * fix by trying again, and nothing on screen said it.
+ */
+export function whyRefused(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const status = /^(\d{3}):/.exec(raw)?.[1] ?? "";
+  let said = raw.replace(/^\d{3}:\s*/, "").trim();
+  try {
+    const body = JSON.parse(said) as { error?: { message?: string } | string };
+    const message = typeof body.error === "string" ? body.error : body.error?.message;
+    if (message) said = message;
+  } catch {
+    /* not JSON: the raw sentence is the best there is */
+  }
+  if (/abort|timeout|timed out/i.test(raw)) return "Every free picture-reader took too long to answer.";
+  if (!said) return status ? `Every picture-reader answered ${status}.` : "No picture-reader answered.";
+  return said.slice(0, 300);
 }
 
 // ----- what a picture says with no model at all ------------------------------
@@ -199,7 +251,7 @@ export async function analyse(images: string[], hint = ""): Promise<AnalysisResu
     ...images.slice(0, 4).map((url) => ({ type: "image_url" as const, image_url: { url } })),
   ];
   try {
-    const text = await ask(ANALYSE_SYSTEM, user, 2600, 0.35);
+    const text = await ask(ANALYSE_SYSTEM, user, 2600, 0.35, MODEL(), READ_MS);
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const facets: Record<string, unknown> = {};
     for (const id of FACET_IDS) {
@@ -215,14 +267,14 @@ export async function analyse(images: string[], hint = ""): Promise<AnalysisResu
     return { spec, name, description, category, scrubbed };
   } catch (err) {
     console.error("[styleprint] analyse failed:", err);
+    const why = whyRefused(err);
     return {
       spec: await measuredSpec(first),
       name: "",
       description: "",
       category: "Photography",
       scrubbed: [],
-      warning:
-        "The vision model didn't answer, so these four fields were measured from the image instead — shape, exposure, contrast and colour. Try Analyse again, or fill the rest in with the Style Director.",
+      warning: `Your picture was stored, but no free picture-reader would look at it: ${why} So these four fields were measured from the image itself — shape, exposure, contrast and colour. Press “Read its look” again in a few minutes, or tell the Style Director what the picture looks like: it can see your reference too.`,
     };
   }
 }
@@ -240,6 +292,8 @@ export interface DirectResult {
 }
 
 const DIRECT_SYSTEM = `You are a Style Director. Someone hands you a visual style written as fourteen fields and tells you, in their own words, how they want it changed. You rewrite ONLY the fields that instruction actually touches, and you explain what you changed in one or two sentences.
+
+THEIR REFERENCE PICTURE IS ATTACHED when they have one. Look at it. They are talking to you ABOUT that picture: "the light is harder than that", "you missed the grain", "it is colder than you wrote", "fill in the fields you left empty". When a field is empty or wrong, read it off the picture and write it. When they ask what you see, answer from the picture, change nothing, and send an empty "facets".
 
 ${NO_SUBJECT}
 
@@ -259,11 +313,23 @@ function describeChange(changed: FacetId[]): string {
   return `Changed ${changed.map((c) => FACET_BY_ID[c].label.toLowerCase()).join(", ")}.`;
 }
 
+/**
+ * One instruction to the Style Director.
+ *
+ * `images` is the owner's own ask, 26 Dec 2026: "i want to be able to talk to
+ * the agent about the image to get the correct styleprint". Until then the
+ * Director edited fourteen fields of text and had never seen the photograph
+ * they were read from, so "you missed the grain" was a guess it had to take on
+ * faith. The reference pictures were already stored and already had a reader
+ * (server/images.ts refDataUrl, written for this and never wired up) — now the
+ * Director looks at them on every turn.
+ */
 export async function direct(
   current: { spec: StyleSpec; version: number; history: StyleprintVersion[] },
   instruction: string,
   past: { role: "user" | "director"; text: string }[] = [],
   now = new Date().toISOString(),
+  images: string[] = [],
 ): Promise<DirectResult> {
   if (!aiConfigured()) {
     return {
@@ -280,7 +346,8 @@ export async function direct(
     .slice(-6)
     .map((t) => `${t.role === "user" ? "They said" : "You said"}: ${t.text}`)
     .join("\n");
-  const user = [
+  const said = [
+    images.length ? `Attached: the reference picture${images.length === 1 ? "" : "s"} this style was read from.` : "",
     `The style as it stands:\n${JSON.stringify(current.spec.facets, null, 1)}`,
     `Always-on phrases: ${current.spec.positive.join(", ") || "(none)"}`,
     `Never phrases: ${current.spec.negative.join(", ") || "(none)"}`,
@@ -289,8 +356,13 @@ export async function direct(
   ]
     .filter(Boolean)
     .join("\n\n");
+  // Two at most: a Director turn is capped at 1,800 tokens and every extra
+  // picture is thousands of them. Two is enough to argue about a look.
+  const user: string | Part[] = images.length
+    ? [{ type: "text", text: said }, ...images.slice(0, 2).map((url) => ({ type: "image_url" as const, image_url: { url } }))]
+    : said;
   try {
-    const text = await ask(DIRECT_SYSTEM, user, 1800, 0.45);
+    const text = await ask(DIRECT_SYSTEM, user, 1800, 0.45, MODEL(), images.length ? READ_MS : TALK_MS);
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const incoming = (parsed?.facets ?? {}) as Record<string, unknown>;
     // An answer nobody could read is not "nothing changed" — it is a failure,
@@ -333,13 +405,14 @@ export async function direct(
     };
   } catch (err) {
     console.error("[styleprint] direct failed:", err);
+    const why = whyRefused(err);
     return {
-      reply: "The model didn't answer that one. Nothing in the style was changed — try saying it a different way, or edit the field directly.",
+      reply: `No model answered that one: ${why} Nothing in the style was changed, which is the safe outcome. Try again in a few minutes, or edit the field directly — that keeps a version either way.`,
       spec: current.spec,
       version: current.version,
       history: current.history,
       changed: [],
-      warning: "The AI didn't answer.",
+      warning: why,
     };
   }
 }

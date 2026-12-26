@@ -26,7 +26,7 @@
 // an offline path, and a missing key must degrade visibly rather than 500.
 // ---------------------------------------------------------------------------
 
-import { DEFAULT_FALLBACKS, canRead, mediaIn, pinnedReader, thinksByDefault, wantsStrictJson } from "./models";
+import { DEFAULT_FALLBACKS, canRead, freeReaders, mediaIn, thinksByDefault, wantsStrictJson } from "./models";
 import { freeFallback, planRoute, readRequest, type RoutePlan, type TaskHint } from "./router";
 import { cachedSettings, loadSettings, recordError, recordOk, type ProviderId } from "./settings";
 import { recordCall, usageOf, type RawUsage } from "./spend";
@@ -556,6 +556,14 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   const req = readRequest(hint ? { ...body, task: hint } : body);
   const free = freeFallback(req);
 
+  // What this request carries, and the free readers that can take it. Worked
+  // out ONCE, above every branch below, because the answer is the same whoever
+  // ends up choosing: a request with a picture in it is read by a model that
+  // can see, and nothing further down gets to overrule that.
+  const need = mediaIn(body);
+  const readers = freeReaders(need, wantsStrictJson(body));
+  const pinned = readers[0] ?? null;
+
   if (!general) {
     // A model that thinks by default spends the caller's cap on thinking and
     // answers with nothing. The pinned-reader path below already handles that;
@@ -567,19 +575,21 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
     // between a turn and an apology. Its siblings back it up, and for ANY
     // refusal rather than only a money one — a busy free pool answers 429, and
     // "the floor was rate-limited" must not be the reason the hub says nothing.
-    const siblings = free.includes(asked) ? free.filter((id) => id !== asked) : [];
+    // Every free reader that can take this request, then the free chain — the
+    // model named by hand first, and the rest as the catch. A hand-named free
+    // reader used to stand alone unless ROUTER_MODELS happened to list another
+    // free model that could see, which on 26 Dec 2026 it did not: Styleprint
+    // asked for the pinned vision model, the pool answered 503, and the one
+    // sibling behind it reads audio and takes three minutes. The reader list is
+    // the fix, because it is ordered by what a picture actually needs.
+    const onTheFreeFloor = free.includes(asked) || readers.includes(asked);
+    const siblings = onTheFreeFloor ? [...new Set([...readers, ...free])].filter((id) => id !== asked) : [];
     // Every other specialist keeps its model and gets NO rescue: an image
     // painter replaced by a free text model would answer in words and look
     // like a success.
     return { body, models: [asked], plan: null, app, skill, lastResort: siblings, rescueAnyFailure: siblings.length > 0 };
   }
 
-  // What this request carries, and the free reader pinned to it. Worked out ONCE,
-  // above every branch below, because the answer is the same whoever ends up
-  // choosing: a request with a picture in it is read by the model that can see,
-  // and nothing further down gets to overrule that.
-  const need = mediaIn(body);
-  const pinned = pinnedReader(need, wantsStrictJson(body));
   if (pinned) quietThinking(body);
 
   // A surface that carries its own chain — the Studio's Film setup deck — is the
@@ -593,11 +603,11 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
     const declared = [...new Set(hint.models)].slice(0, 7);
     const readable: string[] = [];
     for (const m of declared) if (await canRead(m, need).catch(() => true)) readable.push(m);
-    if (readable.length) return { body, models: skipCooling(readable), plan: null, app, skill, lastResort: free };
+    if (readable.length) return { body, models: skipCooling(readable), plan: null, app, skill, lastResort: [...new Set([...readers, ...free])] };
     // Nothing they picked can read this request. The pinned free reader takes it
     // rather than the router guessing, and if there is none, the router finds
     // something that can rather than sending it somewhere guaranteed to fail.
-    if (pinned) return { body, models: skipCooling([pinned, ...declared]), plan: null, app, skill, lastResort: free };
+    if (pinned) return { body, models: skipCooling([pinned, ...declared]), plan: null, app, skill, lastResort: [...new Set([...readers, ...free])] };
   }
 
   const { model, fallbackModels, router } = cachedSettings();
@@ -655,19 +665,19 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
     // handed a photo to a text-only model and produced "the vision model couldn't
     // read that image" — on a free account, with a free reader sitting right there.
     const chain = readable.length ? readable : wanted;
-    return { body, models: [...new Set(pinned ? [pinned, ...chain] : chain)].slice(0, 3), plan: null, app, skill, lastResort: free };
+    return { body, models: [...new Set(pinned ? [pinned, ...chain] : chain)].slice(0, 3), plan: null, app, skill, lastResort: [...new Set([...readers, ...free])] };
   }
 
   const plan = planRoute(req);
   // A skill run: the owner's pin, its weekly cap, or Jev picks the tier it needs.
   if (skill) {
     const r = await routeSkill(skill, body, req, plan);
-    const skillChain = skipCooling(lead(pinned, r.models));
+    const skillChain = skipCooling(lead(readers, r.models));
     if (skillChain.some((m) => thinksByDefault(m))) quietThinking(body);
     return { body, models: skillChain, plan, app, skill, route: { tier: r.tier, saved: r.saved }, lastResort: plan.lastResort };
   }
   // The plan is what the rules say; this is what is actually answering today.
-  const chain = skipCooling(lead(pinned, plan.models));
+  const chain = skipCooling(lead(readers, plan.models));
   // The third way a thinking model gets a capped request. A model named by hand
   // is handled above, a pinned reader a few lines up — but a model the ROUTER
   // chose reached neither, and the free rungs it reaches for first are thinkers:
@@ -698,9 +708,17 @@ function quietThinking(body: Record<string, unknown>): void {
   body.reasoning = { enabled: false };
 }
 
-/** `chain` with the pinned reader in front of it, de-duplicated. */
-function lead(pinned: string | null, chain: string[]): string[] {
-  return pinned ? [...new Set([pinned, ...chain])] : chain;
+/**
+ * `chain` with every free reader in front of it, de-duplicated.
+ *
+ * All of them rather than only the leader, because the alternative is what the
+ * owner paid for on 26 Dec 2026: the lead free reader answered 503 and the next
+ * model in the chain was a paid one, on a hub whose rule is free first. A free
+ * pool refusing is not a reason to spend money while three more free readers
+ * are sitting right there.
+ */
+function lead(readers: string[], chain: string[]): string[] {
+  return readers.length ? [...new Set([...readers, ...chain])] : chain;
 }
 
 /**

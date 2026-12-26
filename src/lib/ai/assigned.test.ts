@@ -67,7 +67,20 @@ describe("the set models", () => {
   });
 
   it("agrees with the pinned table the provider actually routes on", () => {
-    expect(PINNED.map((p) => p.model)).toEqual([VISION_MODEL, AUDIO_MODEL]);
+    // The Router page shows two jobs — who reads pictures, who listens — and
+    // those are the ends of the pinned table: the picture reader leads it, the
+    // listener closes it. What sits between them are the readers that catch a
+    // refusal (26 Dec 2026: the leader answered every image with a 503), so the
+    // table being longer than the page is the point, not a drift.
+    const models = PINNED.map((p) => p.model);
+    expect(models[0]).toBe(VISION_MODEL);
+    expect(models[models.length - 1]).toBe(AUDIO_MODEL);
+    expect(models.length).toBeGreaterThanOrEqual(2);
+    // Every rung of it is free, or the hub would spend the owner's credits on a
+    // picture nobody asked to pay for.
+    expect(models.every((m) => m.endsWith(":free"))).toBe(true);
+    // And each one really takes pictures, which is the only reason it is here.
+    expect(PINNED.every((p) => p.reads.includes("image"))).toBe(true);
     expect(DEFAULT_FALLBACKS).toEqual([VISION_MODEL, AUDIO_MODEL]);
   });
 
