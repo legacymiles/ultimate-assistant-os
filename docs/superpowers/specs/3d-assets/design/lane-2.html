@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Assets — Spec register</title>
+<meta name="mockup-label" content="Polished — Swiss spec sheet">
+<meta name="mockup-reading" content="The library as an engineering catalogue on warm paper: a numbered index of every machine on the left, the chosen machine's spec sheet on the right with giant numerals, a parts table in mono, and a notched dial that splits the render apart on rails.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens: Swiss spec sheet ---------- */
+:root{
+  --paper:#F4F1EA;          /* the sheet */
+  --paper-warm:#EFE5CF;     /* index column — manila */
+  --paper-film:#DFEAEF;     /* drafting film under the plate — cool cyan cast */
+  --paper-signal:#FBE2D3;   /* concepts band — orange wash */
+  --ink:#1C1E20;            /* graphite */
+  --ink-2:#4B4F53;
+  --ink-3:#6B6F73;
+  --rule:rgba(28,30,32,.16);
+  --rule-2:rgba(28,30,32,.32);
+  --signal:#FF5A1A;         /* safety orange — the one accent */
+  --signal-deep:#C93D06;
+  --display:"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --gut:24px;
+  --pad:48px;
+  --e:.5;                   /* explode amount, set by the detent dial */
+  --rot:0deg;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper);color:var(--ink);scrollbar-color:var(--ink) var(--paper-warm);scrollbar-width:thin}
+html::-webkit-scrollbar{width:12px}
+html::-webkit-scrollbar-track{background:var(--paper-warm)}
+html::-webkit-scrollbar-thumb{background:var(--ink);border:3px solid var(--paper-warm);border-radius:0}
+body{font-family:var(--display);font-size:17px;line-height:1.6;font-variant-numeric:lining-nums;
+  -webkit-font-smoothing:antialiased;caret-color:var(--signal);overflow-x:hidden;min-height:100vh;
+  background:
+    radial-gradient(1200px 700px at 88% -10%, rgba(255,90,26,.10), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(64,140,170,.12), transparent 60%),
+    var(--paper)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection{background:var(--signal);color:var(--ink)}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--signal);outline-offset:3px;border-radius:2px}
+.mono{font-family:var(--mono);font-size:15px;letter-spacing:0}
+.mono,td,.meta,.stg,.track .mono,.dim,.tag span,.notch{font-variant-numeric:tabular-nums lining-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Masthead ---------- */
+.mast{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--gut);
+  padding:22px var(--pad);border-bottom:2px solid var(--ink)}
+.mark{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+.mark b{font-size:34px;font-weight:900;letter-spacing:-.04em;line-height:1}
+.mark b i{font-style:normal;color:var(--signal)}
+.mark span{font-family:var(--mono);font-size:15px;color:var(--ink-2)}
+.cmdk{justify-self:start;display:flex;align-items:center;gap:14px;height:52px;min-width:300px;white-space:nowrap;padding:0 10px 0 18px;
+  background:var(--paper);border:1px solid var(--rule-2);color:var(--ink-2);font:inherit;font-size:17px;cursor:pointer;
+  transition:border-color .18s var(--ease),background .18s var(--ease)}
+.cmdk:hover{border-color:var(--ink);background:#fff}
+.cmdk svg{flex:none}
+.cmdk kbd{margin-left:auto;font-family:var(--mono);font-size:15px;color:var(--ink);border:1px solid var(--rule-2);padding:4px 9px;background:var(--paper-warm)}
+/* Status island */
+.island{display:flex;align-items:center;gap:14px;height:52px;padding:0 22px 0 16px;border-radius:999px;
+  background:var(--ink);color:var(--paper);font-size:15px;white-space:nowrap;box-shadow:0 10px 30px -14px rgba(28,30,32,.55);
+  transition:width .3s var(--ease)}
+.island .live{width:12px;height:12px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 0 rgba(255,90,26,.7);animation:pulse 1.8s var(--ease) infinite}
+.island strong{font-weight:700}
+.island .bar{width:72px;height:6px;background:rgba(244,241,234,.18);position:relative;overflow:hidden}
+.island .bar::after{content:"";position:absolute;inset:0 33% 0 0;background:var(--signal)}
+.island .mono{color:rgba(244,241,234,.78)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,26,.6)}80%,100%{box-shadow:0 0 0 10px rgba(255,90,26,0)}}
+.who{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 6px;border:1px solid var(--rule-2);background:transparent;font:inherit;font-size:17px;color:var(--ink);cursor:pointer}
+.who i{width:40px;height:40px;display:grid;place-items:center;background:var(--paper-warm);border:1px solid var(--rule-2);font-style:normal;font-weight:800}
+
+/* ---------- Feature rail ---------- */
+.rail{display:grid;grid-template-columns:repeat(4,1fr) 1.45fr;border-bottom:1px solid var(--rule-2)}
+.rail a{display:grid;grid-template-columns:44px 1fr;column-gap:14px;align-items:start;padding:22px var(--gut) 22px var(--pad);min-height:96px;
+  border-right:1px solid var(--rule);transition:background .2s var(--ease)}
+.rail a + a{padding-left:var(--gut)}
+.rail a:hover{background:rgba(255,255,255,.55)}
+.rail svg{grid-row:span 2;width:44px;height:44px;padding:10px;border:1.5px solid var(--ink)}
+.rail b{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.rail small{font-size:15px;color:var(--ink-2);line-height:1.4}
+.rail a[aria-current="page"] b{text-decoration:underline;text-decoration-color:var(--signal);text-decoration-thickness:3px;text-underline-offset:6px}
+.rail .go{display:flex;align-items:center;padding:18px var(--pad) 18px var(--gut);border-right:0}
+.btn-primary{display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;min-height:64px;padding:10px 22px;
+  background:var(--signal);color:var(--ink);border:0;font:inherit;cursor:pointer;text-align:left;
+  transition:transform .18s var(--ease),background .18s var(--ease)}
+.btn-primary:hover{background:#ff6c33;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-primary b{font-size:19px;font-weight:800;line-height:1.2;display:block}
+.btn-primary small{font-size:15px;line-height:1.35;display:block;color:rgba(28,30,32,.82)}
+.btn-primary .n{font-size:44px;font-weight:900;letter-spacing:-.05em;line-height:1}
+
+/* ---------- Main grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gut)}
+.index{grid-column:1 / span 4;background:var(--paper-warm);border-right:2px solid var(--ink);padding:40px var(--gut) 64px var(--pad)}
+.sheet{grid-column:5 / span 8;padding:40px var(--pad) 64px 0}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.sec-h h2{font-size:clamp(2rem,4vw,3.5rem);font-weight:800;letter-spacing:-.035em;line-height:1}
+.sec-h .mono{color:var(--ink-2)}
+
+/* index rows */
+.idx{list-style:none;margin-top:6px}
+.idx li{border-bottom:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:58px 1fr auto;column-gap:14px;align-items:center;min-height:76px;padding:12px 0;position:relative}
+.row .no{font-family:var(--mono);font-size:17px;font-weight:600;color:var(--ink-2)}
+.row .nm{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.row .meta{display:block;font-family:var(--mono);font-size:15px;color:var(--ink-2);line-height:1.45;margin-top:2px}
+.row .stg{font-family:var(--mono);font-size:15px;text-align:right;white-space:nowrap}
+.segs{display:flex;gap:3px;justify-content:flex-end;margin-top:6px}
+.segs i{width:10px;height:6px;background:var(--rule-2)}
+.segs i.on{background:var(--ink)}
+.segs i.live{background:var(--signal)}
+/* hover reveal thumbnail */
+
+
+.thumb{position:relative;overflow:hidden;background:
+   repeating-linear-gradient(135deg, rgba(28,30,32,.10) 0 2px, transparent 2px 10px), #d9d2c2;
+   border:1px solid var(--rule-2)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;color:transparent;font-size:0}
+.thumb img::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg, rgba(28,30,32,.10) 0 2px, transparent 2px 10px), #d9d2c2}
+.row .hov{grid-column:2 / -1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.row .hov > span{overflow:hidden}
+.row:hover .hov{grid-template-rows:1fr}
+.row .hov .thumb{aspect-ratio:1200/670;margin-top:12px;width:62%}
+.row:hover{background:linear-gradient(90deg, transparent, rgba(255,255,255,.5))}
+/* selected, expanded */
+.idx li.sel{background:var(--paper);margin:0 calc(var(--gut) * -1) 0 calc(var(--pad) * -1);padding:0 var(--gut) 18px var(--pad);
+  border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);position:relative}
+.idx li.sel::after{content:"";position:absolute;right:-14px;top:30px;width:26px;height:26px;background:var(--paper);
+  border-right:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg)}
+.idx li.sel .no{color:var(--signal-deep)}
+.idx li.sel .thumb{aspect-ratio:1200/670;margin:4px 0 14px}
+.idx li.sel p{font-size:17px;color:var(--ink-2);line-height:1.55}
+.used{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.used a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--rule-2);font-size:15px;background:var(--paper-warm)}
+.used a:hover{border-color:var(--ink)}
+.idx-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.idx-foot a{display:inline-flex;align-items:center;min-height:44px;font-size:17px;font-weight:700;border-bottom:2px solid var(--ink)}
+
+/* ---------- Sheet ---------- */
+.sheet-top{display:grid;grid-template-columns:auto 1fr;column-gap:28px;align-items:start;border-bottom:2px solid var(--ink);padding-bottom:22px}
+.big-no{font-size:clamp(4rem,9vw,8.5rem);font-weight:900;letter-spacing:-.06em;line-height:.8;color:var(--signal);padding-top:6px}
+h1{font-size:clamp(3.25rem,7vw,7rem);font-weight:400;letter-spacing:-.03em;line-height:.92}
+.sub{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;color:var(--ink-2)}
+.sub .mono b{color:var(--ink);font-weight:600}
+
+.figs{display:grid;grid-template-columns:1.25fr 1.25fr 1fr 1fr;border-bottom:1px solid var(--rule-2)}
+.fig{padding:18px 18px 18px 0;border-right:1px solid var(--rule)}
+.fig + .fig{padding-left:18px}
+.fig:last-child{border-right:0}
+.fig .v{display:block;font-size:clamp(3rem,5.6vw,5.5rem);font-weight:800;letter-spacing:-.055em;line-height:.95}
+.fig .v sup{font-size:.32em;font-weight:500;letter-spacing:0;vertical-align:top;margin-left:6px;font-family:var(--mono)}
+.fig .k{display:block;font-family:var(--mono);font-size:15px;color:var(--ink-2);margin-top:6px}
+
+/* pipeline track */
+.track{list-style:none;display:grid;grid-template-columns:repeat(6,1fr);margin:28px 0 8px;position:relative}
+.track li{position:relative;padding-top:24px;font-size:17px;font-weight:700;line-height:1.25}
+.track li::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--rule-2)}
+.track li::after{content:"";position:absolute;left:0;top:2px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid var(--rule-2)}
+.track li.done::before{background:var(--signal);height:4px;top:7px}
+.track li.done::after{background:var(--signal);border-color:var(--signal)}
+.track li.live::before{background:linear-gradient(90deg,var(--signal) 62%,var(--rule-2) 62%)}
+.track li.live::after{background:var(--paper);border:4px solid var(--signal)}
+.track .mono{display:block;font-weight:400;color:var(--ink-2);margin-top:2px}
+.track li.live .mono{color:var(--signal-deep);font-weight:600}
+
+/* plate */
+.plate{position:relative;margin-top:28px;background:var(--paper-film);border:1px solid var(--rule-2);padding:64px 56px 92px 104px}
+.plate::before,.plate::after{content:"";position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(28,30,32,.28)}
+.plate::before{left:calc(104px + 9%)}
+.plate::after{right:calc(56px + 7%)}
+.plate-cap{position:absolute;left:24px;top:18px;right:24px;display:flex;justify-content:space-between;gap:16px;color:var(--ink-2)}
+.plate-cap b{color:var(--ink);font-weight:600}
+.photo{position:relative;aspect-ratio:1200/670;z-index:1}
+.slab{position:absolute;left:0;right:0;transform:translateY(calc(var(--o) * var(--e) * 1px));transition:transform .42s var(--ease)}
+.clip{position:absolute;inset:0;overflow:hidden;box-shadow:0 0 0 1px rgba(28,30,32,.35);
+  background:repeating-linear-gradient(135deg, rgba(28,30,32,.10) 0 2px, transparent 2px 10px), #2f3d4d}
+.clip img{position:absolute;left:0;width:100%;display:block}
+.s0{top:0;height:24%;--o:-44}
+.s0 img{top:0;height:416.667%}
+.s1{top:24%;height:28%;--o:-15}
+.s1 img{top:-85.714%;height:357.143%}
+.s2{top:52%;height:22%;--o:15}
+.s2 img{top:-236.364%;height:454.545%}
+.s3{top:74%;height:26%;--o:44}
+.s3 img{top:-284.615%;height:384.615%}
+/* part tags that fan out as the dial turns */
+.tag{position:absolute;display:flex;align-items:center;gap:10px;transform:translate(-11px,-11px);
+  opacity:calc(var(--e) * 3);transition:opacity .3s var(--ease)}
+.tag i{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--signal);background:rgba(28,30,32,.6)}
+.tag span{font-family:var(--mono);font-size:15px;background:var(--paper);color:var(--ink);padding:3px 10px;border:1px solid var(--ink);white-space:nowrap}
+.tag.on i{background:var(--signal);box-shadow:0 0 0 6px rgba(255,90,26,.28)}
+.tag.on span{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tag.l{flex-direction:row-reverse;transform:translate(calc(-100% + 11px),-11px)}
+/* CSS dimension lines */
+.dim{position:absolute;color:var(--ink);font-family:var(--mono);font-size:15px;z-index:2}
+.dim.h{left:104px;right:56px;bottom:34px;height:0;border-top:1.5px solid var(--ink)}
+.dim.h::before,.dim.h::after{content:"";position:absolute;top:-10px;width:1.5px;height:20px;background:var(--ink)}
+.dim.h::before{left:12%}.dim.h::after{right:12%}
+.dim.h span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:var(--paper-film);padding:0 12px}
+.dim.h em{position:absolute;left:12%;right:12%;top:-1px;border-top:1.5px solid var(--signal)}
+.dim.v{left:48px;top:64px;bottom:92px;width:0;border-left:1.5px solid var(--ink)}
+.dim.v::before,.dim.v::after{content:"";position:absolute;left:-10px;width:20px;height:1.5px;background:var(--ink)}
+.dim.v::before{top:8%}.dim.v::after{bottom:6%}
+.dim.v span{position:absolute;top:50%;left:0;transform:translate(-50%,-50%) rotate(-90deg);background:var(--paper-film);padding:0 10px;white-space:nowrap}
+.plate-hint{position:absolute;right:24px;bottom:-1px;transform:translateY(50%);background:var(--paper);border:1px solid var(--rule-2);padding:6px 14px;font-size:15px;color:var(--ink-2);z-index:3}
+
+/* controls row: dial + menu + selected part */
+.ctrl{display:grid;grid-template-columns:300px 1fr 1fr;gap:0;border-bottom:1px solid var(--rule-2);margin-top:30px}
+.ctrl > *{padding:22px 24px;border-right:1px solid var(--rule)}
+.ctrl > *:first-child{padding-left:0}
+.ctrl > *:last-child{border-right:0}
+.lbl{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.lbl + .mono{display:block;color:var(--ink-2);line-height:1.45}
+
+/* Detent dial */
+.dial{border:0;min-width:0}
+.dial legend{float:left;width:100%}
+.dial-body{clear:both;position:relative;width:252px;height:252px;margin:14px auto 0}
+.ring{position:absolute;inset:46px;border-radius:50%;background:
+   repeating-conic-gradient(from -120deg, var(--ink) 0 1.2deg, transparent 1.2deg 6deg);
+   -webkit-mask:radial-gradient(circle, transparent 66%, #000 67%, #000 74%, transparent 75%);
+           mask:radial-gradient(circle, transparent 66%, #000 67%, #000 74%, transparent 75%);opacity:.5}
+.knob{position:absolute;inset:66px;border-radius:50%;background:
+   radial-gradient(circle at 38% 30%, #fff, var(--paper) 45%, #d8d1c2 100%);
+   border:2px solid var(--ink);box-shadow:0 14px 24px -12px rgba(28,30,32,.5), inset 0 -6px 12px rgba(28,30,32,.12);
+   transform:rotate(var(--rot));transition:transform .38s cubic-bezier(.34,1.56,.64,1)}
+.knob::before{content:"";position:absolute;left:50%;top:8px;width:5px;height:30px;margin-left:-2.5px;background:var(--signal);border-radius:3px}
+.knob::after{content:"";position:absolute;inset:26%;border-radius:50%;border:1px solid var(--rule-2)}
+.read{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
+.read b{font-size:36px;font-weight:900;letter-spacing:-.05em;line-height:1}
+.read b::before{content:"50"}
+.read b::after{content:"%";font-size:.5em;font-weight:600;margin-left:1px}
+.notch{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;display:grid;place-items:center;
+  border-radius:50%;font-family:var(--mono);font-size:15px;cursor:pointer;background:var(--paper);border:1px solid var(--rule-2);
+  transform:rotate(var(--a)) translateY(-103px) rotate(calc(var(--a) * -1));transition:background .18s var(--ease),border-color .18s var(--ease)}
+.notch:hover{border-color:var(--ink)}
+.dial input:checked + .notch{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.dial input:focus-visible + .notch{outline:3px solid var(--signal);outline-offset:3px}
+.page:has(#ex-0:checked){--e:0;--rot:-120deg}
+.page:has(#ex-1:checked){--e:.25;--rot:-60deg}
+.page:has(#ex-2:checked){--e:.5;--rot:0deg}
+.page:has(#ex-3:checked){--e:.75;--rot:60deg}
+.page:has(#ex-4:checked){--e:1;--rot:120deg}
+.page:has(#ex-0:checked) .read b::before{content:"0"}
+.page:has(#ex-1:checked) .read b::before{content:"25"}
+.page:has(#ex-3:checked) .read b::before{content:"75"}
+.page:has(#ex-4:checked) .read b::before{content:"100"}
+
+/* Use-in-a-site menu (morphing dropdown, shown open) */
+.use{position:relative}
+.use details{margin-top:14px}
+.use summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 18px;
+  background:var(--ink);color:var(--paper);font-size:17px;font-weight:700;cursor:pointer;border-radius:28px 28px 28px 28px;
+  transition:border-radius .28s var(--ease)}
+.use summary::-webkit-details-marker{display:none}
+.use details[open] summary{border-radius:20px 20px 0 0}
+.use summary svg{transition:transform .28s var(--ease)}
+.use details[open] summary svg{transform:rotate(180deg)}
+.menu{list-style:none;background:#fff;border:2px solid var(--ink);border-top:0;border-radius:0 0 20px 20px;overflow:hidden;
+  box-shadow:0 22px 40px -24px rgba(28,30,32,.5);animation:grow .32s var(--ease) both;transform-origin:top center}
+@keyframes grow{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.menu li + li{border-top:1px solid var(--rule)}
+.menu a{display:grid;grid-template-columns:28px 1fr auto;column-gap:12px;align-items:center;min-height:64px;padding:10px 16px;transition:background .16s var(--ease)}
+.menu a:hover{background:var(--paper-signal)}
+.menu b{font-size:17px;font-weight:700;line-height:1.3;display:block}
+.menu small{font-family:var(--mono);font-size:15px;color:var(--ink-2);line-height:1.35;display:block}
+.menu kbd{font-family:var(--mono);font-size:15px;color:var(--ink-3)}
+
+/* selected part */
+.part-pick .big{display:block;font-size:clamp(3rem,5vw,4.6rem);font-weight:800;letter-spacing:-.055em;line-height:1;margin-top:14px}
+.part-pick .big sup{font-family:var(--mono);font-size:.3em;font-weight:500;letter-spacing:0;vertical-align:top;margin-left:6px}
+.part-pick dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin-top:14px;font-size:15px}
+.part-pick dt{font-family:var(--mono);color:var(--ink-2)}
+.part-pick dd{font-weight:500}
+
+/* parts table */
+.parts{margin-top:48px}
+table{width:100%;border-collapse:collapse;margin-top:4px}
+th{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--ink-2);text-align:left;padding:12px 12px 12px 0;border-bottom:1px solid var(--ink)}
+td{font-size:17px;padding:0 12px 0 0;height:52px;border-bottom:1px solid var(--rule)}
+td.m{font-family:var(--mono);font-size:15px;white-space:nowrap}
+td.r,th.r{text-align:right}
+tbody tr{transition:background .16s var(--ease)}
+tbody tr:hover{background:rgba(255,255,255,.6)}
+tr.hit{background:var(--paper-signal)}
+tr.hit td:first-child{color:var(--signal-deep);font-weight:600}
+.moves{display:inline-flex;align-items:center;gap:8px}
+.moves i{width:9px;height:9px;border-radius:50%;background:var(--ink)}
+.moves i.fx{background:transparent;border:1.5px solid var(--ink-3)}
+.tbl-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+.tbl-foot a{display:inline-flex;align-items:center;min-height:44px;font-size:17px;font-weight:700;border-bottom:2px solid var(--ink)}
+
+/* ---------- Concepts waiting ---------- */
+.concepts{background:var(--paper-signal);border-top:2px solid var(--ink);padding:56px var(--pad) 72px}
+.concepts .sec-h h2 em{font-style:normal;color:var(--signal-deep)}
+.cx{list-style:none;counter-reset:c}
+.cx li{display:grid;grid-template-columns:96px 220px minmax(0,1fr) 200px auto;column-gap:28px;align-items:center;padding:22px 0;border-bottom:1px solid var(--rule-2)}
+.cx .cn{font-size:72px;font-weight:900;letter-spacing:-.06em;line-height:.9;color:var(--ink)}
+.cx .cn small{display:block;font-family:var(--mono);font-size:15px;font-weight:400;letter-spacing:0;color:var(--ink-2);margin-top:6px}
+.cx .thumb{display:block;aspect-ratio:16/10;background:repeating-linear-gradient(135deg, rgba(28,30,32,.08) 0 2px, transparent 2px 10px), var(--paper)}
+.cx .thumb img::before{content:"";position:absolute;inset:0;background:var(--sk) center/contain no-repeat, repeating-linear-gradient(135deg, rgba(28,30,32,.08) 0 2px, transparent 2px 10px), var(--paper)}
+.cx h3{font-size:clamp(1.5rem,2.2vw,2rem);font-weight:700;letter-spacing:-.025em;line-height:1.1}
+.cx p{font-size:17px;color:var(--ink-2);margin-top:6px;line-height:1.5;max-width:58ch}
+.cx .est{font-family:var(--mono);font-size:15px;line-height:1.55;color:var(--ink-2)}
+.cx .est b{display:block;font-family:var(--display);font-size:36px;font-weight:800;letter-spacing:-.045em;color:var(--ink);line-height:1.05}
+.acts{display:flex;flex-direction:column;gap:10px;align-items:stretch;min-width:236px}
+.acts .two{display:flex;gap:10px}
+.b-build,.b-pass{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 24px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;
+  transition:transform .16s var(--ease),background .16s var(--ease)}
+.b-build{flex:1.4;background:var(--ink);color:var(--paper);border:2px solid var(--ink)}
+.b-build:hover{transform:translateY(-1px);background:#000}
+.b-pass{flex:1;background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.b-pass:hover{background:rgba(255,255,255,.6)}
+.acts small{font-size:15px;color:var(--ink-2);line-height:1.4}
+
+.colophon{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:22px var(--pad) 28px;border-top:2px solid var(--ink);color:var(--ink-2)}
+
+/* ---------- Phone ---------- */
+@media (max-width: 1180px){
+  .mast{grid-template-columns:auto 1fr auto}
+  .who{display:none}
+  .cmdk{min-width:0;width:100%}
+  .rail{grid-template-columns:repeat(2,1fr)}
+  .rail a,.rail a + a{padding:16px var(--gut)}
+  .rail .go{grid-column:1 / -1;padding:16px var(--gut)}
+  .ctrl{grid-template-columns:300px 1fr}
+  .part-pick{grid-column:1 / -1;border-top:1px solid var(--rule)}
+  .ctrl > .part-pick{padding-left:0}
+  .cx li{grid-template-columns:72px 180px minmax(0,1fr);row-gap:16px}
+  .cx .est{grid-column:2}
+  .cx .acts{grid-column:3}
+}
+@media (max-width: 900px){
+  :root{--pad:20px;--gut:16px}
+  body{font-size:17px}
+  .mast{grid-template-columns:1fr auto;padding:16px var(--pad);row-gap:12px}
+  .mark span{display:none}
+  .mark b{font-size:30px}
+  .cmdk{grid-column:1 / -1;grid-row:2;height:52px}
+  .island{grid-column:1 / -1;grid-row:3;justify-content:flex-start;overflow:hidden;height:auto;min-height:52px;white-space:normal;padding:8px 18px 8px 16px;border-radius:26px;flex-wrap:wrap;row-gap:2px}
+  .island .bar{display:none}
+  .rail{grid-template-columns:1fr}
+  .rail a,.rail a + a{border-right:0;border-bottom:1px solid var(--rule);padding:14px var(--pad);min-height:72px}
+  .rail .go{padding:16px var(--pad)}
+  .grid{display:block}
+  .index{border-right:0;border-bottom:2px solid var(--ink);padding:32px var(--pad) 40px}
+  .idx li.sel{margin:0 calc(var(--pad) * -1);padding:0 var(--pad) 18px}
+  .idx li.sel::after{display:none}
+  .row{grid-template-columns:44px 1fr auto;column-gap:10px}
+  .row .hov{display:none}
+  .sheet{padding:32px var(--pad) 48px}
+  .sheet-top{grid-template-columns:1fr;row-gap:6px}
+  .big-no{font-size:72px}
+  .figs{grid-template-columns:1fr 1fr}
+  .fig,.fig + .fig{padding:14px 12px 14px 0}
+  .fig:nth-child(2n){padding-left:12px;border-right:0}
+  .fig:nth-child(n+3){border-top:1px solid var(--rule)}
+  .track{grid-template-columns:repeat(3,1fr);row-gap:18px}
+  .plate{padding:80px 14px 76px 44px}
+  .plate::before{left:calc(44px + 9%)}
+  .plate::after{right:calc(14px + 7%)}
+  .plate-cap .r{display:none}
+  .dim.h{left:44px;right:14px;bottom:26px}
+  .dim.v{left:22px;top:80px;bottom:76px}
+  .tag span{display:none}
+  .tag.l{transform:translate(-11px,-11px)}
+  .ctrl{grid-template-columns:1fr}
+  .ctrl > *{padding:22px 0;border-right:0;border-bottom:1px solid var(--rule)}
+  .part-pick{border-top:0}
+  table,thead,tbody,tr,td{display:block}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  tbody tr{display:grid;grid-template-columns:auto 1fr;column-gap:14px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  td{height:auto;border:0;padding:2px 0}
+  td:first-child{grid-row:span 4;padding-top:3px}
+  td.m{white-space:normal}
+  td.r{text-align:left}
+  td[data-l]:not(:first-child)::before{content:attr(data-l) " · ";font-family:var(--mono);font-size:15px;color:var(--ink-3)}
+  .concepts{padding:40px var(--pad) 48px}
+  .cx li{grid-template-columns:56px 1fr;row-gap:14px;column-gap:14px}
+  .cx .cn{font-size:52px}
+  .cx .thumb{grid-column:2}
+  .cx .body,.cx .est,.cx .acts{grid-column:1 / -1}
+  .acts{min-width:0}
+  .colophon{padding:20px var(--pad)}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ============ Masthead ============ -->
+<header class="mast">
+  <a class="mark" href="library.html" aria-label="3D Assets, spec register home"><b>3D<i>/</i>Assets</b><span>9 machines · 1,486 parts</span></a>
+
+  <button class="cmdk" type="button" data-component="cmdk" aria-label="Jump to any asset (Command K)">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    Jump to any asset
+    <kbd>⌘K</kbd>
+  </button>
+
+  <div class="island" data-component="kokonut/status-island" role="status" aria-live="polite">
+    <span class="live" aria-hidden="true"></span>
+    <strong>Your PC</strong>
+    <span>003 Carbon Tidal Turbine</span>
+    <span class="mono">CAD 4/6 · 12 min</span>
+    <span class="bar" aria-hidden="true"></span>
+  </div>
+
+</header>
+
+<!-- ============ Feature rail ============ -->
+<nav class="rail" data-rail="library" aria-label="What this page can do">
+  <a href="library.html" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    <b>Library</b><small>Every machine, numbered, with its parts and sizes</small>
+  </a>
+  <a href="#concepts">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+    <b>Concepts · 3 waiting</b><small>Build it or pass on the new pictures</small>
+  </a>
+  <a href="blueprints.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16"/><path d="M3 10h18M9 10v10"/></svg>
+    <b>Blueprints</b><small>Plain, side, front, top and exploded views</small>
+  </a>
+  <a href="use-in-site.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M13 5l-2 14"/></svg>
+    <b>Use in a site</b><small>Embed code or a GLB for any page or game</small>
+  </a>
+  <div class="go">
+    <button class="btn-primary" type="button" data-primary aria-describedby="batch-note">
+      <span><b>New batch of 3</b><small id="batch-note">Draws 3 new concepts on your PC · about 2 min, free</small></span>
+      <span class="n" aria-hidden="true">+3</span>
+    </button>
+  </div>
+</nav>
+
+<main class="grid">
+
+  <!-- ============ Index ============ -->
+  <section class="index" aria-labelledby="idx-h">
+    <div class="sec-h"><h2 id="idx-h">Index</h2><span class="mono">parts · mm</span></div>
+    <ol class="idx">
+      <li class="sel">
+        <a class="row" href="asset-001.html" aria-current="true">
+          <span class="no">001</span>
+          <span><span class="nm">Volcano Sampling Crawler</span><span class="meta">214 parts · 1,840 × 960 × 720</span></span>
+          <span class="stg">Loop<span class="segs" aria-label="stage 6 of 6, rendering"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="live"></i></span></span>
+        </a>
+        <div class="thumb">
+          <img src="assets/machine-1.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="tracked volcano sampling crawler with a drill arm and camera mast, three-quarter studio view, slate backdrop">
+        </div>
+        <p>Four-track crawler that walks onto fresh lava crust and pulls a 450 mm core. The arm folds flat under the shield for transport.</p>
+        <div class="used"><a href="use-in-site.html">Used in · Ember Reveal hero</a><a href="use-in-site.html">Item Storm Arena · boss prop</a></div>
+      </li>
+      <li>
+        <a class="row" href="asset-002.html">
+          <span class="no">002</span>
+          <span><span class="nm">Copper Theatre Organ</span><span class="meta">412 parts · 2,100 × 1,350 × 1,780</span></span>
+          <span class="stg">Done<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>
+          <span class="hov"><span style="display:block;overflow:hidden"><span class="thumb" style="display:block"><img src="assets/machine-2.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="verdigris copper theatre organ console, three manuals, pedalboard, studio view"></span></span></span>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="asset-003.html">
+          <span class="no">003</span>
+          <span><span class="nm">Carbon Tidal Turbine</span><span class="meta">136 parts · 2,400 × 1,100 × 1,900</span></span>
+          <span class="stg">CAD<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="live"></i><i></i><i></i></span></span>
+          <span class="hov"><span style="display:block;overflow:hidden"><span class="thumb" style="display:block"><img src="assets/machine-3.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="carbon fibre tidal turbine with red-tipped three-blade rotor on a cast pylon, studio view"></span></span></span>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="asset-004.html">
+          <span class="no">004</span>
+          <span><span class="nm">Desert Dew Harvester</span><span class="meta">172 parts · 1,200 × 1,200 × 2,150</span></span>
+          <span class="stg">Done<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="asset-005.html">
+          <span class="no">005</span>
+          <span><span class="nm">Arctic Cable Layer</span><span class="meta">241 parts · 3,600 × 1,400 × 1,250</span></span>
+          <span class="stg">Done<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="asset-006.html">
+          <span class="no">006</span>
+          <span><span class="nm">Orchard Picker Arm</span><span class="meta">64 parts · 1,450 × 380 × 410</span></span>
+          <span class="stg">Three.js<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="asset-007.html">
+          <span class="no">007</span>
+          <span><span class="nm">Wildfire Scout Rover</span><span class="meta">158 parts · 1,100 × 820 × 640</span></span>
+          <span class="stg">Done<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>
+        </a>
+      </li>
+      <li>
+        <a class="row" href="asset-008.html">
+          <span class="no">008</span>
+          <span><span class="nm">Bench Espresso Lathe</span><span class="meta">97 parts · 540 × 380 × 460</span></span>
+          <span class="stg">Parts list<span class="segs"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></span>
+        </a>
+      </li>
+    </ol>
+    <div class="idx-foot"><span class="mono">8 of 9 shown</span><a href="library.html?all=1">Show all 9 →</a></div>
+  </section>
+
+  <!-- ============ Spec sheet ============ -->
+  <article class="sheet" aria-labelledby="t-001">
+    <div class="sheet-top">
+      <div class="big-no" aria-hidden="true">001</div>
+      <div>
+        <h1 id="t-001">Volcano Sampling Crawler</h1>
+        <div class="sub">
+          <span class="mono">Drawn <b>22 Dec 2026</b></span>
+          <span class="mono">Material <b>Al 6061 · Ti-6Al-4V · alumina tile</b></span>
+          <span class="mono">GLB <b>18.4 MB</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="figs" data-component="number-flow">
+      <div class="fig"><span class="v">214</span><span class="k">parts, every one named</span></div>
+      <div class="fig"><span class="v">1,840<sup>mm</sup></span><span class="k">long, tracks to drill tip</span></div>
+      <div class="fig"><span class="v">486<sup>kg</sup></span><span class="k">dry mass</span></div>
+      <div class="fig"><span class="v">9</span><span class="k">moving joints</span></div>
+    </div>
+
+    <ol class="track" aria-label="Build pipeline">
+      <li class="done">1 Concept<span class="mono">accepted 18 Dec</span></li>
+      <li class="done">2 Views<span class="mono">5 angles</span></li>
+      <li class="done">3 Parts list<span class="mono">214 rows</span></li>
+      <li class="done">4 CAD<span class="mono">STEP · 0 clashes</span></li>
+      <li class="done">5 Three.js<span class="mono">spin · explode</span></li>
+      <li class="live">6 Loop<span class="mono">rendering 62%</span></li>
+    </ol>
+
+    <!-- Exploded plate -->
+    <figure class="plate" aria-label="Exploded view of the Volcano Sampling Crawler with overall dimensions">
+      <figcaption class="plate-cap mono"><span><b>Plate B</b> · exploded on rails</span><span class="r">Scale 1 : 20 · third-angle</span></figcaption>
+      <div class="photo">
+        <div class="slab s0">
+          <div class="clip"><img src="assets/machine-1.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="exploded technical render of the volcano sampling crawler, parts separated along vertical rails, studio slate backdrop"></div>
+          <span class="tag" style="left:59%;top:62%"><i></i><span>C-07 Sensor mast</span></span>
+        </div>
+        <div class="slab s1">
+          <div class="clip"><img src="assets/machine-1.jpg" alt="" width="1200" height="670"></div>
+          <span class="tag l on" style="left:26%;top:50%"><i></i><span>C-04 Sampling arm</span></span>
+          <span class="tag" style="left:70%;top:30%"><i></i><span>C-02 Heat shield</span></span>
+        </div>
+        <div class="slab s2">
+          <div class="clip"><img src="assets/machine-1.jpg" alt="" width="1200" height="670"></div>
+          <span class="tag l" style="left:16%;top:50%"><i></i><span>C-05 Core drill</span></span>
+        </div>
+        <div class="slab s3">
+          <div class="clip"><img src="assets/machine-1.jpg" alt="" width="1200" height="670"></div>
+          <span class="tag" style="left:66%;top:30%"><i></i><span>C-03 Track module</span></span>
+        </div>
+      </div>
+      <div class="dim h"><em></em><span>1,840</span></div>
+      <div class="dim v"><span>720</span></div>
+      <span class="plate-hint">Tap a part for its size and how it moves</span>
+    </figure>
+
+    <!-- Dial · Use in a site · Selected part -->
+    <div class="ctrl">
+      <fieldset class="dial" data-component="kokonut/detent-dial" data-standout>
+        <legend><span class="lbl">Explode</span><span class="mono">Turn to pull the parts apart</span></legend>
+        <div class="dial-body">
+          <div class="ring" aria-hidden="true"></div>
+          <div class="knob" aria-hidden="true"></div>
+          <div class="read" aria-hidden="true"><b></b></div>
+          <input class="sr" type="radio" name="ex" id="ex-0"><label class="notch" for="ex-0" style="--a:-120deg">0</label>
+          <input class="sr" type="radio" name="ex" id="ex-1"><label class="notch" for="ex-1" style="--a:-60deg">25</label>
+          <input class="sr" type="radio" name="ex" id="ex-2" checked><label class="notch" for="ex-2" style="--a:0deg">50</label>
+          <input class="sr" type="radio" name="ex" id="ex-3"><label class="notch" for="ex-3" style="--a:60deg">75</label>
+          <input class="sr" type="radio" name="ex" id="ex-4"><label class="notch" for="ex-4" style="--a:120deg">100</label>
+        </div>
+      </fieldset>
+
+      <div class="use" data-component="kokonut/profile-dropdown">
+        <span class="lbl">Use in a site</span><span class="mono">Drop this machine into any page or game</span>
+        <details open>
+          <summary>Take 001 with you
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <ul class="menu">
+            <li><a href="use-in-site.html?asset=001&amp;as=embed">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12"/><path d="M4 16V4h12"/></svg>
+              <span><b>Copy embed</b><small>One tag, spins and explodes</small></span><kbd>C</kbd></a></li>
+            <li><a href="assets/001-volcano-crawler.glb" download>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></svg>
+              <span><b>Download GLB</b><small>18.4 MB · 214 named parts</small></span><kbd>D</kbd></a></li>
+            <li><a href="blueprint-001.html">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16"/><path d="M3 10h18M9 10v10"/></svg>
+              <span><b>Open blueprint</b><small>5 views + parts, one PDF</small></span><kbd>B</kbd></a></li>
+          </ul>
+        </details>
+      </div>
+
+      <div class="part-pick">
+        <span class="lbl">Selected · C-04 Sampling arm</span><span class="mono">From the plate or the table</span>
+        <span class="big">1,120<sup>mm</sup></span>
+        <dl>
+          <dt>Reach</dt><dd>Shoulder to drill chuck</dd>
+          <dt>Attached to</dt><dd>C-06 Turret ring</dd>
+          <dt>Moves</dt><dd>3 axes · 0–210° shoulder</dd>
+          <dt>Made of</dt><dd>Ti-6Al-4V, 3 links</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Parts table -->
+    <section class="parts" id="parts" aria-labelledby="parts-h">
+      <div class="sec-h"><h2 id="parts-h">Parts list</h2><span class="mono">7 of 214 · sizes in mm</span></div>
+      <table>
+        <thead><tr><th>Ref</th><th>Part</th><th class="r">Size L × W × H</th><th>Attached to</th><th>Moves</th></tr></thead>
+        <tbody>
+          <tr><td class="m" data-l="Ref">C-01</td><td data-l="Part">Chassis plate</td><td class="m r" data-l="Size">1,620 × 880 × 12</td><td data-l="Attached to">—</td><td data-l="Moves"><span class="moves"><i class="fx"></i>Fixed</span></td></tr>
+          <tr><td class="m" data-l="Ref">C-02</td><td data-l="Part">Heat shield, alumina tile</td><td class="m r" data-l="Size">1,700 × 900 × 4</td><td data-l="Attached to">C-01 Chassis</td><td data-l="Moves"><span class="moves"><i class="fx"></i>Fixed</span></td></tr>
+          <tr><td class="m" data-l="Ref">C-03</td><td data-l="Part">Track module ×4</td><td class="m r" data-l="Size">780 × 220 × 340</td><td data-l="Attached to">C-01 Chassis</td><td data-l="Moves"><span class="moves"><i></i>Rolls · 0–1.2 m/s</span></td></tr>
+          <tr class="hit"><td class="m" data-l="Ref">C-04</td><td data-l="Part">Sampling arm</td><td class="m r" data-l="Size">1,120 reach · Ø 90</td><td data-l="Attached to">C-06 Turret ring</td><td data-l="Moves"><span class="moves"><i></i>3 axes · 0–210°</span></td></tr>
+          <tr><td class="m" data-l="Ref">C-05</td><td data-l="Part">Core drill</td><td class="m r" data-l="Size">Ø 48 × 600</td><td data-l="Attached to">C-04 Arm</td><td data-l="Moves"><span class="moves"><i></i>Plunges 0–450</span></td></tr>
+          <tr><td class="m" data-l="Ref">C-06</td><td data-l="Part">Turret ring</td><td class="m r" data-l="Size">Ø 420 × 60</td><td data-l="Attached to">C-01 Chassis</td><td data-l="Moves"><span class="moves"><i></i>Turns 360°</span></td></tr>
+          <tr><td class="m" data-l="Ref">C-07</td><td data-l="Part">Sensor mast, 3 cameras</td><td class="m r" data-l="Size">260 × 180 × 380</td><td data-l="Attached to">C-02 Shield</td><td data-l="Moves"><span class="moves"><i></i>Pans ±170°, tilts ±30°</span></td></tr>
+        </tbody>
+      </table>
+      <div class="tbl-foot"><span class="mono">● moves · ○ fixed</span><a href="parts-001.html">Open all 214 parts →</a></div>
+    </section>
+  </article>
+</main>
+
+<!-- ============ Concepts waiting ============ -->
+<section class="concepts" id="concepts" aria-labelledby="cx-h">
+  <div class="sec-h"><h2 id="cx-h">Concepts waiting — <em>3</em></h2><span class="mono">Batch 14 · drawn this morning</span></div>
+  <ol class="cx">
+    <li>
+      <span class="cn">C1<small>of 3</small></span>
+      <span class="thumb">
+        <img src="assets/concept-1.jpg" alt="" style="--sk:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 138' fill='none' stroke='%231C1E20' stroke-width='2'%3E%3Cpath d='M110 18 78 112h64z'/%3E%3Cpath d='M92 70h36M86 90h48'/%3E%3Cpath d='M110 18v104'/%3E%3Crect x='58' y='112' width='104' height='10'/%3E%3Cpath d='M110 122v10' stroke='%23FF5A1A' stroke-width='4'/%3E%3C/svg%3E&quot;)" width="1200" height="750" data-asset="3d-builds" data-image-prompt="compact glacier core drill rig, folding derrick on sled, studio view">
+      </span>
+      <div class="body"><h3>Glacier Core Drill</h3><p>A folding derrick on skis that pulls a 3 m ice core and keeps it frozen in a sleeve.</p></div>
+      <div class="est"><b>≈ 150</b>parts · 5 views ready</div>
+      <div class="acts">
+        <div class="two"><button class="b-build" type="button">Build it</button><button class="b-pass" type="button">Pass</button></div>
+        <small>Build it starts CAD on your PC, about 40 min. Pass files it in the idea bank.</small>
+      </div>
+    </li>
+    <li>
+      <span class="cn">C2<small>of 3</small></span>
+      <span class="thumb">
+        <img src="assets/concept-2.jpg" alt="" style="--sk:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 138' fill='none' stroke='%231C1E20' stroke-width='2'%3E%3Crect x='50' y='56' width='120' height='36'/%3E%3Cpath d='M40 104h140M60 92l-6 12M160 92l6 12'/%3E%3Ccircle cx='84' cy='74' r='9'/%3E%3Ccircle cx='136' cy='74' r='9'/%3E%3Cpath d='M110 56V32h24' stroke='%23FF5A1A' stroke-width='3'/%3E%3C/svg%3E&quot;)" width="1200" height="750" data-asset="3d-builds" data-image-prompt="coral reef restoration sled with planting arms and lights, underwater studio view">
+      </span>
+      <div class="body"><h3>Reef Planting Sled</h3><p>Towed along the seabed, it clips coral fragments onto a mesh with two soft grippers.</p></div>
+      <div class="est"><b>≈ 110</b>parts · 5 views ready</div>
+      <div class="acts">
+        <div class="two"><button class="b-build" type="button">Build it</button><button class="b-pass" type="button">Pass</button></div>
+        <small>Build it starts CAD on your PC, about 35 min. Pass files it in the idea bank.</small>
+      </div>
+    </li>
+    <li>
+      <span class="cn">C3<small>of 3</small></span>
+      <span class="thumb">
+        <img src="assets/concept-3.jpg" alt="" style="--sk:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 138' fill='none' stroke='%231C1E20' stroke-width='2'%3E%3Ccircle cx='70' cy='96' r='22'/%3E%3Ccircle cx='70' cy='96' r='6'/%3E%3Cpath d='M48 118h44'/%3E%3Cpath d='M84 80 158 30' stroke-dasharray='4 4'/%3E%3Cpath d='m158 18 22 14-14 22-22-14z' stroke='%23FF5A1A' stroke-width='3'/%3E%3C/svg%3E&quot;)" width="1200" height="750" data-asset="3d-builds" data-image-prompt="rooftop wind kite winch, drum and tether with a power kite, studio view">
+      </span>
+      <div class="body"><h3>Rooftop Kite Winch</h3><p>A drum winch that flies a power kite and makes electricity as the tether pays out.</p></div>
+      <div class="est"><b>≈ 80</b>parts · 4 views ready</div>
+      <div class="acts">
+        <div class="two"><button class="b-build" type="button">Build it</button><button class="b-pass" type="button">Pass</button></div>
+        <small>Build it starts CAD on your PC, about 25 min. Pass files it in the idea bank.</small>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<footer class="colophon mono">
+  <span>3D Assets · spec register · sheet 1 of 9</span>
+  <span>Every model drawn on your PC, free</span>
+</footer>
+
+</div>
+</body>
+</html>

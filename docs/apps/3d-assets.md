@@ -1,0 +1,81 @@
+# 3D Assets
+
+Route: `/apps/3d-assets` · Category: Image · Live
+
+Record reviewed: 2026-12-26
+
+> **This file is the truth about this app.** Read it before changing the app and update it in the
+> same commit. Everything above the "From the code" block is written by hand and kept; that block
+> is rewritten from the code by `npm run apps:records`, and `npm run check:records` (part of
+> `npm run verify`) fails when it is stale. Edit prompt: `npm run change-it -- 3d-assets "what to change"`.
+
+## What it does
+
+Every 3D build in one place. New machines arrive three at a time as concepts drawn free with gflow, or from a photo you drop or send the chief engineer (the Jarvis chat on the table). Build it sends one to your PC: five views (plain, side, front, top, exploded), a parts list with sizes in millimetres, a CAD build in Claude's 3D Builds and a Three.js model. The newest is taped down as a blueprint you pull apart with a steel ruler; hold any print for a marking menu; every machine has a blueprint page with its parts table and a copy-paste embed and GLB for your websites and games. Nothing paid: pictures on gflow/Flux, films on WanGP.
+
+## Features
+
+- **The build table** (picked from the style board 2026-12-26, lane 3 "Bold"): a green cutting mat seen from above, 1400 × 1570 on a laptop with zoom (80 / 100 / 125 %) and a corner map; one stack in reading order on a phone. Look in `three-d-assets.css`, scoped under `.tda`; fonts `tdaDisplay` / `tdaMono` (Bricolage, JetBrains Mono).
+- **The lead sheet**: the picked machine (else the newest past concept) taped down as a blueprint: plate A (plain view), plate B (assembled ↔ exploded crossfade, or the live GLB once it exists), callouts from the three biggest parts, title block (parts, L×W×H, files, stage, cost).
+- **The steel ruler** = explode amount, five detents 0/25/50/75/100 (a radiogroup; arrow keys step). It also drives the GLB viewer's parts out along each part's `explode_mm`.
+- **Concepts corner**: up to three waiting concepts with Build it / Pass stamps (`accept` / `pass`), or "Draw 3 new concepts" (`batch` → In Queue `app:3d-assets`).
+- **Drop a photo**: drag or pick a photo, optional name → it is shrunk to 1600 px, saved as the concept, put on the table at once (`upload`) and filed to In Queue `app:3d-assets` with the photo for the PC to build (forge add --image --slug → views → parts → CAD → Three.js → forge publish).
+- **Ask the chief**: the one Jarvis chat (`JarvisChatPane purpose="assets"`, lane in `src/lib/jarvis-chat/purposes.ts`). Questions are answered on the page; a turn with a picture is filed to In Queue by the harness, and `onSent` mirrors the photo onto the table with `noQueue` so there is never a second job.
+- **Prints**: older builds as pinned polaroids; click = put it on the big sheet; hold / right-click / ⋯ = the marking menu (Explode, Blueprint, Use in a site, Watch film when a loop exists). More than four → an envelope "+N".
+- **Six stamps to done**: Concept · Views · Parts list · CAD · Three.js · Loop, worked out from the files (`view.ts` `stamps`), never stored.
+- **Status island**: what the PC is building now and how far (`islandLine`), with a button to open it.
+- **Blueprint page** (`?view=sheet&asset=<slug>`): big exploded plate + plain/side/front/top, the ruler, the parts table, Use it in a site (copy the embed, download the GLB, "Used in…" list), a sheet picker.
+- **⌘K / Ctrl+K finder** by name, family or material, arrow keys + Enter.
+- **The PC side**: `tools/3d-builds/forge.mjs` (the `3d-builds` skill) draws concepts and views free over gflow HTTP (`127.0.0.1:3392/draw`), and `forge publish` sends the record and files to `/api/3d-assets/publish` with the connector token (big files by signed upload).
+
+## Must keep working
+
+- Build it / Pass on a concept changes its stage and the table updates without a reload.
+- A dropped photo appears on the table at once and files exactly ONE In Queue request with the photo; a photo sent in the chat also appears and still files only one.
+- The ruler's five detents work by click and arrow keys; the exploded picture (or GLB) follows.
+- Every failure shows plain words and a button (Reload / OK) and is logged with `reportCaught` / `reportServer`.
+- No sideways scroll at 390 px; the phone layout is one stack.
+- `forge publish` with the connector token lands files and the parts list in the library.
+
+## Requested, not built yet
+
+- The Loop stamp: a WanGP H3 turntable / scroll film per finished machine (`files.loop`) — the pipeline slot and the Watch film control exist, nothing renders it yet.
+- "Start using this in some of my websites" (owner, 2026-12-26): put finished machines on real sites through the design brief and the mockup gate, once their GLBs exist.
+
+<!-- code:start -->
+## From the code
+
+_Rewritten by `npm run apps:records` from the source — do not edit by hand. `npm run check:records` fails when it is out of date._
+
+### Where it lives
+
+- Page `/apps/3d-assets` — owner's sign-in
+- `src/app/api/3d-assets/`
+- `src/components/three-d-assets/`
+- `src/lib/three-d-assets/`
+
+### Sign-in & who can use it
+
+- _No sign-in code of its own; the hub middleware decides access (see routes below)._
+
+### Server routes
+
+| Methods | Route | Who can call it |
+|---|---|---|
+| GET POST | `/api/3d-assets` | owner's sign-in |
+| GET | `/api/3d-assets/file` | owner's sign-in |
+| POST | `/api/3d-assets/publish` | per-account key (no session) |
+
+### Data & database rules
+
+- Server docs (server_docs via readDoc/writeDoc) — `src/lib/three-d-assets/server/store.ts`
+
+### Keys & outside services
+
+- _None._
+
+### Tests
+
+- `src/lib/three-d-assets/engine.test.ts`
+- `src/lib/three-d-assets/view.test.ts`
+<!-- code:end -->

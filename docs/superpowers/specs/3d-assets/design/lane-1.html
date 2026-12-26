@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Assets · The Hangar</title>
+<meta name="mockup-label" content="As asked — Hangar plinths">
+<meta name="mockup-reading" content="A drafting-room hangar on blueprint-cyan paper: the newest machine stands on a lamp-lit plinth and comes apart on its rails as you turn the Explode dial, while the rest of the fleet recedes down the bay and tonight's three concepts hang on the wire waiting for your call.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3ecdb; --paper-2:#eadfc4; --sheet:#fbf7ee;
+  --cyan-ground:#c2e2e8; --cyan-ground-2:#a8d4dd; --cyan-wash:#d4ece6;
+  --cyan:#1d8aa1; --cyan-deep:#0e5a6c;
+  --ink:#23272b; --ink-2:#4a5157; --rule:rgba(35,39,43,.16); --grid:rgba(35,39,43,.075); --grid-major:rgba(35,39,43,.15);
+  --orange:#f26a1b; --orange-ink:#a8430a;
+  --lamp:255 190 110;
+  --display:"Barlow Condensed","Archivo Narrow",sans-serif;
+  --body:"Barlow",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --ease-mech:cubic-bezier(.2,.85,.25,1);
+  --ease-detent:cubic-bezier(.3,1.45,.5,1);
+}
+*{box-sizing:border-box}
+html{scrollbar-color:var(--ink) var(--paper-2);scrollbar-width:thin;caret-color:var(--orange)}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--paper-2)}
+::-webkit-scrollbar-thumb{background:var(--ink);border:3px solid var(--paper-2);border-radius:2px}
+::selection{background:var(--orange);color:var(--ink)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:2px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.05;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+a{color:inherit;text-decoration:none}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"zero" 1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.drafting{background-color:var(--cyan-ground);
+  background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),
+  linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px}
+
+/* ---------- header ---------- */
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:14px 40px;background:var(--paper);border-bottom:1.5px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:14px;min-height:44px}
+.brand b{font:700 30px/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.brand .mono{font-size:15px;color:var(--ink-2)}
+.island{justify-self:center;display:flex;align-items:center;gap:14px;min-height:48px;padding:8px 22px 8px 16px;background:var(--ink);color:var(--sheet);border-radius:999px;box-shadow:0 10px 24px -14px rgba(35,39,43,.8);transition:transform .2s var(--ease-mech)}
+.island:hover{transform:translateY(-1px)}
+.island .live{width:12px;height:12px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 0 rgba(242,106,27,.6);animation:live 1.8s ease-out infinite;flex:none}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(242,106,27,.65)}80%,100%{box-shadow:0 0 0 12px rgba(242,106,27,0)}}
+.island strong{font:600 17px/1.2 var(--body)}
+.island .sep{width:1px;align-self:stretch;background:rgba(251,247,238,.28)}
+.island .job{font:500 15px/1.2 var(--mono)}
+.island .bar{width:72px;height:6px;border-radius:3px;background:rgba(251,247,238,.2);overflow:hidden;flex:none}
+.island .bar i{display:block;height:100%;width:62%;background:var(--orange)}
+.cmdk{justify-self:end;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 10px 0 18px;border:1.5px solid var(--ink);border-radius:4px;background:var(--sheet);font:500 17px/1 var(--body);cursor:pointer}
+.cmdk kbd{font:600 15px/1 var(--mono);padding:7px 9px;border:1.5px solid var(--ink);border-bottom-width:3px;border-radius:4px;background:var(--paper)}
+
+/* ---------- feature rail ---------- */
+.rail{display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-bottom:1.5px solid var(--ink)}
+.rail a{position:relative;display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:center;padding:16px 24px 18px;min-height:88px;border-right:1px solid var(--rule);transition:background .2s}
+.rail a:last-child{border-right:0}
+.rail a:hover{background:var(--sheet)}
+.rail svg{grid-row:span 2;width:34px;height:34px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail b{font:600 23px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.rail span{font-size:15px;line-height:1.35;color:var(--ink-2)}
+.rail a[aria-current="page"]::after{content:"";position:absolute;left:24px;right:24px;bottom:-1.5px;height:4px;background:var(--orange)}
+.rail a.batch b{color:var(--orange-ink)}
+.rail a.batch svg{stroke:var(--orange-ink)}
+
+/* ---------- hero bay ---------- */
+.stage{position:relative;height:880px;overflow:hidden;isolation:isolate}
+.stage .wall{position:absolute;inset:0 0 auto 0;height:442px;z-index:-3}
+.stage .floor{position:absolute;left:-40%;width:180%;top:440px;height:1000px;transform-origin:50% 0;transform:perspective(620px) rotateX(62deg);z-index:-2;
+  background-color:var(--cyan-ground-2);
+  background-image:linear-gradient(var(--grid-major) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--grid-major) 1.5px,transparent 1.5px);
+  background-size:80px 80px}
+.stage .horizon{position:absolute;left:0;right:0;top:440px;height:2px;background:var(--ink);opacity:.35;z-index:-2}
+.lamp{position:absolute;left:50%;top:0;width:0;z-index:-1}
+.lamp .cord{position:absolute;left:-1px;top:0;width:2px;height:26px;background:var(--ink)}
+.lamp .shade{position:absolute;left:-62px;top:24px;width:124px;height:40px;background:var(--ink);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%);border-radius:2px}
+.lamp .cone{position:absolute;left:-380px;top:62px;width:760px;height:560px;clip-path:polygon(43% 0,57% 0,100% 100%,0 100%);
+  background:linear-gradient(rgb(var(--lamp)/.62),rgb(var(--lamp)/.2) 70%,rgb(var(--lamp)/0))}
+.lamp .pool{position:absolute;left:-470px;top:360px;width:940px;height:240px;border-radius:50%;background:radial-gradient(closest-side,rgb(var(--lamp)/.7),rgb(var(--lamp)/0))}
+
+.machine{position:absolute;left:calc(50% - 300px);top:160px;width:600px;height:335px;z-index:2}
+.part{position:absolute;inset:0;pointer-events:none;
+  transform:translate(calc(var(--tx,0px) * var(--x)),calc(var(--ty,0px) * var(--x)));
+  transition:transform .56s var(--ease-mech) var(--d,0ms);
+  animation:assemble 1.4s var(--ease-mech) .25s backwards}
+@keyframes assemble{from{transform:translate(var(--tx,0px),var(--ty,0px))}}
+.part{filter:drop-shadow(0 16px 12px rgba(35,39,43,.32))}
+.cut{position:absolute;inset:0;display:block;pointer-events:auto;cursor:pointer;
+  background:repeating-linear-gradient(45deg,rgba(29,138,161,.38) 0 2px,transparent 2px 8px),var(--sheet);transition:filter .2s}
+.cut:hover,.cut:focus-visible{filter:brightness(1.12) saturate(1.15)}
+.cut img,.fig img,.art img{position:absolute;inset:0;display:block;width:100%;height:100%;font-size:0;color:transparent}
+.cut img{object-fit:fill}
+/* a picture not made yet: the code-drawn stand-in covers the broken image */
+.cut img::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(29,138,161,.38) 0 2px,transparent 2px 8px),var(--sheet)}
+.rail-guide{position:absolute;border-left:2px dashed var(--cyan-deep);opacity:.6}
+.rail-guide.h{border-left:0;border-top:2px dashed var(--cyan-deep);transform-origin:0 0}
+.dim{position:absolute;left:85px;top:322px;width:445px;height:2px;background:var(--ink)}
+.dim::before,.dim::after{content:"";position:absolute;top:-7px;width:2px;height:16px;background:var(--ink)}
+.dim::before{left:0}.dim::after{right:0}
+.dim span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);padding:2px 10px;background:var(--sheet);border:1.5px solid var(--ink);border-radius:2px;font:500 15px/1.3 var(--mono)}
+
+.callout{position:absolute;left:-330px;width:230px;pointer-events:auto;padding:10px 14px 11px;background:var(--sheet);border:1.5px solid var(--ink);border-radius:2px;box-shadow:4px 4px 0 rgba(35,39,43,.14)}
+.callout::after{content:"";position:absolute;left:100%;top:30px;width:var(--lead);border-top:1.5px solid var(--ink)}
+.callout::before{content:"";position:absolute;left:calc(100% + var(--lead) - 5px);top:25px;width:10px;height:10px;border-radius:50%;background:var(--orange);border:1.5px solid var(--ink);z-index:1}
+.callout b{display:block;font:600 20px/1.15 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.callout .mono{display:block;font-size:15px;line-height:1.45}
+.callout .mono.mv{color:var(--cyan-deep)}
+
+.plinth{position:absolute;left:calc(50% - 370px);top:440px;width:740px;z-index:1}
+.plinth .ptop{height:64px;background:linear-gradient(#fff4dc,#f0e1bf);border:2px solid var(--ink);border-bottom:0;clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+.plinth .ptop{position:relative}
+.plinth .face{background:var(--paper);border:2px solid var(--ink);padding:20px 34px 28px;box-shadow:0 30px 40px -30px rgba(35,39,43,.55)}
+.plate-id{font:500 15px/1 var(--mono);letter-spacing:.12em;color:var(--ink-2)}
+h1{font:400 clamp(3.25rem,7vw,7rem)/.86 var(--display);letter-spacing:-.025em;text-transform:uppercase;margin:12px 0 12px}
+.face p{margin:0 0 14px;max-width:58ch;font-size:19px}
+.face .stats{display:flex;flex-wrap:wrap;gap:8px 22px;font:500 16px/1.3 var(--mono)}
+.face .stats b{color:var(--orange-ink)}
+
+/* explode amount, driven by the detent dial */
+.page{--x:.5;--pi:50;--knob:0deg}
+.page:has(#ex-0:checked){--x:0;--pi:0;--knob:-120deg}
+.page:has(#ex-25:checked){--x:.25;--pi:25;--knob:-60deg}
+.page:has(#ex-50:checked){--x:.5;--pi:50;--knob:0deg}
+.page:has(#ex-75:checked){--x:.75;--pi:75;--knob:60deg}
+.page:has(#ex-100:checked){--x:1;--pi:100;--knob:120deg}
+
+.dial{position:absolute;right:24px;top:52px;width:340px;z-index:3;border:0;margin:0;padding:0}
+.dial-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 8px}
+.dial-head legend,.dial-name{font:700 30px/1 var(--display);letter-spacing:.14em;text-transform:uppercase}
+.dial-read{font:700 32px/1 var(--mono);color:var(--orange-ink);counter-reset:pct var(--pi)}
+.dial-read::after{content:counter(pct) "%"}
+.dial-body{--R:136px;position:relative;width:340px;height:330px}
+.dial-face{position:absolute;left:50%;top:50%;width:256px;height:256px;margin:-128px 0 0 -128px;border-radius:50%;
+  background:repeating-conic-gradient(from -120deg,var(--ink) 0 .8deg,transparent .8deg 6deg);
+  -webkit-mask:radial-gradient(circle,transparent 104px,#000 105px,#000 116px,transparent 117px);mask:radial-gradient(circle,transparent 104px,#000 105px,#000 116px,transparent 117px);opacity:.55}
+.dial-face.arc{background:conic-gradient(from -120deg,var(--orange) 0 calc(var(--pi) * 2.4deg),transparent 0);opacity:1;
+  -webkit-mask:radial-gradient(circle,transparent 120px,#000 121px,#000 127px,transparent 128px);mask:radial-gradient(circle,transparent 120px,#000 121px,#000 127px,transparent 128px)}
+.knob{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;
+  background:radial-gradient(circle at 50% 38%,#4a5056,var(--ink) 62%),var(--ink);
+  box-shadow:0 0 0 7px var(--ink),0 0 0 9px #61686f,0 18px 30px -10px rgba(35,39,43,.7),inset 0 2px 0 rgba(255,255,255,.18);
+  transform:rotate(var(--knob));transition:transform .46s var(--ease-detent)}
+.knob::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(#5b6168 0 2.5deg,#2c3034 2.5deg 5deg);-webkit-mask:radial-gradient(circle,transparent 99px,#000 100px);mask:radial-gradient(circle,transparent 99px,#000 100px)}
+.knob .pointer{position:absolute;left:50%;top:12px;width:10px;height:70px;margin-left:-5px;border-radius:5px;background:var(--orange);box-shadow:0 0 0 2px var(--ink)}
+.knob .cap{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fbf7ee,#d9cdb0);box-shadow:inset 0 -3px 6px rgba(35,39,43,.25),0 2px 0 rgba(0,0,0,.3)}
+.dial input{position:absolute;opacity:0;width:1px;height:1px}
+.dial label{position:absolute;left:50%;top:50%;width:58px;height:44px;margin:-22px 0 0 -29px;display:grid;place-items:center;
+  font:700 16px/1 var(--mono);border:1.5px solid var(--ink);border-radius:3px;background:var(--sheet);cursor:pointer;
+  transform:rotate(var(--a)) translateY(calc(-1 * var(--R) - 22px)) rotate(calc(-1 * var(--a)));transition:background .15s,color .15s}
+.dial label:hover{background:#fff}
+.dial input:checked + label{background:var(--orange);color:var(--ink);box-shadow:0 0 0 3px rgba(242,106,27,.3)}
+.dial input:focus-visible + label{outline:3px solid var(--cyan-deep);outline-offset:3px}
+.dial-hint{margin:0;padding:0 8px;font-size:17px;line-height:1.45}
+.dial-hint b{font-weight:600}
+
+.mmenu{position:absolute;right:40px;top:536px;width:280px;z-index:3}
+.mm-ring{position:relative;width:280px;height:280px;border-radius:50%;
+  background:conic-gradient(from -45deg,var(--cyan-deep) 0 89deg,transparent 89deg 91deg,var(--sheet) 91deg 179deg,transparent 179deg 181deg,var(--sheet) 181deg 269deg,transparent 269deg 271deg,var(--sheet) 271deg 359deg,transparent 359deg);
+  -webkit-mask:radial-gradient(circle,transparent 46px,#000 47px);mask:radial-gradient(circle,transparent 46px,#000 47px);
+  filter:drop-shadow(0 0 0 var(--ink))}
+.mm-wrap{position:relative;width:280px;height:280px}
+.mm-wrap::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--ink);box-shadow:0 22px 34px -18px rgba(35,39,43,.65)}
+.mm-wrap::after{content:"";position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid var(--ink)}
+.mm-w{position:absolute;display:grid;place-items:center;min-width:44px;min-height:44px;padding:4px 6px;text-align:center;font:600 18px/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;border-radius:3px}
+.mm-w:hover{text-decoration:underline;text-underline-offset:4px}
+.mm-n{left:50%;top:14px;transform:translateX(-50%);color:var(--sheet);width:120px}
+.mm-e{right:6px;top:50%;transform:translateY(-50%);width:84px}
+.mm-s{left:50%;bottom:14px;transform:translateX(-50%);width:120px}
+.mm-w.mm-wst{left:6px;top:50%;transform:translateY(-50%);width:84px}
+.mm-core{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--orange);border:2px solid var(--ink)}
+.mm-flick{position:absolute;left:50%;top:60px;width:0;height:66px;border-left:3px dashed var(--orange);margin-left:-1.5px}
+.mm-cap{margin:14px 0 0;text-align:center;font-size:16px;line-height:1.4}
+.mm-cap b{font:600 17px/1 var(--body)}
+
+.speclist{display:none}
+
+/* ---------- bench / pipeline ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:0 40px}
+section.band{padding:136px 0}
+h2{font:500 clamp(2rem,4vw,3.5rem)/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;margin:0}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px;margin-bottom:56px}
+.sec-head p{margin:10px 0 0;max-width:52ch;font-size:19px}
+.bench{background:linear-gradient(180deg,var(--cyan-wash),#e3efe2);border-top:1.5px solid var(--ink)}
+.picker{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;border:1.5px solid var(--ink);border-radius:4px;background:var(--sheet);font:600 19px/1 var(--body);cursor:pointer}
+.picker small{font:500 15px/1 var(--mono);color:var(--ink-2)}
+.picker svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2}
+.track{list-style:none;margin:0 0 72px;padding:0;display:grid;grid-template-columns:repeat(6,1fr);position:relative}
+.track::before{content:"";position:absolute;left:calc(100%/12);right:calc(100%/12);top:27px;height:4px;background:var(--ink);opacity:.25}
+.track::after{content:"";position:absolute;left:calc(100%/12);width:calc(100% * 2.62/6);top:26px;height:6px;background:var(--orange);border-radius:3px}
+.st a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:0 8px;min-height:44px}
+.node{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);border:2px dashed var(--cyan-deep)}
+.node svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.st.done .node{background:var(--orange);border:2px solid var(--ink)}
+.st.run .node{border:2px solid var(--ink);background:conic-gradient(var(--orange) 0 62%,var(--sheet) 0);position:relative}
+.st.run .node::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--sheet)}
+.st.run .node span{position:relative;z-index:1;font:700 15px/1 var(--mono)}
+.st a > div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.st b{font:600 24px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.st .mono{font-size:15px;line-height:1.4;color:var(--ink-2)}
+.st.done b{color:var(--ink)}
+.st.wait b{color:var(--ink-2)}
+
+.parts{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start}
+table.plist{width:100%;border-collapse:collapse;background:var(--sheet);border:1.5px solid var(--ink)}
+.plist caption{text-align:left;font:600 26px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;padding:0 0 14px}
+.plist th{font:600 15px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:14px 18px;border-bottom:1.5px solid var(--ink);background:var(--paper-2)}
+.plist td{padding:0 18px;height:52px;border-bottom:1px solid var(--rule);font-size:17px}
+.plist td.mono{font-size:16px}
+.plist tr:hover td{background:#fff}
+.plist td:first-child{font-weight:600}
+.plist tfoot td{font:500 16px/1.4 var(--mono);color:var(--ink-2);height:56px}
+.bench-note{padding:26px 28px;background:var(--paper);border:1.5px solid var(--ink);border-radius:2px}
+.bench-note b{display:block;font:600 26px/1.05 var(--display);text-transform:uppercase;margin-bottom:10px}
+.bench-note p{margin:0 0 18px;font-size:18px}
+.bench-note .mono{font-size:15px;display:block;color:var(--ink-2);margin-bottom:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:4px;border:2px solid var(--ink);font:600 17px/1 var(--body);cursor:pointer;transition:transform .12s var(--ease-mech),box-shadow .12s var(--ease-mech)}
+.btn:active{transform:translateY(2px)}
+.btn.ink{background:var(--ink);color:var(--sheet);box-shadow:0 4px 0 #000}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.primary{background:var(--orange);color:var(--ink);min-width:180px;box-shadow:0 4px 0 var(--ink)}
+.btn.primary:hover{box-shadow:0 6px 0 var(--ink);transform:translateY(-2px)}
+.btn.ghost:hover{background:var(--sheet)}
+
+/* ---------- down the bay ---------- */
+.bay{background:linear-gradient(180deg,var(--cyan-ground) 0,var(--cyan-ground) 55%,#e8dcbd 100%);position:relative;overflow:hidden;border-top:1.5px solid var(--ink)}
+.bay .floor2{position:absolute;left:-40%;width:180%;top:430px;height:900px;transform-origin:50% 0;transform:perspective(560px) rotateX(64deg);
+  background-image:linear-gradient(var(--grid-major) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--grid-major) 1.5px,transparent 1.5px);background-size:80px 80px}
+.bay-row{position:relative;height:580px}
+.bay-item{position:absolute;bottom:var(--b);left:var(--l);width:var(--w);display:block;transition:transform .3s var(--ease-mech)}
+.bay-item:hover{transform:translateY(-6px)}
+.bay-item::before{content:"";position:absolute;left:-35%;right:-35%;top:-30%;height:125%;background:radial-gradient(closest-side,rgb(var(--lamp)/.75),rgb(var(--lamp)/0));z-index:-1}
+.blamp{position:absolute;left:50%;bottom:100%;width:0;height:0}
+.blamp::before{content:"";position:absolute;left:-1px;bottom:calc(var(--w) * .16);width:2px;height:320px;background:linear-gradient(transparent,var(--ink) 45%)}
+.blamp::after{content:"";position:absolute;left:calc(var(--w) * -.14);bottom:calc(var(--w) * .06);width:calc(var(--w) * .28);height:calc(var(--w) * .1);background:var(--ink);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%)}
+.bay-item .fig{position:relative;aspect-ratio:16/9;margin:0 6%;border:2px solid var(--ink);border-bottom:0;overflow:hidden;background:var(--cyan-wash)}
+.bay-item .fig img{object-fit:cover}
+.fig img::after,.art img::after{content:"";position:absolute;inset:0;background:var(--fb) center/78% 78% no-repeat,linear-gradient(var(--grid) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/20px 20px,var(--cyan-wash)}
+.bay-item .fig::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.26) 0 16%,transparent 16% 58%,rgba(255,255,255,.12) 58% 63%,transparent 63%)}
+.bay-item .btop{height:calc(var(--w) * .1);background:linear-gradient(#fff4dc,#efdfbc);border:2px solid var(--ink);border-bottom:0;clip-path:polygon(7% 0,93% 0,100% 100%,0 100%)}
+.bay-item .bface{background:var(--paper);border:2px solid var(--ink);padding:10px 12px 12px}
+.bay-item b{display:block;font:500 var(--fs)/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.bay-item .mono{display:block;font-size:15px;line-height:1.4;color:var(--ink-2);margin-top:6px}
+.bay-item .mono em{font-style:normal;color:var(--orange-ink);font-weight:700}
+
+
+/* code-drawn stand-ins, shown only while a picture is still being made */
+.fb-organ{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'><g fill='none' stroke='%2323272b' stroke-width='3' stroke-linejoin='round'><path d='M40 140 V60 Q40 30 70 30 H130 Q160 30 160 60 V140 Z' fill='%23fbf7ee'/><path d='M60 70 H140 M60 82 H140 M60 94 H140'/><path d='M55 140 V118 H145 V140'/></g><path d='M80 30 V12 M100 30 V6 M120 30 V12' stroke='%23f26a1b' stroke-width='4'/></svg>")}
+.fb-rotor{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'><g fill='none' stroke='%2323272b' stroke-width='3' stroke-linejoin='round'><ellipse cx='100' cy='60' rx='50' ry='22' fill='%23fbf7ee'/><path d='M60 50 L20 20 M140 70 L185 100 M100 38 V4'/><path d='M100 82 L110 120 H80 L90 82'/><rect x='66' y='120' width='68' height='12' fill='%2323272b'/></g><circle cx='100' cy='60' r='6' fill='%23f26a1b'/></svg>")}
+.fb-picker{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'><g fill='%23fbf7ee' stroke='%2323272b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><rect x='30' y='96' width='110' height='26' rx='4'/><circle cx='52' cy='128' r='13'/><circle cx='118' cy='128' r='13'/><path d='M90 96 L110 46 L160 30' fill='none' stroke-width='6'/><circle cx='110' cy='46' r='6'/></g><path d='M160 30 l14 -10 M160 30 l16 6' stroke='%23f26a1b' stroke-width='4' stroke-linecap='round'/></svg>")}
+.fb-kite{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'><path d='M140 12 L176 40 L146 80 L112 44 Z' fill='%23f26a1b' stroke='%2323272b' stroke-width='3' stroke-linejoin='round'/><path d='M140 12 L146 80 M112 44 L176 40' stroke='%2323272b' stroke-width='1.5'/><path d='M146 80 C120 100 90 96 70 104' fill='none' stroke='%230e5a6c' stroke-width='2.5' stroke-dasharray='5 4'/><circle cx='60' cy='112' r='22' fill='%23fbf7ee' stroke='%2323272b' stroke-width='3'/><circle cx='60' cy='112' r='6' fill='%2323272b'/><rect x='30' y='134' width='62' height='10' fill='%2323272b'/></svg>")}
+.fb-c1{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'><g fill='none' stroke='%230e5a6c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='90' cy='150' rx='62' ry='14'/><ellipse cx='220' cy='150' rx='62' ry='14'/><path d='M90 136 V110 H220 V136'/><rect x='128' y='84' width='54' height='26' rx='3'/><path d='M182 92 L292 52'/><path d='M286 46 l10 12 M276 52 l8 12 M266 56 l7 12'/></g><path d='M20 174 H300' stroke='%230e5a6c' stroke-dasharray='6 6' stroke-width='1.5'/><path d='M40 174 q20 -10 40 0 t40 0 t40 0 t40 0 t40 0 t40 0' fill='none' stroke='%23f26a1b' stroke-width='2.5'/></svg>")}
+.fb-c2{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'><g fill='none' stroke='%230e5a6c' stroke-width='2.4' stroke-linecap='round'><path d='M90 60 L230 140 M230 60 L90 140'/><ellipse cx='90' cy='60' rx='38' ry='9'/><ellipse cx='230' cy='60' rx='38' ry='9'/><ellipse cx='90' cy='140' rx='38' ry='9'/><ellipse cx='230' cy='140' rx='38' ry='9'/><rect x='140' y='84' width='40' height='32' rx='6'/></g><path d='M152 116 L168 116 L160 138 Z' fill='%23f26a1b' stroke='%2323272b' stroke-width='1.5'/></svg>")}
+.fb-c3{--fb:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 200'><path d='M10 168 H310' stroke='%2323272b' stroke-width='4'/><path d='M30 168 v10 M70 168 v10 M110 168 v10 M150 168 v10 M190 168 v10 M230 168 v10 M270 168 v10' stroke='%2323272b' stroke-width='2'/><g fill='none' stroke='%230e5a6c' stroke-width='2.4' stroke-linejoin='round'><rect x='100' y='70' width='110' height='80' rx='4'/><circle cx='125' cy='160' r='9'/><circle cx='185' cy='160' r='9'/><path d='M210 92 H250 V140 M250 140 H286'/></g><rect x='226' y='104' width='52' height='34' fill='%23fbf7ee' stroke='%2323272b' stroke-width='2'/><rect x='118' y='84' width='40' height='12' fill='%23f26a1b'/></svg>")}
+
+/* ---------- concepts ---------- */
+.concepts{background:linear-gradient(180deg,#efe3c6,var(--paper));border-top:1.5px solid var(--ink);position:relative;overflow:hidden}
+.wire{position:absolute;left:0;right:0;top:300px;height:70px;width:100%}
+.sheets{position:relative;display:flex;gap:40px;align-items:flex-start;padding-top:30px}
+.sheet{position:relative;flex:var(--f,1);margin-top:var(--mt,0);transform:rotate(var(--r,0deg));background:var(--sheet);border:1.5px solid var(--ink);padding:22px 22px 24px;box-shadow:0 22px 30px -22px rgba(35,39,43,.6);transition:transform .3s var(--ease-mech)}
+.sheet:hover{transform:rotate(0deg) translateY(-4px)}
+.peg{position:absolute;left:50%;top:-26px;width:22px;height:44px;margin-left:-11px;background:var(--ink);border-radius:3px}
+.peg::after{content:"";position:absolute;left:50%;top:8px;width:2px;height:28px;margin-left:-1px;background:#61686f}
+.sheet .art{position:relative;aspect-ratio:16/10;border:1.5px solid var(--rule);margin-bottom:18px;background-color:var(--cyan-wash);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+.sheet .art{overflow:hidden}
+.sheet .art img{object-fit:cover}
+.sheet .tag{display:flex;justify-content:space-between;gap:12px;font:500 15px/1.3 var(--mono);color:var(--ink-2)}
+.sheet .tag em{font-style:normal;color:var(--orange-ink);font-weight:700}
+.sheet h3{font:500 38px/1 var(--display);text-transform:uppercase;margin:8px 0 10px}
+.sheet p{margin:0 0 14px;font-size:18px}
+.sheet .est{font:500 15px/1.4 var(--mono);display:block;margin-bottom:20px}
+.sheet .acts{display:flex;flex-wrap:wrap;gap:12px}
+.sheet .acts .btn.ink{min-width:150px}
+.sheet .then{margin:14px 0 0;font-size:15px;line-height:1.45;color:var(--ink-2)}
+
+/* ---------- ending ---------- */
+.end{background:linear-gradient(180deg,var(--paper),#f6d8bd);border-top:1.5px solid var(--ink);padding:150px 0 120px}
+.end .big{font:400 clamp(3rem,8vw,8rem)/.85 var(--display);text-transform:uppercase;letter-spacing:-.025em;margin:0 0 24px}
+.end p{font-size:19px;max-width:56ch;margin:0 0 36px}
+.end .acts{display:flex;flex-wrap:wrap;gap:16px}
+
+/* ---------- mid widths: the stage stacks ---------- */
+@media (max-width:1279px){
+  .stage{height:auto;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"m m" "p p" "s s" "d n";justify-items:center;padding:0 24px 80px;row-gap:40px}
+  .machine{position:relative;left:auto;top:auto;grid-area:m;margin-top:120px}
+  .callout{display:none}
+  .plinth{position:relative;left:auto;top:auto;grid-area:p;width:min(740px,100%);margin-top:-72px}
+  .speclist{display:grid;grid-area:s;grid-template-columns:repeat(3,1fr);gap:12px;width:min(740px,100%);list-style:none;margin:0;padding:0}
+  .speclist li{background:var(--sheet);border:1.5px solid var(--ink);border-radius:2px;padding:10px 14px}
+  .speclist b{display:block;font:600 19px/1.15 var(--display);text-transform:uppercase}
+  .speclist .mono{display:block;font-size:15px;line-height:1.45}
+  .speclist .mv{color:var(--cyan-deep)}
+  .dial{position:relative;right:auto;top:auto;grid-area:d}
+  .mmenu{position:relative;right:auto;top:auto;grid-area:n;align-self:center}
+  .stage .floor,.stage .horizon{top:430px}
+  .lamp .pool{top:400px}
+  .rail{grid-template-columns:repeat(3,1fr)}
+  .rail a{border-bottom:1px solid var(--rule)}
+  .parts{grid-template-columns:1fr}
+  .bay-row{height:auto;display:flex;flex-direction:column;gap:56px;padding-bottom:20px}
+  .bay-item{position:relative;left:auto;bottom:auto;align-self:var(--al,flex-start)}
+}
+/* ---------- phone ---------- */
+@media (max-width:680px){
+  body{font-size:17px}
+  .top{grid-template-columns:1fr auto;padding:12px 16px;gap:12px}
+  .island{grid-column:1 / -1;grid-row:2;justify-self:stretch;flex-wrap:wrap;border-radius:22px;padding:10px 16px;gap:8px 12px}
+  .island .sep{display:none}
+  .cmdk span{display:none}
+  .cmdk{padding:0 12px}
+  .brand b{font-size:26px}
+  .rail{grid-template-columns:1fr}
+  .rail a{min-height:68px;padding:12px 18px;border-right:0}
+  .rail a[aria-current="page"]::after{left:0;right:auto;top:0;bottom:0;width:5px;height:auto}
+  .stage{grid-template-columns:1fr;grid-template-areas:"m" "p" "s" "d" "n";padding:0 16px 88px;row-gap:36px}
+  .machine{zoom:.5;margin-top:150px}
+  .plinth{margin-top:-30px}
+  .plinth .ptop{height:40px}
+  .plinth .face{padding:16px 18px 20px}
+  .face p{font-size:17px}
+  .speclist{grid-template-columns:1fr}
+  .dial{width:100%;max-width:340px}
+  .dial-body{--R:118px;width:100%;height:300px}
+  .dial-face{transform:scale(.88)}
+  .knob{width:176px;height:176px;margin:-88px 0 0 -88px}
+  .knob::before{-webkit-mask:radial-gradient(circle,transparent 87px,#000 88px);mask:radial-gradient(circle,transparent 87px,#000 88px)}
+  .stage .floor,.stage .horizon{top:300px}
+  .lamp .cone{left:-220px;width:440px}
+  .lamp .pool{left:-220px;width:440px;top:300px}
+  .wrap{padding:0 16px}
+  .picker{width:100%;justify-content:space-between}
+  section.band{padding:92px 0}
+  .track{grid-template-columns:1fr;gap:22px}
+  .track::before{left:28px;right:auto;top:28px;bottom:28px;width:4px;height:auto}
+  .track::after{left:27px;width:6px;top:28px;height:calc(50% + 10px)}
+  .st a{flex-direction:row;text-align:left;align-items:center;gap:16px;padding:0}
+  .st a > div{display:flex;flex-direction:column;align-items:flex-start}
+  .node{flex:none}
+  .plist thead{display:none}
+  .plist tr{display:grid;grid-template-columns:1fr auto;padding:12px 14px;border-bottom:1px solid var(--rule)}
+  .plist td{height:auto;padding:2px 0;border:0}
+  .plist td:nth-child(3){grid-column:1}
+  .plist td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+  .plist tfoot tr{display:block}
+  .bay .floor2{top:300px}
+  .bay-item{max-width:100%}
+  .sheets{flex-direction:column;gap:56px}
+  .sheet{--mt:0 !important;margin-top:0;transform:rotate(calc(var(--r,0deg) * .5))}
+  .wire{display:none}
+  .sheet h3{font-size:34px}
+  .sheet .acts .btn{flex:1 1 140px}
+  .end{padding:100px 0 96px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:opacity .2s !important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fbf7ee"/><line x1="0" y1="0" x2="0" y2="8" stroke="#1d8aa1" stroke-opacity=".32" stroke-width="2.2"/></pattern>
+    <pattern id="hazard" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#f26a1b"/><rect width="7" height="14" fill="#23272b"/></pattern>
+    <pattern id="fins" width="8" height="10" patternUnits="userSpaceOnUse"><rect width="8" height="10" fill="#fbf7ee"/><rect width="3" height="10" fill="#23272b" fill-opacity=".78"/></pattern>
+  </defs>
+</svg>
+
+<div class="page">
+
+<header class="top">
+  <a class="brand" href="hangar.html" aria-label="3D Assets, the Hangar">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30 L12 20 H28 L32 30 Z" fill="#f26a1b" stroke="#23272b" stroke-width="2"/><rect x="6" y="30" width="28" height="6" fill="#23272b"/><path d="M15 20 L18 6 H22 L25 20" fill="none" stroke="#23272b" stroke-width="2"/></svg>
+    <span><b>3D Assets</b><br><span class="mono">Hangar 01 · 14 machines</span></span>
+  </a>
+  <a class="island" href="#bench" data-component="kokonut/status-island" aria-live="polite" aria-label="2 builds running on your PC. Volcano crawler, CAD 62 percent. Open the bench.">
+    <span class="live" aria-hidden="true"></span>
+    <strong>2 builds running on your PC</strong>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="job">Volcano crawler — CAD 62%</span>
+    <span class="bar" aria-hidden="true"><i></i></span>
+  </a>
+  <button class="cmdk" type="button" data-component="cmdk" aria-label="Find a machine (Command K)" title="Find any machine, part or concept">
+    <span>Find a machine</span><kbd>⌘K</kbd>
+  </button>
+</header>
+
+<nav class="rail" data-rail="hangar" aria-label="What the Hangar can do">
+  <a href="hangar.html" aria-current="page">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 28 L9 18 H25 L30 28 Z"/><path d="M13 18 V8 H21 V18"/><path d="M2 31 H32"/></svg>
+    <b>Hangar</b><span>Every machine on its plinth</span>
+  </a>
+  <a href="concepts.html">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 7 C12 11 22 11 31 7"/><rect x="7" y="11" width="9" height="12"/><rect x="19" y="11" width="9" height="15"/></svg>
+    <b>Concepts</b><span>3 on the wire, waiting for you</span>
+  </a>
+  <a href="blueprints.html">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="4" y="5" width="26" height="24"/><path d="M4 22 H30 M12 5 V29"/><path d="M16 12 H26 M16 16 H23"/></svg>
+    <b>Blueprints</b><span>Five views, parts list, mm sizes</span>
+  </a>
+  <a href="use-in-a-site.html">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="6" width="28" height="22" rx="1"/><path d="M3 12 H31"/><path d="M17 16 L23 19 V24 L17 27 L11 24 V19 Z"/></svg>
+    <b>Use in a site</b><span>Drop a machine into a page or game</span>
+  </a>
+  <a href="new-batch.html" class="batch">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 5 V29 M5 17 H29"/><circle cx="17" cy="17" r="13"/></svg>
+    <b>New batch of 3</b><span>Draw three fresh concepts tonight</span>
+  </a>
+</nav>
+
+<main>
+<!-- ================= THE BAY: front plinth ================= -->
+<section class="stage" aria-label="Front plinth: Ash crawler">
+  <div class="wall drafting" aria-hidden="true"></div>
+  <div class="floor" aria-hidden="true"></div>
+  <div class="horizon" aria-hidden="true"></div>
+  <div class="lamp" aria-hidden="true"><span class="cone"></span><span class="pool"></span><span class="cord"></span><span class="shade"></span></div>
+
+  <div class="machine" aria-label="Ash crawler, half exploded. Click a part for its size.">
+    <!-- travel rails: where each part slides when the dial turns -->
+    <span class="rail-guide" style="left:362px;top:-33px;height:70px"></span>
+    <span class="rail-guide h" style="left:10px;top:142px;width:82px;transform:rotate(7deg)"></span>
+    <span class="rail-guide h" style="left:528px;top:206px;width:82px;transform:rotate(-14deg)"></span>
+    <span class="rail-guide h" style="left:390px;top:262px;width:46px;transform:rotate(31deg)"></span>
+    <div class="dim"><span>1,180 mm</span></div>
+
+    <!-- rear track pod -->
+    <div class="part" style="--tx:80px;--ty:-20px;--d:90ms">
+      <a class="cut" href="blueprints.html?asset=ash-crawler&amp;part=rear-track" aria-label="Rear track pod: 640 by 210 by 180 millimetres" style="clip-path:polygon(72.5% 46.5%,80% 46%,87.7% 58%,88.4% 66%,86% 72%,71.5% 75%,68.8% 69%,69% 59.5%)">
+        <img src="assets/machine-1.jpg" alt="" width="600" height="335">
+      </a>
+    </div>
+
+    <!-- hull -->
+    <div class="part" style="--tx:0px;--ty:-30px;--d:30ms">
+      <a class="cut" href="blueprints.html?asset=ash-crawler&amp;part=hull" aria-label="Hull shell: 1180 by 520 by 340 millimetres" style="clip-path:polygon(32.5% 40%,39% 29.5%,50% 23%,56% 24.5%,66% 25%,67% 21.5%,78.5% 23.5%,81.5% 35%,77.5% 45%,73% 47.5%,69% 49.5%,66.5% 57%,60% 58.5%,46.5% 58.5%,43% 62.5%,39% 66%,35% 70.5%,27.5% 73.5%,21.5% 72%,21.5% 60%,25% 50%,32% 45%)">
+        <img src="assets/machine-1.jpg" alt="" width="600" height="335" data-asset="3d-builds" data-image-prompt="Ash crawler, a blue tracked volcanic survey rover with a drill arm and camera mast, plain studio background, three-quarter view">
+      </a>
+    </div>
+
+    <!-- front track pod -->
+    <div class="part" style="--tx:30px;--ty:18px;--d:0ms">
+      <a class="cut" href="blueprints.html?asset=ash-crawler&amp;part=track-pod" aria-label="Track pod: 640 by 210 by 180 millimetres" style="clip-path:polygon(46.5% 58%,57.5% 57.3%,64.3% 67%,66% 77.5%,63.5% 85.5%,50% 90%,43% 84%,42.8% 77.5%)">
+        <img src="assets/machine-1.jpg" alt="" width="600" height="335">
+      </a>
+      <div class="callout" style="top:250px;--lead:365px"><b>Track pod</b><span class="mono">640 × 210 × 180 mm</span><span class="mono mv">turns Z ±25°</span></div>
+    </div>
+
+    <!-- drill arm -->
+    <div class="part" style="--tx:-80px;--ty:-10px;--d:60ms">
+      <a class="cut" href="blueprints.html?asset=ash-crawler&amp;part=drill-arm" aria-label="Drill arm: 380 by 90 by 110 millimetres" style="clip-path:polygon(22.5% 30%,28.5% 31.5%,36% 49%,37% 61%,31.5% 63%,25% 50%,21.5% 50%,21% 70.5%,16.5% 76%,14% 66%,14% 45.5%,18% 44.5%,21.5% 36.5%)">
+        <img src="assets/machine-1.jpg" alt="" width="600" height="335">
+      </a>
+      <div class="callout" style="top:118px;--lead:190px"><b>Drill arm</b><span class="mono">380 × 90 × 110 mm</span><span class="mono mv">swings Y 0–110°</span></div>
+    </div>
+
+    <!-- sensor mast -->
+    <div class="part" style="--tx:0px;--ty:-70px;--d:120ms">
+      <a class="cut" href="blueprints.html?asset=ash-crawler&amp;part=sensor-mast" aria-label="Sensor mast: 120 by 120 by 460 millimetres" style="clip-path:polygon(53.3% 10.5%,67.5% 10.5%,67.5% 21%,65.5% 27.5%,56% 27.5%,53.3% 21%)">
+        <img src="assets/machine-1.jpg" alt="" width="600" height="335">
+      </a>
+      <div class="callout" style="top:22px;--lead:432px"><b>Sensor mast</b><span class="mono">120 × 120 × 460 mm</span><span class="mono mv">tilts X 0–40°</span></div>
+    </div>
+  </div>
+
+  <div class="plinth">
+    <div class="ptop" aria-hidden="true"></div>
+    <div class="face">
+      <div class="plate-id">BAY 01 · NEWEST · AC-01 · BUILT 25 DEC</div>
+      <h1>Ash crawler</h1>
+      <p>Fresh off the bench. Forty-eight parts, every one to the millimetre. Turn the dial and she opens up on her rails.</p>
+      <div class="stats"><span>1,180 × 640 × 720 mm</span><span><b class="num" data-component="number-flow">48</b> parts</span><span>6 moving joints</span><span>GLB 4.1 MB</span></div>
+    </div>
+  </div>
+
+  <ul class="speclist" aria-label="Part specs">
+    <li><b>Track pod</b><span class="mono">640 × 210 × 180 mm</span><span class="mono mv">turns Z ±25°</span></li>
+    <li><b>Drill arm</b><span class="mono">380 × 90 × 110 mm</span><span class="mono mv">swings Y 0–110°</span></li>
+    <li><b>Sensor mast</b><span class="mono">120 × 120 × 460 mm</span><span class="mono mv">tilts X 0–40°</span></li>
+  </ul>
+
+  <fieldset class="dial" aria-labelledby="dial-l" data-component="kokonut/detent-dial" data-standout="explode-dial">
+    <div class="dial-head"><span class="dial-name" id="dial-l">Explode</span><output class="dial-read" aria-live="polite"></output></div>
+    <div class="dial-body">
+      <span class="dial-face" aria-hidden="true"></span>
+      <span class="dial-face arc" aria-hidden="true"></span>
+      <div class="knob" aria-hidden="true"><span class="pointer"></span><span class="cap"></span></div>
+      <input type="radio" name="explode" id="ex-0" value="0"><label for="ex-0" style="--a:-120deg">0</label>
+      <input type="radio" name="explode" id="ex-25" value="25"><label for="ex-25" style="--a:-60deg">25</label>
+      <input type="radio" name="explode" id="ex-50" value="50" checked><label for="ex-50" style="--a:0deg">50</label>
+      <input type="radio" name="explode" id="ex-75" value="75"><label for="ex-75" style="--a:60deg">75</label>
+      <input type="radio" name="explode" id="ex-100" value="100"><label for="ex-100" style="--a:120deg">100</label>
+    </div>
+    <p class="dial-hint"><b>Turn it, notch by notch.</b> Parts slide out on their rails. Click any part for its real size.</p>
+  </fieldset>
+
+  <nav class="mmenu" data-component="kokonut/marking-menu" aria-label="Actions for Ash crawler">
+    <div class="mm-wrap">
+      <div class="mm-ring" aria-hidden="true"></div>
+      <span class="mm-flick" aria-hidden="true"></span>
+      <a class="mm-w mm-n" href="blueprints.html?asset=ash-crawler&amp;explode=100">Explode</a>
+      <a class="mm-w mm-e" href="downloads/ash-crawler.glb" download>Download GLB</a>
+      <a class="mm-w mm-s" href="use-in-a-site.html?asset=ash-crawler">Use in a site</a>
+      <a class="mm-w mm-wst" href="film.html?asset=ash-crawler">Watch film</a>
+      <span class="mm-core" aria-hidden="true"></span>
+    </div>
+    <p class="mm-cap"><b>Hold on any machine, then flick.</b><br>Or tap a word.</p>
+  </nav>
+</section>
+
+<!-- ================= THE BENCH: pipeline for the selected asset ================= -->
+<section class="band bench" id="bench" aria-labelledby="bench-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 id="bench-h">On the bench</h2>
+        <p>Volcano crawler is at the CAD station. Three stations lit, three to go. She lands on a plinth tonight.</p>
+      </div>
+      <button class="picker" type="button" data-component="cult/halo-select" aria-label="Change which machine the bench shows">
+        <span>Volcano crawler</span><small>VC-01 · building</small>
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7 L9 12 L14 7"/></svg>
+      </button>
+    </div>
+
+    <ol class="track" aria-label="Volcano crawler pipeline">
+      <li class="st done"><a href="concepts.html?asset=volcano-crawler"><span class="node"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 13 L11 19 L21 7"/></svg></span><div><b>Concept</b><span class="mono">accepted 24 Dec</span></div></a></li>
+      <li class="st done"><a href="blueprints.html?asset=volcano-crawler&amp;tab=views"><span class="node"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 13 L11 19 L21 7"/></svg></span><div><b>Views</b><span class="mono">plain · side · front · top · exploded</span></div></a></li>
+      <li class="st done"><a href="blueprints.html?asset=volcano-crawler&amp;tab=parts"><span class="node"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 13 L11 19 L21 7"/></svg></span><div><b>Parts list</b><span class="mono">52 parts, mm sizes</span></div></a></li>
+      <li class="st run"><a href="blueprints.html?asset=volcano-crawler&amp;tab=cad"><span class="node"><span>62%</span></span><div><b>CAD</b><span class="mono">running · 1 h 20 m left</span></div></a></li>
+      <li class="st wait"><a href="blueprints.html?asset=volcano-crawler&amp;tab=threejs"><span class="node"></span><div><b>Three.js</b><span class="mono">after CAD</span></div></a></li>
+      <li class="st wait"><a href="film.html?asset=volcano-crawler"><span class="node"></span><div><b>Loop film</b><span class="mono">after Three.js</span></div></a></li>
+    </ol>
+
+    <div class="parts">
+      <table class="plist">
+        <caption>Parts list · Volcano crawler</caption>
+        <thead><tr><th scope="col">Part</th><th scope="col">Size (mm)</th><th scope="col">How it moves</th><th scope="col">Qty</th></tr></thead>
+        <tbody>
+          <tr><td>Lava-proof track pod</td><td class="mono">720 × 240 × 200</td><td class="mono">turns Z ±20°</td><td class="mono">2</td></tr>
+          <tr><td>Heat-shield hull</td><td class="mono">1,320 × 600 × 380</td><td class="mono">fixed</td><td class="mono">1</td></tr>
+          <tr><td>Thermal camera mast</td><td class="mono">140 × 140 × 520</td><td class="mono">tilts X 0–45°</td><td class="mono">1</td></tr>
+          <tr><td>Coolant radiator</td><td class="mono">340 × 100 × 280</td><td class="mono">slides out 320</td><td class="mono">2</td></tr>
+          <tr><td>Sample scoop</td><td class="mono">420 × 110 × 120</td><td class="mono">swings Y 0–120°</td><td class="mono">1</td></tr>
+          <tr><td>Drive sprocket</td><td class="mono">Ø 200 × 64</td><td class="mono">spins</td><td class="mono">4</td></tr>
+        </tbody>
+        <tfoot><tr><td colspan="4">+ 41 fasteners, pins and seals = <span data-component="number-flow">52</span> parts</td></tr></tfoot>
+      </table>
+      <aside class="bench-note">
+        <b>Chief's note</b>
+        <p>The scoop swings wider than Ash's arm. I gave the mast five more degrees so the camera clears the lip of a vent.</p>
+        <span class="mono">CAD on your PC · step file 18 of 29</span>
+        <a class="btn ghost" href="blueprints.html?asset=volcano-crawler">Open the blueprint</a>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DOWN THE BAY ================= -->
+<section class="band bay" aria-labelledby="bay-h">
+  <div class="floor2" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 id="bay-h">Down the bay</h2>
+        <p>Four more under their lamps. Walk on, pick one up, put it in a site.</p>
+      </div>
+    </div>
+    <div class="bay-row">
+      <a class="bay-item" href="hangar.html?asset=copper-organ" style="--l:0px;--b:10px;--w:370px;--fs:34px">
+        <span class="blamp" aria-hidden="true"></span>
+        <div class="fig fb-organ">
+          <img src="assets/machine-2.jpg" alt="" width="400" height="300" data-asset="3d-builds" data-image-prompt="Copper organ, a riveted theatre-organ console with three manuals and a pedalboard, plain studio background">
+        </div>
+        <div class="btop" aria-hidden="true"></div>
+        <div class="bface"><b>Copper organ</b><span class="mono"><em>184</em> parts · film ready</span></div>
+      </a>
+      <a class="bay-item" href="hangar.html?asset=carbon-rotor" style="--l:450px;--b:130px;--w:290px;--fs:29px;--al:flex-end">
+        <span class="blamp" aria-hidden="true"></span>
+        <div class="fig fb-rotor">
+          <img src="assets/machine-3.jpg" alt="" width="400" height="300" data-asset="3d-builds" data-image-prompt="Carbon rotor, a carbon-fibre three-blade propeller nacelle on a swivel stand, plain studio background">
+        </div>
+        <div class="btop" aria-hidden="true"></div>
+        <div class="bface"><b>Carbon rotor</b><span class="mono"><em>57</em> parts · film ready</span></div>
+      </a>
+      <a class="bay-item" href="hangar.html?asset=orchard-picker" style="--l:810px;--b:225px;--w:225px;--fs:24px">
+        <span class="blamp" aria-hidden="true"></span>
+        <div class="fig fb-picker">
+          <img src="assets/machine-4.jpg" alt="" width="400" height="300" data-asset="3d-builds" data-image-prompt="Orchard picker, a small wheeled robot with an articulated arm and soft gripper, plain light background">
+        </div>
+        <div class="btop" aria-hidden="true"></div>
+        <div class="bface"><b>Orchard picker</b><span class="mono"><em>44</em> parts · loop next</span></div>
+      </a>
+      <a class="bay-item" href="hangar.html?asset=cable-kite-rig" style="--l:1080px;--b:300px;--w:180px;--fs:21px;--al:flex-end">
+        <span class="blamp" aria-hidden="true"></span>
+        <div class="fig fb-kite">
+          <img src="assets/machine-5.jpg" alt="" width="400" height="300" data-asset="3d-builds" data-image-prompt="Cable kite rig, a ground reel tethered to a power kite, plain light background">
+        </div>
+        <div class="btop" aria-hidden="true"></div>
+        <div class="bface"><b>Cable kite rig</b><span class="mono"><em>22</em> parts</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONCEPTS WAITING ================= -->
+<section class="band concepts" aria-labelledby="con-h">
+  <svg class="wire" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8 Q720 70 1440 8" fill="none" stroke="#23272b" stroke-width="2"/></svg>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 id="con-h">Concepts waiting</h2>
+        <p>Tonight's batch of three. Say build and your PC starts the views, the parts list and the CAD. Say pass and it goes in the idea bank.</p>
+      </div>
+    </div>
+    <div class="sheets">
+      <article class="sheet" style="--f:1.25;--r:-1.4deg;--mt:40px" aria-labelledby="c1">
+        <span class="peg" aria-hidden="true"></span>
+        <div class="art fb-c1">
+          <img src="assets/concept-1.jpg" alt="" width="640" height="400" data-asset="3d-builds" data-image-prompt="Magma skimmer concept: a twin-pontoon raft with a long rake boom over a lava lake, product concept art, plain background">
+        </div>
+        <div class="tag"><span>Concept 1 of 3</span><em>Chief's pick</em></div>
+        <h3 id="c1">Magma skimmer</h3>
+        <p>Twin pontoons, one long boom, a rake that rides the crust. I would build this one first.</p>
+        <span class="est">est. 44 parts · 4 h CAD on your PC</span>
+        <div class="acts">
+          <a class="btn primary" data-primary href="new-batch.html?build=magma-skimmer">Build it</a>
+          <a class="btn ghost" href="concepts.html?pass=magma-skimmer">Pass</a>
+        </div>
+        <p class="then">Build it queues it on your PC. Pass keeps it in the idea bank.</p>
+      </article>
+      <article class="sheet" style="--f:1;--r:1.2deg;--mt:0px" aria-labelledby="c2">
+        <span class="peg" aria-hidden="true"></span>
+        <div class="art fb-c2">
+          <img src="assets/concept-2.jpg" alt="" width="640" height="400" data-asset="3d-builds" data-image-prompt="Pocket printer drone concept: a small quadcopter with a resin print head underneath, product concept art, plain background">
+        </div>
+        <div class="tag"><span>Concept 2 of 3</span><span>small, fiddly</span></div>
+        <h3 id="c2">Pocket printer drone</h3>
+        <p>Four rotors and a resin head underneath. Small, fiddly, worth the trouble.</p>
+        <span class="est">est. 38 parts · 3 h CAD on your PC</span>
+        <div class="acts">
+          <a class="btn ink" href="new-batch.html?build=printer-drone">Build it</a>
+          <a class="btn ghost" href="concepts.html?pass=printer-drone">Pass</a>
+        </div>
+      </article>
+      <article class="sheet" style="--f:1.1;--r:-.6deg;--mt:64px" aria-labelledby="c3">
+        <span class="peg" aria-hidden="true"></span>
+        <div class="art fb-c3">
+          <img src="assets/concept-3.jpg" alt="" width="640" height="400" data-asset="3d-builds" data-image-prompt="Tram-bot porter concept: a single-rail robot carrying crates on lift forks, product concept art, plain background">
+        </div>
+        <div class="tag"><span>Concept 3 of 3</span><span>for the train game</span></div>
+        <h3 id="c3">Tram-bot porter</h3>
+        <p>Rides one rail, lifts 40 kg crates. Plain and honest. The train game needs it.</p>
+        <span class="est">est. 52 parts · 5 h CAD on your PC</span>
+        <div class="acts">
+          <a class="btn ink" href="new-batch.html?build=tram-bot">Build it</a>
+          <a class="btn ghost" href="concepts.html?pass=tram-bot">Pass</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= THE END OF THE BAY ================= -->
+<section class="end" aria-labelledby="end-h">
+  <div class="wrap">
+    <p class="big" id="end-h">End of the bay.</p>
+    <p>Fourteen machines, 612 parts, every one drawn to the millimetre and ready for a page or a game. The lamps stay on.</p>
+    <div class="acts">
+      <a class="btn ink" href="new-batch.html">Draw a new batch of 3</a>
+      <a class="btn ghost" href="use-in-a-site.html">Use a machine in a site</a>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+</body>
+</html>

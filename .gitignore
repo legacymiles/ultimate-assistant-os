@@ -135,3 +135,9 @@ cloudflare-env.d.ts
 .jury/
 .impeccable/questions/
 tail.log
+
+/tools/3d-builds/out/
+
+# 3D Assets — local library + uploads when run without Supabase (production uses Storage)
+.3d-assets.*.json
+/3d-assets/

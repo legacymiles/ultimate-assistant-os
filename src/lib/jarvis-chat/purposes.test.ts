@@ -11,7 +11,7 @@ import { DEFAULT_PURPOSE, isOffLane, laneChips, purposeById, purposeNote, PURPOS
 
 describe("purposes", () => {
   it("names every page the owner asked for", () => {
-    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["bills", "build-lab", "content", "forms", "library", "main",
+    expect(PURPOSES.map((p) => p.id).sort()).toEqual(["assets", "bills", "build-lab", "content", "forms", "library", "main",
       "motion", "notes", "onboarding", "video", "website"]);
   });
 

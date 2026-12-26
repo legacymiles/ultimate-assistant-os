@@ -96,6 +96,13 @@ export interface JarvisChatPaneProps {
    * round the pane (the dock) passes false so there is still only one.
    */
   shell?: boolean;
+  /**
+   * Told about every turn this pane sends, after the harness has it. Lets the
+   * page MIRROR what was sent (3D Assets puts an attached photo on its table at
+   * once) without becoming a second chat: it cannot change, stop or answer the
+   * turn — the harness still sends, gates and falls back exactly as before.
+   */
+  onSent?: (turn: { text: string; files: File[] }) => void;
   className?: string;
 }
 
@@ -108,6 +115,7 @@ export function JarvisChatPane({
   ask,
   brainWhenAlone = false,
   shell = true,
+  onSent,
   className = "",
 }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
@@ -181,6 +189,7 @@ export function JarvisChatPane({
     if (!t) return;
     setText("");
     setFiled("");
+    onSent?.({ text: t, files: [...files] });
 
     if (borrowed) {
       sentRef.current.push({ text: t, at: Date.now() });
@@ -231,7 +240,7 @@ export function JarvisChatPane({
     } catch (e) {
       setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
     }
-  }, [borrowed, brainWhenAlone, files, model, purpose, queueFolder, text]);
+  }, [borrowed, brainWhenAlone, files, model, onSent, purpose, queueFolder, text]);
 
   // Follow the conversation down as it grows, the way every chat does. Not
   // smooth: a pane that animates on every token fights the reader's own

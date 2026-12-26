@@ -56,6 +56,10 @@ export const SKIPPED = {
     // is being fetched from, and the job is deleted a week after it finishes —
     // a thing to watch, not a site they saved.
     "src/lib/social-import/server/downloadQueueStore.ts",
+    // 3D Assets: machines, their pictures, parts lists and GLBs. The only
+    // addresses are its own file links and a CAD artifact link; "used in" is
+    // free text the owner types, not a site to keep.
+    "src/lib/three-d-assets/server/store.ts",
   ],
   "Search results and listings, not something you saved": [
     "dump-finder:v1", "friends-night-out:v1", "buildflip-2:prefs:v1", "search_cache", "search_usage",

@@ -363,3 +363,23 @@ export const ccSans = localFont({
   variable: "--font-cc-sans",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
 });
+
+// --- 3D Assets (/apps/3d-assets) --------------------------------------------
+// The drafting table: Bricolage Grotesque condensed for the cut-vinyl display and
+// every label, JetBrains Mono for every dimension. Both already in public/fonts.
+
+export const tdaDisplay = localFont({
+  src: "../../../public/fonts/bricolage-grotesque-variable.woff2",
+  weight: "200 800",
+  display: "swap",
+  variable: "--font-tda",
+  fallback: ["Arial Narrow", "system-ui", "sans-serif"],
+});
+
+export const tdaMono = localFont({
+  src: "../../../public/fonts/jetbrains-mono-variable.woff2",
+  weight: "100 800",
+  display: "swap",
+  variable: "--font-tda-mono",
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+});

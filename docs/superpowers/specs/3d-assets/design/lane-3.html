@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Assets — The build table</title>
+<meta name="mockup-label" content="Bold — Drafting table">
+<meta name="mockup-reading" content="A green cutting mat seen from above: the newest machine is taped down as a blueprint you pull apart with a steel ruler, older builds lie around as pinned prints, and new concepts wait in the corner to be stamped Build it or Pass.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=IBM+Plex+Mono:wght@400;600&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Direction: BOLD — the drafting table (layout: infinite-canvas, lead: awwwards)
+   Ground: green self-healing cutting mat (the grid is the mat itself — the world earns it).
+   Palette: mat green · kraft · blueprint blue sheets · ONE marker-yellow accent (primary + live state).
+   Type: Bricolage Grotesque (extra-condensed 75 for display, normal for body) + IBM Plex Mono
+   (every dimension) + Permanent Marker for the chief engineer's hand only.
+   Interactions are pure CSS (:has + radios) so the mockup runs sandboxed with no scripts.
+   ------------------------------------------------------------------ */
+:root{
+  --mat:#2e6d51; --mat-deep:#235640; --mat-line:rgba(232,248,238,.15); --mat-line-2:rgba(232,248,238,.30);
+  --kraft:#c9a46c; --kraft-2:#b48d55; --paper:#f4ecd9; --cream:#f6eedb;
+  --blue:#1e4e92; --blue-2:#163d74; --blue-line:rgba(255,255,255,.13);
+  --ink:#1c201d; --ink-2:#4b514c; --graphite:#3a3d3a;
+  --accent:#ffd60a; --stamp:#b8321c; --canary:#f5e6a0;
+  --steel-1:#eef1f3; --steel-2:#b9c0c6;
+  --display:"Bricolage Grotesque", "Arial Narrow", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, monospace;
+  --hand:"Permanent Marker", "Comic Sans MS", cursive;
+  --spring:cubic-bezier(.22,1.35,.36,1);
+  --out:cubic-bezier(.16,1,.3,1);
+  --e:.5;           /* explode amount 0..1, driven by the ruler detents */
+  --s:.94;          /* plate B: px per drawing unit */
+}
+*{box-sizing:border-box}
+html{scrollbar-color:var(--kraft) var(--mat-deep);scrollbar-width:thin}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--mat-deep)}
+::-webkit-scrollbar-thumb{background:var(--kraft);border-radius:999px;border:3px solid var(--mat-deep)}
+::selection{background:var(--accent);color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px;box-shadow:0 0 0 7px rgba(255,214,10,.25)}
+body{
+  margin:0; color:var(--cream); font-family:var(--display); font-size:18px; line-height:1.55;
+  caret-color:var(--accent); font-variant-numeric:tabular-nums; overflow-x:clip;
+  background:
+    radial-gradient(ellipse 55% 42% at 16% 14%, rgba(255,222,140,.42), transparent 72%),
+    radial-gradient(ellipse 48% 40% at 92% 88%, rgba(16,52,88,.42), transparent 72%),
+    radial-gradient(ellipse 40% 30% at 70% 40%, rgba(120,190,120,.20), transparent 70%),
+    linear-gradient(33deg, transparent 49.85%, rgba(232,248,238,.16) 50%, transparent 50.15%),
+    linear-gradient(90deg, var(--mat-line-2) 1px, transparent 1px) 0 0/100px 100px,
+    linear-gradient(0deg, var(--mat-line-2) 1px, transparent 1px) 0 0/100px 100px,
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) 0 0/20px 20px,
+    linear-gradient(0deg, var(--mat-line) 1px, transparent 1px) 0 0/20px 20px,
+    var(--mat);
+}
+body::after{ /* 3% grain so the mat never bands */
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.07; mix-blend-mode:overlay; z-index:90;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+a{color:inherit;text-decoration:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--mono);font-size:15px;letter-spacing:.01em}
+.hand{font-family:var(--hand);font-weight:400}
+
+/* ---------------- Feature Rail (kraft drawer-front) ---------------- */
+.rail{
+  position:relative; z-index:20; display:flex; align-items:stretch; gap:10px; padding:14px 20px 16px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.18), transparent 40%),
+    repeating-linear-gradient(97deg, rgba(90,60,20,.05) 0 2px, transparent 2px 7px),
+    var(--kraft);
+  color:var(--ink); box-shadow:0 10px 24px rgba(10,30,20,.35), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.brand{display:flex;flex-direction:column;justify-content:center;min-width:200px;padding-right:8px}
+.brand b{font-size:38px;line-height:.9;font-weight:800;font-stretch:75%;letter-spacing:-.01em}
+.brand span{font-family:var(--mono);font-size:15px;color:#3b3226}
+.rail-item{
+  flex:1 1 0; min-width:0; min-height:66px; display:grid; grid-template-columns:30px 1fr; column-gap:10px; align-items:center;
+  padding:9px 12px; border-radius:10px; border:2px dashed rgba(28,32,29,.32); transition:transform .2s var(--out), background .2s;
+}
+.rail-item:hover{background:rgba(255,255,255,.22);transform:translateY(-2px)}
+.rail-item svg{grid-row:span 2;width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rail-item .rl{font-weight:800;font-size:19px;line-height:1.1}
+.rail-item .rs{font-size:15px;line-height:1.25;color:#3b3226}
+.rail-item[aria-current="page"]{background:var(--ink);color:var(--cream);border-style:solid;border-color:var(--ink)}
+.rail-item[aria-current="page"] .rs{color:rgba(246,238,219,.75)}
+.rail-item[data-primary]{background:var(--accent);border:2px solid var(--ink);min-width:236px;box-shadow:3px 4px 0 var(--ink)}
+.rail-item[data-primary]:hover{transform:translate(-1px,-3px);box-shadow:4px 7px 0 var(--ink)}
+.cmdk{
+  flex:0 0 auto; min-height:66px; min-width:132px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px;
+  padding:8px 14px; border-radius:10px; background:rgba(28,32,29,.08); border:2px solid rgba(28,32,29,.3);
+}
+.cmdk kbd{font-family:var(--mono);font-size:15px;font-weight:600;background:var(--cream);border:1px solid #8a7550;border-bottom-width:3px;border-radius:6px;padding:0 7px}
+.cmdk span{font-size:15px;font-weight:700}
+
+/* ---------------- The canvas ---------------- */
+.stage{position:relative;overflow:auto;overscroll-behavior:contain;padding:0 20px 300px}
+.stage{overflow-y:hidden}
+.table{position:relative;width:1400px;height:1570px;margin:0 auto;transition:zoom .35s var(--out)}
+body:has(#z-out:checked) .table{zoom:.8}
+body:has(#z-in:checked) .table{zoom:1.25}
+.item{position:absolute;transform:rotate(var(--r,0deg))}
+
+.mat-edge{position:absolute;left:0;top:8px;width:1400px;height:26px;display:flex;justify-content:space-between;padding:0 6px;
+  font-family:var(--mono);font-size:15px;color:rgba(232,248,238,.55);
+  background:linear-gradient(90deg, rgba(232,248,238,.45) 1px, transparent 1px) 0 100%/20px 6px repeat-x;}
+
+/* headline: cut vinyl letters laid across the table */
+.headline{left:40px;top:34px;--r:-3.5deg;z-index:6;margin:0;font-weight:800;font-stretch:75%;font-size:176px;line-height:.8;letter-spacing:-.025em;color:var(--cream);text-shadow:0 3px 0 rgba(0,0,0,.22), 0 14px 26px rgba(0,0,0,.25)}
+.headline span{display:block;animation:drop .8s var(--spring) both}
+.headline span:nth-child(2){margin-left:150px;animation-delay:.09s;position:relative;width:max-content}
+.headline span:nth-child(2)::after{content:"";position:absolute;left:4px;right:30px;bottom:6px;height:18px;background:var(--accent);opacity:.9;z-index:-1;transform:skewX(-14deg) rotate(-1deg);border-radius:3px}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) rotate(4deg)}to{opacity:1;transform:none}}
+
+.lede{left:660px;top:52px;width:290px;--r:2.2deg;z-index:7;padding:16px 18px 14px;color:var(--ink);font-size:18px;line-height:1.45;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),transparent),var(--kraft);box-shadow:0 10px 18px rgba(10,30,20,.35);border-radius:2px}
+.lede b{font-weight:800}
+.lede .mono{display:block;margin-top:6px;color:#3b3226}
+
+/* tape + pins */
+.tape{position:absolute;width:110px;height:30px;background:rgba(229,212,165,.78);box-shadow:0 1px 2px rgba(0,0,0,.18);z-index:3;
+  clip-path:polygon(3% 0,97% 4%,100% 30%,96% 52%,100% 78%,97% 100%,2% 96%,0 70%,4% 48%,0 22%)}
+.pin{position:absolute;width:22px;height:22px;border-radius:50%;z-index:4;background:radial-gradient(circle at 34% 30%,#ff9a88,#c3361f 55%,#6e170b);box-shadow:3px 6px 5px rgba(0,0,0,.38)}
+
+/* ---------------- main blueprint sheet ---------------- */
+.sheet{left:44px;top:300px;width:880px;height:568px;--r:-1.2deg;z-index:4;padding:20px 24px 18px;border-radius:2px;
+  background:
+    linear-gradient(90deg,var(--blue-line) 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(0deg,var(--blue-line) 1px,transparent 1px) 0 0/24px 24px,
+    radial-gradient(ellipse at 30% 20%, #2a63ad, transparent 70%),
+    var(--blue);
+  box-shadow:0 26px 40px rgba(8,28,18,.45), 0 2px 0 rgba(255,255,255,.1) inset; color:#eef4ff}
+.sheet::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(255,255,255,.55);pointer-events:none}
+.sheet-head{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:4px 6px 12px;border-bottom:1.5px solid rgba(255,255,255,.45)}
+.sheet-head h2{margin:0;font-size:44px;line-height:.9;font-weight:800;font-stretch:75%;letter-spacing:-.01em}
+.sheet-head .mono{color:rgba(238,244,255,.78);display:block;margin-top:4px}
+.ghost-btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;border:2px solid rgba(238,244,255,.8);font-weight:700;font-size:17px;white-space:nowrap;transition:background .2s}
+.ghost-btn:hover{background:rgba(255,255,255,.12)}
+.plates{position:relative;display:grid;grid-template-columns:470px 1fr;gap:22px;margin-top:14px;height:352px}
+.plate-a{position:relative;align-self:start;margin-top:22px;width:470px;height:264px;background:#2b3645;border:6px solid #f2f0ea;box-shadow:0 10px 18px rgba(0,0,0,.35);transform:rotate(-1.4deg)}
+.plate-a img,.pol-img img,.concept figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* renders not landed yet use a transparent placeholder src + data-src, so the code-drawn stand-in shows */
+.plate-tag{position:absolute;left:8px;bottom:-34px;font-family:var(--mono);font-size:15px;color:rgba(238,244,255,.85)}
+.plate-b{position:relative;height:352px}
+.plate-b svg.boom{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.boom .ln{fill:none;stroke:#f3f7ff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.boom .fl{fill:rgba(255,255,255,.08)}
+.boom .cl{stroke:rgba(255,255,255,.55);stroke-width:1.2;stroke-dasharray:14 4 3 4;fill:none}
+.pt{transform:translate(calc(var(--e) * var(--kx,0) * 1px), calc(var(--e) * var(--ky,0) * 1px));transition:transform .55s var(--spring)}
+.callout{position:absolute;z-index:2;width:132px;line-height:1.15;
+  transform:translate(calc(var(--e) * var(--kx,0) * var(--s) * 1px), calc(var(--e) * var(--ky,0) * var(--s) * 1px));transition:transform .55s var(--spring)}
+.callout .hand{display:block;font-size:19px;color:#fff6c2}
+.callout .mono{display:block;color:#eef4ff;margin-top:2px}
+.callout::before{content:"";position:absolute;background:rgba(255,246,194,.85)}
+.co-turret{left:224px;top:34px;width:118px}.co-turret::before{left:-16px;top:16px;width:12px;height:2px}
+.co-arm{left:30px;top:262px}.co-arm::before{left:20px;top:-30px;width:2px;height:28px}
+.co-track{left:190px;top:278px}.co-track::before{left:20px;top:-22px;width:2px;height:20px}
+.title-block{position:absolute;left:24px;right:24px;bottom:18px;display:grid;grid-template-columns:1.25fr repeat(4,1fr);border:1.5px solid rgba(255,255,255,.55)}
+.title-block div{padding:6px 10px;border-left:1.5px solid rgba(255,255,255,.35);font-family:var(--mono);font-size:15px;line-height:1.3}
+.title-block div:first-child{border-left:0}
+.title-block b{display:block;font-family:var(--display);font-size:22px;font-weight:800;font-stretch:75%;color:#fff}
+
+/* ---------------- steel ruler = explode slider (signature) ---------------- */
+.ruler{left:30px;top:906px;width:910px;height:150px;--r:.8deg;z-index:5;border-radius:4px;color:#22282c;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg,var(--steel-1),#cdd3d8 38%,#e7ebee 52%,#aab2b9 100%);
+  box-shadow:0 18px 26px rgba(8,28,18,.45), inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0,0,0,.18)}
+.ruler .ticks{position:absolute;left:40px;right:50px;top:0;height:30px;
+  background:
+    linear-gradient(90deg,#262c30 1.5px,transparent 1.5px) 0 0/82px 30px repeat-x,
+    linear-gradient(90deg,#262c30 1px,transparent 1px) 0 0/41px 20px repeat-x,
+    linear-gradient(90deg,#262c30 1px,transparent 1px) 0 0/8.2px 11px repeat-x}
+.ruler .nums{position:absolute;left:40px;right:50px;top:30px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:15px;font-weight:600}
+.ruler .nums span{width:0;display:flex;justify-content:center}
+.ruler .engrave{position:absolute;right:16px;top:62px;font-family:var(--mono);font-size:15px;color:#5a636a;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.ruler .readout{position:absolute;left:40px;top:58px;font-weight:800;font-size:19px;letter-spacing:.01em}
+.ruler .readout .mono{font-weight:400;color:#3c454b}
+.ro{display:none}
+body:has(#ex0:checked) .ro0,body:has(#ex1:checked) .ro1,body:has(#ex2:checked) .ro2,body:has(#ex3:checked) .ro3,body:has(#ex4:checked) .ro4{display:inline}
+body:has(#ex0:checked){--e:0} body:has(#ex1:checked){--e:.25} body:has(#ex2:checked){--e:.5} body:has(#ex3:checked){--e:.75} body:has(#ex4:checked){--e:1}
+.detents{position:absolute;left:40px;right:50px;bottom:10px;height:48px}
+.detents input{position:absolute;opacity:0;width:1px;height:1px}
+.detents label{position:absolute;bottom:0;transform:translateX(-50%);min-width:62px;height:48px;padding:0 10px;display:grid;place-items:center;
+  border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:15px;font-weight:600;color:#22282c;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(0,0,0,.05));border:1.5px solid rgba(34,40,44,.35);transition:background .18s,color .18s}
+.detents label:hover{background:rgba(255,255,255,.85)}
+.detents input:checked + label{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.detents input:focus-visible + label{outline:3px solid var(--accent);outline-offset:3px}
+.thumb{position:absolute;top:-8px;width:30px;height:58px;left:calc(40px + var(--e) * 820px - 15px);transition:left .5s var(--spring);z-index:2;pointer-events:none;
+  background:linear-gradient(90deg,#e6c200,var(--accent) 40%,#fff2a0 55%,#e0bd00);border:2px solid var(--ink);border-radius:6px;box-shadow:4px 6px 8px rgba(0,0,0,.3)}
+.thumb::before{content:"";position:absolute;left:50%;top:-6px;bottom:20px;width:2px;background:var(--stamp);transform:translateX(-50%)}
+.thumb::after{content:"";position:absolute;left:7px;right:7px;bottom:6px;height:12px;background:repeating-linear-gradient(0deg,var(--ink) 0 2px,transparent 2px 4px)}
+.drag-note{left:640px;top:862px;--r:-5deg;z-index:6;font-size:24px;color:var(--accent);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+
+/* ---------------- concepts corner ---------------- */
+.concepts-head{left:960px;top:40px;width:420px;z-index:5}
+.concepts-head h2{margin:0;font-size:56px;line-height:.88;font-weight:800;font-stretch:75%;letter-spacing:-.01em}
+.concepts-head p{margin:8px 0 0;font-size:16px;line-height:1.4;color:rgba(246,238,219,.92);max-width:410px}
+.concept{width:204px;padding:12px 12px 14px;background:#fbf8f0;color:var(--ink);border-radius:3px;z-index:5;box-shadow:0 16px 24px rgba(8,28,18,.42)}
+.concept figure{position:relative;margin:0;height:124px;background:
+  repeating-linear-gradient(97deg, rgba(90,60,20,.06) 0 2px, transparent 2px 7px), #d8bb88;overflow:hidden}
+.concept h3{margin:10px 0 0;font-size:21px;line-height:1.05;font-weight:800;font-stretch:80%}
+.concept .mono{display:block;margin-top:3px;color:var(--ink-2);line-height:1.3}
+.stamps{display:flex;gap:8px;margin-top:10px}
+.stamp-btn{flex:1;min-height:48px;display:grid;place-items:center;font-weight:800;font-stretch:80%;font-size:19px;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;transition:transform .15s var(--out)}
+.stamp-btn:active{transform:scale(.95) rotate(-3deg)}
+.stamp-btn.build{color:var(--stamp);border:3px double var(--stamp);transform:rotate(-2deg);background:rgba(184,50,28,.05)}
+.stamp-btn.build:hover{background:var(--stamp);color:#fff}
+.stamp-btn.pass{color:var(--ink-2);border:2px solid #8f948f;transform:rotate(1.5deg)}
+.stamp-btn.pass:hover{background:#e9e5da}
+.c1{left:960px;top:200px;--r:-3deg}
+.c2{left:1176px;top:222px;--r:2.5deg}
+.c3{left:966px;top:540px;--r:1.5deg}
+.chief{left:1190px;top:560px;width:190px;--r:4deg;z-index:6;padding:16px 16px 18px;background:linear-gradient(180deg,#fbeeb0,var(--canary));color:var(--ink);
+  font-family:var(--hand);font-size:18px;line-height:1.3;box-shadow:0 12px 18px rgba(8,28,18,.4)}
+.chief small{display:block;font-family:var(--mono);font-size:15px;margin-top:8px;color:#5a5130}
+
+/* ---------------- older builds ---------------- */
+.print{left:972px;top:880px;width:400px;--r:2deg;z-index:5;padding:12px 12px 14px;background:#fbf8f0;color:var(--ink);border-radius:3px;box-shadow:0 18px 28px rgba(8,28,18,.45)}
+.print .pol-img{height:214px}
+.pol-img{position:relative;overflow:hidden;background:#2b3645}
+.pol-img.blue{background:linear-gradient(90deg,var(--blue-line) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(0deg,var(--blue-line) 1px,transparent 1px) 0 0/16px 16px,var(--blue)}
+.pol-img svg{position:absolute;inset:0;width:100%;height:100%}
+.pol-img svg .ln{fill:none;stroke:#eef4ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pol-name{display:block;margin-top:9px;font-size:21px;font-weight:800;font-stretch:80%;line-height:1.05}
+.pol-meta{display:block;color:var(--ink-2);margin-top:2px}
+.pol{width:222px;padding:11px 11px 13px;background:#fbf8f0;color:var(--ink);border-radius:3px;z-index:5;box-shadow:0 16px 24px rgba(8,28,18,.42);transition:transform .3s var(--spring)}
+.pol:hover{transform:rotate(0deg) translateY(-6px) scale(1.02);z-index:8}
+.pol .pol-img{height:136px}
+.p1{left:44px;top:1092px;--r:-4deg}
+.p2{left:300px;top:1110px;--r:3deg}
+.p3{left:552px;top:1090px;--r:-2deg}
+.envelope{left:800px;top:1112px;width:160px;height:200px;--r:5deg;z-index:5;padding:18px 16px;display:flex;flex-direction:column;justify-content:flex-end;color:var(--ink);
+  background:linear-gradient(160deg,rgba(255,255,255,.18),transparent 50%),var(--kraft);border-radius:3px;box-shadow:0 14px 22px rgba(8,28,18,.4)}
+.envelope::before{content:"";position:absolute;left:0;right:0;top:0;height:70px;background:var(--kraft-2);clip-path:polygon(0 0,100% 0,50% 100%)}
+.envelope b{font-size:44px;line-height:.9;font-weight:800;font-stretch:75%}
+.envelope span{font-size:16px;font-weight:700;line-height:1.2}
+.coffee{left:820px;top:1000px;width:190px;height:176px;z-index:1;border-radius:50%;--r:-12deg;
+  background:radial-gradient(closest-side, transparent 80%, rgba(96,58,22,.40) 84%, rgba(96,58,22,.18) 90%, transparent 96%)}
+.scribble{position:absolute;z-index:2;pointer-events:none}
+
+/* marking menu, open on the OC-3 print */
+.mm{position:absolute;left:1086px;top:846px;width:300px;height:300px;z-index:9;border-radius:50%;
+  background:radial-gradient(circle, rgba(28,32,29,.62) 0 36%, rgba(28,32,29,.80) 37%);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.22);box-shadow:0 20px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.2);animation:pop .5s var(--spring) .3s both}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.mm::before,.mm::after{content:"";position:absolute;left:50%;top:50%;width:270px;height:1px;background:rgba(255,255,255,.16);transform:translate(-50%,-50%) rotate(45deg)}
+.mm::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.mm-core{position:absolute;left:50%;top:50%;width:96px;height:96px;transform:translate(-50%,-50%);border-radius:50%;background:var(--cream);color:var(--ink);
+  display:grid;place-items:center;text-align:center;font-size:15px;font-weight:800;line-height:1.1;z-index:2}
+.mm-core::before{content:"";position:absolute;left:50%;bottom:100%;width:3px;height:34px;background:var(--accent);transform:translateX(-50%);border-radius:2px}
+.mm a{position:absolute;z-index:3;min-height:52px;min-width:52px;padding:6px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:14px;color:var(--cream);font-weight:800;font-size:16px;line-height:1.1;text-align:center;transition:background .15s}
+.mm a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:2px}
+.mm a:hover{background:rgba(255,255,255,.14)}
+.mm .n{left:50%;top:10px;transform:translateX(-50%);background:var(--cream);color:var(--ink)}
+.mm .e{right:4px;top:50%;transform:translateY(-50%);width:92px}
+.mm .s{left:50%;bottom:10px;transform:translateX(-50%)}
+.mm .w{left:4px;top:50%;transform:translateY(-50%);width:92px}
+.mm-label{left:976px;top:1158px;--r:2deg;z-index:9;padding:6px 12px;background:var(--ink);color:var(--cream);font-family:var(--mono);font-size:15px;border-radius:4px}
+
+/* ---------------- pipeline: pencil line on butcher paper ---------------- */
+.pipeline{left:30px;top:1404px;width:1340px;height:150px;--r:-.4deg;z-index:4;color:var(--ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 30%),var(--paper);box-shadow:0 14px 22px rgba(8,28,18,.38);border-radius:2px}
+.pipeline h2{position:absolute;left:22px;top:12px;margin:0;font-size:30px;line-height:1;font-weight:800;font-stretch:75%}
+.pipeline h2 .mono{display:block;font-weight:400;color:var(--ink-2);margin-top:6px}
+.pipeline svg.pencil{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.stages{position:absolute;left:250px;right:24px;top:10px;display:flex;justify-content:space-between}
+.stage-stamp{width:128px;height:128px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  color:var(--stamp);border:4px double var(--stamp);background:rgba(246,238,219,.9);transform:rotate(var(--r,0deg));transition:transform .25s var(--spring)}
+.stage-stamp:hover{transform:rotate(0deg) scale(1.06)}
+.stage-stamp b{font-size:21px;font-weight:800;font-stretch:75%;line-height:1;letter-spacing:.03em;text-transform:uppercase}
+.stage-stamp .mono{color:#7d2a1a;line-height:1.2;margin-top:3px}
+.stage-stamp.now{color:var(--ink);border:3px dashed var(--ink);background:var(--accent)}
+.stage-stamp.now .mono{color:var(--ink)}
+
+/* ---------------- HUD: zoom, map, status island ---------------- */
+.hud{position:sticky;bottom:0;height:0;z-index:40}
+.hud-zoom{position:absolute;left:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;color:var(--ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.25),transparent),var(--kraft);box-shadow:0 12px 24px rgba(8,28,18,.45)}
+.hud-zoom input{position:absolute;opacity:0;width:1px;height:1px}
+.hud-zoom label{min-width:52px;min-height:48px;padding:0 12px;display:grid;place-items:center;border-radius:10px;font-weight:800;font-size:17px;cursor:pointer;border:2px solid rgba(28,32,29,.3)}
+.hud-zoom input:checked + label{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.hud-zoom input:focus-visible + label{outline:3px solid var(--accent);outline-offset:2px}
+.hud-zoom .pct{font-family:var(--mono);font-size:15px;padding:0 6px;min-width:64px}
+.zp{display:none}
+body:has(#z-out:checked) .zp1,body:has(#z-fit:checked) .zp2,body:has(#z-in:checked) .zp3{display:inline}
+.hud-map{position:absolute;right:20px;bottom:20px;z-index:40;width:204px;padding:10px 12px 8px;border-radius:14px;color:var(--ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.25),transparent),var(--kraft);box-shadow:0 12px 24px rgba(8,28,18,.45)}
+.map{position:relative;width:180px;height:202px;background:var(--mat);border-radius:4px;overflow:hidden}
+.map i{position:absolute;display:block;border-radius:1px}
+.map .vp{border:2px dashed var(--accent);background:rgba(255,214,10,.12)}
+.hud-map .mono{display:block;margin-top:5px;line-height:1.2}
+.island{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 20px;
+  border-radius:999px;background:rgba(24,28,26,.92);backdrop-filter:blur(12px);color:var(--cream);box-shadow:0 14px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+  animation:island .7s var(--spring) .2s both;max-width:calc(100vw - 32px)}
+@keyframes island{from{transform:translate(-50%,30px) scale(.8);opacity:0}to{transform:translateX(-50%);opacity:1}}
+.island .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(255,214,10,.6);animation:live 1.6s ease-out infinite;flex:none}
+@keyframes live{to{box-shadow:0 0 0 12px rgba(255,214,10,0)}}
+.island .txt{font-size:16px;line-height:1.25;white-space:nowrap}
+.island .txt b{font-weight:800}
+.island .bar{width:110px;height:8px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden;flex:none}
+.island .bar i{display:block;width:74%;height:100%;background:var(--accent);border-radius:inherit}
+.island .pct{font-family:var(--mono);font-size:15px;font-weight:600}
+.island a{min-height:46px;display:grid;place-items:center;padding:0 18px;border-radius:999px;background:var(--cream);color:var(--ink);font-weight:800;font-size:16px;white-space:nowrap}
+.phone-note{display:none}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* mid widths: the table stays a canvas and pans inside its frame */
+@media (max-width:1439px) and (min-width:901px){ .island .bar{display:none} }
+
+/* ---------------- phone: the table becomes a stack ---------------- */
+@media (max-width:900px){
+  :root{--s:.86}
+  body{font-size:17px}
+  .rail{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+  .brand{grid-column:1/-1;min-width:0}
+  .rail-item{min-height:64px}
+  .rail-item[data-primary]{grid-column:1/-1;min-height:60px}
+  .cmdk{grid-column:1/-1;flex-direction:row;align-items:center;gap:10px;min-height:52px}
+  .stage{overflow:visible;padding:0 14px 120px}
+  .table{width:auto;height:auto;display:flex;flex-direction:column;gap:30px;padding-top:28px;zoom:1!important}
+  .item,.mm{position:relative;left:auto!important;top:auto!important;right:auto}
+  .mat-edge,.scribble,.coffee,.hud-zoom,.hud-map,.sheet > .tape{display:none}
+  html{overflow-x:clip}
+  .headline{font-size:clamp(3.25rem,19vw,7rem);--r:-3deg;order:1}
+  .headline span:nth-child(2){margin-left:12vw}
+  .lede{order:2;width:auto;--r:1deg}
+  .sheet{order:3;width:auto;height:auto;--r:-.6deg;padding:16px 14px 14px}
+  .sheet-head{flex-direction:column;align-items:flex-start}
+  .sheet-head h2{font-size:36px}
+  .plates{grid-template-columns:1fr;height:auto;gap:40px}
+  .plate-a{width:100%;height:auto;aspect-ratio:16/9;margin-top:6px}
+  .plate-tag{bottom:-30px;left:0;white-space:nowrap}
+  .plate-b{height:390px;max-width:360px}
+  .title-block{position:relative;left:auto;right:auto;bottom:auto;margin-top:14px;grid-template-columns:1fr 1fr}
+  .title-block div{border-top:1.5px solid rgba(255,255,255,.35)}
+  .drag-note{order:4;font-size:22px;align-self:flex-start;margin-bottom:-18px}
+  .ruler{order:5;width:auto;height:196px;--r:.5deg}
+  .ruler .ticks,.ruler .nums,.detents{left:26px;right:26px}
+  .ruler .engrave{display:none}
+  .ruler .readout{left:20px;top:60px;right:20px;font-size:17px;line-height:1.3}
+  .thumb{left:calc(26px + var(--e) * (100% - 52px) - 15px)}
+  .detents label{min-width:52px;padding:0 6px}
+  .pipeline{order:6;width:auto;height:auto;padding:18px 14px 16px;--r:0deg}
+  .pipeline h2{position:static;font-size:28px;margin-bottom:12px}
+  .pipeline h2 .mono{display:block;margin:4px 0 0}
+  .pipeline svg.pencil{display:none}
+  .stages{position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;justify-items:center}
+  .stage-stamp{width:118px;height:118px}
+  .concepts-head{order:7;width:auto}
+  .concepts-head h2{font-size:48px}
+  .concept{width:auto;order:8}
+  .concept figure{height:170px}
+  .c2{order:9}.c3{order:10}
+  .chief{order:11;width:auto;max-width:300px}
+  .print{order:12;width:auto}
+  .mm{order:13;margin:-60px auto 0;width:290px;height:290px}
+  .mm-label{order:14;align-self:center;margin-top:-14px}
+  .p1{order:15}.p2{order:16}.p3{order:17}
+  .pol{width:auto}
+  .pol .pol-img{height:190px}
+  .envelope{order:18;width:auto;height:150px}
+  .phone-note{display:block;order:19;font-family:var(--mono);font-size:15px;color:rgba(246,238,219,.85);text-align:center}
+  .island{bottom:12px;padding-left:14px;gap:10px;width:max-content}
+  .island .bar,.island .long{display:none}
+  .island .txt{white-space:nowrap;font-size:15px}
+  .island .txt b{display:none}
+  .stage{padding-bottom:110px}
+}
+</style>
+</head>
+<body>
+
+<!-- shared drawing defs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,.28)" stroke-width="1.2"/></pattern>
+    <filter id="pencil"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>
+  </defs>
+</svg>
+
+<!-- ======================= FEATURE RAIL ======================= -->
+<header class="rail" data-rail="table" aria-label="What this table can do">
+  <div class="brand"><b>3D ASSETS</b><span>The build table · 24 machines</span></div>
+  <a class="rail-item" href="table.html" aria-current="page">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M9 5v14M15 5v14"/></svg>
+    <span class="rl">Table</span><span class="rs">Every machine on one mat</span>
+  </a>
+  <a class="rail-item" href="concepts.html">
+    <svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/></svg>
+    <span class="rl">Concepts</span><span class="rs">3 waiting for Build it or Pass</span>
+  </a>
+  <a class="rail-item" href="blueprints.html">
+    <svg viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4z"/><path d="M8 16l3-6 3 4 2-2"/></svg>
+    <span class="rl">Blueprints</span><span class="rs">Views, parts list, CAD, GLB</span>
+  </a>
+  <a class="rail-item" href="use-in-site.html">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 13l3 3-3 3"/></svg>
+    <span class="rl">Use in a site</span><span class="rs">Drop a machine into a page or game</span>
+  </a>
+  <a class="rail-item" href="new-batch.html" data-primary>
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/></svg>
+    <span class="rl">New batch of 3</span><span class="rs">Draws 3 fresh concepts to judge</span>
+  </a>
+  <a class="cmdk" href="search.html" data-component="cmdk" aria-label="Find any asset, Command K" title="Find any asset (⌘K)">
+    <kbd>⌘K</kbd><span>Find any asset</span>
+  </a>
+</header>
+
+<!-- ======================= THE TABLE (canvas) ======================= -->
+<main class="stage" aria-label="The build table">
+  <div class="table">
+    <div class="mat-edge" aria-hidden="true"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span><span>35</span><span>40</span><span>45</span><span>50</span><span>55</span><span>60</span><span>65</span><span>70 cm</span></div>
+
+    <h1 class="headline item"><span>TAKE IT</span><span>APART.</span></h1>
+
+    <p class="lede item"><span class="tape" style="left:90px;top:-14px;transform:rotate(-4deg)"></span>
+      <b>Newest off the bench:</b> the TR-6 tracked survey rover. 186 parts, every one measured. Pull the ruler and it comes apart on rails.
+      <span class="mono">Built 26 Dec · 6 of 6 stages</span></p>
+
+    <!-- MAIN SHEET -->
+    <article class="sheet item" id="sheet-tr6" aria-label="TR-6 tracked survey rover, sheet 1 of 6">
+      <span class="pin" style="left:-6px;top:-8px"></span><span class="pin" style="right:-6px;top:-6px"></span>
+      <span class="tape" style="left:-30px;bottom:40px;transform:rotate(-58deg)"></span>
+      <span class="tape" style="right:-34px;bottom:56px;transform:rotate(62deg)"></span>
+      <div class="sheet-head">
+        <div><h2>TR-6 TRACKED SURVEY ROVER</h2><span class="mono">SHEET 1 / 6 · GENERAL ARRANGEMENT · REV C · 26 DEC 2026</span></div>
+        <a class="ghost-btn" href="asset-tr-6.html">Spin it in 3D →</a>
+      </div>
+      <div class="plates">
+        <figure class="plate-a" style="margin:22px 0 0" aria-label="Plate A: the TR-6 as built">
+          <svg viewBox="0 0 470 264" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+            <g fill="url(#hatch)" stroke="#eef4ff" stroke-width="2" stroke-linejoin="round">
+              <path d="M130 120 Q140 96 180 94 L320 94 Q350 98 356 124 L356 132 L130 132 Z"/>
+              <rect x="135" y="134" width="216" height="60" rx="12"/>
+              <rect x="205" y="64" width="62" height="28" rx="6"/>
+              <rect x="105" y="190" width="130" height="50" rx="25"/><rect x="245" y="190" width="130" height="50" rx="25"/>
+            </g>
+            <path d="M135 150 L96 118 L70 160 L70 205" fill="none" stroke="#eef4ff" stroke-width="3"/>
+          </svg>
+          <img src="assets/machine-1.jpg" alt="" width="1200" height="670" loading="eager" data-asset="3d-builds" data-image-prompt="blue tracked survey rover with drill arm and three-lens camera turret, studio product shot, plain dark background, 3/4 view">
+          <figcaption class="plate-tag">PLATE A — AS BUILT · gflow view 1 of 5</figcaption>
+        </figure>
+        <div class="plate-b" aria-label="Plate B: the TR-6 taken apart, follows the ruler">
+          <svg class="boom" viewBox="-20 0 360 352" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <line class="cl" x1="175" y1="0" x2="175" y2="352"/>
+            <line class="cl" x1="-20" y1="166" x2="340" y2="166"/>
+            <g class="pt" style="--kx:0;--ky:-70"><rect class="ln fl" x="148" y="70" width="54" height="26" rx="5"/><circle class="ln" cx="162" cy="83" r="6"/><circle class="ln" cx="178" cy="83" r="7"/><circle class="ln" cx="193" cy="83" r="5"/><rect class="ln" x="170" y="96" width="10" height="12"/></g>
+            <g class="pt" style="--kx:0;--ky:-36"><path class="ln fl" d="M90 130 Q98 112 130 110 L250 110 Q276 114 282 134 L282 140 L90 140 Z"/><path class="ln" d="M120 122h28M200 122h40"/></g>
+            <g class="pt" style="--kx:0;--ky:0"><rect class="ln fl" x="95" y="144" width="186" height="50" rx="10"/><path class="ln" d="M112 158h40M112 166h40M112 174h40M220 160h40"/><circle class="ln" cx="245" cy="178" r="6"/></g>
+            <g class="pt" style="--kx:-52;--ky:-8"><path class="ln" d="M95 160 L62 128 L40 166 L40 206"/><circle class="ln" cx="62" cy="128" r="7"/><circle class="ln" cx="40" cy="166" r="6"/><path class="ln" d="M36 206h8l-4 18z"/></g>
+            <g class="pt" style="--kx:-22;--ky:62"><rect class="ln fl" x="70" y="198" width="108" height="44" rx="22"/><circle class="ln" cx="94" cy="220" r="11"/><circle class="ln" cx="124" cy="220" r="7"/><circle class="ln" cx="154" cy="220" r="11"/></g>
+            <g class="pt" style="--kx:22;--ky:62"><rect class="ln fl" x="192" y="198" width="108" height="44" rx="22"/><circle class="ln" cx="216" cy="220" r="11"/><circle class="ln" cx="246" cy="220" r="7"/><circle class="ln" cx="276" cy="220" r="11"/></g>
+          </svg>
+          <div class="callout co-turret" style="--kx:0;--ky:-70"><span class="hand">Camera turret</span><span class="mono">3 lenses<br>120 × 64 mm</span></div>
+          <div class="callout co-arm" style="--kx:-52;--ky:-8"><span class="hand">Drill arm</span><span class="mono">4 joints<br>reach 380 mm</span></div>
+          <div class="callout co-track" style="--kx:22;--ky:62"><span class="hand">Track pod ×4</span><span class="mono">46 links<br>410 mm long</span></div>
+        </div>
+      </div>
+      <div class="title-block">
+        <div>PARTS<b data-component="number-flow">186</b></div>
+        <div>MASS<b>14.2 kg</b></div>
+        <div>L × W × H<b>620×480×410</b></div>
+        <div>FILES<b>STEP · GLB</b></div>
+        <div>SCALE<b>1 : 4</b></div>
+      </div>
+    </article>
+
+    <span class="drag-note item hand">drag the ruler ↓ it comes apart</span>
+
+    <!-- STEEL RULER = EXPLODE (signature) -->
+    <div class="ruler item" data-standout data-component="kokonut/detent-dial" role="radiogroup" aria-label="Explode amount for the TR-6">
+      <div class="ticks" aria-hidden="true"></div>
+      <div class="nums" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+      <div class="readout">EXPLODE&nbsp;
+        <span class="ro ro0">0% · <span class="mono">assembled · 620 mm long</span></span>
+        <span class="ro ro1">25% · <span class="mono">shell lifted · gap 12 mm</span></span>
+        <span class="ro ro2">50% · <span class="mono">on rails · gap 24 mm · 186 parts loose</span></span>
+        <span class="ro ro3">75% · <span class="mono">tracks off · gap 36 mm</span></span>
+        <span class="ro ro4">100% · <span class="mono">every bolt out · 1,140 mm spread</span></span>
+      </div>
+      <span class="engrave">No. 300 · TAKE-APART RULE</span>
+      <span class="thumb" aria-hidden="true"></span>
+      <div class="detents">
+        <input type="radio" name="ex" id="ex0"><label for="ex0" style="left:0%">0</label>
+        <input type="radio" name="ex" id="ex1"><label for="ex1" style="left:25%">25</label>
+        <input type="radio" name="ex" id="ex2" checked><label for="ex2" style="left:50%">50</label>
+        <input type="radio" name="ex" id="ex3"><label for="ex3" style="left:75%">75</label>
+        <input type="radio" name="ex" id="ex4"><label for="ex4" style="left:100%">100</label>
+      </div>
+    </div>
+
+    <!-- CONCEPTS WAITING -->
+    <div class="concepts-head item" id="concepts">
+      <h2>3 CONCEPTS WAITING</h2>
+      <p><b>Build it</b> runs all 6 stages on your PC, one at a time, about 40 min each. <b>Pass</b> moves it to Passed, where you can bring it back.</p>
+    </div>
+    <article class="concept item c1"><span class="tape" style="left:50px;top:-14px;transform:rotate(3deg)"></span>
+      <figure aria-label="Concept picture: lever espresso press">
+        <svg viewBox="0 0 200 124" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><g fill="none" stroke="#3a3326" stroke-width="2" stroke-linecap="round" filter="url(#pencil)"><path d="M70 110h70M80 110V50h50v60M96 50V30h18v20M114 34L168 10"/><circle cx="168" cy="10" r="5"/><path d="M92 72h26v10H92zM96 92h18l-2 12h-14z"/></g></svg>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/concept-1.jpg" alt="" width="600" height="372" data-asset="3d-builds" data-image-prompt="spring lever espresso press, brass boiler, concept sketch on plain background">
+      </figure>
+      <h3>Lever espresso press</h3><span class="mono">58 mm group · brass boiler</span>
+      <div class="stamps"><a class="stamp-btn build" href="concepts.html#build-espresso">Build it</a><a class="stamp-btn pass" href="concepts.html#pass-espresso">Pass</a></div>
+    </article>
+    <article class="concept item c2"><span class="tape" style="left:60px;top:-14px;transform:rotate(-5deg)"></span>
+      <figure aria-label="Concept picture: desk robot arm">
+        <svg viewBox="0 0 200 124" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><g fill="none" stroke="#3a3326" stroke-width="2" stroke-linecap="round" filter="url(#pencil)"><path d="M60 112h60M74 112l6-18h20l6 18M90 94L70 54L120 28L150 46"/><circle cx="90" cy="94" r="6"/><circle cx="70" cy="54" r="6"/><circle cx="120" cy="28" r="6"/><path d="M150 46l10-8M150 46l12 4"/></g></svg>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/concept-2.jpg" alt="" width="600" height="372" data-asset="3d-builds" data-image-prompt="six axis desk robot arm, aluminium and orange joints, concept sketch on plain background">
+      </figure>
+      <h3>Desk robot arm RA-6</h3><span class="mono">6 axes · 450 mm reach</span>
+      <div class="stamps"><a class="stamp-btn build" href="concepts.html#build-ra6">Build it</a><a class="stamp-btn pass" href="concepts.html#pass-ra6">Pass</a></div>
+    </article>
+    <article class="concept item c3"><span class="tape" style="left:44px;top:-14px;transform:rotate(-2deg)"></span>
+      <figure aria-label="Concept picture: clockwork music box">
+        <svg viewBox="0 0 200 124" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><g fill="none" stroke="#3a3326" stroke-width="2" stroke-linecap="round" filter="url(#pencil)"><path d="M50 110h100V70H50zM50 70l14-40h100l-14 40M70 84h50M70 90h50M70 96h50"/><circle cx="132" cy="90" r="8"/><path d="M150 90h20v-12"/></g></svg>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/concept-3.jpg" alt="" width="600" height="372" data-asset="3d-builds" data-image-prompt="clockwork music box with glass lid and hand crank, 18-note comb, concept sketch on plain background">
+      </figure>
+      <h3>Clockwork music box</h3><span class="mono">18-note comb · hand crank</span>
+      <div class="stamps"><a class="stamp-btn build" href="concepts.html#build-musicbox">Build it</a><a class="stamp-btn pass" href="concepts.html#pass-musicbox">Pass</a></div>
+    </article>
+    <aside class="chief item" aria-label="Note from the chief engineer">PX-3's prop hub is 3 mm fat for its bearing. Marked it on sheet 4. Build the arm after the rover's film lands.<small>— Chief · 11:40</small></aside>
+
+    <!-- OLDER BUILDS -->
+    <span class="coffee item" aria-hidden="true"></span>
+    <a class="print item" id="assets" href="asset-oc-3.html" aria-label="OC-3 copper organ console, 412 parts">
+      <span class="pin" style="left:50%;top:-10px;margin-left:-11px"></span>
+      <span class="pol-img" style="display:block">
+        <img src="assets/machine-2.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="steampunk copper theatre organ console with verdigris, three keyboards and pedalboard, studio shot, plain background">
+      </span>
+      <span class="pol-name">OC-3 Organ console</span>
+      <span class="pol-meta mono">412 parts · 1,380 × 900 mm</span>
+    </a>
+    <nav class="mm" data-component="kokonut/marking-menu" aria-label="Marking menu for OC-3 — hold on any sheet, flick to choose">
+      <a class="n" href="asset-oc-3.html#explode"><svg viewBox="0 0 24 24"><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/><rect x="9" y="9" width="6" height="6"/></svg>Explode</a>
+      <a class="e" href="asset-oc-3.html#download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download GLB</a>
+      <a class="s" href="film-oc-3.html"><svg viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19"/></svg>Watch film</a>
+      <a class="w" href="use-in-site.html?asset=oc-3"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Use in a site</a>
+      <span class="mm-core">HOLD<br>&amp; FLICK</span>
+    </nav>
+    <span class="mm-label item">Marking menu · hold any sheet</span>
+
+    <a class="pol item p1" href="asset-px-3.html"><span class="tape" style="left:56px;top:-14px;transform:rotate(-3deg)"></span>
+      <span class="pol-img" style="display:block"><img src="assets/machine-3.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="carbon fibre propeller engine with red trim on a cast stand, studio shot, plain background"></span>
+      <span class="pol-name">PX-3 Carbon prop engine</span><span class="pol-meta mono">97 parts · Ø 1.2 m prop</span></a>
+    <a class="pol item p2" href="asset-kx-2.html"><span class="tape" style="left:60px;top:-14px;transform:rotate(4deg)"></span>
+      <span class="pol-img blue" style="display:block">
+        <svg viewBox="0 0 200 150" aria-hidden="true"><g class="ln"><path d="M60 130h80M80 130V40M80 40h90M80 60l30-20M150 40v40"/><circle cx="150" cy="88" r="8"/><circle cx="80" cy="110" r="14"/><circle cx="80" cy="110" r="5"/></g></svg>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/machine-4.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="clockwork brass tower crane with gear train, studio shot, plain background">
+      </span>
+      <span class="pol-name">KX-2 Clockwork crane</span><span class="pol-meta mono">58 parts · 740 mm tall</span></a>
+    <a class="pol item p3" href="asset-dl-9.html"><span class="tape" style="left:50px;top:-14px;transform:rotate(-6deg)"></span>
+      <span class="pol-img blue" style="display:block">
+        <svg viewBox="0 0 200 150" aria-hidden="true"><g class="ln"><path d="M60 120V70a40 40 0 0 1 80 0v50zM52 120h96"/><circle cx="100" cy="76" r="14"/><circle cx="74" cy="96" r="7"/><circle cx="126" cy="96" r="7"/><path d="M100 30V12"/></g></svg>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/machine-5.jpg" alt="" width="1200" height="670" data-asset="3d-builds" data-image-prompt="riveted steel diving bell with three portholes, studio shot, plain background">
+      </span>
+      <span class="pol-name">DL-9 Diving bell</span><span class="pol-meta mono">131 parts · Ø 1.8 m</span></a>
+    <a class="envelope item" href="blueprints.html"><b>+19</b><span>more machines in Blueprints →</span></a>
+
+    <svg class="scribble" style="left:600px;top:250px" width="90" height="70" viewBox="0 0 90 70" aria-hidden="true"><path d="M5 10 C30 2 60 20 70 60 M58 50 l12 10 l6 -14" fill="none" stroke="rgba(246,238,219,.7)" stroke-width="3" stroke-linecap="round" filter="url(#pencil)"/></svg>
+
+    <!-- PIPELINE -->
+    <section class="pipeline item" id="pipeline" aria-label="TR-6 build pipeline">
+      <svg class="pencil" viewBox="0 0 1340 150" preserveAspectRatio="none" aria-hidden="true"><path d="M240 76 C 360 60, 420 96, 520 78 S 700 60, 800 80 S 1000 96, 1100 74 S 1260 66, 1320 80" fill="none" stroke="#4a4a44" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 0" filter="url(#pencil)"/></svg>
+      <h2>SIX STAMPS<br>TO DONE<span class="mono">TR-6, start to loop</span></h2>
+      <div class="stages">
+        <a class="stage-stamp" href="asset-tr-6.html#concept" style="--r:-6deg"><b>Concept</b><span class="mono">09:12 ✓</span></a>
+        <a class="stage-stamp" href="asset-tr-6.html#views" style="--r:4deg"><b>Views</b><span class="mono">5 angles ✓</span></a>
+        <a class="stage-stamp" href="asset-tr-6.html#parts" style="--r:-3deg"><b>Parts list</b><span class="mono">186 ✓</span></a>
+        <a class="stage-stamp" href="asset-tr-6.html#cad" style="--r:5deg"><b>CAD</b><span class="mono">STEP 18 MB ✓</span></a>
+        <a class="stage-stamp" href="asset-tr-6.html#threejs" style="--r:-4deg"><b>Three.js</b><span class="mono">GLB 6.4 MB ✓</span></a>
+        <a class="stage-stamp now" href="film-tr-6.html" style="--r:2deg"><b>Loop</b><span class="mono">rendering<br>74%</span></a>
+      </div>
+    </section>
+
+    <p class="phone-note item">On a phone the table is laid out as one stack. Open it on a laptop to pan and zoom.</p>
+  </div>
+</main>
+
+<!-- ======================= HUD ======================= -->
+<div class="hud">
+<div class="hud-zoom" role="radiogroup" aria-label="Zoom the table">
+  <input type="radio" name="zoom" id="z-out"><label for="z-out">− Out</label>
+  <input type="radio" name="zoom" id="z-fit" checked><label for="z-fit">Fit</label>
+  <input type="radio" name="zoom" id="z-in"><label for="z-in">+ In</label>
+  <span class="pct"><span class="zp zp1">80%</span><span class="zp zp2">100%</span><span class="zp zp3">125%</span></span>
+</div>
+
+<div class="hud-map" aria-label="Map of the table">
+  <div class="map" aria-hidden="true">
+    <i style="left:5px;top:4px;width:84px;height:30px;background:rgba(246,238,219,.75)"></i>
+    <i style="left:6px;top:39px;width:113px;height:73px;background:#2a63ad"></i>
+    <i style="left:4px;top:116px;width:117px;height:18px;background:#cfd5da"></i>
+    <i style="left:123px;top:5px;width:54px;height:96px;background:#fbf8f0"></i>
+    <i style="left:125px;top:113px;width:51px;height:42px;background:#fbf8f0"></i>
+    <i style="left:5px;top:140px;width:118px;height:30px;background:#e8e2d2"></i>
+    <i style="left:4px;top:181px;width:172px;height:19px;background:var(--paper)"></i>
+    <i class="vp" style="left:1px;top:1px;width:177px;height:106px"></i>
+  </div>
+  <span class="mono">Table map · dashed = you</span>
+</div>
+
+<div class="island" data-component="kokonut/status-island" role="status" aria-live="polite">
+  <span class="dot" aria-hidden="true"></span>
+  <span class="txt"><b>Your PC is building</b> TR-6 film <span class="long">· stage 6 of 6</span></span>
+  <span class="bar" aria-hidden="true"><i></i></span>
+  <span class="pct">74%</span>
+  <a href="film-tr-6.html">Watch it render</a>
+</div>
+</div>
+
+</body>
+</html>

@@ -32,7 +32,8 @@ export type PurposeId =
   | "onboarding"
   | "build-lab"
   | "content"
-  | "forms";
+  | "forms"
+  | "assets";
 
 export interface Purpose {
   id: PurposeId;
@@ -356,6 +357,27 @@ export const PURPOSES: Purpose[] = [
       "record_set",
       "record_capture",
     ],
+  },
+  {
+    // 3D Assets (/apps/3d-assets). The owner, 2026-12-26: "make sure users can prompt to build
+    // assests also on this 3d website . they can upload images to the jarvis chat etc. . it
+    // responds back and builds". A picture here is a thing to model; words are a machine to invent.
+    id: "assets",
+    title: "Build a 3D asset",
+    tagline: "Describe a machine or drop a photo. I'll build it, part by part.",
+    placeholder: "\"A brass deep-sea diving bell\" · drop a photo of your product…",
+    mode: "do",
+    specialty:
+      "making real 3D assets with the 3d-builds pipeline: a picture the owner drops, or a machine they describe, becomes "
+      + "plain-background hero, side, front, top and exploded views, a parts list with sizes in millimetres, a CAD build "
+      + "in Claude's 3D Builds and a Three.js model that spins, comes apart and shows each part's specs, plus a loop film; "
+      + "always free (gflow pictures, WanGP film), new batches three at a time, never repeating an idea; and dropping a "
+      + "finished asset into one of the owner's websites or games. The building happens on the owner's PC: hand it over "
+      + "with queue_build to app:3d-assets, naming the asset or the words and saying the pictures are attached; say it is "
+      + "on its way to the PC, never that it is finished. No weapons, no weapon look-alikes, no armed vehicles - say so "
+      + "plainly and offer a different machine",
+    lane: ["model this photo", "invent a machine", "next batch of 3", "explode and parts list", "use it on a site"],
+    tools: [...COMMON, "app_builder"],
   },
 ];
 

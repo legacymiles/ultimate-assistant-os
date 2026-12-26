@@ -35,6 +35,7 @@ export const FOLDER_TO_SLUG = {
   "ea-feature-list": "ea-world",
   redesigner: "website-redesigner",
   seedance: "seedance-studio",
+  "three-d-assets": "3d-assets",
   "smart-shot": "smart-shot-videos",
   "video-studio": "video-studio-arena",
   skills: "skills-library",

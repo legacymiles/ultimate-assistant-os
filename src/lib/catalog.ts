@@ -690,6 +690,22 @@ export const PROJECTS: CatalogProject[] = [
     hue: [190, 150],
   },
   {
+    slug: "3d-assets",
+    title: "3D Assets",
+    tag: "Real 3D machines, three at a time, on a drafting table",
+    category: "Image",
+    overview:
+      "Every 3D build in one place. New machines arrive three at a time as concepts drawn free with gflow, or from a photo you drop or send " +
+      "the chief engineer (the Jarvis chat on the table). Build it sends one to your PC: five views (plain, side, front, top, exploded), a " +
+      "parts list with sizes in millimetres, a CAD build in Claude's 3D Builds and a Three.js model. The newest is taped down as a blueprint " +
+      "you pull apart with a steel ruler; hold any print for a marking menu; every machine has a blueprint page with its parts table and a " +
+      "copy-paste embed and GLB for your websites and games. Nothing paid: pictures on gflow/Flux, films on WanGP.",
+    status: "live",
+    appUrl: "/apps/3d-assets",
+    iconStyle: "mesh",
+    hue: [150, 48],
+  },
+  {
     slug: "contradicting",
     title: "Contradicting",
     tag: "Receipts for “I never said that”",
@@ -1313,6 +1329,8 @@ export function getProject(slug: string): CatalogProject | null {
  * panel. Neither is wanted, so they keep the animated icon instead.
  */
 const UNPREVIEWABLE = new Set([
+  // The owner's own 3D library; it polls and holds their uploads.
+  "3d-assets",
   // The owner's home: framing it would show their devices and poll them.
   "jarvis-remote",
   // The owner's live task board; it polls the queue every few seconds.

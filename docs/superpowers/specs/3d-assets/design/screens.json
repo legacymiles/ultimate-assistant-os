@@ -1,0 +1,5 @@
+{ "project": "3D Assets — style board", "screens": [
+  { "id": "as-asked", "file": "lane-1.html", "title": "As asked — Hangar plinths (interactive-web-studio)" },
+  { "id": "polished", "file": "lane-2.html", "title": "Polished — Swiss spec sheet (taste-skill)" },
+  { "id": "bold", "file": "lane-3.html", "title": "Bold — Drafting table (awwwards)" }
+] }

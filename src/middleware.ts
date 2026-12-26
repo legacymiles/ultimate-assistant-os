@@ -137,6 +137,9 @@ const TOKEN_AUTH_PATHS = new Set([
   "/api/new-jarvis/requests/video",
   // The clip the owner attached for that session to work from (Custom Video Swap).
   "/api/new-jarvis/requests/input",
+  // A finished 3D asset sent by the PC's 3d-builds forge — same token and pinned
+  // account as the memory MCP, verified in the route.
+  "/api/3d-assets/publish",
   // Parked downloads, drained by the PC helper whenever it is next awake — the
   // phone cannot reach the helper itself, so the job waits here instead. Same
   // token and pinned account as the memory MCP. Exempt by exact match, and

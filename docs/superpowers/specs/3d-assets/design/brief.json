@@ -1,0 +1,46 @@
+{
+  "app": "3D Assets",
+  "request": "a new app called 3d assests that will store all of these - the 3D Builds library, three new assets at a time, used in websites and games",
+  "personality": {
+    "for": "the owner and every site or game that needs a real machine to show",
+    "feeling": ["workshop-proud", "tactile", "curious"],
+    "metaphor": "a drafting-room hangar where every machine stands on a plinth under a work lamp",
+    "voice": "a chief engineer walking you down the bay - short, precise, proud of every bolt"
+  },
+  "lead": { "skill": "interactive-web-studio", "why": "the whole point is a model you spin, take apart and click, which is its speciality" },
+  "specialists": ["3d-builds", "animate", "dataviz"],
+  "layout": "museum-plinth",
+  "directions": [
+    { "name": "As asked", "layout": "museum-plinth", "lead": "interactive-web-studio" },
+    { "name": "Polished", "layout": "swiss-typographic", "lead": "taste-skill" },
+    { "name": "Bold", "layout": "infinite-canvas", "lead": "awwwards" }
+  ],
+  "signature": "turn the detent dial and the machine on the plinth comes apart on rails, then click any part for its real size and how it moves",
+  "components": [
+    { "name": "Marking Menu (hold and flick: explode, download, use in site, film)", "registry": "kokonut", "job": "menu" },
+    { "name": "Detent Dial for the explode amount", "registry": "kokonut", "job": "picker" },
+    { "name": "Status Island for builds running on the PC", "registry": "kokonut", "job": "feedback" },
+    { "name": "Command palette to jump to any asset", "registry": "cmdk", "job": "command" },
+    { "name": "Number Flow part counts and dimensions", "registry": "number-flow", "job": "text" }
+  ],
+  "references": [
+    { "url": "https://tympanus.net/codrops/2026/11/26/houmahani-kane-portfolio/", "took": "one object centre stage that changes for each item" },
+    { "url": "https://kokonutui.com/docs/components/marking-menu", "took": "radial hold and flick actions instead of a button row" },
+    { "url": "https://www.awwwards.com/sites/opal-tadpole", "took": "the product rotates and explodes as the page's main event" }
+  ],
+  "assets": [
+    { "skill": "3d-builds", "makes": "every machine on the plinths, its views and parts list" },
+    { "skill": "h3-scroll-world", "makes": "a slow hangar fly-through loop behind the empty-state" }
+  ],
+  "axes": {
+    "ground": "blueprint-cyan drafting paper with a graphite grid",
+    "palette": "drafting cyan + safety orange on warm paper, graphite ink",
+    "type": "technical condensed sans + engineering mono for every dimension",
+    "layout": "museum plinths down a hangar bay",
+    "hero": "the newest machine assembles itself on its plinth",
+    "signature": "detent dial explode with part spec callouts",
+    "imagery": "real Three.js models and the gflow views",
+    "motion": "precise mechanical easing, parts slide on rails"
+  },
+  "dir": "docs/superpowers/specs/3d-assets/design"
+}
