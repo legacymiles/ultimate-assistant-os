@@ -1,10 +1,28 @@
 [
  {
-  "id": "b6d7657e:ai-rankings",
+  "id": "abf2d8de:jarvis",
   "date": "2026-12-25",
-  "slug": "ai-rankings",
-  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
-  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
+  "slug": "jarvis",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found both rows from \"remove 418 alder and that apt number from my profile\", both cards were answered, both rows went — and both were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf2d8de:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found both rows from \"remove 418 alder and that apt number from my profile\", both cards were answered, both rows went — and both were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "abf2d8de:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found both rows from \"remove 418 alder and that apt number from my profile\", both cards were answered, both rows went — and both were back on the next page load.",
   "group": "supporting",
   "source": "git"
  },
@@ -14,15 +32,6 @@
   "slug": "chat-shell",
   "title": "The Generate button actually paints its gradient",
   "detail": "A global unlayered 'button { background: none }' rule beat every Tailwind bg-* utility, so the send button had no colour at all. The gradient now lives in a .chat-send class, which outranks that rule.",
-  "group": "supporting",
-  "source": "git"
- },
- {
-  "id": "de2317fa:ai-rankings",
-  "date": "2026-12-25",
-  "slug": "ai-rankings",
-  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
-  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
   "group": "supporting",
   "source": "git"
  },

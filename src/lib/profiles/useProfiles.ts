@@ -17,11 +17,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { loadLocal, saveSynced } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { applyChanges, newId, type Applied } from "./changes";
+import { clearFromRecord, restoreToRecord } from "./recordLink";
 import { importRecallProfiles, syncLifeRecord } from "./imports";
 import { libraryMediaFor, readRecall, syncToRecall } from "./recallBridge";
 import { emptyProfiles, seedProfiles } from "./seed";
 import { hueOf, whereLabel } from "./tree";
-import type { Change, LogEntry, Media, ProfilesData } from "./types";
+import type { Change, LogEntry, Media, ProfilesData, RecordUndo } from "./types";
+import { getRecord, saveRecord } from "@/lib/jarvis/record/store";
 import type { RecallData } from "@/lib/recall/types";
 import { useProfilesLive } from "@/lib/identity/live";
 
@@ -49,6 +51,34 @@ async function withImports(base: ProfilesData): Promise<ProfilesData | null> {
 }
 
 export const STORE_KEY = "profiles:v1";
+
+/**
+ * Take the named keys out of the Life record, and keep what was there.
+ *
+ * Quiet by design: a device with no Life record is an ordinary state, and a
+ * failure here must not stop the profile row from being removed — the row is
+ * what the owner asked about, and leaving it in place because a second store
+ * was unreachable is the worse half to fail on.
+ */
+function dropFromRecord(keys: string[]): RecordUndo | undefined {
+  try {
+    const r = clearFromRecord(getRecord(), keys);
+    if (!r.undo) return undefined;
+    saveRecord(r.record);
+    return r.undo;
+  } catch {
+    return undefined;
+  }
+}
+
+function putBackInRecord(undo: RecordUndo | undefined): void {
+  if (!undo) return;
+  try {
+    saveRecord(restoreToRecord(getRecord(), undo));
+  } catch {
+    /* no Life record on this device */
+  }
+}
 
 function load(): ProfilesData {
   const got = loadLocal<ProfilesData | null>(STORE_KEY, null);
@@ -174,6 +204,9 @@ export function useProfiles(): ProfilesStore {
       const r = applyChanges(ref.current, changes);
       if (!r.done.length) return r;
       const focus = r.focus ?? "root";
+      // A removed row whose value lives in the Life record has to leave the
+      // record too, or `withImports` puts it straight back on the next load.
+      const record = r.recordKeys.length ? dropFromRecord(r.recordKeys) : undefined;
       const entry: LogEntry = {
         id: newId("log"),
         at: Date.now(),
@@ -181,6 +214,7 @@ export function useProfiles(): ProfilesStore {
         where: r.data.nodes[focus] ? whereLabel(r.data, focus) : "",
         hue: r.data.nodes[focus] ? hueOf(r.data, focus) : 208,
         undo: r.undo,
+        ...(record ? { record } : {}),
       };
       commit({ ...r.data, log: [entry, ...r.data.log].slice(0, 80) });
       return { ...r, logId: entry.id };
@@ -193,6 +227,9 @@ export function useProfiles(): ProfilesStore {
       const entry = ref.current.log.find((l) => l.id === logId);
       if (!entry || entry.undone) return;
       const r = applyChanges(ref.current, entry.undo);
+      // Both halves come back together: the row, and the record value it was
+      // filled from. One without the other is the half-undo nobody can see.
+      putBackInRecord(entry.record);
       commit({ ...r.data, log: r.data.log.map((l) => (l.id === logId ? { ...l, undone: true } : l)) });
     },
     [commit],

@@ -33,11 +33,13 @@ import {
   type NewFact,
 } from "./intake";
 import { applyChanges, newId } from "@/lib/profiles/changes";
+import { clearFromRecord } from "@/lib/profiles/recordLink";
+import { getRecord, saveRecord } from "@/lib/jarvis/record/store";
 import { seedProfiles } from "@/lib/profiles/seed";
 import { hueOf, whereLabel } from "@/lib/profiles/tree";
 import { STORE_KEY as PROFILES_KEY } from "@/lib/profiles/useProfiles";
 import { PROFILES_EXTERNAL_CHANGE } from "@/lib/identity/sync";
-import type { LogEntry, ProfilesData } from "@/lib/profiles/types";
+import type { LogEntry, ProfilesData, RecordUndo } from "@/lib/profiles/types";
 
 const listeners = new Set<(s: IntakeStore) => void>();
 
@@ -73,6 +75,11 @@ export function keepOnBoard(fact: IntakeFact): { ok: boolean; created: boolean; 
     };
   }
   const focus = r.focus ?? "root";
+  // The row is only half of it. A detail the Life record holds is re-imported
+  // into My Profile every time Profiles loads, so a removal that stops at the
+  // board is undone a minute later by the app itself — which is exactly what
+  // the owner saw. Take it out of the record too, and remember what it was.
+  const record: RecordUndo | undefined = r.recordKeys.length ? dropFromRecord(r.recordKeys) : undefined;
   const entry: LogEntry = {
     id: newId("log"),
     at: Date.now(),
@@ -80,10 +87,26 @@ export function keepOnBoard(fact: IntakeFact): { ok: boolean; created: boolean; 
     where: r.data.nodes[focus] ? whereLabel(r.data, focus) : "",
     hue: r.data.nodes[focus] ? hueOf(r.data, focus) : 208,
     undo: r.undo,
+    ...(record ? { record } : {}),
   };
   saveSynced(PROFILES_KEY, { ...r.data, log: [entry, ...r.data.log].slice(0, 80) });
   if (typeof window !== "undefined") window.dispatchEvent(new Event(PROFILES_EXTERNAL_CHANGE));
   return { ok: true, created, said: keptLine(fact, created) };
+}
+
+/**
+ * Clear the named keys out of the Life record and hand back what was there,
+ * for the log entry's Undo. A device with no record is an ordinary state.
+ */
+function dropFromRecord(keys: string[]): RecordUndo | undefined {
+  try {
+    const r = clearFromRecord(getRecord(), keys);
+    if (!r.undo) return undefined;
+    saveRecord(r.record);
+    return r.undo;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The board, read exactly as the Profiles page reads it — seed fallback and all. */

@@ -281,6 +281,23 @@ export interface LogEntry {
   hue: number;
   undo: Change[];
   undone?: boolean;
+  /**
+   * What to put back in the Life record if this is undone.
+   *
+   * A row that came from the Life record is removed from BOTH, or the record
+   * puts it straight back on the next page load (see recordLink.ts). Undo has
+   * to carry the record half too, or "Undo" would restore the row and leave
+   * the detail missing from the record it was filling forms from.
+   */
+  record?: RecordUndo;
+}
+
+/** The Life record values a removal took out, and where they came from. */
+export interface RecordUndo {
+  /** field key → the value it held. */
+  fields?: Record<string, string>;
+  /** group id → the whole entry, as it was. */
+  entries?: { group: string; entry: unknown }[];
 }
 
 export interface ProfilesData {
@@ -325,7 +342,7 @@ export type Change =
   | { op: "delete_node"; node: string }
   | { op: "restore_node"; node: string }
   | { op: "unlink_node"; node: string; into: string }
-  | { op: "restore_item"; node: string; section: string; sectionIndex: number; index: number; item: Item; sectionTitle: string; sectionIcon?: string }
+  | { op: "restore_item"; node: string; section: string; sectionIndex: number; index: number; item: Item; sectionTitle: string; sectionIcon?: string; recordKey?: string }
   | { op: "remove_media"; node: string; ids: string[] }
   | { op: "forget"; id: string }
   // The page's own settings edits (colour, icon, privacy) — never from a brain.

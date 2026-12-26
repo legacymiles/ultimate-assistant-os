@@ -127,6 +127,7 @@
   "mustKeep": [
    "One approval queue. The Desk column and the popup read the same `pendingApprovals` and answer through the same callbacks. Never a second card path, and never both on screen at once.",
    "A removal is found by what the owner said — label or value, and \"my/me/mine\" means their own profile. A chat that answers \"tell me how it is labelled\" has failed.",
+   "A removal survives a reload. A row the Life record fills is taken out of the record as well (`profiles/recordLink.ts`); otherwise `syncLifeRecord` puts it back on the next load and the owner is told something was deleted that was not.",
    "A model still never deletes. `profile_remove` only ever raises the confirm card.",
    "Every chat keeps a mic, and it is never disabled. It is dictation, not an audio model: no chat may gate it on which model is picked.",
    "Asking for several pictures asks the drawer ONCE. `draw_image` must never loop a single-image call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures that match nothing, and before the daily rule landed it also spent one Nano Banana 3 per picture.",
@@ -6505,6 +6506,8 @@
    "Syncs across devices via the hub's app_state blob sync when Supabase is configured; local only otherwise."
   ],
   "mustKeep": [
+   "A removal has two halves. A row the Life record fills is bound to it by `node.recordKeys`. `applyChanges` cuts that binding on `remove_item` and names the key; whoever writes the board (the Profiles page, the Forms intake) clears the value out of the record too. A removal that stops at the board is undone by `withImports` on the next page load — that is exactly what the owner saw on 2026-12-25, twice.",
+   "Undo puts both halves back. The log entry carries `record`, the restore relinks `recordKeys`, and the record is filled again — otherwise Undo restores a row the record no longer holds, and the next load adds a second copy beside it.",
    "A held row is held everywhere. `secret`/`noAi` rows stay out of `resolve.ts` candidates, the `forAgent` digest, `recallBridge` notes, the Websites library and `cardDetail`'s rows — they are counted as \"kept back\" instead. Marking a row private has to be the end of it.",
    "No model may flip it. `hold_item` stays out of `PUBLIC_OPS`, so `sanitizeChanges` drops it from anything a brain returns.",
    "Nothing is held back quietly that a form might need. Only `never`-level rows are marked on their own; `warn` asks.",
@@ -6607,6 +6610,7 @@
     "src/lib/profiles/forAgent.test.ts",
     "src/lib/profiles/integrations.test.ts",
     "src/lib/profiles/profiles.test.ts",
+    "src/lib/profiles/recordLink.test.ts",
     "src/lib/profiles/research.test.ts",
     "src/lib/profiles/sensitive.test.ts",
     "src/lib/profiles/style.test.ts"

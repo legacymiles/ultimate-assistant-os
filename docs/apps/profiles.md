@@ -2,7 +2,13 @@
 
 Route: `/apps/profiles` · Category: AI · Live
 
-Record reviewed: 2026-12-25 — a row can be held back from the AI, and the board says when one should be
+Record reviewed: 2026-12-25 — **a removed detail stays removed**, and a row can be held back
+from the AI. The first half was measured live: the owner asked the chat twice to take an
+address off his profile, the card came up, the row went — and it was back on the next
+page load, because `syncLifeRecord` re-imports the Life record into My Profile every time
+Profiles mounts and the address was still in the record. A removal now cuts the binding in
+`recordKeys` AND clears the value out of the record, with both halves carried by Undo
+(`recordLink.ts`). The board also says when a row should be private and isn't
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -244,6 +250,14 @@ tab bars.
 
 ## Must keep working
 
+- **A removal has two halves.** A row the Life record fills is bound to it by
+  `node.recordKeys`. `applyChanges` cuts that binding on `remove_item` and names the key;
+  whoever writes the board (the Profiles page, the Forms intake) clears the value out of the
+  record too. A removal that stops at the board is undone by `withImports` on the next page
+  load — that is exactly what the owner saw on 2026-12-25, twice.
+- **Undo puts both halves back.** The log entry carries `record`, the restore relinks
+  `recordKeys`, and the record is filled again — otherwise Undo restores a row the record no
+  longer holds, and the next load adds a second copy beside it.
 - **A held row is held everywhere.** `secret`/`noAi` rows stay out of `resolve.ts` candidates,
   the `forAgent` digest, `recallBridge` notes, the Websites library and `cardDetail`'s rows —
   they are counted as "kept back" instead. Marking a row private has to be the end of it.
@@ -334,6 +348,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/profiles/forAgent.test.ts`
 - `src/lib/profiles/integrations.test.ts`
 - `src/lib/profiles/profiles.test.ts`
+- `src/lib/profiles/recordLink.test.ts`
 - `src/lib/profiles/research.test.ts`
 - `src/lib/profiles/sensitive.test.ts`
 - `src/lib/profiles/style.test.ts`

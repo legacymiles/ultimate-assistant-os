@@ -5,9 +5,10 @@ Route: `/apps/jarvis` · Category: AI · Live
 Record reviewed: 2026-12-25 — **Every chat got a mic, a removal finds the thing you
 named by name, and the chat grew a Desk.** Dictation sits in the one composer, so every chat
 pane has a labelled Talk button that is never disabled — it listens in the browser, so the
-model being text-only changes nothing. "remove 418 alder from my profile" now finds the row
-by the words the owner said, with "my profile" meaning theirs, and a miss answers with what
-is actually on the profile instead of asking for a label. At desktop width the approvals
+model being text-only changes nothing. a removal now finds the row
+by the words the owner said, with "my profile" meaning theirs, a miss answers with what
+is actually on the profile instead of asking for a label, and — found by testing it live — the
+detail is taken out of the Life record too, so it does not come back on the next page load. At desktop width the approvals
 stand in a **Desk** column beside the chat instead of a popup over it. The same day: **Borrowed sign-ins stopped being dead ends, and the Router found
 the models it could not see.** gflow (Google Flow) and Claude on the PC are both sessions Jarvis
 borrows from another site, and both expired without a way back: a gflow workflow stopped a whole
@@ -1572,6 +1573,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 - **A removal is found by what the owner said** — label or value, and "my/me/mine" means their
   own profile. A chat that answers "tell me how it is labelled" has failed.
+- **A removal survives a reload.** A row the Life record fills is taken out of the record as
+  well (`profiles/recordLink.ts`); otherwise `syncLifeRecord` puts it back on the next load and
+  the owner is told something was deleted that was not.
 - **A model still never deletes.** `profile_remove` only ever raises the confirm card.
 - **Every chat keeps a mic, and it is never disabled.** It is dictation, not an audio model: no
   chat may gate it on which model is picked.

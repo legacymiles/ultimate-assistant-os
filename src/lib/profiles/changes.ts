@@ -44,6 +44,12 @@ export interface Applied {
   created: Record<string, string>;
   /** The node most of the set touched, for "Open it". */
   focus: string | null;
+  /**
+   * Life-record keys this set unlinked, because the row they filled was
+   * removed. The caller clears them from the record itself — see
+   * recordLink.ts for why a removal that stops here does not stick.
+   */
+  recordKeys: string[];
 }
 
 /** Resolve "new:1"-style refs to the ids they were given earlier in the set. */
@@ -69,6 +75,7 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
   const skipped: string[] = [];
   const created: Record<string, string> = {};
   let focus: string | null = null;
+  const recordKeys: string[] = [];
   const node = (id: string): ProfileNode | undefined => data.nodes[ref(id, created)];
 
   for (const c of changes) {
@@ -151,7 +158,16 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
           const s = n.sections[si];
           const index = s.items.findIndex((i) => i.id === c.item);
           const [item] = s.items.splice(index, 1);
-          undo.unshift({ op: "restore_item", node: n.id, section: s.id, sectionIndex: si, index, item, sectionTitle: s.title, sectionIcon: s.icon });
+          // A row the Life record fills is bound to it by `recordKeys`. Cut
+          // that binding here and name the key, so the caller can take the
+          // value out of the record too — a removal that only empties the
+          // profile is undone by the next page load, which re-imports it.
+          const bound = Object.entries(n.recordKeys ?? {}).find(([, id]) => id === c.item)?.[0];
+          if (bound) {
+            delete n.recordKeys![bound];
+            recordKeys.push(bound);
+          }
+          undo.unshift({ op: "restore_item", node: n.id, section: s.id, sectionIndex: si, index, item, sectionTitle: s.title, sectionIcon: s.icon, recordKey: bound });
           // No empty sections, ever.
           if (!s.items.length) n.sections.splice(si, 1);
           done.push(`Removed ${item.k} from ${n.name}`);
@@ -191,6 +207,9 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
           n.sections.splice(Math.min(c.sectionIndex, n.sections.length), 0, s);
         }
         s.items.splice(Math.min(c.index, s.items.length), 0, c.item);
+        // Put the Life-record binding back with the row, so the record keeps
+        // filling this row instead of adding a second copy beside it.
+        if (c.recordKey) n.recordKeys = { ...(n.recordKeys ?? {}), [c.recordKey]: c.item.id };
         undo.unshift({ op: "remove_item", item: c.item.id });
         done.push(`Put back ${c.item.k}`);
         break;
@@ -365,7 +384,7 @@ export function applyChanges(input: ProfilesData, changes: Change[]): Applied {
         skipped.push("Jarvis asked for something Profiles can't do yet.");
     }
   }
-  return { data, undo, done, skipped, created, focus };
+  return { data, undo, done, skipped, created, focus, recordKeys };
 }
 
 /** One line for a change card, before it is applied. */
