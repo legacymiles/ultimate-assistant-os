@@ -2755,3 +2755,29 @@ video.dance-tile__player { object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {
   .chat-send-sheen { animation: none; opacity: 0; }
 }
+
+/* The Clear layout of the shared composer (ChatComposer layout="clear"): a
+   numbered two-step box, settings labelled above each control, and one big
+   Generate bar under them. Written for the owner's approved Styleprint pick. */
+.chat-clear .cc-step { padding: 20px 22px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.chat-clear .cc-steplabel { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.chat-clear .cc-steplabel h3 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+.chat-clear .cc-steplabel > span:not(.cc-num) { margin-left: auto; font-size: 14px; color: var(--ink-2, #9aa0b4); }
+.chat-clear .cc-num {
+  width: 26px; height: 26px; border-radius: 999px; flex: 0 0 auto;
+  display: grid; place-items: center; font-size: 14px; font-weight: 700; color: #fff;
+  background: var(--color-brand, #6366f1);
+}
+.chat-clear textarea {
+  min-height: 104px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.10);
+  background-color: rgba(0, 0, 0, 0.3); font-size: 16.5px; padding: 15px 16px;
+}
+.chat-clear textarea:focus { border-color: var(--color-brand, #6366f1); box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.18); }
+.chat-clear .cc-attach { margin-top: 12px; }
+.chat-clear .cc-settings { display: flex; flex-wrap: wrap; gap: 12px 14px; }
+.chat-clear .cc-go {
+  display: flex; align-items: center; gap: 12px; padding: 18px 22px;
+  background: linear-gradient(180deg, rgba(124, 92, 255, 0.07), rgba(124, 92, 255, 0.02));
+}
+.chat-clear .cc-go > .chat-send { flex: 1 1 auto; height: 60px; border-radius: 18px; font-size: 19px; justify-content: center; }
+.chat-clear .cc-go > span { display: contents; }

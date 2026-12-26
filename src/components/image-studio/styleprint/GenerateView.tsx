@@ -119,17 +119,21 @@ async function toDataUrl(file: File): Promise<string> {
 
 /** One compact dropdown for the dock: a label and a value, not a labelled row. */
 function Chip({ title, value, onChange, options }: { title: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  // The title is printed above the control, not hidden: a setting nobody can
+  // name is the one they never change, and the Clear look labels every one.
   return (
-    <label className="sp-chip" title={title}>
-      <span className="sr-only">{title}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={title}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <span className="sp-field">
+      <span className="sp-field-label">{title}</span>
+      <label className="sp-chip" title={title}>
+        <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={title}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </span>
   );
 }
 
@@ -472,6 +476,13 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
           placeholder={`What should ${style.name} draw? A woman stepping out of a taxi outside a chip shop…`}
           label={`What should ${style.name} draw?`}
           sendLabel="Generate"
+          layout="clear"
+          clear={{
+            ask: "Say what you want a picture of",
+            askHint: `${style.name} does the look`,
+            settings: "Settings",
+            settingsHint: "Fine as they are",
+          }}
           controls={
             <div className="sp-dock">
               {/* NOT cloudOnly. That flag is for a surface the SERVER runs, and it is

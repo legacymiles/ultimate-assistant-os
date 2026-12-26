@@ -50,6 +50,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ClipboardEvent as ReactClipboardEvent,
   type FocusEvent as ReactFocusEvent,
+  type DragEvent as ReactDragEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -94,6 +95,13 @@ export function fileMatchesAccept(file: File, accept: string): boolean {
 
 function asAttachment(a: string | ChatAttachment): ChatAttachment {
   return typeof a === "string" ? { src: a, kind: "image" } : { kind: "image", ...a };
+}
+
+export interface ClearSteps {
+  ask: string;
+  askHint?: string;
+  settings: string;
+  settingsHint?: string;
 }
 
 export interface ChatComposerProps {
@@ -188,6 +196,10 @@ export interface ChatComposerProps {
   /** Said to screen readers, since the box itself carries no visible label. */
   label?: string;
   className?: string;
+  /** "bar" is the one-line-dock look every chat uses. "clear" is the numbered two-step page the owner picked for Styleprint: 1 say it, 2 settings, then one big button. */
+  layout?: "bar" | "clear";
+  /** The step wording for layout "clear". */
+  clear?: ClearSteps;
 }
 
 export function ChatComposer({
@@ -225,6 +237,8 @@ export function ChatComposer({
   dataAttrs,
   label = "Your message",
   className = "",
+  layout = "bar",
+  clear,
 }: ChatComposerProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const box = textareaRef ?? own;
@@ -299,27 +313,25 @@ export function ChatComposer({
     if (canSend) onSend();
   };
 
-  return (
-    <div
-      className={`chat-composer relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
-      {...dataAttrs}
-      onDragOver={(e) => {
-        if (!onAttach) return;
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        if (!onAttach) return;
-        e.preventDefault();
-        setOver(false);
-        take(e.dataTransfer.files);
-      }}
-    >
-      {overlay}
 
-      {/* The pictures, before they are sent. An attachment you cannot see or
-          take off is the thing that sends the wrong photo. */}
+  const dragProps = {
+    onDragOver: (e: ReactDragEvent<HTMLDivElement>) => {
+      if (!onAttach) return;
+      e.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: ReactDragEvent<HTMLDivElement>) => {
+      if (!onAttach) return;
+      e.preventDefault();
+      setOver(false);
+      take(e.dataTransfer.files);
+    },
+  };
+
+  // The pieces both layouts share. Written once, placed by the layout.
+  const thumbsEl = (
+    <>
       {shown.length ? (
         <ul className="flex flex-wrap gap-2 px-3 pt-3">
           {shown.map((a, n) => (
@@ -358,12 +370,10 @@ export function ChatComposer({
           ))}
         </ul>
       ) : null}
-
-      {above}
-
-      <label className="sr-only" htmlFor={boxId}>
-        {label}
-      </label>
+    </>
+  );
+  const fieldEl = (
+    <>
       <textarea
         id={boxId}
         ref={box}
@@ -400,8 +410,10 @@ export function ChatComposer({
         }}
         className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[14px] leading-6 text-ink outline-none placeholder:text-ink-faint disabled:opacity-60"
       />
-
-      <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+    </>
+  );
+  const attachEl = (
+    <>
         {canAttach ? (
           <>
             <input
@@ -436,10 +448,10 @@ export function ChatComposer({
             </button>
           </>
         ) : null}
-
-        {controls}
-
-        <span className="ml-auto flex shrink-0 items-center gap-2">
+    </>
+  );
+  const micEl = (
+    <>
           {mic ? (
             <button
               type="button"
@@ -465,7 +477,10 @@ export function ChatComposer({
               <span>{talk.on ? "Listening" : "Talk"}</span>
             </button>
           ) : null}
-          {trailing}
+    </>
+  );
+  const sendEl = (
+    <>
           {/* While a turn runs, the one button calls it off rather than sitting
               there as a spinner you cannot press. Without `onStop` it is the
               spinner, because there is nothing to stop. Both buttons are the
@@ -502,14 +517,81 @@ export function ChatComposer({
               )}
             </button>
           )}
-        </span>
-      </div>
-
+    </>
+  );
+  const footEl = (
+    <>
       {talk.error || micNote ? (
         <p className="border-t border-line-soft px-4 py-2 text-[15px] text-brand">{talk.error || micNote}</p>
       ) : footnote ? (
         <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p>
       ) : null}
+    </>
+  );
+
+  if (layout === "clear") {
+    return (
+      <div
+        className={`chat-composer chat-clear relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
+        {...dataAttrs}
+        {...dragProps}
+      >
+        {overlay}
+        {thumbsEl}
+        {above}
+        <label className="sr-only" htmlFor={boxId}>
+          {label}
+        </label>
+        <section className="cc-step">
+          <header className="cc-steplabel">
+            <span className="cc-num">1</span>
+            <h3>{clear?.ask ?? "What do you want?"}</h3>
+            {clear?.askHint ? <span>{clear.askHint}</span> : null}
+          </header>
+          {fieldEl}
+          <div className="cc-attach">{attachEl}</div>
+        </section>
+        <section className="cc-step">
+          <header className="cc-steplabel">
+            <span className="cc-num">2</span>
+            <h3>{clear?.settings ?? "Settings"}</h3>
+            {clear?.settingsHint ? <span>{clear.settingsHint}</span> : null}
+          </header>
+          <div className="cc-settings">{controls}</div>
+        </section>
+        <div className="cc-go">
+          {micEl}
+          {trailing}
+          {sendEl}
+        </div>
+        {footEl}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`chat-composer relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
+      {...dataAttrs}
+      {...dragProps}
+    >
+      {overlay}
+      {thumbsEl}
+      {above}
+      <label className="sr-only" htmlFor={boxId}>
+        {label}
+      </label>
+      {fieldEl}
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+        {attachEl}
+        {controls}
+        <span className="ml-auto flex shrink-0 items-center gap-2">
+          {micEl}
+          {trailing}
+          {sendEl}
+        </span>
+      </div>
+      {footEl}
     </div>
   );
 }

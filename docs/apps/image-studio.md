@@ -2,7 +2,7 @@
 
 Route: `/apps/image-studio` · Category: Image · Live
 
-Record reviewed: 2026-12-25 — every chat on the page is on the hub's one shared composer; gflow (Nano Banana) is the main engine, and it can now draw from a photo you attach. How anything in this repo draws a picture: `docs/images.md`.
+Record reviewed: 2026-12-25 — Styleprint's chat is the Clear layout the owner approved (numbered: 1 say what you want with the photo under it, 2 settings with each one labelled, one big Generate bar). It is `layout="clear"` on the shared ChatComposer, so any chat can take it.  every chat on the page is on the hub's one shared composer; gflow (Nano Banana) is the main engine, and it can now draw from a photo you attach. How anything in this repo draws a picture: `docs/images.md`.
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
