@@ -1,5 +1,68 @@
 [
  {
+  "id": "0baae47a:3d-assets",
+  "date": "2026-12-26",
+  "slug": "3d-assets",
+  "title": "The clipboard chat wears main's new one-box chat in paper and ink, with its full name showing",
+  "detail": "main restyled the chat (one border, a spotlight header strip). The old lane-card rules painted that header near-black; now the panel has an ink edge, a pale header strip, the lane name wraps instead of cutting to \"BUILD …\", and the model button sits on its own 44 px line. Checked at 1280 and 375 px.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "aa6a52d9:3d-assets",
+  "date": "2026-12-26",
+  "slug": "3d-assets",
+  "title": "New app — the build table where every 3D machine lives, with a chat that builds from a photo",
+  "detail": "/apps/3d-assets, built from the owner's pick (lane 3, the drafting table): a pull-to-explode steel ruler, blueprint sheets with five views and the parts list, concepts to Build it or Pass, a ⌘K finder, a hold-for menu, six build stamps and \"Use it in a site\". \"Ask the chief\" is the Jarvis chat on a ",
+  "group": "core",
+  "source": "git"
+ },
+ {
+  "id": "aa6a52d9:jarvis-chat",
+  "date": "2026-12-26",
+  "slug": "jarvis-chat",
+  "title": "New app — the build table where every 3D machine lives, with a chat that builds from a photo",
+  "detail": "/apps/3d-assets, built from the owner's pick (lane 3, the drafting table): a pull-to-explode steel ruler, blueprint sheets with five views and the parts list, concepts to Build it or Pass, a ⌘K finder, a hold-for menu, six build stamps and \"Use it in a site\". \"Ask the chief\" is the Jarvis chat on a ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "aa6a52d9:fonts",
+  "date": "2026-12-26",
+  "slug": "fonts",
+  "title": "New app — the build table where every 3D machine lives, with a chat that builds from a photo",
+  "detail": "/apps/3d-assets, built from the owner's pick (lane 3, the drafting table): a pull-to-explode steel ruler, blueprint sheets with five views and the parts list, concepts to Build it or Pass, a ⌘K finder, a hold-for menu, six build stamps and \"Use it in a site\". \"Ask the chief\" is the Jarvis chat on a ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "aa6a52d9:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "New app — the build table where every 3D machine lives, with a chat that builds from a photo",
+  "detail": "/apps/3d-assets, built from the owner's pick (lane 3, the drafting table): a pull-to-explode steel ruler, blueprint sheets with five views and the parts list, concepts to Build it or Pass, a ⌘K finder, a hold-for menu, six build stamps and \"Use it in a site\". \"Ask the chief\" is the Jarvis chat on a ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57c4c9f6:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Every brief names its gallery and registry sources and an asset skill; new 3d-builds skill",
+  "detail": "The owner: \"it has to use the websites that i gave u before for components and ideas like, 21st.dev, awwards … i have really cool design skills that should be using my h3 video\". brief.mjs now refuses a brief with no gallery reference, no registry reference, or no asset skill from the free studio. T",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "dfbec766:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A gap auditor, and a design gate that blocks the tile grid",
+  "detail": "The mockup gate is now enforced by hooks, not prose. Before any page, component or stylesheet is written it checks, in order: a design lead skill was really invoked (PostToolUse Skill hook), a design brief passed brief.mjs (personality from the request, a layout archetype that is not a card/tile gri",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "ecb309f4:jarvis-chat",
   "date": "2026-12-26",
   "slug": "jarvis-chat",
