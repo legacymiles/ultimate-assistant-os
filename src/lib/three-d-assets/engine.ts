@@ -123,10 +123,14 @@ export function upsertAsset(lib: Library, incoming: unknown, now = new Date().to
   const a = normalizeAsset(incoming, now);
   if (!a) throw new AssetError("That asset has no valid slug.");
   const prev = lib.assets.find((x) => x.slug === a.slug);
+  // Only what the update CARRIES changes. The PC sends a file as just {slug, files}; spreading the
+  // normalised copy would overwrite the title with the slug and blank the material and size.
+  const carried = incoming && typeof incoming === "object" ? Object.keys(incoming as object) : [];
+  const given = Object.fromEntries(carried.filter((k) => k in a).map((k) => [k, a[k as keyof Asset]])) as Partial<Asset>;
   const merged: Asset = prev
     ? {
         ...prev,
-        ...a,
+        ...given,
         created: prev.created,
         stage: STAGES.indexOf(a.stage) >= STAGES.indexOf(prev.stage) ? a.stage : prev.stage,
         files: { ...prev.files, ...a.files },

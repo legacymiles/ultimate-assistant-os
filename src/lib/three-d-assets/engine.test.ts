@@ -10,6 +10,18 @@ const empty = (): Library => ({ v: 1, assets: [] });
 const concept = (slug: string) => ({ slug, title: slug, stage: "concept", source: "drawn", files: { concept: `${slug}/concept.jpg` } });
 
 describe("3D Assets library", () => {
+  it("a file-only update keeps the title, material and overall size it does not carry", () => {
+    let lib = upsertAsset(empty(), { ...concept("turbine"), title: "Tidal Turbine", material: "carbon fibre", stage: "parts", overall_mm: [14600, 10400, 9800], madeWith: ["gflow (free)"] }, T0);
+    lib = upsertAsset(lib, { slug: "turbine", files: { plain: "turbine/plain.jpg" } }, T1);
+    const a = lib.assets[0];
+    expect(a.title).toBe("Tidal Turbine");
+    expect(a.material).toBe("carbon fibre");
+    expect(a.overall_mm).toEqual([14600, 10400, 9800]);
+    expect(a.madeWith).toEqual(["gflow (free)"]);
+    expect(a.stage).toBe("parts");
+    expect(a.files.plain).toBe("turbine/plain.jpg");
+  });
+
   it("adds without duplicates and keeps newest first", () => {
     let lib = upsertAsset(empty(), concept("crawler"), T0);
     lib = upsertAsset(lib, concept("organ"), T1);

@@ -342,6 +342,8 @@
   .tda *, .tda *::before, .tda *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 @media (max-width: 1439px) and (min-width: 901px) { .tda-island .bar { display: none; } .tda-rail-item .rs { display: none; } .tda-rail-item svg { grid-row: auto; } }
+/* A laptop-width rail: every label still fits on one line — the icons and the brand line step aside first. */
+@media (max-width: 1279px) and (min-width: 901px) { .tda-brand { min-width: 0; } .tda-brand b { font-size: 30px; } .tda-brand span { display: none; } .tda-rail-item { grid-template-columns: 1fr; padding: 9px 10px; } .tda-rail-item svg { display: none; } .tda-rail-item .rl { font-size: 17px; } .tda-rail-item[data-primary] { min-width: 0; flex: 1.25 1 0; } }
 
 /* ---------------- phone: the table becomes a stack ---------------- */
 @media (max-width: 900px) {
