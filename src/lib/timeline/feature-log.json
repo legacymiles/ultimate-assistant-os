@@ -1,5 +1,14 @@
 [
  {
+  "id": "38028406:3d-assets",
+  "date": "2026-12-26",
+  "slug": "3d-assets",
+  "title": "A file upload no longer renames the machine to its slug, and the rail fits a laptop screen",
+  "detail": "Found on the live site right after the first deploy: every machine showed as \"TIDAL-TURBINE-CARBON\" with no overall size. The PC sends each picture as just {slug, files}, and the merge spread a normalised copy over the record — the title fell back to the slug and the material, size and \"made with\" w",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "0baae47a:3d-assets",
   "date": "2026-12-26",
   "slug": "3d-assets",
