@@ -56,7 +56,8 @@ export async function resolveTyping(intent: TypeIntent, c: Candidate, saved: Sav
   const ctx = { box, snippets: snippetsFrom(c.goal), saved: savedFor(box, saved, rule?.key) };
   if (ctx.snippets.length || ctx.saved.length) {
     const pick = pickWords(
-      await decide(wordsRequest(c.goal, c.snap, ctx), { app: "jarvis-browser", timeoutMs: FAST_TIMEOUT_MS }),
+      // urgent: the second half of one click, inside the same wait.
+      await decide(wordsRequest(c.goal, c.snap, ctx), { app: "jarvis-browser", timeoutMs: FAST_TIMEOUT_MS, urgent: true }),
       ctx,
     );
     if (!pick) return null;

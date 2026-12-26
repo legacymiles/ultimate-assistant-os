@@ -25,6 +25,12 @@ const PRICE_TOLERANCE = 0.5; // 50% drift before it is worth a person's attentio
 
 /** The ROUTER_MODELS array, read out of the TypeScript without compiling it. */
 function tableFrom(source) {
+  // CRLF out, every time. This clone has core.autocrlf=true, so router.ts is
+  // CRLF on disk however it was committed, and every split below looks for
+  // "\n  {\n". Without this the parser found zero models and the check said
+  // "Could not read ROUTER_MODELS" on every Windows machine — a gate that is
+  // red for a reason unrelated to the table is a gate nobody runs.
+  source = source.replace(/\r\n/g, "\n");
   const body = source.slice(source.indexOf("export const ROUTER_MODELS"));
   const models = [];
   for (const block of body.split(/\n  \{\n/).slice(1)) {

@@ -86,3 +86,23 @@ describe("what the Toolbox can show", () => {
     expect(cooling().map((c) => c.model)).toEqual([INKLING]);
   });
 });
+
+describe("a model whose provider is down", () => {
+  it("benches a 503 for minutes, so the next image call does not ask it again", () => {
+    // Measured 2026-12-26: the pinned picture reader 503'd on every image, six
+    // calls over several minutes, while answering text in 1.4 s.
+    expect(isModelRefusal(503)).toBe(true);
+    markRefused("nvidia/nemotron-3.5-super-vl:free", 503, "Provider returned error");
+    const cooling = coolingUntil("nvidia/nemotron-3.5-super-vl:free");
+    expect(cooling).not.toBeNull();
+    expect(cooling!.why).toContain("Provider returned error");
+    expect(skipCooling(["nvidia/nemotron-3.5-super-vl:free", "deepseek/deepseek-v4.1-flash"])).toEqual([
+      "deepseek/deepseek-v4.1-flash",
+    ]);
+  });
+
+  it("still leaves an empty balance to the account, not to the model", () => {
+    expect(isModelRefusal(402)).toBe(false);
+    expect(isModelRefusal(500)).toBe(false);
+  });
+});

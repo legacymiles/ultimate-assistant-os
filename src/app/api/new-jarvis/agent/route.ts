@@ -253,6 +253,10 @@ export async function POST(req: Request) {
           await decide(triageRequest(firstStepText(messages) ?? "", previousReply(messages)), {
             app: "jarvis-triage",
             timeoutMs: TRIAGE_TIMEOUT_MS,
+            // The front door: the person is watching the cursor blink. Jev
+            // answers in 70-500 ms where the free decider takes ~1.2 s, so here
+            // the free rung is slower than the work it was meant to skip.
+            urgent: true,
           }),
         )
       : planFromTriage(null);
@@ -317,7 +321,12 @@ export async function POST(req: Request) {
     (await (async () => {
       const c = fastCandidate(messages, mode, hasBrowser);
       if (!c) return null;
-      const result = await decide(fastRequest(c.goal, c.snap, c.options, c.typables), { app: "jarvis-browser", timeoutMs: FAST_TIMEOUT_MS });
+      // urgent: a click the person is waiting on. See the triage call above.
+      const result = await decide(fastRequest(c.goal, c.snap, c.options, c.typables), {
+        app: "jarvis-browser",
+        timeoutMs: FAST_TIMEOUT_MS,
+        urgent: true,
+      });
       const picked = pickStep(result, c, messages);
       if (!picked || "toolCall" in picked) return picked;
       // Jev chose to type: a second quick call decides the words.

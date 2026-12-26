@@ -29,6 +29,7 @@ import { Storage } from "./Storage";
 import { Icon } from "../../icons";
 import { Brains } from "./Brains";
 import { Models } from "./Models";
+import { SetModels } from "./SetModels";
 import { Spend, useRouterSpend, type RouterSettings } from "./Spend";
 import { ToolsNow } from "./ToolsNow";
 import "./router.css";
@@ -50,6 +51,10 @@ export function RouterTab({
   bridgeUp?: boolean;
 }) {
   const [face, setFace] = useState<Face>("models");
+  // Collapsed to one line by default so the rail stays above the fold on a
+  // phone; one press opens every card. The strip itself is never hidden — the
+  // point of it is that these picks were invisible.
+  const [setOpen, setSetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const { report, settings, setSettings, error, setError, load } = useRouterSpend();
   // The scan runs whatever face is open: the counts on the rail are the reason
@@ -219,6 +224,16 @@ export function RouterTab({
             </span>
           </div>
         </div>
+
+        {/* What is SET, before what is available. These are the picks every app
+            inherits without choosing — the ones the owner could not see. */}
+        <SetModels
+          picked={settings?.model ?? ""}
+          routing={Boolean(settings?.router)}
+          fallbacks={settings?.fallbackModels}
+          open={setOpen}
+          onToggle={() => setSetOpen((v) => !v)}
+        />
 
         {/* The Feature Rail: what this page can do, as words rather than icons. */}
         <nav className="rt-rail" aria-label="Router sections">
