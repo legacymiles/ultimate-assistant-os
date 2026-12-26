@@ -477,7 +477,15 @@ export function planRoute(req: RouteRequest): RoutePlan {
   const atOrAbove = usable.filter((m) => m.id !== pick.id && m.rank >= pick.rank);
   const below = usable.filter((m) => m.id !== pick.id && m.rank < pick.rank);
   const retries = atOrAbove.length ? atOrAbove : below;
-  const models = [pick.id, ...retries.map((m) => m.id)].slice(0, 4);
+  // Five, not the four it was. With INTELLECT-4 (free) there are now FOUR free
+  // rungs, and at $0 they all sort ahead of everything paid — so a four-slot
+  // chain for a plain text request became four free models with no paid net
+  // behind them at all (`lastResort` is empty when the retries are already at or
+  // above the pick's rank, which they are when the pick is rank 1). Measured
+  // 2026-12-26: INTELLECT-4's shared free pool answered 429 to five calls in a
+  // row, so "every free pool is refusing at once" is not hypothetical. One more
+  // slot keeps DeepSeek at the end of the chain.
+  const models = [pick.id, ...retries.map((m) => m.id)].slice(0, 5);
 
   return {
     tier: pick.tier,

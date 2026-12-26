@@ -534,9 +534,21 @@ describe("aiFetch model choice", () => {
     await aiFetch({ body: JSON.stringify({ ...image, max_tokens: 1800, reasoning: { effort: "high" } }) });
     expect(sent[0].reasoning).toEqual({ effort: "high" });
 
-    // Plain text is nobody's business here.
+    // Plain text used to be left alone, and that was the hole: no picture means
+    // no pinned reader, so the guard never ran — while the model the ROUTER
+    // sends plain text to is INTELLECT-4 (free), a reasoning model. A capped
+    // turn there is an empty reply for the same reason as a capped turn with a
+    // photo in it, so the guard now follows the chain, not just the pin.
     sent.length = 0;
     await aiFetch({ body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 1800, messages: [{ role: "user", content: "hi" }] }) });
+    expect(sent[0].reasoning).toEqual({ enabled: false });
+
+    // A chain with no thinker in it keeps its own behaviour: the guard reads the
+    // models the router chose, not "capped, so switch it off everywhere".
+    sent.length = 0;
+    await aiFetch({
+      body: JSON.stringify({ model: DEFAULT_MODEL, max_tokens: 1800, task: { difficulty: "hardest" }, messages: [{ role: "user", content: "hi" }] }),
+    });
     expect(sent[0]).not.toHaveProperty("reasoning");
   });
 

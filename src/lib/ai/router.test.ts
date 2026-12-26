@@ -380,3 +380,25 @@ describe("a picture is never stranded when one vendor's free endpoint is down", 
     }
   });
 });
+
+describe("four free rungs must not push the paid net off the end", () => {
+  it("leaves a paid model at the end of a plain text chain", () => {
+    // INTELLECT-4, the two Nemotrons and the free pool are all $0, so they sort
+    // ahead of everything paid. With a four-slot chain that left a plain text
+    // request with nothing but free models — and `lastResort` empty, because the
+    // retries are already at or above a rank-1 pick. Measured 2026-12-26: the
+    // free pool behind INTELLECT-4 answered 429 five times in a row, so every
+    // free rung refusing at once is a real afternoon, not a thought experiment.
+    const { models, lastResort } = plan();
+    expect(models[0]).toBe("prime-intellect/intellect-4:free");
+    expect(lastResort).toEqual([]);
+    expect(models).toContain("deepseek/deepseek-v4.1-flash");
+  });
+
+  it("still never reaches a paid model before a free one that can serve the request", () => {
+    const { models } = plan();
+    const firstPaid = models.findIndex((id) => !id.endsWith(":free") && id !== "openrouter/free");
+    const lastFree = models.reduce((at, id, i) => (id.endsWith(":free") || id === "openrouter/free" ? i : at), -1);
+    expect(firstPaid).toBeGreaterThan(lastFree);
+  });
+});

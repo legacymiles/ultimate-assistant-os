@@ -662,10 +662,19 @@ async function planCall(raw: BodyInit | null | undefined): Promise<PlannedCall |
   // A skill run: the owner's pin, its weekly cap, or Jev picks the tier it needs.
   if (skill) {
     const r = await routeSkill(skill, body, req, plan);
-    return { body, models: skipCooling(lead(pinned, r.models)), plan, app, skill, route: { tier: r.tier, saved: r.saved }, lastResort: plan.lastResort };
+    const skillChain = skipCooling(lead(pinned, r.models));
+    if (skillChain.some((m) => thinksByDefault(m))) quietThinking(body);
+    return { body, models: skillChain, plan, app, skill, route: { tier: r.tier, saved: r.saved }, lastResort: plan.lastResort };
   }
   // The plan is what the rules say; this is what is actually answering today.
-  return { body, models: skipCooling(lead(pinned, plan.models)), plan, app, lastResort: plan.lastResort };
+  const chain = skipCooling(lead(pinned, plan.models));
+  // The third way a thinking model gets a capped request. A model named by hand
+  // is handled above, a pinned reader a few lines up — but a model the ROUTER
+  // chose reached neither, and the free rungs it reaches for first are thinkers:
+  // the free reader leads every plain text call, and INTELLECT-4 leads the
+  // harder ones. A cap plus thinking is not a worse answer, it is an empty one.
+  if (chain.some((m) => thinksByDefault(m))) quietThinking(body);
+  return { body, models: chain, plan, app, lastResort: plan.lastResort };
 }
 
 /**

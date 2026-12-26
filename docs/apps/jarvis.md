@@ -2,7 +2,17 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-26 — **The chat panel is one box again.** The owner: *"I SAID MAKE
+Record reviewed: 2026-12-26 — **INTELLECT-4 (free) leads every plain text call now, and three
+things that assumed it would not.** The rung itself (`free-text`) landed earlier the same day.
+What it changed underneath: a capped turn on a model the ROUTER chose never got the
+`reasoning: {enabled: false}` guard — only a hand-picked model or a pinned reader did — and the
+model now leading every plain text call is a reasoning model, so the guard follows the chosen
+chain. Four free rungs at $0 also sort ahead of everything paid, which left a plain text chain of
+four free models with no paid net behind it; the chain is five. Measured the same day: the shared
+free pool behind INTELLECT-4 answered 429 to five calls in a row, so every free rung refusing at
+once is a real afternoon.
+
+Before that, the same day: **The chat panel is one box again.** The owner: *"I SAID MAKE
 THE CHAT DIFFERENT ITS UGLY SHOW ME MOCKUPS"*, then *"these are complete new web designs when i
 said to change the chat on the right"*. Four mockups of the right-hand column were shown beside
 a rebuild of what was live, he picked **Clean**, and that is what shipped: one border round the
@@ -107,6 +117,32 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **INTELLECT-4 (free) leads every plain text call, and the three things that assumed it would
+  not (Dec 26 2026)** — the owner: *"add this to my universal chat jarvis router as a free llm …
+  openrouter.ai/prime-intellect/intellect-4:free"*. The rung itself (`free-text` in
+  `src/lib/ai/router.ts`: 1,048,576 tokens, structured outputs, parallel tool calls, reasoning
+  effort, $0, text only) landed earlier the same day. These are what it broke on the way in:
+  - **A capped turn could come back empty.** Reasoning tokens come out of `max_tokens`, and the
+    guard that stops that (`provider.ts quietThinking`) only ran for a model named by hand or a
+    pinned reader — never for one the ROUTER chose. Plain text carries no picture, so there is no
+    pinned reader, so the guard never ran on the rung that now takes every plain text call in the
+    hub. It follows the chosen chain now, and INTELLECT-4 is in `THINKS_BY_DEFAULT`
+    (`src/lib/ai/models.ts`) as a precaution — the 429s below meant nobody could watch it think.
+  - **A plain text request had no paid net.** Four free rungs at $0 all sort ahead of everything
+    paid, so a four-slot chain filled up with free models and dropped DeepSeek off the end — and
+    `lastResort` is empty when the retries already sit at or above a rank-1 pick. The chain is
+    five.
+  - **Measured, not assumed** (26 Dec 2026): the facts came off OpenRouter's model list and
+    `npm run check:router` re-reads them (8 of 8 match). Five live calls came back 429
+    "temporarily rate-limited upstream" from PrimeIntellect's shared pool in under 400 ms — which
+    is what `cooldown.ts` is for, and why the paid net at the end of the chain matters.
+  - **In the chat's own menu** (`new-jarvis/chatModels.ts`) as "INTELLECT-4 · free", text only, so
+    a long conversation can be put on it by hand. Picking a free model by hand still gets the
+    other free models as its rescue.
+  - `cheaper()` in `src/lib/skills/spend.ts` now reads every rung whose name starts "free" as the
+    free tier. It compared against a three-rung ladder, so `free-text`, `free-any` and
+    `free-audio` fell through its off-ladder branch and counted "free → free" as a saving.
 
 - **The Router says what every model takes and makes, and what is already set (Dec 26 2026)** —
   the owner: *"on my router i need to see which llms input and output of images, audio, files,

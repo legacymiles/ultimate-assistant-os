@@ -325,7 +325,10 @@ export function chooseTier(doc: SpendDoc, skill: string, jevPick: string | null,
 /** True when `picked` is a cheaper rung than `wouldBe`. */
 export function cheaper(picked: RouteTier, wouldBe: string): boolean {
   const a = ROUTE_TIERS.indexOf(picked);
-  const b = ROUTE_TIERS.indexOf(wouldBe as RouteTier);
+  // Every rung whose name starts "free" IS the free tier here — free-audio,
+  // free-any and free-harder all cost nothing. Without this they fell through
+  // to the off-ladder branch below and counted "free → free" as a saving.
+  const b = ROUTE_TIERS.indexOf((wouldBe.startsWith("free") ? "free" : wouldBe) as RouteTier);
   // Anything the router would have sent off the three-rung ladder (long / audio /
   // everything) is at least as dear as "hardest".
   return a >= 0 && a < (b < 0 ? ROUTE_TIERS.length - 1 : b);

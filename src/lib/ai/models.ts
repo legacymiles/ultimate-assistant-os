@@ -163,8 +163,21 @@ export async function canRead(model: string, need: Set<string>): Promise<boolean
  * this the hard way; the OrcaCyber pair is here because the Jarvis chat offers
  * them by name, caps every turn at 1,600 tokens, and so would have shown the
  * owner an empty reply every time they picked one.
+ *
+ * INTELLECT-4 (free) is here as a precaution rather than a measurement: it is
+ * the ladder's free REASONING rung (router.ts "free-harder") and OpenRouter
+ * lists include_reasoning, reasoning and reasoning_effort on it, but its shared
+ * free pool answered 429 to all five calls on 26 Dec 2026, so nobody has seen
+ * what a capped reply looks like. Switching reasoning off on a capped call
+ * costs nothing if it turns out not to think; leaving it on costs the whole
+ * answer if it does.
  */
-const THINKS_BY_DEFAULT = new Set([VISION_MODEL, AUDIO_MODEL, ...ORCA_MODELS.map((m) => m.id)]);
+const THINKS_BY_DEFAULT = new Set([
+  VISION_MODEL,
+  AUDIO_MODEL,
+  "prime-intellect/intellect-4:free",
+  ...ORCA_MODELS.map((m) => m.id),
+]);
 
 /** True when this model thinks unless told not to, so a cap has to make room. */
 export function thinksByDefault(model: string): boolean {

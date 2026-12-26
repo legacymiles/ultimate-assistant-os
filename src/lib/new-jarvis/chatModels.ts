@@ -277,6 +277,19 @@ export const OTHER_MODELS: ChatModel[] = [
     makes: ["text"],
     route: "other",
   },
+  {
+    // The free rung with DEPTH rather than eyes (router.ts "free-harder"): a
+    // reasoning model with a million tokens of room, which is why the router now
+    // hands it the harder text work the paid rung used to take. Named here so
+    // the owner can put a long conversation on it by hand — no picture, since
+    // it is text only.
+    id: "prime-intellect/intellect-4:free",
+    label: "INTELLECT-4 · free",
+    why: "Free, and it reasons. A million tokens of room for long text — but it cannot see pictures.",
+    reads: ["text"],
+    makes: ["text"],
+    route: "other",
+  },
 ];
 
 export const CHAT_MODELS: ChatModel[] = [...SUBSCRIPTION_MODELS, ...CLAUDE_API_MODELS, ...LOCAL_MODELS, ...OTHER_MODELS];
