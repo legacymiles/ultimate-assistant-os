@@ -1,5 +1,32 @@
 [
  {
+  "id": "c96c95c5:jarvis",
+  "date": "2026-12-25",
+  "slug": "jarvis",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c96c95c5:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c96c95c5:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "abf2d8de:jarvis",
   "date": "2026-12-25",
   "slug": "jarvis",
