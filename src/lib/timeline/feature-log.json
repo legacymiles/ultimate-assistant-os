@@ -1,5 +1,14 @@
 [
  {
+  "id": "53413fc3:jarvis-chat",
+  "date": "2026-12-26",
+  "slug": "jarvis-chat",
+  "title": "The model button stops clipping on a wide chat panel",
+  "detail": "Measured live: in an 858px pane it read \"Sonnet 5.5 · my sub…\" with 600px of the header row going spare. The 11.5rem ceiling was there to stop the picker being squeezed to \"Cl…\" when it shares the row with the title in the 22rem column, but a fixed width clips wherever the pane is wider. It is a sha",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "7dd0edd1:jarvis",
   "date": "2026-12-26",
   "slug": "jarvis",
