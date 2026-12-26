@@ -293,3 +293,18 @@ export function searchOrModels(models: OrModel[], query: string, limit = 40): Or
     .slice(0, limit)
     .map((h) => h.model);
 }
+
+/**
+ * Which board category a model belongs in, read from what it PUTS OUT.
+ *
+ * Same evidence rule as the auto-add gate: the modalities decide, never the
+ * name. It only picks the shelf — the owner is the one clicking Add, so a
+ * wrong guess costs them one correction, not a wrong model on the board.
+ */
+export function categoryForOrModel(m: Pick<OrModel, "outputModalities">): string {
+  const out = m.outputModalities;
+  if (out.includes("video")) return "text-to-video";
+  if (out.includes("image")) return "image";
+  if (out.includes("audio")) return "tts";
+  return "llm";
+}

@@ -10,6 +10,8 @@ import { ModelSheet } from "./ModelSheet";
 import { PerfLab } from "./PerfLab";
 import { ChannelFeed } from "./ChannelFeed";
 import { AddFromOpenRouter } from "./AddFromOpenRouter";
+import { OpenRouterMatches } from "./OpenRouterMatches";
+import "./board-hero.css";
 import { Coverage, DimCells, DimChips, DimHeader, Flag, ModelFlags, RankMark, ScoreBar, SlideOver, Toggle } from "./parts";
 import { SourcePanel } from "./SourcePanel";
 import * as oldStore from "@/lib/ai-rankings/store";
@@ -548,29 +550,66 @@ export function Leaderboard() {
           )}
         </div>
 
-        {/* The two halves of AI Rankings, named. Full width and always on,
-            because the live graph is a whole view and the owner should never
-            have to find it. */}
+        {/* The FOUR places this app goes, all the same size, all named in
+            words. Charts and AI News used to be 10px chips sitting third and
+            fourth in the sideways-scrolling strip of 14 category filters
+            below — the owner opened the app looking for the YouTube page and
+            could not find it. A whole page the owner asked for is a
+            destination, not a filter. */}
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-2.5 sm:px-6">
-          <div role="group" aria-label="View" className="flex rounded-[10px] border border-line p-1">
-            {([false, true] as const).map((v) => (
-              <button
-                key={String(v)}
-                type="button"
-                aria-pressed={v ? live : !live && !view}
-                onClick={() => goLive(v)}
-                className={`min-h-11 rounded-[8px] px-4 text-[15px] font-medium transition ${
-                  (v ? live : !live && !view) ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
-                }`}
-              >
-                {v ? "Cost vs intelligence" : "Ranked board"}
-              </button>
-            ))}
+          <div role="group" aria-label="View" className="flex flex-wrap rounded-[10px] border border-line p-1">
+            <button
+              type="button"
+              aria-pressed={!live && !view}
+              onClick={() => goLive(false)}
+              className={`min-h-11 rounded-[8px] px-4 text-[15px] font-medium transition ${
+                !live && !view ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              Ranked board
+            </button>
+            <a
+              href="?view=perf"
+              onClick={viewClick("perf")}
+              aria-current={view === "perf" ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-4 text-[15px] font-medium transition ${
+                view === "perf" ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <span aria-hidden="true">⚡</span> Charts
+            </a>
+            <a
+              href="?view=news"
+              onClick={viewClick("news")}
+              aria-current={view === "news" ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-4 text-[15px] font-medium transition ${
+                view === "news" ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <span aria-hidden="true">📺</span> AI News
+              <span className="rounded-full bg-cyan-400/25 px-1.5 text-[12px] font-semibold uppercase tracking-wide text-cyan-100">
+                Weekly
+              </span>
+            </a>
+            <button
+              type="button"
+              aria-pressed={live}
+              onClick={() => goLive(true)}
+              className={`min-h-11 rounded-[8px] px-4 text-[15px] font-medium transition ${
+                live ? "bg-brand/20 text-ink" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              Cost vs intelligence
+            </button>
           </div>
           <p className="text-[15px] leading-snug text-ink-muted">
             {live
               ? "Every LLM OpenRouter serves, read live — cost per task across, score up, one line per maker."
-              : "Scored by hand and by benchmark, a category at a time."}
+              : view === "news"
+                ? "Every model the weekly round-up talks about, with the language ones already added."
+                : view === "perf"
+                  ? "Cost, speed and intelligence — the three charts, one click apart."
+                  : "Scored by hand and by benchmark, a category at a time."}
           </p>
         </div>
 
@@ -581,14 +620,8 @@ export function Leaderboard() {
             <RailLink active={category === null && !view} href={urlFor(null, filters)} onClick={linkClick(null)}>
               Overview
             </RailLink>
-            <RailLink active={view === "perf"} href="?view=perf" onClick={viewClick("perf")} fresh>
-              ⚡ Charts
-            </RailLink>
-            <RailLink active={view === "news"} href="?view=news" onClick={viewClick("news")} fresh>
-              📺 AI News
-            </RailLink>
             {FAMILIES.map((fam) => (
-              <div key={fam.id} className="flex shrink-0 items-center gap-1">
+              <div key={fam.id} className="flex shrink-0 items-center gap-2">
                 <span className="ml-3 mr-0.5 select-none text-[10.5px] text-ink-muted">{fam.label}</span>
                 {CATEGORIES.filter((c) => c.family === fam.id).map((c) => {
                   const count = byCategory.get(c.id)?.length ?? 0;
@@ -653,6 +686,18 @@ export function Leaderboard() {
       <main id="board" className="mx-auto max-w-[1320px] px-4 pb-16 pt-6 sm:px-6">
         {view === "perf" && <PerfLab />}
         {view === "news" && <ChannelFeed onBoardChanged={() => void load()} />}
+
+        {/* The search box reaches OpenRouter too. Typing "qwen3.5" used to
+            find nothing, because this box only ever searched the models
+            already on the board — the 490-model catalogue was behind a
+            button the owner never found. */}
+        {!view && canEdit && (
+          <OpenRouterMatches
+            query={filters.query}
+            onAdded={() => void load()}
+            onSeeAll={() => setOrOpen(true)}
+          />
+        )}
         {!view && canEdit && oldBoard && (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[10px] border border-brand/40 bg-brand/10 px-4 py-3">
             <Icon.Upload width={14} height={14} className="text-brand" aria-hidden="true" />
@@ -890,7 +935,13 @@ function Overview({
   const newest = justDropped(filtered, ranks).slice(0, 8);
   return (
     <>
-      <section className="mb-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-end">
+      {/* The page the owner lands on now has a standout of its own, in the
+          same two colours as the AI News hero — the look is supposed to
+          run through the whole app, not the one page that got the work. */}
+      <section
+        data-standout="board-hero"
+        className="ar-board-hero mb-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-end"
+      >
         <div>
           <h1 className="max-w-[18ch] text-[30px] font-semibold leading-[1.1] tracking-tight text-ink [text-wrap:balance] sm:text-[36px]">
             The best AI models, one category at a time.
@@ -989,7 +1040,7 @@ function Overview({
                         has its own, and a visitor should see that before
                         trusting a single number. */}
                     <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
-                      <span className="text-ink-faint">Judged on </span>
+                      <span className="text-ink-muted">Judged on </span>
                       {judgedOn(c.id)}
                     </p>
                     <span aria-hidden="true" className="mt-auto flex items-center gap-1 pt-3 text-[11.5px] text-ink-muted transition group-hover:text-ink">

@@ -2,7 +2,7 @@
 
 Route: **`/apps/ai-rankings`** · Category: AI · **public**: visitors browse, only the owner edits.
 
-Record reviewed: 2026-12-24
+Record reviewed: 2026-12-25
 
 A category-first leaderboard of AI models. A visitor picks a category (text-to-speech, realtime
 voice, image-to-video…) and sees two lists for it: **Top ranked** and **Just dropped**. One-tap
@@ -337,6 +337,14 @@ may keep them current and a number typed by hand is never overwritten.
   and the video cards wait. The design check caught the cost of the old behaviour: with one grey
   sentence on screen the page had no `data-standout` at all.
 
+- **The search box finds models that are not on the board.** Typing a name no board model
+  carries must still show OpenRouter's matches with an Add button, and typing one that is on the
+  board must still filter the board. Searching "qwen3.5" and getting "nothing matches" is the
+  exact failure this fixed.
+- **AI News and Charts stay the same size as Ranked board.** They are destinations the owner
+  asked for; demoting either back into the category rail is how they were lost the first time.
+- **Opening AI News checks the channel by itself.** No button press, at most once an hour.
+
 ## Add a model from OpenRouter (2026-12-24)
 
 **+ Add model** in the header opens a search over the whole OpenRouter catalogue (~490 models),
@@ -350,6 +358,43 @@ The text-only rule does **not** apply here. Search shows every model OpenRouter 
 video ones included, because this is the owner clicking; the rule only ever governs what is added
 *without being asked*. The old paste-a-link add is still there beside it, as **From a link**, for
 anything OpenRouter does not serve.
+
+## Four destinations, and a search box that reaches OpenRouter (2026-12-25)
+
+The owner opened the app the day after the AI News tab shipped and could not find it: *"i dont
+see the page for the youtube channel? i am not connected to openrouter because i tried searching
+for qwen3.5 and it doesnt show up."* Both features were live and working. Both were invisible.
+
+**What was wrong.** ⚡ Charts and 📺 AI News were 10px chips sitting third and fourth in a
+sideways-scrolling strip of fourteen category filters — the same size, weight and colour as
+"Image editing". A whole page the owner asked for had been filed as a filter. And the search box
+at the top of the page — the only search on screen — searched *the board only*, so typing
+"qwen3.5" returned "Nothing matches these filters" while OpenRouter was serving ten of them. The
+490-model catalogue was behind **+ Add model**, which the owner never found.
+
+**What it is now.**
+
+- **Four destinations, all the same size, all named in words**: Ranked board · ⚡ Charts ·
+  📺 AI News (with a WEEKLY pill) · Cost vs intelligence. The category rail is categories again.
+- **The search box reaches both.** Type two characters and anything OpenRouter serves that is not
+  on the board appears under the header as "Not on your board yet — N on OpenRouter", each row
+  with its live price per million, its context window, the category it would land in, and one
+  44px **Add to rankings** button. Catalogue fetched once on the first keystroke, filtered in the
+  browser after that. The full panel with filters is still one click away.
+- **Which shelf a clicked model lands on is read from its output modalities**
+  (`categoryForOrModel`), never from its name — the same evidence rule as the auto-add gate.
+- **AI News checks by itself.** Opening the tab runs the channel check without a button press, at
+  most once an hour per browser (`ai-rankings:news:auto-check`). The check is idempotent, so it
+  can never add anything twice. This matters because the daily sweep is a no-op: see below.
+
+### The daily sweep has never actually run
+
+`.github/workflows/ai-rankings-sweep.yml` has gone green every day and done nothing. Its first
+line is `if [ -z "$TOKEN" ]; then echo "AI_RANKINGS_SWEEP_TOKEN is not set; skipping."; exit 0`,
+and the 2026-12-24 run log says exactly that. The repo variable `PERSONAS_SITE_URL` is correctly
+`https://bighomieai.com`; it is the **secret** that is missing. Until it is set in both places —
+`gh secret set AI_RANKINGS_SWEEP_TOKEN` and the same value as a Cloudflare Worker secret — the
+only thing that refreshes the live board is opening the app. A green check is not a working job.
 
 ## Performance lab — intelligence vs measured speed (2026-12-15)
 

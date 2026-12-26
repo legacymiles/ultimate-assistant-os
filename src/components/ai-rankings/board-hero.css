@@ -1,0 +1,43 @@
+/* AI Rankings — the board's own standout.
+ *
+ * The page the owner lands on had no marked standout at all: a headline, a
+ * paragraph and a bordered list. The AI News hero already carries this
+ * treatment, and the house rule is that the look runs through the WHOLE app,
+ * not the one page that got the attention — so the board's hero wears the
+ * same slow aurora, in the same two colours, at the same speed.
+ */
+
+.ar-board-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.ar-board-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background:
+    radial-gradient(42% 46% at 18% 28%, color-mix(in oklab, var(--brand, #8b5cf6) 26%, transparent), transparent 70%),
+    radial-gradient(38% 42% at 82% 72%, color-mix(in oklab, #22d3ee 20%, transparent), transparent 70%);
+  animation: ar-board-drift 26s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes ar-board-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-board-hero::before {
+    animation: none;
+  }
+}
