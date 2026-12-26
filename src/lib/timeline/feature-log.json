@@ -1,5 +1,41 @@
 [
  {
+  "id": "c9643bc2:jarvis",
+  "date": "2026-12-25",
+  "slug": "jarvis",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c9643bc2:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c9643bc2:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b6d7657e:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
+  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c96c95c5:jarvis",
   "date": "2026-12-25",
   "slug": "jarvis",
