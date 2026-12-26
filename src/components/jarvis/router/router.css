@@ -1003,3 +1003,223 @@
 .rt-table td {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------------------------------------------------------------------------
+   Modality chips — icon AND word, on every model row.
+
+   Deliberately quiet: there can be five of these on a row and twenty rows on a
+   face, so they read as a texture you scan rather than twenty things shouting.
+   The colour is the modality's own, which is what makes "has a video chip"
+   findable down a long list without reading a single word.
+   --------------------------------------------------------------------------- */
+.rt-mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-top: 0.45rem;
+}
+.rt-modrow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.rt-modrow > b {
+  margin-right: 0.1rem;
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.rt-modrow > em {
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  font-style: normal;
+  opacity: 0.75;
+}
+.rt-mod {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  border: 1px solid var(--rt-mod-line, rgb(255 255 255 / 0.1));
+  border-radius: 8px;
+  background: var(--rt-mod-fill, rgb(255 255 255 / 0.04));
+  padding: 0.12rem 0.42rem 0.12rem 0.34rem;
+  color: var(--rt-mod-ink, var(--color-ink));
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.rt-mod[data-mod="text"] {
+  --rt-mod-ink: oklch(0.82 0.01 250);
+}
+.rt-mod[data-mod="image"] {
+  --rt-mod-line: oklch(0.72 0.15 250 / 0.42);
+  --rt-mod-fill: oklch(0.72 0.15 250 / 0.14);
+  --rt-mod-ink: oklch(0.88 0.1 250);
+}
+.rt-mod[data-mod="audio"] {
+  --rt-mod-line: oklch(0.74 0.15 310 / 0.42);
+  --rt-mod-fill: oklch(0.74 0.15 310 / 0.14);
+  --rt-mod-ink: oklch(0.89 0.1 310);
+}
+.rt-mod[data-mod="video"] {
+  --rt-mod-line: oklch(0.74 0.15 30 / 0.42);
+  --rt-mod-fill: oklch(0.74 0.15 30 / 0.14);
+  --rt-mod-ink: oklch(0.89 0.1 30);
+}
+.rt-mod[data-mod="file"] {
+  --rt-mod-line: oklch(0.76 0.13 150 / 0.42);
+  --rt-mod-fill: oklch(0.76 0.13 150 / 0.14);
+  --rt-mod-ink: oklch(0.89 0.09 150);
+}
+
+/* ---------------------------------------------------------------------------
+   Set models — the strip above the Feature Rail.
+   --------------------------------------------------------------------------- */
+.rt-set {
+  margin: 0 0 1.25rem;
+  border: 1px solid color-mix(in oklab, var(--color-brand) 26%, rgb(255 255 255 / 0.08));
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, color-mix(in oklab, var(--color-brand) 12%, transparent), transparent 62%),
+    rgb(255 255 255 / 0.03);
+  overflow: hidden;
+}
+.rt-sethead {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.9rem;
+  border: 0;
+  background: none;
+  padding: 1rem 1.125rem;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rt-seticon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-brand) 22%, transparent);
+  color: var(--color-ink);
+}
+.rt-settext {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.rt-settext b {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.rt-settext small {
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.rt-setmore {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: start;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+}
+.rt-sethead:hover .rt-setmore {
+  border-color: color-mix(in oklab, var(--color-brand) 55%, transparent);
+  background: color-mix(in oklab, var(--color-brand) 14%, transparent);
+}
+.rt-setmore svg {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Closed: the two pinned readers only — the rows that answer "what takes my
+   pictures and my sound", which is the question that opened this card. Open:
+   every standing job. Never zero rows, so the strip is always an answer. */
+.rt-setgrid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  padding: 0 1.125rem 1.125rem;
+}
+.rt-setgrid > .rt-setcard:nth-child(n + 3) {
+  display: none;
+}
+.rt-setgrid[data-open] > .rt-setcard:nth-child(n + 3) {
+  display: grid;
+}
+.rt-setcard {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.22);
+  padding: 0.8rem 0.9rem;
+  animation: rt-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.rt-setcard[data-cost="paid"] {
+  border-color: oklch(0.78 0.13 85 / 0.26);
+}
+.rt-setcard[data-cost="none"] {
+  border-style: dashed;
+}
+.rt-setcard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.rt-setcard h4 {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.rt-setmodel {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.rt-setwhy {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.rt-setwhere {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  /* 15px, the floor the design check enforces — 13px here was caught once. */
+  font-size: 0.9375rem;
+  opacity: 0.62;
+  overflow-wrap: anywhere;
+}
+.rt-set .rt-note {
+  margin: 0 1.125rem 1.125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-setcard {
+    animation: none;
+  }
+  .rt-setmore svg {
+    transition: none;
+  }
+}

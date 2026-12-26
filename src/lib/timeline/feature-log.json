@@ -1,5 +1,221 @@
 [
  {
+  "id": "8eefc9f3:jarvis",
+  "date": "2026-12-26",
+  "slug": "jarvis",
+  "title": "The Router shows what every model takes and makes, and free decisions move to Nemotron",
+  "detail": "Four things the owner asked for, plus the outage they were really hitting.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8eefc9f3:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "The Router shows what every model takes and makes, and free decisions move to Nemotron",
+  "detail": "Four things the owner asked for, plus the outage they were really hitting.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3162efd9:ai-rankings",
+  "date": "2026-12-26",
+  "slug": "ai-rankings",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3162efd9:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "79c426d2:ai-rankings",
+  "date": "2026-12-26",
+  "slug": "ai-rankings",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "79c426d2:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A model's own Artificial Analysis page, so Opus 5.5 gets its dot",
+  "detail": "The owner, on the panel the last change added: \"WHY DO I GET THIS ERROR? I SAID IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fa8611b0:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "Styleprint's chat is the Clear layout the owner approved",
+  "detail": "Numbered two-step composer: 1 say what you want, with the photo under it; 2 settings, each labelled above its control; one big Generate bar. Built as layout=\"clear\" on the shared ChatComposer, so any chat can take it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "fa8611b0:image-studio",
+  "date": "2026-12-25",
+  "slug": "image-studio",
+  "title": "Styleprint's chat is the Clear layout the owner approved",
+  "detail": "Numbered two-step composer: 1 say what you want, with the photo under it; 2 settings, each labelled above its control; one big Generate bar. Built as layout=\"clear\" on the shared ChatComposer, so any chat can take it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c9643bc2:jarvis",
+  "date": "2026-12-25",
+  "slug": "jarvis",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c9643bc2:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c9643bc2:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "A detail you take off stays off",
+  "detail": "Found by testing it live, not by reading code. The chat found the rows it was asked to remove, the cards were answered, the rows went -- and they were back on the next page load.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "b6d7657e:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
+  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cf368bc5:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "The Generate button actually paints its gradient",
+  "detail": "A global unlayered 'button { background: none }' rule beat every Tailwind bg-* utility, so the send button had no colour at all. The gradient now lives in a .chat-send class, which outranks that rule.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "de2317fa:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "Search OpenRouter from any view, and compare a model nobody has benchmarked",
+  "detail": "The owner: \"WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5 ... I WANT TO DO IT FROM OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1252fea2:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "The chat's send button is the Generate button, the Clear look",
+  "detail": "The owner picked Clear from the mockup board. The send button in the one shared composer is now a large gradient button with a slow sheen (still under reduced motion), and Styleprint says Generate instead of Draw it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1252fea2:image-studio",
+  "date": "2026-12-25",
+  "slug": "image-studio",
+  "title": "The chat's send button is the Generate button, the Clear look",
+  "detail": "The owner picked Clear from the mockup board. The send button in the one shared composer is now a large gradient button with a slow sheen (still under reduced motion), and Styleprint says Generate instead of Draw it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1252fea2:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "The chat's send button is the Generate button, the Clear look",
+  "detail": "The owner picked Clear from the mockup board. The send button in the one shared composer is now a large gradient button with a slow sheen (still under reduced motion), and Styleprint says Generate instead of Draw it.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "cef2ca4c:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "Regenerate after the Jarvis record merge",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:chat-shell",
+  "date": "2026-12-25",
+  "slug": "chat-shell",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:jarvis",
+  "date": "2026-12-25",
+  "slug": "jarvis",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:profiles",
+  "date": "2026-12-25",
+  "slug": "profiles",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "480fa27e:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "The Desk, a mic in every chat, and a removal that finds what you named",
+  "detail": "Three things he reported in one message, and the mockups he picked from.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6d28829f:ai-rankings",
+  "date": "2026-12-25",
+  "slug": "ai-rankings",
+  "title": "AI News and Charts become real destinations, and the search box reaches OpenRouter",
+  "detail": "The owner opened the app the day after both features shipped and could not find either one:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6d28829f:projects-timeline",
+  "date": "2026-12-25",
+  "slug": "projects-timeline",
+  "title": "AI News and Charts become real destinations, and the search box reaches OpenRouter",
+  "detail": "The owner opened the app the day after both features shipped and could not find either one:",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "61589b3f:images",
   "date": "2026-12-25",
   "slug": "images",

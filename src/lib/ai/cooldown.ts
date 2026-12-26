@@ -25,6 +25,21 @@
 /** How long a refusal keeps a model out of the chain. */
 const GATED_MS = 60 * 60_000; // A policy refusal (403) will not change in minutes.
 const LIMITED_MS = 5 * 60_000; // A shared-pool rate limit might.
+/**
+ * A model whose own provider is down, benched briefly.
+ *
+ * Measured 2026-12-26: every image sent to nvidia/nemotron-3.5-super-vl:free —
+ * the reader PINNED in front of every picture in this hub — came back 503
+ * "content safety screening is temporarily unavailable", on six calls over
+ * several minutes, while the same model answered text in 1.4 s. So a 503 here
+ * was not a bad minute, it was a dead endpoint being asked again by every
+ * image call in every app, each paying half a second to learn the same thing.
+ *
+ * Short on purpose. This IS the kind of failure that clears on its own, so the
+ * bench is minutes, not the hour a policy refusal gets: the owner's rule is
+ * "free whenever it can", and a reader that comes back must be used again.
+ */
+const DOWN_MS = 5 * 60_000;
 
 const until = new Map<string, { at: number; why: string }>();
 
@@ -33,7 +48,11 @@ export function isModelRefusal(status: number | undefined): boolean {
   // 402 is deliberately absent: an empty balance is the account's problem, and
   // benching every paid model for an hour over it would strand the hub on a free
   // rung that is itself refusing.
-  return status === 429 || status === 403;
+  //
+  // 503 IS about the model: OpenRouter answers it when the upstream provider
+  // turned this model's request away ("Provider returned error"), which is a
+  // fact about that model's endpoint and not about the account or the request.
+  return status === 429 || status === 403 || status === 503;
 }
 
 /**
@@ -45,9 +64,12 @@ export function isModelRefusal(status: number | undefined): boolean {
 export function markRefused(model: string, status: number | undefined, message = ""): void {
   if (!model || !isModelRefusal(status)) return;
   const gated = status === 403;
+  const down = status === 503;
   until.set(model, {
-    at: Date.now() + (gated ? GATED_MS : LIMITED_MS),
-    why: message.replace(/\s+/g, " ").slice(0, 160) || (gated ? "refused this app" : "rate-limited"),
+    at: Date.now() + (gated ? GATED_MS : down ? DOWN_MS : LIMITED_MS),
+    why:
+      message.replace(/\s+/g, " ").slice(0, 160) ||
+      (gated ? "refused this app" : down ? "its provider is down" : "rate-limited"),
   });
 }
 

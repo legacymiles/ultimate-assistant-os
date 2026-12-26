@@ -21,6 +21,8 @@
 // same order on purpose: the row above and the row below are the same model.
 // ---------------------------------------------------------------------------
 
+import type { Modality } from "@/lib/ai/assigned";
+
 /**
  * Which way a pick is paid for and which machine runs it.
  *
@@ -35,13 +37,28 @@
  */
 export type ChatRoute = "subscription" | "claude-api" | "local" | "other";
 
+export type { Modality };
+
 export interface ChatModel {
   /** OpenRouter id. "" = Auto. */
   id: string;
   label: string;
   /** Six words on when to pick it. */
   why: string;
-  reads: ("text" | "image" | "audio" | "video")[];
+  /**
+   * What it can be SENT, read off OpenRouter's own `input_modalities`
+   * (re-checked 2026-12-26), never guessed. A picture sent to a model that
+   * cannot see it is noise, so "unsure" is written as text-only.
+   */
+  reads: Modality[];
+  /**
+   * What it gives BACK. Every model in this menu answers in words — the hub's
+   * catalogue deliberately drops image and audio generators, because this menu
+   * picks the brain that DRIVES the tools, and the tools are what draw. It is
+   * named rather than assumed because the Router shows input AND output, and a
+   * column that is silently always the same is a column nobody can trust.
+   */
+  makes: Modality[];
   route: ChatRoute;
 }
 
@@ -70,7 +87,8 @@ export const AUTO_MODEL: ChatModel = {
   id: "",
   label: "Claude · cloud",
   why: "Claude via OpenRouter. Pay per use; works with the PC off.",
-  reads: ["text", "image"],
+  reads: ["text", "image", "file"],
+  makes: ["text"],
   route: "claude-api",
 };
 
@@ -78,7 +96,8 @@ export const SUBSCRIPTION_MODEL: ChatModel = {
   id: CLAUDE_SUBSCRIPTION,
   label: "Claude · my subscription",
   why: "Your own Claude plan, through the local agent. No extra cost.",
-  reads: ["text", "image"],
+  reads: ["text", "image", "file"],
+  makes: ["text"],
   route: "subscription",
 };
 
@@ -87,7 +106,8 @@ const plan = (model: string, name: string, why: string): ChatModel => ({
   id: `${CLAUDE_SUBSCRIPTION}:${model}`,
   label: `${name} · my subscription`,
   why,
-  reads: ["text", "image"],
+  reads: ["text", "image", "file"],
+  makes: ["text"],
   route: "subscription",
 });
 
@@ -96,7 +116,8 @@ const api = (id: string, name: string, why: string): ChatModel => ({
   id: `anthropic/${id}`,
   label: `${name} · API`,
   why,
-  reads: ["text", "image"],
+  reads: ["text", "image", "file"],
+  makes: ["text"],
   route: "claude-api",
 });
 
@@ -140,6 +161,7 @@ const local = (model: string, label: string, why: string, reads: ChatModel["read
   label,
   why,
   reads,
+  makes: ["text"],
   route: "local",
 });
 
@@ -190,6 +212,7 @@ export function localModelsToShow(installed: { id: string; sees?: boolean }[]): 
       // value being picked.
       label: `${m.id.replace(/[-_]/g, " ").replace(/\s+/g, " ").trim()} · my GPU`,
       why: "Installed in Bionic on this PC.",
+      makes: ["text"],
       // Only a vision model can be shown a picture, and Bionic says which is
       // which. Guessing "yes" is how a photo reaches a model that cannot see.
       reads: m.sees ? ["text", "image"] : ["text"],
@@ -201,12 +224,13 @@ export function localModelsToShow(installed: { id: string; sees?: boolean }[]): 
 /** Everything that is not Claude. */
 export const OTHER_MODELS: ChatModel[] = [
   // Free on OpenRouter (checked 14 Dec 2026): 1M context, tool calls, JSON mode, text only.
-  { id: GLM_FREE, label: "GLM 5.3 · free", why: "Free. Strong long-horizon builder with a 1M window.", reads: ["text"], route: "other" },
+  { id: GLM_FREE, label: "GLM 5.3 · free", why: "Free. Strong long-horizon builder with a 1M window.", reads: ["text"], makes: ["text"], route: "other" },
   {
     id: "orca/orcacyber-flash-1.0",
     label: "DeepSeek 4.1 Flash Abliterated",
     why: "Uncensored, never declines. On OrcaRouter.",
     reads: ["text", "image"],
+    makes: ["text"],
     route: "other",
   },
   {
@@ -214,12 +238,45 @@ export const OTHER_MODELS: ChatModel[] = [
     label: "Kimi K3.1 Pro Abliterated",
     why: "Uncensored, strongest, watches clips.",
     reads: ["text", "image", "video"],
+    makes: ["text"],
     route: "other",
   },
-  { id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", why: "Very cheap, fast, sees pictures.", reads: ["text", "image"], route: "other" },
-  { id: "xiaomi/mimo-v2.6-flash", label: "MiMo V2.6 Flash", why: "Hears audio and watches video.", reads: ["text", "image", "audio", "video"], route: "other" },
-  { id: "google/gemini-3.8-flash", label: "Gemini 3.8 Flash", why: "Long files, video, quick.", reads: ["text", "image", "audio", "video"], route: "other" },
-  { id: "openai/gpt-6-luna-pro", label: "GPT-6 Luna Pro", why: "The hardest questions.", reads: ["text", "image"], route: "other" },
+  { id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", why: "Very cheap, fast, sees pictures.", reads: ["text", "image"], makes: ["text"], route: "other" },
+  { id: "xiaomi/mimo-v2.6-flash", label: "MiMo V2.6 Flash", why: "Hears audio and watches video.", reads: ["text", "image", "audio", "video"], makes: ["text"], route: "other" },
+  { id: "google/gemini-3.8-flash", label: "Gemini 3.8 Flash", why: "Reads everything — pictures, sound, video and files.", reads: ["text", "image", "audio", "video", "file"], makes: ["text"], route: "other" },
+  { id: "openai/gpt-6-luna-pro", label: "GPT-6 Luna Pro", why: "The hardest questions, and it reads files.", reads: ["text", "image", "file"], makes: ["text"], route: "other" },
+  // The free readers the router pins in front of anything carrying media. The
+  // owner asked to SEE them: they take every call with a picture or a sound in
+  // it, so a menu that never named them was hiding its busiest two models.
+  {
+    id: "nvidia/nemotron-3.5-super-vl:free",
+    label: "Nemotron 3.5 Super VL · free",
+    why: "Free, reads pictures and video, answers in JSON. Takes every image call already.",
+    reads: ["text", "image", "video"],
+    makes: ["text"],
+    route: "other",
+  },
+  {
+    id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    label: "Nemotron 3 Nano Omni · free",
+    why: "Free, and the only one here that LISTENS — audio, pictures and video at once.",
+    reads: ["text", "image", "audio", "video"],
+    makes: ["text"],
+    route: "other",
+  },
+  {
+    // The answer to "do I have a better free model that takes images?" on a day
+    // when the named free readers are down. Measured 2026-12-26: four calls
+    // with a picture, 200 every time in 0.75-1.2 s at $0 and an accurate
+    // description, while nemotron-3.5-super-vl:free answered 503 and
+    // gemma-4-31b:free, gemma-4-26b:free and particle-1:free all answered 429.
+    id: "openrouter/free",
+    label: "OpenRouter free pool · free",
+    why: "Whichever free model is actually up right now. Reads pictures, and cannot be down the way one vendor can.",
+    reads: ["text", "image"],
+    makes: ["text"],
+    route: "other",
+  },
 ];
 
 export const CHAT_MODELS: ChatModel[] = [...SUBSCRIPTION_MODELS, ...CLAUDE_API_MODELS, ...LOCAL_MODELS, ...OTHER_MODELS];

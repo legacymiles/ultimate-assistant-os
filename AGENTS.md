@@ -403,3 +403,62 @@ passes; showing the owner a link is not the end of the job.
 features in their words, then recommendations, then **Testing (autopilot)** last. On every
 build or edit, fill it with `checklist_set`, and tick an item only with `checklist_tick` plus
 the evidence (what you ran or saw). Never report done while a Design or Testing item is open.
+
+---
+
+## 10. Pictures, sound, clips and files reach a model that can READ them
+
+The owner's rule (2026-12-26), after handing a picture to Styleprint: *"we have to make a global
+agent md rule that make sure any app and all apps get images correctly. even if there is no
+harness to switch models."*
+
+**The second half is the rule.** Most apps here have no model picker. The app names one model, or
+none, and whatever it names has to still work the moment somebody drops a photo on it. There is
+exactly one place that makes that true:
+
+> **Every AI call that carries an image, a sound, a clip or a file goes through `aiFetch`
+> (`src/lib/ai/provider.ts`). No exceptions you have not written down.**
+
+`aiFetch` reads what the body actually carries (`mediaIn`), puts a free reader that can SEE in
+front of whatever the app asked for (`assigned.ts` `VISION_MODEL` / `AUDIO_MODEL`, the table the
+Router's **Set models** strip shows), drops models that cannot read the request, retries down a
+chain of models that can, and benches one whose provider is down. A bare `fetch` to a provider
+gets none of that — it works on the model it was written against and fails the day that model is
+busy, retires, or has its vision endpoint fall over.
+
+`npm run check:images` is the gate. Three rules, each the shape of a real failure:
+
+1. **A file that builds an `image_url` / `input_audio` / `video_url` / `file` part may not also
+   call a provider URL itself.** Go through `aiFetch`, or through a helper built on it
+   (`src/lib/image-studio/server.ts` `chat()`, `askBrain`, `askJarvis`). A call that is genuinely
+   not a chat completion — a video generator's own API, a post to Instagram — goes in
+   `MAY_SEND_MEDIA_ITSELF` **with its reason**.
+2. **The pins stay pinned.** `VISION_MODEL` and `AUDIO_MODEL` must be in `PINNED` and each must
+   really list the modality it is pinned for. A reader named but not pinned is never put in front
+   of anything, which is the bug the check exists for.
+3. **One pin table.** Only `assigned.ts` names those ids. Two copies is how the Router page ends
+   up showing a model the router stopped using.
+
+**Four more things, learned the hard way:**
+
+- **Never let a model pick beat capability.** A pick is a preference about how well a question is
+  answered, never a claim that the model can see. Honouring it over capability is what produced
+  *"the vision model couldn't read that image"* — on a free account, with a free reader sitting
+  right there.
+- **Cap the reply and the thinking goes with it.** Both pinned readers think by default and
+  reasoning comes out of `max_tokens`. Measured: `max_tokens: 1800` spent 4,664 characters on
+  reasoning and ran out mid-JSON. `quietThinking` handles it for anything `aiFetch` routes; a
+  hand-rolled call has to remember, which is another reason not to hand-roll one.
+- **The free lane really does go down.** Measured 2026-12-26: `nemotron-3.5-super-vl:free`
+  answered **503 "content safety screening is temporarily unavailable" to every image** over
+  several minutes while answering text in 1.4 s, and `nemotron-3-nano-omni…:free` took 181 s
+  before aborting. The same paid Nemotron answered in 449 ms for $0.00005. So an image path with
+  only free rungs in it is not a cheap path, it is an outage — the chain must reach a paid model
+  that can see, and `cooldown.ts` benches a 503 for five minutes so the dead rung leaves the chain.
+- **A picture that failed to be READ is a logged failure**, not just a message: `reportCaught` in
+  the browser, `reportServer` on the server (§9.3). Then read it with the `site_errors` tool
+  before asking the owner what happened.
+
+**Where it SHOWS.** Jarvis › Toolbox › Router: the **Set models** strip at the top names every
+standing assignment with what it takes and makes, and **Brains** gives every model in the chat's
+menu its own in/out chips. Both read `assigned.ts`, so there is nothing to keep in step by hand.

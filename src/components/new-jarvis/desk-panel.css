@@ -1,0 +1,208 @@
+/* The Desk's right-hand column, in the site's own tokens — canvas, panel,
+   line, ink, brand — never a palette of its own. The owner picked this
+   direction on 2026-12-25 and asked for exactly that: "make sure it matches my
+   website color". */
+
+.njd {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 392px;
+  flex: none;
+  padding: 24px 22px 28px;
+  overflow-y: auto;
+  background: var(--color-panel);
+  border-left: 1px solid var(--color-line);
+}
+
+.njd__head h2 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.njd__head p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.njd__quiet {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-ink-faint);
+}
+.njd__foot {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.njd__flash {
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel-2);
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.njd__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.njd__card {
+  border-radius: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-brand);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.16), rgba(99, 102, 241, 0.05));
+}
+/* One accent, three weights of seriousness — the same three the popup uses. */
+.njd__card[data-tone="careful"] {
+  border-color: #f0a63a;
+  background: linear-gradient(180deg, rgba(240, 166, 58, 0.16), rgba(240, 166, 58, 0.05));
+}
+.njd__card[data-tone="grave"] {
+  border-color: #f05a6a;
+  background: linear-gradient(180deg, rgba(240, 90, 106, 0.18), rgba(240, 90, 106, 0.06));
+}
+
+.njd__card h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.njd__what {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.njd__why {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+.njd__ctx {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-ink-faint);
+}
+
+.njd__all {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.njd__all:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.njd__all--quiet {
+  margin-top: 14px;
+  background: var(--color-elevated);
+  font-weight: 500;
+}
+
+.njd__acts {
+  display: flex;
+  gap: 9px;
+  margin-top: 12px;
+}
+.njd__acts button {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid var(--color-line);
+  background: var(--color-elevated);
+  color: var(--color-ink);
+}
+.njd__yes {
+  background: var(--color-brand) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+.njd__yes:hover {
+  background: var(--color-brand-press) !important;
+}
+.njd__no:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.njd__card[data-tone="careful"] .njd__yes {
+  background: #f0a63a !important;
+  color: #241600 !important;
+}
+.njd__card[data-tone="grave"] .njd__yes {
+  background: #f05a6a !important;
+  color: #2a0007 !important;
+}
+
+.njd__known {
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-panel-2);
+  padding: 16px;
+}
+.njd__known-t {
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--color-ink-faint);
+}
+.njd__known ul {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.njd__known li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+.njd__known li b {
+  color: var(--color-ink);
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.njd__lock {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  background: var(--color-elevated);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: var(--color-ink-faint);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .njd__card {
+    animation: njd-in 0.22s ease-out;
+  }
+  @keyframes njd-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}

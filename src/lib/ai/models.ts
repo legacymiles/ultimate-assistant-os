@@ -22,30 +22,24 @@ export interface ModelInfo {
   created: number;
 }
 
-/** Non-Claude defaults for the fallback chain: vision-capable, JSON-mode, cheap enough. */
-/**
- * What answers when nobody chose: free, both of them.
- *
- * The owner's rule (11 Dec 2026): *"we have free models so no reason to be
- * using my credits unless i know what its for."* So the chain that runs with no
- * front-page pick, and the chain a failing pick falls back to, spends nothing.
- * A call still reaches a paid model when the ROUTER decides the work needs one
- * (router.ts tiers) or when the owner picks one by hand — both are a choice
- * somebody made, which is the whole distinction they drew.
- *
- * These are the same two the router's free tier uses, rather than a third
- * opinion: Super VL reads text, pictures and video and has a JSON mode (the
- * only free model here that does, checked against OpenRouter's catalogue), and
- * Nano Omni adds listening. `npm run check:router` re-reads both.
- *
- * It was `google/gemini-3.8-flash` then `openai/gpt-5.6-sol` — both paid, and
- * the first of them doubled as UNPICKED_MODEL, so the hub's idea of "no
- * preference" was a bill.
- */
-export const DEFAULT_FALLBACKS = ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"];
+// ---------------------------------------------------------------------------
+// The standing assignments live in ./assigned, which is PURE — the Router page
+// renders them in the browser, and this file cannot be imported there because
+// it fetches OpenRouter's catalogue. Re-exported here so every existing caller
+// keeps working and there is still only one copy of each constant.
+// ---------------------------------------------------------------------------
+export {
+  /** Non-Claude defaults for the fallback chain: free, vision-capable, JSON-mode. */
+  DEFAULT_FALLBACKS,
+  /** The paid pair DEFAULT_FALLBACKS used to be, so a stored copy can be recognised. */
+  LEGACY_PAID_FALLBACKS,
+  /** Reads text, images and video. Has a JSON mode, so JSON-shaped calls stay free. */
+  VISION_MODEL,
+  /** Reads text, audio, images AND video — the only free model here that listens. */
+  AUDIO_MODEL,
+} from "./assigned";
 
-/** The paid pair DEFAULT_FALLBACKS used to be, so a stored copy of it can be recognised. */
-export const LEGACY_PAID_FALLBACKS = ["google/gemini-3.8-flash", "openai/gpt-5.6-sol"];
+import { AUDIO_MODEL, PINNED, VISION_MODEL } from "./assigned";
 
 /**
  * The models only OrcaRouter serves, so the pickers can offer them.
@@ -154,28 +148,6 @@ export async function canRead(model: string, need: Set<string>): Promise<boolean
   return [...need].every((n) => info.input.includes(n));
 }
 
-// ---------------------------------------------------------------------------
-// The two models every call that carries a picture or a sound starts at.
-//
-// The owner's rule (2 Dec 2026): reading an image or listening to audio is the
-// one job in this hub that must never cost anything, because it is the job the
-// apps do most — a reverse prompt, a chat with a reference photo, a clip being
-// described. Both of these are free on OpenRouter and both are genuinely
-// multimodal, so they lead the chain for any request that carries media and the
-// model that WOULD have taken it follows behind as the retry.
-//
-// This is also the fix for "The vision model couldn't read that image": the
-// front-page model pick used to win over capability, so a text-only pick was
-// handed a photo and refused it. A pinned reader cannot be out-voted by a pick
-// that cannot see.
-// ---------------------------------------------------------------------------
-
-/** Reads text, images and video. Has a JSON mode, so JSON-shaped calls stay free. */
-export const VISION_MODEL = "nvidia/nemotron-3.5-super-vl:free";
-
-/** Reads text, audio, images AND video — the only free model here that listens. */
-export const AUDIO_MODEL = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free";
-
 /**
  * Models that THINK by default, and pay for it out of `max_tokens`.
  *
@@ -199,14 +171,6 @@ export function thinksByDefault(model: string): boolean {
   return THINKS_BY_DEFAULT.has(model);
 }
 
-/** What each pinned reader can take, so a chain can be built without a catalogue fetch. */
-const PINNED: { model: string; reads: string[]; json: boolean }[] = [
-  // Narrowest first, so a plain photo goes to the reader built for pictures and
-  // only a prompt that actually carries sound reaches the one that listens.
-  { model: VISION_MODEL, reads: ["text", "image", "video"], json: true },
-  { model: AUDIO_MODEL, reads: ["text", "image", "audio", "video"], json: false },
-];
-
 /**
  * The model to put at the head of the chain for a request carrying `need`, or
  * null when nothing is pinned for it.
@@ -222,7 +186,7 @@ const PINNED: { model: string; reads: string[]; json: boolean }[] = [
 export function pinnedReader(need: Set<string>, strictJson = false): string | null {
   if (!need.size) return null;
   for (const p of PINNED) {
-    if (![...need].every((n) => p.reads.includes(n))) continue;
+    if (![...need].every((n) => (p.reads as readonly string[]).includes(n))) continue;
     if (strictJson && !p.json) continue;
     return p.model;
   }

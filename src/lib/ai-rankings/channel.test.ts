@@ -23,6 +23,9 @@ import {
 } from "./channelAdd";
 import {
   buildOrIndex,
+  categoryForOrModel,
+  isAliasId,
+  orToPerfRow,
   isTextOnly,
   matchOrModel,
   normaliseCatalogue,
@@ -31,6 +34,7 @@ import {
   searchOrModels,
   type OrModel,
 } from "./openrouter";
+import { aaSlugCandidates, parseAaModelPage } from "./perf";
 import type { FeedItem, FeedVideo } from "./channel";
 
 // A real description from the channel, trimmed in the middle. The shape is
@@ -339,6 +343,52 @@ describe("normaliseCatalogue", () => {
   it("drops an entry with no id rather than inventing one", () => {
     expect(normaliseCatalogue([{ name: "No id" }])).toEqual([]);
     expect(normaliseCatalogue(null)).toEqual([]);
+  });
+});
+
+describe("categoryForOrModel — which shelf a clicked model lands on", () => {
+  it("files a text-only model under LLMs", () => {
+    expect(categoryForOrModel({ outputModalities: ["text"] })).toBe("llm");
+  });
+
+  it("files by what it PUTS OUT, never by the name", () => {
+    expect(categoryForOrModel({ outputModalities: ["image"] })).toBe("image");
+    expect(categoryForOrModel({ outputModalities: ["text", "video"] })).toBe("text-to-video");
+    expect(categoryForOrModel({ outputModalities: ["text", "audio"] })).toBe("tts");
+  });
+
+  it("falls back to LLMs when OpenRouter lists nothing", () => {
+    expect(categoryForOrModel({ outputModalities: [] })).toBe("llm");
+  });
+
+  it("prefers video over image when a model does both", () => {
+    expect(categoryForOrModel({ outputModalities: ["image", "video"] })).toBe("text-to-video");
+  });
+});
+
+// The owner typed "qwen3.5" into the page's own search box and got nothing,
+// and read that as the site not being connected to OpenRouter. The matching
+// was fine; the box was only ever searching the board. These lock the four
+// spellings a person actually types.
+describe("searchOrModels — the owner's own words", () => {
+  const qwen35: OrModel = {
+    id: "qwen/qwen3.5-9b", name: "Qwen3.5-9B", vendor: "Qwen", summary: "", created: 3,
+    contextLength: 262144, pin: 0.04, pout: 0.14, inputModalities: ["text"], outputModalities: ["text"],
+    openWeights: true, hfId: "Qwen/Qwen3.5-9B", free: false, elo: null, supportsTools: true, supportsVision: false,
+  };
+  const qwen4: OrModel = { ...qwen35, id: "qwen/qwen4-max", name: "Qwen4 Max", hfId: null, openWeights: false };
+
+  it("finds a version the way the owner types it", () => {
+    const pool = [qwen35, qwen4, byId("google/gemini-helium")];
+    for (const typed of ["qwen3.5", "Qwen3.5", "qwen 3.5", "qwen3.5-9b"]) {
+      const hits = searchOrModels(pool, typed);
+      expect(hits.length, `"${typed}" found nothing`).toBeGreaterThan(0);
+      expect(hits[0].id, `"${typed}" ranked the wrong model first`).toBe("qwen/qwen3.5-9b");
+    }
+  });
+
+  it("does not match a model that misses one of the words", () => {
+    expect(searchOrModels([qwen4], "qwen3.5")).toEqual([]);
   });
 });
 
@@ -667,5 +717,101 @@ describe("undo leaves the row to the owner", () => {
     ];
     const picked = autoAddable(videos, { a: { state: "open", at: "t" } }, () => false);
     expect(picked.map((i) => i.key)).toEqual(["b"]);
+  });
+});
+
+
+// "WHY CANT I SEARCH OTHER MODELS STILL LIKE IF I WAANT TO COMPARE OPUS 5.5"
+//
+// Two separate causes, both locked here. Claude Opus 5.5 is on OpenRouter
+// seventeen "opus" rows deep, eight of them ":batch" twins of models already
+// in the list; and Artificial Analysis has measured 46 of OpenRouter's ~350
+// text models, so the Charts page — which only ever held the measured ones —
+// could not show it at all.
+describe("comparing a model the measured set does not hold", () => {
+  const opus55: OrModel = {
+    id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5", vendor: "Anthropic", summary: "", created: 9,
+    contextLength: 1_000_000, pin: 5, pout: 25, inputModalities: ["text"], outputModalities: ["text"],
+    openWeights: false, hfId: null, free: false, elo: null, supportsTools: true, supportsVision: true,
+  };
+  const opus55batch: OrModel = { ...opus55, id: "anthropic/claude-opus-5.5:batch", name: "Claude Opus 5.5 (batch)", created: 8 };
+  const opusAlias: OrModel = { ...opus55, id: "~anthropic/claude-opus-latest", name: "Claude Opus Latest", created: 10 };
+
+  it("knows a second door to a model from a model", () => {
+    expect(isAliasId("anthropic/claude-opus-5.5")).toBe(false);
+    expect(isAliasId("anthropic/claude-opus-5.5:batch")).toBe(true);
+    expect(isAliasId("~anthropic/claude-opus-latest")).toBe(true);
+  });
+
+  it("ranks the real model above its batch twin and its alias", () => {
+    const hits = searchOrModels([opusAlias, opus55batch, opus55], "opus 5.5");
+    expect(hits[0].id).toBe("anthropic/claude-opus-5.5");
+    // Still findable, just never first.
+    expect(hits.map((h) => h.id)).toContain("anthropic/claude-opus-5.5:batch");
+  });
+
+  it("carries the real price and context onto the chart, and refuses to invent the rest", () => {
+    const row = orToPerfRow(opus55);
+    expect(row.name).toBe("Claude Opus 5.5");
+    expect(row.orId).toBe("anthropic/claude-opus-5.5");
+    expect(row.pin).toBe(5);
+    expect(row.pout).toBe(25);
+    expect(row.ctx).toBe("1M");
+    expect(row.type).toBe("paid");
+    // The whole point: measured columns stay empty rather than estimated.
+    expect(row.intel).toBeNull();
+    expect(row.tps).toBeNull();
+    expect(row.ttfa).toBeNull();
+    expect(row.note).toMatch(/not measured/i);
+  });
+
+  it("reads a free open-weight model as free and open", () => {
+    const row = orToPerfRow({ ...opus55, id: "z/q:free", name: "Q", free: true, openWeights: true, contextLength: 32768, pin: 0, pout: 0 });
+    expect(row.type).toBe("free");
+    expect(row.open).toBe(true);
+    expect(row.ctx).toBe("33K");
+  });
+
+  it("says N/A rather than guessing an unknown context window", () => {
+    expect(orToPerfRow({ ...opus55, contextLength: null }).ctx).toBe("N/A");
+  });
+});
+
+// "I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES" — and he was right. The
+// leaderboard page we read is a top slice, cut again to 54 rows, so Claude
+// Opus 5.5 (19th of AA's 73) missed both halves of the cut. Its own AA page
+// carries everything. Fixture text is the real page, flattened.
+describe("one model's own Artificial Analysis page", () => {
+  const OPUS55 =
+    "Model summary Intelligence Updated # 19 / 73 55 Artificial Analysis Intelligence Index 3 out of 4 " +
+    "units for Intelligence. Performance # 65 / 73 Time to first answer token 269.96s Output speed 120 tok/s " +
+    "27.9 Time per Intelligence Index task (minutes) 4 out of 4 units for Performance. Cost # 67 / 73 In $4.00 " +
+    "Out $20.00 Cache discount 95% $12.22 Cost per Intelligence Index task 4 out of 4 units for Cost. " +
+    "Claude Opus 5.5 (Max, Default Fallback) is above average in intelligence, but somewhat slow.";
+
+  it("reads every number off the page", () => {
+    const p = parseAaModelPage(`<div>${OPUS55}</div>`);
+    expect(p.intel).toBe(55);
+    expect(p.tps).toBe(120);
+    expect(p.ttfa).toBe(269.96);
+    expect(p.aaTime).toBe(27.9);
+    expect(p.aaCost).toBe(12.22);
+    expect(p.effort).toBe("Max, Default Fallback");
+  });
+
+  it("reports nothing rather than zero when the page measures nothing", () => {
+    const p = parseAaModelPage("<div>Model summary Coming soon</div>");
+    expect(p.intel).toBeNull();
+    expect(p.tps).toBeNull();
+    expect(p.aaCost).toBeNull();
+  });
+
+  it("turns an OpenRouter id into the slug Artificial Analysis files it under", () => {
+    expect(aaSlugCandidates("anthropic/claude-opus-5.5", "Claude Opus 5.5")[0]).toBe("claude-opus-5-5");
+    expect(aaSlugCandidates("qwen/qwen3.5-122b-a10b")[0]).toBe("qwen3-5-122b-a10b");
+    // A :free endpoint is the same model AA measured.
+    expect(aaSlugCandidates("deepseek/deepseek-v4.1:free")[0]).toBe("deepseek-v4-1");
+    // The display name is a second guess, not a duplicate of the first.
+    expect(aaSlugCandidates("x-ai/grok-5", "Grok 5")).toEqual(["grok-5", "x-ai-grok-5"]);
   });
 });

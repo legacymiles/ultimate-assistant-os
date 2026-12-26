@@ -2,7 +2,28 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-25 — **Borrowed sign-ins stopped being dead ends, and the Router found
+Record reviewed: 2026-12-26 — **The Router says what every model TAKES and MAKES, names the
+models that are set, and free decisions moved off Jev onto a free Nemotron.** Every model row —
+in Set models, in Brains and on the ladder — now carries icons with their words for text, images,
+audio, video and files, in and out. A **Set models** strip sits above the Feature Rail naming the
+nine standing assignments nobody picks per call (the pinned picture reader, the listener, what
+answers when nothing is picked, the retry, both deciders, what draws, what makes a clip, and the
+owner's own pick), each with its cost, its modalities and the file the assignment lives in.
+Free decisions run on Nemotron 3.5 Super VL (free) asked as a strict JSON schema — measured
+1.1-1.7 s at $0, all three question types, and it reads pictures, so deciding about a photo is
+free; Jev stays as the net for a path somebody is waiting on. Found while proving it:
+**NVIDIA's free vision endpoint was answering 503 to every image** while answering text in 1.4 s,
+so a 503 now benches a model for five minutes and AGENTS.md §10 is the standing rule that every
+app's media goes through `aiFetch`, enforced by `npm run check:images`.
+
+Before that — **Every chat got a mic, a removal finds the thing you
+named by name, and the chat grew a Desk.** Dictation sits in the one composer, so every chat
+pane has a labelled Talk button that is never disabled — it listens in the browser, so the
+model being text-only changes nothing. a removal now finds the row
+by the words the owner said, with "my profile" meaning theirs, a miss answers with what
+is actually on the profile instead of asking for a label, and — found by testing it live — the
+detail is taken out of the Life record too, so it does not come back on the next page load. At desktop width the approvals
+stand in a **Desk** column beside the chat instead of a popup over it. The same day: **Borrowed sign-ins stopped being dead ends, and the Router found
 the models it could not see.** gflow (Google Flow) and Claude on the PC are both sessions Jarvis
 borrows from another site, and both expired without a way back: a gflow workflow stopped a whole
 set at the first step and handed the page a shell command, and Claude's own desktop app keeps its
@@ -78,6 +99,103 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **The Router says what every model takes and makes, and what is already set (Dec 26 2026)** —
+  the owner: *"on my router i need to see which llms input and output of images, audio, files,
+  videos etc. u can show icons with the name image, video etc. i also need this to show what set
+  models i am using at the top."*
+  - **Chips, with the word beside the icon** (`router/Modalities.tsx`, `rt-mod` in `router.css`):
+    every model row in **Brains**, every rung of the ladder and every Set models card shows
+    *Takes* and *Makes* as coloured chips — text, image, audio, video, file — each tinted by
+    modality so "has a video chip" is findable down a list of twenty without reading a word. It
+    replaced a sentence ("Can also take pictures and video") that was easy to write and impossible
+    to scan. The words and the icons come from `src/lib/ai/assigned.ts`, the same table the
+    provider routes on.
+  - **Set models**, above the Feature Rail (`router/SetModels.tsx`, `assignedModels()`): nine
+    standing jobs — anything with a picture in it, anything with sound, when nobody picked, when
+    that one fails, free decisions, paid decisions, drawing a picture, making a clip, the owner's
+    own hand pick — each with the model, free-or-paid, its modalities, why it holds the job, and
+    **the file the assignment is written in**. These are the picks that take the most calls and
+    had no screen at all: an app sends a photo, `provider.ts` puts Nemotron in front of whatever
+    the app named, and nothing anywhere said so. Collapsed to the two pinned readers by default so
+    the rail stays above the fold on a phone.
+  - `ChatModel` gained `makes`, and `reads` gained `file` — re-read off OpenRouter's own
+    `input_modalities` on 2026-12-26, so Claude and Gemini 3.8 Flash now say they take files, and
+    the two free Nemotron readers are offered in the chat's menu by name for the first time. They
+    were already taking every image call in the hub; the menu that never listed them was hiding
+    its busiest two models. **Brains** also counts them: 23 of 25 brains can be sent a picture,
+    10 of those free.
+
+- **Free decisions run on Nemotron, not Jev (Dec 26 2026)** — the owner: *"u can add and use
+  nemotron 3.5 deecsions for my free descions models instead of jev etc."* There is no Nemotron on
+  OpenRouter's Decisions API, so `decisions.ts` grew a second road: `schemaDecisionBody()` turns a
+  `DecisionRequest` into an ordinary chat completion with a strict JSON schema — `enum` on every
+  choice, a probability for every yes/no, a clamped scale for every score — and
+  `readSchemaDecision()` reads it back into the result every caller already handles, dropping any
+  answer to a question nobody asked or an option nobody offered. `decide()` now tries the free
+  rung first and keeps the model the caller named as the net behind it.
+  - **Measured, not assumed** (2026-12-26): 1.42 s, `cost: 0`, correct on a choice, a yes/no and a
+    score in one call. Span-01 Lite held the job before and answers only yes/no, so every caller
+    that needed "which of these twelve?" fell straight through to Jev and paid. Nemotron answers
+    all three AND reads pictures, so a decision about a photo or a screenshot is free too.
+  - **One trap paid for once:** with thinking on, the same call took 9.6 s and spent 462 tokens
+    reasoning its way to the same answer. The body sends `reasoning: {enabled: false}`; without it
+    this rung is not a shortcut.
+  - The front door (`jarvis-triage`) and the browser agent's clicks pass `urgent: true` and keep
+    Jev first — 70-500 ms against ~1.2 s is the difference between a shortcut and a wait.
+
+- **Every app's pictures reach a model that can see them (Dec 26 2026)** — the owner, after
+  handing a picture to Styleprint: *"we have to make a global agent md rule that make sure any app
+  and all apps get images correctly. even if there is no harness to switch models."* AGENTS.md §10
+  is the rule and `npm run check:images` is the gate: a file that builds an `image_url` /
+  `input_audio` / `video_url` / `file` part may not call a provider URL itself, the pinned readers
+  must stay in `PINNED` and really list the modality they are pinned for, and no file may keep its
+  own one-value constant for a pin. Eight exceptions are named with their reasons.
+  - **Why it needed a gate:** measured the same day, `nemotron-3.5-super-vl:free` — the reader
+    pinned in front of every picture in this hub — answered **503 "content safety screening is
+    temporarily unavailable" to every image** across eight calls over an hour, while answering
+    text in 0.7-1.4 s; `nemotron-3-nano-omni…:free` took 181 s before aborting. The paid Nemotron
+    answered in 449 ms for $0.00005. So `cooldown.ts` now treats a 503 as a fact about the model
+    and benches it for five minutes, instead of every image call in every app paying half a second
+    to learn the same thing.
+
+- **The Desk: a column that always says what is about to change (Dec 25 2026)** — he picked this
+  direction out of three coded mockups, then: *"the desk make sure it matches my website color"*.
+  So it is drawn entirely in the hub's own tokens (`canvas`, `panel`, `line`, `ink`, brand
+  indigo), never a palette of its own. On a screen 1280px or wider the chat keeps a right-hand
+  column holding every card waiting on him, plus what the profile in play already carries and how
+  many rows are held back from the AI. It is the SAME queue as the popup — `pendingApprovals`,
+  `approvalHeading`/`approvalAnswers`/`approvalTone`, the same callbacks — so the two can never say
+  different things about one card, and the popup is suppressed while the column is on screen.
+  Narrower than that there is no column and the popup does exactly what it did before. This is the
+  third answer to one complaint: *"i had to go search to find it before, users shouldnt have to
+  search"*.
+
+- **Every chat has a mic, and a removal finds the thing you NAMED (Dec 25 2026)** — three reports
+  in one message: *"i thought i had 1 universal smart power jarvis this is acting like it cant do
+  much"*, *"i asked for it to delete a address that was on my profile it didnt understand and
+  didnt delete it even though i spelled the address by name i just didnt say joshua profile i
+  just my profile"*, and *"all chats should have a mic so i can just talk to it … it is disabled
+  and i cant click the mic when i am on a llm model that doesnt accept audio"*. His chat log is
+  the evidence: *"remove 418 alder and that apt numbers from my profile"* → *"I couldn't find any
+  rows labelled like 'address,' 'street address,' 'mailing address'"* — on a board holding that
+  address the whole time.
+  - **It matches the VALUE, not only the label** (`forms/remove.ts` `gradeValue`). People say the
+    thing, not the field name. Strict on purpose: every content word must be in the value and one
+    of them must carry a digit or be four letters, so "my old address" can never match a value by
+    itself. A held-back row is matched here too — on the device, against words he just typed —
+    and its value still never leaves.
+  - **"my profile" means his.** `named()` dropped anything under three letters, so the model's
+    `profile: "me"` matched nothing. A `SELF` set now routes me/my/mine/myself/my profile to the
+    owner's own node through the same `isOwner` test Forms uses.
+  - **A miss is no longer a dead end.** When nothing matches, the tool hands back `holds` — every
+    row those profiles DO carry — and the model is told to name them back and ask which, instead
+    of asking him how a row is labelled on a board it can read.
+  - **The one composer grew a mic** (`chat-shell/ChatComposer`, `mic` prop, on by default), so
+    every pane that mounts it has one. It is the browser's own speech, so it works on every
+    model — including one that takes no audio — and it never sends: the words land in the box.
+    It is never disabled either: with no speech engine it says so when pressed, rather than
+    greying out with no reason.
 
 - **Several pictures are one matched set (Dec 24 2026)** — asking the chat for four pictures used
   to call the drawer four times, so each was its own set and the four matched nothing. One request
@@ -1523,6 +1641,18 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **One approval queue.** The Desk column and the popup read the same `pendingApprovals` and
+  answer through the same callbacks. Never a second card path, and never both on screen at once.
+
+- **A removal is found by what the owner said** — label or value, and "my/me/mine" means their
+  own profile. A chat that answers "tell me how it is labelled" has failed.
+- **A removal survives a reload.** A row the Life record fills is taken out of the record as
+  well (`profiles/recordLink.ts`); otherwise `syncLifeRecord` puts it back on the next load and
+  the owner is told something was deleted that was not.
+- **A model still never deletes.** `profile_remove` only ever raises the confirm card.
+- **Every chat keeps a mic, and it is never disabled.** It is dictation, not an audio model: no
+  chat may gate it on which model is picked.
+
 - **Asking for several pictures asks the drawer ONCE.** `draw_image` must never loop a single-image
   call to make a set: the engine's lead image is what the rest reference, so a loop returns pictures
   that match nothing, and before the daily rule landed it also spent one Nano Banana 3 per picture.
@@ -2036,7 +2166,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 ### Sign-in & who can use it
 
 - Needs a signed-in user (requireUser / auth.getUser) — `src/lib/finance/server/context.ts`, `src/lib/jarvis/record/server/files.ts`, `src/lib/jarvis/server/memory.ts`
-- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`, `src/lib/new-jarvis/forms/scope.ts`
+- Owner-only check (requireOwner / isOwner) — `src/app/api/jarvis/memory/mcp/route.ts`, `src/lib/new-jarvis/forms/remove.ts`, `src/lib/new-jarvis/forms/scope.ts`
 
 ### Server routes
 

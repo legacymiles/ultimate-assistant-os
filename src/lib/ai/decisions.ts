@@ -29,27 +29,57 @@
 // no network. The server call is in decide.ts.
 // ---------------------------------------------------------------------------
 
-export type DecisionModelId = "typesafe/jev-1.14" | "typesafe/jev-1.13" | "respan/span-01-lite:free" | "respan/span-02";
+export type DecisionModelId =
+  | "nvidia/nemotron-3.5-super-vl:free"
+  | "typesafe/jev-1.14"
+  | "typesafe/jev-1.13"
+  | "respan/span-01-lite:free"
+  | "respan/span-02";
+
+/**
+ * Ids that are NOT on the Decisions API and are asked as a normal chat
+ * completion with a strict JSON schema instead (freeDecide.ts).
+ *
+ * The Decisions API is three vendors wide. Everything else on OpenRouter can
+ * still answer the same questions — a choice, a yes/no as a probability, a
+ * score — if it is handed the schema and told to fill it in, and a free model
+ * doing that is the whole point of the rung below.
+ */
+export const SCHEMA_DECIDERS: DecisionModelId[] = ["nvidia/nemotron-3.5-super-vl:free"];
+
+/** True when this decider answers through chat completions rather than /decisions. */
+export function isSchemaDecider(id: string): boolean {
+  return (SCHEMA_DECIDERS as string[]).includes(id);
+}
 
 /** The Jev release Jarvis uses. One place to move it when TypeSafe ships the next one. */
 export const JEV: DecisionModelId = "typesafe/jev-1.14";
 
 /**
- * The free one, for work that can be phrased as yes/no.
+ * The free decider, and why it is a Nemotron rather than a decision model.
  *
- * The owner's rule for decisions (2026-12-23): reach for a free model first and
- * let Jev have only what a free model genuinely cannot answer. Span-01 Lite is
- * free and costs nothing per call, but it answers ONE question type — "is this
- * true of what I am looking at?" — so it is only a substitute for Jev where the
- * caller has already narrowed the field to a single candidate. Anywhere a
- * caller still needs "which of these twelve?", Jev is the tool and the price is
- * $0.042 per million input tokens.
+ * The owner's ask (2026-12-26): *"u can add and use nemotron 3.5 decisions for
+ * my free decisions models instead of jev etc."*
  *
- * So this constant is not a swap for JEV; it is the first rung of a ladder, and
- * the caller is responsible for turning its question into a yes/no before it
- * reaches here. `src/lib/new-jarvis/forms/match.ts` is the worked example.
+ * Span-01 Lite held this job and was a poor fit for it. It is free, but it
+ * answers ONE question type — "is this behaviour present?" — so every caller
+ * that needs "which of these twelve?" fell straight through to Jev and paid.
+ * Measured on OpenRouter 2026-12-26, Nemotron 3.5 Super VL (free) answers all
+ * three types through a strict JSON schema, in 1.1-1.7 s, at $0 and with
+ * `cost: 0` in the usage block to prove it — and it READS PICTURES, so a
+ * decision about a photo or a screenshot is free too, which neither Jev nor
+ * Span-01 could do at all.
+ *
+ * One caution, paid for once already: it thinks by default, and a capped call
+ * spent 462 tokens on reasoning and came back in 9.6 s. freeDecide.ts sends
+ * `reasoning: {enabled: false}` for exactly that reason — without it this rung
+ * is not a shortcut.
+ *
+ * It is the FIRST rung, not a swap: `decide()` falls back to the model the
+ * caller named when this one answers nothing or answers unsurely, so losing it
+ * costs speed and never correctness.
  */
-export const FREE_DECIDER: DecisionModelId = "respan/span-01-lite:free";
+export const FREE_DECIDER: DecisionModelId = "nvidia/nemotron-3.5-super-vl:free";
 
 /** True when this model costs nothing per call. */
 export function isFreeDecider(id: string): boolean {
@@ -87,6 +117,19 @@ export interface DecisionModel {
  * pictures; no latency figure is published for it yet, so none is claimed.
  */
 export const DECISION_MODELS: DecisionModel[] = [
+  {
+    id: "nvidia/nemotron-3.5-super-vl:free",
+    label: "Nemotron 3.5 Super VL (free)",
+    maker: "NVIDIA",
+    goodFor:
+      "Free decisions of every shape — pick one, yes/no, score — and the only free one that can decide about a PICTURE or a screenshot.",
+    notFor: "A path the chat is waiting on to the millisecond: it answers in about 1.2 s, where Jev answers in 70-500 ms.",
+    types: ["choice", "noul", "score"],
+    images: true,
+    latency: "1.1-1.7 s measured",
+    price: "Free",
+    released: "2026-10-15",
+  },
   {
     id: "typesafe/jev-1.14",
     label: "Jev 1.14",
@@ -303,4 +346,168 @@ export function yesNo(result: DecisionResult | null, name: string, yesAt = 0.7, 
   if (a.yes >= yesAt) return "yes";
   if (a.yes <= noAt) return "no";
   return "unsure";
+}
+
+// --- the free rung: a decision asked as a strict JSON schema -----------------
+//
+// A decision model answers in one shape. Everything else on OpenRouter can
+// answer in the SAME shape if it is handed the schema — so these two functions
+// turn a DecisionRequest into a normal chat completion and its reply back into
+// a DecisionResult, and the caller cannot tell which rung answered.
+//
+// Pure, so the shape is tested without a network: the fetch is in decide.ts.
+
+/** Longest a question's own text may be in the prompt. */
+const Q_CHARS = 600;
+
+/**
+ * The chat-completions body for a schema decider.
+ *
+ * Three things it does that a naive version would not, each paid for in a
+ * measured failure:
+ *
+ *   reasoning off — Nemotron thinks by default. The same call with thinking on
+ *     took 9.6 s and spent 462 tokens getting to the same answer (measured
+ *     2026-12-26). A decision that takes ten seconds is not a shortcut.
+ *   a strict schema — `enum` on every choice, so the model cannot answer with
+ *     an option that was never offered. readSchemaDecision checks it again
+ *     anyway, because a schema is a request and a check is a rule.
+ *   temperature 0 — the same state must give the same path twice.
+ */
+export function schemaDecisionBody(req: DecisionRequest): Record<string, unknown> {
+  const lines: string[] = [];
+  const props: Record<string, unknown> = {};
+  const required: string[] = [];
+  for (const [name, q] of Object.entries(req.questions)) {
+    required.push(name);
+    if (q.type === "choice") {
+      const options = Object.keys(q.criteria);
+      lines.push(
+        `${name} — pick ONE of [${options.join(", ")}] and say how sure you are, 0..1.\n${q.instructions.slice(0, Q_CHARS)}\n` +
+          options.map((o) => `  ${o}: ${String(q.criteria[o]).slice(0, Q_CHARS)}`).join("\n"),
+      );
+      props[name] = {
+        type: "object",
+        additionalProperties: false,
+        required: ["choice", "confidence"],
+        properties: { choice: { type: "string", enum: options }, confidence: { type: "number" } },
+      };
+    } else if (q.type === "noul") {
+      lines.push(
+        `${name} — answer with the PROBABILITY that this is true, 0..1 (0 = certainly no, 1 = certainly yes).\n${q.instructions.slice(0, Q_CHARS)}\n  true: ${q.criteria.true.slice(0, Q_CHARS)}\n  false: ${q.criteria.false.slice(0, Q_CHARS)}`,
+      );
+      props[name] = {
+        type: "object",
+        additionalProperties: false,
+        required: ["yes"],
+        properties: { yes: { type: "number" } },
+      };
+    } else {
+      lines.push(
+        `${name} — give the position on this scale as a number from 0 to ${q.criteria.length - 1}, and how sure you are, 0..1.\n${q.instructions.slice(0, Q_CHARS)}\n` +
+          q.criteria.map((c, i) => `  ${i}: ${c.slice(0, Q_CHARS)}`).join("\n"),
+      );
+      props[name] = {
+        type: "object",
+        additionalProperties: false,
+        required: ["score", "confidence"],
+        properties: { score: { type: "number" }, confidence: { type: "number" } },
+      };
+    }
+  }
+  return {
+    model: req.model,
+    temperature: 0,
+    max_tokens: 400 + 120 * required.length,
+    reasoning: { enabled: false },
+    response_format: {
+      type: "json_schema",
+      json_schema: {
+        name: "decisions",
+        strict: true,
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          required: ["answers"],
+          properties: { answers: { type: "object", additionalProperties: false, required, properties: props } },
+        },
+      },
+    },
+    messages: [
+      {
+        role: "system",
+        content:
+          "You answer decisions, never prose. Reply with the JSON object and nothing else. Every number is a probability or a position, never a label.",
+      },
+      {
+        role: "user",
+        content: `STATE:\n${JSON.stringify(req.state).slice(0, STATE_CHARS)}\n\nQUESTIONS:\n${lines.join("\n\n")}`,
+      },
+    ],
+  };
+}
+
+/**
+ * A schema decider's reply, read into the same result every caller already
+ * handles.
+ *
+ * `asked` is the request it answered: an answer for a question nobody asked, or
+ * a choice outside the options, is DROPPED rather than trusted — a strict schema
+ * is honoured by the good providers and ignored by at least one, and a caller
+ * seeing a missing answer takes its safe path, which is the behaviour wanted.
+ */
+export function readSchemaDecision(
+  content: string,
+  asked: Record<string, Question>,
+  meta: { model?: string; cost?: number; inputTokens?: number; ms?: number } = {},
+): DecisionResult {
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    const at = content.indexOf("{");
+    const to = content.lastIndexOf("}");
+    if (at >= 0 && to > at) {
+      try {
+        parsed = JSON.parse(content.slice(at, to + 1));
+      } catch {
+        parsed = null;
+      }
+    }
+  }
+  const answers: Record<string, Answer> = {};
+  const raw = ((parsed as Record<string, unknown> | null)?.answers ?? {}) as Record<string, Record<string, unknown>>;
+  for (const [name, a] of Object.entries(raw)) {
+    const q = asked[name];
+    if (!q || !a || typeof a !== "object") continue;
+    if (q.type === "choice") {
+      const choice = typeof a.choice === "string" ? a.choice : "";
+      if (!choice || !(choice in q.criteria)) continue;
+      const confidence = num(a.confidence);
+      answers[name] = {
+        type: "choice",
+        choice,
+        confidence: unit(confidence ?? 0),
+        probabilities: { [choice]: unit(confidence ?? 0) },
+      };
+    } else if (q.type === "noul") {
+      const yes = num(a.yes) ?? num(a.noul);
+      if (yes !== null) answers[name] = { type: "noul", yes: unit(yes) };
+    } else {
+      const score = num(a.score);
+      if (score === null) continue;
+      answers[name] = {
+        type: "score",
+        score: Math.min(q.criteria.length - 1, Math.max(0, score)),
+        confidence: unit(num(a.confidence) ?? 0),
+      };
+    }
+  }
+  return {
+    answers,
+    model: meta.model ?? "",
+    cost: Math.max(0, meta.cost ?? 0),
+    inputTokens: Math.max(0, meta.inputTokens ?? 0),
+    ms: meta.ms ?? 0,
+  };
 }

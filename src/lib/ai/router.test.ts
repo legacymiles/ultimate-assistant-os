@@ -336,3 +336,47 @@ describe("the ladder itself", () => {
     expect(universal.length).toBeGreaterThan(0);
   });
 });
+
+describe("a picture is never stranded when one vendor's free endpoint is down", () => {
+  const withPicture = () =>
+    plan({
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "What is in this picture?" },
+            { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
+          ],
+        },
+      ],
+    });
+
+  it("reaches a SECOND free model that can see before it reaches a paid one", () => {
+    // Measured 2026-12-26: nemotron-3.5-super-vl:free answered 503 to every
+    // image for over an hour while answering text in under a second, and the
+    // free Omni behind it took 181 s before aborting. With only those two free
+    // rungs, every picture in the hub fell through to a paid model or to the
+    // caller's own timeout — which is what the owner saw in Styleprint.
+    const { models } = withPicture();
+    const free = models.filter((id) => id.endsWith(":free") || id === "openrouter/free");
+    expect(models[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
+    expect(free.length).toBeGreaterThanOrEqual(3);
+    expect(models).toContain("openrouter/free");
+    // The free net comes BEFORE the first paid model, or it is not a net.
+    expect(models.indexOf("openrouter/free")).toBeLessThan(models.indexOf("deepseek/deepseek-v4.1-flash"));
+  });
+
+  it("never picks the free net first — it is a retry, not a choice", () => {
+    // It is a lucky dip: whichever free model is up. A named reader with a known
+    // JSON mode beats that whenever it is working.
+    expect(withPicture().models[0]).not.toBe("openrouter/free");
+    expect(plan().models[0]).not.toBe("openrouter/free");
+  });
+
+  it("gives every model on the ladder a real reason to exist", () => {
+    for (const m of ROUTER_MODELS) {
+      expect(m.why.length).toBeGreaterThan(20);
+      expect(m.reads).toContain("text");
+    }
+  });
+});

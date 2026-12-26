@@ -742,6 +742,9 @@ function Composer({
           the mic in `trailing`. Listening still freezes the box and shows what
           it heard — that is `readOnly`, not a second textarea. */}
       <ChatComposer
+        // This chat puts its own wake-word mic in `trailing` (it SENDS what it
+        // hears); the composer's built-in talk-to-type one would be a second.
+        mic={false}
         value={shownText}
         onChange={onChange}
         onSend={onSubmit}

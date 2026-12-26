@@ -26,8 +26,7 @@ import {
 import type { LocalModel } from "@/lib/new-jarvis/localLlm";
 import { TIER_RULES } from "@/lib/ai/router";
 import { shortModel } from "@/lib/ai/trouble";
-
-const READS: Record<string, string> = { image: "pictures", audio: "sound", video: "video" };
+import { Modalities } from "./Modalities";
 
 /** Which rung of the ladder a model is, when it is on it at all. */
 function rungOf(id: string): { n: number; when: string } | null {
@@ -67,6 +66,13 @@ export function Brains({
   const free = groups.filter((g) => g.route === "local" || g.route === "subscription").reduce((n, g) => n + g.items.length, 0);
   const paid = groups.filter((g) => g.route !== "local" && g.route !== "subscription").reduce((n, g) => n + g.items.length, 0);
 
+  // The owner's actual question behind "which llms input images": how many can
+  // be sent one at all, and how many of those cost nothing. Counted off the same
+  // `reads` the provider routes on, never a second opinion.
+  const withEyes = groups.flatMap((g) => g.items).filter((m) => m.reads.includes("image"));
+  const sees = withEyes.length;
+  const freeSees = withEyes.filter((m) => m.route === "local" || m.route === "subscription" || m.id.endsWith(":free")).length;
+
   return (
     <>
       <dl className="rt-facts" data-standout="Free versus paid across every brain the chat can reach">
@@ -84,6 +90,12 @@ export function Brains({
           <dt>Billed per token</dt>
           <dd>
             {paid} <small>only when one of them takes a call</small>
+          </dd>
+        </div>
+        <div className="rt-fact">
+          <dt>Can be sent a picture</dt>
+          <dd>
+            {sees} <small>{freeSees} of them free</small>
           </dd>
         </div>
       </dl>
@@ -129,6 +141,7 @@ export function Brains({
             <div className="rt-what">
               {rule.when}
               <span style={{ display: "block", color: "var(--color-ink-muted)" }}>{rule.model.why}</span>
+              <Modalities takes={rule.model.reads} makes={["text"]} />
             </div>
             <div className="rt-size">
               {rule.model.price && rule.model.price[0] === 0 ? "free" : rule.model.price ? `$${rule.model.price[0]} / $${rule.model.price[1]}` : "routed"}
@@ -154,7 +167,6 @@ function BrainRow({
 }) {
   const rung = rungOf(model.id);
   const money = cost(model.route);
-  const extra = model.reads.filter((r) => r !== "text").map((r) => READS[r] ?? r);
   // A local model's readiness is a fact only Bionic knows, and "loaded" is the
   // difference between an answer now and a two-minute load nobody mentioned.
   const warm = model.route === "local" && installed.some((m) => `local:${m.id}` === model.id && m.loaded);
@@ -177,9 +189,10 @@ function BrainRow({
       </div>
       <div className="rt-what">
         {model.why}
-        {extra.length > 0 && (
-          <span style={{ display: "block", color: "var(--color-ink-muted)" }}>Can also take {extra.join(" and ")}.</span>
-        )}
+        {/* What it takes and what it gives back, as icons WITH their words. It
+            replaced a sentence ("Can also take pictures and video") that was
+            easy to write and impossible to scan down a list of twenty models. */}
+        <Modalities takes={model.reads} makes={model.makes} />
       </div>
       <div className="rt-size">
         <span className="rt-pill" data-tone={money.tone}>

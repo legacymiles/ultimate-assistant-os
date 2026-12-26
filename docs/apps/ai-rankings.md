@@ -2,7 +2,7 @@
 
 Route: **`/apps/ai-rankings`** · Category: AI · **public**: visitors browse, only the owner edits.
 
-Record reviewed: 2026-12-24
+Record reviewed: 2026-12-25
 
 A category-first leaderboard of AI models. A visitor picks a category (text-to-speech, realtime
 voice, image-to-video…) and sees two lists for it: **Top ranked** and **Just dropped**. One-tap
@@ -72,6 +72,23 @@ so the new answer never costs you the old one; the sort is in the URL (`?c=tts&s
 everything else, and below the column layout the same sort is a select. A `Best for cost: …` line
 names the leaders the overall order hides. The holes above are only filled in while the list is in
 rank order: sorted by cost, a missing #2 is not a hole.
+
+
+**Must keep working**
+- The header search reaches OpenRouter on **every** view, not just the ranked board. On
+  Charts especially: that is where comparing happens.
+- Searching for a model you already own answers "already on your board". It must never
+  come back empty — an empty answer reads as a broken connection.
+- A model Artificial Analysis has not measured is never given an invented intelligence
+  or speed, and is never dropped without a word. It goes in the amber panel under the
+  chart with its real price.
+
+
+**Must keep working**
+- Adding a model from OpenRouter looks it up on Artificial Analysis by slug and fills in
+  its real intelligence and speed. A model with published scores must get a dot.
+- The amber panel never claims AA has not benchmarked something. It says only that the
+  lookup came back with nothing published.
 
 ## Staying current
 
@@ -337,6 +354,14 @@ may keep them current and a number typed by hand is never overwritten.
   and the video cards wait. The design check caught the cost of the old behaviour: with one grey
   sentence on screen the page had no `data-standout` at all.
 
+- **The search box finds models that are not on the board.** Typing a name no board model
+  carries must still show OpenRouter's matches with an Add button, and typing one that is on the
+  board must still filter the board. Searching "qwen3.5" and getting "nothing matches" is the
+  exact failure this fixed.
+- **AI News and Charts stay the same size as Ranked board.** They are destinations the owner
+  asked for; demoting either back into the category rail is how they were lost the first time.
+- **Opening AI News checks the channel by itself.** No button press, at most once an hour.
+
 ## Add a model from OpenRouter (2026-12-24)
 
 **+ Add model** in the header opens a search over the whole OpenRouter catalogue (~490 models),
@@ -350,6 +375,119 @@ The text-only rule does **not** apply here. Search shows every model OpenRouter 
 video ones included, because this is the owner clicking; the rule only ever governs what is added
 *without being asked*. The old paste-a-link add is still there beside it, as **From a link**, for
 anything OpenRouter does not serve.
+
+## Four destinations, and a search box that reaches OpenRouter (2026-12-25)
+
+The owner opened the app the day after the AI News tab shipped and could not find it: *"i dont
+see the page for the youtube channel? i am not connected to openrouter because i tried searching
+for qwen3.5 and it doesnt show up."* Both features were live and working. Both were invisible.
+
+**What was wrong.** ⚡ Charts and 📺 AI News were 10px chips sitting third and fourth in a
+sideways-scrolling strip of fourteen category filters — the same size, weight and colour as
+"Image editing". A whole page the owner asked for had been filed as a filter. And the search box
+at the top of the page — the only search on screen — searched *the board only*, so typing
+"qwen3.5" returned "Nothing matches these filters" while OpenRouter was serving ten of them. The
+490-model catalogue was behind **+ Add model**, which the owner never found.
+
+**What it is now.**
+
+- **Four destinations, all the same size, all named in words**: Ranked board · ⚡ Charts ·
+  📺 AI News (with a WEEKLY pill) · Cost vs intelligence. The category rail is categories again.
+- **The search box reaches both.** Type two characters and anything OpenRouter serves that is not
+  on the board appears under the header as "Not on your board yet — N on OpenRouter", each row
+  with its live price per million, its context window, the category it would land in, and one
+  44px **Add to rankings** button. Catalogue fetched once on the first keystroke, filtered in the
+  browser after that. The full panel with filters is still one click away.
+- **Which shelf a clicked model lands on is read from its output modalities**
+  (`categoryForOrModel`), never from its name — the same evidence rule as the auto-add gate.
+- **AI News checks by itself.** Opening the tab runs the channel check without a button press, at
+  most once an hour per browser (`ai-rankings:news:auto-check`). The check is idempotent, so it
+  can never add anything twice. This matters because the daily sweep is a no-op: see below.
+
+### The daily sweep has never actually run
+
+`.github/workflows/ai-rankings-sweep.yml` has gone green every day and done nothing. Its first
+line is `if [ -z "$TOKEN" ]; then echo "AI_RANKINGS_SWEEP_TOKEN is not set; skipping."; exit 0`,
+and the 2026-12-24 run log says exactly that. The repo variable `PERSONAS_SITE_URL` is correctly
+`https://bighomieai.com`; it is the **secret** that is missing. Until it is set in both places —
+`gh secret set AI_RANKINGS_SWEEP_TOKEN` and the same value as a Cloudflare Worker secret — the
+only thing that refreshes the live board is opening the app. A green check is not a working job.
+
+## Searching OpenRouter from anywhere, and comparing a model nobody measured (2026-12-25)
+
+The owner, still unable to do the thing the previous change was supposed to deliver:
+*"U DONT HAVE A CLI, MCP OR API FOR OPENROUTER? WHY CANT I SEARCH OTHER MODELS STILL
+LIKE IF I WAANT TO COMPARE OPUS 5.5 U DONT HAVE TO ADD IT I WANT TO DO IT FROM
+OPENROUTER THATS THE POINT SO I DONT HAVE TO TELL U TO KEEP ADDING THEM."*
+
+Three separate causes, each measured on the live site before anything was changed.
+
+**1. The inline OpenRouter results only rendered on the ranked board.** The search box
+sits in the header of all three views, but the panel under it was gated on `!view`, so
+on **Charts** — the one page you go to in order to *compare* two models — typing a name
+did nothing whatsoever. It now runs on every view, and renders directly under the
+header instead of below the entire page, where it was invisible even once it did run.
+
+**2. A model you already own came back as nothing.** The panel filtered out anything
+with `onBoard`, and `anthropic/claude-opus-5.5` is on the board. So the one search the
+owner actually ran returned an empty result, which reads exactly like "not connected".
+Results now include what you own, marked **✓ Already on your board**, ordered by how
+well they match rather than by whether you have them — typing "opus 5.5" puts Opus 5.5
+first and offers Opus 5.6 under it.
+
+**3. The Charts page held 53 models and OpenRouter has ~350.** This is the real one.
+Intelligence and measured speed come from Artificial Analysis, which has benchmarked
+**46 of OpenRouter's 347 text models**. Opus 5.5 is one of the other 301, so it could
+not be put on a chart at any price — the lab's own search box only ever filtered the
+measured 53. That box now reaches the whole catalogue (`orSuggestions` in `PerfLab.tsx`,
+fetched once on the first keystroke). Picking an unmeasured model adds it with its real
+OpenRouter price, context window and standard-task cost, and it appears under the chart
+in a marked panel: *"1 model here with no measured speed or intelligence"*, saying AA
+has not benchmarked it yet. It is never estimated onto the plot and never silently
+dropped — those were the only two previous outcomes, and both were wrong.
+
+A model added this way lives in that browser session only: the lab's dataset is rebuilt
+from AA and OpenRouter every six hours, and writing a blank-metric row into it would put
+a permanent empty row on everyone's charts. **+ Add model** on the board is how one is
+kept.
+
+Also: `:batch` endpoints and `~` moving aliases are second doors to models already in
+the list. Searching "opus" returned seventeen rows, eight of them "(batch)" copies.
+`isAliasId` keeps them out of the inline panel and ranks them last everywhere else; the
+full OpenRouter panel still lists them.
+
+## A model's own Artificial Analysis page (2026-12-26)
+
+The owner, on the amber panel the section above added: *"WHY DO I GET THIS ERROR? I SAID
+IT SHOULD AUTO UPDATE TO CHART. AND I KNOW THESE HAVE BEEN TESTED TO HAVE SCORES."*
+
+He was right, and the panel's wording was wrong. It said *"Artificial Analysis has not
+benchmarked them yet"*. AA had: `artificialanalysis.ai/models/claude-opus-5-5` answers
+200 with **Intelligence Index 55, output speed 120 tok/s, time to first answer token
+269.96s, $12.22 and 27.9 minutes per Intelligence Index task**.
+
+The real cause was our own cut. `getPerfDataset` reads the AA leaderboard page, which
+parsed to 218 rows of which 44 carried a readable Intelligence Index, and then
+`selectPerfRows` kept the top 34 by intelligence plus the 10 fastest, capped at 54 —
+40 rows survived. Claude Opus 5.5 is 19th of the 73 models AA ranks and misses both
+halves of that cut, so it was never in the dataset, and nothing in the UI went looking.
+
+Two changes:
+
+1. **The cut no longer throws away scores we already fetched** — 60 / 10 / 80 instead of
+   34 / 10 / 54, so every scored leaderboard row is kept.
+2. **Adding a model from OpenRouter asks AA for that model's own page.**
+   `parseAaModelPage` (pure, tested against the real page text) reads intelligence,
+   output speed, TTFA, cost and time per task; `aaSlugCandidates` turns an OpenRouter id
+   into AA's slug — `anthropic/claude-opus-5.5` → `claude-opus-5-5`, a `:free` suffix
+   dropped, the display name tried second. Route `/api/ai-rankings/perf/model`
+   (public, cached a day, never 500s — a failure just leaves the model unmeasured). The
+   browser cannot fetch AA itself: no CORS.
+
+So picking Opus 5.5 out of the chart's search now puts a labelled dot on the chart with
+intelligence 55 and 120 tok/s, and the amber panel disappears because there is nothing
+left to warn about. The panel now says only that *these* came back with nothing
+published, which is the claim the evidence actually supports.
 
 ## Performance lab — intelligence vs measured speed (2026-12-15)
 
@@ -482,6 +620,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 | GET | `/api/ai-rankings/llm-graph` | public |
 | GET POST | `/api/ai-rankings/openrouter` | public |
 | GET | `/api/ai-rankings/perf` | public |
+| GET | `/api/ai-rankings/perf/model` | public |
 | POST | `/api/ai-rankings/site-url` | owner's sign-in |
 | POST | `/api/ai-rankings/sweep` | per-account key (no session) |
 

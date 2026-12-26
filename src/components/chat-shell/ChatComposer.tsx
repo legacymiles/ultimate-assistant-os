@@ -50,9 +50,11 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ClipboardEvent as ReactClipboardEvent,
   type FocusEvent as ReactFocusEvent,
+  type DragEvent as ReactDragEvent,
   type ReactNode,
   type RefObject,
 } from "react";
+import { useDictation } from "@/lib/new-jarvis/useDictation";
 
 /** The tallest the box grows before it scrolls instead. About nine lines. */
 const MAX_HEIGHT = 240;
@@ -95,6 +97,13 @@ function asAttachment(a: string | ChatAttachment): ChatAttachment {
   return typeof a === "string" ? { src: a, kind: "image" } : { kind: "image", ...a };
 }
 
+export interface ClearSteps {
+  ask: string;
+  askHint?: string;
+  settings: string;
+  settingsHint?: string;
+}
+
 export interface ChatComposerProps {
   value: string;
   onChange: (v: string) => void;
@@ -135,6 +144,15 @@ export interface ChatComposerProps {
   controls?: ReactNode;
   /** The dock's right end, just before send: a mic, a voice avatar. */
   trailing?: ReactNode;
+  /**
+   * The built-in talk-to-type mic. ON everywhere by default.
+   *
+   * The owner, 2026-12-25: *"all chats should have a mic so i can just talk to
+   * it."* Only two chats had one, so every pane that mounts this composer —
+   * which is all of them — gets it here rather than each one remembering.
+   * Pass false only where the page already puts its own mic in `trailing`.
+   */
+  mic?: boolean;
   /** Words on the send button, for a page where "send" is not the verb ("Draw it"). */
   sendLabel?: string;
   /** One line under the dock: what this will cost, why it is disabled, what went wrong. */
@@ -178,6 +196,10 @@ export interface ChatComposerProps {
   /** Said to screen readers, since the box itself carries no visible label. */
   label?: string;
   className?: string;
+  /** "bar" is the one-line-dock look every chat uses. "clear" is the numbered two-step page the owner picked for Styleprint: 1 say it, 2 settings, then one big button. */
+  layout?: "bar" | "clear";
+  /** The step wording for layout "clear". */
+  clear?: ClearSteps;
 }
 
 export function ChatComposer({
@@ -196,6 +218,7 @@ export function ChatComposer({
   attachLabel = "Add a picture",
   controls,
   trailing,
+  mic = true,
   sendLabel = "Send",
   footnote,
   above,
@@ -214,6 +237,8 @@ export function ChatComposer({
   dataAttrs,
   label = "Your message",
   className = "",
+  layout = "bar",
+  clear,
 }: ChatComposerProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const box = textareaRef ?? own;
@@ -222,6 +247,28 @@ export function ChatComposer({
   // Two chats can sit on one page (the Jarvis shell beside a studio's pane),
   // and a hardcoded id made the second box's label point at the first.
   const boxId = useId();
+
+  // Talk to type. The browser does the listening, so it works the same on every
+  // model — including one that takes no audio, which is when the owner found
+  // the old mic greyed out and unclickable. Words land in the box; nothing is
+  // sent until he presses Send.
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const talk = useDictation(
+    () => valueRef.current,
+    (next) => onChange(next),
+  );
+  const [micNote, setMicNote] = useState("");
+  const pressMic = () => {
+    // Never a disabled mic. A control that cannot be pressed and does not say
+    // why is the dead end he reported; this one answers.
+    if (!talk.supported) {
+      setMicNote("This browser can't listen. Chrome, Edge or Safari can — or keep typing, it all works the same.");
+      return;
+    }
+    setMicNote("");
+    talk.toggle();
+  };
 
   const shown = attachments.map(asAttachment);
   const full = attachments.length >= maxAttachments;
@@ -266,27 +313,25 @@ export function ChatComposer({
     if (canSend) onSend();
   };
 
-  return (
-    <div
-      className={`chat-composer relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
-      {...dataAttrs}
-      onDragOver={(e) => {
-        if (!onAttach) return;
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        if (!onAttach) return;
-        e.preventDefault();
-        setOver(false);
-        take(e.dataTransfer.files);
-      }}
-    >
-      {overlay}
 
-      {/* The pictures, before they are sent. An attachment you cannot see or
-          take off is the thing that sends the wrong photo. */}
+  const dragProps = {
+    onDragOver: (e: ReactDragEvent<HTMLDivElement>) => {
+      if (!onAttach) return;
+      e.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: ReactDragEvent<HTMLDivElement>) => {
+      if (!onAttach) return;
+      e.preventDefault();
+      setOver(false);
+      take(e.dataTransfer.files);
+    },
+  };
+
+  // The pieces both layouts share. Written once, placed by the layout.
+  const thumbsEl = (
+    <>
       {shown.length ? (
         <ul className="flex flex-wrap gap-2 px-3 pt-3">
           {shown.map((a, n) => (
@@ -325,12 +370,10 @@ export function ChatComposer({
           ))}
         </ul>
       ) : null}
-
-      {above}
-
-      <label className="sr-only" htmlFor={boxId}>
-        {label}
-      </label>
+    </>
+  );
+  const fieldEl = (
+    <>
       <textarea
         id={boxId}
         ref={box}
@@ -367,8 +410,10 @@ export function ChatComposer({
         }}
         className="block w-full resize-none bg-transparent px-4 pb-2 pt-3.5 text-[14px] leading-6 text-ink outline-none placeholder:text-ink-faint disabled:opacity-60"
       />
-
-      <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+    </>
+  );
+  const attachEl = (
+    <>
         {canAttach ? (
           <>
             <input
@@ -403,11 +448,39 @@ export function ChatComposer({
             </button>
           </>
         ) : null}
-
-        {controls}
-
-        <span className="ml-auto flex shrink-0 items-center gap-2">
-          {trailing}
+    </>
+  );
+  const micEl = (
+    <>
+          {mic ? (
+            <button
+              type="button"
+              onClick={pressMic}
+              title={talk.on ? "Stop listening" : "Talk instead of typing"}
+              aria-label={talk.on ? "Stop listening" : "Talk instead of typing"}
+              aria-pressed={talk.on}
+              data-on={talk.on || undefined}
+              className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[15px] font-medium transition sm:px-4 ${
+                talk.on
+                  ? "border-brand bg-brand/15 text-brand"
+                  : "border-line bg-elevated text-ink hover:border-brand hover:bg-brand/10 hover:text-brand"
+              }`}
+            >
+              {talk.on ? (
+                <span className="block h-2.5 w-2.5 animate-pulse rounded-[2px] bg-current" aria-hidden />
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                  <rect x="6.5" y="2.25" width="5" height="8.5" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M4 8.25a5 5 0 0 0 10 0M9 13.25v2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              )}
+              <span>{talk.on ? "Listening" : "Talk"}</span>
+            </button>
+          ) : null}
+    </>
+  );
+  const sendEl = (
+    <>
           {/* While a turn runs, the one button calls it off rather than sitting
               there as a spinner you cannot press. Without `onStop` it is the
               spinner, because there is nothing to stop. Both buttons are the
@@ -429,9 +502,12 @@ export function ChatComposer({
               onClick={send}
               disabled={!canSend}
               title={sendLabel}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-[15px] font-semibold text-white transition hover:bg-brand-2 disabled:bg-elevated disabled:text-ink-faint sm:px-5"
+              className="chat-send relative inline-flex h-12 shrink-0 items-center gap-2 overflow-hidden rounded-2xl px-5 text-[16px] font-bold tracking-wide text-white shadow-[0_10px_30px_rgba(124,92,255,.42)] transition hover:brightness-110 disabled:text-ink-faint disabled:shadow-none sm:px-6"
             >
-              <span>{sendLabel}</span>
+              {/* The sheen is what tells the eye this is the one thing to press.
+                  Reduced-motion users get the button without the movement. */}
+              <span className="chat-send-sheen" aria-hidden />
+              <span className="relative">{sendLabel}</span>
               {busy ? (
                 <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
@@ -441,10 +517,81 @@ export function ChatComposer({
               )}
             </button>
           )}
+    </>
+  );
+  const footEl = (
+    <>
+      {talk.error || micNote ? (
+        <p className="border-t border-line-soft px-4 py-2 text-[15px] text-brand">{talk.error || micNote}</p>
+      ) : footnote ? (
+        <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p>
+      ) : null}
+    </>
+  );
+
+  if (layout === "clear") {
+    return (
+      <div
+        className={`chat-composer chat-clear relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
+        {...dataAttrs}
+        {...dragProps}
+      >
+        {overlay}
+        {thumbsEl}
+        {above}
+        <label className="sr-only" htmlFor={boxId}>
+          {label}
+        </label>
+        <section className="cc-step">
+          <header className="cc-steplabel">
+            <span className="cc-num">1</span>
+            <h3>{clear?.ask ?? "What do you want?"}</h3>
+            {clear?.askHint ? <span>{clear.askHint}</span> : null}
+          </header>
+          {fieldEl}
+          <div className="cc-attach">{attachEl}</div>
+        </section>
+        <section className="cc-step">
+          <header className="cc-steplabel">
+            <span className="cc-num">2</span>
+            <h3>{clear?.settings ?? "Settings"}</h3>
+            {clear?.settingsHint ? <span>{clear.settingsHint}</span> : null}
+          </header>
+          <div className="cc-settings">{controls}</div>
+        </section>
+        <div className="cc-go">
+          {micEl}
+          {trailing}
+          {sendEl}
+        </div>
+        {footEl}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`chat-composer relative rounded-2xl border transition ${over ? "border-brand" : "border-line"} ${className}`}
+      {...dataAttrs}
+      {...dragProps}
+    >
+      {overlay}
+      {thumbsEl}
+      {above}
+      <label className="sr-only" htmlFor={boxId}>
+        {label}
+      </label>
+      {fieldEl}
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
+        {attachEl}
+        {controls}
+        <span className="ml-auto flex shrink-0 items-center gap-2">
+          {micEl}
+          {trailing}
+          {sendEl}
         </span>
       </div>
-
-      {footnote ? <p className="border-t border-line-soft px-4 py-2 text-[15px] text-ink-muted">{footnote}</p> : null}
+      {footEl}
     </div>
   );
 }

@@ -129,6 +129,7 @@ import { addMemory } from "@/lib/jarvis/memoryClient";
 import { ApprovalPopup } from "./ApprovalPopup";
 import { SignInChips, SignInPopup, type SignInRequest } from "./SignInPopup";
 import { SIGNIN_EVENT, parseSignInAsk } from "@/lib/signin/client";
+import { DeskPanel, useDeskWide } from "./DeskPanel";
 import { memoryFromProposal, pendingApprovals, withoutProposal } from "@/lib/new-jarvis/approvals";
 import { useIntake } from "@/lib/new-jarvis/forms/useIntake";
 import { ProfileSheet } from "./forms/ProfileSheet";
@@ -802,6 +803,10 @@ export function NewJarvis() {
   // have changed something.
   const hub = useHubVoice();
   const voice = hub!.voice;
+  // The Desk (owner's pick, 2026-12-25): on a wide screen the chat keeps a
+  // column that always says what is about to change. Narrower than that there
+  // is no room for one, and the popup does exactly what it did before.
+  const deskWide = useDeskWide();
   // "Always listen for Jarvis" (the avatar stage's switch) is the hub's
   // Hands-free switch, so always-listening is the same opt-in on every page.
   useVoiceTarget({
@@ -994,7 +999,7 @@ export function NewJarvis() {
         // wait. The model never deletes, and it is never told the value of a row
         // the owner has marked secret.
         const { boardNow, proposeToProfiles } = await import("@/lib/new-jarvis/forms/useIntake");
-        const { findRemovable, nothingToRemove, whichOne } = await import("@/lib/new-jarvis/forms/remove");
+        const { findRemovable, nothingToRemove, whatIsThere, whichOne } = await import("@/lib/new-jarvis/forms/remove");
 
         const what = String(args.what ?? "").trim();
         if (!what) throw new Error("Say what the row is labelled, in their words.");
@@ -1003,7 +1008,19 @@ export function NewJarvis() {
         const data = boardNow();
         const found = findRemovable(data, what, profile || undefined);
         if (!found.length) {
-          return { removed: [], note: `${nothingToRemove(what, profile || undefined)} Say that in one line and ask what they meant.` };
+          // Never a bare "I couldn't find it" — that is the dead end he hit.
+          // Hand back what the profile DOES hold so the next line can offer it.
+          const holds = whatIsThere(data, profile || undefined);
+          return {
+            removed: [],
+            holds,
+            note:
+              `${nothingToRemove(what, profile || undefined)} `
+              + (holds.length
+                ? "`holds` lists what those profiles DO carry. Say the line, then NAME those rows back to them "
+                  + "and ask which one to take off — never ask them how it is labelled, you can see it."
+                : "There is nothing on that profile at all; say so."),
+          };
         }
 
         // More than one profile carrying the label is a QUESTION, not a guess.
@@ -1772,6 +1789,8 @@ ${reflex.best.excerpt ?? ""}`.trim()
     () => pendingApprovals(blocks, store?.proposals ?? [], intake.pending),
     [blocks, store?.proposals, intake.pending],
   );
+  /** The Desk column is on screen: the chat, and room beside it. */
+  const desk = deskWide && tab === "console";
 
   /** Keep it / take it off — answered on the popup, written by Profiles. */
   const answerProfileCard = useCallback(
@@ -2224,7 +2243,11 @@ ${reflex.best.excerpt ?? ""}`.trim()
 
           <div
             key={tab === "photos" ? "folders" : tab}
-            className={`nj-resolve min-h-0 flex-1 ${tab === "console" ? "flex flex-col overflow-hidden bg-canvas" : "nj-read overflow-y-auto"}`}
+            className={`nj-resolve min-h-0 flex-1 ${
+              tab === "console"
+                ? `flex overflow-hidden bg-canvas ${desk ? "flex-row" : "flex-col"}`
+                : "nj-read overflow-y-auto"
+            }`}
           >
             {/* The Dashboard is its own column layout and owns its scrolling,
                 so it sits outside the shared scroll container. */}
@@ -2251,6 +2274,8 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 ask={askAgent}
               />
             ) : tab === "console" ? (
+              <>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <ChatView
                 heroAvatar={
                   /* The empty chat's one standout: his face, big, lit by his own voice. */
@@ -2346,6 +2371,18 @@ ${reflex.best.excerpt ?? ""}`.trim()
                 onRerun={(b) => void submit(b.command, b.source)}
                 onStop={stop}
               />
+              </div>
+              {desk ? (
+                <DeskPanel
+                  approvals={approvals}
+                  board={forms.boardData}
+                  onGate={answerGateFromPopup}
+                  onMemory={answerMemory}
+                  onProfile={answerProfileCard}
+                  onOpenProfile={(id) => setOpenProfile(id)}
+                />
+              ) : null}
+              </>
             ) : tab === "queue" ? (
               // Also ahead of the gate. The board reads the repo and, for the
               // one signal that needs it, a store it treats as optional — so
@@ -2543,7 +2580,9 @@ ${reflex.best.excerpt ?? ""}`.trim()
       {/* Anything waiting for a yes, in front of him, wherever he is on the
           page — never a button to go and find. */}
       <ApprovalPopup
-        approvals={approvals}
+        // One queue, one place to answer it. With the Desk's column on screen
+        // the popup would be the same card twice.
+        approvals={desk ? [] : approvals}
         onGate={answerGateFromPopup}
         onMemory={answerMemory}
         onProfile={answerProfileCard}

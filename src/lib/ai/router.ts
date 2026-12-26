@@ -44,7 +44,7 @@
 export type Modality = "text" | "image" | "audio" | "video" | "file";
 
 /** Which rung of the ladder a model is. */
-export type TierId = "free" | "free-text" | "free-audio" | "harder" | "hardest" | "everything" | "long";
+export type TierId = "free" | "free-text" | "free-audio" | "free-any" | "harder" | "hardest" | "everything" | "long";
 
 export type Difficulty = "simple" | "harder" | "hardest";
 
@@ -140,6 +140,35 @@ export const ROUTER_MODELS: RouterModel[] = [
     price: [0, 0],
     rank: 1,
     why: "Anything with sound in it, because it listens — to audio, pictures and video at once — and it is free.",
+  },
+  {
+    // THE FREE NET, and the reason it exists: on 2026-12-26 NVIDIA's free vision
+    // endpoint answered 503 "content safety screening is temporarily
+    // unavailable" to EVERY image for over an hour (eight calls) while
+    // answering text in under a second, and the free Omni behind it took 181 s
+    // before aborting. Both free rungs above were down at once, so every
+    // picture in the hub fell through to a paid model — or to the caller's own
+    // timeout, which is what the owner saw when they gave a picture to
+    // Styleprint.
+    //
+    // `openrouter/free` is OpenRouter's own auto-routed free pool: it picks
+    // whichever free model is actually up, so it cannot be down in the way a
+    // single vendor can. Measured the same hour, four calls with a picture:
+    // 200 every time, 0.75-1.2 s, $0, and an accurate description, while
+    // gemma-4-31b:free, gemma-4-26b:free and particle-1:free all answered 429.
+    //
+    // It is never the PICK — wantedTier never returns this tier — only the
+    // retry. The two named readers above lead, because a known model with a
+    // known JSON mode is better than a lucky dip when it is up.
+    id: "openrouter/free",
+    label: "OpenRouter free pool",
+    tier: "free-any",
+    reads: ["text", "image"],
+    json: true,
+    context: 200_000,
+    price: [0, 0],
+    rank: 1,
+    why: "The free net: whichever free model is up right now. It is here so a picture is never stranded when one vendor's free endpoint goes down.",
   },
   {
     // v4.1-flash specifically: it is the only DeepSeek that reads pictures as
@@ -489,6 +518,11 @@ export const TIER_RULES: { tier: TierId; when: string; model: RouterModel }[] = 
   { tier: "free", when: "Pictures or a video prompt", model: tierModel("free") },
   { tier: "free-text", when: "Ordinary text questions", model: tierModel("free-text") },
   { tier: "free-audio", when: "Audio anywhere in the prompt", model: tierModel("free-audio") },
+  {
+    tier: "free-any",
+    when: "Never chosen first — the free net, tried when the two readers above are down",
+    model: tierModel("free-any"),
+  },
   { tier: "harder", when: "A bit more complicated, or strict JSON was asked for", model: tierModel("harder") },
   { tier: "everything", when: "Sound or video the free listener could not take, or that needs strict JSON", model: tierModel("everything") },
   { tier: "hardest", when: "The hardest questions", model: tierModel("hardest") },
