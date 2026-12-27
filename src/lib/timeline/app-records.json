@@ -7155,7 +7155,10 @@
    "Status island: what the PC is building now and how far (`islandLine`), with a button to open it.",
    "Blueprint page (`?view=sheet&asset=<slug>`): big exploded plate + plain/side/front/top, the ruler, the parts table, Use it in a site (copy the embed, download the GLB, \"Used in…\" list), a sheet picker.",
    "⌘K / Ctrl+K finder by name, family or material, arrow keys + Enter.",
-   "The PC side: `tools/3d-builds/forge.mjs` (the `3d-builds` skill) draws concepts and views free over gflow HTTP (`127.0.0.1:3392/draw`), and `forge publish` sends the record and files to `/api/3d-assets/publish` with the connector token (big files by signed upload)."
+   "The PC side: `tools/3d-builds/forge.mjs` (the `3d-builds` skill) draws concepts and views free over gflow HTTP (`127.0.0.1:3392/draw`), and `forge publish` sends the record and files to `/api/3d-assets/publish` with the connector token (big files by signed upload).",
+   "The Three.js step: `forge threejs <slug> --built <export.json> --cad <link>` turns a finished 3D Builds CAD export (`$cad project --built`) into `model.glb` (`tools/3d-builds/glb.mjs`, no dependencies: one named node per part, Y-up metres, `extras.explode_mm` spread WIDE — 1.5× each part's distance plus a third of the model's size) and rewrites `parts.json` from the real model (counts, sizes, materials, mass). First three built this way: mechanical hummingbird (68 parts), robotic manta ray explorer (42), solar-sail deep-space probe (60).",
+   "The showcase set: `forge batch --set showcase --n 12` draws the curated robotic animals and futuristic machines (never armed or military); the exploded-view prompt asks for parts spread across the whole frame.",
+   "The GLB viewer backs the camera off as the ruler explodes the model, so every part stays in frame at 100 %."
   ],
   "mustKeep": [
    "Build it / Pass on a concept changes its stage and the table updates without a reload.",
@@ -7165,6 +7168,7 @@
    "No sideways scroll at 390 px; the phone layout is one stack.",
    "A picture the PC publishes ({slug, files} only) never renames the machine or blanks its material and size — only the fields an update carries change.",
    "The rail's labels fit on one line at every width from 901 to 1440 px.",
+   "A GLB at 100 % explode keeps every part in frame.",
    "`forge publish` with the connector token lands files and the parts list in the library."
   ],
   "requested": [

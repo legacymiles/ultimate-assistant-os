@@ -62,6 +62,12 @@ export default function GlbViewer({ url, explode, title }: { url: string; explod
           const dir = ex ? new THREE.Vector3(ex[0], ex[1], ex[2]).multiplyScalar(0.001) : home.clone().normalize().multiplyScalar(size * 0.25);
           return { o, home, dir };
         });
+        // A wide explode flies parts well past the assembled box, so the camera backs off with it
+        // (and comes back in as the ruler closes), keeping every part in frame. A manual zoom is kept:
+        // only the ratio is applied.
+        const reach = (shown: number) => Math.max(...parts.map((p) => p.home.clone().addScaledVector(p.dir, shown).length()), size * 0.5);
+        const spread = reach(1) / reach(0);
+        let fit = 1;
 
         let visible = true;
         const io = new IntersectionObserver(([en]) => (visible = en.isIntersecting));
@@ -77,6 +83,11 @@ export default function GlbViewer({ url, explode, title }: { url: string; explod
           }
           shown += (e.current - shown) * 0.12;
           for (const p of parts) p.o.position.copy(p.home).addScaledVector(p.dir, shown);
+          const want = 1 + (spread - 1) * shown;
+          if (Math.abs(want - fit) > 1e-4) {
+            cam.position.multiplyScalar(want / fit);
+            fit = want;
+          }
           controls.update();
           renderer.render(scene, cam);
         });

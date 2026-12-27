@@ -14,11 +14,13 @@
 // build in claude code, then create a 3d assest in 3js. these all will be saved in 1 place."
 //
 //   node forge.mjs batch [theme] [--n 3]       three NEW concepts (never repeats the idea bank) -> concept.png each
+//   node forge.mjs batch --set showcase --n 12 the curated hero set: robotic animals + futuristic machines
 //   node forge.mjs add <title> --image <file>  the owner's own picture becomes a concept
 //   node forge.mjs accept <slug>               the owner said yes: mark it accepted
 //   node forge.mjs views <slug>                plain hero + left + front + top + exploded, all from the concept
 //   node forge.mjs parts-prompt <slug>         the prompt the session follows to write parts.json
 //   node forge.mjs check <slug>                validate parts.json (every part: size, attached to, motion)
+//   node forge.mjs threejs <slug> --built F [--cad URL]  CAD export (`$cad project --built F`) -> model.glb + parts.json
 //   node forge.mjs list                        every asset and its stage
 //
 // Everything for one asset lives in tools/3d-builds/out/<slug>/ (gitignored) until it is published to
@@ -29,6 +31,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { writeGlb } from "./glb.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const OUT = process.env.FORGE_OUT || path.join(HERE, "out");
@@ -63,6 +66,24 @@ export const GRAMMAR = {
     "delicate and intricate, hundreds of small parts", "retro-futurist, 1960s optimism",
   ],
 };
+
+// The showcase set (owner, 2026-12-26: "those are super lame u can do better ... i want to see a robotic
+// animal, some futuristic machines"). Curated so every one is a hero piece and no two share a family,
+// material or silhouette. `batch --set showcase` draws the next ones the bank has not seen.
+export const SHOWCASE = [
+  { family: "robotic snow leopard", material: "brushed titanium armour plates over glowing ice-blue joints", character: "mid-stride prowl, every vertebra and piston visible" },
+  { family: "mechanical hummingbird", material: "iridescent anodised titanium shifting violet to emerald", character: "hovering, wings blurred, hundreds of tiny feather blades" },
+  { family: "robotic manta ray explorer", material: "pearl-white ceramic with bioluminescent cyan seams", character: "gliding, wide wings with exposed rib actuators underneath" },
+  { family: "clockwork stag with an antler antenna array", material: "polished brass, dark walnut and glass gauges", character: "proud stance, visible gear trains in the chest" },
+  { family: "robotic octopus diver", material: "translucent smoked polycarbonate over gold circuitry", character: "eight segmented tentacles mid-curl, suction cups as tiny lenses" },
+  { family: "robotic chameleon", material: "colour-shifting scale tiles, emerald to amber, over chrome", character: "on a branch, curled tail, telescoping eye turrets" },
+  { family: "anti-gravity motorcycle", material: "glossy candy-apple red lacquer and nickel", character: "no wheels, two glowing levitation rings, sleek and aerodynamic" },
+  { family: "deep-sea exploration submarine with twin manipulator arms", material: "safety-orange hull and white syntactic foam", character: "acrylic bubble cockpit, thrusters and floodlights, every bolt visible" },
+  { family: "six-legged terraforming walker station", material: "white ceramic shells with signal-orange joints", character: "retro-futurist, a greenhouse dome on its back" },
+  { family: "passenger air-taxi pod with four tilting ducted rotors", material: "pearlescent white with electric-violet light lines", character: "clean and friendly, glass canopy, retro-futurist optimism" },
+  { family: "mag-lev hyper-racer", material: "carbon fibre with molten-orange edge lighting", character: "long and low, open intakes, precise panel lines" },
+  { family: "solar-sail deep-space probe", material: "gold foil, mirror panels and carbon struts", character: "delicate and intricate, unfolding petals of sail" },
+];
 
 const slugify = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
 const bankFile = () => path.join(OUT, "bank.json");
@@ -109,6 +130,7 @@ export function pickConcepts(n, bank, seed = Date.now(), theme = "") {
 export function conceptPrompt(c) {
   return (
     `A single ${c.family}, an original hard-surface industrial design: ${c.character}. ` +
+    `Built from many distinct, separable parts so it can be shown taken apart. ` +
     `Made of ${c.material}. The whole object in frame, three-quarter view, photoreal product render, ` +
     `crisp studio lighting on a seamless soft-gradient backdrop that suits its colours, high detail on ` +
     `panels, fasteners, joints and moving parts. No text, no logos, no people, no weapons.`
@@ -123,7 +145,8 @@ export const VIEWS = {
   left: `${SHEET} One large, exact left side view. ${FLAT}`,
   front: `${SHEET} One large, exact front view, straight on. ${FLAT}`,
   top: `${SHEET} One large, exact top-down view. ${FLAT}`,
-  exploded: `${SHEET} An exploded view: every part pulled apart along its assembly axis, evenly spaced, nothing missing and nothing added, small parts and fasteners included. ${FLAT} Technical illustration clarity.`,
+  // Owner, 2026-12-26: "the image where the pieces are exploded needs to be separated more than that".
+  exploded: `${SHEET} A dramatic, WIDELY exploded view: every part pulled far apart along its assembly axis, the gap between neighbouring parts at least as large as the parts themselves, the whole assembly spread across the full width and height of the frame like a floating constellation, thin dashed alignment lines connecting each part to where it fits, nothing missing and nothing added, small parts and fasteners floating in their own space. ${FLAT} Technical illustration clarity.`,
 };
 
 /** The video's parts-list prompt, extended to the fields the Three.js asset needs. */
@@ -341,7 +364,10 @@ if (isMain) {
     const n = Number(flag("--n", 3));
     const bank = readBank();
     let drawn = 0;
-    const picks = pickConcepts(n, bank, Number(flag("--seed", Date.now())), positional[0] || "");
+    const seen = new Set(bank.map((b) => b.family));
+    const picks = flag("--set") === "showcase"
+      ? SHOWCASE.filter((c) => !seen.has(c.family)).slice(0, n).map((c) => ({ ...c, slug: slugify(`${c.family}-${c.material.split(/[ ,]/)[0]}`) }))
+      : pickConcepts(n, bank, Number(flag("--seed", Date.now())), positional[0] || "");
     for (const c of picks) {
       const dir = dirOf(c.slug);
       fs.mkdirSync(dir, { recursive: true });
@@ -414,6 +440,21 @@ if (isMain) {
     }
     writeAsset({ ...a, stage: "parts", parts: Object.keys(p.parts).length });
     console.log(`✓ parts.json: ${Object.keys(p.parts).length} parts, ${p.overall_mm.join(" × ")} mm. Next: the 3D build (SKILL.md step 4).`);
+  } else if (cmd === "threejs") {
+    // The Three.js step: the finished CAD becomes one GLB (a node per part, wide explode offsets) and the
+    // parts list is read off the real model, not guessed.
+    const a = readAsset(positional[0]);
+    const built = flag("--built");
+    if (!built || !fs.existsSync(built)) {
+      console.error("usage: node forge.mjs threejs <slug> --built <export.json> [--cad <3D Builds link>]   (make the export with: $cad <root>/project --built FILE)");
+      process.exit(1);
+    }
+    const r = writeGlb(built, dirOf(a.slug));
+    const partsFile = path.join(dirOf(a.slug), "parts.json");
+    fs.writeFileSync(partsFile, JSON.stringify({ title: a.title, ...r.parts }, null, 2));
+    const madeWith = [...new Set([...(a.madeWith ?? ["gflow (free)"]), "3D Builds CAD", "Three.js GLB"])];
+    writeAsset({ ...a, stage: "threejs", cadUrl: flag("--cad", a.cadUrl), madeWith, parts: Object.keys(r.parts.parts).length });
+    console.log(`✓ ${a.slug}: model.glb (${(r.glb.length / 1048576).toFixed(1)} MB, ${r.bodies} parts) + parts.json (${r.parts.overall_mm.join(" × ")} mm, ${r.parts.kg} kg). Next: node forge.mjs publish ${a.slug}`);
   } else if (cmd === "list") {
     for (const d of fs.readdirSync(OUT)) {
       try {
