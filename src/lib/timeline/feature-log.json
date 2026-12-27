@@ -1,5 +1,14 @@
 [
  {
+  "id": "e848eeb2:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Films loop where the machine really repeats, so wings no longer ghost at the join",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "80219f7a:3d-assets",
   "date": "2026-12-27",
   "slug": "3d-assets",
