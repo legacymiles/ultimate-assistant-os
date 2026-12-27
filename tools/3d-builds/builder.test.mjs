@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { BUILD_MODEL, isBuildModel, opusEnv, runOpus } from "./opus.mjs";
 import { LOOP_H, LOOP_W, bestLoop, framesFor, loopFilter, listenerOn, loopPrompt, loopSettings } from "./loop.mjs";
-import { NO_WEAPONS, stepToDo } from "./worker.mjs";
+import { NO_WEAPONS, stepToDo, stopFor } from "./worker.mjs";
 import { BUILD_MODEL as APP_MODEL } from "../../src/lib/three-d-assets/engine.ts";
 
 let dir;
@@ -81,6 +81,13 @@ describe("the film", () => {
     // Nothing repeats within the shortest film: keep all of it.
     expect(bestLoop(Array.from({ length: 50 }, (_, f) => wing(f)))).toMatchObject({ from: 0, to: 49 });
   });
+  it("plays forward and back when nothing in the film repeats", () => {
+    // The camera drifts one way for the whole film: no two moments match.
+    const cut = bestLoop(Array.from({ length: 124 }, (_, f) => Array.from({ length: 200 }, (_, x) => (x < f ? 255 : 0))));
+    expect(cut.mirror).toBe(true);
+    expect(cut.to - cut.from).toBeGreaterThanOrEqual(60);
+    expect(loopFilter({ from: 0, to: 100, mirror: true })).toMatch(/reverse,trim=start_frame=1:end_frame=99.*concat/);
+  });
   it("uses the machine's own motion and keeps it whole in frame", () => {
     expect(loopPrompt({ family: "crab", motion: "it lifts one claw" })).toMatch(/one crab.*it lifts one claw.*locked off/s);
   });
@@ -88,6 +95,10 @@ describe("the film", () => {
 
 describe("a build picks up where it stopped", () => {
   const put = (name, text = "x") => (fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }), fs.writeFileSync(path.join(dir, name), text));
+  it("waits out a dropped connection, and asks for a look at anything else", () => {
+    for (const m of ["fetch failed", "The operation was aborted due to timeout", "The hub answered 503."]) expect(stopFor(new Error(m)).state).toBe("waiting");
+    expect(stopFor(new Error("Cannot read parts.json")).state).toBe("failed");
+  });
   it("walks every step in order, from the files alone", () => {
     expect(stepToDo(dir)).toBe("concept");
     put("concept.jpg");

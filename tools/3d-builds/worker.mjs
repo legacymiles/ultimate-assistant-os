@@ -214,6 +214,14 @@ async function report(conn, body) {
   }
 }
 
+/** An error nobody planned for. A dropped connection passes by itself; the finished files are kept and sent then. */
+export function stopFor(e) {
+  const m = String(e?.message ?? e);
+  return /fetch failed|timeout|timed out|network|ECONN|ENOTFOUND|EAI_AGAIN|answered 5\d\d/i.test(m)
+    ? new Stop("The connection to Jarvis dropped. What's made is kept, and this carries on by itself.", { state: "waiting" })
+    : new Stop(m.slice(0, 500));
+}
+
 /** Build one machine as far as it goes. A described one stops after its concept: the owner says Build it. */
 async function buildOne(conn, job, now) {
   const slug = job.asset.slug;
@@ -235,7 +243,7 @@ async function buildOne(conn, job, now) {
     await hubCall(conn, { op: "report", slug, state: "done" });
     log(`${slug}: ${conceptOnly ? "concept drawn, waiting for Build it" : "finished"}`);
   } catch (e) {
-    const s = e instanceof Stop ? e : new Stop(String(e?.message ?? e).slice(0, 500));
+    const s = e instanceof Stop ? e : stopFor(e);
     log(`${slug}: ${step} ${s.state}: ${s.message}`);
     await report(conn, { slug, state: s.state, step: step || "loop", note: s.message, signin: s.signin });
   }

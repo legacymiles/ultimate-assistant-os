@@ -89,10 +89,17 @@ const SHORTEST = 60; // 2.5 s: any shorter and the repeat itself is what people 
  * shows two wings. So find the two moments that look alike AND are moving alike
  * (six frames compared, not one) and loop between those. Among joins as good
  * as the best, the longest film wins. `frames` are small grey pictures. Pure.
+ *
+ * Sometimes nothing repeats (H3 moved the camera). A join there is several
+ * ordinary frames' worth of change at once and ghosts: measured, clean ones cost
+ * 0.6 and 0.9 frames and a ghosted one 3.1. Then the film plays forward and back
+ * instead (`mirror`), turning round where the picture is calmest.
  */
 export function bestLoop(frames) {
   const n = frames.length - 1; // the last frame repeats the first: played twice it reads as a stutter
   const apart = (a, b) => a.reduce((sum, v, k) => sum + Math.abs(v - b[k]), 0) / a.length;
+  const steps = frames.slice(1).map((f, i) => apart(f, frames[i]));
+  const usual = steps.reduce((a, b) => a + b, 0) / steps.length || 1;
   const joins = [];
   for (let from = 0; from + SHORTEST + BLEND <= n; from++) {
     for (let back = from + SHORTEST; back + BLEND <= n; back++) {
@@ -103,7 +110,11 @@ export function bestLoop(frames) {
   }
   if (!joins.length) return { from: 0, to: n, cost: 0 };
   const good = Math.min(...joins.map((x) => x.cost)) * 1.15 + 0.05;
-  return joins.filter((x) => x.cost <= good).sort((a, b) => b.to - b.from - (a.to - a.from) || a.cost - b.cost)[0];
+  const best = joins.filter((x) => x.cost <= good).sort((a, b) => b.to - b.from - (a.to - a.from) || a.cost - b.cost)[0];
+  if (best.cost <= 1.5 * usual + 0.05) return best;
+  const calmest = (lo, hi) => steps.slice(lo, hi).reduce((at, v, i) => (v < steps[at] ? lo + i : at), lo);
+  const from = calmest(0, 24);
+  return { from, to: calmest(from + SHORTEST, n), cost: best.cost, mirror: true };
 }
 
 async function smallFrames(file) {
@@ -114,10 +125,13 @@ async function smallFrames(file) {
 }
 
 /** The film's join: the last quarter second melts into the opening one, and the clip starts right after it. */
-export function loopFilter({ from, to }) {
+export function loopFilter({ from, to, mirror }) {
   const n = to - from;
   const fit = `scale=${LOOP_W}:${LOOP_H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${LOOP_W}:${LOOP_H},setsar=1,format=yuv420p,fps=${FPS}`;
-  return `[0:v]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS,${fit},split[a][b];` +
+  const cut = `[0:v]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS,${fit},split[a][b];`;
+  // Both turning frames are left out on the way back, or each would show twice.
+  if (mirror) return `${cut}[b]reverse,trim=start_frame=1:end_frame=${n - 1},setpts=PTS-STARTPTS[back];[a][back]concat=n=2:v=1[v]`;
+  return cut +
     `[a]trim=start_frame=${BLEND},setpts=PTS-STARTPTS[body];[b]trim=end_frame=${BLEND},setpts=PTS-STARTPTS[head];` +
     `[body][head]xfade=transition=fade:duration=${BLEND / FPS}:offset=${(n - 2 * BLEND) / FPS}[v]`;
 }
