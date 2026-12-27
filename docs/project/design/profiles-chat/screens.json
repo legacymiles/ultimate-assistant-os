@@ -1,0 +1,8 @@
+{
+  "project": "Profiles — Jarvis chat popup",
+  "screens": [
+    { "id": "a-as-asked", "file": "screens/a-as-asked.html", "title": "A · As asked — the slip builds under your sentence" },
+    { "id": "b-polished", "file": "screens/b-polished.html", "title": "B · Polished — what you said / what I'll write" },
+    { "id": "c-bold",     "file": "screens/c-bold.html",     "title": "C · Bold — the slip on the counter" }
+  ]
+}

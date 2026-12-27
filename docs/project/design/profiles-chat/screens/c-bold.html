@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C · Bold — say it, and it lands on the counter</title>
+<meta name="mockup-label" content="Bold"><meta name="mockup-reading" content="The chat is a counter you speak across: your words go in the big bar at the bottom, Jarvis answers in the thread, and every answer that would change something lands as a paper slip you can read, argue with, or stamp. The profile's own card sits beside it the whole time.">
+<link rel="stylesheet" href="tokens.css">
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(960px,calc(100% - 18px));height:min(90dvh,840px);display:flex;flex-direction:column;
+  border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(20,23,31,.95),rgba(8,10,15,.98));backdrop-filter:blur(24px);
+  box-shadow:0 60px 150px -30px #000,0 0 150px -40px hsl(var(--hue) 80% 50% / .5);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+.left{min-height:0;overflow:auto;padding:18px 16px}
+.right{min-height:0;overflow:auto;padding:18px 16px;border-left:1px solid var(--line)}
+.turn.you .bub{font-size:17px;letter-spacing:-.01em}
+.slip{padding:17px 18px;rotate:.5deg;margin-top:11px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd;rotate:-2deg}
+.big{font-family:var(--mono);font-size:clamp(18px,2.6vw,24px);line-height:1.25;letter-spacing:-.02em;margin:0}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.pcard{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(180deg,rgba(24,28,37,.95),rgba(13,15,21,.95));
+  box-shadow:0 30px 60px -24px #000,0 0 70px -26px hsl(var(--hue) 80% 50% / .5)}
+.pcard .top{display:flex;gap:11px;align-items:center;margin-bottom:11px}
+.pcard .mark{width:44px;height:44px;border-radius:14px}
+.pcard .name{font-size:16.5px}.pcard .path{color:var(--ink-hall-2)}
+.pr{display:grid;grid-template-columns:1fr auto;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
+.pr:last-of-type{border:0}.pr .k{color:var(--ink-hall-2)}
+.pr.hot{background:hsl(var(--hue) 80% 55% / .12);margin:0 -8px;padding:8px;border-radius:8px}
+.composer{padding:14px 16px 16px;gap:11px}
+.composer .field{font-size:17px;min-height:54px;border-radius:16px;padding:14px 16px}
+.icon{width:54px;height:54px;border-radius:16px;font-size:19px}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the "nowhere to type" feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+</style></head><body>
+<div class="hall">
+  <div class="behind"><h1>My Son</h1><div class="row"></div><div class="tile"></div></div>
+  <div class="scrim"></div><div class="lamp"></div>
+
+  <section class="pop" role="dialog" aria-label="Jarvis">
+    <header class="pop-top"><i class="dot"></i><b>Jarvis</b><span class="label">Claude on your PC · the counter is open</span><button class="x">✕</button></header>
+
+    <div class="di">
+      <div class="left"><div class="thread">
+        <div class="turn you"><span class="who">You said</span><p class="bub" style="margin:0">change the name of my son's profile to Leonard</p></div>
+
+        <div class="turn jar"><i class="av"></i><div style="min-width:0">
+          <p class="bub" style="margin:0">Heard: the <b>card</b>, not the “Full name” row. Slip's on the counter — unsigned.</p>
+          <div class="slip">
+            <div class="sliphead"><span class="label slip-label">Amendment slip</span><span class="seal">unsigned</span></div>
+            <p class="big"><b>RENAME</b><br><span class="before">My Son</span> <span class="arrow">→</span> <span class="after">Leonard</span></p>
+            <div class="rule"></div>
+            <div class="field"><span class="k">Writing to</span><span><b>My Son</b> · Profiles › My Son</span></div>
+            <div class="field" style="border:0"><span class="k">Untouched</span><span>24 rows · 11 photos · “Leo Marquez”</span></div>
+            <div class="rule"></div>
+            <div class="stamp-track"><span>pick up the stamp and drag</span><button class="stamp">STAMP</button></div>
+            <div class="slipacts"><button class="ghost">Not what I meant</button><button class="ghost">The row instead</button><button class="ghost">Cancel</button></div>
+          </div>
+        </div></div>
+
+        <div class="turn you"><span class="who">You said</span><p class="bub" style="margin:0">no i meant his full name, keep Marquez</p></div>
+
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0">Torn that one up. New slip: <b>Full name → Leonard Marquez</b>, card still “My Son”. Stamp it when you're happy.</p></div>
+      </div></div>
+
+      <aside class="right">
+        <span class="label" style="display:block;margin-bottom:10px">On the counter</span>
+        <div class="pcard">
+          <div class="top"><i class="mark">MS</i><div><div class="name">My Son</div><div class="path">Profiles › My Son</div></div></div>
+          <div class="pr hot"><span class="k">Full name</span><span><span class="before">Leo Marquez</span> → <b>Leonard Marquez</b></span></div>
+          <div class="pr"><span class="k">Card name</span><span>My Son</span></div>
+          <div class="pr"><span class="k">Age</span><span>9</span></div>
+          <div class="pr"><span class="k">School</span><span>Riverside Elementary</span></div>
+          <p style="margin:11px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-hall-2)">The card as it will look once stamped</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="hintrow"><button class="chip">Rename the card too</button><button class="chip">Add a nickname</button><button class="chip">Start over</button></div>
+    <div class="composer">
+      <button class="icon" aria-label="Attach a photo">⊕</button>
+      <div class="field typed">and add a nickname of Leo<span class="caret" style="background:var(--ink-hall);width:2px"></span></div>
+      <button class="icon" aria-label="Talk to Jarvis">🎙</button>
+      <button class="icon go" aria-label="Send">↑</button>
+    </div>
+  </section>
+</div></body></html>

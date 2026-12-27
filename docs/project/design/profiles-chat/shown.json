@@ -1,0 +1,19 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-27T19:02:04.677Z",
+   "how": "SendUserFile of board-one.html in chat (rendered) + artifact https://claude.ai/artifact/DD6aKT6N8hEq88Ha5zWpRJ — three style directions at 390 and 1440",
+   "screens": 3
+  },
+  {
+   "at": "2026-12-27T19:12:42.513Z",
+   "how": "v2 after the owner said there was nowhere to type: rebuilt as a real chat thread (4 turns incl. a correction) + composer with mic and send; SendUserFile rendered in chat + artifact https://claude.ai/artifact/DD6aKT6N8hEq88Ha5zWpRJ; verified at 375 and 776 px in the browser pane",
+   "screens": 3
+  },
+  {
+   "at": "2026-12-27T19:43:33.265Z",
+   "how": "page board: every state of the BUILT chat (chat-open, chat-slip, chat-saved, chat-row, chat-corrected, chat-ask, chat-phone) as real screenshots from the running app; SendUserFile of three + artifact https://claude.ai/artifact/Su9WGcUEGeak4DTtzbsPLR",
+   "screens": 3
+  }
+ ]
+}

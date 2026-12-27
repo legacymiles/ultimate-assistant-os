@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A · As asked — one chat, the slip inside it</title>
+<meta name="mockup-label" content="As asked"><meta name="mockup-reading" content="An ordinary chat popup you talk to: the thread runs top to bottom, Jarvis reads every request back in words before it does anything, the save slip is just one of its messages, and the box to type in is pinned at the bottom where you can always reach it.">
+<link rel="stylesheet" href="tokens.css">
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(600px,calc(100% - 20px));height:min(88dvh,820px);display:flex;flex-direction:column;
+  border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(24,27,36,.94),rgba(11,13,19,.97));backdrop-filter:blur(26px);
+  box-shadow:0 60px 140px -30px #000,0 0 120px -30px hsl(var(--hue) 80% 50% / .4);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.scroll{flex:1;min-height:0;overflow:auto;padding:16px 15px}
+.slip{padding:14px 15px;margin-top:9px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.done{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#4ec98a}
+</style></head><body>
+<div class="hall">
+  <div class="behind"><h1>My Son</h1><div class="row"></div><div class="tile"></div><div class="tile"></div></div>
+  <div class="scrim"></div><div class="lamp"></div>
+
+  <section class="pop" role="dialog" aria-label="Jarvis">
+    <header class="pop-top"><i class="dot"></i><b>Jarvis</b><span class="label">Claude on your PC</span><button class="x">✕</button></header>
+
+    <div class="scroll">
+      <div class="thread">
+
+        <div class="turn you"><span class="who">You</span>
+          <p class="bub" style="margin:0">change the name of my son's profile to Leonard</p></div>
+
+        <div class="turn jar"><i class="av"></i><div style="min-width:0">
+          <p class="bub" style="margin:0">You mean the <b>profile card</b> itself — not the “Full name” row inside it. I'll rename it and leave everything in it alone. Here's the slip:</p>
+
+          <div class="slip">
+            <div class="sliphead"><span class="label slip-label">Amendment</span><span class="seal">unsigned</span></div>
+            <p class="readback" style="margin:0"><b>RENAME</b> <span class="arrow">·</span> <span class="before">My Son</span> <span class="arrow">→</span> <span class="after">Leonard</span></p>
+            <div class="rule"></div>
+            <span class="label slip-label">Saving to</span>
+            <div class="target" style="margin:7px 0 11px"><i class="mark">MS</i>
+              <div><div class="name">My Son</div><div class="path">Profiles › My Son</div></div></div>
+            <div class="field"><span class="k">Profile name</span><span><span class="before">My Son</span> → <b>Leonard</b></span></div>
+            <div class="field" style="border:0"><span class="k">Untouched</span><span>24 rows · 11 photos · “Leo Marquez”</span></div>
+            <div class="rule"></div>
+            <div class="stamp-track"><span>drag to save it</span><button class="stamp">STAMP</button></div>
+            <div class="slipacts"><button class="ghost">Not what I meant</button><button class="ghost">Review each</button><button class="ghost">Cancel</button></div>
+          </div>
+        </div></div>
+
+        <div class="turn you"><span class="who">You</span>
+          <p class="bub" style="margin:0">no i meant his full name, keep Marquez</p></div>
+
+        <div class="turn jar"><i class="av"></i><div style="min-width:0">
+          <p class="bub" style="margin:0">Got it — the <b>row</b>, not the card. The profile stays called “My Son”.</p>
+
+          <div class="slip">
+            <div class="sliphead"><span class="label slip-label">Amendment</span><span class="seal">unsigned</span></div>
+            <p class="readback" style="margin:0"><b>SET</b> <span class="arrow">·</span> Full name <span class="arrow">·</span> <span class="before">Leo Marquez</span> <span class="arrow">→</span> <span class="after">Leonard Marquez</span></p>
+            <div class="rule"></div>
+            <span class="label slip-label">Saving to</span>
+            <div class="target" style="margin:7px 0 11px"><i class="mark">MS</i>
+              <div><div class="name">My Son</div><div class="path">Profiles › My Son › Personal information</div></div></div>
+            <div class="field" style="border:0"><span class="k">Profile name</span><span>My Son — <b>unchanged</b></span></div>
+            <div class="rule"></div>
+            <div class="stamp-track"><span>drag to save it</span><button class="stamp">STAMP</button></div>
+            <div class="slipacts"><button class="ghost">Not what I meant</button><button class="ghost">Review each</button></div>
+          </div>
+        </div></div>
+
+      </div>
+    </div>
+
+    <div class="hintrow"><button class="chip">Rename the card too</button><button class="chip">Add a nickname</button><button class="chip">Undo the last one</button></div>
+    <div class="composer">
+      <button class="icon" aria-label="Attach a photo">⊕</button>
+      <div class="field typed">add a nickname of Leo<span class="caret" style="background:var(--ink-hall);width:2px"></span></div>
+      <button class="icon" aria-label="Talk to Jarvis">🎙</button>
+      <button class="icon go" aria-label="Send">↑</button>
+    </div>
+  </section>
+</div></body></html>

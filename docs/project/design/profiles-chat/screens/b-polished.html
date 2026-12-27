@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · Polished — you talk on the left, the record builds on the right</title>
+<meta name="mockup-label" content="Polished"><meta name="mockup-reading" content="The conversation stays on the left and the exact record Jarvis will write stands on the right, updating as you talk. You never lose sight of what it understood while you correct it, and the typing box runs the full width underneath both.">
+<link rel="stylesheet" href="tokens.css">
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(940px,calc(100% - 20px));height:min(86dvh,780px);display:flex;flex-direction:column;
+  border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(22,25,33,.95),rgba(10,12,18,.98));backdrop-filter:blur(26px);
+  box-shadow:0 60px 150px -30px #000,0 0 140px -40px hsl(var(--hue) 80% 50% / .45);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px)}
+.left{min-height:0;overflow:auto;padding:16px 15px}
+.right{min-height:0;overflow:auto;padding:16px 15px;border-left:1px solid var(--line);background:radial-gradient(85% 60% at 70% 0%,hsl(var(--hue) 70% 50% / .08),transparent)}
+.live{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 10px var(--lamp)}
+.slip{padding:14px 15px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.heard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:12px;background:rgba(255,255,255,.035)}
+.heard p{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-hall-2)}
+.heard p b{color:var(--ink-hall)}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the "nowhere to type" feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+</style></head><body>
+<div class="hall">
+  <div class="behind"><h1>My Son</h1><div class="row"></div><div class="tile"></div></div>
+  <div class="scrim"></div><div class="lamp"></div>
+
+  <section class="pop" role="dialog" aria-label="Jarvis">
+    <header class="pop-top"><i class="dot"></i><b>Jarvis</b><span class="label">Claude on your PC · listening</span><button class="x">✕</button></header>
+
+    <div class="di">
+      <div class="left"><div class="thread">
+        <div class="turn you"><span class="who">You</span><p class="bub" style="margin:0">change the name of my son's profile to Leonard</p></div>
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0">The <b>profile card</b>, not the “Full name” row — see the slip on the right. Nothing is written until you stamp it.</p></div>
+        <div class="turn you"><span class="who">You</span><p class="bub" style="margin:0">no i meant his full name, keep Marquez</p></div>
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0">Changed my mind with you — the slip is now the <b>Full name row</b>, and the card keeps the name “My Son”.</p></div>
+        <div class="turn you"><span class="who">You</span><p class="bub" style="margin:0">right. and what school is he at?</p></div>
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0"><b>Riverside Elementary.</b> That's in My Son › School. Want it on the slip too?</p></div>
+      </div></div>
+
+      <aside class="right">
+        <div class="live"><i></i><span class="label">What I'll write</span></div>
+
+        <div class="heard"><span class="label">How I read you</span>
+          <p>→ the <b>Full name row</b>, not the card<br>→ new value <b>Leonard Marquez</b><br>→ keep the surname, as you said</p></div>
+
+        <div class="slip">
+          <div class="sliphead"><span class="label slip-label">Amendment</span><span class="seal">unsigned</span></div>
+          <p class="readback" style="margin:0;font-size:15px"><b>SET</b> · Full name<br><span class="before">Leo Marquez</span> <span class="arrow">→</span> <span class="after">Leonard Marquez</span></p>
+          <div class="rule"></div>
+          <span class="label slip-label">Saving to</span>
+          <div class="target" style="margin:7px 0 11px"><i class="mark">MS</i>
+            <div><div class="name">My Son</div><div class="path">Personal information</div></div></div>
+          <div class="field" style="border:0"><span class="k">Card name</span><span>My Son — <b>unchanged</b></span></div>
+          <div class="rule"></div>
+          <div class="stamp-track"><span>drag to save</span><button class="stamp">STAMP</button></div>
+          <div class="slipacts"><button class="ghost">Not what I meant</button><button class="ghost">Review each</button></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="hintrow"><button class="chip">Rename the card too</button><button class="chip">Add the school</button><button class="chip">Cancel it</button></div>
+    <div class="composer">
+      <button class="icon" aria-label="Attach a photo">⊕</button>
+      <div class="field typed">yes add the school as well<span class="caret" style="background:var(--ink-hall);width:2px"></span></div>
+      <button class="icon" aria-label="Talk to Jarvis">🎙</button>
+      <button class="icon go" aria-label="Send">↑</button>
+    </div>
+  </section>
+</div></body></html>

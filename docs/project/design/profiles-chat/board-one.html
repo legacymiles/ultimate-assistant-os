@@ -1,0 +1,1137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profiles chat — pick a direction</title><style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#07080c;color:#eef1f7;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.top{padding:28px 22px 10px;max-width:1500px;margin:0 auto}
+.top h1{font-size:clamp(22px,3.4vw,34px);letter-spacing:-.025em;margin:0 0 8px}
+.top p{margin:0 0 10px;color:#99a1b2;font-size:15px;line-height:1.55;max-width:78ch}
+.top code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#7fd3ff;background:rgba(127,211,255,.1);padding:2px 6px;border-radius:5px}
+.top b{color:#eef1f7}
+main{max-width:1500px;margin:0 auto;padding:18px 22px 60px;display:grid;gap:26px}
+.card{border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(16,19,26,.6);overflow:hidden}
+.card header{padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+.card h2{margin:5px 0 6px;font-size:19px;letter-spacing:-.015em}
+.card header p{margin:0;color:#99a1b2;font-size:14px;line-height:1.5;max-width:84ch}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#07080c;background:#7fd3ff;border-radius:5px;padding:3px 7px}
+.frames{display:grid;grid-template-columns:390px minmax(0,1fr);gap:16px;padding:16px;align-items:start}
+figure{margin:0;display:grid;gap:7px;min-width:0}
+figcaption{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6a7182}
+iframe{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#05060a;width:100%;display:block;height:820px}
+.phone iframe{width:390px}
+@media (max-width:1180px){.frames{grid-template-columns:1fr}.phone iframe{width:100%;max-width:390px}}
+</style></head><body>
+<div class="top">
+  <h1>Profiles — the Jarvis chat as a popup you talk to</h1>
+  <p>All three are the <b>same conversation</b>, so you can compare how it talks, not just how it looks. You typed <code>change the name of my son's profile to Leonard</code>, Jarvis read it back, showed the profile it would write to — then you said <code>no i meant his full name, keep Marquez</code> and it changed its mind with you. Nothing is saved until the stamp.</p>
+  <p>Every one has a box to type in at the bottom, a mic, a send button and suggested replies. Tell me the letter you want — or say what to change about one (<code>b: make the right pane wider</code>).</p>
+</div>
+<main><section class="card">
+  <header><span class="id">a-as-asked</span><h2>As asked</h2><p>An ordinary chat popup you talk to: the thread runs top to bottom, Jarvis reads every request back in words before it does anything, the save slip is just one of its messages, and the box to type in is pinned at the bottom where you can always reach it.</p></header>
+  <div class="frames">
+    <figure class="phone"><figcaption>390 · phone</figcaption><iframe title="As asked on a phone" srcdoc="<!DOCTYPE html><html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
+<title>A · As asked — one chat, the slip inside it</title>
+<meta name=&quot;mockup-label&quot; content=&quot;As asked&quot;><meta name=&quot;mockup-reading&quot; content=&quot;An ordinary chat popup you talk to: the thread runs top to bottom, Jarvis reads every request back in words before it does anything, the save slip is just one of its messages, and the box to type in is pinned at the bottom where you can always reach it.&quot;>
+<style>/* Profiles chat — the counter under the lamp. One token file, all three directions. */
+@font-face{font-family:x;src:local(&quot;x&quot;)}
+:root{
+  --hue: 158;                      /* the world you are standing in lights the slip */
+  --hall:#05060a;                  /* the dark hall behind the counter */
+  --hall-2:#0a0c12;
+  --paper:#f2efe6;                 /* bone */
+  --paper-2:#e4dfd2;
+  --carbon:#15161a;                /* ink */
+  --carbon-2:#4a4c55;
+  --rule: rgba(21,22,26,.14);
+  --lamp: hsl(var(--hue) 78% 62%);
+  --lamp-dim: hsl(var(--hue) 40% 22%);
+  --ink-hall:#eef1f7;
+  --ink-hall-2:#99a1b2;
+  --line: rgba(255,255,255,.08);
+  --glass: rgba(18,21,29,.62);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --mono: &quot;Courier New&quot;, ui-monospace, monospace;   /* the clerk's typewriter */
+  --sans: ui-sans-serif, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;
+  --struck:#b03a2e;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--hall);color:var(--ink-hall);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:dark}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hall{min-height:100dvh;position:relative;overflow:hidden}
+/* the page you were on, dimmed to the counter */
+.behind{position:absolute;inset:0;padding:28px;filter:blur(2px) saturate(.5);opacity:.26;pointer-events:none}
+.behind h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+.behind .row{height:13px;border-radius:7px;background:rgba(255,255,255,.1);margin:10px 0;max-width:520px}
+.behind .tile{height:92px;border-radius:16px;border:1px solid var(--line);background:var(--glass);margin:10px 0}
+.scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, hsl(var(--hue) 60% 10% / .55), rgba(3,4,7,.86) 62%)}
+/* the lamp */
+.lamp{position:absolute;left:50%;top:-8%;width:min(900px,120%);height:70%;translate:-50% 0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 0%, hsl(var(--hue) 80% 62% / .20), transparent 70%);filter:blur(16px)}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-hall-2)}
+.slip-label{color:var(--carbon-2)}
+/* the slip itself: the only pale thing on screen */
+.slip{background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--carbon);border-radius:14px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.5),
+             0 0 80px -10px hsl(var(--hue) 80% 55% / .35);
+  background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E&quot;),linear-gradient(180deg,var(--paper),var(--paper-2))}
+.readback{font-family:var(--mono);font-size:17px;letter-spacing:-.01em;color:var(--carbon);line-height:1.5}
+.readback b{font-weight:700}
+.arrow{color:var(--lamp-dim)}
+.before{color:var(--struck);text-decoration:line-through;text-decoration-thickness:1.5px}
+.after{font-weight:700}
+.rule{height:1px;background:var(--rule);margin:14px 0}
+.target{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:700;
+  color:#fff;background:linear-gradient(150deg,hsl(var(--hue) 60% 46%),hsl(var(--hue) 55% 30%));box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.path{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--carbon-2)}
+.name{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono);font-size:13.5px}
+.k{color:var(--carbon-2);letter-spacing:.04em}
+/* the stamp */
+.stamp-track{position:relative;height:54px;border-radius:12px;background:rgba(21,22,26,.07);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 3px rgba(0,0,0,.14) inset;
+  display:flex;align-items:center;padding:5px;overflow:hidden}
+.stamp-track span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--carbon-2)}
+.stamp{position:relative;z-index:2;width:120px;height:44px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;
+  color:#fff;background:linear-gradient(170deg,hsl(var(--hue) 62% 44%),hsl(var(--hue) 58% 28%));box-shadow:0 3px 0 hsl(var(--hue) 60% 18%),0 8px 18px -6px rgba(0,0,0,.5);
+  transition:translate .55s var(--ease)}
+.stamp-track:hover .stamp{translate:12px 0}
+.ghost{border:1px solid var(--rule);border-radius:10px;padding:10px 15px;font-size:13.5px;font-weight:550;color:var(--carbon)}
+.ghost:hover{background:rgba(21,22,26,.05)}
+.said{font-size:15px;line-height:1.5}
+.said em{font-style:normal;color:var(--lamp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-hall-2);background:var(--glass)}
+.chip:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.caret{display:inline-block;width:8px;height:1.05em;background:var(--carbon);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tagline{position:fixed;left:0;right:0;bottom:0;padding:9px 14px;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#59606f;background:linear-gradient(180deg,transparent,rgba(3,4,7,.9))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- the conversation itself: this is a chat you talk to ---- */
+.thread{display:grid;gap:15px;align-content:start}
+.turn{display:grid;gap:7px;max-width:100%}
+.turn.you{justify-items:end}
+.bub{border-radius:16px;padding:11px 14px;font-size:15px;line-height:1.5;max-width:86%}
+.turn.you .bub{background:linear-gradient(180deg,hsl(var(--hue) 62% 42%),hsl(var(--hue) 58% 33%));color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 18px -8px hsl(var(--hue) 70% 40%)}
+.turn.jar{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.turn.jar .av{width:28px;height:28px;border-radius:50%;margin-top:2px;background:radial-gradient(circle at 34% 32%,#fff,var(--lamp) 42%,hsl(var(--hue) 70% 26%));box-shadow:0 0 16px -2px var(--lamp)}
+.turn.jar .bub{background:rgba(255,255,255,.055);border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink-hall)}
+.turn.jar .bub b{color:#fff}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-hall-2)}
+/* the composer — always visible, never clipped */
+.composer{display:flex;gap:9px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--line);background:rgba(10,12,18,.92);
+  backdrop-filter:blur(18px);flex:none}
+.composer .field{flex:1;min-width:0;border:1px solid var(--line-2,rgba(255,255,255,.14));border-radius:14px;background:rgba(255,255,255,.05);
+  padding:11px 13px;font-size:15px;line-height:1.4;color:var(--ink-hall);min-height:44px}
+.composer .field.typed{border-color:var(--lamp);box-shadow:0 0 0 3px hsl(var(--hue) 80% 55% / .16)}
+.composer .field .ph{color:#707889}
+.icon{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-hall-2);font-size:17px}
+.icon.go{background:var(--lamp);border-color:transparent;color:#05141c;font-weight:800;box-shadow:0 6px 18px -6px var(--lamp)}
+.hintrow{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 11px;background:rgba(10,12,18,.92)}
+</style>
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(600px,calc(100% - 20px));height:min(88dvh,820px);display:flex;flex-direction:column;
+  border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(24,27,36,.94),rgba(11,13,19,.97));backdrop-filter:blur(26px);
+  box-shadow:0 60px 140px -30px #000,0 0 120px -30px hsl(var(--hue) 80% 50% / .4);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.scroll{flex:1;min-height:0;overflow:auto;padding:16px 15px}
+.slip{padding:14px 15px;margin-top:9px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.done{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#4ec98a}
+</style></head><body>
+<div class=&quot;hall&quot;>
+  <div class=&quot;behind&quot;><h1>My Son</h1><div class=&quot;row&quot;></div><div class=&quot;tile&quot;></div><div class=&quot;tile&quot;></div></div>
+  <div class=&quot;scrim&quot;></div><div class=&quot;lamp&quot;></div>
+
+  <section class=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Jarvis&quot;>
+    <header class=&quot;pop-top&quot;><i class=&quot;dot&quot;></i><b>Jarvis</b><span class=&quot;label&quot;>Claude on your PC</span><button class=&quot;x&quot;>✕</button></header>
+
+    <div class=&quot;scroll&quot;>
+      <div class=&quot;thread&quot;>
+
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>change the name of my son's profile to Leonard</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><div style=&quot;min-width:0&quot;>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>You mean the <b>profile card</b> itself — not the “Full name” row inside it. I'll rename it and leave everything in it alone. Here's the slip:</p>
+
+          <div class=&quot;slip&quot;>
+            <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment</span><span class=&quot;seal&quot;>unsigned</span></div>
+            <p class=&quot;readback&quot; style=&quot;margin:0&quot;><b>RENAME</b> <span class=&quot;arrow&quot;>·</span> <span class=&quot;before&quot;>My Son</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard</span></p>
+            <div class=&quot;rule&quot;></div>
+            <span class=&quot;label slip-label&quot;>Saving to</span>
+            <div class=&quot;target&quot; style=&quot;margin:7px 0 11px&quot;><i class=&quot;mark&quot;>MS</i>
+              <div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Profiles › My Son</div></div></div>
+            <div class=&quot;field&quot;><span class=&quot;k&quot;>Profile name</span><span><span class=&quot;before&quot;>My Son</span> → <b>Leonard</b></span></div>
+            <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Untouched</span><span>24 rows · 11 photos · “Leo Marquez”</span></div>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;stamp-track&quot;><span>drag to save it</span><button class=&quot;stamp&quot;>STAMP</button></div>
+            <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>Review each</button><button class=&quot;ghost&quot;>Cancel</button></div>
+          </div>
+        </div></div>
+
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>no i meant his full name, keep Marquez</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><div style=&quot;min-width:0&quot;>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>Got it — the <b>row</b>, not the card. The profile stays called “My Son”.</p>
+
+          <div class=&quot;slip&quot;>
+            <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment</span><span class=&quot;seal&quot;>unsigned</span></div>
+            <p class=&quot;readback&quot; style=&quot;margin:0&quot;><b>SET</b> <span class=&quot;arrow&quot;>·</span> Full name <span class=&quot;arrow&quot;>·</span> <span class=&quot;before&quot;>Leo Marquez</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard Marquez</span></p>
+            <div class=&quot;rule&quot;></div>
+            <span class=&quot;label slip-label&quot;>Saving to</span>
+            <div class=&quot;target&quot; style=&quot;margin:7px 0 11px&quot;><i class=&quot;mark&quot;>MS</i>
+              <div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Profiles › My Son › Personal information</div></div></div>
+            <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Profile name</span><span>My Son — <b>unchanged</b></span></div>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;stamp-track&quot;><span>drag to save it</span><button class=&quot;stamp&quot;>STAMP</button></div>
+            <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>Review each</button></div>
+          </div>
+        </div></div>
+
+      </div>
+    </div>
+
+    <div class=&quot;hintrow&quot;><button class=&quot;chip&quot;>Rename the card too</button><button class=&quot;chip&quot;>Add a nickname</button><button class=&quot;chip&quot;>Undo the last one</button></div>
+    <div class=&quot;composer&quot;>
+      <button class=&quot;icon&quot; aria-label=&quot;Attach a photo&quot;>⊕</button>
+      <div class=&quot;field typed&quot;>add a nickname of Leo<span class=&quot;caret&quot; style=&quot;background:var(--ink-hall);width:2px&quot;></span></div>
+      <button class=&quot;icon&quot; aria-label=&quot;Talk to Jarvis&quot;>🎙</button>
+      <button class=&quot;icon go&quot; aria-label=&quot;Send&quot;>↑</button>
+    </div>
+  </section>
+</div></body></html>
+"></iframe></figure>
+    <figure class="desk"><figcaption>1440 · desktop</figcaption><iframe title="As asked on a desktop" srcdoc="<!DOCTYPE html><html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
+<title>A · As asked — one chat, the slip inside it</title>
+<meta name=&quot;mockup-label&quot; content=&quot;As asked&quot;><meta name=&quot;mockup-reading&quot; content=&quot;An ordinary chat popup you talk to: the thread runs top to bottom, Jarvis reads every request back in words before it does anything, the save slip is just one of its messages, and the box to type in is pinned at the bottom where you can always reach it.&quot;>
+<style>/* Profiles chat — the counter under the lamp. One token file, all three directions. */
+@font-face{font-family:x;src:local(&quot;x&quot;)}
+:root{
+  --hue: 158;                      /* the world you are standing in lights the slip */
+  --hall:#05060a;                  /* the dark hall behind the counter */
+  --hall-2:#0a0c12;
+  --paper:#f2efe6;                 /* bone */
+  --paper-2:#e4dfd2;
+  --carbon:#15161a;                /* ink */
+  --carbon-2:#4a4c55;
+  --rule: rgba(21,22,26,.14);
+  --lamp: hsl(var(--hue) 78% 62%);
+  --lamp-dim: hsl(var(--hue) 40% 22%);
+  --ink-hall:#eef1f7;
+  --ink-hall-2:#99a1b2;
+  --line: rgba(255,255,255,.08);
+  --glass: rgba(18,21,29,.62);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --mono: &quot;Courier New&quot;, ui-monospace, monospace;   /* the clerk's typewriter */
+  --sans: ui-sans-serif, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;
+  --struck:#b03a2e;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--hall);color:var(--ink-hall);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:dark}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hall{min-height:100dvh;position:relative;overflow:hidden}
+/* the page you were on, dimmed to the counter */
+.behind{position:absolute;inset:0;padding:28px;filter:blur(2px) saturate(.5);opacity:.26;pointer-events:none}
+.behind h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+.behind .row{height:13px;border-radius:7px;background:rgba(255,255,255,.1);margin:10px 0;max-width:520px}
+.behind .tile{height:92px;border-radius:16px;border:1px solid var(--line);background:var(--glass);margin:10px 0}
+.scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, hsl(var(--hue) 60% 10% / .55), rgba(3,4,7,.86) 62%)}
+/* the lamp */
+.lamp{position:absolute;left:50%;top:-8%;width:min(900px,120%);height:70%;translate:-50% 0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 0%, hsl(var(--hue) 80% 62% / .20), transparent 70%);filter:blur(16px)}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-hall-2)}
+.slip-label{color:var(--carbon-2)}
+/* the slip itself: the only pale thing on screen */
+.slip{background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--carbon);border-radius:14px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.5),
+             0 0 80px -10px hsl(var(--hue) 80% 55% / .35);
+  background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E&quot;),linear-gradient(180deg,var(--paper),var(--paper-2))}
+.readback{font-family:var(--mono);font-size:17px;letter-spacing:-.01em;color:var(--carbon);line-height:1.5}
+.readback b{font-weight:700}
+.arrow{color:var(--lamp-dim)}
+.before{color:var(--struck);text-decoration:line-through;text-decoration-thickness:1.5px}
+.after{font-weight:700}
+.rule{height:1px;background:var(--rule);margin:14px 0}
+.target{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:700;
+  color:#fff;background:linear-gradient(150deg,hsl(var(--hue) 60% 46%),hsl(var(--hue) 55% 30%));box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.path{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--carbon-2)}
+.name{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono);font-size:13.5px}
+.k{color:var(--carbon-2);letter-spacing:.04em}
+/* the stamp */
+.stamp-track{position:relative;height:54px;border-radius:12px;background:rgba(21,22,26,.07);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 3px rgba(0,0,0,.14) inset;
+  display:flex;align-items:center;padding:5px;overflow:hidden}
+.stamp-track span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--carbon-2)}
+.stamp{position:relative;z-index:2;width:120px;height:44px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;
+  color:#fff;background:linear-gradient(170deg,hsl(var(--hue) 62% 44%),hsl(var(--hue) 58% 28%));box-shadow:0 3px 0 hsl(var(--hue) 60% 18%),0 8px 18px -6px rgba(0,0,0,.5);
+  transition:translate .55s var(--ease)}
+.stamp-track:hover .stamp{translate:12px 0}
+.ghost{border:1px solid var(--rule);border-radius:10px;padding:10px 15px;font-size:13.5px;font-weight:550;color:var(--carbon)}
+.ghost:hover{background:rgba(21,22,26,.05)}
+.said{font-size:15px;line-height:1.5}
+.said em{font-style:normal;color:var(--lamp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-hall-2);background:var(--glass)}
+.chip:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.caret{display:inline-block;width:8px;height:1.05em;background:var(--carbon);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tagline{position:fixed;left:0;right:0;bottom:0;padding:9px 14px;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#59606f;background:linear-gradient(180deg,transparent,rgba(3,4,7,.9))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- the conversation itself: this is a chat you talk to ---- */
+.thread{display:grid;gap:15px;align-content:start}
+.turn{display:grid;gap:7px;max-width:100%}
+.turn.you{justify-items:end}
+.bub{border-radius:16px;padding:11px 14px;font-size:15px;line-height:1.5;max-width:86%}
+.turn.you .bub{background:linear-gradient(180deg,hsl(var(--hue) 62% 42%),hsl(var(--hue) 58% 33%));color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 18px -8px hsl(var(--hue) 70% 40%)}
+.turn.jar{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.turn.jar .av{width:28px;height:28px;border-radius:50%;margin-top:2px;background:radial-gradient(circle at 34% 32%,#fff,var(--lamp) 42%,hsl(var(--hue) 70% 26%));box-shadow:0 0 16px -2px var(--lamp)}
+.turn.jar .bub{background:rgba(255,255,255,.055);border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink-hall)}
+.turn.jar .bub b{color:#fff}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-hall-2)}
+/* the composer — always visible, never clipped */
+.composer{display:flex;gap:9px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--line);background:rgba(10,12,18,.92);
+  backdrop-filter:blur(18px);flex:none}
+.composer .field{flex:1;min-width:0;border:1px solid var(--line-2,rgba(255,255,255,.14));border-radius:14px;background:rgba(255,255,255,.05);
+  padding:11px 13px;font-size:15px;line-height:1.4;color:var(--ink-hall);min-height:44px}
+.composer .field.typed{border-color:var(--lamp);box-shadow:0 0 0 3px hsl(var(--hue) 80% 55% / .16)}
+.composer .field .ph{color:#707889}
+.icon{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-hall-2);font-size:17px}
+.icon.go{background:var(--lamp);border-color:transparent;color:#05141c;font-weight:800;box-shadow:0 6px 18px -6px var(--lamp)}
+.hintrow{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 11px;background:rgba(10,12,18,.92)}
+</style>
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(600px,calc(100% - 20px));height:min(88dvh,820px);display:flex;flex-direction:column;
+  border-radius:20px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(24,27,36,.94),rgba(11,13,19,.97));backdrop-filter:blur(26px);
+  box-shadow:0 60px 140px -30px #000,0 0 120px -30px hsl(var(--hue) 80% 50% / .4);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.scroll{flex:1;min-height:0;overflow:auto;padding:16px 15px}
+.slip{padding:14px 15px;margin-top:9px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.done{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#4ec98a}
+</style></head><body>
+<div class=&quot;hall&quot;>
+  <div class=&quot;behind&quot;><h1>My Son</h1><div class=&quot;row&quot;></div><div class=&quot;tile&quot;></div><div class=&quot;tile&quot;></div></div>
+  <div class=&quot;scrim&quot;></div><div class=&quot;lamp&quot;></div>
+
+  <section class=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Jarvis&quot;>
+    <header class=&quot;pop-top&quot;><i class=&quot;dot&quot;></i><b>Jarvis</b><span class=&quot;label&quot;>Claude on your PC</span><button class=&quot;x&quot;>✕</button></header>
+
+    <div class=&quot;scroll&quot;>
+      <div class=&quot;thread&quot;>
+
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>change the name of my son's profile to Leonard</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><div style=&quot;min-width:0&quot;>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>You mean the <b>profile card</b> itself — not the “Full name” row inside it. I'll rename it and leave everything in it alone. Here's the slip:</p>
+
+          <div class=&quot;slip&quot;>
+            <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment</span><span class=&quot;seal&quot;>unsigned</span></div>
+            <p class=&quot;readback&quot; style=&quot;margin:0&quot;><b>RENAME</b> <span class=&quot;arrow&quot;>·</span> <span class=&quot;before&quot;>My Son</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard</span></p>
+            <div class=&quot;rule&quot;></div>
+            <span class=&quot;label slip-label&quot;>Saving to</span>
+            <div class=&quot;target&quot; style=&quot;margin:7px 0 11px&quot;><i class=&quot;mark&quot;>MS</i>
+              <div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Profiles › My Son</div></div></div>
+            <div class=&quot;field&quot;><span class=&quot;k&quot;>Profile name</span><span><span class=&quot;before&quot;>My Son</span> → <b>Leonard</b></span></div>
+            <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Untouched</span><span>24 rows · 11 photos · “Leo Marquez”</span></div>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;stamp-track&quot;><span>drag to save it</span><button class=&quot;stamp&quot;>STAMP</button></div>
+            <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>Review each</button><button class=&quot;ghost&quot;>Cancel</button></div>
+          </div>
+        </div></div>
+
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>no i meant his full name, keep Marquez</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><div style=&quot;min-width:0&quot;>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>Got it — the <b>row</b>, not the card. The profile stays called “My Son”.</p>
+
+          <div class=&quot;slip&quot;>
+            <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment</span><span class=&quot;seal&quot;>unsigned</span></div>
+            <p class=&quot;readback&quot; style=&quot;margin:0&quot;><b>SET</b> <span class=&quot;arrow&quot;>·</span> Full name <span class=&quot;arrow&quot;>·</span> <span class=&quot;before&quot;>Leo Marquez</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard Marquez</span></p>
+            <div class=&quot;rule&quot;></div>
+            <span class=&quot;label slip-label&quot;>Saving to</span>
+            <div class=&quot;target&quot; style=&quot;margin:7px 0 11px&quot;><i class=&quot;mark&quot;>MS</i>
+              <div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Profiles › My Son › Personal information</div></div></div>
+            <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Profile name</span><span>My Son — <b>unchanged</b></span></div>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;stamp-track&quot;><span>drag to save it</span><button class=&quot;stamp&quot;>STAMP</button></div>
+            <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>Review each</button></div>
+          </div>
+        </div></div>
+
+      </div>
+    </div>
+
+    <div class=&quot;hintrow&quot;><button class=&quot;chip&quot;>Rename the card too</button><button class=&quot;chip&quot;>Add a nickname</button><button class=&quot;chip&quot;>Undo the last one</button></div>
+    <div class=&quot;composer&quot;>
+      <button class=&quot;icon&quot; aria-label=&quot;Attach a photo&quot;>⊕</button>
+      <div class=&quot;field typed&quot;>add a nickname of Leo<span class=&quot;caret&quot; style=&quot;background:var(--ink-hall);width:2px&quot;></span></div>
+      <button class=&quot;icon&quot; aria-label=&quot;Talk to Jarvis&quot;>🎙</button>
+      <button class=&quot;icon go&quot; aria-label=&quot;Send&quot;>↑</button>
+    </div>
+  </section>
+</div></body></html>
+"></iframe></figure>
+  </div>
+</section>
+<section class="card">
+  <header><span class="id">b-polished</span><h2>Polished</h2><p>The conversation stays on the left and the exact record Jarvis will write stands on the right, updating as you talk. You never lose sight of what it understood while you correct it, and the typing box runs the full width underneath both.</p></header>
+  <div class="frames">
+    <figure class="phone"><figcaption>390 · phone</figcaption><iframe title="Polished on a phone" srcdoc="<!DOCTYPE html><html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
+<title>B · Polished — you talk on the left, the record builds on the right</title>
+<meta name=&quot;mockup-label&quot; content=&quot;Polished&quot;><meta name=&quot;mockup-reading&quot; content=&quot;The conversation stays on the left and the exact record Jarvis will write stands on the right, updating as you talk. You never lose sight of what it understood while you correct it, and the typing box runs the full width underneath both.&quot;>
+<style>/* Profiles chat — the counter under the lamp. One token file, all three directions. */
+@font-face{font-family:x;src:local(&quot;x&quot;)}
+:root{
+  --hue: 158;                      /* the world you are standing in lights the slip */
+  --hall:#05060a;                  /* the dark hall behind the counter */
+  --hall-2:#0a0c12;
+  --paper:#f2efe6;                 /* bone */
+  --paper-2:#e4dfd2;
+  --carbon:#15161a;                /* ink */
+  --carbon-2:#4a4c55;
+  --rule: rgba(21,22,26,.14);
+  --lamp: hsl(var(--hue) 78% 62%);
+  --lamp-dim: hsl(var(--hue) 40% 22%);
+  --ink-hall:#eef1f7;
+  --ink-hall-2:#99a1b2;
+  --line: rgba(255,255,255,.08);
+  --glass: rgba(18,21,29,.62);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --mono: &quot;Courier New&quot;, ui-monospace, monospace;   /* the clerk's typewriter */
+  --sans: ui-sans-serif, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;
+  --struck:#b03a2e;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--hall);color:var(--ink-hall);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:dark}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hall{min-height:100dvh;position:relative;overflow:hidden}
+/* the page you were on, dimmed to the counter */
+.behind{position:absolute;inset:0;padding:28px;filter:blur(2px) saturate(.5);opacity:.26;pointer-events:none}
+.behind h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+.behind .row{height:13px;border-radius:7px;background:rgba(255,255,255,.1);margin:10px 0;max-width:520px}
+.behind .tile{height:92px;border-radius:16px;border:1px solid var(--line);background:var(--glass);margin:10px 0}
+.scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, hsl(var(--hue) 60% 10% / .55), rgba(3,4,7,.86) 62%)}
+/* the lamp */
+.lamp{position:absolute;left:50%;top:-8%;width:min(900px,120%);height:70%;translate:-50% 0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 0%, hsl(var(--hue) 80% 62% / .20), transparent 70%);filter:blur(16px)}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-hall-2)}
+.slip-label{color:var(--carbon-2)}
+/* the slip itself: the only pale thing on screen */
+.slip{background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--carbon);border-radius:14px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.5),
+             0 0 80px -10px hsl(var(--hue) 80% 55% / .35);
+  background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E&quot;),linear-gradient(180deg,var(--paper),var(--paper-2))}
+.readback{font-family:var(--mono);font-size:17px;letter-spacing:-.01em;color:var(--carbon);line-height:1.5}
+.readback b{font-weight:700}
+.arrow{color:var(--lamp-dim)}
+.before{color:var(--struck);text-decoration:line-through;text-decoration-thickness:1.5px}
+.after{font-weight:700}
+.rule{height:1px;background:var(--rule);margin:14px 0}
+.target{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:700;
+  color:#fff;background:linear-gradient(150deg,hsl(var(--hue) 60% 46%),hsl(var(--hue) 55% 30%));box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.path{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--carbon-2)}
+.name{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono);font-size:13.5px}
+.k{color:var(--carbon-2);letter-spacing:.04em}
+/* the stamp */
+.stamp-track{position:relative;height:54px;border-radius:12px;background:rgba(21,22,26,.07);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 3px rgba(0,0,0,.14) inset;
+  display:flex;align-items:center;padding:5px;overflow:hidden}
+.stamp-track span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--carbon-2)}
+.stamp{position:relative;z-index:2;width:120px;height:44px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;
+  color:#fff;background:linear-gradient(170deg,hsl(var(--hue) 62% 44%),hsl(var(--hue) 58% 28%));box-shadow:0 3px 0 hsl(var(--hue) 60% 18%),0 8px 18px -6px rgba(0,0,0,.5);
+  transition:translate .55s var(--ease)}
+.stamp-track:hover .stamp{translate:12px 0}
+.ghost{border:1px solid var(--rule);border-radius:10px;padding:10px 15px;font-size:13.5px;font-weight:550;color:var(--carbon)}
+.ghost:hover{background:rgba(21,22,26,.05)}
+.said{font-size:15px;line-height:1.5}
+.said em{font-style:normal;color:var(--lamp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-hall-2);background:var(--glass)}
+.chip:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.caret{display:inline-block;width:8px;height:1.05em;background:var(--carbon);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tagline{position:fixed;left:0;right:0;bottom:0;padding:9px 14px;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#59606f;background:linear-gradient(180deg,transparent,rgba(3,4,7,.9))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- the conversation itself: this is a chat you talk to ---- */
+.thread{display:grid;gap:15px;align-content:start}
+.turn{display:grid;gap:7px;max-width:100%}
+.turn.you{justify-items:end}
+.bub{border-radius:16px;padding:11px 14px;font-size:15px;line-height:1.5;max-width:86%}
+.turn.you .bub{background:linear-gradient(180deg,hsl(var(--hue) 62% 42%),hsl(var(--hue) 58% 33%));color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 18px -8px hsl(var(--hue) 70% 40%)}
+.turn.jar{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.turn.jar .av{width:28px;height:28px;border-radius:50%;margin-top:2px;background:radial-gradient(circle at 34% 32%,#fff,var(--lamp) 42%,hsl(var(--hue) 70% 26%));box-shadow:0 0 16px -2px var(--lamp)}
+.turn.jar .bub{background:rgba(255,255,255,.055);border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink-hall)}
+.turn.jar .bub b{color:#fff}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-hall-2)}
+/* the composer — always visible, never clipped */
+.composer{display:flex;gap:9px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--line);background:rgba(10,12,18,.92);
+  backdrop-filter:blur(18px);flex:none}
+.composer .field{flex:1;min-width:0;border:1px solid var(--line-2,rgba(255,255,255,.14));border-radius:14px;background:rgba(255,255,255,.05);
+  padding:11px 13px;font-size:15px;line-height:1.4;color:var(--ink-hall);min-height:44px}
+.composer .field.typed{border-color:var(--lamp);box-shadow:0 0 0 3px hsl(var(--hue) 80% 55% / .16)}
+.composer .field .ph{color:#707889}
+.icon{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-hall-2);font-size:17px}
+.icon.go{background:var(--lamp);border-color:transparent;color:#05141c;font-weight:800;box-shadow:0 6px 18px -6px var(--lamp)}
+.hintrow{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 11px;background:rgba(10,12,18,.92)}
+</style>
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(940px,calc(100% - 20px));height:min(86dvh,780px);display:flex;flex-direction:column;
+  border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(22,25,33,.95),rgba(10,12,18,.98));backdrop-filter:blur(26px);
+  box-shadow:0 60px 150px -30px #000,0 0 140px -40px hsl(var(--hue) 80% 50% / .45);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px)}
+.left{min-height:0;overflow:auto;padding:16px 15px}
+.right{min-height:0;overflow:auto;padding:16px 15px;border-left:1px solid var(--line);background:radial-gradient(85% 60% at 70% 0%,hsl(var(--hue) 70% 50% / .08),transparent)}
+.live{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 10px var(--lamp)}
+.slip{padding:14px 15px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.heard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:12px;background:rgba(255,255,255,.035)}
+.heard p{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-hall-2)}
+.heard p b{color:var(--ink-hall)}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the &quot;nowhere to type&quot; feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+</style></head><body>
+<div class=&quot;hall&quot;>
+  <div class=&quot;behind&quot;><h1>My Son</h1><div class=&quot;row&quot;></div><div class=&quot;tile&quot;></div></div>
+  <div class=&quot;scrim&quot;></div><div class=&quot;lamp&quot;></div>
+
+  <section class=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Jarvis&quot;>
+    <header class=&quot;pop-top&quot;><i class=&quot;dot&quot;></i><b>Jarvis</b><span class=&quot;label&quot;>Claude on your PC · listening</span><button class=&quot;x&quot;>✕</button></header>
+
+    <div class=&quot;di&quot;>
+      <div class=&quot;left&quot;><div class=&quot;thread&quot;>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>change the name of my son's profile to Leonard</p></div>
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;>The <b>profile card</b>, not the “Full name” row — see the slip on the right. Nothing is written until you stamp it.</p></div>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>no i meant his full name, keep Marquez</p></div>
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;>Changed my mind with you — the slip is now the <b>Full name row</b>, and the card keeps the name “My Son”.</p></div>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>right. and what school is he at?</p></div>
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;><b>Riverside Elementary.</b> That's in My Son › School. Want it on the slip too?</p></div>
+      </div></div>
+
+      <aside class=&quot;right&quot;>
+        <div class=&quot;live&quot;><i></i><span class=&quot;label&quot;>What I'll write</span></div>
+
+        <div class=&quot;heard&quot;><span class=&quot;label&quot;>How I read you</span>
+          <p>→ the <b>Full name row</b>, not the card<br>→ new value <b>Leonard Marquez</b><br>→ keep the surname, as you said</p></div>
+
+        <div class=&quot;slip&quot;>
+          <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment</span><span class=&quot;seal&quot;>unsigned</span></div>
+          <p class=&quot;readback&quot; style=&quot;margin:0;font-size:15px&quot;><b>SET</b> · Full name<br><span class=&quot;before&quot;>Leo Marquez</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard Marquez</span></p>
+          <div class=&quot;rule&quot;></div>
+          <span class=&quot;label slip-label&quot;>Saving to</span>
+          <div class=&quot;target&quot; style=&quot;margin:7px 0 11px&quot;><i class=&quot;mark&quot;>MS</i>
+            <div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Personal information</div></div></div>
+          <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Card name</span><span>My Son — <b>unchanged</b></span></div>
+          <div class=&quot;rule&quot;></div>
+          <div class=&quot;stamp-track&quot;><span>drag to save</span><button class=&quot;stamp&quot;>STAMP</button></div>
+          <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>Review each</button></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class=&quot;hintrow&quot;><button class=&quot;chip&quot;>Rename the card too</button><button class=&quot;chip&quot;>Add the school</button><button class=&quot;chip&quot;>Cancel it</button></div>
+    <div class=&quot;composer&quot;>
+      <button class=&quot;icon&quot; aria-label=&quot;Attach a photo&quot;>⊕</button>
+      <div class=&quot;field typed&quot;>yes add the school as well<span class=&quot;caret&quot; style=&quot;background:var(--ink-hall);width:2px&quot;></span></div>
+      <button class=&quot;icon&quot; aria-label=&quot;Talk to Jarvis&quot;>🎙</button>
+      <button class=&quot;icon go&quot; aria-label=&quot;Send&quot;>↑</button>
+    </div>
+  </section>
+</div></body></html>
+"></iframe></figure>
+    <figure class="desk"><figcaption>1440 · desktop</figcaption><iframe title="Polished on a desktop" srcdoc="<!DOCTYPE html><html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
+<title>B · Polished — you talk on the left, the record builds on the right</title>
+<meta name=&quot;mockup-label&quot; content=&quot;Polished&quot;><meta name=&quot;mockup-reading&quot; content=&quot;The conversation stays on the left and the exact record Jarvis will write stands on the right, updating as you talk. You never lose sight of what it understood while you correct it, and the typing box runs the full width underneath both.&quot;>
+<style>/* Profiles chat — the counter under the lamp. One token file, all three directions. */
+@font-face{font-family:x;src:local(&quot;x&quot;)}
+:root{
+  --hue: 158;                      /* the world you are standing in lights the slip */
+  --hall:#05060a;                  /* the dark hall behind the counter */
+  --hall-2:#0a0c12;
+  --paper:#f2efe6;                 /* bone */
+  --paper-2:#e4dfd2;
+  --carbon:#15161a;                /* ink */
+  --carbon-2:#4a4c55;
+  --rule: rgba(21,22,26,.14);
+  --lamp: hsl(var(--hue) 78% 62%);
+  --lamp-dim: hsl(var(--hue) 40% 22%);
+  --ink-hall:#eef1f7;
+  --ink-hall-2:#99a1b2;
+  --line: rgba(255,255,255,.08);
+  --glass: rgba(18,21,29,.62);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --mono: &quot;Courier New&quot;, ui-monospace, monospace;   /* the clerk's typewriter */
+  --sans: ui-sans-serif, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;
+  --struck:#b03a2e;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--hall);color:var(--ink-hall);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:dark}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hall{min-height:100dvh;position:relative;overflow:hidden}
+/* the page you were on, dimmed to the counter */
+.behind{position:absolute;inset:0;padding:28px;filter:blur(2px) saturate(.5);opacity:.26;pointer-events:none}
+.behind h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+.behind .row{height:13px;border-radius:7px;background:rgba(255,255,255,.1);margin:10px 0;max-width:520px}
+.behind .tile{height:92px;border-radius:16px;border:1px solid var(--line);background:var(--glass);margin:10px 0}
+.scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, hsl(var(--hue) 60% 10% / .55), rgba(3,4,7,.86) 62%)}
+/* the lamp */
+.lamp{position:absolute;left:50%;top:-8%;width:min(900px,120%);height:70%;translate:-50% 0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 0%, hsl(var(--hue) 80% 62% / .20), transparent 70%);filter:blur(16px)}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-hall-2)}
+.slip-label{color:var(--carbon-2)}
+/* the slip itself: the only pale thing on screen */
+.slip{background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--carbon);border-radius:14px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.5),
+             0 0 80px -10px hsl(var(--hue) 80% 55% / .35);
+  background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E&quot;),linear-gradient(180deg,var(--paper),var(--paper-2))}
+.readback{font-family:var(--mono);font-size:17px;letter-spacing:-.01em;color:var(--carbon);line-height:1.5}
+.readback b{font-weight:700}
+.arrow{color:var(--lamp-dim)}
+.before{color:var(--struck);text-decoration:line-through;text-decoration-thickness:1.5px}
+.after{font-weight:700}
+.rule{height:1px;background:var(--rule);margin:14px 0}
+.target{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:700;
+  color:#fff;background:linear-gradient(150deg,hsl(var(--hue) 60% 46%),hsl(var(--hue) 55% 30%));box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.path{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--carbon-2)}
+.name{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono);font-size:13.5px}
+.k{color:var(--carbon-2);letter-spacing:.04em}
+/* the stamp */
+.stamp-track{position:relative;height:54px;border-radius:12px;background:rgba(21,22,26,.07);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 3px rgba(0,0,0,.14) inset;
+  display:flex;align-items:center;padding:5px;overflow:hidden}
+.stamp-track span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--carbon-2)}
+.stamp{position:relative;z-index:2;width:120px;height:44px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;
+  color:#fff;background:linear-gradient(170deg,hsl(var(--hue) 62% 44%),hsl(var(--hue) 58% 28%));box-shadow:0 3px 0 hsl(var(--hue) 60% 18%),0 8px 18px -6px rgba(0,0,0,.5);
+  transition:translate .55s var(--ease)}
+.stamp-track:hover .stamp{translate:12px 0}
+.ghost{border:1px solid var(--rule);border-radius:10px;padding:10px 15px;font-size:13.5px;font-weight:550;color:var(--carbon)}
+.ghost:hover{background:rgba(21,22,26,.05)}
+.said{font-size:15px;line-height:1.5}
+.said em{font-style:normal;color:var(--lamp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-hall-2);background:var(--glass)}
+.chip:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.caret{display:inline-block;width:8px;height:1.05em;background:var(--carbon);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tagline{position:fixed;left:0;right:0;bottom:0;padding:9px 14px;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#59606f;background:linear-gradient(180deg,transparent,rgba(3,4,7,.9))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- the conversation itself: this is a chat you talk to ---- */
+.thread{display:grid;gap:15px;align-content:start}
+.turn{display:grid;gap:7px;max-width:100%}
+.turn.you{justify-items:end}
+.bub{border-radius:16px;padding:11px 14px;font-size:15px;line-height:1.5;max-width:86%}
+.turn.you .bub{background:linear-gradient(180deg,hsl(var(--hue) 62% 42%),hsl(var(--hue) 58% 33%));color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 18px -8px hsl(var(--hue) 70% 40%)}
+.turn.jar{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.turn.jar .av{width:28px;height:28px;border-radius:50%;margin-top:2px;background:radial-gradient(circle at 34% 32%,#fff,var(--lamp) 42%,hsl(var(--hue) 70% 26%));box-shadow:0 0 16px -2px var(--lamp)}
+.turn.jar .bub{background:rgba(255,255,255,.055);border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink-hall)}
+.turn.jar .bub b{color:#fff}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-hall-2)}
+/* the composer — always visible, never clipped */
+.composer{display:flex;gap:9px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--line);background:rgba(10,12,18,.92);
+  backdrop-filter:blur(18px);flex:none}
+.composer .field{flex:1;min-width:0;border:1px solid var(--line-2,rgba(255,255,255,.14));border-radius:14px;background:rgba(255,255,255,.05);
+  padding:11px 13px;font-size:15px;line-height:1.4;color:var(--ink-hall);min-height:44px}
+.composer .field.typed{border-color:var(--lamp);box-shadow:0 0 0 3px hsl(var(--hue) 80% 55% / .16)}
+.composer .field .ph{color:#707889}
+.icon{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-hall-2);font-size:17px}
+.icon.go{background:var(--lamp);border-color:transparent;color:#05141c;font-weight:800;box-shadow:0 6px 18px -6px var(--lamp)}
+.hintrow{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 11px;background:rgba(10,12,18,.92)}
+</style>
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(940px,calc(100% - 20px));height:min(86dvh,780px);display:flex;flex-direction:column;
+  border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(22,25,33,.95),rgba(10,12,18,.98));backdrop-filter:blur(26px);
+  box-shadow:0 60px 150px -30px #000,0 0 140px -40px hsl(var(--hue) 80% 50% / .45);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px)}
+.left{min-height:0;overflow:auto;padding:16px 15px}
+.right{min-height:0;overflow:auto;padding:16px 15px;border-left:1px solid var(--line);background:radial-gradient(85% 60% at 70% 0%,hsl(var(--hue) 70% 50% / .08),transparent)}
+.live{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 10px var(--lamp)}
+.slip{padding:14px 15px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.heard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:12px;background:rgba(255,255,255,.035)}
+.heard p{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-hall-2)}
+.heard p b{color:var(--ink-hall)}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the &quot;nowhere to type&quot; feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+</style></head><body>
+<div class=&quot;hall&quot;>
+  <div class=&quot;behind&quot;><h1>My Son</h1><div class=&quot;row&quot;></div><div class=&quot;tile&quot;></div></div>
+  <div class=&quot;scrim&quot;></div><div class=&quot;lamp&quot;></div>
+
+  <section class=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Jarvis&quot;>
+    <header class=&quot;pop-top&quot;><i class=&quot;dot&quot;></i><b>Jarvis</b><span class=&quot;label&quot;>Claude on your PC · listening</span><button class=&quot;x&quot;>✕</button></header>
+
+    <div class=&quot;di&quot;>
+      <div class=&quot;left&quot;><div class=&quot;thread&quot;>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>change the name of my son's profile to Leonard</p></div>
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;>The <b>profile card</b>, not the “Full name” row — see the slip on the right. Nothing is written until you stamp it.</p></div>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>no i meant his full name, keep Marquez</p></div>
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;>Changed my mind with you — the slip is now the <b>Full name row</b>, and the card keeps the name “My Son”.</p></div>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>right. and what school is he at?</p></div>
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;><b>Riverside Elementary.</b> That's in My Son › School. Want it on the slip too?</p></div>
+      </div></div>
+
+      <aside class=&quot;right&quot;>
+        <div class=&quot;live&quot;><i></i><span class=&quot;label&quot;>What I'll write</span></div>
+
+        <div class=&quot;heard&quot;><span class=&quot;label&quot;>How I read you</span>
+          <p>→ the <b>Full name row</b>, not the card<br>→ new value <b>Leonard Marquez</b><br>→ keep the surname, as you said</p></div>
+
+        <div class=&quot;slip&quot;>
+          <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment</span><span class=&quot;seal&quot;>unsigned</span></div>
+          <p class=&quot;readback&quot; style=&quot;margin:0;font-size:15px&quot;><b>SET</b> · Full name<br><span class=&quot;before&quot;>Leo Marquez</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard Marquez</span></p>
+          <div class=&quot;rule&quot;></div>
+          <span class=&quot;label slip-label&quot;>Saving to</span>
+          <div class=&quot;target&quot; style=&quot;margin:7px 0 11px&quot;><i class=&quot;mark&quot;>MS</i>
+            <div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Personal information</div></div></div>
+          <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Card name</span><span>My Son — <b>unchanged</b></span></div>
+          <div class=&quot;rule&quot;></div>
+          <div class=&quot;stamp-track&quot;><span>drag to save</span><button class=&quot;stamp&quot;>STAMP</button></div>
+          <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>Review each</button></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class=&quot;hintrow&quot;><button class=&quot;chip&quot;>Rename the card too</button><button class=&quot;chip&quot;>Add the school</button><button class=&quot;chip&quot;>Cancel it</button></div>
+    <div class=&quot;composer&quot;>
+      <button class=&quot;icon&quot; aria-label=&quot;Attach a photo&quot;>⊕</button>
+      <div class=&quot;field typed&quot;>yes add the school as well<span class=&quot;caret&quot; style=&quot;background:var(--ink-hall);width:2px&quot;></span></div>
+      <button class=&quot;icon&quot; aria-label=&quot;Talk to Jarvis&quot;>🎙</button>
+      <button class=&quot;icon go&quot; aria-label=&quot;Send&quot;>↑</button>
+    </div>
+  </section>
+</div></body></html>
+"></iframe></figure>
+  </div>
+</section>
+<section class="card">
+  <header><span class="id">c-bold</span><h2>Bold</h2><p>The chat is a counter you speak across: your words go in the big bar at the bottom, Jarvis answers in the thread, and every answer that would change something lands as a paper slip you can read, argue with, or stamp. The profile's own card sits beside it the whole time.</p></header>
+  <div class="frames">
+    <figure class="phone"><figcaption>390 · phone</figcaption><iframe title="Bold on a phone" srcdoc="<!DOCTYPE html><html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
+<title>C · Bold — say it, and it lands on the counter</title>
+<meta name=&quot;mockup-label&quot; content=&quot;Bold&quot;><meta name=&quot;mockup-reading&quot; content=&quot;The chat is a counter you speak across: your words go in the big bar at the bottom, Jarvis answers in the thread, and every answer that would change something lands as a paper slip you can read, argue with, or stamp. The profile's own card sits beside it the whole time.&quot;>
+<style>/* Profiles chat — the counter under the lamp. One token file, all three directions. */
+@font-face{font-family:x;src:local(&quot;x&quot;)}
+:root{
+  --hue: 158;                      /* the world you are standing in lights the slip */
+  --hall:#05060a;                  /* the dark hall behind the counter */
+  --hall-2:#0a0c12;
+  --paper:#f2efe6;                 /* bone */
+  --paper-2:#e4dfd2;
+  --carbon:#15161a;                /* ink */
+  --carbon-2:#4a4c55;
+  --rule: rgba(21,22,26,.14);
+  --lamp: hsl(var(--hue) 78% 62%);
+  --lamp-dim: hsl(var(--hue) 40% 22%);
+  --ink-hall:#eef1f7;
+  --ink-hall-2:#99a1b2;
+  --line: rgba(255,255,255,.08);
+  --glass: rgba(18,21,29,.62);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --mono: &quot;Courier New&quot;, ui-monospace, monospace;   /* the clerk's typewriter */
+  --sans: ui-sans-serif, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;
+  --struck:#b03a2e;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--hall);color:var(--ink-hall);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:dark}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hall{min-height:100dvh;position:relative;overflow:hidden}
+/* the page you were on, dimmed to the counter */
+.behind{position:absolute;inset:0;padding:28px;filter:blur(2px) saturate(.5);opacity:.26;pointer-events:none}
+.behind h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+.behind .row{height:13px;border-radius:7px;background:rgba(255,255,255,.1);margin:10px 0;max-width:520px}
+.behind .tile{height:92px;border-radius:16px;border:1px solid var(--line);background:var(--glass);margin:10px 0}
+.scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, hsl(var(--hue) 60% 10% / .55), rgba(3,4,7,.86) 62%)}
+/* the lamp */
+.lamp{position:absolute;left:50%;top:-8%;width:min(900px,120%);height:70%;translate:-50% 0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 0%, hsl(var(--hue) 80% 62% / .20), transparent 70%);filter:blur(16px)}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-hall-2)}
+.slip-label{color:var(--carbon-2)}
+/* the slip itself: the only pale thing on screen */
+.slip{background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--carbon);border-radius:14px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.5),
+             0 0 80px -10px hsl(var(--hue) 80% 55% / .35);
+  background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E&quot;),linear-gradient(180deg,var(--paper),var(--paper-2))}
+.readback{font-family:var(--mono);font-size:17px;letter-spacing:-.01em;color:var(--carbon);line-height:1.5}
+.readback b{font-weight:700}
+.arrow{color:var(--lamp-dim)}
+.before{color:var(--struck);text-decoration:line-through;text-decoration-thickness:1.5px}
+.after{font-weight:700}
+.rule{height:1px;background:var(--rule);margin:14px 0}
+.target{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:700;
+  color:#fff;background:linear-gradient(150deg,hsl(var(--hue) 60% 46%),hsl(var(--hue) 55% 30%));box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.path{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--carbon-2)}
+.name{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono);font-size:13.5px}
+.k{color:var(--carbon-2);letter-spacing:.04em}
+/* the stamp */
+.stamp-track{position:relative;height:54px;border-radius:12px;background:rgba(21,22,26,.07);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 3px rgba(0,0,0,.14) inset;
+  display:flex;align-items:center;padding:5px;overflow:hidden}
+.stamp-track span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--carbon-2)}
+.stamp{position:relative;z-index:2;width:120px;height:44px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;
+  color:#fff;background:linear-gradient(170deg,hsl(var(--hue) 62% 44%),hsl(var(--hue) 58% 28%));box-shadow:0 3px 0 hsl(var(--hue) 60% 18%),0 8px 18px -6px rgba(0,0,0,.5);
+  transition:translate .55s var(--ease)}
+.stamp-track:hover .stamp{translate:12px 0}
+.ghost{border:1px solid var(--rule);border-radius:10px;padding:10px 15px;font-size:13.5px;font-weight:550;color:var(--carbon)}
+.ghost:hover{background:rgba(21,22,26,.05)}
+.said{font-size:15px;line-height:1.5}
+.said em{font-style:normal;color:var(--lamp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-hall-2);background:var(--glass)}
+.chip:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.caret{display:inline-block;width:8px;height:1.05em;background:var(--carbon);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tagline{position:fixed;left:0;right:0;bottom:0;padding:9px 14px;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#59606f;background:linear-gradient(180deg,transparent,rgba(3,4,7,.9))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- the conversation itself: this is a chat you talk to ---- */
+.thread{display:grid;gap:15px;align-content:start}
+.turn{display:grid;gap:7px;max-width:100%}
+.turn.you{justify-items:end}
+.bub{border-radius:16px;padding:11px 14px;font-size:15px;line-height:1.5;max-width:86%}
+.turn.you .bub{background:linear-gradient(180deg,hsl(var(--hue) 62% 42%),hsl(var(--hue) 58% 33%));color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 18px -8px hsl(var(--hue) 70% 40%)}
+.turn.jar{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.turn.jar .av{width:28px;height:28px;border-radius:50%;margin-top:2px;background:radial-gradient(circle at 34% 32%,#fff,var(--lamp) 42%,hsl(var(--hue) 70% 26%));box-shadow:0 0 16px -2px var(--lamp)}
+.turn.jar .bub{background:rgba(255,255,255,.055);border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink-hall)}
+.turn.jar .bub b{color:#fff}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-hall-2)}
+/* the composer — always visible, never clipped */
+.composer{display:flex;gap:9px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--line);background:rgba(10,12,18,.92);
+  backdrop-filter:blur(18px);flex:none}
+.composer .field{flex:1;min-width:0;border:1px solid var(--line-2,rgba(255,255,255,.14));border-radius:14px;background:rgba(255,255,255,.05);
+  padding:11px 13px;font-size:15px;line-height:1.4;color:var(--ink-hall);min-height:44px}
+.composer .field.typed{border-color:var(--lamp);box-shadow:0 0 0 3px hsl(var(--hue) 80% 55% / .16)}
+.composer .field .ph{color:#707889}
+.icon{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-hall-2);font-size:17px}
+.icon.go{background:var(--lamp);border-color:transparent;color:#05141c;font-weight:800;box-shadow:0 6px 18px -6px var(--lamp)}
+.hintrow{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 11px;background:rgba(10,12,18,.92)}
+</style>
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(960px,calc(100% - 18px));height:min(90dvh,840px);display:flex;flex-direction:column;
+  border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(20,23,31,.95),rgba(8,10,15,.98));backdrop-filter:blur(24px);
+  box-shadow:0 60px 150px -30px #000,0 0 150px -40px hsl(var(--hue) 80% 50% / .5);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+.left{min-height:0;overflow:auto;padding:18px 16px}
+.right{min-height:0;overflow:auto;padding:18px 16px;border-left:1px solid var(--line)}
+.turn.you .bub{font-size:17px;letter-spacing:-.01em}
+.slip{padding:17px 18px;rotate:.5deg;margin-top:11px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd;rotate:-2deg}
+.big{font-family:var(--mono);font-size:clamp(18px,2.6vw,24px);line-height:1.25;letter-spacing:-.02em;margin:0}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.pcard{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(180deg,rgba(24,28,37,.95),rgba(13,15,21,.95));
+  box-shadow:0 30px 60px -24px #000,0 0 70px -26px hsl(var(--hue) 80% 50% / .5)}
+.pcard .top{display:flex;gap:11px;align-items:center;margin-bottom:11px}
+.pcard .mark{width:44px;height:44px;border-radius:14px}
+.pcard .name{font-size:16.5px}.pcard .path{color:var(--ink-hall-2)}
+.pr{display:grid;grid-template-columns:1fr auto;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
+.pr:last-of-type{border:0}.pr .k{color:var(--ink-hall-2)}
+.pr.hot{background:hsl(var(--hue) 80% 55% / .12);margin:0 -8px;padding:8px;border-radius:8px}
+.composer{padding:14px 16px 16px;gap:11px}
+.composer .field{font-size:17px;min-height:54px;border-radius:16px;padding:14px 16px}
+.icon{width:54px;height:54px;border-radius:16px;font-size:19px}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the &quot;nowhere to type&quot; feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+</style></head><body>
+<div class=&quot;hall&quot;>
+  <div class=&quot;behind&quot;><h1>My Son</h1><div class=&quot;row&quot;></div><div class=&quot;tile&quot;></div></div>
+  <div class=&quot;scrim&quot;></div><div class=&quot;lamp&quot;></div>
+
+  <section class=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Jarvis&quot;>
+    <header class=&quot;pop-top&quot;><i class=&quot;dot&quot;></i><b>Jarvis</b><span class=&quot;label&quot;>Claude on your PC · the counter is open</span><button class=&quot;x&quot;>✕</button></header>
+
+    <div class=&quot;di&quot;>
+      <div class=&quot;left&quot;><div class=&quot;thread&quot;>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You said</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>change the name of my son's profile to Leonard</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><div style=&quot;min-width:0&quot;>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>Heard: the <b>card</b>, not the “Full name” row. Slip's on the counter — unsigned.</p>
+          <div class=&quot;slip&quot;>
+            <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment slip</span><span class=&quot;seal&quot;>unsigned</span></div>
+            <p class=&quot;big&quot;><b>RENAME</b><br><span class=&quot;before&quot;>My Son</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard</span></p>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;field&quot;><span class=&quot;k&quot;>Writing to</span><span><b>My Son</b> · Profiles › My Son</span></div>
+            <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Untouched</span><span>24 rows · 11 photos · “Leo Marquez”</span></div>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;stamp-track&quot;><span>pick up the stamp and drag</span><button class=&quot;stamp&quot;>STAMP</button></div>
+            <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>The row instead</button><button class=&quot;ghost&quot;>Cancel</button></div>
+          </div>
+        </div></div>
+
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You said</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>no i meant his full name, keep Marquez</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;>Torn that one up. New slip: <b>Full name → Leonard Marquez</b>, card still “My Son”. Stamp it when you're happy.</p></div>
+      </div></div>
+
+      <aside class=&quot;right&quot;>
+        <span class=&quot;label&quot; style=&quot;display:block;margin-bottom:10px&quot;>On the counter</span>
+        <div class=&quot;pcard&quot;>
+          <div class=&quot;top&quot;><i class=&quot;mark&quot;>MS</i><div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Profiles › My Son</div></div></div>
+          <div class=&quot;pr hot&quot;><span class=&quot;k&quot;>Full name</span><span><span class=&quot;before&quot;>Leo Marquez</span> → <b>Leonard Marquez</b></span></div>
+          <div class=&quot;pr&quot;><span class=&quot;k&quot;>Card name</span><span>My Son</span></div>
+          <div class=&quot;pr&quot;><span class=&quot;k&quot;>Age</span><span>9</span></div>
+          <div class=&quot;pr&quot;><span class=&quot;k&quot;>School</span><span>Riverside Elementary</span></div>
+          <p style=&quot;margin:11px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-hall-2)&quot;>The card as it will look once stamped</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class=&quot;hintrow&quot;><button class=&quot;chip&quot;>Rename the card too</button><button class=&quot;chip&quot;>Add a nickname</button><button class=&quot;chip&quot;>Start over</button></div>
+    <div class=&quot;composer&quot;>
+      <button class=&quot;icon&quot; aria-label=&quot;Attach a photo&quot;>⊕</button>
+      <div class=&quot;field typed&quot;>and add a nickname of Leo<span class=&quot;caret&quot; style=&quot;background:var(--ink-hall);width:2px&quot;></span></div>
+      <button class=&quot;icon&quot; aria-label=&quot;Talk to Jarvis&quot;>🎙</button>
+      <button class=&quot;icon go&quot; aria-label=&quot;Send&quot;>↑</button>
+    </div>
+  </section>
+</div></body></html>
+"></iframe></figure>
+    <figure class="desk"><figcaption>1440 · desktop</figcaption><iframe title="Bold on a desktop" srcdoc="<!DOCTYPE html><html lang=&quot;en&quot;><head><meta charset=&quot;utf-8&quot;><meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>
+<title>C · Bold — say it, and it lands on the counter</title>
+<meta name=&quot;mockup-label&quot; content=&quot;Bold&quot;><meta name=&quot;mockup-reading&quot; content=&quot;The chat is a counter you speak across: your words go in the big bar at the bottom, Jarvis answers in the thread, and every answer that would change something lands as a paper slip you can read, argue with, or stamp. The profile's own card sits beside it the whole time.&quot;>
+<style>/* Profiles chat — the counter under the lamp. One token file, all three directions. */
+@font-face{font-family:x;src:local(&quot;x&quot;)}
+:root{
+  --hue: 158;                      /* the world you are standing in lights the slip */
+  --hall:#05060a;                  /* the dark hall behind the counter */
+  --hall-2:#0a0c12;
+  --paper:#f2efe6;                 /* bone */
+  --paper-2:#e4dfd2;
+  --carbon:#15161a;                /* ink */
+  --carbon-2:#4a4c55;
+  --rule: rgba(21,22,26,.14);
+  --lamp: hsl(var(--hue) 78% 62%);
+  --lamp-dim: hsl(var(--hue) 40% 22%);
+  --ink-hall:#eef1f7;
+  --ink-hall-2:#99a1b2;
+  --line: rgba(255,255,255,.08);
+  --glass: rgba(18,21,29,.62);
+  --ease: cubic-bezier(.16,1,.3,1);
+  --mono: &quot;Courier New&quot;, ui-monospace, monospace;   /* the clerk's typewriter */
+  --sans: ui-sans-serif, system-ui, -apple-system, &quot;Segoe UI&quot;, sans-serif;
+  --struck:#b03a2e;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--hall);color:var(--ink-hall);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:dark}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hall{min-height:100dvh;position:relative;overflow:hidden}
+/* the page you were on, dimmed to the counter */
+.behind{position:absolute;inset:0;padding:28px;filter:blur(2px) saturate(.5);opacity:.26;pointer-events:none}
+.behind h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+.behind .row{height:13px;border-radius:7px;background:rgba(255,255,255,.1);margin:10px 0;max-width:520px}
+.behind .tile{height:92px;border-radius:16px;border:1px solid var(--line);background:var(--glass);margin:10px 0}
+.scrim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 42%, hsl(var(--hue) 60% 10% / .55), rgba(3,4,7,.86) 62%)}
+/* the lamp */
+.lamp{position:absolute;left:50%;top:-8%;width:min(900px,120%);height:70%;translate:-50% 0;pointer-events:none;
+  background:radial-gradient(60% 55% at 50% 0%, hsl(var(--hue) 80% 62% / .20), transparent 70%);filter:blur(16px)}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-hall-2)}
+.slip-label{color:var(--carbon-2)}
+/* the slip itself: the only pale thing on screen */
+.slip{background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--carbon);border-radius:14px;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 40px 90px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(0,0,0,.5),
+             0 0 80px -10px hsl(var(--hue) 80% 55% / .35);
+  background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E&quot;),linear-gradient(180deg,var(--paper),var(--paper-2))}
+.readback{font-family:var(--mono);font-size:17px;letter-spacing:-.01em;color:var(--carbon);line-height:1.5}
+.readback b{font-weight:700}
+.arrow{color:var(--lamp-dim)}
+.before{color:var(--struck);text-decoration:line-through;text-decoration-thickness:1.5px}
+.after{font-weight:700}
+.rule{height:1px;background:var(--rule);margin:14px 0}
+.target{display:flex;gap:11px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:700;
+  color:#fff;background:linear-gradient(150deg,hsl(var(--hue) 60% 46%),hsl(var(--hue) 55% 30%));box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.path{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--carbon-2)}
+.name{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono);font-size:13.5px}
+.k{color:var(--carbon-2);letter-spacing:.04em}
+/* the stamp */
+.stamp-track{position:relative;height:54px;border-radius:12px;background:rgba(21,22,26,.07);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 1px 3px rgba(0,0,0,.14) inset;
+  display:flex;align-items:center;padding:5px;overflow:hidden}
+.stamp-track span{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--carbon-2)}
+.stamp{position:relative;z-index:2;width:120px;height:44px;border-radius:9px;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.14em;
+  color:#fff;background:linear-gradient(170deg,hsl(var(--hue) 62% 44%),hsl(var(--hue) 58% 28%));box-shadow:0 3px 0 hsl(var(--hue) 60% 18%),0 8px 18px -6px rgba(0,0,0,.5);
+  transition:translate .55s var(--ease)}
+.stamp-track:hover .stamp{translate:12px 0}
+.ghost{border:1px solid var(--rule);border-radius:10px;padding:10px 15px;font-size:13.5px;font-weight:550;color:var(--carbon)}
+.ghost:hover{background:rgba(21,22,26,.05)}
+.said{font-size:15px;line-height:1.5}
+.said em{font-style:normal;color:var(--lamp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--ink-hall-2);background:var(--glass)}
+.chip:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.caret{display:inline-block;width:8px;height:1.05em;background:var(--carbon);vertical-align:-2px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tagline{position:fixed;left:0;right:0;bottom:0;padding:9px 14px;text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#59606f;background:linear-gradient(180deg,transparent,rgba(3,4,7,.9))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- the conversation itself: this is a chat you talk to ---- */
+.thread{display:grid;gap:15px;align-content:start}
+.turn{display:grid;gap:7px;max-width:100%}
+.turn.you{justify-items:end}
+.bub{border-radius:16px;padding:11px 14px;font-size:15px;line-height:1.5;max-width:86%}
+.turn.you .bub{background:linear-gradient(180deg,hsl(var(--hue) 62% 42%),hsl(var(--hue) 58% 33%));color:#fff;border-bottom-right-radius:6px;
+  box-shadow:0 6px 18px -8px hsl(var(--hue) 70% 40%)}
+.turn.jar{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.turn.jar .av{width:28px;height:28px;border-radius:50%;margin-top:2px;background:radial-gradient(circle at 34% 32%,#fff,var(--lamp) 42%,hsl(var(--hue) 70% 26%));box-shadow:0 0 16px -2px var(--lamp)}
+.turn.jar .bub{background:rgba(255,255,255,.055);border:1px solid var(--line);border-bottom-left-radius:6px;color:var(--ink-hall)}
+.turn.jar .bub b{color:#fff}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-hall-2)}
+/* the composer — always visible, never clipped */
+.composer{display:flex;gap:9px;align-items:flex-end;padding:12px 14px;border-top:1px solid var(--line);background:rgba(10,12,18,.92);
+  backdrop-filter:blur(18px);flex:none}
+.composer .field{flex:1;min-width:0;border:1px solid var(--line-2,rgba(255,255,255,.14));border-radius:14px;background:rgba(255,255,255,.05);
+  padding:11px 13px;font-size:15px;line-height:1.4;color:var(--ink-hall);min-height:44px}
+.composer .field.typed{border-color:var(--lamp);box-shadow:0 0 0 3px hsl(var(--hue) 80% 55% / .16)}
+.composer .field .ph{color:#707889}
+.icon{width:44px;height:44px;border-radius:13px;flex:none;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-hall-2);font-size:17px}
+.icon.go{background:var(--lamp);border-color:transparent;color:#05141c;font-weight:800;box-shadow:0 6px 18px -6px var(--lamp)}
+.hintrow{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 11px;background:rgba(10,12,18,.92)}
+</style>
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(960px,calc(100% - 18px));height:min(90dvh,840px);display:flex;flex-direction:column;
+  border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(20,23,31,.95),rgba(8,10,15,.98));backdrop-filter:blur(24px);
+  box-shadow:0 60px 150px -30px #000,0 0 150px -40px hsl(var(--hue) 80% 50% / .5);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px)}
+.left{min-height:0;overflow:auto;padding:18px 16px}
+.right{min-height:0;overflow:auto;padding:18px 16px;border-left:1px solid var(--line)}
+.turn.you .bub{font-size:17px;letter-spacing:-.01em}
+.slip{padding:17px 18px;rotate:.5deg;margin-top:11px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd;rotate:-2deg}
+.big{font-family:var(--mono);font-size:clamp(18px,2.6vw,24px);line-height:1.25;letter-spacing:-.02em;margin:0}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.pcard{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(180deg,rgba(24,28,37,.95),rgba(13,15,21,.95));
+  box-shadow:0 30px 60px -24px #000,0 0 70px -26px hsl(var(--hue) 80% 50% / .5)}
+.pcard .top{display:flex;gap:11px;align-items:center;margin-bottom:11px}
+.pcard .mark{width:44px;height:44px;border-radius:14px}
+.pcard .name{font-size:16.5px}.pcard .path{color:var(--ink-hall-2)}
+.pr{display:grid;grid-template-columns:1fr auto;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
+.pr:last-of-type{border:0}.pr .k{color:var(--ink-hall-2)}
+.pr.hot{background:hsl(var(--hue) 80% 55% / .12);margin:0 -8px;padding:8px;border-radius:8px}
+.composer{padding:14px 16px 16px;gap:11px}
+.composer .field{font-size:17px;min-height:54px;border-radius:16px;padding:14px 16px}
+.icon{width:54px;height:54px;border-radius:16px;font-size:19px}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the &quot;nowhere to type&quot; feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+</style></head><body>
+<div class=&quot;hall&quot;>
+  <div class=&quot;behind&quot;><h1>My Son</h1><div class=&quot;row&quot;></div><div class=&quot;tile&quot;></div></div>
+  <div class=&quot;scrim&quot;></div><div class=&quot;lamp&quot;></div>
+
+  <section class=&quot;pop&quot; role=&quot;dialog&quot; aria-label=&quot;Jarvis&quot;>
+    <header class=&quot;pop-top&quot;><i class=&quot;dot&quot;></i><b>Jarvis</b><span class=&quot;label&quot;>Claude on your PC · the counter is open</span><button class=&quot;x&quot;>✕</button></header>
+
+    <div class=&quot;di&quot;>
+      <div class=&quot;left&quot;><div class=&quot;thread&quot;>
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You said</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>change the name of my son's profile to Leonard</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><div style=&quot;min-width:0&quot;>
+          <p class=&quot;bub&quot; style=&quot;margin:0&quot;>Heard: the <b>card</b>, not the “Full name” row. Slip's on the counter — unsigned.</p>
+          <div class=&quot;slip&quot;>
+            <div class=&quot;sliphead&quot;><span class=&quot;label slip-label&quot;>Amendment slip</span><span class=&quot;seal&quot;>unsigned</span></div>
+            <p class=&quot;big&quot;><b>RENAME</b><br><span class=&quot;before&quot;>My Son</span> <span class=&quot;arrow&quot;>→</span> <span class=&quot;after&quot;>Leonard</span></p>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;field&quot;><span class=&quot;k&quot;>Writing to</span><span><b>My Son</b> · Profiles › My Son</span></div>
+            <div class=&quot;field&quot; style=&quot;border:0&quot;><span class=&quot;k&quot;>Untouched</span><span>24 rows · 11 photos · “Leo Marquez”</span></div>
+            <div class=&quot;rule&quot;></div>
+            <div class=&quot;stamp-track&quot;><span>pick up the stamp and drag</span><button class=&quot;stamp&quot;>STAMP</button></div>
+            <div class=&quot;slipacts&quot;><button class=&quot;ghost&quot;>Not what I meant</button><button class=&quot;ghost&quot;>The row instead</button><button class=&quot;ghost&quot;>Cancel</button></div>
+          </div>
+        </div></div>
+
+        <div class=&quot;turn you&quot;><span class=&quot;who&quot;>You said</span><p class=&quot;bub&quot; style=&quot;margin:0&quot;>no i meant his full name, keep Marquez</p></div>
+
+        <div class=&quot;turn jar&quot;><i class=&quot;av&quot;></i><p class=&quot;bub&quot; style=&quot;margin:0&quot;>Torn that one up. New slip: <b>Full name → Leonard Marquez</b>, card still “My Son”. Stamp it when you're happy.</p></div>
+      </div></div>
+
+      <aside class=&quot;right&quot;>
+        <span class=&quot;label&quot; style=&quot;display:block;margin-bottom:10px&quot;>On the counter</span>
+        <div class=&quot;pcard&quot;>
+          <div class=&quot;top&quot;><i class=&quot;mark&quot;>MS</i><div><div class=&quot;name&quot;>My Son</div><div class=&quot;path&quot;>Profiles › My Son</div></div></div>
+          <div class=&quot;pr hot&quot;><span class=&quot;k&quot;>Full name</span><span><span class=&quot;before&quot;>Leo Marquez</span> → <b>Leonard Marquez</b></span></div>
+          <div class=&quot;pr&quot;><span class=&quot;k&quot;>Card name</span><span>My Son</span></div>
+          <div class=&quot;pr&quot;><span class=&quot;k&quot;>Age</span><span>9</span></div>
+          <div class=&quot;pr&quot;><span class=&quot;k&quot;>School</span><span>Riverside Elementary</span></div>
+          <p style=&quot;margin:11px 0 0;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-hall-2)&quot;>The card as it will look once stamped</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class=&quot;hintrow&quot;><button class=&quot;chip&quot;>Rename the card too</button><button class=&quot;chip&quot;>Add a nickname</button><button class=&quot;chip&quot;>Start over</button></div>
+    <div class=&quot;composer&quot;>
+      <button class=&quot;icon&quot; aria-label=&quot;Attach a photo&quot;>⊕</button>
+      <div class=&quot;field typed&quot;>and add a nickname of Leo<span class=&quot;caret&quot; style=&quot;background:var(--ink-hall);width:2px&quot;></span></div>
+      <button class=&quot;icon&quot; aria-label=&quot;Talk to Jarvis&quot;>🎙</button>
+      <button class=&quot;icon go&quot; aria-label=&quot;Send&quot;>↑</button>
+    </div>
+  </section>
+</div></body></html>
+"></iframe></figure>
+  </div>
+</section></main>
+</body></html>

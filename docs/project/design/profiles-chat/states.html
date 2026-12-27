@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profiles chat — every state, as built</title><style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#07080c;color:#eef1f7;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.top{max-width:1400px;margin:0 auto;padding:28px 22px 6px}
+.top h1{font-size:clamp(21px,3.2vw,31px);letter-spacing:-.025em;margin:0 0 8px}
+.top p{margin:0 0 8px;color:#99a1b2;font-size:15px;line-height:1.55;max-width:80ch}
+.top code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:#7fd3ff;background:rgba(127,211,255,.1);padding:2px 6px;border-radius:5px}
+main{max-width:1400px;margin:0 auto;padding:16px 22px 60px;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+figure{margin:0;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(16,19,26,.6);overflow:hidden;display:flex;flex-direction:column}
+figure img{width:100%;display:block;background:#05060a}
+figcaption{padding:12px 14px 14px;display:grid;gap:6px}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#07080c;background:#7fd3ff;border-radius:5px;padding:3px 7px;justify-self:start}
+figcaption b{font-size:15px;letter-spacing:-.01em}
+figcaption span{color:#99a1b2;font-size:13.5px;line-height:1.5}
+.wide{grid-column:span 2}
+@media (max-width:760px){.wide{grid-column:auto}}
+</style></head><body>
+<div class="top">
+  <h1>The chat, as built — every state I walked through</h1>
+  <p>Direction A, running on the real app with the real data. These are screenshots, not drawings. To change one, name its id: <code>chat-saved: make Undo bigger</code>.</p>
+</div>
+<main>
+  <figure><img src="shots/chat-open.jpg" alt="The popup open with the rename slip"><figcaption><span class="id">chat-open</span><b>You ask, it answers</b><span>Your message, then Jarvis in words — "I'll rename the profile My Son to Leonard, in My Son. Everything inside it stays exactly where it is." — then the slip, marked NOTHING SAVED YET.</span></figcaption></figure>
+
+  <figure><img src="shots/chat-slip.png" alt="The read-back line and the saving-to row, close up"><figcaption><span class="id">chat-slip</span><b>The read-back and the target</b><span><code>RENAME · My Son → Leonard</code> with the old name struck through, and SAVING TO showing the profile, its mark and its path. Tap it to go and look before you save.</span></figcaption></figure>
+
+  <figure><img src="shots/chat-saved.jpg" alt="The slip after saving"><figcaption><span class="id">chat-saved</span><b>Signed</b><span>IN CHANGED TODAY, Undo, and Open Leonard. The header gains "Today · 1" — a drawer with every change made today and an Undo on each.</span></figcaption></figure>
+
+  <figure><img src="shots/chat-row.jpg" alt="The row reading with the other reading offered"><figcaption><span class="id">chat-row</span><b>A row, not the card</b><span>"change my son's full name to Leonard Marquez" edits the row and says so — with <b>Rename the profile instead</b> sitting right there in case that is what you meant.</span></figcaption></figure>
+
+  <figure><img src="shots/chat-corrected.png" alt="The slip after switching readings"><figcaption><span class="id">chat-corrected</span><b>Say what you want different</b><span>One tap swaps the slip to the other reading in place — no retyping. The button goes once it has been used.</span></figcaption></figure>
+
+  <figure><img src="shots/chat-ask.jpg" alt="Jarvis asking which profile was meant"><figcaption><span class="id">chat-ask</span><b>It asks instead of guessing</b><span>No profile it can be sure of means no change at all — just the question and the real candidates to tap.</span></figcaption></figure>
+
+  <figure><img src="shots/chat-phone.jpg" alt="The chat as a bottom sheet on a phone"><figcaption><span class="id">chat-phone</span><b>On a phone</b><span>A sheet off the bottom edge with a handle. Same slip, same stamp, composer never squeezed.</span></figcaption></figure>
+</main>
+</body></html>
