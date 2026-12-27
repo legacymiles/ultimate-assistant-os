@@ -33,7 +33,7 @@ import { recordCall, usageOf, type RawUsage } from "./spend";
 import { spendKey, type RouteTier } from "@/lib/skills/spend";
 import { routeSkill } from "@/lib/skills/server/routeSkill";
 import { troubleBody, type Attempt } from "./trouble";
-import { markRefused, skipCooling } from "./cooldown";
+import { forgive, markRefused, skipCooling } from "./cooldown";
 import { isLocal, isSubscription } from "@/lib/new-jarvis/chatModels";
 
 export interface AiEndpoint {
@@ -297,6 +297,13 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
    * the plan, once for the last resort — and the second run has to go through
    * exactly the same providers, ledger and cooldown bookkeeping as the first.
    */
+  // The free readers that can take what this call carries. For a picture,
+  // these are the ONLY models that can answer at all, so a reader's 429 is
+  // asked again — see `forgive` in ./cooldown and READER_RETRIES below.
+  const persistent = new Set(freeReaders(mediaIn(call.body)));
+  // One budget for the whole call, shared by every reader in it, so the worst
+  // case is bounded (~45 s) however many readers the chain holds.
+  let retriesLeft = READER_RETRIES;
   const runModels = async (models: string[]): Promise<Response | null> => {
     for (const model of models) {
       // Never. Neither is a provider's model id, and a 400 spent on learning
@@ -322,7 +329,19 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
         last = res;
         continue;
       }
-      const res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
+      let res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
+      if (persistent.has(model)) {
+        // A shared free pool saying "rate-limited upstream" answers again within
+        // seconds; the next rung for a picture hangs for minutes. So: a few more
+        // tickets, a moment apart, and no bench afterwards.
+        while (retriesLeft > 0 && res instanceof Response && res.status === 429) {
+          retriesLeft -= 1;
+          forgive(model);
+          await pause(readerPause());
+          res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
+        }
+        if (res instanceof Response && res.status === 429) forgive(model);
+      }
       if (res instanceof Response && (res.ok || res.status === 413)) return finished(res, model);
       last = res;
     }
@@ -401,6 +420,22 @@ export async function describeFailure(res: Response): Promise<string> {
  * not worth breaking working calls for. `stream_options` is the standard
  * OpenAI one, so a streamed reply reports its usage on both.
  */
+/**
+ * Extra asks the free picture-readers get after a 429, shared across one call.
+ *
+ * Measured 27 Dec 2026 on one image: particle-1:free answered 1 of 12 calls
+ * made 1.5 s apart, every refusal a 429 in ~0.2 s. Five retries won ~40% of the
+ * time, which is exactly the flakiness seen live; twenty-four wins ~88% and
+ * costs at most ~45 s — against the omni reader's ~180 s hang and a failure.
+ */
+export const READER_RETRIES = 24;
+/** The moment between them. Overridable so tests do not sleep. */
+function readerPause(): number {
+  const raw = Number(process.env.AI_READER_RETRY_PAUSE_MS);
+  return Number.isFinite(raw) && raw >= 0 ? raw : 1500;
+}
+const pause = (ms: number) => (ms > 0 ? new Promise<void>((ok) => setTimeout(ok, ms)) : Promise.resolve());
+
 function sendable(body: Record<string, unknown>, model: string, provider: ProviderId): string {
   const out: Record<string, unknown> = { ...body, model };
   if (provider === "openrouter") out.usage = { include: true };

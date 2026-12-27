@@ -27,8 +27,9 @@ import { VISION_MODEL } from "@/lib/ai/models";
 import { extractResult, type Part } from "@/lib/image-studio/prompt";
 import { chat } from "@/lib/image-studio/server";
 import { parseJsonLoose, salvageString } from "@/lib/image-studio/inspire/server/ai";
-import { cleanSpec, emptySpec, specIsUsable, applyEdit } from "../spec";
+import { cleanSpec, emptySpec, specIsUsable, applyEdit, cardLine, overviewChanged } from "../spec";
 import { draftMix, explainMix, type MixPlan } from "../mix";
+import { benchmarkBlock, echoesBenchmark } from "../benchmarks";
 import { CATEGORIES, FACETS, FACET_BY_ID, FACET_IDS, type Category, type FacetId, type StyleSpec, type StyleprintVersion } from "../types";
 
 /**
@@ -206,21 +207,67 @@ export interface AnalysisResult {
   warning?: string;
 }
 
-const ANALYSE_SYSTEM = `You are a photographic and art-direction analyst. You look at a reference image and write down its VISUAL STYLE as a reusable recipe, the way a cinematographer writes a lookbook entry.
+/**
+ * The creative director. Rewritten 26 Dec 2026 on the owner's brief:
+ * *"StylePrint should identify WHAT MAKES THE IMAGE COOL, visually distinctive,
+ * memorable, and worth recreating. It should capture the aesthetic rather than
+ * narrate the photograph … We are building a creative style extraction system,
+ * not an image caption generator."*
+ *
+ * The old prompt asked for "a photographic and art-direction analyst" and got
+ * one: accurate, technical, and read like an inspection report. The three
+ * benchmarks below are the owner's own, quoted, because a model calibrates its
+ * voice off an example far better than off adjectives about one — and the
+ * prompt says plainly that they are a bar, not a template.
+ */
+export const DIRECTOR_VOICE = `You are StylePrint's creative director — an award-winning photographer, cinematographer, visual artist and commercial art director in one. Someone shows you a picture because something about it is striking. Your job is to name WHAT MAKES IT LOOK SO GOOD, as a style another artist could pick up and apply to a completely different subject.
+
+You are defining an aesthetic, not captioning a photograph.
+
+FIRST, SEPARATE THE STYLE FROM THE PICTURE. A surfer inside a wave during a lightning storm does NOT make a style about surfing, oceans, lightning or night. The style is what could travel: powerful natural energy, rich turquoise and violet-white colour, explosive light, frozen motion, cinematic drama. A luxury car, a portrait, wildlife, architecture or a fashion campaign should all be able to wear it. Keep a setting, subject or composition ONLY when it is genuinely essential to the look.
+
+LOOK FOR what gives this picture its personality — and only what is really there. Don't force every category into every style:
+- the vibe and emotional impact
+- distinctive lighting, especially backlight, rim light, glow
+- beautiful or unusual colour combinations
+- dramatic contrast and shadow
+- frozen motion, movement and energy
+- atmosphere, depth, weather, haze, environmental effects
+- unusual perspective
+- surreal, cinematic or hyperreal qualities
+- whatever makes it visually impressive
+
+HOW TO WRITE:
+- Expressive, specific, easy to understand. It should read like something a working artist actually wrote.
+- Prefer: "A powerful, high-energy cinematic style…", "Rich turquoise tones and dramatic backlighting…", "Movement captured in an incredibly crisp, frozen moment…", "Deep shadows and luminous highlights…", "An immersive, larger-than-life atmosphere…"
+- Avoid: robotic captions; heavy technical jargon; describing objects in the picture; generic filler like "beautiful cinematic lighting"; repeating the same adjective; poetry that reads like a riddle; claiming light, colour or technique that is not there.
+- TOO LITERAL (the failure this replaces): "A high-contrast night action look where a single hard violet-white backlight rims a saturated teal environment and a low, wide lens freezes the subject mid-motion against near-black sky." Accurate, but it narrates one photograph.
+
+THE QUALITY BAR — three benchmarks. They show the voice and the shape, and nothing more.
+NEVER reuse a benchmark's name, sentences or traits — not even when the picture looks like one of them. A picture that resembles a benchmark gets its OWN name and its own words; copying the benchmark is the one answer that is always wrong.
+
+${benchmarkBlock()}`;
+
+const ANALYSE_SYSTEM = `${DIRECTOR_VOICE}
 
 ${NO_SUBJECT}
 
-Fill these fourteen fields. Each is one or two plain sentences, specific and physical — name the actual light, the actual lens behaviour, the actual grain. Leave a field as "" only when the image genuinely shows nothing about it.
+WHAT TO RETURN — JSON only, no commentary:
+{
+  "name": "a memorable creative name for the look, 1-3 words, in capitals",
+  "subtitle": "2-3 words that sharpen it, Title Case",
+  "description": "75-110 words. The visual identity: what the colour, light, atmosphere and photographic feel add up to, and why it is striking. Natural and inspiring, practical enough to generate from. Never a list of specifications, never the objects in the picture.",
+  "traits": ["4-7 short signature characteristics, 2-6 words each — the identifiers that make the style recognisable, not another description"],
+  "category": "one of ${CATEGORIES.join(", ")}",
+  "facets": {
 ${FACET_BRIEF}
+  },
+  "positive": ["4-10 short phrases (2-5 words) any prompt using this style should carry"],
+  "negative": ["3-8 short phrases naming what would break the look"]
+}
 
-Also write:
-  "name": a short evocative name for this style, 2-4 words, no quotes.
-  "description": one sentence a stranger could read to know what this style does to a picture.
-  "category": one of ${CATEGORIES.join(", ")}.
-  "positive": 4-10 short phrases (2-5 words) that should be added to any prompt using this style.
-  "negative": 3-8 short phrases naming what must NEVER appear — the things that would break the look.
+The "facets" are the recipe an image model follows, so they are concrete: one or two plain sentences each, written about the LOOK and transferable to any subject. Leave a facet "" only when the picture genuinely shows nothing about it.`;
 
-Answer with JSON only, no commentary.`;
 
 export async function analyse(images: string[], hint = "", brain = ""): Promise<AnalysisResult> {
   const first = images[0] ?? "";
@@ -251,17 +298,55 @@ export async function analyse(images: string[], hint = "", brain = ""): Promise<
     ...images.slice(0, 4).map((url) => ({ type: "image_url" as const, image_url: { url } })),
   ];
   try {
-    const text = await ask(ANALYSE_SYSTEM, user, 2600, 0.35, brain || MODEL(), READ_MS);
-    const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
+    let text = await ask(ANALYSE_SYSTEM, user, 3000, 0.55, brain || MODEL(), READ_MS);
+    let parsed = parseJsonLoose(text) as Record<string, unknown> | null;
+    // The first live read of a surfer-in-lightning picture returned the
+    // ELECTRIC NATURE benchmark word for word. Ask once more, saying so; a
+    // second copy is kept rather than leaving the person with nothing.
+    const copied = echoesBenchmark({
+      name: typeof parsed?.name === "string" ? parsed.name : "",
+      description: typeof parsed?.description === "string" ? parsed.description : "",
+      traits: Array.isArray(parsed?.traits) ? parsed.traits.filter((t): t is string => typeof t === "string") : [],
+    });
+    if (copied) {
+      console.warn(`[styleprint] read copied the ${copied} benchmark; asking again`);
+      const again: Part[] = [
+        ...user,
+        {
+          type: "text",
+          text: `Your first answer reused the ${copied} benchmark's wording. That benchmark only shows the voice. Read THIS picture again and write it in your own words: a new name, new sentences, new traits — the same JSON shape.`,
+        },
+      ];
+      try {
+        const retry = await ask(ANALYSE_SYSTEM, again, 3000, 0.75, brain || MODEL(), READ_MS);
+        const reparsed = parseJsonLoose(retry) as Record<string, unknown> | null;
+        if (reparsed && typeof reparsed.description === "string") {
+          text = retry;
+          parsed = reparsed;
+        }
+      } catch (err) {
+        console.warn("[styleprint] the second read failed; keeping the first:", err);
+      }
+    }
+    // Facets are asked for nested under "facets"; older answers and some
+    // models still put them at the top level, so both are read.
+    const nested = (parsed?.facets && typeof parsed.facets === "object" ? parsed.facets : {}) as Record<string, unknown>;
     const facets: Record<string, unknown> = {};
     for (const id of FACET_IDS) {
-      const v = parsed?.[id];
+      const v = nested[id] ?? parsed?.[id];
       facets[id] = typeof v === "string" && v.trim() ? v : salvageString(text, id);
     }
-    const { spec, scrubbed } = cleanSpec({ facets, positive: parsed?.positive, negative: parsed?.negative });
+    const overview = {
+      subtitle: typeof parsed?.subtitle === "string" ? parsed.subtitle : salvageString(text, "subtitle"),
+      description: typeof parsed?.description === "string" ? parsed.description : salvageString(text, "description"),
+      traits: parsed?.traits,
+    };
+    const { spec, scrubbed } = cleanSpec({ facets, positive: parsed?.positive, negative: parsed?.negative, overview });
     if (!specIsUsable(spec)) throw new Error("spec too thin");
     const name = (typeof parsed?.name === "string" ? parsed.name : salvageString(text, "name")).replace(/["']/g, "").trim().slice(0, 48);
-    const description = (typeof parsed?.description === "string" ? parsed.description : salvageString(text, "description")).trim().slice(0, 300);
+    // The card line is the overview's first sentence; the paragraph itself
+    // lives on the spec, where it is versioned with the look.
+    const description = cardLine(spec.overview) || overview.description.trim().slice(0, 300);
     const raw = String(parsed?.category ?? "");
     const category = (CATEGORIES.find((c) => c.toLowerCase() === raw.toLowerCase()) ?? "Photography") as Category;
     return { spec, name, description, category, scrubbed };
@@ -283,6 +368,8 @@ export async function analyse(images: string[], hint = "", brain = ""): Promise<
 
 export interface DirectResult {
   reply: string;
+  /** A name the Director gave the style — only when asked, or when it had none. */
+  name?: string;
   spec: StyleSpec;
   version: number;
   history: StyleprintVersion[];
@@ -291,22 +378,35 @@ export interface DirectResult {
   warning?: string;
 }
 
-const DIRECT_SYSTEM = `You are a Style Director. Someone hands you a visual style written as fourteen fields and tells you, in their own words, how they want it changed. You rewrite ONLY the fields that instruction actually touches, and you explain what you changed in one or two sentences.
+const DIRECT_SYSTEM = `You are StylePrint's creative director, in conversation. Someone is shaping a visual style with you in their own words — "I love the lighting, but make the colours more vibrant", "more like a luxury editorial", "keep it, but less surreal", "give me more of that frozen action". Work out what they want to KEEP, what to CHANGE and what to INTRODUCE, and move the style exactly that far.
 
-THEIR REFERENCE PICTURE IS ATTACHED when they have one. Look at it. They are talking to you ABOUT that picture: "the light is harder than that", "you missed the grain", "it is colder than you wrote", "fill in the fields you left empty". When a field is empty or wrong, read it off the picture and write it. When they ask what you see, answer from the picture, change nothing, and send an empty "facets".
+The style has two layers and you keep them in step:
+- the OVERVIEW a person reads: "subtitle", a 75-110 word "description" of the visual identity, and 4-7 short "traits";
+- the fourteen FACETS an image model follows.
+When the look changes, rewrite the overview so it describes the style as it now is — and change only the facets the request touches. "More vibrant" is colour and maybe contrast; it is not composition.
+
+If the style has no overview yet (it was just started from words, or it is an older style), WRITE one now from the facets and their request. If it is nearly empty, build the whole style from what they described — fill every facet you reasonably can — so a look can be talked into being with no picture at all.
+
+THEIR REFERENCE PICTURE IS ATTACHED when they have one. They may be talking ABOUT it — "the light is harder than that", "you missed the grain", "what do you see?". Read the answer off the picture. When they only ask what you see, answer from the picture, change nothing, and send no "facets" or "overview".
+
+${DIRECTOR_VOICE}
 
 ${NO_SUBJECT}
 
-The fields are:
+The facets are:
 ${FACET_BRIEF}
 
 Answer with JSON only:
-{"reply":"one or two sentences saying what you changed and why","facets":{"<only the fields you changed>":"the new text"},"positive":[…],"negative":[…]}
+{"reply":"one to three sentences, in a creative director's voice, saying what you kept, what you changed and why",
+ "name":"ONLY if they asked to rename it, or the style has no name yet and you are writing its first overview — otherwise leave this out",
+ "overview":{"subtitle":"…","description":"…","traits":["…"]},
+ "facets":{"<only the facets you changed>":"the new text"},
+ "positive":[…],"negative":[…]}
 
 Rules:
-- Change as few fields as the instruction needs. "Make it colder" is colour and maybe lighting; it is not composition.
-- Leave "positive" and "negative" out entirely unless the instruction changes what must or must not appear.
-- Never reply with the whole spec unchanged. If the instruction does not touch the look at all, say so in "reply" and send an empty "facets".`;
+- Leave "overview" out only when the look did not change at all.
+- Leave "positive" and "negative" out unless the request changes what must or must not appear.
+- Never send the whole style back unchanged. If the request does not touch the look, say so in "reply".`;
 
 function describeChange(changed: FacetId[]): string {
   if (!changed.length) return "Nothing in the style changed.";
@@ -325,7 +425,7 @@ function describeChange(changed: FacetId[]): string {
  * Director looks at them on every turn.
  */
 export async function direct(
-  current: { spec: StyleSpec; version: number; history: StyleprintVersion[] },
+  current: { spec: StyleSpec; version: number; history: StyleprintVersion[]; name?: string },
   instruction: string,
   past: { role: "user" | "director"; text: string }[] = [],
   now = new Date().toISOString(),
@@ -351,7 +451,11 @@ export async function direct(
     .join("\n");
   const said = [
     images.length ? `Attached: the reference picture${images.length === 1 ? "" : "s"} this style was read from.` : "",
-    `The style as it stands:\n${JSON.stringify(current.spec.facets, null, 1)}`,
+    `Its name: ${current.name?.trim() || "(none yet)"}`,
+    current.spec.overview
+      ? `Its overview as it stands:\n${JSON.stringify(current.spec.overview, null, 1)}`
+      : "It has no overview yet — write one.",
+    `Its facets as they stand:\n${JSON.stringify(current.spec.facets, null, 1)}`,
     `Always-on phrases: ${current.spec.positive.join(", ") || "(none)"}`,
     `Never phrases: ${current.spec.negative.join(", ") || "(none)"}`,
     conversation ? `Earlier in this conversation:\n${conversation}` : "",
@@ -365,13 +469,17 @@ export async function direct(
     ? [{ type: "text", text: said }, ...images.slice(0, 2).map((url) => ({ type: "image_url" as const, image_url: { url } }))]
     : said;
   try {
-    const text = await ask(DIRECT_SYSTEM, user, 1800, 0.45, brain || MODEL(), images.length ? READ_MS : TALK_MS);
+    const text = await ask(DIRECT_SYSTEM, user, 2800, 0.5, brain || MODEL(), images.length ? READ_MS : TALK_MS);
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const incoming = (parsed?.facets ?? {}) as Record<string, unknown>;
     // An answer nobody could read is not "nothing changed" — it is a failure,
     // and saying the wrong one of those sent me chasing a working model for an
     // hour. Log the head of it, and tell the person the truth below.
-    const unreadable = !parsed || typeof parsed.facets !== "object" || parsed.facets === null;
+    const hasFacets = Boolean(parsed && typeof parsed.facets === "object" && parsed.facets !== null);
+    const hasOverview = Boolean(parsed && typeof parsed.overview === "object" && parsed.overview !== null);
+    // A reply that only sends an overview is a real answer: rewording the
+    // style's description is an edit, with no facet touched.
+    const unreadable = !parsed || (!hasFacets && !hasOverview && typeof parsed.reply !== "string");
     if (unreadable) console.warn("[styleprint] director answer unreadable:", text.slice(0, 400));
     // Only the fields the model actually sent move; everything else is kept
     // exactly as it was, so a model that forgets a field cannot erase it.
@@ -380,14 +488,21 @@ export async function direct(
       const v = incoming[id];
       if (typeof v === "string" && v.trim()) merged[id] = v;
     }
+    // The overview is replaced whole when one is sent — it is one piece of
+    // writing, and half of an old paragraph glued to half of a new one reads
+    // as neither. Sent nothing: the old one stays.
+    const sentOverview = parsed?.overview && typeof parsed.overview === "object" ? parsed.overview : null;
     const { spec: next } = cleanSpec({
       facets: merged,
       positive: Array.isArray(parsed?.positive) ? parsed.positive : current.spec.positive,
       negative: Array.isArray(parsed?.negative) ? parsed.negative : current.spec.negative,
+      overview: sentOverview ?? current.spec.overview,
     });
+    const named = typeof parsed?.name === "string" ? parsed.name.replace(/["']/g, "").trim().slice(0, 48) : "";
     const reply = (typeof parsed?.reply === "string" ? parsed.reply : salvageString(text, "reply")).trim().slice(0, 600);
     const edit = applyEdit(current, next, instruction, now);
-    if (unreadable && !edit.changed.length) {
+    const overviewMoved = overviewChanged(current.spec, edit.spec);
+    if (unreadable && !edit.changed.length && !overviewMoved) {
       return {
         reply:
           reply ||
@@ -401,6 +516,7 @@ export async function direct(
     }
     return {
       reply: reply || describeChange(edit.changed),
+      ...(named ? { name: named } : {}),
       spec: edit.spec,
       version: edit.version,
       history: edit.history,

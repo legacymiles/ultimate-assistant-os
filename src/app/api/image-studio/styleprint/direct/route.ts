@@ -3,7 +3,8 @@ import { getDraft, getStyleprint, putDraft, putStyleprint } from "@/lib/image-st
 import { spendGate } from "@/lib/image-studio/styleprint/server/quota";
 import { direct } from "@/lib/image-studio/styleprint/server/ai";
 import { refDataUrl } from "@/lib/image-studio/styleprint/server/images";
-import { diffSpec } from "@/lib/image-studio/styleprint/spec";
+import { cardLine, diffSpec, filledFacets, overviewChanged } from "@/lib/image-studio/styleprint/spec";
+import { directorNeedsPicture } from "@/lib/image-studio/styleprint/createChat";
 import * as v from "@/lib/image-studio/styleprint/server/validate";
 
 export const runtime = "nodejs";
@@ -40,14 +41,31 @@ export async function POST(req: Request) {
       // live in the private bucket and are read per turn rather than carried
       // in the draft, because a draft is loaded by the browser and a reference
       // picture is private forever.
-      const refs = (await Promise.all(draft.referenceIds.slice(-2).map((id) => refDataUrl(id).catch(() => null)))).filter(
-        (url): url is string => typeof url === "string",
-      );
+      // …but only on a turn that needs eyes. "More vibrant" edits a style that
+      // is already written down, and carrying the picture sends it to the
+      // free picture-readers — measured at 186 s and a timeout for exactly
+      // that sentence, where a text turn answers in seconds.
+      const eyes = directorNeedsPicture(instruction, { hasOverview: Boolean(draft.spec.overview), filled: filledFacets(draft.spec).length });
+      const refs = eyes
+        ? (
+            await Promise.all(
+              // A reference that cannot be loaded is skipped, not fatal: the turn
+              // still runs on the written style, and the Director says so if it
+              // needed eyes it did not get.
+              draft.referenceIds.slice(-2).map((id) => refDataUrl(id).catch(() => null)), // ignore: one missing picture must not sink the turn
+            )
+          ).filter((url): url is string => typeof url === "string")
+        : [];
       const out = await direct(draft, instruction, draft.chat, undefined, refs, str(body.brain, 120));
       if (!out.offline) await gate.charge();
       const before = draft.spec;
+      // The card line follows the overview, so an accepted style's card says
+      // what the conversation decided — not what the first read said.
+      const moved = overviewChanged(before, out.spec);
       const next = {
         ...draft,
+        name: out.name || draft.name,
+        description: moved ? cardLine(out.spec.overview) || draft.description : draft.description,
         spec: out.spec,
         version: out.version,
         history: out.history,
@@ -58,7 +76,7 @@ export async function POST(req: Request) {
         ].slice(-40),
         // The look changed, so the proofs of the old look are stale. Saying so
         // beats showing three pictures of a style that no longer exists.
-        previews: out.changed.length ? [] : draft.previews,
+        previews: out.changed.length || moved ? [] : draft.previews,
         updatedAt: new Date().toISOString(),
       };
       await putDraft(next);
@@ -79,7 +97,16 @@ export async function POST(req: Request) {
     const out = await direct(style, instruction, [], undefined, [], str(body.brain, 120));
     if (!out.offline) await gate.charge();
     const before = style.spec;
-    const next = { ...style, spec: out.spec, version: out.version, history: out.history, updatedAt: new Date().toISOString() };
+    const moved = overviewChanged(before, out.spec);
+    const next = {
+      ...style,
+      name: out.name || style.name,
+      description: moved ? cardLine(out.spec.overview) || style.description : style.description,
+      spec: out.spec,
+      version: out.version,
+      history: out.history,
+      updatedAt: new Date().toISOString(),
+    };
     await putStyleprint(next);
     return Response.json({
       reply: out.reply,

@@ -1368,3 +1368,15 @@ button.feat-item:hover { background: var(--glass-hi); border-color: oklch(0.80 0
 /* A setting's name, printed above its control (the Clear look). */
 .sp-field { display: inline-flex; flex-direction: column; gap: 5px; min-width: 0; }
 .sp-field-label { font-size: 12px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink-2); }
+
+/* ----- the creative overview (26 Dec 2026) -------------------------------------
+   The owner: "We are building a creative style extraction system, not an image
+   caption generator." The name and what makes the look itself come FIRST and
+   read like a lookbook page; the fourteen-field recipe sits behind a button. */
+.sig-overview { padding: 4px 0 18px; border-bottom: 1px solid var(--edge); margin-bottom: 16px; }
+.sig-overview .kicker { color: var(--accent); margin: 0 0 6px; }
+.sig-name { font-family: var(--display, inherit); font-size: clamp(28px, 2.6vw, 38px); line-height: 1.02; letter-spacing: 0.02em; text-transform: uppercase; margin: 0 0 12px; }
+.sig-text { font-size: 17px; line-height: 1.6; color: var(--ink); margin: 0 0 14px; }
+.sig-traits { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 10px 0 0; }
+.sig-traits li { padding: 7px 13px; border-radius: 999px; font-size: 14px; line-height: 1.2; background: var(--accent-dim); border: 1px solid oklch(0.80 0.15 75 / 0.35); color: var(--ink); }
+.sig-recipe-toggle { margin-bottom: 14px; }

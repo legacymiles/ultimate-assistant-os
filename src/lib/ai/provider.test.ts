@@ -112,6 +112,8 @@ describe("aiFetch model choice", () => {
     vi.stubEnv("AI_GATEWAY_API_KEY", "");
     vi.stubEnv("VERCEL_OIDC_TOKEN", "");
     vi.stubEnv("AI_MODEL", "");
+    // A free reader's 429 is asked again a moment later; tests do not wait.
+    vi.stubEnv("AI_READER_RETRY_PAUSE_MS", "0");
     answer = (model) => Response.json({ model });
     vi.stubGlobal(
       "fetch",
@@ -464,7 +466,40 @@ describe("aiFetch model choice", () => {
     answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" ? new Response("rate limited", { status: 429 }) : Response.json({ model }));
     const { aiFetch, DEFAULT_MODEL } = await fresh();
     expect(await (await aiFetch({ body: withImage(DEFAULT_MODEL) })).json()).toEqual({ model: "google/gemini-3.8-flash" });
-    expect(models).toEqual(["nvidia/nemotron-3.5-super-vl:free", "google/gemini-3.8-flash"]);
+    // The reader is a free picture-reader, so its 429 was asked again
+    // READER_RETRIES more times (one budget per call) before the pick got it.
+    const vl = "nvidia/nemotron-3.5-super-vl:free";
+    const { READER_RETRIES } = await import("./provider");
+    expect(models).toEqual([...Array(1 + READER_RETRIES).fill(vl), "google/gemini-3.8-flash"]);
+  });
+
+  // 27 Dec 2026: particle-1:free answered 1 of 8 identical image calls, each
+  // refusal in 0.3 s, and a single 429 benched it for five minutes — so every
+  // picture after the first refusal went to the reader that hangs for three.
+  it("asks a rate-limited free picture-reader again, and takes its answer", async () => {
+    doc = null;
+    let n = 0;
+    answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" && n++ < 2 ? new Response("temporarily rate-limited upstream", { status: 429 }) : Response.json({ model }));
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    expect(await (await aiFetch({ body: withImage(DEFAULT_MODEL) })).json()).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free" });
+    expect(models.filter((m) => m === "nvidia/nemotron-3.5-super-vl:free")).toHaveLength(3);
+  });
+
+  it("does not bench a picture-reader for its 429, so the NEXT picture still reaches it", async () => {
+    doc = null;
+    answer = (model) => (model === "nvidia/nemotron-3.5-super-vl:free" ? new Response("temporarily rate-limited upstream", { status: 429 }) : Response.json({ model }));
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    await aiFetch({ body: withImage(DEFAULT_MODEL) });
+    const { cooling } = await import("./cooldown");
+    expect(cooling().map((c) => c.model)).not.toContain("nvidia/nemotron-3.5-super-vl:free");
+  });
+
+  it("still asks a text model only once on a 429, and benches it as before", async () => {
+    doc = { model: "google/gemini-3.8-flash", fallbackModels: ["openai/gpt-5.5-mini"] };
+    answer = (model) => (model === "google/gemini-3.8-flash" ? new Response("rate limited", { status: 429 }) : Response.json({ model }));
+    const { aiFetch, DEFAULT_MODEL } = await fresh();
+    await aiFetch({ body: ask(DEFAULT_MODEL) });
+    expect(models.filter((m) => m === "google/gemini-3.8-flash")).toHaveLength(1);
   });
 
   it("listens with the pinned free omni model, pick or no pick", async () => {

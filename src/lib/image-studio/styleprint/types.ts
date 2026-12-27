@@ -86,6 +86,26 @@ export interface StyleSpec {
    * (see `ANTI_COPY`); the analyser adds what this particular look forbids.
    */
   negative: string[];
+  /**
+   * The style as a creative director would hand it to another artist — the
+   * owner's ask of 26 Dec 2026: *"We are building a creative style extraction
+   * system, not an image caption generator."* The fourteen facets are the
+   * recipe a model follows; this is the identity a person recognises.
+   *
+   * Optional on purpose: every style saved before it existed, and the forty
+   * starter styles, simply have none and keep working exactly as they did.
+   */
+  overview?: StyleOverview;
+}
+
+/** What makes a look itself, in words a photographer would actually write. */
+export interface StyleOverview {
+  /** Two or three words under the name — "Cinematic Force", "Cyber Glam". */
+  subtitle: string;
+  /** About 75-110 words: the visual identity, never the photograph's contents. */
+  description: string;
+  /** 4-7 short identifiers — "Dramatic violet-white backlighting". */
+  traits: string[];
 }
 
 export type Visibility = "private" | "public";

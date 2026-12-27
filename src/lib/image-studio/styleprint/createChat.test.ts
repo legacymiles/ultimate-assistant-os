@@ -76,3 +76,28 @@ describe("what it says while it works", () => {
     expect(busyLine("nothing")).toBe("");
   });
 });
+
+import { directorNeedsPicture } from "./createChat";
+
+describe("when the Director needs to see the picture", () => {
+  const read = { hasOverview: true, filled: 14 };
+
+  it("leaves it off a turn that only moves the style — it is already written down", () => {
+    expect(directorNeedsPicture("I love the lighting, but make the colours more vibrant", read)).toBe(false);
+    expect(directorNeedsPicture("Make it feel more like a luxury editorial", read)).toBe(false);
+    expect(directorNeedsPicture("Keep the overall aesthetic but make it less surreal", read)).toBe(false);
+    expect(directorNeedsPicture("Give me more of that frozen-action photography", read)).toBe(false);
+  });
+
+  it("sends it when they talk about the picture itself", () => {
+    expect(directorNeedsPicture("What do you see in my picture?", read)).toBe(true);
+    expect(directorNeedsPicture("you missed the grain", read)).toBe(true);
+    expect(directorNeedsPicture("the light in the photo is harder than that", read)).toBe(true);
+    expect(directorNeedsPicture("fill in the blank fields", read)).toBe(true);
+  });
+
+  it("sends it whenever the style has not really been read yet", () => {
+    expect(directorNeedsPicture("make it colder", { hasOverview: false, filled: 14 })).toBe(true);
+    expect(directorNeedsPicture("make it colder", { hasOverview: true, filled: 4 })).toBe(true);
+  });
+});

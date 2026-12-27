@@ -55,6 +55,8 @@ interface Msg {
   changed?: string[];
   /** Pictures sent on this turn, as data URLs. */
   pics?: string[];
+  /** A creative read: the signature traits, shown as chips under the words. */
+  traits?: string[];
 }
 
 const OPENING =
@@ -82,6 +84,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [editing, setEditing] = useState(false);
   const [proofing, setProofing] = useState<number | null>(null);
+  const [recipe, setRecipe] = useState(false);
   const foot = useRef<HTMLDivElement>(null);
 
   const { draft: loadDraft } = api;
@@ -103,6 +106,8 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
   const action = actionFor({ text, pictures: pics.length, hasDraft: Boolean(draft), awaitingName, busy });
   const filled = draft ? filledFacets(draft.spec).length : 0;
   const usable = Boolean(draft && specIsUsable(draft.spec));
+  // With no overview the recipe IS the style, so it shows; editing needs it.
+  const recipeOpen = recipe || editing || !draft?.spec.overview;
 
   const say = useCallback((m: Msg) => setLog((prev) => [...prev, m]), []);
 
@@ -138,12 +143,20 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
       setWarning(out.warning ?? "");
       setDiff([]);
       const n = filledFacets(out.draft.spec).length;
-      say({
-        role: "ai",
-        text: out.warning
-          ? `${out.warning} Ask me what I can see and I will read the rest off the picture with you.`
-          : `I read it into ${n} of 14 characteristics, and I can still see the picture. Tell me what to change, or ask me what I see.`,
-      });
+      const ov = out.draft.spec.overview;
+      say(
+        out.warning
+          ? { role: "ai", text: `${out.warning} Ask me what I can see and I will read the rest off the picture with you.` }
+          : ov
+            ? {
+                // The creative read leads: the name and what makes the look
+                // itself. The fourteen-field recipe is on the card beside it.
+                role: "ai",
+                text: `${out.draft.name || "This look"}${ov.subtitle ? ` — ${ov.subtitle}` : ""}. ${ov.description} Keep what you love and tell me what to push — or accept it as it is.`,
+                traits: ov.traits,
+              }
+            : { role: "ai", text: `I read it into ${n} of 14 characteristics, and I can still see the picture. Tell me what to change, or ask me what I see.` },
+      );
       return;
     }
 
@@ -273,6 +286,13 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                         </div>
                       ) : null}
                       <p>{m.text}</p>
+                      {m.traits?.length ? (
+                        <ul className="sig-traits">
+                          {m.traits.map((t) => (
+                            <li key={t}>{t}</li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {m.changed?.length ? <p className="changed">Changed: {m.changed.join(", ")}</p> : null}
                       {m.role === "ai" && i === lastAi && usable && !awaitingName ? (
                         <div className="accept-row">
@@ -401,12 +421,37 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                   </div>
                 ) : null}
 
-                <SpecTable
-                  spec={draft.spec}
-                  diff={diff}
-                  editable={editing}
-                  onEdit={(facet: FacetId, value) => setDraft({ ...draft, spec: { ...draft.spec, facets: { ...draft.spec.facets, [facet]: value } } })}
-                />
+                {draft.spec.overview ? (
+                  <Lit label="style-overview">
+                    <div className="sig-overview">
+                      {draft.spec.overview.subtitle ? <p className="kicker">{draft.spec.overview.subtitle}</p> : null}
+                      <h3 className="sig-name">{draft.name || "Unnamed look"}</h3>
+                      <p className="sig-text">{draft.spec.overview.description}</p>
+                      {draft.spec.overview.traits.length ? (
+                        <ul className="sig-traits" aria-label="Signature characteristics">
+                          {draft.spec.overview.traits.map((t) => (
+                            <li key={t}>{t}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  </Lit>
+                ) : null}
+
+                {/* The recipe the image model follows. Open by itself when there
+                    is no overview to read yet, or when editing by hand. */}
+                <button type="button" className="btn btn-sm sig-recipe-toggle" onClick={() => setRecipe((r) => !r)} aria-expanded={recipeOpen}>
+                  <Icon name={recipeOpen ? "eye" : "wand"} size={16} />
+                  <span>{recipeOpen ? "Hide the recipe" : `The recipe — ${filled} of 14 characteristics the image model follows`}</span>
+                </button>
+                {recipeOpen ? (
+                  <SpecTable
+                    spec={draft.spec}
+                    diff={diff}
+                    editable={editing}
+                    onEdit={(facet: FacetId, value) => setDraft({ ...draft, spec: { ...draft.spec, facets: { ...draft.spec.facets, [facet]: value } } })}
+                  />
+                ) : null}
                 {editing ? (
                   <button className="btn" type="button" onClick={() => void save({ spec: draft.spec })}>
                     <Icon name="check" />

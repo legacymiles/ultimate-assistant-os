@@ -86,3 +86,22 @@ export function busyLine(action: CreateAction): string {
   if (action === "name") return "Saving it…";
   return "";
 }
+
+/**
+ * Does this Director turn need to SEE the reference picture?
+ *
+ * Measured 26 Dec 2026: with the picture on every turn, "I love the lighting,
+ * but make the colours more vibrant" waited 186 seconds on the free
+ * picture-readers and then failed, though nothing in it needs eyes — the style
+ * it edits is already written down. A turn without a picture reaches any free
+ * text model, in seconds.
+ *
+ * So the picture rides only when it matters: the person is talking ABOUT the
+ * picture ("what do you see", "you missed the grain", "it's colder than
+ * that"), or the style has not really been read yet and there is little else
+ * to go on.
+ */
+export function directorNeedsPicture(instruction: string, style: { hasOverview: boolean; filled: number }): boolean {
+  if (!style.hasOverview || style.filled < 8) return true;
+  return /\b(see|saw|look(?:s|ing)? at|picture|photo|image|reference|original|upload|missed|miss|wrong|actually|really|in it|off the|read it|re-?read|fill in|blank|empty)\b/i.test(instruction);
+}

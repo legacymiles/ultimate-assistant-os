@@ -14,7 +14,7 @@
 //   4. Version a spec without ever losing the old one (`applyEdit`).
 // ---------------------------------------------------------------------------
 
-import { FACETS, FACET_BY_ID, FACET_IDS, type FacetId, type StyleSpec, type StyleprintVersion } from "./types";
+import { FACETS, FACET_BY_ID, FACET_IDS, type FacetId, type StyleOverview, type StyleSpec, type StyleprintVersion } from "./types";
 
 export const MAX_FACET = 420;
 export const MAX_PHRASE = 90;
@@ -131,7 +131,79 @@ export function cleanSpec(input: unknown): CleanResult {
   const theirs = phrases(raw.negative).filter((n) => !ANTI_COPY.some((a) => a.toLowerCase() === n.toLowerCase()));
   spec.negative = [...ANTI_COPY, ...theirs].slice(0, MAX_PHRASES + ANTI_COPY.length);
 
+  const overview = cleanOverview(raw.overview);
+  if (overview) {
+    spec.overview = overview.overview;
+    scrubbed.push(...overview.removed);
+  }
+
   return { spec, scrubbed: [...new Set(scrubbed)] };
+}
+
+// ----- the overview ------------------------------------------------------------
+
+export const MAX_SUBTITLE = 40;
+export const MAX_TRAIT = 60;
+export const MAX_TRAITS = 7;
+/** The owner asked for 75-110 words. Past this it is a report, not a style. */
+export const OVERVIEW_MAX_WORDS = 130;
+
+/** Cut a paragraph to `max` words, ending on a whole sentence where it can. */
+export function capWords(text: string, max: number): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= max) return words.join(" ");
+  const cut = words.slice(0, max).join(" ");
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.endsWith(".") ? cut.length - 1 : -1);
+  return end > cut.length * 0.5 ? cut.slice(0, end + 1) : `${cut.replace(/[,;:\s]+$/, "")}.`;
+}
+
+/**
+ * Make a model's overview safe to store, or return null when it wrote none.
+ *
+ * Subject phrasing is scrubbed here too: the overview is the part a person
+ * reads first, so it is the worst place for "the woman in the red dress" to
+ * survive.
+ */
+export function cleanOverview(input: unknown): { overview: StyleOverview; removed: string[] } | null {
+  if (!input || typeof input !== "object") return null;
+  const raw = input as Record<string, unknown>;
+  const removed: string[] = [];
+  const scrub = (v: string) => {
+    const r = scrubSubject(v);
+    removed.push(...r.removed);
+    return r.text;
+  };
+  const description = capWords(scrub(text(raw.description, 1400)), OVERVIEW_MAX_WORDS);
+  const traits = phrases(raw.traits, MAX_TRAITS)
+    .map((t) => scrub(clip(t.replace(/\.$/, ""), MAX_TRAIT)))
+    .filter((t) => t.length > 2);
+  if (!description && !traits.length) return null;
+  return {
+    overview: { subtitle: text(raw.subtitle, MAX_SUBTITLE).replace(/["']/g, ""), description, traits },
+    removed,
+  };
+}
+
+/** Did the overview move between two versions? */
+export function overviewChanged(before: StyleSpec, after: StyleSpec): boolean {
+  const a = before.overview;
+  const b = after.overview;
+  if (!a && !b) return false;
+  if (!a || !b) return true;
+  return a.subtitle !== b.subtitle || a.description !== b.description || a.traits.join("|") !== b.traits.join("|");
+}
+
+/**
+ * The one line that goes on a card, from the overview.
+ *
+ * A style's `description` field is capped at 300 characters and shown on every
+ * card; the overview is a paragraph. Its first sentence is the line a person
+ * would quote, so that is the card line.
+ */
+export function cardLine(overview: StyleOverview | undefined, max = 300): string {
+  if (!overview?.description) return "";
+  const first = overview.description.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? overview.description;
+  return clip(first.trim(), max);
 }
 
 /** How many of the fourteen facets actually say something. */
@@ -181,7 +253,9 @@ export function applyEdit(
   now = new Date().toISOString(),
 ): { spec: StyleSpec; version: number; history: StyleprintVersion[]; changed: FacetId[] } {
   const changed = diffSpec(current.spec, next).map((d) => d.facet);
-  if (!changed.length && current.version > 0) {
+  // The overview moving IS a change worth a version, even with every facet
+  // untouched: "make the description less surreal" is an edit to the style.
+  if (!changed.length && !overviewChanged(current.spec, next) && current.version > 0) {
     // Nothing moved — do not mint a version for it. A history full of
     // identical entries is worse than no history.
     return { spec: current.spec, version: current.version, history: current.history, changed: [] };
@@ -243,6 +317,11 @@ export function clip(text: string, max: number): string {
 }
 
 export function traits(spec: StyleSpec, limit = 6): { facet: FacetId; label: string; text: string }[] {
+  // A style with a creative overview already says what it specialises in, in
+  // words written to be read; the facet clauses are the fallback.
+  if (spec.overview?.traits.length) {
+    return spec.overview.traits.slice(0, limit).map((t) => ({ facet: "signature" as FacetId, label: "Signature", text: t }));
+  }
   return FACETS.filter((f) => spec.facets[f.id].trim())
     .map((f) => ({
       facet: f.id,
@@ -257,7 +336,7 @@ export function traits(spec: StyleSpec, limit = 6): { facet: FacetId; label: str
 
 /** Everything searchable about a style, lower-cased. */
 export function searchText(s: { name: string; description: string; creator: string; category: string; spec: StyleSpec }): string {
-  return [s.name, s.description, s.creator, s.category, summarise(s.spec), ...s.spec.positive]
+  return [s.name, s.description, s.creator, s.category, summarise(s.spec), ...s.spec.positive, s.spec.overview?.subtitle ?? "", s.spec.overview?.description ?? "", ...(s.spec.overview?.traits ?? [])]
     .join(" ")
     .toLowerCase()
     .slice(0, 6000);

@@ -106,6 +106,20 @@ export function cooling(): { model: string; until: string; why: string }[] {
   return out;
 }
 
+/**
+ * Take a model off the bench.
+ *
+ * For a request carrying a picture, a free reader's 429 is a lottery ticket,
+ * not a state. Measured 27 Dec 2026: particle-ai/particle-1:free answered 1 of
+ * 8 identical image calls six seconds apart, each refusal in about 0.3 s. A
+ * five-minute bench turned that 1-in-8 into 0-in-8 for every picture the
+ * instance saw next, and sent them all to the one reader that hangs for three
+ * minutes — which is what "I uploaded a picture and it didn't work" was.
+ */
+export function forgive(model: string): void {
+  until.delete(model);
+}
+
 /** Tests only: forget everything. */
 export function clearCooldowns(): void {
   until.clear();

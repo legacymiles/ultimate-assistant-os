@@ -84,7 +84,9 @@ function styleSentences(spec: StyleSpec): string[] {
 function styleProse(spec: StyleSpec, maxWords = 150): string {
   const parts: string[] = [];
   let words = 0;
-  for (const s of [...styleSentences(spec), ...spec.positive]) {
+  // The signature traits lead: they are the few words that make the look
+  // itself, and the 150-word cap below drops whatever comes LAST.
+  for (const s of [...(spec.overview?.traits ?? []), ...styleSentences(spec), ...spec.positive]) {
     const n = s.split(/\s+/).length;
     if (words + n > maxWords) break;
     parts.push(s);
@@ -103,6 +105,8 @@ export function render(req: RenderRequest): Rendered {
   if (req.model.dialect === "layered") {
     const blocks = [
       { label: "Subject", text: subject },
+      // What makes the look recognisable, before the recipe that produces it.
+      { label: "Signature", text: (req.spec.overview?.traits ?? []).join(", ") },
       { label: "Visual style", text: spoken(req.spec).map((f) => `${f.label}: ${f.text}.`).join(" ") },
       { label: "Also", text: req.spec.positive.join(", ") },
       { label: "Never", text: negatives.join(", ") },
