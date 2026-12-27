@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actionFor, busyLine, canAccept, hintFrom } from "./createChat";
+import { acceptIntent } from "./createChat";
 
 const turn = (over: Partial<Parameters<typeof actionFor>[0]> = {}) => ({
   text: "",
@@ -99,5 +100,50 @@ describe("when the Director needs to see the picture", () => {
   it("sends it whenever the style has not really been read yet", () => {
     expect(directorNeedsPicture("make it colder", { hasOverview: false, filled: 14 })).toBe(true);
     expect(directorNeedsPicture("make it colder", { hasOverview: true, filled: 4 })).toBe(true);
+  });
+});
+
+describe("accepting right in the answer", () => {
+  const turn = { pictures: 0, hasDraft: true, awaitingName: false, usable: true };
+
+  it.each(["save it", "Accept", "perfect", "Perfect, save it!", "yes save it", "that's it", "love it, keep it", "lock it in", "ok accept this"])(
+    "takes %j as a yes",
+    (text) => {
+      expect(actionFor({ ...turn, text })).toBe("accept");
+    },
+  );
+
+  it.each(["keep it warmer", "save the grain", "perfect, but colder", "keep the lighting", "yes but more contrast", "make it public", "perfect skin", "it's good but darker"])(
+    "keeps %j as a change, never a save",
+    (text) => {
+      expect(actionFor({ ...turn, text })).toBe("change");
+    },
+  );
+
+  it("reads public or private from the same sentence", () => {
+    expect(acceptIntent("yes, make it public")).toEqual({ visibility: "public" });
+    expect(acceptIntent("publish it")).toEqual({ visibility: "public" });
+    expect(acceptIntent("save it, just for me")).toEqual({ visibility: "private" });
+    expect(acceptIntent("save it as public")).toEqual({ visibility: "public" });
+  });
+
+  it("takes a name from 'save it as …' and keeps its spelling", () => {
+    expect(acceptIntent("save it as Lunar Fable")).toEqual({ name: "Lunar Fable" });
+    expect(acceptIntent("Perfect, call it “Neon Rain”")).toEqual({ name: "Neon Rain" });
+    expect(actionFor({ ...turn, text: "save it as Lunar Fable" })).toBe("accept");
+  });
+
+  it("never saves a style that is not ready, or with no style at all", () => {
+    expect(actionFor({ ...turn, usable: false, text: "save it" })).toBe("change");
+    expect(actionFor({ ...turn, hasDraft: false, usable: false, text: "save it" })).toBe("start");
+  });
+
+  it("lets a picture and a pending name win, as before", () => {
+    expect(actionFor({ ...turn, pictures: 1, text: "save it" })).toBe("read");
+    expect(actionFor({ ...turn, awaitingName: true, text: "Save It" })).toBe("name");
+  });
+
+  it("says it is saving", () => {
+    expect(busyLine("accept")).toBe("Saving it…");
   });
 });

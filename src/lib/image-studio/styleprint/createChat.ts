@@ -15,13 +15,15 @@
 //   words, and nothing exists    → start one from the words alone, so a style
 //                                  can be talked into being with no picture
 //   words, and it asked for a name → that turn IS the name, and it saves
+//   "save it", "perfect, make it public", "save it as Lunar Fable"
+//                                → accept, right in the answer (27 Dec 2026)
 //
 // Pure on purpose: this is the part that decides what a person's sentence does
 // to their work, and it is tested rather than clicked through. The component
 // does the asking and the drawing.
 // ---------------------------------------------------------------------------
 
-export type CreateAction = "read" | "change" | "start" | "name" | "nothing";
+export type CreateAction = "read" | "change" | "start" | "name" | "accept" | "nothing";
 
 export interface CreateTurn {
   /** What they typed, as typed. */
@@ -34,6 +36,8 @@ export interface CreateTurn {
   awaitingName: boolean;
   /** A turn is already in flight. */
   busy?: boolean;
+  /** Is the draft described well enough to be saved? */
+  usable?: boolean;
 }
 
 /** What this turn does. See the table above. */
@@ -46,6 +50,7 @@ export function actionFor(turn: CreateTurn): CreateAction {
   if (turn.pictures > 0) return "read";
   if (turn.awaitingName && said) return "name";
   if (!said) return "nothing";
+  if (turn.hasDraft && turn.usable && acceptIntent(said)) return "accept";
   return turn.hasDraft ? "change" : "start";
 }
 
@@ -83,7 +88,7 @@ export function busyLine(action: CreateAction): string {
   if (action === "read") return "Reading your picture…";
   if (action === "start") return "Writing the style…";
   if (action === "change") return "Changing it…";
-  if (action === "name") return "Saving it…";
+  if (action === "name" || action === "accept") return "Saving it…";
   return "";
 }
 
@@ -104,4 +109,84 @@ export function busyLine(action: CreateAction): string {
 export function directorNeedsPicture(instruction: string, style: { hasOverview: boolean; filled: number }): boolean {
   if (!style.hasOverview || style.filled < 8) return true;
   return /\b(see|saw|look(?:s|ing)? at|picture|photo|image|reference|original|upload|missed|miss|wrong|actually|really|in it|off the|read it|re-?read|fill in|blank|empty)\b/i.test(instruction);
+}
+
+/** What a "save it" sentence asked for, beyond saving. */
+export interface AcceptIntent {
+  visibility?: "private" | "public";
+  /** "save it as Lunar Fable" / "call it Lunar Fable". */
+  name?: string;
+}
+
+// Each clause of an accepting sentence must be one of these, on its own.
+const YES = new Set([
+  "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "great", "nice", "perfect", "love it", "i love it",
+  "that's it", "thats it", "that is it", "this is it", "that's the one", "thats the one", "that's perfect", "thats perfect",
+  "looks good", "looks great", "it's good", "its good", "it's perfect", "its perfect", "nailed it", "you nailed it", "done",
+]);
+const SAVE = /^(?:please\s+)?(?:accept|approve|save|keep|lock(?: it)? in|ship|publish|post|share)(?:\s+(?:it|this|that|this one|that one|this style|the style|it in))?(?:\s+please)?$/;
+const PUBLIC = /^(?:make it |keep it |set it |save it |as )?(?:public|publicly|for everyone|for anyone)$|^publish(?: it)?$|^share(?: it)?$|^post(?: it)?$/;
+const PRIVATE = /^(?:make it |keep it |set it |save it |as )?(?:private|privately|just for me|only me|for me)$/;
+const NAMED = /^(?:(?:accept|save|keep)\s+(?:it|this|this one)\s+as|call it|name it|called)\s+(.+)$/;
+
+/**
+ * Is this whole message a yes — "save it", "perfect, keep it", "yes, make it
+ * public", "save it as Lunar Fable"?
+ *
+ * The whole message, clause by clause, never a word inside it: "keep it
+ * warmer", "save the grain" and "perfect, but colder" are changes, and taking
+ * one of them as a yes would publish a style the person was still shaping.
+ * So every clause has to be an acceptance on its own, at least one of them
+ * has to actually say save (or a plain "yes" / "perfect" / "that's it"), and
+ * anything else in the sentence makes it a change. Null = not a yes.
+ */
+export function acceptIntent(text: string): AcceptIntent | null {
+  const raw = text.trim();
+  if (!raw || raw.length > 120) return null;
+  // The name is the one part that keeps its own spelling.
+  const named = raw.replace(/[.!]+$/, "").match(/^(.*?)(?:,\s*|\s+and\s+|^)((?:accept|save|keep)\s+(?:it|this|this one)\s+as|call it|name it|called)\s+(.+)$/i);
+  let name: string | undefined;
+  let rest = raw;
+  if (named) {
+    const candidate = named[3].replace(/^["“']|["”']$/g, "").trim();
+    // "save it as public" is a visibility, not a name.
+    if (!PUBLIC.test(candidate.toLowerCase()) && !PRIVATE.test(candidate.toLowerCase())) {
+      if (candidate.split(/\s+/).length > 6) return null;
+      name = candidate;
+      rest = `${named[1]}, save it`;
+    } else rest = `${named[1]}, save it, ${candidate}`;
+  }
+  const clauses = rest
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/[!?.;:—–-]+/g, ",")
+    .split(/,|\band\b|\bthen\b/)
+    .map((c) => c.trim().replace(/\s+/g, " "))
+    .filter(Boolean);
+  if (!clauses.length) return null;
+  let saidYes = false;
+  let visibility: AcceptIntent["visibility"];
+  for (const clause of clauses) {
+    // "yes save it", "ok accept this": a yes in front of the clause.
+    const lead = clause.match(/^(?:yes|yeah|yep|ok|okay|sure|great|nice|perfect|cool)\s+(.+)$/);
+    if (lead) saidYes = true;
+    const c = lead ? lead[1] : clause;
+    if (PUBLIC.test(c)) {
+      visibility = "public";
+      if (/^(publish|share|post)/.test(c)) saidYes = true;
+      continue;
+    }
+    if (PRIVATE.test(c)) {
+      visibility = "private";
+      continue;
+    }
+    if (SAVE.test(c) || YES.has(c)) {
+      saidYes = true;
+      continue;
+    }
+    if (NAMED.test(c)) continue;
+    return null;
+  }
+  if (!saidYes) return null;
+  return { ...(visibility ? { visibility } : {}), ...(name ? { name } : {}) };
 }

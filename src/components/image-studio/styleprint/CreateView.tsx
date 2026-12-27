@@ -36,7 +36,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { CATEGORIES, type Category, type FacetDiffLike, type FacetId, type StyleDraft } from "@/lib/image-studio/styleprint/types";
 import { PROOF_LABELS, PROOF_SUBJECTS } from "@/lib/image-studio/styleprint/render";
-import { actionFor, busyLine, canAccept, hintFrom } from "@/lib/image-studio/styleprint/createChat";
+import { acceptIntent, actionFor, busyLine, canAccept, hintFrom } from "@/lib/image-studio/styleprint/createChat";
 import { filledFacets, specIsUsable } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl, refUrl } from "@/lib/image-studio/styleprint/images";
 import { DEFAULT_BRAIN } from "@/lib/image-studio/styleprint/brains";
@@ -103,9 +103,9 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
   }, [draftId, loadDraft]);
 
   const busy = api.busy === "analyse" || api.busy === "direct" || api.busy === "start" || api.busy === "approve";
-  const action = actionFor({ text, pictures: pics.length, hasDraft: Boolean(draft), awaitingName, busy });
   const filled = draft ? filledFacets(draft.spec).length : 0;
   const usable = Boolean(draft && specIsUsable(draft.spec));
+  const action = actionFor({ text, pictures: pics.length, hasDraft: Boolean(draft), awaitingName, busy, usable });
   // With no overview the recipe IS the style, so it shows; editing needs it.
   const recipeOpen = recipe || editing || !draft?.spec.overview;
 
@@ -174,6 +174,15 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
 
     say({ role: "you", text: said });
 
+    if (action === "accept") {
+      // "save it", "perfect, make it public", "save it as Lunar Fable" — the
+      // yes is said in the chat, where the style was talked into being.
+      const intent = acceptIntent(said) ?? {};
+      if (intent.visibility) setVisibility(intent.visibility);
+      await accept(intent);
+      return;
+    }
+
     let target = draft;
     if (action === "start") {
       // A style talked into being, with no picture: the screen used to be
@@ -199,15 +208,28 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
     say({ role: "ai", text: out.reply, changed: out.changed });
   };
 
-  const accept = async () => {
+  const accept = async (asked: { name?: string; visibility?: "private" | "public" } = {}) => {
     if (!draft || !usable) return;
-    if (!draft.name.trim()) {
+    const as = asked.visibility ?? visibility;
+    let current = draft;
+    if (asked.name) {
+      const saved = await api.saveDraft({ id: draft.id, name: asked.name });
+      current = saved?.draft ?? ({ ...draft, name: asked.name } as StyleDraft);
+      setDraft(current);
+    }
+    if (!current.name.trim()) {
       setAwaitingName(true);
       say({ role: "ai", text: "Good. What should I call it? Two to four words is plenty — the next thing you say becomes its name and I will save it." });
       return;
     }
-    const out = await api.approve({ draftId: draft.id, name: draft.name, description: draft.description, category: draft.category, visibility });
-    if (out) go({ at: "style", id: out.style.id });
+    const out = await api.approve({ draftId: current.id, name: current.name, description: current.description, category: current.category, visibility: as });
+    if (out) {
+      go({ at: "style", id: out.style.id });
+      return;
+    }
+    // A save that failed used to leave the button sitting there with no word
+    // of what happened. The style is untouched, so say so and offer the retry.
+    say({ role: "ai", text: `I couldn't save ${current.name} just then — nothing is lost, the style is still here. Press Accept again, or say “save it”.` });
   };
 
   const proof = async (n: number) => {
@@ -227,8 +249,9 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
   const placeholder = useMemo(() => {
     if (awaitingName) return "Its name — “Direct Flash Night”";
     if (!draft) return "The look you want — “a 90s disposable camera at a house party”";
+    if (usable) return "Colder, keep the grain — or “save it” when it's right";
     return draft.referenceIds.length ? "What do you see in my picture? — or: colder, keep the grain" : "Colder, and keep the grain";
-  }, [awaitingName, draft]);
+  }, [awaitingName, draft, usable]);
 
   const lastAi = (() => {
     for (let i = log.length - 1; i >= 0; i -= 1) if (log[i].role === "ai") return i;
@@ -295,12 +318,22 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                       ) : null}
                       {m.changed?.length ? <p className="changed">Changed: {m.changed.join(", ")}</p> : null}
                       {m.role === "ai" && i === lastAi && usable && !awaitingName ? (
-                        <div className="accept-row">
+                        <div className="accept-row" data-component="accept-in-answer">
                           <button className="btn" data-primary type="button" onClick={() => void accept()} disabled={api.busy === "approve"}>
                             <Icon name="check" />
-                            <span>{draft?.name.trim() ? `Accept and save — ${visibility}` : "Accept this style"}</span>
+                            <span>
+                              {api.busy === "approve" ? "Saving…" : draft?.name.trim() ? `Accept — save ${draft.name.trim()}` : "Accept this style"}
+                            </span>
                           </button>
-                          <span className="muted">or keep talking — nothing is kept until you accept</span>
+                          <div className="seg" role="radiogroup" aria-label="Who can use it">
+                            <button type="button" role="radio" aria-checked={visibility === "private"} onClick={() => setVisibility("private")}>
+                              <Icon name="lock" size={14} /> Private
+                            </button>
+                            <button type="button" role="radio" aria-checked={visibility === "public"} onClick={() => setVisibility("public")}>
+                              Public
+                            </button>
+                          </div>
+                          <span className="muted">or just say “save it” — or keep talking. Nothing is kept until you accept.</span>
                         </div>
                       ) : null}
                     </div>
@@ -310,7 +343,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                   <div className="msg msg-ai">
                     <i aria-hidden>S</i>
                     <div className="bubble">
-                      <p className="muted">{busyLine(action === "nothing" ? (api.busy === "analyse" ? "read" : "change") : action)}</p>
+                      <p className="muted">{busyLine(api.busy === "approve" ? "accept" : action === "nothing" ? (api.busy === "analyse" ? "read" : "change") : action)}</p>
                     </div>
                   </div>
                 ) : null}
@@ -325,7 +358,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
               busy={busy}
               placeholder={placeholder}
               label="Tell it the look you want"
-              sendLabel={awaitingName ? "Name it" : "Send"}
+              sendLabel={awaitingName ? "Name it" : action === "accept" ? "Save it" : "Send"}
               attachLabel="Add a picture to read"
               attachments={pics}
               onAttach={(files) => void attach(files)}
