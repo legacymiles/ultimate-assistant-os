@@ -65,8 +65,14 @@ export default function GlbViewer({ url, explode, title }: { url: string; explod
         // A wide explode flies parts well past the assembled box, so the camera backs off with it
         // (and comes back in as the ruler closes), keeping every part in frame. A manual zoom is kept:
         // only the ratio is applied.
-        const reach = (shown: number) => Math.max(...parts.map((p) => p.home.clone().addScaledVector(p.dir, shown).length()), size * 0.5);
-        const spread = reach(1) / reach(0);
+        // Measured on the real exploded box (fully out, then put back), never from the file's origin.
+        for (const p of parts) p.o.position.copy(p.home).add(p.dir);
+        const outBox = new THREE.Box3().setFromObject(root);
+        for (const p of parts) p.o.position.copy(p.home);
+        const outCenter = outBox.getCenter(new THREE.Vector3());
+        // The bounding sphere of the exploded box vs the assembled one: an orbiting camera sees any side.
+        const spread = Math.max(1, outBox.getSize(new THREE.Vector3()).length() / size);
+        const target = new THREE.Vector3();
         let fit = 1;
 
         let visible = true;
@@ -85,7 +91,12 @@ export default function GlbViewer({ url, explode, title }: { url: string; explod
           for (const p of parts) p.o.position.copy(p.home).addScaledVector(p.dir, shown);
           const want = 1 + (spread - 1) * shown;
           if (Math.abs(want - fit) > 1e-4) {
-            cam.position.multiplyScalar(want / fit);
+            // Keep the camera's offset from the target (so a manual orbit or zoom is kept), scale it,
+            // and slide the target toward the exploded box's centre.
+            const offset = cam.position.clone().sub(target).multiplyScalar(want / fit);
+            target.copy(outCenter).multiplyScalar(shown);
+            cam.position.copy(target).add(offset);
+            controls.target.copy(target);
             fit = want;
           }
           controls.update();
