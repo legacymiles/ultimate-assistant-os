@@ -304,6 +304,17 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
   // One budget for the whole call, shared by every reader in it, so the worst
   // case is bounded (~45 s) however many readers the chain holds.
   let retriesLeft = READER_RETRIES;
+  // The serialized body for the model and provider being asked right now.
+  // A picture makes it megabytes, and a retried reader used to rebuild it on
+  // every ask — about twenty copies of a phone photo in one request, which is
+  // what the Worker's memory limit killed on 27 Dec 2026. One slot, not a map:
+  // asking the next model replaces it, so at most one copy is ever kept.
+  let held: { key: string; body: string } | null = null;
+  const bodyFor = (model: string, provider: ProviderId): string => {
+    const key = `${model}|${provider}`;
+    if (held?.key !== key) held = { key, body: sendable(call.body, model, provider) };
+    return held.body;
+  };
   const runModels = async (models: string[]): Promise<Response | null> => {
     for (const model of models) {
       // Never. Neither is a provider's model id, and a 400 spent on learning
@@ -324,12 +335,12 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
           attempts.push({ model, provider: home, message: missingKey(home) });
           continue;
         }
-        const res = await attempt(ep, (e) => sendable(call.body, model, e.provider));
+        const res = await attempt(ep, (e) => bodyFor(model, e.provider));
         if (res instanceof Response && (res.ok || res.status === 413)) return finished(res, model);
         last = res;
         continue;
       }
-      let res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
+      let res = await viaProviders((ep) => bodyFor(model, ep.provider));
       if (persistent.has(model)) {
         // A shared free pool saying "rate-limited upstream" answers again within
         // seconds; the next rung for a picture hangs for minutes. So: a few more
@@ -338,7 +349,7 @@ export async function aiFetch(init: RequestInit = {}): Promise<Response> {
           retriesLeft -= 1;
           forgive(model);
           await pause(readerPause());
-          res = await viaProviders((ep) => sendable(call.body, model, ep.provider));
+          res = await viaProviders((ep) => bodyFor(model, ep.provider));
         }
         if (res instanceof Response && res.status === 429) forgive(model);
       }

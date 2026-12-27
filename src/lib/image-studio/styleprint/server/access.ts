@@ -21,6 +21,7 @@ import { SetupError, StoreDown } from "./store";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isOwner, parseOwnerEmails } from "@/lib/hubAccess";
+import { reportServer } from "@/lib/site-errors/store";
 
 export interface Caller {
   id: string;
@@ -99,6 +100,9 @@ export function errorResponse(err: unknown): Response {
   // PostgREST code — and printing that at a visitor tells them nothing they can
   // act on while handing a stranger the shape of the system. It goes to the log.
   console.error("[styleprint]", err);
+  // And into the error log, where the site_errors tool reads it. A console line
+  // on a Worker is gone by the time anyone asks what broke.
+  void reportServer(err, "styleprint/route");
   return Response.json({ error: "Something went wrong at our end. Nothing was changed — try that again in a moment." }, { status: 500 });
 }
 

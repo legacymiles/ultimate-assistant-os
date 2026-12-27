@@ -23,6 +23,7 @@ import type {
   StyleSpec,
 } from "./types";
 import type { CreatorCard, Shelf } from "./explore";
+import { NO_ANSWER, wordsForStatus } from "./failureWords";
 
 const API = "/api/image-studio/styleprint";
 
@@ -46,19 +47,26 @@ export interface LibraryData {
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: init?.body ? { "Content-Type": "application/json", ...(init?.headers ?? {}) } : init?.headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, {
+      ...init,
+      headers: init?.body ? { "Content-Type": "application/json", ...(init?.headers ?? {}) } : init?.headers,
+    });
+  } catch {
+    // Never reached the server at all (offline, a dropped connection). The
+    // browser's own message is "Failed to fetch", which helps nobody.
+    throw new Error(NO_ANSWER);
+  }
   let body: unknown = null;
   try {
     body = await res.json();
   } catch {
-    /* an empty or non-JSON body is handled below */
+    /* an empty or non-JSON body — Cloudflare's own error page is HTML — is handled below */
   }
   if (!res.ok) {
     const message = (body as { error?: string } | null)?.error;
-    throw new Error(message || `That didn't work (${res.status}).`);
+    throw new Error(message || wordsForStatus(res.status));
   }
   return body as T;
 }
@@ -72,6 +80,11 @@ export function useStyleprint() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const alive = useRef(true);
+  // The reason the LAST action failed. `error` above is state, and a screen
+  // that awaits an action and then looks at `error` sees the old value: the
+  // update has not rendered yet. This one is current the instant the action
+  // returns null.
+  const failed = useRef("");
 
   useEffect(() => {
     alive.current = true;
@@ -84,10 +97,12 @@ export function useStyleprint() {
   const run = useCallback(async <T,>(label: string, fn: () => Promise<T>): Promise<T | null> => {
     setBusy(label);
     setError("");
+    failed.current = "";
     try {
       return await fn();
     } catch (err) {
-      if (alive.current) setError(err instanceof Error ? err.message : "Something went wrong.");
+      failed.current = err instanceof Error ? err.message : "Something went wrong.";
+      if (alive.current) setError(failed.current);
       return null;
     } finally {
       if (alive.current) setBusy("");
@@ -124,6 +139,8 @@ export function useStyleprint() {
 
   const actions = useMemo(
     () => ({
+      /** Why the last action returned null, in words. Empty when it did not fail. */
+      lastError: () => failed.current,
       /** Read a reference picture into a style spec. */
       analyse: (images: string[], hint: string, draftId?: string, brain?: string) =>
         run("analyse", () =>

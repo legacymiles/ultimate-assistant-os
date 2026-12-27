@@ -40,6 +40,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Generation, StyleDraft, StyleSpec, Styleprint, StyleprintPreview } from "@/lib/image-studio/styleprint/types";
 import { summarise } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl } from "@/lib/image-studio/styleprint/images";
+import { downscaleToDataUrl } from "@/lib/image-studio/media";
 import { DEFAULT_BRAIN, brainCosts, localModelName } from "@/lib/image-studio/styleprint/brains";
 import type { DrawerState } from "@/lib/image-studio/styleprint/localDraw";
 import { drawOnMyPc, probeAnyDrawer } from "@/lib/images/pcDraw";
@@ -186,9 +187,11 @@ export function GenerateView({ api, go, id, draft = false }: { api: StyleprintAp
         continue;
       }
       try {
-        taken.push(await toDataUrl(f));
+        // Shrunk first: a 5 MB phone photo sent whole is what got a Worker
+        // killed for memory on 27 Dec 2026. 1600 px is more than a model uses.
+        taken.push(await downscaleToDataUrl(f, 1600, 0.86).catch(() => toDataUrl(f)));
       } catch {
-        push({ kind: "trouble", text: `${f.name} couldn't be read.` });
+        push({ kind: "trouble", text: `${f.name} couldn't be read — save it as a JPG or PNG and add that instead.` });
       }
     }
     if (taken.length) setShots((s) => [...s, ...taken].slice(0, MAX_SHOTS));

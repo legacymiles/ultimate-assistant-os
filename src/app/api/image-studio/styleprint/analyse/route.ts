@@ -1,13 +1,15 @@
 import { errorResponse, HttpError, newId, readJson, str } from "@/lib/image-studio/styleprint/server/access";
 import { getDraft, putDraft, putRef } from "@/lib/image-studio/styleprint/server/store";
 import { spendGate } from "@/lib/image-studio/styleprint/server/quota";
-import { ingestRef } from "@/lib/image-studio/styleprint/server/images";
+import { ingestRef, refDataUrl } from "@/lib/image-studio/styleprint/server/images";
 import { analyse } from "@/lib/image-studio/styleprint/server/ai";
 import * as v from "@/lib/image-studio/styleprint/server/validate";
 import type { StyleDraft } from "@/lib/image-studio/styleprint/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
+
+const MAX_REQUEST_BYTES = 8 * 1024 * 1024;
 
 // POST /api/image-studio/styleprint/analyse
 // Body: { images: [dataUrl], hint?, draftId? }
@@ -24,6 +26,13 @@ export const maxDuration = 300;
 // function is a rule.
 export async function POST(req: Request) {
   try {
+    // A request this big is what killed the Worker for memory on 27 Dec 2026
+    // (a 5 MB phone photo, read about one time in five). The Create screen now
+    // shrinks pictures before sending, so this is for anything else that calls
+    // the route: say so in a sentence, before a byte is parsed.
+    if (Number(req.headers.get("content-length") ?? 0) > MAX_REQUEST_BYTES) {
+      throw new HttpError(413, "That picture is too big to read — over 8 MB. Use a smaller one, or take a screenshot of it.");
+    }
     const body = await readJson(req);
     const images = v.images(body.images);
     const gate = await spendGate("analyse");
@@ -39,7 +48,11 @@ export async function POST(req: Request) {
       referenceIds.push(id);
     }
 
-    const read = await analyse(images, str(body.hint, 300), str(body.brain, 120));
+    // The model reads the stored copy (webp, 2048 px at most, metadata
+    // stripped), not the upload: a few hundred KB instead of several MB, which
+    // is also what is re-sent on every retry down the reader ladder.
+    const seen = await Promise.all(referenceIds.map((id, n) => refDataUrl(id).then((url) => url ?? images[n])));
+    const read = await analyse(seen, str(body.hint, 300), str(body.brain, 120));
     if (!read.offline) await gate.charge();
 
     const existing = body.draftId ? await getDraft(v.id(body.draftId, "draft id")) : null;

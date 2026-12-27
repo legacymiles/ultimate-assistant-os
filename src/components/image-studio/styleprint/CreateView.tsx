@@ -40,6 +40,9 @@ import { acceptIntent, actionFor, busyLine, canAccept, hintFrom } from "@/lib/im
 import { filledFacets, specIsUsable } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl, refUrl } from "@/lib/image-studio/styleprint/images";
 import { DEFAULT_BRAIN } from "@/lib/image-studio/styleprint/brains";
+import { failureLine } from "@/lib/image-studio/styleprint/failureWords";
+import { downscaleToDataUrl } from "@/lib/image-studio/media";
+import { reportCaught } from "@/lib/site-errors/client";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import type { Screen } from "./StyleprintApp";
 import { Field, FeatureRail, Lit, ProviderNotice } from "./parts";
@@ -57,7 +60,19 @@ interface Msg {
   pics?: string[];
   /** A creative read: the signature traits, shown as chips under the words. */
   traits?: string[];
+  /** A failure's way out: the same thing again, with one press. */
+  retry?: { label: string; run: () => void };
 }
+
+/**
+ * The longest side a picture is sent at.
+ *
+ * 27 Dec 2026: a 5 MB phone photo went to the server whole, was copied several
+ * times while it was read, and the Worker was killed for memory — about one
+ * read in five. The model only needs to SEE the look; 1600 px is more than it
+ * uses, and a picture that size is a few hundred KB.
+ */
+const SEND_PX = 1600;
 
 const OPENING =
   "Tell me the look you want and I will write it as a style — or drop a picture and I will read one out of it. Say it any way you like: “a 90s disposable camera”, “colder, keep the grain”, “what do you see in my picture?”. Nothing is saved until you accept it.";
@@ -115,14 +130,94 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
     foot.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [log.length, busy]);
 
-  const attach = useCallback(async (files: File[]) => {
-    const out: string[] = [];
-    for (const file of files.slice(0, 4)) {
-      if (!file.type.startsWith("image/")) continue;
-      out.push(await toDataUrl(file));
+  const attach = useCallback(
+    async (files: File[]) => {
+      const out: string[] = [];
+      const unopened: string[] = [];
+      for (const file of files.slice(0, 4)) {
+        if (!file.type.startsWith("image/")) continue;
+        try {
+          out.push(await downscaleToDataUrl(file, SEND_PX, 0.86));
+        } catch {
+          // Some formats (HEIC from an iPhone, in most browsers) cannot be
+          // opened here. A small file is still fine to send as it is; a big
+          // one is not, and sending it is how a read gets killed.
+          if (file.size <= 1.5 * 1024 * 1024) {
+            try {
+              out.push(await toDataUrl(file));
+              continue;
+            } catch (err) {
+              reportCaught(err, "styleprint/create-attach");
+            }
+          }
+          unopened.push(file.name || "that picture");
+        }
+      }
+      if (out.length) setPics((prev) => [...prev, ...out].slice(0, 4));
+      if (unopened.length) {
+        say({
+          role: "ai",
+          text: `I couldn't open ${unopened.join(", ")} here — this browser can't read that picture format (an iPhone HEIC, usually). Save or export it as a JPG or PNG, or take a screenshot of it, and add that instead.`,
+        });
+      }
+    },
+    [say],
+  );
+
+  /**
+   * A failure, said properly: the reason in words, what is still safe, a
+   * button to try again, and a line in the error log so nobody has to ask what
+   * broke. (27 Dec 2026: the old line was "That didn't go through." — a read
+   * had been killed on the server and the screen knew nothing of it.)
+   */
+  const failed = (what: "read" | "change" | "save" | "start", where: string, retry?: () => void) => {
+    const reason = api.lastError();
+    reportCaught(new Error(reason || "no reason given"), `styleprint/create-${where}`);
+    say({
+      role: "ai",
+      text: failureLine(reason, what) + (what === "read" ? " You can also just tell me the look in words." : ""),
+      retry: retry ? { label: "Try again", run: retry } : undefined,
+    });
+  };
+
+  const readPictures = async (sent: string[], said: string) => {
+    const out = await api.analyse(sent, hintFrom(said), draft?.id, brain);
+    if (!out) {
+      failed("read", "read", () => void readPictures(sent, said));
+      return;
     }
-    setPics((prev) => [...prev, ...out].slice(0, 4));
-  }, []);
+    setDraft(out.draft);
+    setScrubbed(out.scrubbed ?? []);
+    setWarning(out.warning ?? "");
+    setDiff([]);
+    const n = filledFacets(out.draft.spec).length;
+    const ov = out.draft.spec.overview;
+    say(
+      out.warning
+        ? { role: "ai", text: `${out.warning} Ask me what I can see and I will read the rest off the picture with you.`, retry: { label: "Read it again", run: () => void readPictures(sent, said) } }
+        : ov
+          ? {
+              // The creative read leads: the name and what makes the look
+              // itself. The fourteen-field recipe is on the card beside it.
+              role: "ai",
+              text: `${out.draft.name || "This look"}${ov.subtitle ? ` — ${ov.subtitle}` : ""}. ${ov.description} Keep what you love and tell me what to push — or accept it as it is.`,
+              traits: ov.traits,
+            }
+          : { role: "ai", text: `I read it into ${n} of 14 characteristics, and I can still see the picture. Tell me what to change, or ask me what I see.` },
+    );
+  };
+
+  const changeStyle = async (target: StyleDraft, said: string) => {
+    const out = await api.direct({ draftId: target.id, instruction: said, brain });
+    if (!out) {
+      failed("change", "change", () => void changeStyle(target, said));
+      return;
+    }
+    if (out.draft) setDraft(out.draft);
+    setDiff(out.diff ?? []);
+    setWarning(out.warning ?? "");
+    say({ role: "ai", text: out.reply, changed: out.changed });
+  };
 
   const send = async () => {
     const said = text.trim();
@@ -133,30 +228,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
       const sent = pics;
       setPics([]);
       say({ role: "you", text: said || "Read this picture.", pics: sent });
-      const out = await api.analyse(sent, hintFrom(said), draft?.id, brain);
-      if (!out) {
-        say({ role: "ai", text: "That didn't go through. Nothing changed — try it again, or tell me the look in words instead." });
-        return;
-      }
-      setDraft(out.draft);
-      setScrubbed(out.scrubbed ?? []);
-      setWarning(out.warning ?? "");
-      setDiff([]);
-      const n = filledFacets(out.draft.spec).length;
-      const ov = out.draft.spec.overview;
-      say(
-        out.warning
-          ? { role: "ai", text: `${out.warning} Ask me what I can see and I will read the rest off the picture with you.` }
-          : ov
-            ? {
-                // The creative read leads: the name and what makes the look
-                // itself. The fourteen-field recipe is on the card beside it.
-                role: "ai",
-                text: `${out.draft.name || "This look"}${ov.subtitle ? ` — ${ov.subtitle}` : ""}. ${ov.description} Keep what you love and tell me what to push — or accept it as it is.`,
-                traits: ov.traits,
-              }
-            : { role: "ai", text: `I read it into ${n} of 14 characteristics, and I can still see the picture. Tell me what to change, or ask me what I see.` },
-      );
+      await readPictures(sent, said);
       return;
     }
 
@@ -168,7 +240,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
       setDraft(named);
       const out = await api.approve({ draftId: named.id, name: said, description: named.description, category: named.category, visibility });
       if (out) go({ at: "style", id: out.style.id });
-      else say({ role: "ai", text: "I couldn't save it just then. The style is still here — press Accept again when you are ready." });
+      else failed("save", "save", () => void accept());
       return;
     }
 
@@ -189,23 +261,14 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
       // unusable until something was uploaded.
       const started = await api.startDraft({});
       if (!started) {
-        say({ role: "ai", text: "I couldn't start a style just then. Try again in a moment." });
+        failed("start", "start", () => void send());
         return;
       }
       target = started.draft;
       setDraft(started.draft);
     }
     if (!target) return;
-
-    const out = await api.direct({ draftId: target.id, instruction: said, brain });
-    if (!out) {
-      say({ role: "ai", text: "That one didn't go through, so nothing in the style changed. Say it again, or put it another way." });
-      return;
-    }
-    if (out.draft) setDraft(out.draft);
-    setDiff(out.diff ?? []);
-    setWarning(out.warning ?? "");
-    say({ role: "ai", text: out.reply, changed: out.changed });
+    await changeStyle(target, said);
   };
 
   const accept = async (asked: { name?: string; visibility?: "private" | "public" } = {}) => {
@@ -229,7 +292,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
     }
     // A save that failed used to leave the button sitting there with no word
     // of what happened. The style is untouched, so say so and offer the retry.
-    say({ role: "ai", text: `I couldn't save ${current.name} just then — nothing is lost, the style is still here. Press Accept again, or say “save it”.` });
+    failed("save", "save", () => void accept(asked));
   };
 
   const proof = async (n: number) => {
@@ -317,6 +380,14 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                         </ul>
                       ) : null}
                       {m.changed?.length ? <p className="changed">Changed: {m.changed.join(", ")}</p> : null}
+                      {m.retry && i === lastAi && !busy ? (
+                        <div className="accept-row" data-component="retry-in-answer">
+                          <button className="btn" data-primary type="button" onClick={m.retry.run}>
+                            <Icon name="spark" />
+                            <span>{m.retry.label}</span>
+                          </button>
+                        </div>
+                      ) : null}
                       {m.role === "ai" && i === lastAi && usable && !awaitingName ? (
                         <div className="accept-row" data-component="accept-in-answer">
                           <button className="btn" data-primary type="button" onClick={() => void accept()} disabled={api.busy === "approve"}>
