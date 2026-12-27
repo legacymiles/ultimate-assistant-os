@@ -34,6 +34,7 @@ import { onTheWall } from "@/lib/studio-home/panels";
 export const PLUGIN_SLUGS = [
   "onboarding",
   "website-studio",
+  "3d-assets",
   "seedance-studio",
   "jarvis-audio-studio",
   "image-studio",
@@ -174,6 +175,10 @@ function firstSentence(text: string): string {
 }
 
 const WHY: Record<string, string> = {
+  "3d-assets":
+    "Describe a machine or drop a photo and your PC does the rest: five matching views, a parts list with real "
+    + "sizes, a CAD build, a Three.js model you can pull apart, and a looping film. Everything it makes stays "
+    + "here, ready to put in a website or a game.",
   "h3-experiments":
     "The lab that teaches itself how to prompt MiniMax H3. One Master Prompt Guide - the only one, published "
     + "as the one h3-prompt skill - and experiments that change a few prompting techniques at a time, render "

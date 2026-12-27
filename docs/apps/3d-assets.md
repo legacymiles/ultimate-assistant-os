@@ -15,6 +15,7 @@ Every 3D build in one place. New machines arrive three at a time as concepts dra
 
 ## Features
 
+- **A card in Jarvis › App plugins** (`PLUGIN_SLUGS`, owner 2026-12-27: "make sure the app is in the app plugins i dont see it").
 - **The build table** (picked from the style board 2026-12-26, lane 3 "Bold"): a green cutting mat seen from above, 1400 × 1570 on a laptop with zoom (80 / 100 / 125 %) and a corner map; one stack in reading order on a phone. Look in `three-d-assets.css`, scoped under `.tda`; fonts `tdaDisplay` / `tdaMono` (Bricolage, JetBrains Mono).
 - **The lead sheet**: the picked machine (else the newest past concept) taped down as a blueprint: plate A (plain view), plate B (assembled ↔ exploded crossfade, or the live GLB once it exists), callouts from the three biggest parts, title block (parts, L×W×H, files, stage, cost).
 - **The steel ruler** = explode amount, five detents 0/25/50/75/100 (a radiogroup; arrow keys step). It also drives the GLB viewer's parts out along each part's `explode_mm`.
