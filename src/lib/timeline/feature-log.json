@@ -1,5 +1,23 @@
 [
  {
+  "id": "6af0adff:image-studio",
+  "date": "2026-12-26",
+  "slug": "image-studio",
+  "title": "Accept the style right in the answer, by button or by saying \"save it\"",
+  "detail": "The reply that holds the style now carries Accept with the style's name on it and a Private / Public switch, so saving never needs the side card. Saying it works too: \"save it\", \"perfect, keep it\", \"yes, make it public\", \"save it as Lunar Fable\" accept from the chat. The whole message must be a yes ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "6af0adff:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Accept the style right in the answer, by button or by saying \"save it\"",
+  "detail": "The reply that holds the style now carries Accept with the style's name on it and a Private / Public switch, so saving never needs the side card. Saying it works too: \"save it\", \"perfect, keep it\", \"yes, make it public\", \"save it as Lunar Fable\" accept from the chat. The whole message must be a yes ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c260803b:3d-assets",
   "date": "2026-12-26",
   "slug": "3d-assets",
