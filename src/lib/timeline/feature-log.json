@@ -1,5 +1,14 @@
 [
  {
+  "id": "d7b5055f:image-studio",
+  "date": "2026-12-27",
+  "slug": "image-studio",
+  "title": "Draw the card picture for all 75 productions",
+  "detail": "Drawn free on the owner's card (Flux 2 Klein) from each style's own spec. One picture per style; the shipped looks keep their three.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "8b838001:image-studio",
   "date": "2026-12-27",
   "slug": "image-studio",
