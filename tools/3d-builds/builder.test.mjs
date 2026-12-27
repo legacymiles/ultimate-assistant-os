@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { BUILD_MODEL, isBuildModel, opusEnv, runOpus } from "./opus.mjs";
-import { LOOP_H, LOOP_W, framesFor, loopFilter, listenerOn, loopPrompt, loopSettings } from "./loop.mjs";
+import { LOOP_H, LOOP_W, bestLoop, framesFor, loopFilter, listenerOn, loopPrompt, loopSettings } from "./loop.mjs";
 import { NO_WEAPONS, stepToDo } from "./worker.mjs";
 import { BUILD_MODEL as APP_MODEL } from "../../src/lib/three-d-assets/engine.ts";
 
@@ -72,7 +72,15 @@ describe("the film", () => {
     expect(listenerOn(42004, table)).toBe(21464);
     expect(listenerOn(42003, table)).toBe(0);
   });
-  it("melts the end into the opening", () => expect(loopFilter(124)).toMatch(/xfade=transition=fade:duration=0\.25:offset=4\.625/));
+  it("melts the end into the opening", () => expect(loopFilter({ from: 0, to: 123 })).toMatch(/xfade=transition=fade:duration=0\.25:offset=4\.625/));
+  it("loops between two moments that look and move alike, not first to last", () => {
+    // A wing swinging once every 80 frames; the 124th frame is mid-swing, nowhere near the first.
+    const wing = (f) => Array.from({ length: 40 }, (_, x) => (x < 20 + 18 * Math.sin((f / 80) * 2 * Math.PI) ? 255 : 0));
+    const { from, to } = bestLoop(Array.from({ length: 124 }, (_, f) => wing(f)));
+    expect(Math.abs(to - 6 - from - 80)).toBeLessThanOrEqual(3); // one swing, to within a pixel
+    // Nothing repeats within the shortest film: keep all of it.
+    expect(bestLoop(Array.from({ length: 50 }, (_, f) => wing(f)))).toMatchObject({ from: 0, to: 49 });
+  });
   it("uses the machine's own motion and keeps it whole in frame", () => {
     expect(loopPrompt({ family: "crab", motion: "it lifts one claw" })).toMatch(/one crab.*it lifts one claw.*locked off/s);
   });

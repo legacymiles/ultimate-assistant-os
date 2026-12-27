@@ -80,27 +80,56 @@ export async function probe(file) {
 
 const BLEND = 6;
 
+const SMALL = [96, 54];
+const SHORTEST = 60; // 2.5 s: any shorter and the repeat itself is what people notice
+
 /**
- * The film's join. H3 lands close to its first frame but not on it (a wing a
- * shade browner), and the eye catches that as a jump. So the last quarter
- * second melts into the opening one, and the clip starts right after it.
+ * Where to loop. H3 is asked to end where it began and often doesn't: a wing is
+ * up in the first frame and down in the last, and melting one into the other
+ * shows two wings. So find the two moments that look alike AND are moving alike
+ * (six frames compared, not one) and loop between those. Among joins as good
+ * as the best, the longest film wins. `frames` are small grey pictures. Pure.
  */
-export function loopFilter(frames) {
-  const n = frames - 1; // the last frame repeats the first: played twice it reads as a stutter
+export function bestLoop(frames) {
+  const n = frames.length - 1; // the last frame repeats the first: played twice it reads as a stutter
+  const apart = (a, b) => a.reduce((sum, v, k) => sum + Math.abs(v - b[k]), 0) / a.length;
+  const joins = [];
+  for (let from = 0; from + SHORTEST + BLEND <= n; from++) {
+    for (let back = from + SHORTEST; back + BLEND <= n; back++) {
+      let cost = 0;
+      for (let k = 0; k < BLEND; k++) cost += apart(frames[from + k], frames[back + k]) / BLEND;
+      joins.push({ from, to: back + BLEND, cost });
+    }
+  }
+  if (!joins.length) return { from: 0, to: n, cost: 0 };
+  const good = Math.min(...joins.map((x) => x.cost)) * 1.15 + 0.05;
+  return joins.filter((x) => x.cost <= good).sort((a, b) => b.to - b.from - (a.to - a.from) || a.cost - b.cost)[0];
+}
+
+async function smallFrames(file) {
+  const [w, h] = SMALL;
+  const r = await run("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"], { timeoutMs: 60_000 });
+  if (!r.ok) throw new Error("The finished clip couldn't be read.");
+  return Array.from({ length: Math.floor(r.stdout.length / (w * h)) }, (_, i) => r.stdout.subarray(i * w * h, (i + 1) * w * h));
+}
+
+/** The film's join: the last quarter second melts into the opening one, and the clip starts right after it. */
+export function loopFilter({ from, to }) {
+  const n = to - from;
   const fit = `scale=${LOOP_W}:${LOOP_H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${LOOP_W}:${LOOP_H},setsar=1,format=yuv420p,fps=${FPS}`;
-  return `[0:v]trim=end_frame=${n},setpts=PTS-STARTPTS,${fit},split[a][b];` +
+  return `[0:v]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS,${fit},split[a][b];` +
     `[a]trim=start_frame=${BLEND},setpts=PTS-STARTPTS[body];[b]trim=end_frame=${BLEND},setpts=PTS-STARTPTS[head];` +
     `[body][head]xfade=transition=fade:duration=${BLEND / FPS}:offset=${(n - 2 * BLEND) / FPS}[v]`;
 }
 
 /** H3's raw clip -> the film: joined, 720p, silent, ready for the web. */
 export async function finish(raw, out) {
-  const { frames } = await probe(raw);
-  await ffmpeg(["-i", raw, "-filter_complex", loopFilter(frames), "-map", "[v]", "-an",
+  const cut = bestLoop(await smallFrames(raw));
+  await ffmpeg(["-i", raw, "-filter_complex", loopFilter(cut), "-map", "[v]", "-an",
     "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], "Finishing the loop");
   const got = await probe(out);
   if (got.width !== LOOP_W || got.height !== LOOP_H) throw new Error(`The loop came out ${got.width}×${got.height}, not ${LOOP_W}×${LOOP_H}.`);
-  return { seconds: got.frames / FPS, seam: await seam(out) };
+  return { seconds: got.frames / FPS, seam: await seam(out), cut };
 }
 
 /** How alike the first and last frames are, 0..1. Under about 0.9 the join can be seen. */
