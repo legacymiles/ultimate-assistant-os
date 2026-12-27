@@ -1,5 +1,23 @@
 [
  {
+  "id": "9504acad:image-studio",
+  "date": "2026-12-26",
+  "slug": "image-studio",
+  "title": "A picture read no longer kills the Worker, and a failure says why",
+  "detail": "The Create chat said \"That didn't go through\" for every failure. The Worker log showed the real cause: \"Worker exceeded memory limit\". A 5 MB phone photo was sent whole, copied several times, and copied again on every free-reader retry; about one read in five was killed and Cloudflare answered with ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "9504acad:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A picture read no longer kills the Worker, and a failure says why",
+  "detail": "The Create chat said \"That didn't go through\" for every failure. The Worker log showed the real cause: \"Worker exceeded memory limit\". A 5 MB phone photo was sent whole, copied several times, and copied again on every free-reader retry; about one read in five was killed and Cloudflare answered with ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "6af0adff:image-studio",
   "date": "2026-12-26",
   "slug": "image-studio",
