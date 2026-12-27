@@ -1,5 +1,14 @@
 [
  {
+  "id": "2a3d82bd:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Every film loops cleanly, and a dropped connection waits instead of failing",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e848eeb2:projects-timeline",
   "date": "2026-12-27",
   "slug": "projects-timeline",
