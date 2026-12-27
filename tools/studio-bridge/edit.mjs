@@ -46,6 +46,9 @@ export const FPS = 24;
 /** Same sizes the bridge renders clips at, so real footage is never rescaled for no reason. */
 export const SIZES = { "16:9": [832, 480], "9:16": [480, 832], "1:1": [640, 640] };
 
+/** The user's own footage is usually sharper than a generated clip: cut it at 720p. */
+export const HD_SIZES = { "16:9": [1280, 720], "9:16": [720, 1280], "1:1": [960, 960] };
+
 /** Photosensitive ceiling: flashes in any one-second window (MAX_FLASHES_PER_SEC in edl.ts). */
 export const MAX_FLASHES_PER_SEC = 3;
 
@@ -445,6 +448,13 @@ def("overlay", "letterbox", (g, inL, I, a, b, ctx) => {
     `drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill:${enableT(a, b)}`,
   ]);
 });
+
+// Fades from and to black over the window. ffmpeg's own fade works on the
+// stream's timestamps, which are the song's in the finishing pass.
+def("overlay", "fade-in", (g, inL, I, a, b) =>
+  g.chain(inL, [`fade=t=in:st=${num(a)}:d=${num(Math.max(1 / FPS, b - a))}`]));
+def("overlay", "fade-out", (g, inL, I, a, b) =>
+  g.chain(inL, [`fade=t=out:st=${num(a)}:d=${num(Math.max(1 / FPS, b - a))}`]));
 
 // ----- grades -----
 //
@@ -1062,7 +1072,7 @@ export function gradeChain(g, inL, grade, ctx) {
 
 // Bottom of the stack first: a leak is light in the scene, grain is on the
 // film, bars are on the screen.
-const OVERLAY_ORDER = ["light-leak", "vignette", "scanlines", "film-grain", "letterbox"];
+const OVERLAY_ORDER = ["light-leak", "vignette", "scanlines", "film-grain", "letterbox", "fade-in", "fade-out"];
 
 export function overlayChain(g, inL, overlays, ctx) {
   let cur = inL;
@@ -1315,14 +1325,16 @@ const X264 = (crf) => ["-c:v", "libx264", "-preset", "veryfast", "-crf", String(
  *   panels      optional per-slot still images (file paths) for the cards
  *   soundtrack  the song, laid as the master track, or null for silence
  *   dir         the job directory (created)
+ *   hd          true: 720p (the user's own footage); false: the generator's own size
  *   onProgress  ({ stage, progress }) progress 0–1 across the whole render
  *
  * Returns { file, warnings, seconds }.
  */
-export async function renderEdit({ edl, sources = null, coverage = [], panels = null, soundtrack = null, dir, onProgress = () => {} }) {
+export async function renderEdit({ edl, sources = null, coverage = [], panels = null, soundtrack = null, dir, hd = false, onProgress = () => {} }) {
   const started = Date.now();
   mkdirSync(dir, { recursive: true });
-  const [W, H] = SIZES[edl.aspectRatio] ?? SIZES["16:9"];
+  const table = hd ? HD_SIZES : SIZES;
+  const [W, H] = table[edl.aspectRatio] ?? table["16:9"];
   const warnings = [];
   // Each stage owns a slice of the bar, sized by what it usually costs: the
   // per-event renders are most of the work, the cards and the join are quick.

@@ -15,6 +15,7 @@
 
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import type { RenderingStyleId } from "./taxonomy";
+import type { DirectionBlock, Performer } from "./direction/vfxBlocks";
 
 export type AspectRatio = "16:9" | "9:16" | "1:1";
 
@@ -49,6 +50,11 @@ export interface VideoPrompt {
   /** The first image is the block's own artwork until a clip is rendered. */
   refs: MediaRef[];
   durationSec: number;
+  /**
+   * One of the owner's own videos for this shot. Set, the shot is edited from
+   * that footage (from `fromSec` in it) and nothing is generated for it.
+   */
+  clip?: { clipId: string; fromSec: number } | null;
   // ----- render result (session-only) -----
   status: BlockStatus;
   videoUrl?: string;
@@ -62,6 +68,38 @@ export interface LipRange {
   id: string;
   startSec: number;
   durationSec: number;
+  /** Who performs here (Reel.performers). Unset = the reel's first performer, or a generated singer. */
+  performerId?: string | null;
+  /** False = kept on the timeline but switched off. */
+  enabled?: boolean;
+}
+
+/**
+ * A video the owner added, copied to their PC (studio bridge POST /clip). The
+ * file stays on the PC; the reel keeps its id, name, length and a small frame.
+ */
+export interface UserClip {
+  /** The PC's clip id ("c…"). */
+  id: string;
+  name: string;
+  durationSec: number;
+  width: number;
+  height: number;
+  /** A small JPEG of one frame (data URL, ≤ 160 px wide) for the tray. */
+  thumb?: string;
+  /** How busy it is, 0–1 per half second, measured on the PC. Busy footage goes on the drops. */
+  motion?: number[];
+}
+
+/** One finished generated piece of the timeline, kept on the PC (bridge clip id). */
+export interface SegmentRender {
+  /** vfxBlocks Segment.key — when it changes, the piece is out of date. */
+  key: string;
+  clipId: string;
+  fromSec: number;
+  toSec: number;
+  durationSec: number;
+  at: string;
 }
 
 export interface Song {
@@ -92,6 +130,16 @@ export interface Reel {
   song: Song | null;
   prompts: VideoPrompt[];
   lipsync: LipRange[];
+  /** VFX Direction Blocks: the owner directing a stretch of the song (vfxBlocks.ts). */
+  directions?: DirectionBlock[];
+  /** Who can sing: performance videos and pictures, assigned on Lip Sync Blocks. */
+  performers?: Performer[];
+  /** The owner's own videos, on their PC — edited into the film. */
+  clips?: UserClip[];
+  /** Pieces already generated, by segment key — regenerate one without losing the rest. */
+  renders?: SegmentRender[];
+  /** The last finished cut of the whole timeline (bridge edit id), to preview again. */
+  lastEdit?: { id: string; at: string } | null;
   created_at: string;
   updated_at: string;
 }

@@ -142,7 +142,7 @@ export function SongStep({ song, analysing, error, onFile, onNext, onSkip }: Pro
 
       <div className="mvw-next">
         <button type="button" className="mvc-go mvw-cta" onClick={onNext} disabled={analysing}>
-          {song ? "Pick a director style →" : "Pick a style first →"}
+          {song ? "Pick a VFX editing style →" : "Pick a VFX editing style first →"}
         </button>
         {!song && (
           <button type="button" className="mvc-ghost" onClick={onSkip}>

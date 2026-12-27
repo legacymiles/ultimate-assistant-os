@@ -49,7 +49,14 @@ import {
   readHandoff,
   type CreateHandoff,
 } from "@/lib/seedance/handoff";
-import type { AspectRatio, Reel, VideoPrompt } from "@/lib/seedance/types";
+import type { AspectRatio, Reel, UserClip, VideoPrompt } from "@/lib/seedance/types";
+import { analyzeSong, mapFor } from "@/lib/seedance/audio/analyze.client";
+import type { MusicMap } from "@/lib/seedance/audio/music-map";
+import { editFromClips, layOnShots, shotsFromClips } from "@/lib/seedance/create/yourVideos";
+import { reelSegments } from "@/lib/seedance/create/timeline";
+import { makeTimeline, TimelineError, type TimelineStage } from "@/lib/seedance/create/timeline.client";
+import { blankDirection, pacing as pacingOf, pacingForPrompt, type DirectionBlock, type PacingId } from "@/lib/seedance/direction/vfxBlocks";
+import { reportCaught } from "@/lib/site-errors/client";
 import type { RenderingStyleId } from "@/lib/seedance/taxonomy";
 import { cutHoldSec, reelSetup, setupFor } from "@/lib/seedance/filmSetup";
 import { BUILT_IN_PRESETS } from "@/lib/seedance/presets/library";
@@ -61,10 +68,10 @@ import {
 } from "@/lib/seedance/presets/registry";
 import { loadLocal } from "@/lib/sync/appState";
 import { useRemotePull } from "@/lib/sync/useSync";
-import type { CinemaSelection } from "@/lib/studio/cinema";
 import { Icon } from "../icons";
 import { FilmSetup, useSetupLine } from "./FilmSetup";
-import { PromptSheet, type SheetTarget } from "./PromptSheet";
+import { PromptSheet, type SheetExtras, type SheetTarget } from "./PromptSheet";
+import { VIDEO_ACCEPT, YourVideos, useVideoUploads } from "./YourVideos";
 import { ShotList } from "./ShotList";
 import { Spine } from "./Spine";
 import { Stage } from "./Stage";
@@ -77,6 +84,16 @@ import "./director.css";
 const GHOST_WAVE = [
   22, 48, 30, 64, 38, 78, 44, 88, 52, 70, 34, 58, 26, 46, 36, 68, 42, 82, 50, 62, 28, 44, 20, 36,
 ];
+
+/**
+ * A saved reel without the settings that no longer have a control: the old
+ * camera deck, and the per-shot look / cut overrides. Each shot now follows the
+ * film's Art style and VFX editing style, and Custom VFX pacing is the one
+ * per-stretch choice.
+ */
+function withoutDeck(r: Reel): Reel {
+  return { ...r, cinema: {}, prompts: r.prompts.map((b) => ({ ...b, cinema: {}, look: undefined, cut: undefined })) };
+}
 
 export function SeedanceStudio() {
   const [reel, setReel] = useState<Reel>(() => blankReel());
@@ -107,7 +124,6 @@ export function SeedanceStudio() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [playheadSec, setPlayheadSec] = useState(0);
-  const [renderingAll, setRenderingAll] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   /**
@@ -141,12 +157,15 @@ export function SeedanceStudio() {
   // restore path below runs again against the settled copy.
   useRemotePull(SEEDANCE_KEY, () => {
     const list = loadReels();
-    if (list.length) setReel(list[0]);
+    if (list.length) setReel(withoutDeck(list[0]));
   });
 
   useEffect(() => {
     const list = loadReels();
-    const base = list.length ? list[0] : null;
+    // The old camera deck (Film setup: camera, lighting, tempo, era…) is gone
+    // from the screen, so settings saved in it must stop steering the shots
+    // too — a setting nobody can see is one nobody can change back.
+    const base = list.length ? withoutDeck(list[0]) : null;
     if (base) setReel(base);
 
     // What Create handed over on the way here. A reel with nothing in it takes
@@ -176,6 +195,145 @@ export function SeedanceStudio() {
 
   const placed = useMemo(() => layout(reel), [reel]);
   const total = spanSec(reel);
+
+  // ----- your videos -------------------------------------------------------
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const uploads = useVideoUploads(
+    useCallback((clips: UserClip[]) => setReel((r) => ({ ...r, clips: [...(r.clips ?? []), ...clips.filter((c) => !(r.clips ?? []).some((x) => x.id === c.id))] })), []),
+  );
+  const removeClip = (id: string) =>
+    setReel((r) => ({
+      ...r,
+      clips: (r.clips ?? []).filter((c) => c.id !== id),
+      prompts: r.prompts.map((b) => (b.clip?.clipId === id ? { ...b, clip: null } : b)),
+    }));
+
+  /** The song, measured (tempo, sections, drops) — once per file, in this browser. */
+  const mapRef = useRef<{ url: string; map: MusicMap } | null>(null);
+  const songMap = async (): Promise<MusicMap | null> => {
+    const song = reelRef.current.song;
+    if (!song?.url) return null;
+    if (mapRef.current?.url === song.url) return mapRef.current.map;
+    const blob = await (await fetch(song.url)).blob();
+    const { timeline, audio } = await analyzeSong(new File([blob], song.name, { type: song.type || blob.type }));
+    const map = mapFor(audio, timeline);
+    mapRef.current = { url: song.url, map };
+    return map;
+  };
+  const presetOfReel = () => presets.find((x) => x.id === reelRef.current.cut) ?? presets[0];
+
+  /**
+   * Your videos onto the timeline. An empty timeline is rebuilt from them —
+   * every take on the beat, busy footage on the drops — and a timeline with
+   * work on it keeps every shot, the ones without a video getting one.
+   */
+  const [laying, setLaying] = useState(false);
+  const layVideos = async () => {
+    const r = reelRef.current;
+    const clips = r.clips ?? [];
+    if (!clips.length) return;
+    setLaying(true);
+    try {
+      const map = await songMap();
+      const blank = r.prompts.every((b) => !b.prompt.trim() && !b.refs.length && !b.clip && !b.videoUrl);
+      if (map && blank) {
+        const edit = editFromClips({ map, preset: presetOfReel(), title: r.name, aspectRatio: r.aspectRatio, clips });
+        const shots = edit ? shotsFromClips(edit, map.durationSec) : [];
+        if (shots.length) {
+          setReel((x) => ({ ...x, prompts: shots }));
+          say(`Cut your ${clips.length} video${clips.length === 1 ? "" : "s"} into ${shots.length} shots on the beat. Open any shot to change it.`);
+          return;
+        }
+      }
+      if (!map) {
+        // No song yet: deal the clips onto the shots in order, so nothing waits.
+        let k = 0;
+        setReel((x) => ({ ...x, prompts: x.prompts.map((b) => (b.clip ? b : { ...b, clip: { clipId: clips[k++ % clips.length].id, fromSec: 0 } })) }));
+        say("Your videos are on the shots. Add your song and press it again to cut them to the beat.");
+        return;
+      }
+      const lay = layOnShots(layout(r), clips, map, presetOfReel());
+      const n = Object.keys(lay).length;
+      setReel((x) => ({ ...x, prompts: x.prompts.map((b) => (lay[b.id] ? { ...b, clip: lay[b.id] } : b)) }));
+      say(n ? `Gave ${n} shot${n === 1 ? "" : "s"} one of your videos, picked for where each falls in the song.` : "Every shot already has a video.");
+    } catch (e) {
+      reportCaught(e, "seedance-studio/director/lay-videos");
+      say(e instanceof Error ? e.message : "Couldn't cut your videos to the song.");
+    } finally {
+      setLaying(false);
+    }
+  };
+
+  // ----- Custom VFX pacing ------------------------------------------------
+  const directions = reel.directions ?? [];
+  const patchDirection = (id: string, p: Partial<DirectionBlock>) =>
+    setReel((r) => ({ ...r, directions: (r.directions ?? []).map((d) => (d.id === id ? { ...d, ...p } : d)) }));
+  const deletePacing = (id: string) => {
+    setReel((r) => ({ ...r, directions: (r.directions ?? []).filter((d) => d.id !== id) }));
+    setSelectedId((x) => (x === id ? null : x));
+  };
+  const addPacing = (atSec?: number) => {
+    const at = Math.max(0, Math.min(total - 1, atSec ?? playheadSec));
+    const b = blankDirection(at, Math.min(8, Math.max(2, total - at)), "pulse");
+    setReel((r) => ({ ...r, directions: [...(r.directions ?? []), b] }));
+    setSelectedId(b.id);
+  };
+  // Moving a block by hand frees it from the shot it was set on.
+  const movePacing = (id: string, startSec: number, durationSec: number) =>
+    setReel((r) => ({
+      ...r,
+      directions: (r.directions ?? []).map((d) => (d.id === id ? { ...d, startSec: Math.round(startSec * 1000) / 1000, durationSec: Math.round(durationSec * 1000) / 1000, promptId: undefined } : d)),
+    }));
+
+  // ----- make the video, on the PC ---------------------------------------
+  const [making, setMaking] = useState<string | null>(null);
+  const [makeError, setMakeError] = useState<string | null>(null);
+  const [made, setMade] = useState<{ url: string; note: string } | null>(null);
+  const stageLabel = (st: TimelineStage) =>
+    st.stage === "checking"
+      ? "Checking your PC…"
+      : st.stage === "generating"
+        ? `Making piece ${Math.min(st.total, st.done + 1)} of ${st.total} with H3${st.etaSeconds > 90 ? ` · about ${Math.round(st.etaSeconds / 60)} min left` : ""}`
+        : st.stage === "cutting"
+          ? `Cutting it to the song · ${Math.round(st.progress * 100)}%`
+          : "Done";
+  const makeVideo = async () => {
+    const r = reelRef.current;
+    setMakeError(null);
+    if (!r.song?.url) {
+      setMakeError("Add your song first — the whole video is cut to it.");
+      return;
+    }
+    setMaking("Listening to the song…");
+    try {
+      const map = await songMap();
+      if (!map) throw new Error("Couldn't read the song.");
+      const song = await (await fetch(r.song.url)).blob();
+      const { segments, directions: dirs } = reelSegments(r, layout(r), map);
+      const done = await makeTimeline(
+        { map, preset: presetOfReel(), title: r.name, aspectRatio: r.aspectRatio, song, segments, directions: dirs, lips: r.lipsync, renders: r.renders ?? [] },
+        (st) => setMaking(stageLabel(st)),
+      );
+      setReel((x) => ({ ...x, renders: done.renders, lastEdit: { id: done.editId, at: new Date().toISOString() } }));
+      const fromYours = segments.filter((x) => x.engine === "footage").length;
+      setMade({
+        url: done.url,
+        note: [
+          `${segments.length} pieces`,
+          fromYours ? `${fromYours} from your videos` : "",
+          done.made ? `${done.made} made with H3` : "",
+          done.reused > 0 ? `${done.reused} reused` : "",
+          ...done.warnings,
+        ].filter(Boolean).join(" · "),
+      });
+    } catch (e) {
+      if (e instanceof TimelineError && e.renders.length) setReel((x) => ({ ...x, renders: e.renders }));
+      reportCaught(e, "seedance-studio/director/make");
+      setMakeError(e instanceof Error ? e.message : "The video couldn't be made.");
+    } finally {
+      setMaking(null);
+    }
+  };
   const current = useMemo(() => placedAt(reel, playheadSec), [reel, playheadSec]);
   const renderedCount = reel.prompts.filter((b) => b.status === "done").length;
 
@@ -405,11 +563,19 @@ export function SeedanceStudio() {
     }
   }, []);
 
-  const renderAll = async () => {
-    setRenderingAll(true);
-    for (let i = 0; i < reelRef.current.prompts.length; i++) await renderOne(i);
-    setRenderingAll(false);
-  };
+  // Saved by itself a moment after every change: your videos, the cut and the
+  // pacing must survive a refresh. Nothing is written for a reel nobody has
+  // touched, so opening the page never pushes a blank one over the last.
+  const restored = useRef(false);
+  useEffect(() => {
+    restored.current = true;
+  }, []);
+  useEffect(() => {
+    if (!restored.current) return;
+    if (isUntouched(reel) && !reel.clips?.length && !reel.directions?.length) return;
+    const t = window.setTimeout(() => saveReel(reel), 1200);
+    return () => window.clearTimeout(t);
+  }, [reel]);
 
   const onSave = () => {
     saveReel(reelRef.current);
@@ -432,14 +598,43 @@ export function SeedanceStudio() {
       ).length;
       return { kind: "lip", range, coveredCount };
     }
+    const dir = (reel.directions ?? []).find((d) => d.id === selectedId);
+    if (dir) {
+      // A pacing set from a shot is shown where that shot is now.
+      const shot = dir.promptId ? placed.find((p) => p.block.id === dir.promptId) : null;
+      return { kind: "pacing", block: shot ? { ...dir, startSec: shot.startSec, durationSec: shot.durationSec } : dir };
+    }
     return null;
-  }, [selectedId, placed, reel.lipsync]);
+  }, [selectedId, placed, reel.lipsync, reel.directions]);
+
+  /** The sheet's pacing and video controls, for whichever block is open. */
+  const sheetExtras: SheetExtras = (() => {
+    const shot = target?.kind === "prompt" ? target.placed : null;
+    const block: DirectionBlock | null =
+      target?.kind === "pacing" ? target.block : shot ? pacingForPrompt(directions, shot.block.id) : null;
+    return {
+      pacingBlock: block,
+      onPickPacing: (id: PacingId) => {
+        if (block) {
+          patchDirection(block.id, { pacing: id, response: pacingOf(id).defaultResponse, curve: pacingOf(id).defaultCurve });
+          return;
+        }
+        if (!shot) return;
+        const b = { ...blankDirection(shot.startSec, shot.durationSec, id), promptId: shot.block.id };
+        setReel((r) => ({ ...r, directions: [...(r.directions ?? []), b] }));
+      },
+      onPatchPacing: (p) => block && patchDirection(block.id, p),
+      onRemovePacing: () => block && deletePacing(block.id),
+      clips: reel.clips ?? [],
+      onAddVideos: () => videoInputRef.current?.click(),
+    };
+  })();
 
   // Selecting a block parks the playhead on it, so the stage shows what the
   // sheet is editing without a second gesture.
   useEffect(() => {
     if (!target || playing) return;
-    const at = target.kind === "prompt" ? target.placed.startSec : target.range.startSec;
+    const at = target.kind === "prompt" ? target.placed.startSec : target.kind === "lip" ? target.range.startSec : target.block.startSec;
     setPlayheadSec(at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
@@ -574,23 +769,19 @@ export function SeedanceStudio() {
           {saved ? "Saved" : "Save"}
         </button>
         <button
-          onClick={renderAll}
-          disabled={renderingAll || !reel.prompts.length}
+          onClick={() => void makeVideo()}
+          disabled={!!making || !reel.prompts.length}
           // The label collapses to the icon on a phone, so the button has to
           // carry its own name there.
-          aria-label={
-            renderingAll ? "Rendering the reel" : `Render all ${reel.prompts.length} prompts`
-          }
+          aria-label={making ? "Making your video" : "Make my video on my PC"}
           className="mvd-prime inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-50"
         >
-          {renderingAll ? (
+          {making ? (
             <Icon.Refresh width={13} height={13} className="animate-spin" />
           ) : (
             <Icon.Sparkles width={13} height={13} />
           )}
-          <span className="hidden sm:inline">
-            {renderingAll ? "Rendering the reel…" : `Render all ${reel.prompts.length}`}
-          </span>
+          <span className="hidden sm:inline">{making ? "Making…" : "Make my video"}</span>
         </button>
       </header>
 
@@ -696,7 +887,7 @@ export function SeedanceStudio() {
                     onTempo={setBpm}
                     onScore={applyScore}
                     onSong={onSongFile}
-                    onCinema={(cinema: CinemaSelection) => patch({ cinema })}
+                    onVideos={(files: File[]) => void uploads.add(files)}
                     onAspect={(aspectRatio: AspectRatio) => patch({ aspectRatio })}
                   />
                 </div>
@@ -728,8 +919,73 @@ export function SeedanceStudio() {
                   </small>
                 </span>
               </button>
+
+              <div className="border-t border-line p-3">
+                <YourVideos
+                  clips={reel.clips ?? []}
+                  uploads={uploads}
+                  onRemove={removeClip}
+                  action={{
+                    label: laying
+                      ? "Cutting them to the song…"
+                      : reel.prompts.every((b) => !b.prompt.trim() && !b.refs.length && !b.clip)
+                        ? `Edit my ${reel.clips?.length ?? 0} video${reel.clips?.length === 1 ? "" : "s"} into this song →`
+                        : "Put my videos on the shots that need one →",
+                    onClick: () => void layVideos(),
+                    disabled: laying,
+                  }}
+                />
+              </div>
             </section>
           </div>
+
+          {/* ---- making it, and what came out --------------------------- */}
+          {(making || makeError || made) && (
+            <section className="mvd-made mx-auto w-full max-w-[1240px] overflow-hidden rounded-[18px] border border-line bg-panel" aria-live="polite" aria-label="Your music video">
+              {making && (
+                <div className="flex items-center gap-3 px-4 py-3.5">
+                  <Icon.Refresh width={15} height={15} className="animate-spin text-accent" />
+                  <span className="text-[13.5px] text-ink">{making}</span>
+                  <span className="ml-auto text-[11.5px] text-ink-faint">free, on your PC</span>
+                </div>
+              )}
+              {makeError && !making && (
+                <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
+                  <span className="text-[13.5px] text-red-300">{makeError}</span>
+                  <span className="ml-auto flex gap-2">
+                    {!reel.song?.url ? (
+                      <button type="button" onClick={() => songInputRef.current?.click()} className="min-h-[40px] rounded-lg border border-line px-3 text-[12.5px] font-medium text-ink hover:bg-panel-2">
+                        Add the song
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => void makeVideo()} className="min-h-[40px] rounded-lg border border-line px-3 text-[12.5px] font-medium text-ink hover:bg-panel-2">
+                        Try again
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setMakeError(null)} className="min-h-[40px] rounded-lg px-3 text-[12.5px] text-ink-faint hover:text-ink">
+                      Dismiss
+                    </button>
+                  </span>
+                </div>
+              )}
+              {made && !making && (
+                <div className="grid gap-3 p-3 lg:grid-cols-[1fr_280px]">
+                  <video src={made.url} controls playsInline className="w-full rounded-xl bg-black" />
+                  <div className="space-y-2 text-[12.5px] text-ink-muted">
+                    <b className="block text-[15px] font-semibold text-ink">Your music video</b>
+                    <p>{made.note}</p>
+                    <a href={made.url} download className="flex min-h-[42px] items-center justify-center rounded-lg border border-line text-[12.5px] font-medium text-ink hover:bg-panel-2">
+                      Download
+                    </a>
+                    <button type="button" onClick={() => void makeVideo()} className="flex min-h-[42px] w-full items-center justify-center rounded-lg border border-line text-[12.5px] font-medium text-ink hover:bg-panel-2">
+                      Make it again with my changes
+                    </button>
+                    <p className="text-[11px] text-ink-faint">Pieces already made are kept — only what you changed is made again.</p>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* ---- the film, and what it inherits ------------------------- */}
           <div className="mx-auto grid w-full max-w-[1240px] shrink-0 items-start gap-4 lg:grid-cols-[1fr_minmax(300px,344px)]">
@@ -751,7 +1007,7 @@ export function SeedanceStudio() {
             <aside className="overflow-hidden rounded-[18px] border border-line bg-gradient-to-b from-panel to-panel-2">
               <div className="flex items-baseline gap-2 border-b border-line px-4 py-3.5">
                 <h2 className="text-[10.5px] font-bold uppercase tracking-[0.11em] text-ink-faint">
-                  Film setup
+                  Style
                 </h2>
                 <div className="mvd-shape ml-auto flex shrink-0 overflow-hidden rounded-lg border border-line">
                   {ASPECT_RATIOS.map((a) => (
@@ -777,8 +1033,8 @@ export function SeedanceStudio() {
                   onCut={(cut) => patch({ cut: cut ?? undefined })}
                 />
                 <p className="mt-3.5 border-l-2 border-[var(--mvd-amber)] pl-3 text-[11.5px] leading-relaxed text-ink-muted">
-                  Every prompt on the timeline opens with this setup already in it. Amber means
-                  inherited from the reel; cyan means you changed it for that moment only.
+                  The art style is what every shot is made of; the VFX editing style is how the
+                  whole video is cut. For one stretch, open a shot and pick its Custom VFX pacing.
                 </p>
                 <p className="sr-only">This reel: {reelLine}</p>
 
@@ -824,6 +1080,9 @@ export function SeedanceStudio() {
             onMoveLip={moveLip}
             onNudgeLip={nudgeLip}
             onDeleteLip={deleteLip}
+            onAddPacing={addPacing}
+            onMovePacing={movePacing}
+            onDeletePacing={deletePacing}
             onPickSong={() => songInputRef.current?.click()}
             onClearSong={clearSong}
           />
@@ -856,6 +1115,7 @@ export function SeedanceStudio() {
             <PromptSheet
               reel={reel}
               target={target}
+              extras={sheetExtras}
               presets={presets}
               bpm={bpm}
               onClose={() => setSelectedId(null)}
@@ -890,6 +1150,18 @@ export function SeedanceStudio() {
             void onSongFile(file);
             setIncomingSong(file);
           }
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={videoInputRef}
+        type="file"
+        multiple
+        accept={VIDEO_ACCEPT}
+        className="hidden"
+        aria-label="Add your videos"
+        onChange={(e) => {
+          void uploads.add(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />

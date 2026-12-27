@@ -45,8 +45,8 @@ import {
 } from "@/lib/jarvis/chatImages";
 import { answerText, type StudioForm } from "@/lib/studio/forms";
 import { useCinemaOutput, useStudioModels } from "@/lib/studio/useCinema";
-import { moveQueryAt, movesIn, searchMoves, type CinemaSelection } from "@/lib/studio/cinema";
-import { CinemaBar } from "../jarvis/CinemaDeck";
+import { moveQueryAt, movesIn, searchMoves } from "@/lib/studio/cinema";
+import { isVideoFile } from "./YourVideos";
 import { ASPECT_RATIOS } from "@/lib/seedance/constants";
 import { mentionQueryAt, mentionsIn } from "@/lib/studio/workflows";
 import { charactersIn } from "@/lib/studio/characters";
@@ -98,7 +98,7 @@ export function SeedanceChat({
   reel,
   onScore,
   onSong,
-  onCinema,
+  onVideos,
   onAspect,
   bare = false,
   incomingSong = null,
@@ -109,8 +109,8 @@ export function SeedanceChat({
   onScore: (score: Score) => void;
   /** The track, so the timeline's song lane gets it too. */
   onSong?: (file: File) => void;
-  /** The film-wide camera deck every prompt inherits. */
-  onCinema: (s: CinemaSelection) => void;
+  /** Videos dropped or picked here are the owner's footage — they go to Your videos. */
+  onVideos?: (files: File[]) => void;
   onAspect: (a: AspectRatio) => void;
   /**
    * Drop the card chrome: the Director's desk draws the border and the header,
@@ -293,6 +293,12 @@ export function SeedanceChat({
 
   // ----- attachments --------------------------------------------------------
   const attach = async (files: File[]) => {
+    // A video is footage to edit, not a picture to copy a look from.
+    if (onVideos) {
+      const vids = files.filter(isVideoFile);
+      if (vids.length) onVideos(vids);
+      files = files.filter((f) => !isVideoFile(f));
+    }
     if (!files.length) return;
     const room = MAX_ATTACHMENTS - attachments.length;
     if (room <= 0) {
@@ -815,14 +821,6 @@ export function SeedanceChat({
           </>
         )}
 
-        <div className="mt-2">
-          <CinemaBar
-            selection={cinema}
-            onSelection={onCinema}
-            text={draft}
-            onText={setDraft}
-          />
-        </div>
 
         {local && (
           <p className="mt-1 flex items-center gap-1 text-[10px] text-ink-faint">

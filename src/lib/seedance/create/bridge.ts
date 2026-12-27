@@ -30,7 +30,7 @@ export type BridgeState = "ok" | "offline" | "outdated";
  */
 export async function bridgeState(): Promise<BridgeState> {
   try {
-    const res = await fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(1500) });
+    const res = await fetchHealth();
     const h = (await res.json()) as { ok?: boolean; edit?: boolean };
     if (!h.ok) return "offline";
     return h.edit ? "ok" : "outdated";
@@ -54,6 +54,8 @@ export async function startEdit(body: {
   filmId?: string;
   animatic?: boolean;
   soundtrack?: string;
+  /** Per slot, one of the user's clips on the PC (POST /clip) and where in it to start. */
+  clips?: { slot: number; clipId: string; fromSec: number }[];
 }): Promise<string> {
   const res = await fetch(`${BRIDGE}/edit`, {
     method: "POST",
@@ -110,5 +112,18 @@ export async function shrinkImage(file: File, max = 1024): Promise<string> {
     return c.toDataURL("image/jpeg", 0.88);
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * /health, patient enough for a renderer that is busy: a bridge mid-render
+ * used to take seconds to answer and was reported as switched off. Two tries,
+ * 6 s each, before saying it is not there.
+ */
+async function fetchHealth(): Promise<Response> {
+  try {
+    return await fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(6000) });
+  } catch {
+    return fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(6000) });
   }
 }

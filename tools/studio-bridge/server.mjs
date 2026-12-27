@@ -55,6 +55,10 @@
 //                             it has its own one-at-a-time queue and never waits on the GPU
 //   GET  /edit/:id            { status, stage, progress 0–1, warnings, error, seconds }
 //   GET  /edit/:id/file       the finished edit
+//   POST /clip?name=a.mp4     the raw bytes of one of the user's own videos → { id, durationSec, width, height }
+//                             (Music Video Studio › Your footage); kept in out/clips
+//   POST /film/:id/clips      a finished film's shots registered as clips → { clips: [{ id, durationSec, shot }] }
+//   POST /edit … clips: [{ slot, clipId, fromSec }]  cut the user's clips instead of a film
 //
 // It also starts the OTHER thing on this PC that a page cannot start itself —
 // the Realtime Lucy GPU server, so /apps/realtime-lucy is one button:
@@ -76,6 +80,8 @@ import {
   statSync,
   writeFileSync,
   copyFileSync,
+  createWriteStream,
+  unlinkSync,
 } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,12 +89,14 @@ import { analyzeClip, probeClip } from "./handover.mjs";
 import { stitchWindows } from "./windows.mjs";
 import { renderEdit } from "./edit.mjs";
 import { allowedOrigin } from "./origins.mjs";
+import { clipFileName, CLIP_EXTS, MAX_CLIP_BYTES, MOTION_H, MOTION_STEP, MOTION_W, motionFrom } from "./clips.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "out");
 mkdirSync(join(OUT, "refs"), { recursive: true });
 mkdirSync(join(OUT, "films"), { recursive: true });
 mkdirSync(join(OUT, "edits"), { recursive: true });
+mkdirSync(join(OUT, "clips"), { recursive: true });
 
 const PORT = Number(process.env.STUDIO_BRIDGE_PORT || 42010);
 const WANGP_DIR = process.env.WANGP_DIR || "C:\\pinokio\\api\\wan\\app";
@@ -245,6 +253,19 @@ async function wangpUp() {
     return false;
   }
 }
+
+/** WanGP's state for /health: busy = up; otherwise a handshake at most every 20 s. */
+let wangpSeen = { at: 0, up: false };
+async function wangpHealth() {
+  if (working || filming || starting) return true;
+  if (Date.now() - wangpSeen.at < 20_000) return wangpSeen.up;
+  // The handshake finishes in the background even when the page stops
+  // waiting, and its real answer replaces the cached one — so a slow engine
+  // is never reported as "not running" for 20 s.
+  if (!wangpProbe) wangpProbe = wangpUp().then((up) => { wangpSeen = { at: Date.now(), up }; return up; }).finally(() => { wangpProbe = null; });
+  return Promise.race([wangpProbe, new Promise((r) => setTimeout(() => r(wangpSeen.up), 1200))]);
+}
+let wangpProbe = null;
 
 let starting = null;
 /** WanGP's MCP server, started if needed (the first start loads ~20 GB and takes minutes). */
@@ -1404,6 +1425,81 @@ function editSources(filmId) {
   return sources;
 }
 
+// ----- the user's own clips (Music Video Studio › Your footage) ------------------
+
+/** id → file. Rebuilt from out/clips on start, so an upload survives a restart. */
+const clips = new Map();
+for (const name of readdirSync(join(OUT, "clips"))) {
+  const m = /^([a-z0-9]+)\.[a-z0-9]+$/.exec(name);
+  if (m) clips.set(m[1], join(OUT, "clips", name));
+}
+
+async function clipInfo(file) {
+  try {
+    const out = await run(FFPROBE, ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:stream_side_data=rotation:format=duration", "-of", "json", file], { capture: true });
+    const j = JSON.parse(out);
+    const st = j.streams?.[0] ?? {};
+    const rot = Math.abs(Number(st.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0)) % 180 === 90;
+    const w = Number(st.width) || 0;
+    const h = Number(st.height) || 0;
+    return { durationSec: Number(j.format?.duration) || 0, width: rot ? h : w, height: rot ? w : h };
+  } catch {
+    return { durationSec: 0, width: 0, height: 0 };
+  }
+}
+
+/** ffmpeg's stdout as bytes (raw frames, a JPEG) — run() keeps text. */
+function runBytes(args, limit = 64 << 20) {
+  return new Promise((ok, fail) => {
+    const p = spawn(FFMPEG, args, { windowsHide: true });
+    const parts = [];
+    let size = 0;
+    p.stdout.on("data", (c) => {
+      if (size < limit) parts.push(c);
+      size += c.length;
+    });
+    p.stderr.on("data", () => {});
+    p.on("error", fail);
+    p.on("close", (code) => (code === 0 ? ok(Buffer.concat(parts)) : fail(new Error(`ffmpeg failed (${code})`))));
+  });
+}
+
+/**
+ * What the editor needs to know about a clip beyond its size: how busy it is,
+ * half a second at a time, and one small frame for the tray. Both best effort —
+ * a clip that cannot be measured is still a clip, edited as "middling".
+ */
+async function clipLook(file, durationSec) {
+  let motion = [];
+  let thumb = null;
+  try {
+    const buf = await runBytes(["-v", "error", "-t", "300", "-i", file, "-vf", `fps=${2 / MOTION_STEP},scale=${MOTION_W}:${MOTION_H},format=gray`, "-f", "rawvideo", "-"]);
+    motion = motionFrom(buf);
+  } catch {
+    /* unmeasured */
+  }
+  try {
+    const at = Math.min(Math.max(0, durationSec * 0.3), Math.max(0, durationSec - 0.2));
+    const jpg = await runBytes(["-v", "error", "-ss", String(at), "-i", file, "-frames:v", "1", "-vf", "scale=160:-2", "-q:v", "6", "-f", "image2", "-c:v", "mjpeg", "-"], 1 << 20);
+    if (jpg.length && jpg.length < 30_000) thumb = `data:image/jpeg;base64,${jpg.toString("base64")}`;
+  } catch {
+    /* no frame */
+  }
+  return { motion, thumb };
+}
+
+/** Per slot, the clip and where in it the slot's take starts. */
+function clipSources(list) {
+  const sources = [];
+  for (const c of Array.isArray(list) ? list : []) {
+    const slot = Number(c?.slot);
+    const file = typeof c?.clipId === "string" ? clips.get(c.clipId) : null;
+    if (!Number.isInteger(slot) || slot < 0 || slot > 4000 || !file || !existsSync(file)) continue;
+    sources[slot] = { file, fromSec: Math.max(0, Number(c.fromSec) || 0), gain: 1 };
+  }
+  return sources.length ? Array.from(sources, (x) => x ?? null) : null;
+}
+
 async function runEdit(id) {
   const job = edits.get(id);
   job.status = "rendering";
@@ -1417,6 +1513,7 @@ async function runEdit(id) {
       panels: job.panels,
       soundtrack: job.soundtrackFile,
       dir: job.dir,
+      hd: job.hd === true,
       onProgress: ({ stage, progress }) => {
         job.stage = stage;
         job.progress = progress;
@@ -1663,7 +1760,10 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/health") {
     return json(res, 200, {
       ok: true,
-      wangp: await wangpUp(),
+      // Never handshake with WanGP while it is mid-render: that call waited up
+      // to 8 s, the page gave up after 1.5 and told the owner the renderer was
+      // off — and the handshake reset the session the render was using.
+      wangp: await wangpHealth(),
       quality: QUALITY,
       queue: queue.length + (working ? 1 : 0) + filmQueue.length + (filming ? 1 : 0),
       rate: Math.round(rateOrGuess() * 100) / 100,
@@ -1840,6 +1940,63 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { id, shots: shots.length });
   }
 
+  if (req.method === "POST" && url.pathname === "/clip") {
+    const name = String(url.searchParams.get("name") ?? "clip.mp4");
+    const file = clipFileName(name);
+    if (!file) return json(res, 415, { error: `That isn't a video this editor reads. Use ${CLIP_EXTS.join(", ")}.` });
+    const id = file.id;
+    const path = join(OUT, "clips", `${id}.${file.ext}`);
+    let bytes = 0;
+    try {
+      await new Promise((ok, fail) => {
+        const out = createWriteStream(path);
+        req.on("data", (c) => {
+          bytes += c.length;
+          if (bytes > MAX_CLIP_BYTES) {
+            req.destroy();
+            fail(new Error("too large"));
+          }
+        });
+        req.on("error", fail);
+        out.on("error", fail);
+        out.on("finish", ok);
+        req.pipe(out);
+      });
+    } catch (e) {
+      try {
+        unlinkSync(path);
+      } catch {
+        /* nothing was written */
+      }
+      return json(res, e.message === "too large" ? 413 : 400, { error: e.message === "too large" ? "That clip is over 4 GB." : "The upload was cut off — try again." });
+    }
+    const info = await clipInfo(path);
+    if (!(info.durationSec > 0)) {
+      try {
+        unlinkSync(path);
+      } catch {
+        /* already gone */
+      }
+      return json(res, 422, { error: `ffmpeg couldn't read "${name}" as a video.` });
+    }
+    clips.set(id, path);
+    return json(res, 200, { id, ...info, bytes, ...(await clipLook(path, info.durationSec)) });
+  }
+
+  const filmClips = /^\/film\/([a-z0-9]+)\/clips$/.exec(url.pathname);
+  if (filmClips && req.method === "POST") {
+    const film = films.get(filmClips[1]);
+    if (!film) return json(res, 404, { error: "unknown film" });
+    const out = [];
+    for (const [i, shot] of film.shots.entries()) {
+      if (shot.status !== "done" || !shot.file || !existsSync(shot.file)) continue;
+      const id = `f${filmClips[1]}${i}`;
+      clips.set(id, shot.file);
+      out.push({ id, shot: i + 1, title: shot.title, ...(await clipInfo(shot.file)) });
+    }
+    return json(res, 200, { clips: out });
+  }
+
   if (req.method === "POST" && url.pathname === "/edit") {
     let input;
     try {
@@ -1853,16 +2010,21 @@ const server = http.createServer(async (req, res) => {
     }
     const coverage = Array.isArray(input.coverage) ? input.coverage : [];
     const filmId = typeof input.filmId === "string" && /^[a-z0-9]+$/.test(input.filmId) ? input.filmId : null;
-    // Without a film there is nothing to cut but cards, so that IS the animatic.
-    const animatic = input.animatic === true || !filmId;
-    const sources = animatic ? null : editSources(filmId);
+    // The user's own footage: per slot, one of their uploaded clips.
+    const fromClips = Array.isArray(input.clips) && input.clips.length ? clipSources(input.clips) : null;
+    if (Array.isArray(input.clips) && input.clips.length && !fromClips) {
+      return json(res, 404, { error: "Those clips aren't on this PC any more — add them again." });
+    }
+    // Without a film or clips there is nothing to cut but cards, so that IS the animatic.
+    const animatic = input.animatic === true || (!filmId && !fromClips);
+    const sources = animatic ? null : fromClips ?? editSources(filmId);
     if (!animatic && !sources) return json(res, 404, { error: "unknown film" });
     const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const dir = join(OUT, "edits", id);
     mkdirSync(dir, { recursive: true });
     // The EDL as received, beside its render: the same file re-renders the same
     // cut, and a changed one diffed against it says exactly what changed.
-    writeFileSync(join(dir, "edit.json"), JSON.stringify({ edl, coverage, filmId, animatic, receivedAt: new Date().toISOString() }, null, 2));
+    writeFileSync(join(dir, "edit.json"), JSON.stringify({ edl, coverage, filmId, clips: input.clips ?? null, animatic, receivedAt: new Date().toISOString() }, null, 2));
     // Storyboard panels for the cards, when the page has them: a card that shows
     // the planned picture reads far better in an animatic than a colour field.
     const panels = Array.isArray(input.panels)
@@ -1883,6 +2045,7 @@ const server = http.createServer(async (req, res) => {
       panels,
       soundtrackFile: saveTrack(dir, input.soundtrack, "song"),
       dir,
+      hd: !!fromClips,
     });
     editQueue.push(id);
     void pumpEdits();

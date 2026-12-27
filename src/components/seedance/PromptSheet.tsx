@@ -3,8 +3,9 @@
 // ---------------------------------------------------------------------------
 // The sheet behind every block.
 //
-// A video block opens the whole thing: the prompt, the camera deck, the
-// reference images, how long it runs. A lip-sync range opens a much smaller
+// A video block opens the whole thing: the prompt, its Custom VFX pacing, the
+// owner's own video for it (or the reference images it is made from), how long
+// it runs. A block on the VFX pacing lane opens the pacing alone. A lip-sync range opens a much smaller
 // panel, because a lip-sync range is four numbers and a delete button — it
 // has no prompt and never will.
 // ---------------------------------------------------------------------------
@@ -18,18 +19,27 @@ import {
   MIN_BLOCK_SEC,
   MIN_LIP_SEC,
 } from "@/lib/seedance/reel";
-import { blockSetup, reelSetup } from "@/lib/seedance/filmSetup";
 import type { DirectorPreset } from "@/lib/seedance/presets/types";
-import type { LipRange, PlacedPrompt, Reel, VideoPrompt } from "@/lib/seedance/types";
-import type { CinemaSelection } from "@/lib/studio/cinema";
-import { selectionCount } from "@/lib/studio/cinema";
+import type { LipRange, PlacedPrompt, Reel, UserClip, VideoPrompt } from "@/lib/seedance/types";
+import { pacing, type DirectionBlock, type PacingId } from "@/lib/seedance/direction/vfxBlocks";
 import { Icon } from "../icons";
-import { FilmSetup } from "./FilmSetup";
-import { Chip, CinemaBar } from "../jarvis/CinemaDeck";
+import { PacingPicker } from "./PacingPicker";
 
 export type SheetTarget =
   | { kind: "prompt"; placed: PlacedPrompt }
-  | { kind: "lip"; range: LipRange; coveredCount: number };
+  | { kind: "lip"; range: LipRange; coveredCount: number }
+  | { kind: "pacing"; block: DirectionBlock };
+
+/** What the sheet needs to edit Custom VFX pacing and pick a shot's video. */
+export interface SheetExtras {
+  /** The pacing set on this shot (follows the shot), or the lane block being edited. */
+  pacingBlock: DirectionBlock | null;
+  onPickPacing: (id: PacingId) => void;
+  onPatchPacing: (patch: Partial<DirectionBlock>) => void;
+  onRemovePacing: () => void;
+  clips: UserClip[];
+  onAddVideos: () => void;
+}
 
 export function PromptSheet({
   reel,
@@ -47,9 +57,11 @@ export function PromptSheet({
   onDeleteLip,
   presets,
   bpm,
+  extras,
 }: {
   reel: Reel;
   target: SheetTarget;
+  extras: SheetExtras;
   /** The cut library, so this moment can take a different one. */
   presets: DirectorPreset[];
   /** The song's tempo, so a cut is described in this song's seconds. */
@@ -66,6 +78,9 @@ export function PromptSheet({
   onMoveLip: (startSec: number, durationSec: number) => void;
   onDeleteLip: () => void;
 }) {
+  if (target.kind === "pacing") {
+    return <PacingPanel block={target.block} extras={extras} onClose={onClose} />;
+  }
   if (target.kind === "lip") {
     return (
       <LipPanel
@@ -81,8 +96,6 @@ export function PromptSheet({
     <BlockPanel
       reel={reel}
       placed={target.placed}
-      presets={presets}
-      bpm={bpm}
       onClose={onClose}
       onPatch={onPatch}
       onResize={onResize}
@@ -92,7 +105,69 @@ export function PromptSheet({
       onDuplicate={onDuplicate}
       onAddAfter={onAddAfter}
       onDelete={onDelete}
+      extras={extras}
     />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A block on the VFX pacing lane — its preset, what it reacts to, its words.
+// ---------------------------------------------------------------------------
+
+function PacingPanel({ block, extras, onClose }: { block: DirectionBlock; extras: SheetExtras; onClose: () => void }) {
+  const p = pacing(block.pacing);
+  return (
+    <aside className="sd-sheet flex h-full w-full flex-col border-l border-line bg-panel" aria-label="Custom VFX pacing">
+      <header className="flex items-start gap-2 border-b border-line px-3 py-2.5">
+        <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded text-[10.5px] font-bold" style={{ background: `oklch(0.4 0.12 ${p.hue} / 0.5)`, color: `oklch(0.86 0.12 ${p.hue})` }}>
+          {p.n}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-semibold text-ink">Custom VFX pacing · {p.name}</h2>
+          <p className="text-[10.5px] tabular-nums text-ink-muted">
+            {timecode(block.startSec, true)} → {timecode(block.startSec + block.durationSec, true)} · {secs(block.durationSec)}
+            {block.promptId ? " · follows its shot" : ""}
+          </p>
+        </div>
+        <button onClick={onClose} aria-label="Close" className="rounded p-1 text-ink-faint transition hover:bg-panel-2 hover:text-ink">
+          <Icon.Close width={14} height={14} />
+        </button>
+      </header>
+      <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3">
+        <label className="block">
+          <span className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-ink-faint">What happens in this stretch</span>
+          <textarea
+            value={block.prompt}
+            onChange={(e) => extras.onPatchPacing({ prompt: e.target.value })}
+            rows={3}
+            placeholder="Optional — e.g. neon signs flicker on with every snare"
+            className="mt-1 w-full resize-y rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/25"
+          />
+        </label>
+        <PacingPicker
+          block={block}
+          onPick={extras.onPickPacing}
+          onPatch={extras.onPatchPacing}
+        />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => extras.onPatchPacing({ enabled: !block.enabled })}
+            className="min-h-[40px] flex-1 rounded-lg border border-line px-3 text-[12px] font-medium text-ink-muted hover:text-ink"
+          >
+            {block.enabled ? "Switch off" : "Switch on"}
+          </button>
+          <button
+            type="button"
+            onClick={extras.onRemovePacing}
+            className="min-h-[40px] flex-1 rounded-lg border border-line px-3 text-[12px] font-medium text-red-300 hover:border-red-400"
+          >
+            Delete
+          </button>
+        </div>
+        <p className="text-[10.5px] leading-relaxed text-ink-faint">Drag the block on the VFX pacing lane to move it; drag its edges to make it longer or shorter.</p>
+      </div>
+    </aside>
   );
 }
 
@@ -103,8 +178,6 @@ export function PromptSheet({
 function BlockPanel({
   reel,
   placed,
-  presets,
-  bpm,
   onClose,
   onPatch,
   onResize,
@@ -114,11 +187,10 @@ function BlockPanel({
   onDuplicate,
   onAddAfter,
   onDelete,
+  extras,
 }: {
   reel: Reel;
   placed: PlacedPrompt;
-  presets: DirectorPreset[];
-  bpm: number;
   onClose: () => void;
   onPatch: (patch: Partial<VideoPrompt>) => void;
   onResize: (durationSec: number) => void;
@@ -128,12 +200,13 @@ function BlockPanel({
   onDuplicate: () => void;
   onAddAfter: () => void;
   onDelete: () => void;
+  extras: SheetExtras;
 }) {
   const { block, index, startSec, durationSec, lipSynced, lipSec } = placed;
   const skin = blockSkin(lipSynced);
   const fileRef = useRef<HTMLInputElement>(null);
   const [showFull, setShowFull] = useState(false);
-  const own = selectionCount(block.cinema);
+  const shotClip = block.clip ? extras.clips.find((c) => c.id === block.clip!.clipId) ?? null : null;
   const rendering = block.status === "generating";
 
   const full = useMemo(
@@ -218,66 +291,75 @@ function BlockPanel({
             placeholder="Subject, action, place. What is on screen for these seconds…"
             className="w-full resize-y rounded-lg border border-line bg-canvas px-2.5 py-2 text-[13px] leading-relaxed text-ink outline-none transition placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/25"
           />
-          <p className="text-[10px] text-ink-faint">
-            Type <span className="font-mono text-ink-muted">#dolly-in</span> for a camera move — the
-            order you write them in is the order the camera does them.
-          </p>
-
-          <CinemaBar
-            selection={block.cinema}
-            onSelection={(cinema: CinemaSelection) => onPatch({ cinema })}
-            text={block.prompt}
-            onText={(prompt: string) => onPatch({ prompt })}
-            lead={
-              <Chip
-                art={null}
-                label="Images"
-                value={block.refs.length ? `${block.refs.length} attached` : ""}
-                onClick={() => fileRef.current?.click()}
-              >
-                <span className="flex h-full w-full items-center justify-center text-ink-muted">
-                  {block.refs.find((r) => r.kind === "image" && r.url) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={block.refs.find((r) => r.kind === "image" && r.url)!.url}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Icon.Image width={16} height={16} />
-                  )}
-                </span>
-              </Chip>
-            }
-          />
-
-          {own > 0 && (
-            <button
-              onClick={() => onPatch({ cinema: {}, look: undefined, cut: undefined })}
-              className="text-[10px] font-medium text-ink-muted underline decoration-line underline-offset-2 transition hover:text-ink"
-            >
-              Clear this shot&rsquo;s {own} override{own === 1 ? "" : "s"} and follow the film
-            </button>
-          )}
         </section>
 
-        {/* ----- Film setup, for this moment only ----- */}
-        <section className="space-y-1">
+        {/* ----- Custom VFX pacing, for this shot ----- */}
+        <section className="space-y-1.5">
           <h3 className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-ink-faint">
-            Film setup
+            Custom VFX pacing
           </h3>
           <p className="pb-1 text-[10.5px] leading-relaxed text-ink-faint">
-            Already set to the film&rsquo;s own. Change one here and only these{" "}
-            {secs(durationSec)} change.
+            {extras.pacingBlock
+              ? `These ${secs(durationSec)} are cut as ${pacing(extras.pacingBlock.pacing).name}, and your words above say what happens.`
+              : "Optional. Pick how these seconds are cut and move — 1 is calmest, 10 is wildest. Unset, the VFX editing style decides."}
           </p>
-          <FilmSetup
-            own={blockSetup(block)}
-            inherited={reelSetup(reel)}
-            presets={presets}
-            bpm={bpm}
-            onLook={(look) => onPatch({ look: look ?? undefined })}
-            onCut={(cut) => onPatch({ cut: cut ?? undefined })}
+          <PacingPicker
+            block={extras.pacingBlock}
+            onPick={extras.onPickPacing}
+            onPatch={extras.onPatchPacing}
+            onRemove={extras.onRemovePacing}
           />
+        </section>
+
+        {/* ----- Your video for this shot ----- */}
+        <section className="space-y-1.5">
+          <div className="flex items-baseline justify-between">
+            <h3 className="text-[9.5px] font-semibold uppercase tracking-[0.09em] text-ink-faint">Your video</h3>
+            <button onClick={extras.onAddVideos} className="text-[10px] font-medium text-accent transition hover:text-accent-2">
+              Add videos
+            </button>
+          </div>
+          {extras.clips.length ? (
+            <>
+              <select
+                value={block.clip?.clipId ?? ""}
+                onChange={(e) => onPatch({ clip: e.target.value ? { clipId: e.target.value, fromSec: 0 } : null })}
+                aria-label="Which of your videos plays in this shot"
+                className="w-full rounded-lg border border-line bg-canvas px-2 py-2 text-[12.5px] text-ink"
+              >
+                <option value="">None — make this shot with H3 on my PC</option>
+                {extras.clips.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({secs(c.durationSec)})
+                  </option>
+                ))}
+              </select>
+              {shotClip && block.clip && (
+                <label className="block">
+                  <span className="flex items-baseline justify-between text-[11px] text-ink-muted">
+                    Starts at <b className="font-semibold tabular-nums text-ink">{secs(block.clip.fromSec)}</b>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, Math.round((shotClip.durationSec - Math.min(durationSec, shotClip.durationSec)) * 10))}
+                    value={Math.round(block.clip.fromSec * 10)}
+                    onChange={(e) => onPatch({ clip: { clipId: shotClip.id, fromSec: Number(e.target.value) / 10 } })}
+                    aria-label="Where in your video this shot starts"
+                    className="sd-range w-full"
+                  />
+                </label>
+              )}
+            </>
+          ) : (
+            <button
+              onClick={extras.onAddVideos}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-3 text-[11px] font-medium text-ink-muted transition hover:border-accent hover:text-ink"
+            >
+              <Icon.Upload width={12} height={12} />
+              Add your own videos — this shot can use one instead of being generated
+            </button>
+          )}
         </section>
 
         {/* Images */}

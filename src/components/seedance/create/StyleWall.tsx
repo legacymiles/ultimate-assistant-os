@@ -232,7 +232,7 @@ export function StyleWall({ presets, song, selectedId, photos, onUse, onBack }: 
         Pick a <em>director</em>
       </h1>
       <p className="mvw-lede">
-        {presets.length} editing styles, each with its own camera, transitions and effects. <span className="mvw-mouse">Hover one to watch it.</span><span className="mvw-touch">The one in the middle of your screen plays.</span>
+        {presets.length} VFX editing styles, each with its own camera, transitions and effects. <span className="mvw-mouse">Hover one to watch it.</span><span className="mvw-touch">The one in the middle of your screen plays.</span>
         {song ? ` Sorted by how well it suits ${song.name.replace(/\.[^.]+$/, "")} (${song.beat === false ? "no steady beat — matched on its energy" : `${Math.round(song.bpm)} BPM`}).` : " Drop your audio first and they're ranked for it."}
       </p>
 

@@ -190,7 +190,7 @@ export function replyFor(d: Direction, map: MusicMap, preset: DirectorPreset, re
 export function changedLine(before: Direction | null, after: Direction, presetBefore: string, presetAfter: string): string | undefined {
   if (!before) return undefined;
   const bits: string[] = [];
-  if (presetBefore !== presetAfter) bits.push(`directed as ${presetAfter} now`);
+  if (presetBefore !== presetAfter) bits.push(`VFX editing style now ${presetAfter}`);
   for (const k of COVERAGE_KINDS) {
     const d = after.coverage.actual[k.id] - before.coverage.actual[k.id];
     if (Math.abs(d) >= 4) bits.push(`${k.name.toLowerCase()} ${d > 0 ? "up" : "down"} to ${after.coverage.actual[k.id]}%`);

@@ -269,8 +269,8 @@ describe("handoffWarning", () => {
   it("stays quiet about a rail the handoff agrees with", () => {
     const reel: Reel = { ...blankReel(), look: "anime", cut: "raw-kinetic" };
     const line = handoffWarning(handoff({ look: "anime", cut: "velvet-noir", idea: "" }), reel);
-    expect(line).toContain("the cut");
-    expect(line).not.toContain("the look");
+    expect(line).toContain("the VFX editing style");
+    expect(line).not.toContain("the art style");
   });
 
   it("reads as a list once there is more than one cost", () => {
@@ -279,7 +279,7 @@ describe("handoffWarning", () => {
       handoff({ look: "claymation", cut: "raw-kinetic", idea: "a rooftop at 2am" }),
       reel,
     );
-    expect(line).toBe("It would change the look and the cut and rewrite the one-line direction.");
+    expect(line).toBe("It would change the art style and the VFX editing style and rewrite the one-line direction.");
   });
 
   it("admits when it would cost nothing", () => {

@@ -105,6 +105,8 @@ export const TECHNIQUES: Technique[] = [
   T("scanlines", "Analog scanlines", "overlay", "post", "Thin interlace lines over the picture.", { obscures: 0.1 }),
   T("vignette", "Vignette", "overlay", "post", "Darkened corners pull the eye to the subject."),
   T("letterbox", "Letterbox 2.39", "overlay", "post", "Cinema bars. A statement that this is a film."),
+  T("fade-in", "Fade up from black", "overlay", "post", "The film opens out of black. The energy pass puts it on the first beats."),
+  T("fade-out", "Fade to black", "overlay", "post", "The picture goes to black on the last note."),
   T("double-exposure", "Double exposure", "overlay", "post", "A second shot screen-blended through the first.", { obscures: 0.45 }),
   T("split-screen", "Split screen", "overlay", "post", "Two shots side by side (or stacked on vertical).", { obscures: 0.3 }),
   T("triptych", "Triptych", "overlay", "post", "Three panels of one moment or three moments.", { obscures: 0.4 }),

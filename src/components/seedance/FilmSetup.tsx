@@ -57,7 +57,7 @@ export function FilmSetup({ own, inherited, presets, bpm, onLook, onCut }: FilmS
   return (
     <div className="flex flex-col">
       <Rail
-        title="How it looks"
+        title="Art style"
         /* Never "Auto": the Create screen calls an unset style the director's
            choice, and one app must not have two names for one state. */
         value={lookName(look) ?? "Director's choice"}
@@ -117,7 +117,7 @@ function CutRail({
 
   return (
     <Rail
-      title="How it's cut"
+      title="VFX editing style"
       value={cutName(cut, presets) ?? "Director's choice"}
       note={cutPlain(cut, presets, bpm) ?? "The cut that suits what you asked for."}
       image={face ? cutImage(face) : null}

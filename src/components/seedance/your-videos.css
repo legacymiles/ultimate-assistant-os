@@ -1,0 +1,46 @@
+/* Your videos — the tray both screens share (Create chat, Director). Its own
+   colours, so it reads the same on either: the ribbon is the app's signature. */
+.mvy {
+  --y-ink: #f4f1ff; --y-muted: #b4abd4; --y-faint: #8f88b0; --y-line: rgba(255,255,255,.12);
+  --y-ribbon: linear-gradient(100deg, #e8a33d, #ff4d9d 48%, #00cae0);
+  position: relative; border: 1px dashed var(--y-line); border-radius: 16px; padding: 12px 14px;
+  background: rgba(255,255,255,.025); color: var(--y-ink); transition: border-color .2s, background .2s;
+}
+.mvy.is-over { border-color: #00cae0; background: rgba(0,202,224,.07); }
+.mvy-head { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.mvy-head > b { font-size: 14px; font-weight: 600; }
+.mvy-head > span { flex: 1 1 180px; min-width: 0; color: var(--y-muted); font-size: 12.5px; }
+.mvy-add {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--y-ink); cursor: pointer; min-height: 40px;
+  padding: 8px 14px; border-radius: 999px; border: 1.5px solid transparent;
+  background: linear-gradient(#16122c, #16122c) padding-box, var(--y-ribbon) border-box;
+}
+.mvy-add:hover { filter: brightness(1.15); }
+.mvy-add:focus-visible, .mvy button:focus-visible { outline: 2px solid #00cae0; outline-offset: 2px; }
+.mvy-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mvy-clip { position: relative; display: flex; gap: 8px; align-items: center; min-width: 0; padding: 6px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--y-line); }
+.mvy-clip img, .mvy-noimg { flex: none; width: 54px; height: 36px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: #120f24; color: var(--y-faint); font-size: 13px; }
+.mvy-clip.is-bad { border-color: rgba(255,92,92,.5); }
+.mvy-clip.is-bad .mvy-noimg { color: #ff8a8a; }
+.mvy-meta { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.mvy-meta b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mvy-meta s { text-decoration: none; color: var(--y-faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mvy-meta .mvy-err { color: #ff9c9c; white-space: normal; }
+.mvy-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.mvy-bar i { display: block; height: 100%; background: var(--y-ribbon); transition: width .3s; }
+.mvy-x { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--y-faint); font-size: 16px; cursor: pointer; }
+.mvy-x:hover { color: var(--y-ink); background: rgba(255,255,255,.07); }
+.mvy-fix { display: flex; gap: 4px; flex: none; }
+.mvy-fix button { font: inherit; font-size: 12px; font-weight: 600; min-height: 30px; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--y-line); background: rgba(255,255,255,.05); color: var(--y-ink); cursor: pointer; }
+.mvy-problem { margin: 10px 0 0; font-size: 12.5px; color: #ffb3b3; }
+.mvy-problem button { font: inherit; color: #00cae0; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.mvy-go {
+  margin-top: 12px; width: 100%; min-height: 46px; font: inherit; font-size: 14.5px; font-weight: 600; color: #0b0918; cursor: pointer;
+  border: 0; border-radius: 14px; background: var(--y-ribbon); transition: transform .3s cubic-bezier(.22,1,.36,1), filter .2s;
+}
+.mvy-go:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.mvy-go:disabled { opacity: .55; cursor: default; transform: none; }
+.mvy.is-compact { padding: 10px 12px; }
+.mvy.is-compact .mvy-list { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+@media (max-width: 520px) { .mvy-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .mvy-go, .mvy-bar i { transition: none; } }

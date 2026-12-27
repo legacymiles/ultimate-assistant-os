@@ -131,8 +131,8 @@ export function TuneChat({ spec, presets, bpm, onSpec }: Props) {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="What should be different about the cut?"
-          aria-label="What should be different about the cut?"
+          placeholder="What should change in the VFX editing style?"
+          aria-label="What should change in the VFX editing style?"
           disabled={busy}
         />
         <button type="submit" aria-label="Send" disabled={busy || !draft.trim()}>

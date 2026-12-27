@@ -47,6 +47,9 @@ import { audioIntensity, hasSteadyBeat, songFeel } from "@/lib/seedance/create/s
 import { reportCaught } from "@/lib/site-errors/client";
 import { SongStep } from "./SongStep";
 import { StyleWall } from "./StyleWall";
+import { editFromClips } from "@/lib/seedance/create/yourVideos";
+import type { UserClip } from "@/lib/seedance/types";
+import { VIDEO_ACCEPT, YourVideos, isVideoFile, useVideoUploads } from "../YourVideos";
 import "./create.css";
 import "./wall.css";
 
@@ -105,6 +108,8 @@ interface Saved {
   /** Every mix watched, newest first, as ids. "Keep every mix you tried." */
   mixes: string[];
   messages: Msg[];
+  /** The owner's own videos, on their PC — the film is edited from them. */
+  clips?: UserClip[];
 }
 
 /** How many past mixes to keep. Enough to go back through an evening's tries. */
@@ -131,6 +136,11 @@ export function CinemaCreate() {
   const [songError, setSongError] = useState("");
   const [analysing, setAnalysing] = useState(false);
   const [pending, setPending] = useState<Ref[]>([]);
+  const videoInput = useRef<HTMLInputElement>(null);
+  const uploads = useVideoUploads(
+    useCallback((clips: UserClip[]) => setSaved((s) => ({ ...s, clips: [...(s.clips ?? []), ...clips.filter((c) => !(s.clips ?? []).some((x) => x.id === c.id))] })), []),
+  );
+  const removeClip = (id: string) => setSaved((s) => ({ ...s, clips: (s.clips ?? []).filter((c) => c.id !== id) }));
   const [sentRefs, setSentRefs] = useState<Ref[]>([]);
   const [draft, setDraft] = useState("");
   const [vision, setVision] = useState("");
@@ -287,8 +297,11 @@ export function CinemaCreate() {
   const takeFiles = useCallback((files: File[]) => {
     const audio = files.find((f) => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|flac|ogg|oga|opus|aac|weba)$/i.test(f.name));
     if (audio) loadSong(audio);
+    // Videos are footage to cut, not pictures — they go to Your videos.
+    const vids = files.filter(isVideoFile);
+    if (vids.length) void uploads.add(vids);
     void addImages(files);
-  }, [addImages, loadSong]);
+  }, [addImages, loadSong, uploads]);
 
   // ----- planning ---------------------------------------------------------------
   const replan = useCallback((s: Song, opts: { vision: string; presetId: string; coverage: Saved["coverage"]; surprise: number; aspect: Saved["aspect"]; variation: number; refs: Ref[] }) => {
@@ -428,6 +441,7 @@ export function CinemaCreate() {
   const make = async () => {
     if (!plan || !song || work) return;
     if (!(await ensureBridge())) return;
+    if (saved.clips?.length) return makeFromClips(saved.clips);
     // The owner's pick wins; "auto" falls back to the director's own first look.
     const style = RENDERING_STYLES.find((s) => s.id === lookFor(saved.look, preset)) ?? RENDERING_STYLES[0];
     const score = scoreFrom(plan, song.timeline, preset, {
@@ -452,6 +466,45 @@ export function CinemaCreate() {
       say({ text: "Your video is ready — it's playing at the top. Ask for changes here, or open Director mode to edit it shot by shot." });
     } catch (e) {
       say({ text: e instanceof FilmError || e instanceof Error ? e.message : "The render failed." });
+    } finally {
+      setWork(null);
+    }
+  };
+
+  /**
+   * The owner's own videos, edited into the song: no generating, so it takes
+   * a minute or two, not an hour. The VFX editing style decides the cuts, the
+   * transitions and the effects; the busiest footage lands on the drops.
+   */
+  const makeFromClips = async (clips: UserClip[]) => {
+    if (!song) return;
+    const edit = editFromClips({
+      map: song.map,
+      preset,
+      title: song.name.replace(/\.[^.]+$/, ""),
+      aspectRatio: saved.aspect,
+      lines: song.timeline.lines,
+      interpretation: interp ?? offlineInterpretation(song.timeline.lines),
+      surprise: saved.surprise,
+      variation,
+      vision,
+      clips,
+    });
+    if (!edit) {
+      say({ text: "None of those videos could be used — each needs at least a second of picture. Add another and try again." });
+      return;
+    }
+    try {
+      setWork({ label: `Cutting your ${clips.length} video${clips.length === 1 ? "" : "s"} to the song`, progress: 0 });
+      const soundtrack = await fileToDataUrl(song.file);
+      const editId = await startEdit({ edl: edit.direction.edl, coverage: edit.plan.slots, clips: edit.sources, soundtrack });
+      const url = await watchEdit(editId, (v) => setWork({ label: `Editing your videos · ${v.stage ?? ""}`, progress: v.progress }));
+      setVideo(url);
+      const used = Object.values(edit.plan.used).filter((x) => x > 0).length;
+      say({ text: `Your video is ready — ${edit.plan.slots.length} cuts from ${used} of your ${clips.length} videos, edited as ${preset.name}. ${edit.plan.notes[0] ?? ""} Ask for changes here, or try another VFX editing style and make it again.` });
+    } catch (e) {
+      reportCaught(e, "seedance-studio/create/your-videos");
+      say({ text: e instanceof Error ? e.message : "The edit failed." });
     } finally {
       setWork(null);
     }
@@ -497,7 +550,7 @@ export function CinemaCreate() {
     set({ look: id });
     setPicker(null);
     const name = id === "auto" ? `${LOOKS.find((l) => l.id === lookFor("auto", preset))?.name ?? "the director's own"} (the director's choice)` : LOOKS.find((l) => l.id === id)?.name ?? id;
-    say({ changed: `Done: every shot rendered as ${name}. The cut is unchanged.` });
+    say({ changed: `Done: art style set to ${name}. The VFX editing style is unchanged.` });
   };
 
   /**
@@ -703,7 +756,7 @@ export function CinemaCreate() {
                   )}
                   {m.reply && m === lastJarvis && plan && (
                     <div className="mvc-cta">
-                      <button type="button" className="mvc-go" onClick={make} disabled={!!work}>Make my video</button>
+                      <button type="button" className="mvc-go" onClick={make} disabled={!!work}>{saved.clips?.length ? `Edit my ${saved.clips.length} video${saved.clips.length === 1 ? "" : "s"}` : "Make my video"}</button>
                       <button type="button" className="mvc-ghost" onClick={animatic} disabled={!!work}>Free preview</button>
                       <span className="mvc-meta">{m.reply.meta}</span>
                     </div>
@@ -753,18 +806,21 @@ export function CinemaCreate() {
             ))}
           </div>
         )}
-        {/* The four choices live ON the chat, each opening something bigger. */}
+        {((saved.clips?.length ?? 0) > 0 || uploads.pending.length > 0 || uploads.problem) && (
+          <YourVideos compact clips={saved.clips ?? []} uploads={uploads} onRemove={removeClip} />
+        )}
+        {/* The choices live ON the chat, each opening something bigger. */}
         <div className="mvc-opts">
           <button type="button" className="mvc-opt" onClick={() => setPicker("look")} aria-haspopup="dialog">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <span className="mvc-oth"><img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={lookImage(lookFor(saved.look, preset))} alt="" /></span>
-            <b>Look</b>
+            <b>Art style</b>
             <s>{saved.look === "auto" ? "Director's choice" : LOOKS.find((l) => l.id === saved.look)?.name}</s>
           </button>
           <button type="button" className="mvc-opt is-on" onClick={() => setPicker("cut")} aria-haspopup="dialog">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <span className="mvc-oth"><img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={cutImage(preset.id)} alt="" /></span>
-            <b>Cut</b>
+            <b>VFX editing style</b>
             {/* A mix reads with its split ("Velvet Noir × Raw Kinetic 62/38"),
                 because the two names alone do not say which one is leading. */}
             <s>{(() => { const sp = specOf(saved.presetId); const pa = presets.find((p) => p.id === sp.a); const pb = sp.b ? presets.find((p) => p.id === sp.b) ?? null : null; return pa ? mixLabel(pa, pb, sp.blend) : preset.name; })()}</s>
@@ -782,6 +838,13 @@ export function CinemaCreate() {
             </span>
             <b>Photos</b>
             <s>{pending.length || sentRefs.length ? `${pending.length + sentRefs.length} added` : "Optional"}</s>
+          </button>
+          <button type="button" className="mvc-opt" onClick={() => videoInput.current?.click()}>
+            <span className="mvc-oth mvc-oth-song" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="3" y="5" width="13" height="14" rx="3" /><path d="m16 10 5-3v10l-5-3" /></svg>
+            </span>
+            <b>Your videos</b>
+            <s>{saved.clips?.length ? `${saved.clips.length} to edit` : "I'll edit them"}</s>
           </button>
         </div>
         <div className="mvc-line">
@@ -846,6 +909,7 @@ export function CinemaCreate() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>
         </div>
+        <input ref={videoInput} type="file" accept={VIDEO_ACCEPT} multiple hidden aria-label="Add your videos" onChange={(e) => { void uploads.add(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addImages(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         <input ref={songInput} type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) loadSong(f); e.target.value = ""; }} />
       </form>

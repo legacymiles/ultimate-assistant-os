@@ -198,7 +198,7 @@ export const BRIDGE = "http://127.0.0.1:42010";
 /** Is the local bridge running on this PC? */
 export async function bridgeStatus(): Promise<{ ok: boolean; wangp?: boolean; queue?: number }> {
   try {
-    const res = await fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(1500) });
+    const res = await fetchHealth();
     return (await res.json()) as { ok: boolean; wangp?: boolean; queue?: number };
   } catch {
     return { ok: false };
@@ -396,4 +396,17 @@ export async function runRender(
   );
   const done = states.filter((s) => s.status === "done").length;
   return `${done} of ${states.length} ${medium === "video" ? "clip" : "image"}${states.length === 1 ? "" : "s"} rendered.`;
+}
+
+/**
+ * /health, patient enough for a renderer that is busy: a bridge mid-render
+ * used to take seconds to answer and was reported as switched off. Two tries,
+ * 6 s each, before saying it is not there.
+ */
+async function fetchHealth(): Promise<Response> {
+  try {
+    return await fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(6000) });
+  } catch {
+    return fetch(`${BRIDGE}/health`, { signal: AbortSignal.timeout(6000) });
+  }
 }

@@ -6,8 +6,8 @@
 // Three tabs, because there are now three ways in and they must never be
 // confused with each other:
 //
-//   HOW IT LOOKS   what the picture is made of (photoreal, anime, claymation…)
-//   HOW IT'S CUT   the editing philosophy — one style, or TWO blended
+//   ART STYLE   what the picture is made of (photoreal, anime, claymation…)
+//   VFX EDITING STYLE   the editing philosophy — one style, or TWO blended
 //   FROM A VIDEO   drop a video and copy both halves off it
 //
 // Nothing may appear in both of the first two — that separation is taxonomy.ts's
@@ -131,7 +131,7 @@ export function StylePicker({
       return (
         <button type="button" className="mvc-add" onClick={() => setPicking("b")}>
           <span aria-hidden="true">+</span>
-          <b>Add a second style</b>
+          <b>Add a second VFX editing style</b>
           <s>and slide between them</s>
         </button>
       );
@@ -169,10 +169,10 @@ export function StylePicker({
           <h2 className="mvc-mt">Pick your style</h2>
           <div className="mvc-tabs" role="tablist" aria-label="What to pick">
             <button type="button" role="tab" aria-selected={tab === "look"} className={tab === "look" ? "is-on" : ""} onClick={() => onTab("look")}>
-              How it looks · {LOOKS.length}
+              Art style · {LOOKS.length}
             </button>
             <button type="button" role="tab" aria-selected={tab === "cut"} className={tab === "cut" ? "is-on" : ""} onClick={() => onTab("cut")}>
-              How it&apos;s cut · {presets.length}
+              VFX editing style · {presets.length}
             </button>
             <button type="button" role="tab" aria-selected={tab === "video"} className={`mvc-tnu${tab === "video" ? " is-on" : ""}`} onClick={() => onTab("video")}>
               From a video
@@ -185,23 +185,23 @@ export function StylePicker({
                 ? `times measured against ${songLabel}`
                 : tab === "cut"
                   ? "drop a song and these become its real times"
-                  : "the picture itself, never the editing"}
+                  : "what the picture is made of — never the editing"}
           </span>
           {tab !== "video" && (
-            <button type="button" className="mvc-surprise" onClick={onSurprise} title="Pick a look and a cut for me — never the ones already set">
+            <button type="button" className="mvc-surprise" onClick={onSurprise} title="Pick an art style and a VFX editing style for me — never the ones already set">
               Surprise me
             </button>
           )}
           <button type="button" className="mvc-mx" aria-label="Close" onClick={onClose}>✕</button>
         </div>
 
-        {/* ---------------------------- HOW IT'S CUT ---------------------------- */}
+        {/* ---------------------------- VFX EDITING STYLE ---------------------------- */}
         {tab === "cut" && (
           <div className="mvc-mb mvc-mix">
             {picking ? (
               <div className="mvc-choose">
                 <div className="mvc-chh">
-                  <p className="mvc-plab">{picking === "a" ? "The first editing style" : "The second editing style"}</p>
+                  <p className="mvc-plab">{picking === "a" ? "The first VFX editing style" : "The second VFX editing style"}</p>
                   <button type="button" className="mvc-again" onClick={() => setPicking(null)}>Back to the mix</button>
                 </div>
                 <ul className="mvc-list mvc-grid">
@@ -243,7 +243,7 @@ export function StylePicker({
             ) : (
               <>
                 <div className="mvc-mixhead">
-                  <p className="mvc-plab">{b ? "Mixing two editing styles" : "One editing style"}</p>
+                  <p className="mvc-plab">{b ? "Mixing two VFX editing styles" : "One VFX editing style"}</p>
                   <span className="mvc-rate">About {cutsPerMinute(mixed, bpm)} cuts a minute</span>
                 </div>
 
@@ -334,19 +334,19 @@ export function StylePicker({
                   </div>
                 </div>
 
-                <p className="mvc-foot">Pick one style, or two and slide between them. Nothing is used until you press {b ? "Use this mix" : `Use ${a.name}`}.</p>
+                <p className="mvc-foot">Pick one VFX editing style, or two and slide between them. Nothing is used until you press {b ? "Use this mix" : `Use ${a.name}`}.</p>
               </>
             )}
           </div>
         )}
 
-        {/* ---------------------------- HOW IT LOOKS ---------------------------- */}
+        {/* ---------------------------- ART STYLE ---------------------------- */}
         {tab === "look" && (
           <div className="mvc-mb">
             <div className="mvc-big">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <figure><img onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} src={bigLook.image} alt={`A frame rendered as ${bigLook.name}`} />{lookFor(look, mixed) === bigLook.id && <span className="mvc-chz">{look === "auto" ? "Chosen by the director" : "Chosen"}</span>}</figure>
-              <div className="mvc-gen">rendering style</div>
+              <div className="mvc-gen">art style</div>
               <h3>{bigLook.name}</h3>
               <p>{bigLook.plain}</p>
               <div className="mvc-use-row">

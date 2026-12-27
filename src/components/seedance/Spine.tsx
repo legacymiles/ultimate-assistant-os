@@ -1,11 +1,13 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// The timeline — three lanes, and only three.
+// The timeline — four lanes.
 //
 //   Video prompts   the film, laid end to end. Every prompt lives here.
 //   Song            the waveform, and the clock
 //   Lip sync        ranges of song that get sung. No prompts in here.
+//   Custom VFX pacing  how a stretch is cut and moves (one of 10 presets);
+//                   set from a shot's sheet it follows the shot.
 //
 // The song sits in the middle on purpose: the video lane and the lip-sync lane
 // are both against the waveform, so lining a vocal up with a shot is a matter
@@ -18,7 +20,8 @@ import { mergedCinema } from "@/lib/seedance/prompt";
 import { layout, lipOverlap, songSec, sortLip, spanSec, videoSec } from "@/lib/seedance/reel";
 import type { Reel } from "@/lib/seedance/types";
 import { Icon } from "../icons";
-import { LipRangeView, VideoBlockView } from "./Blocks";
+import { LipRangeView, PacingBlockView, VideoBlockView } from "./Blocks";
+import { followPrompts } from "@/lib/seedance/direction/vfxBlocks";
 import { SONG_HEIGHT, SongBar } from "./SongBar";
 
 const LABEL_W = 122;
@@ -57,6 +60,9 @@ export interface SpineProps {
   onMoveLip: (id: string, startSec: number, durationSec: number) => void;
   onNudgeLip: (id: string, deltaSec: number) => void;
   onDeleteLip: (id: string) => void;
+  onAddPacing: (atSec?: number) => void;
+  onMovePacing: (id: string, startSec: number, durationSec: number) => void;
+  onDeletePacing: (id: string) => void;
   onPickSong: () => void;
   onClearSong: () => void;
 }
@@ -81,7 +87,12 @@ export function Spine(p: SpineProps) {
   const song = songSec(reel);
 
   const placed = useMemo(() => layout(reel), [reel]);
+  const pacingBlocks = useMemo(
+    () => followPrompts(reel.directions ?? [], placed.map((q) => ({ id: q.block.id, startSec: q.startSec, durationSec: q.durationSec }))),
+    [reel.directions, placed],
+  );
   const lip = useMemo(() => sortLip(reel.lipsync), [reel.lipsync]);
+  const PACE_H = 42;
   const sungSec = lip.reduce((s, r) => s + r.durationSec, 0);
 
   const every = tickEvery(pxPerSec);
@@ -365,6 +376,55 @@ export function Spine(p: SpineProps) {
               {!lip.length && (
                 <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
                   Click anywhere here to mark a stretch that gets sung.
+                </span>
+              )}
+            </div>
+          </Row>
+
+          {/* ---- Custom VFX pacing --------------------------------------- */}
+          <Row
+            label="VFX pacing"
+            icon={<Icon.Sparkles width={12} height={12} />}
+            height={PACE_H}
+            tint="oklch(0.5 0.12 330 / 0.05)"
+            accent="oklch(0.78 0.14 330)"
+            note={pacingBlocks.length ? `${pacingBlocks.length}` : undefined}
+            action={
+              <button
+                onClick={() => p.onAddPacing()}
+                aria-label="Add Custom VFX pacing"
+                title="Add Custom VFX pacing"
+                className="flex h-5 w-5 items-center justify-center rounded border border-line text-ink-muted transition hover:text-ink"
+              >
+                <Icon.Plus width={12} height={12} />
+              </button>
+            }
+          >
+            <div className="relative" style={{ width: laneW, height: PACE_H }}>
+              <button
+                type="button"
+                aria-label="Add Custom VFX pacing at the clicked moment"
+                className="absolute inset-0 z-0 cursor-copy"
+                onClick={(e) => {
+                  const box = e.currentTarget.getBoundingClientRect();
+                  p.onAddPacing(Math.max(0, Math.min(total, (e.clientX - box.left) / pxPerSec)));
+                }}
+              />
+              {pacingBlocks.map((b) => (
+                <PacingBlockView
+                  key={b.id}
+                  block={b}
+                  linked={!!b.promptId}
+                  selected={p.selectedId === b.id}
+                  pxPerSec={pxPerSec}
+                  onSelect={() => p.onSelect(b.id)}
+                  onMove={(st, d) => p.onMovePacing(b.id, st, d)}
+                  onDelete={() => p.onDeletePacing(b.id)}
+                />
+              ))}
+              {!pacingBlocks.length && (
+                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center whitespace-nowrap text-[11px] text-ink-faint">
+                  Click here to set how a stretch is cut — Slow Burn up to Chaos Mode.
                 </span>
               )}
             </div>

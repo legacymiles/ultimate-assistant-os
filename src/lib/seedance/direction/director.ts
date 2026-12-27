@@ -46,6 +46,8 @@ import { COVERAGE_KINDS, autoCoverage, normalize, rebalance, targetSeconds, type
 import { BROLL_CATEGORIES, brollBank, type BrollShot } from "./broll";
 import { pickSurprises, type Surprise } from "./surprise";
 import { enforceFlashBudget } from "./qc";
+import { applyEnergy } from "./energy";
+import { applyDirections, type Adaptation, type DirectionBlock, type LipBlock } from "./vfxBlocks";
 
 export interface DirectInput {
   map: MusicMap;
@@ -75,6 +77,17 @@ export interface DirectInput {
   coverage?: "auto" | Partial<CoverageMix>;
   /** How much visual surprise, 0–1. Default 0.5; 0 = none. */
   surprise?: number;
+  /**
+   * The energy pass (energy.ts): intro held back, build-ups that accelerate,
+   * drops that hit, breakdowns that slow, an outro that fades. On by default.
+   */
+  energy?: boolean;
+  /**
+   * The owner's own timeline blocks (vfxBlocks.ts): VFX Direction Blocks re-cut
+   * their stretch, Lip Sync Blocks protect the performance. Applied last, so a
+   * block the owner placed by hand always beats the director's own choices.
+   */
+  blocks?: { directions: DirectionBlock[]; lips: LipBlock[] };
 }
 
 export interface SlotPlan extends CoverageSlot {
@@ -110,6 +123,8 @@ export interface Decision {
 }
 
 export interface Direction {
+  /** What lip-sync protection changed in the owner's blocks, and why. */
+  adapted?: Adaptation[];
   slots: SlotPlan[];
   edl: Edl;
   treatment: string;
@@ -1182,18 +1197,46 @@ function treatmentOf(input: DirectInput, slots: SlotPlan[], edl: Edl, decisions:
 export function direct(input: DirectInput): Direction {
   const seed = seedOf(input);
   const slots = planCoverage(input, rngFrom(seed));
-  const { edl, decisions, removed } = cutEdl(input, slots, rngFrom(seed ^ 0x9e3779b9));
+  const { edl, decisions, removed, adapted } = withEnergy(input, slots, cutEdl(input, slots, rngFrom(seed ^ 0x9e3779b9)));
   const cov = coverageFor(input);
   const coverage = { target: cov.mix, actual: actualCoverage(slots, input.map.durationSec), why: cov.why, auto: cov.auto };
-  return { slots, edl, treatment: treatmentOf(input, slots, edl, decisions, coverage), decisions, removed, coverage };
+  return { slots, edl, treatment: treatmentOf(input, slots, edl, decisions, coverage), decisions, removed, coverage, adapted };
 }
 
 /** Re-cut against coverage that already exists (Director Mode edited the board). */
 export function recut(input: DirectInput, slots: SlotPlan[]): Direction {
-  const { edl, decisions, removed } = cutEdl(input, slots, rngFrom(seedOf(input) ^ 0x9e3779b9));
+  const { edl, decisions, removed, adapted } = withEnergy(input, slots, cutEdl(input, slots, rngFrom(seedOf(input) ^ 0x9e3779b9)));
   const cov = coverageFor(input);
   const coverage = { target: cov.mix, actual: actualCoverage(slots, input.map.durationSec), why: cov.why, auto: cov.auto };
-  return { slots, edl, treatment: treatmentOf(input, slots, edl, decisions, coverage), decisions, removed, coverage };
+  return { slots, edl, treatment: treatmentOf(input, slots, edl, decisions, coverage), decisions, removed, coverage, adapted };
 }
+
+/**
+ * The energy pass on top of the cut, then the flash budget again: the pass may
+ * add flashes at a drop and the ceiling must hold whatever a style asks for.
+ */
+function withEnergy(input: DirectInput, slots: SlotPlan[], cut: { edl: Edl; decisions: Decision[]; removed: string[] }): { edl: Edl; decisions: Decision[]; removed: string[]; adapted: Adaptation[] } {
+  if (input.energy === false && !input.blocks) return { ...cut, adapted: [] };
+  const intensity = clamp(input.preset.vfx.intensity * (input.intensity ?? 1), 0, 1);
+  const off = new Set(input.disabled ?? []);
+  const e = input.energy === false ? { edl: cut.edl, decisions: [] as Decision[] } : applyEnergy(cut.edl, input.map, input.preset, slots, intensity);
+  // A technique the owner switched off stays off, whatever the pass reached for.
+  const edl: Edl = off.size
+    ? { ...e.edl, events: e.edl.events.map((ev) => ({ ...ev, fx: ev.fx.filter((f) => !off.has(f.id)), transitionIn: ev.transitionIn && off.has(ev.transitionIn.id) ? undefined : ev.transitionIn })), overlays: e.edl.overlays.filter((o) => !off.has(o.id)), grades: e.edl.grades.map((g) => ({ ...g, stack: g.stack.filter((x) => !off.has(x.id)) })) }
+    : e.edl;
+  let blocked = edl;
+  const adapted: Adaptation[] = [];
+  const blockDecisions: Decision[] = [];
+  if (input.blocks && (input.blocks.directions.some((d) => d.enabled) || input.blocks.lips.length)) {
+    const r = applyDirections(edl, { map: input.map, directions: input.blocks.directions, lips: input.blocks.lips, coverage: slots, lipSlots: slots.map((s) => s.sings) });
+    blocked = r.edl;
+    for (const n of r.notes) blockDecisions.push({ atSec: 0, what: n, why: "your VFX Direction Block" });
+    for (const a of r.adapted.slice(0, 40)) blockDecisions.push({ atSec: a.atSec, what: `lip sync: ${a.from} → ${a.to ?? "removed"}`, why: a.why });
+    adapted.push(...r.adapted);
+  }
+  const safe = enforceFlashBudget(blocked);
+  return { edl: safe.edl, decisions: [...cut.decisions, ...e.decisions, ...blockDecisions].sort((a, b) => a.atSec - b.atSec), removed: [...cut.removed, ...safe.removed], adapted };
+}
+
 
 export type { FxUse };

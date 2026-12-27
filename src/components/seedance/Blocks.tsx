@@ -18,6 +18,7 @@ import { SINGS, blockSkin, secs } from "@/lib/seedance/constants";
 import { overrideCount, paletteOf, posterOf } from "@/lib/seedance/prompt";
 import { MAX_BLOCK_SEC, MAX_LIP_SEC, MIN_BLOCK_SEC, MIN_LIP_SEC } from "@/lib/seedance/reel";
 import type { LipRange, PlacedPrompt } from "@/lib/seedance/types";
+import { MIN_DIRECTION_SEC, pacing, type DirectionBlock } from "@/lib/seedance/direction/vfxBlocks";
 import type { CinemaSelection } from "@/lib/studio/cinema";
 import { Icon } from "../icons";
 
@@ -405,6 +406,111 @@ export function LipRangeView({
         onUp={end}
         label="Trim the end"
       />
+    </div>
+  );
+}
+
+/**
+ * One Custom VFX pacing block on its lane: the preset's colour and name, drag to
+ * move, edges to trim. A block set from a shot's sheet follows that shot; moving
+ * it by hand here frees it (the parent clears its link).
+ */
+export function PacingBlockView({
+  block,
+  selected,
+  pxPerSec,
+  linked,
+  onSelect,
+  onMove,
+  onDelete,
+}: {
+  block: DirectionBlock;
+  selected: boolean;
+  pxPerSec: number;
+  /** Set from a shot — it follows that shot. */
+  linked: boolean;
+  onSelect: () => void;
+  onMove: (startSec: number, durationSec: number) => void;
+  onDelete: () => void;
+}) {
+  const p = pacing(block.pacing);
+  const width = Math.max(22, block.durationSec * pxPerSec);
+  const drag = useRef<{ mode: "move" | "left" | "right"; x: number; start: number; dur: number; moved: boolean } | null>(null);
+  const begin = (mode: "move" | "left" | "right") => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    drag.current = { mode, x: e.clientX, start: block.startSec, dur: block.durationSec, moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    onSelect();
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const delta = (e.clientX - d.x) / pxPerSec;
+    if (!d.moved && Math.abs(e.clientX - d.x) < 4) return;
+    d.moved = true;
+    if (d.mode === "move") onMove(Math.max(0, d.start + delta), d.dur);
+    else if (d.mode === "right") onMove(d.start, Math.max(MIN_DIRECTION_SEC, d.dur + delta));
+    else {
+      const dur = Math.max(MIN_DIRECTION_SEC, d.dur - delta);
+      onMove(Math.max(0, d.start + (d.dur - dur)), dur);
+    }
+  };
+  const end = (e: React.PointerEvent) => {
+    drag.current = null;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+  };
+  const edge = `oklch(0.74 0.16 ${p.hue})`;
+  return (
+    <div
+      className="sd-block group absolute top-1 bottom-1 flex items-center overflow-hidden rounded-[8px]"
+      data-pacing={p.id}
+      style={{
+        left: block.startSec * pxPerSec,
+        width,
+        opacity: block.enabled ? 1 : 0.4,
+        background: `linear-gradient(90deg, oklch(0.42 0.13 ${p.hue} / 0.55), oklch(0.32 0.09 ${p.hue} / 0.35))`,
+        border: `1px solid ${selected ? edge : `oklch(0.6 0.12 ${p.hue} / 0.6)`}`,
+        boxShadow: selected ? `0 10px 26px -14px ${edge}` : "none",
+      }}
+    >
+      <button
+        type="button"
+        onPointerDown={begin("move")}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            onMove(Math.max(0, block.startSec - (e.shiftKey ? 1 : 0.1)), block.durationSec);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            onMove(block.startSec + (e.shiftKey ? 1 : 0.1), block.durationSec);
+          } else if (e.key === "Delete" || e.key === "Backspace") {
+            e.preventDefault();
+            onDelete();
+          }
+        }}
+        aria-label={`Custom VFX pacing ${p.name} from ${secs(block.startSec)} for ${secs(block.durationSec)}${linked ? ", follows its shot" : ""}`}
+        aria-pressed={selected}
+        className="absolute inset-0 z-10 cursor-grab touch-none text-left active:cursor-grabbing focus-visible:outline-none"
+      />
+      <div className="pointer-events-none flex min-w-0 flex-1 items-center gap-1.5 px-2">
+        <span className="shrink-0 text-[10px] font-bold tabular-nums" style={{ color: edge }}>{p.n}</span>
+        {width >= 70 && (
+          <span className="truncate text-[10px] font-semibold uppercase tracking-[0.07em]" style={{ color: edge }}>
+            {p.name}
+          </span>
+        )}
+        {width >= 150 && <span className="ml-auto shrink-0 text-[9px] tabular-nums text-ink-muted">{Math.round(block.intensity * 100)}%</span>}
+      </div>
+      <TrimHandle side="left" color={edge} onDown={begin("left")} onMove={move} onUp={end} label="Trim the start" />
+      <TrimHandle side="right" color={edge} onDown={begin("right")} onMove={move} onUp={end} label="Trim the end" />
     </div>
   );
 }

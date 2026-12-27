@@ -245,8 +245,8 @@ export function handoffWarning(h: CreateHandoff, reel: Reel): string {
   }
 
   const rails: string[] = [];
-  if (h.look && h.look !== reel.look) rails.push("the look");
-  if (h.cut && h.cut !== reel.cut) rails.push("the cut");
+  if (h.look && h.look !== reel.look) rails.push("the art style");
+  if (h.cut && h.cut !== reel.cut) rails.push("the VFX editing style");
   if (rails.length) changes.push(`change ${joinWords(rails)}`);
 
   if (h.song && h.song.name !== reel.song?.name) changes.push("swap the track");

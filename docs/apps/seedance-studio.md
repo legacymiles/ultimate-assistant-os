@@ -2,7 +2,7 @@
 
 Route: `/apps/seedance-studio` · Category: Video · Live
 
-Record reviewed: 2026-12-24
+Record reviewed: 2026-12-26
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -11,9 +11,21 @@ Record reviewed: 2026-12-24
 
 ## What it does
 
-An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. The track is decoded in the browser and never uploaded — tempo, bar lines, sections, energy and the exact moments it drops are all measured locally and free. A listening model transcribes the words with their times (or paste your own lyrics and have them timed), and then Jarvis's Studio chat — the same @-mentioned workflows, the same people out of your Photos library, the same camera deck, the same uploads — plans the film as a SCORE: a shot sheet where every cut is pinned to a second of the track, snapped to a measured bar line, and landing on the drops. Lip-sync ranges say which seconds are sung to camera, and on those cuts the words outrank the prompt: the performer is on camera, mouthing those exact words, and the visual idea becomes the world around them. The board is editable after the plan and after the render — move a cut, split it, lock it, toggle whether it sings, rewrite the woven prompt, or render one cut on its own before committing the queue — with a second board showing just the cuts that sing. The film renders free on the owner's own GPU, every clip trimmed back to its planned slot so the picture cannot drift, and the song laid over it at full level as the master. The original three-lane cutting room is still there behind a toggle. Video prompts run end to end under the track — add them with a +, drag to reorder, drag an edge to trim, and open any one to write its prompt, attach reference images and set the Studio camera deck: Film setup (genre, era, tempo), Camera, Movement as ordered #tokens, Style, Color palette and Lighting, all layered over a reel-wide direction every block inherits. The first image becomes that block's artwork, so the lane reads as a storyboard before anything is rendered. The song lane draws the real waveform, decoded in the browser. The lip-sync lane holds plain ranges — no prompts, just drag and trim them onto the seconds you want sung; whichever video prompts they land on turn amber and lip-sync to the audio, while the rest play under the music. Wired to Seedance 2 through the Vercel AI Gateway (real video when AI_GATEWAY_API_KEY is set), with graded stand-ins so the cutting room is fully usable offline.
+An audio-driven video engine: drop a song and the film is cut TO it, not laid over it. The track is decoded in the browser and never uploaded — tempo, bar lines, sections, energy and the exact moments it drops are all measured locally and free. A listening model transcribes the words with their times (or paste your own lyrics and have them timed), and then Jarvis's Studio chat — the same @-mentioned workflows, the same people out of your Photos library, the same uploads — plans the film as a SCORE: a shot sheet where every cut is pinned to a second of the track, snapped to a measured bar line, and landing on the drops. Lip-sync ranges say which seconds are sung to camera, and on those cuts the words outrank the prompt: the performer is on camera, mouthing those exact words, and the visual idea becomes the world around them. The board is editable after the plan and after the render — move a cut, split it, lock it, toggle whether it sings, rewrite the woven prompt, or render one cut on its own before committing the queue — with a second board showing just the cuts that sing. The film renders free on the owner's own GPU, every clip trimmed back to its planned slot so the picture cannot drift, and the song laid over it at full level as the master. The original three-lane cutting room is still there behind a toggle. Video prompts run end to end under the track — add them with a +, drag to reorder, drag an edge to trim, and open any one to write its prompt, attach reference images, pick one of your own videos for it and set its Custom VFX pacing; the reel's Art style and VFX editing style apply to every block. Your own videos can be added in the chat and in Director and cut to the song instead of (or alongside) H3 shots. The first image becomes that block's artwork, so the lane reads as a storyboard before anything is rendered. The song lane draws the real waveform, decoded in the browser. The lip-sync lane holds plain ranges — no prompts, just drag and trim them onto the seconds you want sung; whichever video prompts they land on turn amber and lip-sync to the audio, while the rest play under the music. Wired to Seedance 2 through the Vercel AI Gateway (real video when AI_GATEWAY_API_KEY is set), with graded stand-ins so the cutting room is fully usable offline.
 
 ## Features
+
+### Your videos, Custom VFX pacing, and Film setup gone (2026-12-26)
+
+- **Add your own videos, in the chat and in Director** (owner, 2026-12-26: *"make sure i can add videos so u can edit them on the regular chat and director"*). The **Your videos** tray (`src/components/seedance/YourVideos.tsx` + `your-videos.css`) takes as many clips as you like by drop, "+ Add videos" or the chat's attach button. Each one goes to the PC bridge's `/clip` (`tools/studio-bridge/server.mjs`), which returns its length, size, a thumbnail and a motion curve (`clips.mjs` `motionFrom`, 64×36 grey frames at 4 fps). The tray shows a thumbnail, the length and a calm / some / lots-of-movement word. Two upload at a time; a failure is logged (`reportCaught`) and keeps Retry / Forget.
+- **Create edits your videos into the song.** With clips in the tray, the button reads **Edit my N videos** and `editFromClips` (`src/lib/seedance/create/yourVideos.ts`) plans the cut with the chosen VFX editing style, picks which clip and which second fills each slot by its motion against the song's energy (`footage.ts` `planFootage`), and sends it to the bridge's `/edit` with the clips — no H3 needed.
+- **Director lays your videos on the timeline.** "Edit my N videos into this song" turns an empty timeline into shots cut from the clips (`shotsFromClips`, 1–15 s each, ending on the song's last second); on a timeline that already has shots it fills only those with no video (`layOnShots`). Each prompt's sheet has a **Your video** picker ("None — make this shot with H3 on my PC" or a clip) and a **Starts at** slider.
+- **Make my video** (Director header) makes what is missing on the PC (H3 for shots with no video), keeps every piece already made, and cuts it all to the song (`timeline.client.ts` `makeTimeline` → `/film` then `/edit`). The result panel plays it, with Download and "Make it again with my changes"; failures show Add the song / Try again / Dismiss.
+- **Every moment plays the shot that owns it** (`timeline.ts` `pinToTime`). Measured before the fix: a 25-shot reel cut from three videos never showed the boxer clip once, because the re-cut drew from the other pieces.
+- **Custom VFX pacing** — a fourth lane under Lip sync and a section in every prompt's sheet (`PacingPicker.tsx`, `Blocks.tsx` `PacingBlockView`, engine `src/lib/seedance/direction/vfxBlocks.ts`). Ten presets from 1 calmest to 10 wildest: Slow Burn, Weightless, Flow State, Hypnotic Loop, Pulse, Speed Ramp, Impact Cuts, Rapid Fire, Explosive, Chaos Mode — each says what it does, with an intensity slider and what it reacts to (beats, bass, snares, vocals, melody, drops, freestyle, no sync). Picked on a prompt, the block follows that shot when it moves or is resized and goes when the shot is deleted (`followPrompts`); added on the lane (+ or a click), it is free and can be dragged, trimmed, nudged with arrows and deleted.
+- **Renamed across the app:** "How it looks" → **Art style**, "How it's cut" → **VFX editing style** (Create, the style wall, the picker, the chat, Director, the handoff).
+- **Film setup removed** (owner: *"the film setup settings should be deleted … the lighting, camera, tempo era, etc"*). The camera deck is gone from Director's prompts and from the Create chat; old reels lose their stored deck on load (`SeedanceStudio.tsx` `withoutDeck`). A prompt is now its words, its video, its pacing and its reference images.
+- **Director saves by itself** a moment after every change, so the cut, your videos and the pacing survive a refresh (the song file still has to be dropped in again; it is never uploaded).
 
 ### Song first, then a wall of 40 director styles (2026-12-24)
 
@@ -109,6 +121,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
+
+- Videos can be added in BOTH the Create chat and Director, and an upload that fails says why and keeps a Retry.
+- An edit of your videos uses every clip it planned: each moment plays the shot (and clip) that owns it on the timeline.
+- A pacing block picked on a prompt follows that prompt; deleting the prompt deletes its pacing.
+- No "Film setup", camera deck, lighting, era or tempo controls anywhere in the app.
+- The words "Art style" and "VFX editing style" are used everywhere; "How it looks" / "How it's cut" are not.
+- Director's reel survives a refresh without pressing Save.
 
 - Dropping a song still measures it in the browser with no upload and no key.
 - Any audio a browser can decode is accepted — speech, ambient, effects, a video's sound — and audio with no steady beat never shows or ranks by a made-up BPM.
@@ -207,15 +226,20 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/seedance/audio/music-map.real.test.ts`
 - `src/lib/seedance/audio/music-map.test.ts`
 - `src/lib/seedance/audio/transcribe.test.ts`
+- `src/lib/seedance/create/footage.test.ts`
 - `src/lib/seedance/create/fromVideo.test.ts`
 - `src/lib/seedance/create/mix.test.ts`
 - `src/lib/seedance/create/plan.test.ts`
 - `src/lib/seedance/create/preview.test.ts`
 - `src/lib/seedance/create/styleWall.test.ts`
 - `src/lib/seedance/create/styles.test.ts`
+- `src/lib/seedance/create/timeline.test.ts`
 - `src/lib/seedance/create/tune.test.ts`
+- `src/lib/seedance/create/yourVideos.test.ts`
 - `src/lib/seedance/direction/coverage.test.ts`
 - `src/lib/seedance/direction/director.test.ts`
+- `src/lib/seedance/direction/energy.test.ts`
+- `src/lib/seedance/direction/vfxBlocks.test.ts`
 - `src/lib/seedance/filmSetup.test.ts`
 - `src/lib/seedance/handoff.test.ts`
 - `src/lib/seedance/presets/presets.test.ts`

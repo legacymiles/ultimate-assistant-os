@@ -133,7 +133,7 @@ export function FromVideoTab({ presets, bpm, songLabel, onUse, onUseCut }: Props
 
           <div className="mvc-rogrid">
             <div className="mvc-rocard">
-              <span className="mvc-rolab">How it looks</span>
+              <span className="mvc-rolab">Art style</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={lookImage(read.lookMatch.look)} alt={`A frame rendered as ${look?.name ?? read.lookMatch.look}`} />
               <h4>{look?.name ?? read.lookMatch.look}</h4>
