@@ -643,6 +643,17 @@ small, .small { font-size: 15px; }
 /* ----- chat ----------------------------------------------------------------- */
 
 .chat { display: flex; flex-direction: column; gap: 18px; }
+
+/* Create is one conversation now, so the chat is the tall thing on the page
+   rather than a panel in the corner: it scrolls inside its own panel and the
+   composer under it never leaves the screen. (26 Dec 2026) */
+.chat { max-height: min(58vh, 620px); overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
+.chat .refs { margin: 0 0 10px; }
+.chat .refs img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
+/* Accept sits IN the answer, where the owner reads it - not in a form below.
+   "i can accept or keep talking to the ai in the chat" (26 Dec 2026). */
+.accept-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.accept-row .muted { font-size: 14px; }
 .msg { display: flex; gap: 14px; max-width: 64ch; }
 .msg-you { margin-left: auto; flex-direction: row-reverse; }
 .msg i { flex: none; width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; font-family: var(--mono); font-size: 15px; font-style: normal; background: var(--glass-hi); border: 1px solid var(--edge); }

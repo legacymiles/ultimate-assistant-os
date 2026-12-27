@@ -1,4 +1,4 @@
-import { errorResponse, HttpError, readJson } from "@/lib/image-studio/styleprint/server/access";
+import { errorResponse, HttpError, readJson, str } from "@/lib/image-studio/styleprint/server/access";
 import { getDraft, getStyleprint, putDraft, putStyleprint } from "@/lib/image-studio/styleprint/server/store";
 import { spendGate } from "@/lib/image-studio/styleprint/server/quota";
 import { direct } from "@/lib/image-studio/styleprint/server/ai";
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       const refs = (await Promise.all(draft.referenceIds.slice(-2).map((id) => refDataUrl(id).catch(() => null)))).filter(
         (url): url is string => typeof url === "string",
       );
-      const out = await direct(draft, instruction, draft.chat, undefined, refs);
+      const out = await direct(draft, instruction, draft.chat, undefined, refs, str(body.brain, 120));
       if (!out.offline) await gate.charge();
       const before = draft.spec;
       const next = {
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
 
     const style = await getStyleprint(styleId!);
     if (!style || style.ownerId !== gate.who.id) throw new HttpError(403, "You can only refine a style you made. Remix it to make it yours.");
-    const out = await direct(style, instruction, []);
+    const out = await direct(style, instruction, [], undefined, [], str(body.brain, 120));
     if (!out.offline) await gate.charge();
     const before = style.spec;
     const next = { ...style, spec: out.spec, version: out.version, history: out.history, updatedAt: new Date().toISOString() };

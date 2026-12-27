@@ -125,8 +125,10 @@ export function useStyleprint() {
   const actions = useMemo(
     () => ({
       /** Read a reference picture into a style spec. */
-      analyse: (images: string[], hint: string, draftId?: string) =>
-        run("analyse", () => call<{ draft: StyleDraft; scrubbed: string[]; offline?: boolean; warning?: string }>("/analyse", { method: "POST", body: JSON.stringify({ images, hint, draftId }) })),
+      analyse: (images: string[], hint: string, draftId?: string, brain?: string) =>
+        run("analyse", () =>
+          call<{ draft: StyleDraft; scrubbed: string[]; offline?: boolean; warning?: string }>("/analyse", { method: "POST", body: JSON.stringify({ images, hint, draftId, brain }) }),
+        ),
 
       draft: (id: string) => run("draft", () => call<{ draft: StyleDraft }>(`/drafts?id=${encodeURIComponent(id)}`)),
       drafts: () => run("drafts", () => call<{ drafts: StyleDraft[] }>("/drafts")),
@@ -135,7 +137,7 @@ export function useStyleprint() {
       dropDraft: (id: string) => run("delete", () => call<{ ok: true }>(`/drafts?id=${encodeURIComponent(id)}`, { method: "DELETE" })),
 
       /** One instruction to the Style Director. */
-      direct: (body: { draftId?: string; styleprintId?: string; instruction: string }) =>
+      direct: (body: { draftId?: string; styleprintId?: string; instruction: string; brain?: string }) =>
         run("direct", () =>
           call<{ reply: string; spec: StyleSpec; version: number; changed: string[]; diff: FacetDiffLike[]; draft?: StyleDraft; style?: Styleprint; offline?: boolean; warning?: string }>("/direct", {
             method: "POST",

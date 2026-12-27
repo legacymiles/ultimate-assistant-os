@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       referenceIds.push(id);
     }
 
-    const read = await analyse(images, str(body.hint, 300));
+    const read = await analyse(images, str(body.hint, 300), str(body.brain, 120));
     if (!read.offline) await gate.charge();
 
     const existing = body.draftId ? await getDraft(v.id(body.draftId, "draft id")) : null;

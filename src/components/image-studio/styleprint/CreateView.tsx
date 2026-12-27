@@ -1,35 +1,64 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// Create — the reverse-engineering studio.
+// Create — one chat you talk a style into.
 //
-// Upload → read → refine with the Style Director → PROVE it on three unrelated
-// subjects → name it → approve. Nothing becomes a Styleprint until the last
-// step: the draft lives in its own table and is never listed, published or
-// reachable by anyone else, so "approve before save" is a fact about the data
-// and not a flag on a screen.
+// The owner, 26 Dec 2026: *"change the 'create' tab i want it to have my
+// universal jarvis chat. i also change it so i can talk to my website about
+// the style that i want i can accept or keep talking to the ai in the chat and
+// telling what i mean instead."*
+//
+// What this replaced: seven numbered steps, a drop zone, a separate "what do
+// you like about it?" box, a hand-written textarea for the Director and a name
+// form at the bottom — four places to type on one screen, which is the
+// questionnaire the owner has asked twice to be rid of.
+//
+// What it is now:
+//
+//   left   THE conversation, in the one composer every chat here uses
+//          (chat-shell/ChatComposer — the same component, the same growing
+//          box, the same attach button with WORDS on it, the same brain
+//          dropdown as the Generate screen beside it).
+//   right  the style itself, filling in as you talk, with Accept on it.
+//
+// One box decides what a turn means from what it carries, not from a step
+// anybody is "on" — src/lib/image-studio/styleprint/createChat.ts, which is
+// pure and tested. A picture is read. Words change the style. Words with no
+// style yet START one, so a look can be talked into existence with no upload
+// at all. And when it asks what to call it, the next thing said is the name.
+//
+// Accepting is still the only thing that writes a style anyone else could see:
+// the draft lives in its own table and is never listed, published or reachable
+// until then.
 // ---------------------------------------------------------------------------
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChatComposer } from "@/components/chat-shell/ChatComposer";
 import { CATEGORIES, type Category, type FacetDiffLike, type FacetId, type StyleDraft } from "@/lib/image-studio/styleprint/types";
 import { PROOF_LABELS, PROOF_SUBJECTS } from "@/lib/image-studio/styleprint/render";
+import { actionFor, busyLine, canAccept, hintFrom } from "@/lib/image-studio/styleprint/createChat";
 import { filledFacets, specIsUsable } from "@/lib/image-studio/styleprint/spec";
 import { imageUrl, refUrl } from "@/lib/image-studio/styleprint/images";
+import { DEFAULT_BRAIN } from "@/lib/image-studio/styleprint/brains";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import type { Screen } from "./StyleprintApp";
-import { Empty, Field, FeatureRail, Lit, ProviderNotice } from "./parts";
+import { Field, FeatureRail, Lit, ProviderNotice } from "./parts";
+import { ModelPicker } from "../../new-jarvis/ModelPicker";
 import { SpecTable } from "./SpecTable";
 import { Icon } from "./icons";
 
-const STEPS = [
-  { id: "upload", label: "Upload a reference" },
-  { id: "read", label: "Read its look" },
-  { id: "refine", label: "Refine with the Director" },
-  { id: "proof", label: "Prove it on three subjects" },
-  { id: "name", label: "Name it" },
-  { id: "share", label: "Private or published" },
-  { id: "approve", label: "Approve and save" },
-] as const;
+/** One line of the conversation, as it is drawn. */
+interface Msg {
+  role: "you" | "ai";
+  text: string;
+  /** Facets this answer moved, so the chat says what changed without a form. */
+  changed?: string[];
+  /** Pictures sent on this turn, as data URLs. */
+  pics?: string[];
+}
+
+const OPENING =
+  "Tell me the look you want and I will write it as a style — or drop a picture and I will read one out of it. Say it any way you like: “a 90s disposable camera”, “colder, keep the grain”, “what do you see in my picture?”. Nothing is saved until you accept it.";
 
 async function toDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -42,63 +71,130 @@ async function toDataUrl(file: File): Promise<string> {
 
 export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: Screen) => void; draftId?: string }) {
   const [draft, setDraft] = useState<StyleDraft | null>(null);
-  const [files, setFiles] = useState<{ name: string; dataUrl: string }[]>([]);
-  const [hint, setHint] = useState("");
+  const [log, setLog] = useState<Msg[]>([{ role: "ai", text: OPENING }]);
+  const [text, setText] = useState("");
+  const [pics, setPics] = useState<string[]>([]);
   const [scrubbed, setScrubbed] = useState<string[]>([]);
   const [warning, setWarning] = useState("");
   const [diff, setDiff] = useState<FacetDiffLike[]>([]);
-  const [chat, setChat] = useState("");
+  const [awaitingName, setAwaitingName] = useState(false);
+  const [brain, setBrain] = useState(DEFAULT_BRAIN);
   const [visibility, setVisibility] = useState<"private" | "public">("private");
   const [editing, setEditing] = useState(false);
   const [proofing, setProofing] = useState<number | null>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
 
   const { draft: loadDraft } = api;
   useEffect(() => {
     if (!draftId) return;
     void loadDraft(draftId).then((out) => {
-      if (out) setDraft(out.draft);
+      if (!out) return;
+      setDraft(out.draft);
+      // Coming back to a draft shows the conversation it already had, rather
+      // than an empty chat over a half-written style.
+      setLog([
+        { role: "ai", text: OPENING },
+        ...out.draft.chat.map((t) => ({ role: t.role === "user" ? ("you" as const) : ("ai" as const), text: t.text, changed: t.changed })),
+      ]);
     });
   }, [draftId, loadDraft]);
 
-  const step = useMemo(() => {
-    if (!draft) return files.length ? "read" : "upload";
-    if (!specIsUsable(draft.spec)) return "read";
-    if (draft.previews.length >= PROOF_SUBJECTS.length) return draft.name ? "approve" : "name";
-    if (draft.chat.length) return "proof";
-    return "refine";
-  }, [draft, files]);
+  const busy = api.busy === "analyse" || api.busy === "direct" || api.busy === "start" || api.busy === "approve";
+  const action = actionFor({ text, pictures: pics.length, hasDraft: Boolean(draft), awaitingName, busy });
+  const filled = draft ? filledFacets(draft.spec).length : 0;
+  const usable = Boolean(draft && specIsUsable(draft.spec));
 
-  const stepIndex = STEPS.findIndex((s) => s.id === step);
+  const say = useCallback((m: Msg) => setLog((prev) => [...prev, m]), []);
 
-  const pick = useCallback(async (list: FileList | null) => {
-    if (!list?.length) return;
-    const out: { name: string; dataUrl: string }[] = [];
-    for (const file of Array.from(list).slice(0, 4)) {
+  useEffect(() => {
+    foot.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [log.length, busy]);
+
+  const attach = useCallback(async (files: File[]) => {
+    const out: string[] = [];
+    for (const file of files.slice(0, 4)) {
       if (!file.type.startsWith("image/")) continue;
-      out.push({ name: file.name, dataUrl: await toDataUrl(file) });
+      out.push(await toDataUrl(file));
     }
-    setFiles((prev) => [...prev, ...out].slice(0, 4));
+    setPics((prev) => [...prev, ...out].slice(0, 4));
   }, []);
 
-  const analyse = async () => {
-    const out = await api.analyse(files.map((f) => f.dataUrl), hint, draft?.id);
-    if (!out) return;
-    setDraft(out.draft);
-    setScrubbed(out.scrubbed ?? []);
-    setWarning(out.warning ?? "");
-    setFiles([]);
-  };
-
   const send = async () => {
-    if (!draft || !chat.trim()) return;
-    const instruction = chat.trim();
-    setChat("");
-    const out = await api.direct({ draftId: draft.id, instruction });
-    if (!out?.draft) return;
-    setDraft(out.draft);
+    const said = text.trim();
+    if (action === "nothing") return;
+    setText("");
+
+    if (action === "read") {
+      const sent = pics;
+      setPics([]);
+      say({ role: "you", text: said || "Read this picture.", pics: sent });
+      const out = await api.analyse(sent, hintFrom(said), draft?.id, brain);
+      if (!out) {
+        say({ role: "ai", text: "That didn't go through. Nothing changed — try it again, or tell me the look in words instead." });
+        return;
+      }
+      setDraft(out.draft);
+      setScrubbed(out.scrubbed ?? []);
+      setWarning(out.warning ?? "");
+      setDiff([]);
+      const n = filledFacets(out.draft.spec).length;
+      say({
+        role: "ai",
+        text: out.warning
+          ? `${out.warning} Ask me what I can see and I will read the rest off the picture with you.`
+          : `I read it into ${n} of 14 characteristics, and I can still see the picture. Tell me what to change, or ask me what I see.`,
+      });
+      return;
+    }
+
+    if (action === "name") {
+      setAwaitingName(false);
+      say({ role: "you", text: said });
+      const saved = await api.saveDraft({ id: draft!.id, name: said });
+      const named = saved?.draft ?? ({ ...draft!, name: said } as StyleDraft);
+      setDraft(named);
+      const out = await api.approve({ draftId: named.id, name: said, description: named.description, category: named.category, visibility });
+      if (out) go({ at: "style", id: out.style.id });
+      else say({ role: "ai", text: "I couldn't save it just then. The style is still here — press Accept again when you are ready." });
+      return;
+    }
+
+    say({ role: "you", text: said });
+
+    let target = draft;
+    if (action === "start") {
+      // A style talked into being, with no picture: the screen used to be
+      // unusable until something was uploaded.
+      const started = await api.startDraft({});
+      if (!started) {
+        say({ role: "ai", text: "I couldn't start a style just then. Try again in a moment." });
+        return;
+      }
+      target = started.draft;
+      setDraft(started.draft);
+    }
+    if (!target) return;
+
+    const out = await api.direct({ draftId: target.id, instruction: said, brain });
+    if (!out) {
+      say({ role: "ai", text: "That one didn't go through, so nothing in the style changed. Say it again, or put it another way." });
+      return;
+    }
+    if (out.draft) setDraft(out.draft);
     setDiff(out.diff ?? []);
     setWarning(out.warning ?? "");
+    say({ role: "ai", text: out.reply, changed: out.changed });
+  };
+
+  const accept = async () => {
+    if (!draft || !usable) return;
+    if (!draft.name.trim()) {
+      setAwaitingName(true);
+      say({ role: "ai", text: "Good. What should I call it? Two to four words is plenty — the next thing you say becomes its name and I will save it." });
+      return;
+    }
+    const out = await api.approve({ draftId: draft.id, name: draft.name, description: draft.description, category: draft.category, visibility });
+    if (out) go({ at: "style", id: out.style.id });
   };
 
   const proof = async (n: number) => {
@@ -111,26 +207,30 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
 
   const save = async (field: Partial<StyleDraft>) => {
     if (!draft) return;
-    const next = { ...draft, ...field } as StyleDraft;
-    setDraft(next);
+    setDraft({ ...draft, ...field } as StyleDraft);
     await api.saveDraft({ id: draft.id, ...field });
   };
 
-  const approve = async () => {
-    if (!draft) return;
-    const out = await api.approve({ draftId: draft.id, name: draft.name, description: draft.description, category: draft.category, visibility });
-    if (out) go({ at: "style", id: out.style.id });
-  };
+  const placeholder = useMemo(() => {
+    if (awaitingName) return "Its name — “Direct Flash Night”";
+    if (!draft) return "The look you want — “a 90s disposable camera at a house party”";
+    return draft.referenceIds.length ? "What do you see in my picture? — or: colder, keep the grain" : "Colder, and keep the grain";
+  }, [awaitingName, draft]);
+
+  const lastAi = (() => {
+    for (let i = log.length - 1; i >= 0; i -= 1) if (log[i].role === "ai") return i;
+    return -1;
+  })();
 
   return (
     <>
       <div className="page-head">
         <div>
           <p className="kicker">Create a Styleprint</p>
-          <h1 className="h1">Read a picture&rsquo;s look into a style you can reuse</h1>
+          <h1 className="h1">Talk a look into a style you can reuse</h1>
           <p className="lede">
-            Upload something whose look you want. Styleprint reads fourteen characteristics out of it — light, contrast, colour, camera, lens, composition, texture, technique and the
-            rest — and writes them as a spec you can apply to any subject. It takes the aesthetics, never the photograph.
+            Say the look you want, or drop a picture and have it read. Styleprint writes fourteen characteristics — light, contrast, colour, camera, lens, composition, texture,
+            technique and the rest — and you keep talking until they are right. It takes the aesthetics, never the photograph.
           </p>
         </div>
       </div>
@@ -138,21 +238,12 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
       <FeatureRail
         page="create"
         features={[
-          { icon: "upload", label: "Upload a reference", line: "Up to four pictures of the same look", onClick: () => input.current?.click() },
-          { icon: "wand", label: "Style Director", line: "Change it by saying what you want" },
-          { icon: "eye", label: "Proof on three subjects", line: "See it work on something unrelated" },
-          { icon: "check", label: "Approve before it saves", line: "Nothing is kept until you say so" },
+          { icon: "wand", label: "Say what you want", line: "A picture is optional — words are enough" },
+          { icon: "eye", label: "Ask what it sees", line: "Your picture rides on every message" },
+          { icon: "check", label: "Accept when it's right", line: "Or keep talking — nothing saves until you do" },
+          { icon: "spark", label: "Prove it on three subjects", line: "See it work on something unrelated" },
         ]}
       />
-
-      <ol className="steps" aria-label="Where you are">
-        {STEPS.map((s, i) => (
-          <li className="step" key={s.id} data-state={i < stepIndex ? "done" : i === stepIndex ? "now" : "next"}>
-            <b>{i + 1}</b>
-            <span>{s.label}</span>
-          </li>
-        ))}
-      </ol>
 
       <ProviderNotice me={api.me} />
 
@@ -163,262 +254,231 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
         </div>
       ) : null}
 
-      <div className="split-wide">
+      <div className="split split-wide">
+        {/* ----- the conversation ------------------------------------------ */}
         <div>
-          {/* ----- upload ------------------------------------------------- */}
           <section className="panel">
-            <h2 className="h4">1 · The reference</h2>
-            <Lit label="reference-drop">
-            <button
-              type="button"
-              className="drop"
-              data-primary={files.length ? undefined : ""}
-              onClick={() => input.current?.click()}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                void pick(e.dataTransfer.files);
-              }}
-            >
-              <Icon name="upload" size={30} />
-              <b>Drop a picture here, or choose a file</b>
-              <span>JPG, PNG or WebP, up to 12&nbsp;MB. Four at once if they are all the same look.</span>
-            </button>
+            <Lit label="style-chat">
+              <div className="chat" aria-live="polite">
+                {log.map((m, i) => (
+                  <div className={`msg msg-${m.role === "you" ? "you" : "ai"}`} key={`${i}-${m.text.slice(0, 18)}`}>
+                    <i aria-hidden>{m.role === "you" ? "You" : "S"}</i>
+                    <div className="bubble">
+                      {m.pics?.length ? (
+                        <div className="refs">
+                          {m.pics.map((src, n) => (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={n} src={src} alt="What you sent" />
+                          ))}
+                        </div>
+                      ) : null}
+                      <p>{m.text}</p>
+                      {m.changed?.length ? <p className="changed">Changed: {m.changed.join(", ")}</p> : null}
+                      {m.role === "ai" && i === lastAi && usable && !awaitingName ? (
+                        <div className="accept-row">
+                          <button className="btn" data-primary type="button" onClick={() => void accept()} disabled={api.busy === "approve"}>
+                            <Icon name="check" />
+                            <span>{draft?.name.trim() ? `Accept and save — ${visibility}` : "Accept this style"}</span>
+                          </button>
+                          <span className="muted">or keep talking — nothing is kept until you accept</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+                {busy ? (
+                  <div className="msg msg-ai">
+                    <i aria-hidden>S</i>
+                    <div className="bubble">
+                      <p className="muted">{busyLine(action === "nothing" ? (api.busy === "analyse" ? "read" : "change") : action)}</p>
+                    </div>
+                  </div>
+                ) : null}
+                <div ref={foot} />
+              </div>
             </Lit>
-            <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => void pick(e.target.files)} />
 
-            {files.length ? (
-              <>
-                <div className="refs">
-                  {files.map((f) => (
-                    <figure key={f.name}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={f.dataUrl} alt={f.name} />
-                      <figcaption>{f.name}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-                <Field label="What do you like about it?" hint="optional — it is a hint, not an instruction">
-                  <input className="input" value={hint} onChange={(e) => setHint(e.target.value)} placeholder="The hard flash and the shadow on the wall" />
-                </Field>
-                <button className="btn" data-primary type="button" onClick={() => void analyse()} disabled={api.busy === "analyse"}>
-                  <Icon name="spark" />
-                  <span>{api.busy === "analyse" ? "Reading the look…" : "Read its look"}</span>
-                </button>
-              </>
-            ) : null}
+            <ChatComposer
+              value={text}
+              onChange={setText}
+              onSend={() => void send()}
+              busy={busy}
+              placeholder={placeholder}
+              label="Tell it the look you want"
+              sendLabel={awaitingName ? "Name it" : "Send"}
+              attachLabel="Add a picture to read"
+              attachments={pics}
+              onAttach={(files) => void attach(files)}
+              onRemoveAttachment={(n) => setPics(pics.filter((_, i) => i !== n))}
+              maxAttachments={4}
+              accept="image/*"
+              layout="clear"
+              clear={{ ask: "Say the look you want", askHint: "a picture is optional", settings: "Brain", settingsHint: "free unless you change it" }}
+              controls={<ModelPicker value={brain} onChange={setBrain} up triggerLabel="Brain" />}
+            />
 
             {draft?.referenceIds.length ? (
-              <>
-                <p className="muted" style={{ marginTop: 14 }}>
-                  <Icon name="lock" size={14} /> Your reference {draft.referenceIds.length === 1 ? "picture stays" : "pictures stay"} private forever. Publishing a style publishes its
-                  spec — never the picture it was read from.
-                </p>
-                <div className="refs">
-                  {draft.referenceIds.map((r) => (
-                    <figure key={r}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={refUrl(r, true)} alt="Your reference" />
-                      <figcaption>Private</figcaption>
-                    </figure>
-                  ))}
-                </div>
-              </>
+              <p className="muted" style={{ marginTop: 12 }}>
+                <Icon name="lock" size={14} /> Your reference {draft.referenceIds.length === 1 ? "picture stays" : "pictures stay"} private forever, and {draft.referenceIds.length === 1 ? "is" : "are"}{" "}
+                attached to every message so you can talk about what is actually in {draft.referenceIds.length === 1 ? "it" : "them"}. Publishing a style publishes its spec — never
+                the picture it was read from.
+              </p>
             ) : null}
           </section>
 
-          {/* ----- the spec ----------------------------------------------- */}
-          {draft ? (
+          {/* ----- the proof ---------------------------------------------- */}
+          {usable && draft ? (
             <section className="panel">
               <div className="section-head">
-                <h2 className="h4">2 · What it found</h2>
+                <h2 className="h4">Does it transfer?</h2>
+                <p className="muted">Three subjects that have nothing to do with your reference. If the look holds on all three, it is a style and not a copy.</p>
+              </div>
+              <Lit label="proof-on-three">
+                <div className="grid grid-3">
+                  {PROOF_SUBJECTS.map((subject, n) => {
+                    const shot = draft.previews.find((p) => p.subject === subject);
+                    return (
+                      <figure className="proof" key={subject}>
+                        {shot ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={imageUrl(shot.src, { draft: draft.id })} alt={subject} style={{ background: shot.tint }} />
+                        ) : proofing === n ? (
+                          <div className="shimmer" style={{ aspectRatio: "3 / 4" }} />
+                        ) : (
+                          <div className="proof-empty">
+                            <Icon name="eye" size={26} />
+                            <p>{PROOF_LABELS[n]}</p>
+                          </div>
+                        )}
+                        <figcaption>
+                          <span>{subject}</span>
+                          <button className="btn btn-sm" type="button" onClick={() => void proof(n)} disabled={proofing !== null}>
+                            <Icon name="spark" size={16} />
+                            <span>{shot ? "Draw again" : proofing === n ? "Drawing…" : "Draw this one"}</span>
+                          </button>
+                        </figcaption>
+                      </figure>
+                    );
+                  })}
+                </div>
+              </Lit>
+            </section>
+          ) : null}
+        </div>
+
+        {/* ----- the style, as it stands ------------------------------------ */}
+        <aside>
+          <section className="panel panel-sticky">
+            <div className="section-head">
+              <h2 className="h4">The style, right now</h2>
+              {draft ? (
                 <div className="row">
                   <span className="tag">
-                    {filledFacets(draft.spec).length} of 14 described · v{draft.version}
+                    {filled} of 14 described · v{draft.version}
                   </span>
                   <button type="button" className="btn btn-sm" onClick={() => setEditing((e) => !e)}>
                     <Icon name="wand" size={16} />
                     <span>{editing ? "Done editing" : "Edit by hand"}</span>
                   </button>
                 </div>
-              </div>
-
-              {scrubbed.length ? (
-                <div className="notice">
-                  <Icon name="info" />
-                  <p>
-                    <b>Subject details were taken out.</b> A Styleprint describes a look, not a photograph, so {scrubbed.length === 1 ? "this phrase was" : "these phrases were"}{" "}
-                    removed: {scrubbed.map((s) => `“${s}”`).join(", ")}.
-                  </p>
-                </div>
               ) : null}
+            </div>
 
-              <SpecTable
-                spec={draft.spec}
-                diff={diff}
-                editable={editing}
-                onEdit={(facet: FacetId, text) => {
-                  const next = { ...draft, spec: { ...draft.spec, facets: { ...draft.spec.facets, [facet]: text } } };
-                  setDraft(next);
-                }}
-              />
-              {editing ? (
-                <button className="btn" type="button" onClick={() => void save({ spec: draft.spec })}>
-                  <Icon name="check" />
-                  <span>Save these edits</span>
-                </button>
-              ) : null}
-            </section>
-          ) : null}
-
-          {/* ----- the proof ---------------------------------------------- */}
-          {draft && specIsUsable(draft.spec) ? (
-            <section className="panel">
-              <div className="section-head">
-                <h2 className="h4">4 · Does it transfer?</h2>
-                <p className="muted">Three subjects that have nothing to do with your reference. If the look holds on all three, it is a style and not a copy.</p>
-              </div>
-              <Lit label="proof-on-three">
-              <div className="grid grid-3">
-                {PROOF_SUBJECTS.map((subject, n) => {
-                  const shot = draft.previews.find((p) => p.subject === subject);
-                  return (
-                    <figure className="proof" key={subject}>
-                      {shot ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={imageUrl(shot.src, { draft: draft.id })} alt={subject} style={{ background: shot.tint }} />
-                      ) : proofing === n ? (
-                        <div className="shimmer" style={{ aspectRatio: "3 / 4" }} />
-                      ) : (
-                        <div className="proof-empty">
-                          <Icon name="eye" size={26} />
-                          <p>{PROOF_LABELS[n]}</p>
-                        </div>
-                      )}
-                      <figcaption>
-                        <span>{subject}</span>
-                        <button className="btn btn-sm" type="button" onClick={() => void proof(n)} disabled={proofing !== null}>
-                          <Icon name="spark" size={16} />
-                          <span>{shot ? "Draw again" : proofing === n ? "Drawing…" : "Draw this one"}</span>
-                        </button>
-                      </figcaption>
-                    </figure>
-                  );
-                })}
-              </div>
-              </Lit>
-            </section>
-          ) : null}
-
-          {/* ----- naming and approval ------------------------------------ */}
-          {draft && specIsUsable(draft.spec) ? (
-            <section className="panel">
-              <h2 className="h4">5 · Name it and approve it</h2>
-              <Field label="Name" hint="2–4 words is plenty">
-                <input className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} onBlur={() => void save({ name: draft.name })} placeholder="Direct Flash Night" />
-              </Field>
-              <Field label="What it does to a picture" hint="one sentence">
-                <textarea
-                  className="textarea"
-                  rows={2}
-                  value={draft.description}
-                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                  onBlur={() => void save({ description: draft.description })}
-                  placeholder="Hard on-camera flash at night: blown highlights, a shadow on the wall, everything past two metres in black."
-                />
-              </Field>
-              <Field label="Category">
-                <select className="select" value={draft.category} onChange={(e) => void save({ category: e.target.value as Category })}>
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <div className="choice" role="radiogroup" aria-label="Who can see it">
-                <button type="button" className="choice-item" aria-checked={visibility === "private"} role="radio" onClick={() => setVisibility("private")}>
-                  <Icon name="lock" />
-                  <b>Keep it private</b>
-                  <span>Only you. It still works everywhere in the app — generate, mix, remix.</span>
-                </button>
-                <button type="button" className="choice-item" aria-checked={visibility === "public"} role="radio" onClick={() => setVisibility("public")}>
-                  <Icon name="globe" />
-                  <b>Publish to Explore</b>
-                  <span>Anyone can use it and remix it. Your reference pictures stay private either way.</span>
-                </button>
-              </div>
-
-              <button className="btn" data-primary type="button" onClick={() => void approve()} disabled={!draft.name.trim() || api.busy === "approve"}>
-                <Icon name="check" />
-                <span>{api.busy === "approve" ? "Saving…" : `Approve and save${visibility === "public" ? " — published" : " — private"}`}</span>
-              </button>
-              <p className="muted">
-                {draft.previews.length < PROOF_SUBJECTS.length
-                  ? `You can save without proofing it, but ${PROOF_SUBJECTS.length - draft.previews.length} of the three test subjects ${
-                      PROOF_SUBJECTS.length - draft.previews.length === 1 ? "has" : "have"
-                    } not been drawn yet.`
-                  : "All three test subjects drew cleanly."}
-              </p>
-            </section>
-          ) : null}
-        </div>
-
-        {/* ----- the Director ---------------------------------------------- */}
-        <aside>
-          <section className="panel panel-sticky">
-            <h2 className="h4">3 · Style Director</h2>
             {!draft ? (
-              <Empty
-                title="The Director edits a style in words — and it can see your picture"
-                line="Once a reference has been read, the Director looks at it with you. Ask it “what do you see?”, or say “colder, and lose the flash”, “you missed the grain”, “fill in the fields you left blank” — it changes only the fields you meant, and shows you which ones moved."
-                icon="wand"
-                primary={false}
-              />
+              <p className="muted">
+                Nothing yet. Say the look you want in the chat — or drop a picture there and it will be read. The fourteen characteristics appear here as they are written, and this
+                is where you accept them.
+              </p>
             ) : (
               <>
-                <div className="chat">
-                  {draft.chat.length === 0 ? (
-                    <div className="msg" data-role="director">
-                      <div className="bubble">
-                        <p>
-                          I read your reference into {filledFacets(draft.spec).length} of 14 characteristics
-                          {draft.referenceIds.length ? ", and I can still see the picture" : ""}. Tell me what to change — the light, the colour, the grain, the framing — or ask me
-                          what I see and I will read a field straight off it. I change only the fields you meant, and show you exactly what moved.
-                        </p>
-                      </div>
-                    </div>
-                  ) : null}
-                  {draft.chat.map((turn, i) => (
-                    <div className="msg" data-role={turn.role} key={`${turn.at}-${i}`}>
-                      <div className="bubble">
-                        <p>{turn.text}</p>
-                        {turn.changed?.length ? <p className="changed">Changed: {turn.changed.join(", ")}</p> : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="composer">
-                  <textarea
-                    className="textarea"
-                    rows={2}
-                    value={chat}
-                    onChange={(e) => setChat(e.target.value)}
-                    placeholder={draft.referenceIds.length ? "What do you see in my picture? — or: colder, keep the grain" : "Colder, and keep the grain"}
-                    aria-label="Tell the Style Director what to change, or ask it about your picture"
+                {scrubbed.length ? (
+                  <div className="notice">
+                    <Icon name="info" />
+                    <p>
+                      <b>Subject details were taken out.</b> A Styleprint describes a look, not a photograph, so {scrubbed.length === 1 ? "this phrase was" : "these phrases were"}{" "}
+                      removed: {scrubbed.map((s) => `“${s}”`).join(", ")}.
+                    </p>
+                  </div>
+                ) : null}
+
+                <SpecTable
+                  spec={draft.spec}
+                  diff={diff}
+                  editable={editing}
+                  onEdit={(facet: FacetId, value) => setDraft({ ...draft, spec: { ...draft.spec, facets: { ...draft.spec.facets, [facet]: value } } })}
+                />
+                {editing ? (
+                  <button className="btn" type="button" onClick={() => void save({ spec: draft.spec })}>
+                    <Icon name="check" />
+                    <span>Save these edits</span>
+                  </button>
+                ) : null}
+
+                {draft.referenceIds.length ? (
+                  <div className="refs">
+                    {draft.referenceIds.map((r) => (
+                      <figure key={r}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={refUrl(r, true)} alt="Your reference" />
+                        <figcaption>Private</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                ) : null}
+
+                <Field label="Name" hint="or let it ask you when you accept">
+                  <input
+                    className="input"
+                    value={draft.name}
+                    onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                    onBlur={() => void save({ name: draft.name })}
+                    placeholder="Direct Flash Night"
                   />
-                  <button className="btn" type="button" onClick={() => void send()} disabled={!chat.trim() || api.busy === "direct"}>
-                    <Icon name="wand" />
-                    <span>{api.busy === "direct" ? "Changing…" : "Change the style"}</span>
+                </Field>
+                <Field label="Category">
+                  <select className="select" value={draft.category} onChange={(e) => void save({ category: e.target.value as Category })}>
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <div className="choice" role="radiogroup" aria-label="Who can see it">
+                  <button type="button" className="choice-item" aria-checked={visibility === "private"} role="radio" onClick={() => setVisibility("private")}>
+                    <Icon name="lock" />
+                    <b>Keep it private</b>
+                    <span>Only you. It still works everywhere — generate, mix, remix.</span>
+                  </button>
+                  <button type="button" className="choice-item" aria-checked={visibility === "public"} role="radio" onClick={() => setVisibility("public")}>
+                    <Icon name="globe" />
+                    <b>Publish to Explore</b>
+                    <span>Anyone can use it and remix it. Your reference pictures stay private either way.</span>
                   </button>
                 </div>
-                {draft.referenceIds.length ? (
+
+                {/* A disabled button with no reason beside it is a dead end, so a
+                    style that is not describable enough yet SAYS so instead of
+                    greying out and leaving the person guessing. */}
+                {usable ? (
+                  <button className="btn" data-primary type="button" onClick={() => void accept()} disabled={api.busy === "approve"}>
+                    <Icon name="check" />
+                    <span>{api.busy === "approve" ? "Saving…" : `Accept and save — ${visibility}`}</span>
+                  </button>
+                ) : (
                   <p className="muted">
-                    <Icon name="eye" size={14} /> Your reference {draft.referenceIds.length === 1 ? "picture is" : "pictures are"} attached to every message, so you can talk about
-                    what is actually in {draft.referenceIds.length === 1 ? "it" : "them"}.
+                    <Icon name="info" size={14} /> Not enough described to save yet — {filled} of 14. Tell it more in the chat, or drop a picture there and it will read the rest.
                   </p>
-                ) : null}
+                )}
+                <p className="muted">
+                  {draft.previews.length < PROOF_SUBJECTS.length
+                    ? `You can save without proofing it, but ${PROOF_SUBJECTS.length - draft.previews.length} of the three test subjects ${
+                        PROOF_SUBJECTS.length - draft.previews.length === 1 ? "has" : "have"
+                      } not been drawn yet.`
+                    : "All three test subjects drew cleanly."}
+                </p>
+
                 {draft.history.length ? (
                   <div className="history">
                     <b>Versions</b>

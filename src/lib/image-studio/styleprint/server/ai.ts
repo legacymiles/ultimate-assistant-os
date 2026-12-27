@@ -222,7 +222,7 @@ Also write:
 
 Answer with JSON only, no commentary.`;
 
-export async function analyse(images: string[], hint = ""): Promise<AnalysisResult> {
+export async function analyse(images: string[], hint = "", brain = ""): Promise<AnalysisResult> {
   const first = images[0] ?? "";
   if (!aiConfigured()) {
     return {
@@ -251,7 +251,7 @@ export async function analyse(images: string[], hint = ""): Promise<AnalysisResu
     ...images.slice(0, 4).map((url) => ({ type: "image_url" as const, image_url: { url } })),
   ];
   try {
-    const text = await ask(ANALYSE_SYSTEM, user, 2600, 0.35, MODEL(), READ_MS);
+    const text = await ask(ANALYSE_SYSTEM, user, 2600, 0.35, brain || MODEL(), READ_MS);
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const facets: Record<string, unknown> = {};
     for (const id of FACET_IDS) {
@@ -330,6 +330,9 @@ export async function direct(
   past: { role: "user" | "director"; text: string }[] = [],
   now = new Date().toISOString(),
   images: string[] = [],
+  // The brain the owner picked in the chat's own dropdown. Empty means the
+  // free default: a pick is a pick, never a silent upgrade to a paid model.
+  brain = "",
 ): Promise<DirectResult> {
   if (!aiConfigured()) {
     return {
@@ -362,7 +365,7 @@ export async function direct(
     ? [{ type: "text", text: said }, ...images.slice(0, 2).map((url) => ({ type: "image_url" as const, image_url: { url } }))]
     : said;
   try {
-    const text = await ask(DIRECT_SYSTEM, user, 1800, 0.45, MODEL(), images.length ? READ_MS : TALK_MS);
+    const text = await ask(DIRECT_SYSTEM, user, 1800, 0.45, brain || MODEL(), images.length ? READ_MS : TALK_MS);
     const parsed = parseJsonLoose(text) as Record<string, unknown> | null;
     const incoming = (parsed?.facets ?? {}) as Record<string, unknown>;
     // An answer nobody could read is not "nothing changed" — it is a failure,
