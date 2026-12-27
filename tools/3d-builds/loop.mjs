@@ -159,7 +159,11 @@ export async function makeLoop({ image, prompt, out, seconds = 5, seed = Math.fl
     "-frames:v", "1", frame], "Preparing the first frame");
 
   const wangp = new WanGP(cfg, say);
-  const mine = !(await wangp.up());
+  // Only an empty process list proves this film started H3. One that is up, still loading or busy
+  // with another session's render answers nothing and is not ours to close.
+  const already = await wangp.wgpProcesses();
+  const mine = already?.length === 0;
+  if (already?.length && !(await wangp.up())) throw new Error("H3 is busy with another render on this PC. This film starts by itself when it's free.");
   await wangp.ensure((s) => s % 30 === 0 && say(`Starting MiniMax H3 (${s} s so far).`));
   let raw, renderSeconds;
   const settings = loopSettings({ frame, prompt, seconds, seed });
