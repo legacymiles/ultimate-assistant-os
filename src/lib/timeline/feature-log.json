@@ -1,5 +1,23 @@
 [
  {
+  "id": "57b6f421:profiles",
+  "date": "2026-12-27",
+  "slug": "profiles",
+  "title": "The chat renames a profile, and shows what it will do before it does it",
+  "detail": "The owner: \"i asked it to change the name of a profle to another name. it did not do it. idk what it did with the info ... it should show the profile it is being saved to and the information being saved to it. users can accept or talk to the chat and say what they want different ... that chat should",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "57b6f421:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "The chat renames a profile, and shows what it will do before it does it",
+  "detail": "The owner: \"i asked it to change the name of a profle to another name. it did not do it. idk what it did with the info ... it should show the profile it is being saved to and the information being saved to it. users can accept or talk to the chat and say what they want different ... that chat should",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "2a3d82bd:projects-timeline",
   "date": "2026-12-27",
   "slug": "projects-timeline",
