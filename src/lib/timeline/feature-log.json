@@ -1,5 +1,14 @@
 [
  {
+  "id": "c260803b:3d-assets",
+  "date": "2026-12-26",
+  "slug": "3d-assets",
+  "title": "The exploded 3D model fits the frame, measured on the real exploded box",
+  "detail": "The camera back-off was measured from the file's origin, so a widely exploded machine ran off the top and bottom. It now uses the exploded box's size and centre, keeping any manual orbit or zoom.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e4a6d9a4:3d-assets",
   "date": "2026-12-26",
   "slug": "3d-assets",
