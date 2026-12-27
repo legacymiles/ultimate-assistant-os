@@ -206,7 +206,7 @@ export const PHOTO_RETRO: SeedDef[] = [
     age: 25,
     uses: 0,
     favorites: 0,
-    subject: "A figure in a bold sculptural pose against a seamless dark studio background",
+    subject: "a fully clothed person in a dark roll-neck and trousers, striking a bold sculptural pose against a seamless dark studio background",
     facets: {
       lighting: "A single hard spotlight with a snoot from high on one side, a tiny kicker for the opposite edge, the rest of the room black.",
       color: "Pure black and white with a faintly cool silver tonal range, no colour at all. Whites slightly creamy on the print only.",
