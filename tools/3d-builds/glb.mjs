@@ -8,6 +8,9 @@
 //   • parts.json — the parts list the app shows: one row per part file, with count, real size,
 //                  material and colour, and the overall size.
 //
+// Bodies that use the same shape (feathers, screws, slats) share one mesh and only carry their own
+// position and rotation, so a 374-part machine stays small enough for a web page.
+//
 // No dependencies; writes glTF 2.0 binary by hand.
 
 import fs from "node:fs";
@@ -24,6 +27,24 @@ function readMatrix(m) {
 const apply = (m, x, y, z, w) => [m[0] * x + m[4] * y + m[8] * z + m[12] * w, m[1] * x + m[5] * y + m[9] * z + m[13] * w, m[2] * x + m[6] * y + m[10] * z + m[14] * w];
 // CAD is Z-up in mm with the front toward -Y; glTF is Y-up in metres with the front toward +Z.
 const toGl = ([x, y, z]) => [x, z, -y];
+
+/** Rotation quaternion [x, y, z, w] of a placement, expressed in glTF axes; null when it is not a plain rotation. */
+function glQuat(m) {
+  const col = [toGl([m[0], m[1], m[2]]), toGl([m[4], m[5], m[6]]), toGl([m[8], m[9], m[10]])]; // images of CAD x, y, z
+  const X = col[0], Y = col[2], Z = col[1].map((v) => -v); // images of glTF x, y, z
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const det = X[0] * (Y[1] * Z[2] - Y[2] * Z[1]) - X[1] * (Y[0] * Z[2] - Y[2] * Z[0]) + X[2] * (Y[0] * Z[1] - Y[1] * Z[0]);
+  const ok = [X, Y, Z].every((v) => Math.abs(dot(v, v) - 1) < 1e-3) && Math.abs(det - 1) < 1e-3;
+  if (!ok) return null; // mirrored or scaled: bake it instead
+  const [a, d, g] = X, [b, e, h] = Y, [c, f, i] = Z, t = a + e + i;
+  let q;
+  if (t > 0) { const k = 2 * Math.sqrt(t + 1); q = [(h - f) / k, (c - g) / k, (d - b) / k, k / 4]; }
+  else if (a > e && a > i) { const k = 2 * Math.sqrt(1 + a - e - i); q = [k / 4, (b + d) / k, (c + g) / k, (h - f) / k]; }
+  else if (e > i) { const k = 2 * Math.sqrt(1 + e - a - i); q = [(b + d) / k, k / 4, (f + h) / k, (c - g) / k]; }
+  else { const k = 2 * Math.sqrt(1 + i - a - e); q = [(c + g) / k, (f + h) / k, k / 4, (d - b) / k]; }
+  const l = Math.hypot(...q);
+  return q.map((v) => v / l);
+}
 
 const METAL = /alumin|6061|7075|titan|steel|stainless|316|brass|bronze|copper|chrome|nickel|gold|foil|iron|metal/i;
 const CLEAR = /acrylic|glass|polycarb|sapphire|lens/i;
@@ -100,20 +121,62 @@ export function builtToGlb(built) {
     matIndex.set(key, materials.length - 1);
     return materials.length - 1;
   };
-  for (const p of pieces) {
-    let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < p.pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p.pos[i + k]); mx[k] = Math.max(mx[k], p.pos[i + k]); }
-    const count = p.pos.length / 3;
-    accessors.push({ bufferView: view(p.pos, 34962), componentType: 5126, count, type: "VEC3", min: mn, max: mx });
+  // One mesh per shape and material, in the shape's own axes, centred on its own box.
+  const shared = new Map();
+  const INT8 = 5120, U16 = 5123, U32 = 5125, FLOAT = 5126;
+  let quantized = false;
+  const addMesh = (name, pos, nor, idx, mat) => {
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
+    const count = pos.length / 3;
+    accessors.push({ bufferView: view(pos, 34962), componentType: FLOAT, count, type: "VEC3", min: mn, max: mx });
     const attributes = { POSITION: accessors.length - 1 };
-    if (p.nor) { accessors.push({ bufferView: view(p.nor, 34962), componentType: 5126, count, type: "VEC3" }); attributes.NORMAL = accessors.length - 1; }
-    accessors.push({ bufferView: view(new Uint32Array(p.idx), 34963), componentType: 5125, count: p.idx.length, type: "SCALAR" });
+    if (nor) {
+      const packed = new Int8Array(count * 4); // three signed bytes and a pad: a third of the size of floats
+      for (let i = 0; i < count; i++) for (let k = 0; k < 3; k++) packed[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, nor[i * 3 + k])) * 127);
+      const bv = view(packed, 34962);
+      bufferViews[bv].byteStride = 4;
+      accessors.push({ bufferView: bv, componentType: INT8, normalized: true, count, type: "VEC3" });
+      attributes.NORMAL = accessors.length - 1;
+      quantized = true;
+    }
+    const small = count < 65535;
+    accessors.push({ bufferView: view(small ? new Uint16Array(idx) : new Uint32Array(idx), 34963), componentType: small ? U16 : U32, count: idx.length, type: "SCALAR" });
+    meshes.push({ name, primitives: [{ attributes, indices: accessors.length - 1, material: mat }] });
+    return meshes.length - 1;
+  };
+  for (const p of pieces) {
     const name = p.b.id.split("#").pop();
-    meshes.push({ name, primitives: [{ attributes, indices: accessors.length - 1, material: material(p.b) }] });
-    nodes.push({ name, mesh: meshes.length - 1, translation: p.c, extras: { explode_mm: p.explode, material: p.b.material, grams: Math.round(p.b.grams || 0) } });
+    const mat = material(p.b);
+    const extras = { explode_mm: p.explode, material: p.b.material, grams: Math.round(p.b.grams || 0) };
+    const m = readMatrix(p.b.matrix) || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const rotation = glQuat(m);
+    if (!rotation) {
+      nodes.push({ name, mesh: addMesh(name, p.pos, p.nor, p.idx, mat), translation: p.c, extras });
+      continue;
+    }
+    const key = `${p.b.shape}|${mat}`;
+    if (!shared.has(key)) {
+      const s = built.shapes[p.b.shape];
+      const P = f32(s.positions), N = s.normals ? f32(s.normals) : null;
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i + k]); hi[k] = Math.max(hi[k], P[i + k]); }
+      const mid0 = lo.map((v, k) => (v + hi[k]) / 2);
+      const pos = new Float32Array(P.length), nor = N ? new Float32Array(N.length) : null;
+      for (let i = 0; i < P.length; i += 3) {
+        pos.set(toGl([P[i] - mid0[0], P[i + 1] - mid0[1], P[i + 2] - mid0[2]]).map((v) => v / 1000), i);
+        if (nor) { const n = toGl([N[i], N[i + 1], N[i + 2]]); const l = Math.hypot(...n) || 1; nor.set(n.map((v) => v / l), i); }
+      }
+      shared.set(key, { mesh: addMesh(String(p.b.file || name).replace(/\.(part|asm)$/, ""), pos, nor, p.idx, mat), mid0 });
+    }
+    const { mesh, mid0 } = shared.get(key);
+    const node = { name, mesh, translation: toGl(apply(m, ...mid0, 1)).map((v) => v / 1000), extras };
+    if (Math.abs(rotation[3]) < 1 - 1e-9) node.rotation = rotation;
+    nodes.push(node);
   }
   const json = {
     asset: { version: "2.0", generator: "3d-builds glb.mjs" },
+    ...(quantized ? { extensionsUsed: ["KHR_mesh_quantization"], extensionsRequired: ["KHR_mesh_quantization"] } : {}),
     scene: 0,
     scenes: [{ nodes: nodes.map((_, i) => i) }],
     nodes, meshes, materials, accessors, bufferViews,

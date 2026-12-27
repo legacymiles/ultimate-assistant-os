@@ -6,7 +6,7 @@
 // already used.
 
 import { useState } from "react";
-import { embedSnippet, partCount, STAGE_LABEL } from "@/lib/three-d-assets/engine";
+import { embedSnippet, glbDownloadUrl, glbName, partCount, STAGE_LABEL } from "@/lib/three-d-assets/engine";
 import type { ViewAsset, useAssets } from "@/lib/three-d-assets/useAssets";
 import { overallLine, sizeLine, stamps } from "@/lib/three-d-assets/view";
 import { reportCaught } from "@/lib/site-errors/client";
@@ -26,14 +26,14 @@ export function Blueprint({ asset, assets, lib, go, explode, setExplode }: { ass
   const [where, setWhere] = useState("");
   const [copied, setCopied] = useState("");
   const parts = asset.parts ? Object.entries(asset.parts) : [];
-  const glbAbs = asset.urls.glb ? new URL(asset.urls.glb, window.location.origin).toString() : "";
-  const snippet = glbAbs ? embedSnippet(asset, glbAbs) : "";
+  // The library's own link is private and expires within the hour, so the embed loads the downloaded file.
+  const snippet = asset.urls.glb ? embedSnippet(asset, glbName(asset)) : "";
   const now = stamps(asset).find((s) => s.state === "now");
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(snippet);
-      setCopied("Copied. Paste it into any page.");
+      setCopied(`Copied. Download the GLB too and keep ${glbName(asset)} in the same folder as your page.`);
     } catch (e) {
       reportCaught(e, "3d-assets/copy-embed");
       setCopied("The browser blocked copying. Select the code and copy it by hand.");
@@ -107,7 +107,7 @@ export function Blueprint({ asset, assets, lib, go, explode, setExplode }: { ass
                 <textarea readOnly value={snippet} aria-label="Embed code" onFocus={(e) => e.currentTarget.select()} />
                 <div className="tda-use-row">
                   <button type="button" className="tda-btn" onClick={() => void copy()}>Copy the embed</button>
-                  <a className="tda-btn ghost" href={asset.urls.glb} download={`${asset.slug}.glb`}>Download GLB</a>
+                  <a className="tda-btn ghost" href={asset.urls.glb && glbDownloadUrl(asset, asset.urls.glb)} download={glbName(asset)}>Download GLB</a>
                 </div>
                 {copied && <p role="status" className="mono">{copied}</p>}
               </>

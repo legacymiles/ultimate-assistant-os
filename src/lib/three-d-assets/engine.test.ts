@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptAsset, AssetError, embedSnippet, fileKey, markUsedIn, normalizeLibrary, partCount,
+  acceptAsset, AssetError, embedSnippet, fileKey, glbDownloadUrl, glbName, markUsedIn, normalizeLibrary, partCount,
   passAsset, progress, shelves, unpassAsset, upsertAsset, type Library,
 } from "./engine";
 
@@ -85,6 +85,17 @@ describe("3D Assets library", () => {
     const s = embedSnippet(lib.assets[0], "https://x.test/crawler.glb");
     expect(s).toContain('"https://x.test/crawler.glb"');
     expect(s).toContain('id="asset-crawler"');
+    // Add-ons import "three" by bare name, which a browser refuses from a raw CDN copy: this embed never ran.
+    expect(s).not.toContain("unpkg.com");
+    // Sized to the model (a 20 cm bird and a 4 m ray both fill the frame) and lit so metal isn't black.
+    expect(s).toContain("setFromObject");
+    expect(s).toContain("RoomEnvironment");
+  });
+
+  it("names the downloaded GLB the way the embed asks for it", () => {
+    expect(glbName({ slug: "crawler" })).toBe("crawler.glb");
+    expect(glbDownloadUrl({ slug: "crawler" }, "https://s.test/glb.glb?token=x")).toBe("https://s.test/glb.glb?token=x&download=crawler.glb");
+    expect(glbDownloadUrl({ slug: "crawler" }, "/api/3d-assets/file?key=a")).toBe("/api/3d-assets/file?key=a");
   });
 });
 

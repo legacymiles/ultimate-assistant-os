@@ -201,18 +201,34 @@ export function embedSnippet(a: Asset, glbUrl: string): string {
     `<!-- ${a.title} from 3D Assets -->`,
     `<canvas id="asset-${a.slug}" style="width:100%;aspect-ratio:4/3"></canvas>`,
     `<script type="module">`,
-    `import * as THREE from "https://unpkg.com/three@0.170.0/build/three.module.js";`,
-    `import { GLTFLoader } from "https://unpkg.com/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";`,
-    `import { OrbitControls } from "https://unpkg.com/three@0.170.0/examples/jsm/controls/OrbitControls.js";`,
+    // esm.sh resolves "three" inside the add-ons itself; a raw CDN copy fails in the browser without an import map.
+    `import * as THREE from "https://esm.sh/three@0.171.0";`,
+    `import { GLTFLoader } from "https://esm.sh/three@0.171.0/examples/jsm/loaders/GLTFLoader.js";`,
+    `import { OrbitControls } from "https://esm.sh/three@0.171.0/examples/jsm/controls/OrbitControls.js";`,
+    `import { RoomEnvironment } from "https://esm.sh/three@0.171.0/examples/jsm/environments/RoomEnvironment.js";`,
     `const c = document.getElementById("asset-${a.slug}");`,
     `const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });`,
-    `const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2));`,
-    `const cam = new THREE.PerspectiveCamera(35, 4 / 3, 0.01, 100); cam.position.set(2.4, 1.4, 2.4);`,
-    `new OrbitControls(cam, c).enableDamping = true;`,
-    `new GLTFLoader().load(${JSON.stringify(glbUrl)}, (g) => s.add(g.scene));`,
-    `r.setAnimationLoop(() => { r.setSize(c.clientWidth, c.clientHeight, false); r.render(s, cam); });`,
+    `r.toneMapping = THREE.ACESFilmicToneMapping; r.setPixelRatio(Math.min(2, devicePixelRatio));`,
+    `const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.7;`,
+    `const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 4); s.add(sun);`,
+    `const cam = new THREE.PerspectiveCamera(35, 4 / 3, 0.01, 200);`,
+    `const o = new OrbitControls(cam, c); o.enableDamping = true; o.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;`,
+    `new GLTFLoader().load(${JSON.stringify(glbUrl)}, (g) => {`,
+    `  const b = new THREE.Box3().setFromObject(g.scene), d = b.getSize(new THREE.Vector3()).length();`,
+    `  g.scene.position.sub(b.getCenter(new THREE.Vector3())); cam.position.set(d * 0.9, d * 0.55, d * 0.9); s.add(g.scene);`,
+    `}, undefined, (e) => console.error("3D asset did not load:", e));`,
+    `r.setAnimationLoop(() => { cam.aspect = c.clientWidth / c.clientHeight; cam.updateProjectionMatrix(); r.setSize(c.clientWidth, c.clientHeight, false); o.update(); r.render(s, cam); });`,
     `</script>`,
   ].join("\n");
+}
+
+/** The GLB's file name once downloaded; the embed loads this name from beside the page. */
+export const glbName = (a: Pick<Asset, "slug">) => `${a.slug}.glb`;
+
+/** The GLB as a download with that name. A Storage link is another origin, where the browser ignores
+ *  <a download="…">, so the name has to travel in the link itself. */
+export function glbDownloadUrl(a: Pick<Asset, "slug">, url: string): string {
+  return /^https?:/.test(url) ? `${url}${url.includes("?") ? "&" : "?"}download=${encodeURIComponent(glbName(a))}` : url;
 }
 
 /** Storage key for one file of one asset. Safe by construction. */

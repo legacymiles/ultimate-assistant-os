@@ -29,12 +29,22 @@ export default function GlbViewer({ url, explode, title }: { url: string; explod
         const THREE = await import("three");
         const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
         const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
+        const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
         if (stop) return;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
         el.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x6a7a8a, 2.4));
+        // Metal only shows what it reflects: with lamps alone, dark anodised parts render almost black.
+        // A soft studio room gives every machine something to reflect.
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.95;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const studio = pmrem.fromScene(new RoomEnvironment(), 0.04);
+        pmrem.dispose();
+        scene.environment = studio.texture;
+        scene.environmentIntensity = 0.7;
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x6a7a8a, 0.25));
         const key = new THREE.DirectionalLight(0xffffff, 2.2);
         key.position.set(3, 5, 4);
         scene.add(key);
@@ -106,6 +116,7 @@ export default function GlbViewer({ url, explode, title }: { url: string; explod
           io.disconnect();
           renderer.setAnimationLoop(null);
           controls.dispose();
+          studio.dispose();
           renderer.dispose();
           renderer.domElement.remove();
         };

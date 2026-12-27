@@ -2,7 +2,7 @@
 
 Route: `/apps/3d-assets` · Category: Image · Live
 
-Record reviewed: 2026-12-26
+Record reviewed: 2026-12-27
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -28,6 +28,8 @@ Every 3D build in one place. New machines arrive three at a time as concepts dra
 - **⌘K / Ctrl+K finder** by name, family or material, arrow keys + Enter.
 - **The PC side**: `tools/3d-builds/forge.mjs` (the `3d-builds` skill) draws concepts and views free over gflow HTTP (`127.0.0.1:3392/draw`), and `forge publish` sends the record and files to `/api/3d-assets/publish` with the connector token (big files by signed upload).
 - **The Three.js step**: `forge threejs <slug> --built <export.json> --cad <link>` turns a finished 3D Builds CAD export (`$cad project --built`) into `model.glb` (`tools/3d-builds/glb.mjs`, no dependencies: one named node per part, Y-up metres, `extras.explode_mm` spread WIDE — 1.5× each part's distance plus a third of the model's size) and rewrites `parts.json` from the real model (counts, sizes, materials, mass). First three built this way: mechanical hummingbird (68 parts), robotic manta ray explorer (42), solar-sail deep-space probe (60).
+- **Small files for big part counts**: bodies that share a shape (feathers, screws, slats) share one mesh in the GLB and only carry their own position and turn. The 374-part hummingbird went from 16.6 MB to 5.4 MB with every part in the same place (worst difference 0.00001 mm).
+- **Studio light on every GLB** (viewer and embed): a soft room for metal to reflect, so dark anodised parts no longer render black.
 - **The showcase set**: `forge batch --set showcase --n 12` draws the curated robotic animals and futuristic machines (never armed or military); the exploded-view prompt asks for parts spread across the whole frame.
 - **The GLB viewer backs the camera off as the ruler explodes the model**, so every part stays in frame at 100 %.
 
@@ -41,6 +43,8 @@ Every 3D build in one place. New machines arrive three at a time as concepts dra
 - A picture the PC publishes ({slug, files} only) never renames the machine or blanks its material and size — only the fields an update carries change.
 - The rail's labels fit on one line at every width from 901 to 1440 px.
 - A GLB at 100 % explode keeps every part in frame.
+- The embed runs when pasted into a plain page: add-ons come from esm.sh (a raw CDN copy fails on the bare "three" import), the camera fits the model whatever its size, and it loads `<slug>.glb` from beside the page, never the library's private link (that expires within the hour). Download GLB saves under that same name.
+- Dark metal (the violet and emerald hummingbird) is readable in the viewer, not black.
 - `forge publish` with the connector token lands files and the parts list in the library.
 
 ## Requested, not built yet
