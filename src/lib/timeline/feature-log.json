@@ -1,5 +1,23 @@
 [
  {
+  "id": "8b838001:image-studio",
+  "date": "2026-12-27",
+  "slug": "image-studio",
+  "title": "Accept publishes to Explore by default, and Explore gets 75 finished-thing styles",
+  "detail": "A style made on Create defaulted to Private, and Explore lists only public ones, so a new style never appeared there. Accept now publishes by default and lands on Explore with a 'live' line (Private is one click). Explore also gains 75 starter productions (posters, album covers, ads, social, retro, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8b838001:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Accept publishes to Explore by default, and Explore gets 75 finished-thing styles",
+  "detail": "A style made on Create defaulted to Private, and Explore lists only public ones, so a new style never appeared there. Accept now publishes by default and lands on Explore with a 'live' line (Private is one click). Explore also gains 75 starter productions (posters, album covers, ads, social, retro, ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "92e52e90:seedance-studio",
   "date": "2026-12-26",
   "slug": "seedance-studio",
