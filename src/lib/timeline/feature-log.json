@@ -1,5 +1,32 @@
 [
  {
+  "id": "92e52e90:seedance-studio",
+  "date": "2026-12-26",
+  "slug": "seedance-studio",
+  "title": "Add your own videos, Custom VFX pacing, rename styles, remove Film setup",
+  "detail": "- Your videos: add many clips in the Create chat and in Director; the PC bridge reads each clip's length, thumbnail and motion, and the edit cuts, trims and rearranges them to the song with the chosen VFX editing style. - Director: \"Make my video\" makes what is missing and cuts it to the song; every",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92e52e90:jarvis",
+  "date": "2026-12-26",
+  "slug": "jarvis",
+  "title": "Add your own videos, Custom VFX pacing, rename styles, remove Film setup",
+  "detail": "- Your videos: add many clips in the Create chat and in Director; the PC bridge reads each clip's length, thumbnail and motion, and the edit cuts, trims and rearranges them to the song with the chosen VFX editing style. - Director: \"Make my video\" makes what is missing and cuts it to the song; every",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "92e52e90:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Add your own videos, Custom VFX pacing, rename styles, remove Film setup",
+  "detail": "- Your videos: add many clips in the Create chat and in Director; the PC bridge reads each clip's length, thumbnail and motion, and the edit cuts, trims and rearranges them to the song with the chosen VFX editing style. - Director: \"Make my video\" makes what is missing and cuts it to the song; every",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "9504acad:image-studio",
   "date": "2026-12-26",
   "slug": "image-studio",
