@@ -36,7 +36,7 @@ const CreatorView = dynamic(() => import("./CreatorView").then((m) => m.CreatorV
 const ModerationView = dynamic(() => import("./ModerationView").then((m) => m.ModerationView), { loading });
 
 export type Screen =
-  | { at: "explore" }
+  | { at: "explore"; published?: string }
   | { at: "create"; draftId?: string }
   | { at: "mixer"; seed?: string }
   | { at: "mine"; shelf?: string }
@@ -225,7 +225,7 @@ export default function StyleprintApp() {
             </div>
           </header>
 
-          {screen.at === "explore" ? <ExploreView api={api} query={query} go={go} /> : null}
+          {screen.at === "explore" ? <ExploreView api={api} query={query} go={go} published={screen.published} /> : null}
           {screen.at === "create" ? <CreateView api={api} go={go} draftId={screen.draftId} /> : null}
           {screen.at === "mixer" ? <MixerView api={api} go={go} seed={screen.seed} /> : null}
           {screen.at === "mine" ? <LibraryView api={api} go={go} shelf={screen.shelf} /> : null}

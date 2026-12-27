@@ -13,6 +13,11 @@ export const HERO: Record<Category, string> = {
   Music: "a singer at a microphone on a small stage, caught mid-phrase",
   Film: "a person sitting alone in a parked car, seen through the windscreen",
   Experimental: "a single wooden chair in the middle of an empty room",
+  Social: "one person caught mid-laugh on a pavement outside a restaurant at night",
+  Poster: "one person standing in a doorway, facing the camera, a city behind them",
+  Advertising: "one person holding still beside an everyday object, as if it were the most precious thing in the world",
+  Family: "a mother, a father and two children standing close together, facing the camera",
+  Retro: "two friends laughing together on a sofa at a house party",
 };
 
 export const ALSO = [

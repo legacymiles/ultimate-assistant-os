@@ -23,6 +23,7 @@ import sharp from "sharp";
 import { MODELS } from "../../src/lib/image-studio/styleprint/models";
 import { render } from "../../src/lib/image-studio/styleprint/render";
 import { seedStyleprints, SEED_PREFIX } from "../../src/lib/image-studio/styleprint/seed";
+import { productionSubject } from "../../src/lib/image-studio/styleprint/seedProductions";
 import { subjectsFor } from "./subjects";
 
 const DRAWER = process.env.WANGP_IMAGE_URL || "http://127.0.0.1:3391";
@@ -58,6 +59,9 @@ async function main() {
   const args = process.argv.slice(2);
   const force = args.includes("--force");
   const onlyArg = args.find((a) => a.startsWith("--only="));
+  // --shots=1 draws just the card picture; the shipped starter set has three.
+  const shotsArg = args.find((a) => a.startsWith("--shots="));
+  const SHOTS = shotsArg ? Math.max(1, Math.min(3, Number(shotsArg.slice(8)) || 3)) : 3;
   const only = onlyArg ? new Set(onlyArg.slice(7).split(",").map((s) => s.trim())) : null;
 
   await fs.mkdir(OUT, { recursive: true });
@@ -74,15 +78,18 @@ async function main() {
   try { manifest = JSON.parse(await fs.readFile(MANIFEST, "utf8")) as Record<string, Shot[]>; } catch { /* first run */ }
 
   const styles = seedStyleprints().filter((s) => !only || only.has(s.id.slice(SEED_PREFIX.length)));
-  console.log(`${styles.length} styles, 3 pictures each, on ${model.name}.`);
+  console.log(`${styles.length} styles, ${SHOTS} picture(s) each, on ${model.name}.`);
   const started = Date.now();
   let drawn = 0;
 
   for (const style of styles) {
     const slug = style.id.slice(SEED_PREFIX.length);
     const subjects = subjectsFor(style.category);
+    // A production draws its own card subject (a family for a family portrait).
+    const own = productionSubject(slug);
+    if (own) subjects[0] = own;
     const shots: Shot[] = manifest[slug] ?? [];
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < SHOTS; i += 1) {
       const file = path.join(OUT, `${slug}-${i + 1}.webp`);
       const rel = `/styleprint/${slug}-${i + 1}.webp`;
       if (!force && shots[i]?.src === rel) {

@@ -19,6 +19,8 @@
 // ---------------------------------------------------------------------------
 
 import { GALLERY } from "./gallery";
+import { DEFAULT_LOOK, type SeedDef } from "./seedDef";
+import { PRODUCTION_SEEDS } from "./seedProductions";
 import { cleanSpec } from "./spec";
 import type { Category, Styleprint } from "./types";
 
@@ -26,24 +28,6 @@ export const SEED_PREFIX = "sp-seed-";
 
 export function isSeedId(id: string): boolean {
   return id.startsWith(SEED_PREFIX);
-}
-
-interface SeedDef {
-  slug: string;
-  name: string;
-  /** The CSS swatch recipe its card is drawn with (styleprint.css `.sw[data-look]`). */
-  look: string;
-  category: Category;
-  description: string;
-  /** Days before launch it was "published", so the shelves are not all one day. */
-  age: number;
-  uses: number;
-  favorites: number;
-  featured?: boolean;
-  staff?: boolean;
-  facets: Record<string, string>;
-  positive: string[];
-  negative: string[];
 }
 
 const SEEDS: SeedDef[] = [
@@ -1148,7 +1132,7 @@ let cache: Styleprint[] | null = null;
 /** The starter set as real Styleprints. Cached: the specs never change. */
 export function seedStyleprints(): Styleprint[] {
   if (cache) return cache;
-  cache = SEEDS.map((s) => {
+  cache = [...SEEDS, ...PRODUCTION_SEEDS].map((s) => {
     const { spec } = cleanSpec({ facets: s.facets, positive: s.positive, negative: s.negative });
     const at = new Date(LAUNCH - s.age * 86_400_000).toISOString();
     return {
@@ -1168,7 +1152,7 @@ export function seedStyleprints(): Styleprint[] {
       examples: GALLERY[s.slug] ?? [],
       uses: s.uses,
       favorites: s.favorites,
-      look: s.look,
+      look: s.look ?? DEFAULT_LOOK[s.category],
       ...(s.featured ? { featured: true } : {}),
       ...(s.staff ? { staffPick: true } : {}),
       createdAt: at,

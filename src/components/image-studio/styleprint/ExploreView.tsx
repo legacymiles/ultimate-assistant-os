@@ -3,7 +3,7 @@
 // Explore — the discovery wall. Shelves first, then the whole library with the
 // filters and the sort. A search typed in the top bar narrows it live.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CardSpotlight } from "@/components/aceternity/card-spotlight";
 import { Marquee } from "@/components/magicui/marquee";
 import { CATEGORIES, type Category } from "@/lib/image-studio/styleprint/types";
@@ -26,7 +26,7 @@ const SORT_LABEL: Record<SortId, string> = {
   name: "A to Z",
 };
 
-export function ExploreView({ api, query, go }: { api: StyleprintApi; query: string; go: (s: Screen) => void }) {
+export function ExploreView({ api, query, go, published }: { api: StyleprintApi; query: string; go: (s: Screen) => void; published?: string }) {
   const [category, setCategory] = useState<Category | "">("");
   const [sort, setSort] = useState<SortId>("trending");
   const data = api.explore;
@@ -49,6 +49,14 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
         .map((s) => ({ style: s, shot: s.examples[0] })),
     [data, stage],
   );
+
+  // Arriving from Accept: the list in memory is the one fetched before the style
+  // existed, so fetch it again, then say where the new style is.
+  const { loadExplore } = api;
+  useEffect(() => {
+    if (published) void loadExplore();
+  }, [published, loadExplore]);
+  const justMade = published ? data?.styles.find((s) => s.id === published) ?? null : null;
 
   const onFavorite = async (id: string, on: boolean) => {
     const out = await api.favorite(id, on);
@@ -76,6 +84,25 @@ export function ExploreView({ api, query, go }: { api: StyleprintApi; query: str
           <span>Create a Styleprint</span>
         </button>
       </div>
+
+      {published ? (
+        <p className="notice" role="status" data-component="published-in-explore">
+          <Icon name="check" size={14} />{" "}
+          {justMade ? (
+            <>
+              <b>{justMade.name}</b> is live in Explore — anyone can use and remix it.{" "}
+              <button className="btn" type="button" onClick={() => go({ at: "style", id: justMade.id })}>
+                Open it
+              </button>{" "}
+              <button className="btn" type="button" onClick={() => go({ at: "create" })}>
+                Make another
+              </button>
+            </>
+          ) : (
+            "Publishing to Explore…"
+          )}
+        </p>
+      ) : null}
 
       <FeatureRail
         page="explore"

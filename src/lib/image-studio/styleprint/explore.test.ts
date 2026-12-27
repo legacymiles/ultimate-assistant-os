@@ -136,11 +136,11 @@ describe("creators", () => {
 describe("the starter set", () => {
   const seeds = seedStyleprints();
 
-  it("ships forty published styles, each one distinct", () => {
-    expect(seeds).toHaveLength(40);
+  it("ships 115 published styles (40 looks + 75 productions), each one distinct", () => {
+    expect(seeds).toHaveLength(115);
     expect(seeds.every((s) => s.visibility === "public")).toBe(true);
-    expect(new Set(seeds.map((s) => s.id)).size).toBe(40);
-    expect(new Set(seeds.map((s) => s.name)).size).toBe(40);
+    expect(new Set(seeds.map((s) => s.id)).size).toBe(115);
+    expect(new Set(seeds.map((s) => s.name)).size).toBe(115);
   });
 
   it("gives every one of them a usable spec", () => {

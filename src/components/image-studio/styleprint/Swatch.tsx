@@ -94,6 +94,11 @@ export function lookFor(style: { look?: string; category: string; id: string }):
     Music: "underground",
     Film: "cinematic",
     Experimental: "experimental",
+    Social: "paparazzi",
+    Poster: "epic",
+    Advertising: "campaign",
+    Family: "dreamy",
+    Retro: "disposable",
   };
   return byCategory[style.category] ?? "mix";
 }

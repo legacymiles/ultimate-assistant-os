@@ -96,7 +96,9 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
   const [diff, setDiff] = useState<FacetDiffLike[]>([]);
   const [awaitingName, setAwaitingName] = useState(false);
   const [brain, setBrain] = useState(DEFAULT_BRAIN);
-  const [visibility, setVisibility] = useState<"private" | "public">("private");
+  // Public by default: the owner's rule (27 Dec 2026) — a style made here goes to
+  // Explore on Accept, and Private is the one deliberate choice, not the default.
+  const [visibility, setVisibility] = useState<"private" | "public">("public");
   const [editing, setEditing] = useState(false);
   const [proofing, setProofing] = useState<number | null>(null);
   const [recipe, setRecipe] = useState(false);
@@ -239,7 +241,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
       const named = saved?.draft ?? ({ ...draft!, name: said } as StyleDraft);
       setDraft(named);
       const out = await api.approve({ draftId: named.id, name: said, description: named.description, category: named.category, visibility });
-      if (out) go({ at: "style", id: out.style.id });
+      if (out) landed(out.style.id, visibility);
       else failed("save", "save", () => void accept());
       return;
     }
@@ -271,6 +273,11 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
     await changeStyle(target, said);
   };
 
+  // A published style lands where it was published to: Explore, with a line
+  // saying so. Only a private one opens its own page, because Explore will not
+  // list it and "where did it go" is exactly the question that raised this.
+  const landed = (id: string, as: "private" | "public") => go(as === "public" ? { at: "explore", published: id } : { at: "style", id });
+
   const accept = async (asked: { name?: string; visibility?: "private" | "public" } = {}) => {
     if (!draft || !usable) return;
     const as = asked.visibility ?? visibility;
@@ -287,7 +294,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
     }
     const out = await api.approve({ draftId: current.id, name: current.name, description: current.description, category: current.category, visibility: as });
     if (out) {
-      go({ at: "style", id: out.style.id });
+      landed(out.style.id, as);
       return;
     }
     // A save that failed used to leave the button sitting there with no word
@@ -393,7 +400,11 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                           <button className="btn" data-primary type="button" onClick={() => void accept()} disabled={api.busy === "approve"}>
                             <Icon name="check" />
                             <span>
-                              {api.busy === "approve" ? "Saving…" : draft?.name.trim() ? `Accept — save ${draft.name.trim()}` : "Accept this style"}
+                              {api.busy === "approve"
+                                ? "Saving…"
+                                : draft?.name.trim()
+                                  ? `Accept — ${visibility === "public" ? "publish" : "save"} ${draft.name.trim()}`
+                                  : "Accept this style"}
                             </span>
                           </button>
                           <div className="seg" role="radiogroup" aria-label="Who can use it">
@@ -401,7 +412,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                               <Icon name="lock" size={14} /> Private
                             </button>
                             <button type="button" role="radio" aria-checked={visibility === "public"} onClick={() => setVisibility("public")}>
-                              Public
+                              <Icon name="globe" size={14} /> Public — in Explore
                             </button>
                           </div>
                           <span className="muted">or just say “save it” — or keep talking. Nothing is kept until you accept.</span>
@@ -613,7 +624,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                 {usable ? (
                   <button className="btn" data-primary type="button" onClick={() => void accept()} disabled={api.busy === "approve"}>
                     <Icon name="check" />
-                    <span>{api.busy === "approve" ? "Saving…" : `Accept and save — ${visibility}`}</span>
+                    <span>{api.busy === "approve" ? "Saving…" : visibility === "public" ? "Accept and publish to Explore" : "Accept and keep it private"}</span>
                   </button>
                 ) : (
                   <p className="muted">

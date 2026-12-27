@@ -148,7 +148,11 @@ export interface StyleprintVersion {
   at: string;
 }
 
-export const CATEGORIES = ["Photography", "Portrait", "Fashion", "Music", "Film", "Experimental"] as const;
+// The first six are looks; the last five are FINISHED THINGS — what someone would
+// post, print, frame, put on a record or hand a relative. (Owner, 27 Dec 2026:
+// "every selection should produce something people would actually want to post,
+// print, frame, use as an album cover, or share.")
+export const CATEGORIES = ["Photography", "Portrait", "Fashion", "Music", "Film", "Experimental", "Social", "Poster", "Advertising", "Family", "Retro"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface Styleprint {
