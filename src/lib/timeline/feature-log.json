@@ -1,5 +1,41 @@
 [
  {
+  "id": "80219f7a:3d-assets",
+  "date": "2026-12-27",
+  "slug": "3d-assets",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7a:jarvis-chat",
+  "date": "2026-12-27",
+  "slug": "jarvis-chat",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7a:jarvis",
+  "date": "2026-12-27",
+  "slug": "jarvis",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "80219f7a:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Build it now runs the whole way by itself, ending in a looping 720p film",
+  "detail": "A photo, a described machine or Build it starts it on the PC: five views, parts list, CAD, Three.js model, then an H3 film at 1280 x 720. The parts, CAD and Three.js steps run only on Opus 5.6. Each step shows live on the blueprint page, with a button whenever something needs doing.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e0d120ab:jarvis",
   "date": "2026-12-27",
   "slug": "jarvis",
