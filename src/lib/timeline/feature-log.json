@@ -1,5 +1,23 @@
 [
  {
+  "id": "c3ac2a67:image-studio",
+  "date": "2026-12-26",
+  "slug": "image-studio",
+  "title": "A creative director reads the picture, and picture reads stop failing",
+  "detail": "Every uploaded picture now comes back as a style a person would want to reuse: a name, a subtitle, a 75-110 word description of what makes it look good, and 4-7 signature traits, with the subject taken out so the look transfers to anything. The overview is stored on the spec (old styles without one ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "c3ac2a67:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "A creative director reads the picture, and picture reads stop failing",
+  "detail": "Every uploaded picture now comes back as a style a person would want to reuse: a name, a subtitle, a 75-110 word description of what makes it look good, and 4-7 signature traits, with the subject taken out so the look transfers to anything. The overview is stored on the spec (old styles without one ",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "1796d214:image-studio",
   "date": "2026-12-26",
   "slug": "image-studio",
