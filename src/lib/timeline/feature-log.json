@@ -1,5 +1,41 @@
 [
  {
+  "id": "e0d120ab:jarvis",
+  "date": "2026-12-27",
+  "slug": "jarvis",
+  "title": "A card in App plugins, so you can find it from Jarvis",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e0d120ab:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "A card in App plugins, so you can find it from Jarvis",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "130c2726:3d-assets",
+  "date": "2026-12-27",
+  "slug": "3d-assets",
+  "title": "Metal no longer looks black, the website embed really works, and big models load 3x lighter",
+  "detail": "The viewer and the embed get studio light to reflect. The embed loaded three.js in a way browsers refuse and pointed at a private link that expires within the hour; it now runs in a plain page, fits any size of model and loads the downloaded GLB from beside the page. Repeated parts share one mesh in",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "130c2726:projects-timeline",
+  "date": "2026-12-27",
+  "slug": "projects-timeline",
+  "title": "Metal no longer looks black, the website embed really works, and big models load 3x lighter",
+  "detail": "The viewer and the embed get studio light to reflect. The embed loaded three.js in a way browsers refuse and pointed at a private link that expires within the hour; it now runs in a plain page, fits any size of model and loads the downloaded GLB from beside the page. Repeated parts share one mesh in",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d7b5055f:image-studio",
   "date": "2026-12-27",
   "slug": "image-studio",
