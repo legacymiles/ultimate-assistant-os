@@ -84,7 +84,7 @@ export function tokenFrom(req: Request): string {
  * hashed first because timingSafeEqual throws on a length mismatch, and the
  * throw itself would be the length oracle.
  */
-function sameToken(given: string, want: string): boolean {
+export function sameToken(given: string, want: string): boolean {
   if (!given || !want) return false;
   const a = createHash("sha256").update(given).digest();
   const b = createHash("sha256").update(want).digest();

@@ -217,7 +217,7 @@ const FLOW_URL = process.env.FLOW_URL || "http://127.0.0.1:3392";
 
 /** Draw one picture with gflow into dir/name.<ext>. Returns the path or null.
  *  The running gflow server first (it has the browser), the CLI only when it is not up. */
-async function draw(prompt, dir, name, refs = []) {
+export async function draw(prompt, dir, name, refs = []) {
   try {
     const body = {
       prompt,
@@ -259,7 +259,7 @@ function drawCli(prompt, dir, name, refs = []) {
   return dest;
 }
 
-function findImage(dir, name) {
+export function findImage(dir, name) {
   const f = fs.readdirSync(dir).find((x) => x.startsWith(`${name}.`) && /\.(png|jpe?g|webp)$/i.test(x));
   return f ? path.join(dir, f) : null;
 }
@@ -291,8 +291,8 @@ export function hubAndToken() {
 
 const FILE_NAMES = ["concept", "plain", "left", "front", "top", "exploded", "glb", "poster", "loop"];
 
-/** Send one asset (record + every file it has) to the app. Returns the number of files sent. */
-export async function publish(slug, { hub, token } = hubAndToken()) {
+/** Send one asset (record + every file it has, or only the kinds named) to the app. Returns the number of files sent. */
+export async function publish(slug, { hub, token } = hubAndToken(), { only } = {}) {
   if (!hub || !token) throw new Error("No hub or token: set JARVIS_HUB_URL and JARVIS_MCP_TOKEN, or connect the jarvis-memory connector.");
   const dir = dirOf(slug);
   const asset = JSON.parse(fs.readFileSync(path.join(dir, "asset.json"), "utf8"));
@@ -303,12 +303,13 @@ export async function publish(slug, { hub, token } = hubAndToken()) {
   const rec = {
     slug, title: asset.title, family: asset.family, material: asset.material, character: asset.character,
     stage: asset.stage, source: asset.source, created: asset.created,
-    overall_mm: parts?.overall_mm, parts: parts?.parts, cadUrl: asset.cadUrl, madeWith: asset.madeWith ?? ["gflow (free)"],
+    overall_mm: parts?.overall_mm, parts: parts?.parts, cadUrl: asset.cadUrl, cad: asset.cad, motion: asset.motion, madeWith: asset.madeWith ?? ["gflow (free)"],
   };
   let res = await fetch(url, { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ op: "asset", asset: rec }) });
   if (!res.ok) throw new Error(`publish ${slug}: ${res.status} ${(await res.text()).slice(0, 200)}`);
   let sent = 0;
   for (const kind of FILE_NAMES) {
+    if (only && !only.includes(kind)) continue;
     const file = fs.readdirSync(dir).find((f) => f.replace(/\.[^.]+$/, "") === (kind === "glb" ? "model" : kind) && /\.(jpg|jpeg|png|webp|glb|mp4)$/i.test(f));
     if (!file) continue;
     const bytes = fs.readFileSync(path.join(dir, file));

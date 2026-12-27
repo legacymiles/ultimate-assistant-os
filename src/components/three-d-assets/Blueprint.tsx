@@ -5,11 +5,12 @@
 // with real sizes, and "use it in a site" — the embed, the GLB, and where it is
 // already used.
 
-import { useState } from "react";
-import { embedSnippet, glbDownloadUrl, glbName, partCount, STAGE_LABEL } from "@/lib/three-d-assets/engine";
+import { useEffect, useState } from "react";
+import { downloadUrl, embedSnippet, glbDownloadUrl, glbName, partCount, STAGE_LABEL } from "@/lib/three-d-assets/engine";
 import type { ViewAsset, useAssets } from "@/lib/three-d-assets/useAssets";
 import { overallLine, sizeLine, stamps } from "@/lib/three-d-assets/view";
 import { reportCaught } from "@/lib/site-errors/client";
+import { BuildSlip } from "./BuildSlip";
 import { Ruler, TakeApart } from "./Table";
 
 type Lib = ReturnType<typeof useAssets>;
@@ -28,6 +29,9 @@ export function Blueprint({ asset, assets, lib, go, explode, setExplode }: { ass
   const parts = asset.parts ? Object.entries(asset.parts) : [];
   // The library's own link is private and expires within the hour, so the embed loads the downloaded file.
   const snippet = asset.urls.glb ? embedSnippet(asset, glbName(asset)) : "";
+  // A film that plays by itself is motion the person may have asked not to see; the controls still play it.
+  const [still, setStill] = useState(false);
+  useEffect(() => setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
   const now = stamps(asset).find((s) => s.state === "now");
 
   const copy = async () => {
@@ -59,6 +63,8 @@ export function Blueprint({ asset, assets, lib, go, explode, setExplode }: { ass
           </div>
         </div>
 
+        <BuildSlip asset={asset} lib={lib} />
+
         <div className="tda-bp-views">
           <figure className="tda-bp-view big" style={{ ["--e" as string]: explode }}>
             <TakeApart asset={asset} explode={explode} />
@@ -74,6 +80,16 @@ export function Blueprint({ asset, assets, lib, go, explode, setExplode }: { ass
         <div className="tda-bp-rule">
           <Ruler asset={asset} explode={explode} setExplode={setExplode} className="" />
         </div>
+
+        {asset.urls.loop && (
+          <figure className="tda-film" id="film" aria-label={`${asset.title}, looping film`}>
+            <video key={asset.slug} src={asset.urls.loop} poster={asset.urls.concept} autoPlay={!still} loop muted playsInline controls />
+            <figcaption>
+              <span>The film · loops without a cut · 1280 × 720</span>
+              <a className="tda-btn ghost" href={downloadUrl(asset.urls.loop, `${asset.slug}-loop.mp4`)} download={`${asset.slug}-loop.mp4`}>Download the film</a>
+            </figcaption>
+          </figure>
+        )}
 
         <div className="tda-bp-lower">
           <section aria-label="Parts list">

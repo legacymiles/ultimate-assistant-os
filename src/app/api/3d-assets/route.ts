@@ -1,32 +1,36 @@
 import { NextResponse } from "next/server";
-import { acceptAsset, addUpload, AssetError, CONTENT_TYPE, fileKey, markUsedIn, parseImageDataUrl, passAsset, slugFor, unpassAsset, type Library } from "@/lib/three-d-assets/engine";
-import { putFile, readLibrary, updateLibrary, withUrls } from "@/lib/three-d-assets/server/store";
+import { acceptAsset, addUpload, askBatch, AssetError, CONTENT_TYPE, describeAsset, fileKey, markUsedIn, parseImageDataUrl, passAsset, slugFor, startBuild, unpassAsset, type Library } from "@/lib/three-d-assets/engine";
+import { putFile, readLibrary, readPc, updateLibrary, withUrls } from "@/lib/three-d-assets/server/store";
 import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
-import { addRequests, MAX_IMAGE_CHARS } from "@/lib/new-jarvis/requests";
-import { updateRequests } from "@/lib/new-jarvis/server/requestsStore";
 import { reportServer } from "@/lib/site-errors/store";
 
 // ---------------------------------------------------------------------------
 // 3D Assets, for the browser (signed in).
 //
-//   GET                                   -> { assets } newest first, each with file URLs
-//   POST { op: "accept" | "pass" | "unpass", slug }
+//   GET                                   -> { assets, pc, batch } newest first, each with file URLs
+//   POST { op: "accept" | "pass" | "unpass", slug }   accept = Build it: the build starts on the PC
+//   POST { op: "build", slug }            -> start, or try again, whatever is left (the film included)
 //   POST { op: "used", slug, where }      -> records a site or game that uses it
-//   POST { op: "upload", title, image, noQueue? }  -> the owner's photo becomes an accepted asset on the table at
-//                                            once, and its build is filed for the PC (views → parts → CAD → 3js)
-//   POST { op: "batch", theme? }          -> files "make the next three" in In Queue app:3d-assets,
-//                                            which a Claude Code session on the PC works with the
-//                                            3d-builds skill (the Worker cannot reach the PC)
+//   POST { op: "upload", title, image }   -> the owner's photo is on the table at once and its build starts
+//   POST { op: "describe", text }         -> a machine in words: the PC draws it, then it waits for Build it
+//   POST { op: "batch", theme? }          -> three new concepts
+//
+// Nothing here is filed in In Queue: the PC's builder (tools/3d-builds/worker.mjs)
+// reads its jobs from the library itself, through /api/3d-assets/worker.
 // ---------------------------------------------------------------------------
 
 export const runtime = "nodejs";
+
+const view = async (uid: string, lib: Library) => {
+  const [assets, pc] = await Promise.all([withUrls(uid, lib), readPc(uid)]);
+  return { assets, batch: lib.batch ?? null, pc: pc ? { at: pc.at, signedIn: pc.signedIn, slug: pc.slug, note: pc.note } : null };
+};
 
 export async function GET() {
   const uid = await browserUid();
   if (!uid) return NextResponse.json({ error: "Sign in to see your 3D assets." }, { status: 401 });
   try {
-    const lib = await readLibrary(uid);
-    return NextResponse.json({ assets: await withUrls(uid, lib) });
+    return NextResponse.json(await view(uid, await readLibrary(uid)));
   } catch (e) {
     await reportServer(e, "3d-assets/list");
     return NextResponse.json({ error: "The library couldn't be read. Try again in a moment." }, { status: 500 });
@@ -37,7 +41,7 @@ export async function POST(req: Request) {
   const uid = await browserUid();
   if (!uid) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   // A bad body is not a failure to log: it falls through to a plain 400 below.
-  const body = (await req.json().catch(() => null)) as { op?: string; slug?: string; where?: string; theme?: string; title?: string; image?: string; noQueue?: boolean } | null;
+  const body = (await req.json().catch(() => null)) as { op?: string; slug?: string; where?: string; theme?: string; title?: string; image?: string; text?: string } | null;
   const op = body?.op ?? "";
   const slug = String(body?.slug ?? "");
   try {
@@ -51,35 +55,27 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "The photo couldn't be stored on this host. Try again, or send it in the chat." }, { status: 500 });
       }
       const lib = await updateLibrary(uid, (l) => addUpload(l, title, key).lib);
-      // noQueue: the photo came through the chat, which has already filed the PC job.
-      if (!body?.noQueue) await updateRequests(uid, (d) =>
-        addRequests(d, {
-          folder: "app:3d-assets",
-          text: `Build the 3D asset "${title}" (slug ${slug}) from the owner's photo with the 3d-builds skill. Save the attached photo, then: node tools/3d-builds/forge.mjs add "${title}" --image <photo> --slug ${slug}; forge views ${slug}; parts list; CAD; Three.js; forge publish ${slug}.`,
-          images: [String(body?.image)].filter((i) => i.length <= MAX_IMAGE_CHARS),
-        }).doc,
-      );
-      return NextResponse.json({ slug, assets: await withUrls(uid, lib) });
+      return NextResponse.json({ slug, ...(await view(uid, lib)) });
     }
-    if (op === "batch") {
-      const theme = String(body?.theme ?? "").trim().slice(0, 80);
-      const text = `Make the next batch of 3 new 3D assets with the 3d-builds skill${theme ? ` (first one themed: ${theme})` : ""}: node tools/3d-builds/forge.mjs batch${theme ? ` "${theme}"` : ""} --n 3, then publish the concepts here for the owner to accept.`;
-      let queued = 0;
-      await updateRequests(uid, (d) => {
-        const r = addRequests(d, { folder: "app:3d-assets", text });
-        queued = r.added.length;
-        return r.doc;
+    if (op === "describe") {
+      let made = "";
+      const lib = await updateLibrary(uid, (l) => {
+        const r = describeAsset(l, String(body?.text ?? ""));
+        made = r.slug;
+        return r.lib;
       });
-      return NextResponse.json({ ok: true, queued });
+      return NextResponse.json({ slug: made, ...(await view(uid, lib)) });
     }
     let fn: ((l: Library) => Library) | null = null;
     if (op === "accept") fn = (l) => acceptAsset(l, slug);
     else if (op === "pass") fn = (l) => passAsset(l, slug);
     else if (op === "unpass") fn = (l) => unpassAsset(l, slug);
+    else if (op === "build") fn = (l) => startBuild(l, slug);
+    else if (op === "batch") fn = (l) => askBatch(l, String(body?.theme ?? ""));
     else if (op === "used") fn = (l) => markUsedIn(l, slug, String(body?.where ?? ""));
     if (!fn) return NextResponse.json({ error: "Unknown action." }, { status: 400 });
     const lib = await updateLibrary(uid, fn);
-    return NextResponse.json({ assets: await withUrls(uid, lib) });
+    return NextResponse.json(await view(uid, lib));
   } catch (e) {
     if (e instanceof AssetError) return NextResponse.json({ error: e.message }, { status: 400 });
     await reportServer(e, `3d-assets/${op || "post"}`);

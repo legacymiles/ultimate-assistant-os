@@ -1262,6 +1262,14 @@ export function NewJarvis() {
         };
       }
 
+      if (tool === "build_3d_asset") {
+        const { startFromChat } = await import("@/lib/three-d-assets/fromChat");
+        const images = turnRef.current.media.flatMap((m) =>
+          m.parts.flatMap((p) => (p.type === "image_url" && p.image_url.url.startsWith("data:image/") ? [p.image_url.url] : [])),
+        );
+        return startFromChat({ what: String(args.what ?? ""), newIdeas: args.new_ideas === true, images });
+      }
+
       if (tool === "queue_command") {
         // Background, scheduled and 24/7 work — the 24/7 Queue's own planner
         // files the tasks; they run on the server with the PC off.

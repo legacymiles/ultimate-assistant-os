@@ -83,7 +83,8 @@ export function ThreeDAssetsApp() {
   const assets = lib.state.kind === "ready" ? lib.state.assets : [];
   const lead = useMemo(() => leadAsset(assets, picked), [assets, picked]);
   const waiting = assets.filter((a) => a.stage === "concept" && !a.passedAt).length;
-  const island = islandLine(assets);
+  const island = islandLine(assets, lib.pc);
+  const drawing = lib.batchAsked?.state === "queued";
 
   const rail = (
     <header className="tda-rail" data-rail="table" aria-label="What the build table can do">
@@ -107,9 +108,9 @@ export function ThreeDAssetsApp() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M7 13l3 3-3 3" /></svg>
         <span className="rl">Use in a site</span><span className="rs">Drop a machine into a page or game</span>
       </button>
-      <button type="button" className="tda-rail-item" data-primary disabled={lib.busy === "batch"} onClick={() => void lib.batch()}>
+      <button type="button" className="tda-rail-item" data-primary disabled={lib.busy === "batch" || drawing} onClick={() => void lib.batch()}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /><circle cx="12" cy="12" r="10" /></svg>
-        <span className="rl">{lib.busy === "batch" ? "Queuing…" : "New batch of 3"}</span><span className="rs">Draws 3 fresh concepts, free</span>
+        <span className="rl">{drawing ? "Drawing 3…" : lib.busy === "batch" ? "Asking…" : "New batch of 3"}</span><span className="rs">Draws 3 fresh concepts, free</span>
       </button>
       <button type="button" className="tda-cmdk" data-component="finder" aria-label="Find any asset (Control or Command K)" onClick={() => setFinder(true)}>
         <kbd>⌘K</kbd><span>Find any asset</span>
@@ -309,7 +310,7 @@ function MarkingMenu({ menu, close, go, setExplode }: { menu: NonNullable<Menu>;
         <button type="button" className="e" onClick={() => go({ view: "sheet", asset: a.slug })}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h12l4 4v12H4z" /></svg>Blueprint
         </button>
-        <button type="button" className="s" disabled={!a.urls.loop} title={a.urls.loop ? undefined : "The film isn't made yet"} onClick={() => { if (a.urls.loop) window.open(a.urls.loop, "_blank", "noopener"); close(); }}>
+        <button type="button" className="s" disabled={!a.urls.loop} title={a.urls.loop ? undefined : "The film isn't made yet"} onClick={() => go({ view: "sheet", asset: a.slug, hash: "film" })}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8,5 19,12 8,19" /></svg>{a.urls.loop ? "Watch film" : "Film soon"}
         </button>
         <button type="button" className="w" onClick={() => go({ view: "sheet", asset: a.slug, hash: "use" })}>

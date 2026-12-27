@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { CONTENT_TYPE } from "@/lib/three-d-assets/engine";
+import { CONTENT_TYPE, FILE_KEY } from "@/lib/three-d-assets/engine";
 import { getFile } from "@/lib/three-d-assets/server/store";
 import { browserUid } from "@/lib/new-jarvis/server/requestsAuth";
 
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const uid = await browserUid();
   if (!uid) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const key = new URL(req.url).searchParams.get("key") ?? "";
-  if (!/^[a-z0-9][a-z0-9-]{1,63}\/[a-z]+\.(jpg|jpeg|png|webp|glb|mp4)$/.test(key)) return NextResponse.json({ error: "Bad key." }, { status: 400 });
+  if (!FILE_KEY.test(key)) return NextResponse.json({ error: "Bad key." }, { status: 400 });
   const bytes = await getFile(uid, key);
   if (!bytes) return NextResponse.json({ error: "That file isn't here." }, { status: 404 });
   const ext = key.split(".").pop() ?? "";

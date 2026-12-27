@@ -6,6 +6,7 @@
 import dynamic from "next/dynamic";
 import { forwardRef, useRef, useState } from "react";
 import { JarvisChatPane } from "@/components/jarvis-chat/JarvisChatPane";
+import { chiefIntent } from "@/lib/three-d-assets/engine";
 import { partCount, type Asset } from "@/lib/three-d-assets/engine";
 import type { ViewAsset, useAssets } from "@/lib/three-d-assets/useAssets";
 import { overallLine, sizeLine, stamps, tiltFor, topParts } from "@/lib/three-d-assets/view";
@@ -188,16 +189,26 @@ export const Table = forwardRef<HTMLDivElement, Props>(function Table({ assets, 
         {/* CONCEPTS WAITING */}
         <div className="tda-concepts-head tda-item" id="concepts">
           <h2>{waiting.length ? `${waiting.length} concept${waiting.length === 1 ? "" : "s"} waiting` : "No concepts waiting"}</h2>
-          <p><b>Build it</b> sends it to your PC: five views, a parts list, the CAD build, then the 3D model. <b>Pass</b> keeps the idea out of future batches.</p>
+          {lib.batchAsked?.state === "failed" ? (
+            <p role="alert"><b>The new concepts stopped.</b> {lib.batchAsked.note} <button type="button" className="tda-link" onClick={() => void lib.batch(lib.batchAsked?.theme)}>Try again</button></p>
+          ) : lib.batchAsked ? (
+            <p role="status"><b>Your PC is drawing three new concepts.</b> They land here one by one.</p>
+          ) : (
+            <p><b>Build it</b> starts it on your PC: five views, a parts list, the CAD build, the 3D model, then a looping film. <b>Pass</b> keeps the idea out of future batches.</p>
+          )}
         </div>
         {waiting.slice(0, 3).map((a, i) => (
           <article key={a.slug} className={`tda-concept tda-item ${SLOTS[i]}`}>
             <span className="tda-tape" style={{ left: 50, top: -14, transform: `rotate(${tiltFor(a.slug)}deg)` }} />
-            <figure>{a.urls.concept ? <img src={a.urls.concept} alt={`Concept: ${a.title}`} /> : null}</figure>
+            <figure>{a.urls.concept ? <img src={a.urls.concept} alt={`Concept: ${a.title}`} /> : <span className="tda-drawing">{a.build?.state === "failed" ? "It couldn't be drawn" : "Drawing on your PC…"}</span>}</figure>
             <h3>{a.title}</h3>
             <span className="mono">{a.material ?? a.family ?? "concept"}</span>
             <div className="tda-stamps">
-              <button type="button" className="tda-stamp build" disabled={lib.busy === `accept:${a.slug}`} onClick={() => void lib.accept(a)}>Build it</button>
+              {a.urls.concept ? (
+                <button type="button" className="tda-stamp build" disabled={lib.busy === `accept:${a.slug}`} onClick={() => void lib.accept(a)}>Build it</button>
+              ) : a.build?.state === "failed" ? (
+                <button type="button" className="tda-stamp build" title={a.build.note} disabled={lib.busy === `build:${a.slug}`} onClick={() => void lib.build(a)}>Try again</button>
+              ) : null}
               <button type="button" className="tda-stamp pass" disabled={lib.busy === `pass:${a.slug}`} onClick={() => void lib.pass(a)}>Pass</button>
             </div>
           </article>
@@ -205,7 +216,7 @@ export const Table = forwardRef<HTMLDivElement, Props>(function Table({ assets, 
         {waiting.length === 0 && (
           <div className="tda-empty-concepts tda-item">
             <p>Every concept is decided. Ask for three new ones, never the same idea twice.</p>
-            <button type="button" className="tda-btn" disabled={lib.busy === "batch"} onClick={() => void lib.batch()}>{lib.busy === "batch" ? "Queuing…" : "Draw 3 new concepts"}</button>
+            <button type="button" className="tda-btn" disabled={lib.busy === "batch" || lib.batchAsked?.state === "queued"} onClick={() => void lib.batch()}>{lib.batchAsked?.state === "queued" ? "Drawing 3 on your PC…" : lib.busy === "batch" ? "Asking…" : "Draw 3 new concepts"}</button>
           </div>
         )}
         <DropPhoto lib={lib} />
@@ -221,10 +232,21 @@ export const Table = forwardRef<HTMLDivElement, Props>(function Table({ assets, 
               accent="#ffd60a"
               brainWhenAlone
               className="tda-chat"
-              onSent={({ text, files }) => {
-                // A photo sent to the chief lands on the table at once; the chat already filed its build.
-                const pic = files.find((f) => f.type.startsWith("image/"));
-                if (pic) void lib.upload(pic, text.slice(0, 80), { noQueue: true });
+              onJob={async ({ text, files }) => {
+                // A photo or a described machine starts its build here and now; a question goes on to the chat's own brain.
+                const pics = files.filter((f) => f.type.startsWith("image/"));
+                const failed = () => { throw new Error("That build didn't start. The table shows why; try again."); };
+                if (pics.length) {
+                  for (const pic of pics) if (!(await lib.upload(pic, text.slice(0, 80)))) failed();
+                  return `${pics.length > 1 ? `${pics.length} photos are` : "Your photo is"} on the table and the build is in line on your PC: views, parts list, CAD, 3D model, then the film. Watch the stamps fill in.`;
+                }
+                const intent = chiefIntent(text);
+                if (intent === "ask") return null;
+                if (intent === "photo") throw new Error("Attach the photo first with Picture, then send. Its build starts at once.");
+                if (!(intent === "batch" ? await lib.batch() : await lib.describe(text))) failed();
+                return intent === "batch"
+                  ? "Your PC is drawing three new concepts. They land by the concepts corner, each waiting for Build it."
+                  : "Your PC is drawing it now. When the picture lands with the concepts, press Build it and I'll do the rest.";
               }}
             />
           </div>

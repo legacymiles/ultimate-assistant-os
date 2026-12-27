@@ -372,12 +372,12 @@ export const PURPOSES: Purpose[] = [
       + "plain-background hero, side, front, top and exploded views, a parts list with sizes in millimetres, a CAD build "
       + "in Claude's 3D Builds and a Three.js model that spins, comes apart and shows each part's specs, plus a loop film; "
       + "always free (gflow pictures, WanGP film), new batches three at a time, never repeating an idea; and dropping a "
-      + "finished asset into one of the owner's websites or games. The building happens on the owner's PC: hand it over "
-      + "with queue_build to app:3d-assets, naming the asset or the words and saying the pictures are attached; say it is "
-      + "on its way to the PC, never that it is finished. No weapons, no weapon look-alikes, no armed vehicles - say so "
+      + "finished asset into one of the owner's websites or games. The building happens on the owner's PC by itself: "
+      + "call build_3d_asset once per machine (pictures on the message go with it) and say it has started, never that it is "
+      + "finished. queue_build is only for changing the 3D Assets app itself. No weapons, no weapon look-alikes, no armed vehicles - say so "
       + "plainly and offer a different machine",
     lane: ["model this photo", "invent a machine", "next batch of 3", "explode and parts list", "use it on a site"],
-    tools: [...COMMON, "app_builder"],
+    tools: [...COMMON, "build_3d_asset", "app_builder"],
   },
 ];
 

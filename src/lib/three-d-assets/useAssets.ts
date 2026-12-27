@@ -11,7 +11,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reportCaught } from "@/lib/site-errors/client";
-import type { Asset } from "./engine";
+import type { Asset, Batch } from "./engine";
+import type { Pc } from "./view";
 
 export type ViewAsset = Asset & { urls: Record<string, string> };
 
@@ -19,13 +20,16 @@ type State =
   | { kind: "loading" }
   | { kind: "signed-out" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; assets: ViewAsset[] };
+  | { kind: "ready"; assets: ViewAsset[]; pc: Pc; batch: Batch | null };
+
+type Reply = { assets?: ViewAsset[]; pc?: Pc; batch?: Batch | null; slug?: string; error?: string };
+const ready = (j: Reply): State => ({ kind: "ready", assets: j.assets ?? [], pc: j.pc ?? null, batch: j.batch ?? null });
 
 const API = "/api/3d-assets";
 
-async function call(body: unknown): Promise<{ assets?: ViewAsset[]; slug?: string; queued?: number }> {
+async function call(body: unknown): Promise<Reply> {
   const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const j = (await res.json().catch(() => ({}))) as { error?: string; assets?: ViewAsset[]; slug?: string; queued?: number };
+  const j = (await res.json().catch(() => ({}))) as Reply;
   if (!res.ok) throw new Error(j.error || `That didn't work (${res.status}). Try again.`);
   return j;
 }
@@ -54,9 +58,9 @@ export function useAssets() {
     try {
       const res = await fetch(API, { cache: "no-store" });
       if (res.status === 401) return setState({ kind: "signed-out" });
-      const j = (await res.json().catch(() => ({}))) as { assets?: ViewAsset[]; error?: string };
+      const j = (await res.json().catch(() => ({}))) as Reply;
       if (!res.ok) throw new Error(j.error || `The library didn't load (${res.status}).`);
-      if (alive.current) setState({ kind: "ready", assets: j.assets ?? [] });
+      if (alive.current) setState(ready(j));
     } catch (e) {
       reportCaught(e, "3d-assets/load");
       // A quiet refresh keeps what is on screen; only the first load shows the error.
@@ -79,7 +83,7 @@ export function useAssets() {
     setNotice(null);
     try {
       const j = await call(body);
-      if (j.assets) setState({ kind: "ready", assets: j.assets });
+      if (j.assets) setState(ready(j));
       setNotice({ text: done, tone: "ok" });
       return j;
     } catch (e) {
@@ -91,15 +95,17 @@ export function useAssets() {
     }
   }, []);
 
-  const accept = (a: Asset) => act(`accept:${a.slug}`, { op: "accept", slug: a.slug }, `${a.title} is on its way to your PC to be built.`);
+  const accept = (a: Asset) => act(`accept:${a.slug}`, { op: "accept", slug: a.slug }, `${a.title} is in line on your PC. Its stamps fill in here as it works.`);
+  const build = (a: Asset) => act(`build:${a.slug}`, { op: "build", slug: a.slug }, `${a.title} is back in line on your PC.`);
+  const describe = (text: string) => act("describe", { op: "describe", text }, "Your PC is drawing it. It lands with the concepts, ready for Build it.");
   const pass = (a: Asset) => act(`pass:${a.slug}`, { op: "pass", slug: a.slug }, `Passed on ${a.title}. It's in Passed if you change your mind.`);
   const unpass = (a: Asset) => act(`unpass:${a.slug}`, { op: "unpass", slug: a.slug }, `${a.title} is back with the concepts.`);
   const usedIn = (a: Asset, where: string) => act(`used:${a.slug}`, { op: "used", slug: a.slug, where }, `Noted: ${a.title} is used in ${where}.`);
   const batch = (theme = "") =>
-    act("batch", { op: "batch", theme }, "Three new concepts are queued for your PC. They land here when they're drawn.");
+    act("batch", { op: "batch", theme }, "Your PC is drawing three new concepts. They land here one by one.");
 
   const upload = useCallback(
-    async (file: File, title: string, opts: { noQueue?: boolean } = {}) => {
+    async (file: File, title: string) => {
       if (!file.type.startsWith("image/")) {
         setNotice({ text: "That isn't a picture. Drop a PNG, JPG or WebP photo.", tone: "bad" });
         return null;
@@ -112,10 +118,14 @@ export function useAssets() {
         setNotice({ text: "That picture couldn't be read. Try a JPG or PNG.", tone: "bad" });
         return null;
       }
-      return act("upload", { op: "upload", title: title || file.name.replace(/\.[^.]+$/, ""), image, noQueue: Boolean(opts.noQueue) }, "Your photo is on the table and its build is on its way to your PC.");
+      return act("upload", { op: "upload", title: title || file.name.replace(/\.[^.]+$/, ""), image }, "Your photo is on the table and its build is in line on your PC.");
     },
     [act],
   );
 
-  return { state, busy, notice, setNotice, reload: load, accept, pass, unpass, usedIn, batch, upload };
+  return {
+    state, busy, notice, setNotice, reload: load, accept, build, pass, unpass, usedIn, batch, describe, upload,
+    pc: state.kind === "ready" ? state.pc : null,
+    batchAsked: state.kind === "ready" ? state.batch : null,
+  };
 }

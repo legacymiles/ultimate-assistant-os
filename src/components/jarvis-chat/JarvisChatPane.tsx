@@ -103,6 +103,14 @@ export interface JarvisChatPaneProps {
    * turn — the harness still sends, gates and falls back exactly as before.
    */
   onSent?: (turn: { text: string; files: File[] }) => void;
+  /**
+   * The page's own job for a turn, when there is no agent to borrow. Returns
+   * the sentence to show once the page has really started it, or null to let
+   * the pane answer or file the turn as usual. Throws with plain words when it
+   * should have started and couldn't. 3D Assets starts a build this way, so a
+   * photo or a described machine is never parked in In Queue.
+   */
+  onJob?: (turn: { text: string; files: File[] }) => Promise<string | null>;
   className?: string;
 }
 
@@ -116,6 +124,7 @@ export function JarvisChatPane({
   brainWhenAlone = false,
   shell = true,
   onSent,
+  onJob,
   className = "",
 }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
@@ -199,6 +208,23 @@ export function JarvisChatPane({
       return;
     }
 
+    if (onJob) {
+      const at = Date.now();
+      try {
+        const said = await onJob({ text: t, files: [...files] });
+        if (said) {
+          setAlone((list) => [...list, { you: t, at, text: said }]);
+          setFiles([]);
+          return;
+        }
+      } catch (e) {
+        // The words and the pictures go back in the box, so trying again is one tap.
+        setText(t);
+        setFiled(e instanceof Error ? e.message : "That didn't start. Try again.");
+        return;
+      }
+    }
+
     // No agent on this page, and two different jobs hide behind that:
     //
     //  - a QUESTION, which a cloud brain answers right here.
@@ -240,7 +266,7 @@ export function JarvisChatPane({
     } catch (e) {
       setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
     }
-  }, [borrowed, brainWhenAlone, files, model, onSent, purpose, queueFolder, text]);
+  }, [borrowed, brainWhenAlone, files, model, onJob, onSent, purpose, queueFolder, text]);
 
   // Follow the conversation down as it grows, the way every chat does. Not
   // smooth: a pane that animates on every token fights the reader's own
@@ -450,7 +476,9 @@ export function JarvisChatPane({
       {filed && <p className="text-[15px] text-ink-muted">{filed}</p>}
       {!borrowed && !filed && !turns.length && !thinking && (
         <p className="text-[15px] leading-snug text-ink-muted">
-          {brainWhenAlone
+          {onJob
+            ? "Attach a photo or describe it, and it starts on your PC. Questions are answered right here."
+            : brainWhenAlone
             ? "Jarvis isn't open on this page, so there's no agent to borrow. Questions are answered right here; anything that needs your PC — or any picture you attach — goes to In Queue."
             : "Jarvis isn't open on this page, so there's no agent to borrow. What you send goes to In Queue and Claude Code picks it up."}
         </p>

@@ -11,6 +11,7 @@ import { readDoc, writeDoc } from "@/lib/server/docStore";
 import { ensureBucket, getBlob, putBlob, signedBlobUrl, signedUploadUrl } from "@/lib/server/blobStore";
 import { dataDir } from "@/lib/recall/dataDir";
 import { normalizeLibrary, type Asset, type Library } from "../engine";
+import type { Pc } from "../view";
 
 export const BUCKET = "3d-assets";
 const NO_HOST = "The 3D Assets library couldn't be saved on this host. On the live site it needs SUPABASE_SERVICE_ROLE_KEY.";
@@ -29,6 +30,19 @@ export async function updateLibrary(uid: string, change: (lib: Library) => Libra
   const next = change(await readLibrary(uid));
   if (!(await writeDoc(docName(uid), dataDir(), next))) throw new Error(NO_HOST);
   return next;
+}
+
+// The builder's heartbeat has its own document: it is written every 30 s, and must never race the owner's clicks on the library.
+const pcDoc = (uid: string) => `.3d-assets-pc.${safe(uid)}.json`;
+export type PcBeat = NonNullable<Pc> & { by: string };
+
+export async function readPc(uid: string): Promise<PcBeat | null> {
+  const p = await readDoc<PcBeat>(pcDoc(uid), dataDir());
+  return p && typeof p.at === "string" ? p : null;
+}
+
+export async function writePc(uid: string, beat: PcBeat): Promise<void> {
+  if (!(await writeDoc(pcDoc(uid), dataDir(), beat))) throw new Error(NO_HOST);
 }
 
 export async function putFile(uid: string, key: string, body: Buffer, contentType: string): Promise<boolean> {

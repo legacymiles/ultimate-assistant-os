@@ -2,7 +2,7 @@
 // What the drafting table shows, worked out from the library. Pure, tested.
 // ---------------------------------------------------------------------------
 
-import { partCount, progress, STAGE_LABEL, type Asset, type Part } from "./engine";
+import { BUILD_STEPS, partCount, progress, STAGE_LABEL, stepDone, type Asset, type BuildStep, type Part } from "./engine";
 
 /** The six stamps on the butcher paper, in the order the owner described the pipeline. */
 export const STAMPS = [
@@ -13,21 +13,44 @@ export const STAMPS = [
   { id: "threejs", label: "Three.js" },
   { id: "loop", label: "Loop" },
 ] as const;
-export type StampId = (typeof STAMPS)[number]["id"];
+export type StampId = BuildStep;
 export type StampState = "done" | "now" | "todo";
 
-const VIEW_FILES = ["plain", "left", "front", "top", "exploded"] as const;
-
-/** Is this step really finished? Read from the files, never from a stored flag. */
+/** Is this step really finished? A concept also needs the owner's yes. */
 export function stampDone(a: Asset, id: StampId): boolean {
-  switch (id) {
-    case "concept": return Boolean(a.files.concept) && a.stage !== "concept";
-    case "views": return VIEW_FILES.every((v) => a.files[v]);
-    case "parts": return partCount(a) > 0;
-    case "cad": return Boolean(a.cadUrl);
-    case "threejs": return Boolean(a.files.glb);
-    case "loop": return Boolean(a.files.loop);
+  return id === "concept" ? Boolean(a.files.concept) && a.stage !== "concept" : stepDone(a, id);
+}
+
+/** The PC's builder, as it last reported. */
+export type Pc = { at: string; signedIn: boolean; slug?: string; note?: string } | null;
+
+/** It reports every 30 s; three missed in a row and a bit means the PC is off or asleep. */
+export const pcOnline = (pc: Pc, now = Date.now()): boolean => Boolean(pc && now - Date.parse(pc.at) < 2 * 60_000);
+
+export type BuildLine = {
+  tone: "work" | "wait" | "bad";
+  title: string;
+  text: string;
+  /** What the person can do about it. */
+  action?: "start" | "retry" | "signin";
+};
+
+/** One machine's build in plain words, always with a way out when it is stuck. Null when there is nothing to say. */
+export function buildLine(a: Asset, pc: Pc, now = Date.now()): BuildLine | null {
+  const b = a.build;
+  if (!b) {
+    if (a.stage === "concept" || a.stage === "done" || BUILD_STEPS.every((s) => stepDone(a, s))) return null;
+    return a.files.glb
+      ? { tone: "wait", title: "Its film isn't made yet", text: "Your PC can film a looping 720p clip of it, free.", action: "start" }
+      : { tone: "wait", title: "This build hasn't started", text: "Your PC carries on from the last finished stamp.", action: "start" };
   }
+  const label = STAMPS.find((s) => s.id === b.step)?.label ?? b.step;
+  if (b.state === "failed") return { tone: "bad", title: `${label} stopped`, text: b.note || "It didn't say why.", action: "retry" };
+  if (b.signin && !(pcOnline(pc, now) && pc?.signedIn)) return { tone: "wait", title: `${label} needs Claude signed in on your PC`, text: "Sign it in once and this build carries on by itself.", action: "signin" };
+  if (!pcOnline(pc, now)) return { tone: "wait", title: `${label} waits for your PC`, text: "Your PC is off or asleep. The build carries on by itself when it's back." };
+  if (b.state === "running") return { tone: "work", title: `${label}, on your PC now`, text: (pc?.slug === a.slug && pc.note) || b.note };
+  if (b.state === "waiting") return { tone: "wait", title: `${label} is paused`, text: `${b.note} It tries again by itself.`, action: "retry" };
+  return { tone: "wait", title: "In line on your PC", text: `Next stamp: ${label}.` };
 }
 
 /** Each stamp's state: done, the one being worked on now, or still to do. */
@@ -45,9 +68,9 @@ export function stamps(a: Asset): { id: StampId; label: string; state: StampStat
 }
 
 function noteFor(a: Asset, id: StampId, state: StampState): string {
-  if (id === "concept" && a.stage === "concept") return "your call";
+  if (id === "concept" && a.stage === "concept") return a.files.concept ? "your call" : "drawing";
   if (state === "todo") return "next";
-  if (state === "now") return "on your PC";
+  if (state === "now") return a.build?.state === "failed" ? "stopped" : a.build?.state === "running" ? "on your PC" : a.build ? "waiting" : "not started";
   if (id === "views") return "5 angles ✓";
   if (id === "parts") return `${partCount(a)} ✓`;
   if (id === "concept") return a.source === "uploaded" ? "your photo ✓" : "drawn ✓";
@@ -83,13 +106,16 @@ export function sizeLine(p: Part): string {
 }
 
 /** What the status island says. */
-export function islandLine(assets: Asset[]): { text: string; bold: string; pct: number | null; slug: string | null; idle: boolean } {
+export function islandLine(assets: Asset[], pc: Pc = null, now = Date.now()): { text: string; bold: string; pct: number | null; slug: string | null; idle: boolean } {
   const building = assets.filter((a) => a.stage !== "concept" && a.stage !== "done" && !a.passedAt);
   if (building.length) {
-    const a = building[0];
+    // The one being worked on, else one that needs the owner, else the newest.
+    const a = building.find((x) => x.build?.state === "running") ?? building.find((x) => x.build?.state === "failed" || x.build?.signin) ?? building[0];
     const next = stamps(a).find((s) => s.state === "now");
+    const online = pcOnline(pc, now);
+    const stuck = a.build?.state === "failed" || (a.build?.signin && !pc?.signedIn);
     return {
-      bold: building.length > 1 ? `Your PC has ${building.length} builds` : "Your PC is building",
+      bold: stuck ? "A build needs you" : !online ? "Your PC is offline" : a.build?.state === "running" ? "Your PC is building" : `${building.length} unfinished`,
       text: `${a.title} · ${next ? next.label : STAGE_LABEL[a.stage]}`,
       pct: Math.round(progress(a) * 100),
       slug: a.slug,

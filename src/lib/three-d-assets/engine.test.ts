@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptAsset, AssetError, embedSnippet, fileKey, glbDownloadUrl, glbName, markUsedIn, normalizeLibrary, partCount,
-  passAsset, progress, shelves, unpassAsset, upsertAsset, type Library,
+  acceptAsset, askBatch, AssetError, chiefIntent, describeAsset, embedSnippet, endBatch, fileKey, glbDownloadUrl, glbName, markUsedIn, normalizeLibrary, partCount,
+  isWeaponIdea, nextJob, nextStep, passAsset, progress, reportBuild, shelves, startBuild, unpassAsset, upsertAsset, type Library,
 } from "./engine";
 
 const T0 = "2026-12-26T10:00:00.000Z";
@@ -124,5 +124,79 @@ describe("uploads", () => {
     expect(parseImageDataUrl("data:image/jpeg;base64,/9j/4AAQ")?.ext).toBe("jpg");
     expect(parseImageDataUrl("data:text/html;base64,PGh0bWw+")).toBeNull();
     expect(parseImageDataUrl(42)).toBeNull();
+  });
+});
+
+describe("builds on the PC", () => {
+  const t = (n: number) => new Date(Date.UTC(2026, 11, 27, 12, n)).toISOString();
+  const all = { concept: "mm/concept.jpg", plain: "mm/plain.jpg", left: "mm/left.jpg", front: "mm/front.jpg", top: "mm/top.jpg", exploded: "mm/exploded.jpg" };
+  const lib = (...assets: Record<string, unknown>[]) => normalizeLibrary({ v: 1, assets: assets.map((a) => ({ title: String(a.slug), family: "x", created: t(0), updated: t(0), files: {}, usedIn: [], source: "drawn", stage: "concept", ...a })) });
+  const one = (l: Library, slug = "mm") => l.assets.find((a) => a.slug === slug)!;
+
+  it("Build it starts exactly one build, however often it is pressed", () => {
+    const l = acceptAsset(lib({ slug: "mm", files: { concept: "mm/concept.jpg" } }), "mm", t(1));
+    expect(one(l).build).toMatchObject({ state: "queued", step: "views", since: t(1) });
+    expect(startBuild(l, "mm", t(5))).toEqual(l);
+  });
+  it("won't build a concept that isn't drawn or approved", () => {
+    expect(() => acceptAsset(lib({ slug: "mm" }), "mm")).toThrow(/hasn't been drawn/);
+    expect(() => startBuild(lib({ slug: "mm", files: { concept: "mm/concept.jpg" } }), "mm")).toThrow(/Press Build it/);
+  });
+  it("a described machine is drawn, then waits for its owner", () => {
+    const { lib: l, slug } = describeAsset(lib(), "Build me a brass deep-sea diving bell with four portholes. Make it shiny", t(1));
+    expect(one(l, slug)).toMatchObject({ title: "Brass deep-sea diving bell with four portholes", family: "brass deep-sea diving bell with four portholes. Make it shiny", stage: "concept", build: { state: "queued", step: "concept" } });
+    const drawn = upsertAsset(l, { slug, files: { concept: `${slug}/concept.jpg` } });
+    const back = reportBuild(drawn, slug, { state: "done" }, t(3));
+    expect(one(back, slug).stage).toBe("concept");
+    expect(one(back, slug).build).toBeUndefined();
+  });
+  it("turns weapons down in plain words, and nothing else", () => {
+    expect(() => describeAsset(lib(), "a steampunk rifle")).toThrow(/doesn't make weapons/);
+    expect(() => askBatch(lib(), "missiles")).toThrow(/doesn't make weapons/);
+    expect(["a glue gun", "a water tank robot", "a robotic crab"].some(isWeaponIdea)).toBe(false);
+  });
+  it("is only done when every step is", () => {
+    const l = lib({ slug: "mm", stage: "cad", files: all, build: { state: "running", step: "loop", note: "", since: t(1), at: t(1) } });
+    expect(() => reportBuild(l, "mm", { state: "done" })).toThrow(/isn't finished/);
+    const full = lib({ slug: "mm", stage: "threejs", files: { ...all, glb: "mm/glb.glb", loop: "mm/loop.mp4" }, parts: { a: { name: "A" } } });
+    const done = one(reportBuild(full, "mm", { state: "done" }));
+    expect(done.stage).toBe("done");
+    expect(nextStep(done)).toBeNull();
+  });
+  it("keeps the build when the PC sends files, and keeps the batch when anything changes", () => {
+    const l = askBatch(acceptAsset(lib({ slug: "mm", files: { concept: "mm/concept.jpg" } }), "mm", t(1)), "sea life", t(2));
+    const after = upsertAsset(l, { slug: "mm", files: { plain: "mm/plain.jpg" } });
+    expect(one(after).build?.state).toBe("queued");
+    expect(after.batch?.theme).toBe("sea life");
+    expect(normalizeLibrary(after).batch?.state).toBe("queued");
+    expect(endBatch(after).batch).toBeUndefined();
+    expect(endBatch(after, "no").batch).toMatchObject({ state: "failed", note: "no" });
+  });
+  it("hands out work in the right order", () => {
+    const b = (state: string, step: string, n: number, extra = {}) => ({ state, step, note: "", since: t(n), at: t(n), ...extra });
+    const now = Date.parse(t(5));
+    const l = lib(
+      { slug: "old-one", stage: "views", build: b("queued", "cad", 1) },
+      { slug: "sketch", build: b("queued", "concept", 3) },
+      { slug: "needs-claude", stage: "views", build: b("waiting", "parts", 0, { signin: true }) },
+      { slug: "resting", stage: "views", build: b("waiting", "views", 0) },
+      { slug: "broken", stage: "views", build: b("failed", "cad", 0) },
+    );
+    expect(nextJob(l, { signedIn: false }, now)).toEqual({ kind: "build", slug: "sketch" });
+    const rest = { ...l, assets: l.assets.filter((a) => a.slug !== "sketch") };
+    expect(nextJob(rest, { signedIn: false }, now)).toEqual({ kind: "build", slug: "old-one" });
+    expect(nextJob(rest, { signedIn: true }, now)).toEqual({ kind: "build", slug: "needs-claude" });
+    expect(nextJob(askBatch(rest, ""), { signedIn: true }, now)).toEqual({ kind: "batch", theme: "" });
+    const only = (slug: string) => ({ ...l, assets: l.assets.filter((a) => a.slug === slug) });
+    expect(nextJob(only("broken"), { signedIn: true }, now)).toBeNull();
+    expect(nextJob(only("resting"), { signedIn: true }, now)).toBeNull();
+    expect(nextJob(only("resting"), { signedIn: true }, now + 6 * 60_000)).toEqual({ kind: "build", slug: "resting" });
+  });
+  it("tells a question from a job in the chat", () => {
+    expect(["Build me a robotic crab", "a brass diving bell", "can you make a lunar rover"].map(chiefIntent)).toEqual(["machine", "machine", "machine"]);
+    expect(["draw 3 new concepts", "show me another batch"].map(chiefIntent)).toEqual(["batch", "batch"]);
+    expect(["invent a machine", "surprise me", "make something cool"].map(chiefIntent)).toEqual(["batch", "batch", "batch"]);
+    expect(chiefIntent("model this photo")).toBe("photo");
+    expect(["how many parts does it have?", "what is it made of", "thanks"].map(chiefIntent)).toEqual(["ask", "ask", "ask"]);
   });
 });

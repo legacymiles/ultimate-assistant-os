@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mcpContext } from "@/lib/jarvis/server/mcpAuth";
+import { builderAccount } from "@/lib/three-d-assets/server/auth";
 import { AssetError, CONTENT_TYPE, fileKey, FILE_KINDS, upsertAsset, type FileKind } from "@/lib/three-d-assets/engine";
 import { putFile, updateLibrary, uploadLink } from "@/lib/three-d-assets/server/store";
 import { reportServer } from "@/lib/site-errors/store";
@@ -20,7 +20,7 @@ export const maxDuration = 120;
 const isKind = (k: string): k is FileKind => (FILE_KINDS as readonly string[]).includes(k);
 
 export async function POST(req: Request) {
-  const ctx = mcpContext(req);
+  const ctx = builderAccount(req);
   if (!ctx.available) return NextResponse.json({ error: ctx.reason }, { status: ctx.status });
   const uid = ctx.userId;
   try {

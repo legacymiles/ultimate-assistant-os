@@ -910,6 +910,21 @@ export const AGENT_TOOLS: AgentTool[] = [
     },
   },
   {
+    name: "build_3d_asset",
+    kind: "hub",
+    route: "hub/build_3d_asset",
+    description:
+      "Start a 3D model of a real object or machine in the owner's 3D Assets app: from the pictures on this message, from a description, or three new ideas. Their PC does the rest for free (views, parts list, CAD, Three.js model, looping film). A picture starts building at once. A described machine is drawn first and waits for the owner to press Build it. Never for weapons, weapon look-alikes or armed vehicles.",
+    parameters: {
+      type: "object",
+      properties: {
+        what: str("What the object is, in the owner's words, with every detail they gave. For new ideas, the theme (or \"\")."),
+        new_ideas: { type: "boolean", description: "True only when they asked for new ideas or the next batch, not for one particular object." },
+      },
+      required: ["what"],
+    },
+  },
+  {
     name: "queue_command",
     kind: "hub",
     route: "hub/queue_command",

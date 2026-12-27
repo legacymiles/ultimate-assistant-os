@@ -477,6 +477,10 @@ export function classify(op: BridgeOp): Verdict {
       // Only files a request in In Queue, where the owner can see or delete it.
       return free(`Hand "${truncate(String(args.request ?? "a change"), 50)}" to Claude Code for ${truncate(String(args.app ?? "the app"), 30)}.`);
 
+    case "hub/build_3d_asset":
+      // Free work on the owner's own PC, shown on their 3D Assets table.
+      return free(`Start a 3D build: "${truncate(String(args.what ?? "a machine"), 50)}".`);
+
     case "hub/queue_command":
       // Files or adjusts tasks in the owner's own 24/7 Queue, where every one
       // can be seen, paused or terminated. Executors that spend money, trade
