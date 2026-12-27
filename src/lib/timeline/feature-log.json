@@ -1,5 +1,23 @@
 [
  {
+  "id": "e4a6d9a4:3d-assets",
+  "date": "2026-12-26",
+  "slug": "3d-assets",
+  "title": "The Three.js step turns a CAD build into a GLB with wide explode, and three machines join the library",
+  "detail": "forge threejs reads a 3D Builds export into model.glb (one node per part, wide explode offsets) and the real parts list. The showcase set of robotic animals and futuristic machines, a wider exploded-view prompt, and the GLB viewer now backs the camera off as the model comes apart so every part stays",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e4a6d9a4:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "The Three.js step turns a CAD build into a GLB with wide explode, and three machines join the library",
+  "detail": "forge threejs reads a 3D Builds export into model.glb (one node per part, wide explode offsets) and the real parts list. The showcase set of robotic animals and futuristic machines, a wider exploded-view prompt, and the GLB viewer now backs the camera off as the model comes apart so every part stays",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "c3ac2a67:image-studio",
   "date": "2026-12-26",
   "slug": "image-studio",
