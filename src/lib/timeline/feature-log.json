@@ -1,5 +1,32 @@
 [
  {
+  "id": "1796d214:image-studio",
+  "date": "2026-12-26",
+  "slug": "image-studio",
+  "title": "Create is one chat you talk a style into",
+  "detail": "The owner: \"change the 'create' tab i want it to have my universal jarvis chat. i also change it so i can talk to my website about the style that i want i can accept or keep talking to the ai in the chat and telling what i mean instead.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "1796d214:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Create is one chat you talk a style into",
+  "detail": "The owner: \"change the 'create' tab i want it to have my universal jarvis chat. i also change it so i can talk to my website about the style that i want i can accept or keep talking to the ai in the chat and telling what i mean instead.\"",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3790c1b7:projects-timeline",
+  "date": "2026-12-26",
+  "slug": "projects-timeline",
+  "title": "Record the save fix and the laptop rail under Must keep working",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "38028406:3d-assets",
   "date": "2026-12-26",
   "slug": "3d-assets",
