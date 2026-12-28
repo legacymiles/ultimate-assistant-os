@@ -39,6 +39,8 @@ const SORT_CHIPS: { id: SortId; label: string }[] = [
 ];
 
 const SHOW_LABEL: Record<ShowId, string> = { all: "Everything", mine: "Mine", favorites: "Favorites" };
+/** The same three, short enough to fit a 375 px phone without being cut off. */
+const SHOW_SHORT: Record<ShowId, string> = { all: "All", mine: "Mine", favorites: "Favorites" };
 
 export function ExploreView({ api, query, go, published }: { api: StyleprintApi; query: string; go: (s: Screen) => void; published?: string }) {
   const [category, setCategory] = useState<Category | "">("");
@@ -342,7 +344,8 @@ function ExploreBar({
           {(["all", "mine", "favorites"] as ShowId[]).map((id) => (
             <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>
               {id === "favorites" ? <Icon name="fav" size={15} /> : null}
-              <span>{SHOW_LABEL[id]}</span>
+              <span className="seg-long">{SHOW_LABEL[id]}</span>
+              <span className="seg-short">{SHOW_SHORT[id]}</span>
               <i>{counts[id]}</i>
             </button>
           ))}

@@ -835,13 +835,19 @@ small, .small { font-size: 15px; }
    and its height is not a number a stylesheet can know. */
 .ex-bar {
   position: sticky; top: var(--sp-stick, 92px); z-index: 30;
-  display: grid; gap: 12px; margin: 0 0 28px; padding: 14px 16px;
+  /* minmax(0, 1fr), not the default auto: a grid item's automatic minimum
+     size is its MIN-CONTENT, so without this the row of controls sized itself
+     to 502 px inside a 343 px bar and pushed Favorites off the side of a
+     phone, where it could not be pressed at all. Fixing the flex children was
+     not enough - the grid row above them has the same floor. */
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 28px; padding: 14px 16px;
   border-radius: var(--r-panel); border: 1px solid var(--edge-2);
   background: rgba(18, 19, 28, 0.72);
   backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
-.ex-bar-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.ex-bar > * { min-width: 0; }
+.ex-bar-top { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; min-width: 0; }
 
 /* Who the styles belong to. A segmented control rather than three loose pills:
    the three answers are one question, and exactly one of them is true. */
@@ -865,14 +871,34 @@ small, .small { font-size: 15px; }
 
 /* What the filter actually did, in words. Without it a narrowed page and an
    empty library look the same. */
+.ex-bar .seg-short { display: none; }
 .ex-count { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
 .ex-count b { color: var(--accent); font-weight: 500; }
 
 @media (max-width: 860px) {
-  .ex-sorts { margin-left: 0; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; scrollbar-width: none; }
+  /* A flex item will not shrink below its own content unless it is told it
+     may. Without min-width: 0 this row sized itself to 502 px inside a 343 px
+     bar on a phone and put Favorites off the side of the screen, where it
+     could not be pressed at all — measured on the live site, 28 Dec 2026. */
+  .ex-bar-top { gap: 10px; }
+  .ex-bar .seg,
+  .ex-sorts { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  .ex-bar .seg button { flex: 1 1 0; min-width: 0; justify-content: center; gap: 5px; padding: 0 8px; font-size: 14px; }
+  .ex-bar .seg button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ex-sorts { margin-left: 0; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; scrollbar-width: none; }
   .ex-sorts::-webkit-scrollbar { display: none; }
-  .ex-bar .seg { width: 100%; }
-  .ex-bar .seg button { flex: 1; justify-content: center; padding: 0 10px; }
+  .ex-sorts .pill { flex: 0 0 auto; }
+}
+@media (max-width: 420px) {
+  .ex-bar { padding: 12px; }
+  .ex-bar .seg button { font-size: 13px; padding: 0 6px; gap: 4px; }
+  .ex-bar .seg button i { font-size: 12px; }
+  /* At 375 px "Everything" ellipsised to "Everythin...". The label shortens
+     and the star steps aside rather than the word being cut; the counts stay,
+     because knowing how many you have saved is the point of the control. */
+  .ex-bar .seg button svg { display: none; }
+  .ex-bar .seg-long { display: none; }
+  .ex-bar .seg-short { display: inline; }
 }
 
 .tags { display: flex; gap: 8px; flex-wrap: wrap; }
