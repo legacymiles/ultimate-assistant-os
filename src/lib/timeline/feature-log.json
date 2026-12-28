@@ -1,5 +1,23 @@
 [
  {
+  "id": "8a160dcd:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "The Explore filter bar fits a phone — Favorites was off the side of the screen",
+  "detail": "Measured on the live site at 375 px: the row of controls sized itself to 502 px inside a 343 px bar, so Mine was half cut and Favorites sat entirely off the right edge, where it could not be pressed at all. A control you cannot reach is a dead control, and on a phone that was two of the three things",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "8a160dcd:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "The Explore filter bar fits a phone — Favorites was off the side of the screen",
+  "detail": "Measured on the live site at 375 px: the row of controls sized itself to 502 px inside a 343 px bar, so Mine was half cut and Favorites sat entirely off the right edge, where it could not be pressed at all. A control you cannot reach is a dead control, and on a phone that was two of the three things",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f0240f9b:jarvis-chat",
   "date": "2026-12-28",
   "slug": "jarvis-chat",
