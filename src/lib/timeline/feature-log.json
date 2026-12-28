@@ -1,5 +1,23 @@
 [
  {
+  "id": "e3efd2e9:image-studio",
+  "date": "2026-12-28",
+  "slug": "image-studio",
+  "title": "Explore gets a filter bar — Everything / Mine / Favorites, and the sorts in the open",
+  "detail": "The Favorite button and the Mine > Favorites shelf were already there and working. What was missing was the other half: no way to narrow Explore to your own styles or the ones you saved, and the five sorts that did exist were hidden in a grey native select in a section head, where the owner never fo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "e3efd2e9:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Explore gets a filter bar — Everything / Mine / Favorites, and the sorts in the open",
+  "detail": "The Favorite button and the Mine > Favorites shelf were already there and working. What was missing was the other half: no way to narrow Explore to your own styles or the ones you saved, and the five sorts that did exist were hidden in a grey native select in a section head, where the owner never fo",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "f3ad1aff:jarvis-audio-studio",
   "date": "2026-12-28",
   "slug": "jarvis-audio-studio",
