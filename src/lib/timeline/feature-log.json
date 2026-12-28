@@ -1,5 +1,41 @@
 [
  {
+  "id": "f0240f9b:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "A birthday gets a card, a rename gets a card, and \"my\" is his own name",
+  "detail": "The owner's birthday, typed in the Forms chat on Dec 24, got no card and no error. Two tools each pointed a date of birth at the other, and the account's cloud brain was failing that week. Now a plain statement is read before any brain: a rename first, then \"my birthday is ...\" and similar, each bec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f0240f9b:jarvis",
+  "date": "2026-12-28",
+  "slug": "jarvis",
+  "title": "A birthday gets a card, a rename gets a card, and \"my\" is his own name",
+  "detail": "The owner's birthday, typed in the Forms chat on Dec 24, got no card and no error. Two tools each pointed a date of birth at the other, and the account's cloud brain was failing that week. Now a plain statement is read before any brain: a rename first, then \"my birthday is ...\" and similar, each bec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f0240f9b:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "A birthday gets a card, a rename gets a card, and \"my\" is his own name",
+  "detail": "The owner's birthday, typed in the Forms chat on Dec 24, got no card and no error. Two tools each pointed a date of birth at the other, and the account's cloud brain was failing that week. Now a plain statement is read before any brain: a rename first, then \"my birthday is ...\" and similar, each bec",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "3275b62f:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Log the Audio Studio Mashup, Remix and Sample rebuild",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "92cb198c:jarvis-chat",
   "date": "2026-12-28",
   "slug": "jarvis-chat",
