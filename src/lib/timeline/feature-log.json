@@ -1,5 +1,41 @@
 [
  {
+  "id": "92cb198c:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "List the Producer's music lane in the chat lanes test",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "030d1cff:jarvis-audio-studio",
+  "date": "2026-12-28",
+  "slug": "jarvis-audio-studio",
+  "title": "Mashup, Remix and Sample made on your PC, with a Producer chat on every music tool",
+  "detail": "The music tools rendered on a RunPod GPU that had been deleted, so every mashup and remix failed. Songs are now made on the owner's own card by tools/music-local (ACE-Step 1.5 on WanGP, port 3393), which the browser calls directly.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "030d1cff:music-local",
+  "date": "2026-12-28",
+  "slug": "music-local",
+  "title": "Mashup, Remix and Sample made on your PC, with a Producer chat on every music tool",
+  "detail": "The music tools rendered on a RunPod GPU that had been deleted, so every mashup and remix failed. Songs are now made on the owner's own card by tools/music-local (ACE-Step 1.5 on WanGP, port 3393), which the browser calls directly.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "030d1cff:jarvis-chat",
+  "date": "2026-12-28",
+  "slug": "jarvis-chat",
+  "title": "Mashup, Remix and Sample made on your PC, with a Producer chat on every music tool",
+  "detail": "The music tools rendered on a RunPod GPU that had been deleted, so every mashup and remix failed. Songs are now made on the owner's own card by tools/music-local (ACE-Step 1.5 on WanGP, port 3393), which the browser calls directly.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "e3efd2e9:image-studio",
   "date": "2026-12-28",
   "slug": "image-studio",
