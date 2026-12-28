@@ -1,0 +1,40 @@
+{
+ "project": "Soundprint — every screen, As asked style",
+ "screens": [
+  {
+   "id": "empty",
+   "file": "screens/empty.html",
+   "title": "empty · first open — drop a song"
+  },
+  {
+   "id": "analysing",
+   "file": "screens/analysing.html",
+   "title": "analysing · measuring, saving, listening"
+  },
+  {
+   "id": "workspace",
+   "file": "screens/workspace.html",
+   "title": "workspace · song + moments + Jarvis chat + overview"
+  },
+  {
+   "id": "prompt",
+   "file": "screens/prompt.html",
+   "title": "prompt · full A–L prompt, edit, versions, save"
+  },
+  {
+   "id": "library",
+   "file": "screens/library.html",
+   "title": "library · search, filter, rename/duplicate/delete, combine"
+  },
+  {
+   "id": "create-music",
+   "file": "screens/create-music.html",
+   "title": "create-music · Soundprint picker in Song Creator"
+  },
+  {
+   "id": "errors",
+   "file": "screens/errors.html",
+   "title": "errors · every failure has words and a button"
+  }
+ ]
+}

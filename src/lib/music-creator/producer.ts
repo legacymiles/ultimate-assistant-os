@@ -24,6 +24,8 @@
 // (src/app/api/music-creator/produce) does the fetching.
 // ---------------------------------------------------------------------------
 
+import { offlineStyle, signatureTerms, soundprintBlock, type SoundprintForSong } from "@/lib/soundprint/generation";
+
 export const STYLE_LIMIT = 1000;
 /** Below this a detailed style is leaving useful space on the table. */
 export const STYLE_FLOOR = 380;
@@ -40,6 +42,13 @@ export interface ProduceInput {
   /** Lean on the owner's taste profile (TASTE) where the idea leaves gaps. */
   useTaste: boolean;
   title?: string;
+  /**
+   * Saved Soundprints picked for this song (Classify › Soundprint), loaded on
+   * the SERVER from the owner's library at the version picked — the full
+   * twelve-section prompt, never the overview. The user's words above still win
+   * point by point (src/lib/soundprint/generation.ts).
+   */
+  soundprints?: SoundprintForSong[];
 }
 
 /** The producer's read of the idea — shown to the user as "what the producer heard". */
@@ -109,6 +118,8 @@ export interface Production {
   checks: QcCheck[];
   revisions: number;
   warnings: string[];
+  /** Which Soundprints shaped this, at which version, and how much of their prompt reached the producer. */
+  soundprints?: { id: string; name: string; version: number; chars: number }[];
 }
 
 // ----- the owner's taste -----------------------------------------------------
@@ -205,6 +216,7 @@ export function producerUser(input: ProduceInput): string {
     lines.push(`USER'S LYRICS (${input.lyricsMode === "keep" ? "must be sung exactly as written" : input.lyricsMode === "polish" ? "improve, keep their voice and ideas" : "reference only — new lyrics will be written"}):\n${input.lyrics.trim()}`);
   }
   if (input.title?.trim() && input.title !== "Untitled") lines.push(`Working title: ${input.title.trim()}`);
+  if (input.soundprints?.length) lines.push(soundprintBlock(input.soundprints, input.style));
   return lines.join("\n\n");
 }
 
@@ -264,6 +276,9 @@ export function engineerUser(input: ProduceInput, plan: ProducerPlan): string {
     `ORIGINAL IDEA (verbatim, the source of truth):\n${input.style.trim() || "(none — lyrics only)"}`,
     input.lyrics.trim() ? `USER'S LYRICS:\n${input.lyrics.trim()}` : "USER'S LYRICS: none",
     `PRODUCER'S PLAN:\n${JSON.stringify(plan, null, 1)}`,
+    ...(input.soundprints?.length
+      ? [`${soundprintBlock(input.soundprints, input.style)}\n\nThe 1,000-character style must carry this identity's most important points (its chorus/vocal construction first); put the rest into the vocal direction, production direction, arrangement and the lyrics' section structure.`]
+      : []),
   ].join("\n\n");
 }
 
@@ -615,7 +630,26 @@ export function runQc(input: ProduceInput, plan: ProducerPlan, draft: Draft): Qc
     pass: draft.optimizedPrompt.length >= 200,
     fix: "Write the full optimized prompt paragraph.",
   });
+  // SOUNDPRINT — the identity the user picked must survive into what the engine reads.
+  for (const sp of input.soundprints ?? []) {
+    const terms = signatureTerms(sp.spec);
+    const low = both.toLowerCase();
+    const missing = terms.filter((t) => !low.includes(t));
+    add({
+      id: `soundprint-${sp.id}`,
+      group: "style",
+      label: `Soundprint "${sp.name}" carried into the style`,
+      pass: missing.length === 0 || missing.length < terms.length / 2,
+      fix: `The user picked the Soundprint "${sp.name}". Its signature (${terms.join(", ")}) must be audible in the style and the optimized prompt unless their new request replaced it.`,
+    });
+  }
   return checks;
+}
+
+/** What to record on a Production about the Soundprints that shaped it. */
+export function soundprintsUsed(input: ProduceInput): Production["soundprints"] {
+  if (!input.soundprints?.length) return undefined;
+  return input.soundprints.map((sp) => ({ id: sp.id, name: sp.name, version: sp.version, chars: soundprintBlock([sp], input.style).length }));
 }
 
 // ----- the offline producer --------------------------------------------------
@@ -670,7 +704,9 @@ const DEFAULT_PALETTE: Palette = {
   texture: "warm pads, clean guitar or keys",
 };
 
-export function offlineProduce(input: ProduceInput): Production {
+export function offlineProduce(given: ProduceInput): Production {
+  // With no AI to read a long Soundprint, its structured half leads the idea.
+  const input: ProduceInput = given.soundprints?.length ? { ...given, style: offlineStyle(given.soundprints, given.style) } : given;
   const idea = input.style.trim();
   const asked = new Set(askedConcepts(idea).map((c) => c.id));
   const palette = PALETTES.find((x) => x.when.test(idea))?.p ?? DEFAULT_PALETTE;
@@ -769,11 +805,12 @@ export function offlineProduce(input: ProduceInput): Production {
 
   return {
     engine: "local",
-    original: { style: input.style, lyrics: input.lyrics },
+    original: { style: given.style, lyrics: given.lyrics },
     plan,
     ...draft,
     checks: runQc(input, plan, draft),
     revisions: 0,
     warnings: ["No AI key is configured, so the rule-based producer built this. Lyrics are yours or a tagged scaffold."],
+    ...(given.soundprints?.length ? { soundprints: soundprintsUsed(given) } : {}),
   };
 }

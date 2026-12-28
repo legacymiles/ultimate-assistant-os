@@ -87,6 +87,17 @@ export function JarvisAudioStudio({ initialSection }: { initialSection: Section 
     window.history.replaceState(null, "", url);
   }, []);
 
+  // A studio can ask to hand over to another (Classify › Soundprint → "Use in
+  // Create Music"); it says which, the shell switches. src/lib/soundprint/handoff.ts
+  useEffect(() => {
+    const onGo = (e: Event) => {
+      const next = (e as CustomEvent).detail;
+      if (isSection(next)) go(next);
+    };
+    window.addEventListener("jarvis-audio-studio:go", onGo);
+    return () => window.removeEventListener("jarvis-audio-studio:go", onGo);
+  }, [go]);
+
   const Studio = STUDIOS[section];
 
   return (

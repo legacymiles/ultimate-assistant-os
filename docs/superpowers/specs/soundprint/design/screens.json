@@ -1,0 +1,20 @@
+{
+ "project": "Soundprint \u2014 style directions",
+ "screens": [
+  {
+   "id": "as-asked",
+   "file": "screens/as-asked.html",
+   "title": "1 \u00b7 As asked \u2014 conversation first, dark glass (cyan + magenta)"
+  },
+  {
+   "id": "polished",
+   "file": "screens/polished.html",
+   "title": "2 \u00b7 Polished \u2014 the song pinned on a cinematic stage, the story scrolls beside it"
+  },
+  {
+   "id": "bold",
+   "file": "screens/bold.html",
+   "title": "3 \u00b7 Bold \u2014 the waveform IS the page, moments flagged on it"
+  }
+ ]
+}

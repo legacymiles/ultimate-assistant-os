@@ -1,3 +1,4 @@
+import { reportServer } from "@/lib/site-errors/store";
 import { DEFAULT_MODEL, aiConfigured, aiFetch } from "@/lib/ai/provider";
 import {
   type Draft,
@@ -15,10 +16,17 @@ import {
   reviseSystem,
   reviseUser,
   runQc,
+  soundprintsUsed,
 } from "@/lib/music-creator/producer";
+import { ownerId } from "@/lib/soundprint/server/access";
+import { getRecord, validId } from "@/lib/soundprint/server/store";
+import type { SoundprintForSong } from "@/lib/soundprint/generation";
 
 // POST /api/music-creator/produce
-// Body: { style, lyrics, lyricsMode, useTaste, title }
+// Body: { style, lyrics, lyricsMode, useTaste, title, soundprints?: [{ id, version? }] }
+//   soundprints are loaded HERE from the caller's own library, at the version
+//   picked (latest saved when none), so the producer gets the stored full
+//   prompt — never something the browser wrote.
 // Answers NDJSON, one line per event, so the page can show the pipeline move:
 //   {"type":"stage","stage":"producer"|"engineer"|"qc"|"revise","label":...}
 //   {"type":"result","production":Production}
@@ -50,7 +58,27 @@ export async function POST(req: Request) {
     useTaste: body.useTaste !== false,
     title: typeof body.title === "string" ? body.title : undefined,
   };
-  if (!input.style.trim() && !input.lyrics.trim()) {
+  const picks = Array.isArray(body.soundprints) ? (body.soundprints as { id?: unknown; version?: unknown }[]).slice(0, 4) : [];
+  if (picks.length) {
+    const owner = await ownerId();
+    if (!owner) return Response.json({ error: "Sign in to use your Soundprints." }, { status: 401 });
+    const loaded: SoundprintForSong[] = [];
+    for (const p of picks) {
+      if (!validId(p?.id)) continue;
+      let rec: Awaited<ReturnType<typeof getRecord>>;
+      try {
+        rec = await getRecord(owner, p.id);
+      } catch (err) {
+        await reportServer(err, "music-creator/produce soundprint");
+        return Response.json({ error: "Your Soundprints couldn't be read just now — try Produce again in a moment." }, { status: 503 });
+      }
+      const v = rec?.versions.find((x) => x.version === Number(p.version)) ?? rec?.versions[rec.versions.length - 1];
+      if (!rec || !v) return Response.json({ error: "One of the picked Soundprints isn't saved in your library any more — remove it and pick again." }, { status: 404 });
+      loaded.push({ id: rec.id, name: v.spec.name, version: v.version, spec: v.spec });
+    }
+    input.soundprints = loaded;
+  }
+  if (!input.style.trim() && !input.lyrics.trim() && !input.soundprints?.length) {
     return Response.json({ error: "Type a style or idea (or lyrics) first." }, { status: 400 });
   }
   if (input.style.length + input.lyrics.length > MAX_INPUT) {
@@ -138,6 +166,7 @@ async function produce(input: ProduceInput, send: Send): Promise<Production> {
       checks,
       revisions,
       warnings,
+      ...(input.soundprints?.length ? { soundprints: soundprintsUsed(input) } : {}),
     };
   } catch (err) {
     const local = offlineProduce(input);

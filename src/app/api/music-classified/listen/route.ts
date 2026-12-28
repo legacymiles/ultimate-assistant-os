@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { aiEndpoint } from "@/lib/ai/provider";
-import { aiReady, chatJson } from "@/lib/music-classified/ai";
+import { LISTEN_MODEL, aiReady, chatJson } from "@/lib/music-classified/ai";
 import {
   LISTEN_SYSTEM,
   coerceDraft,
@@ -14,10 +14,7 @@ import type { ClassifyResult, Measured, SongDraft, Tree } from "@/lib/music-clas
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-// Gemini models on OpenRouter accept audio input (verified 2026-09-13: a
-// synthetic 128 BPM clip came back as 125 BPM electronic/techno in 6.5s).
-// Claude does not hear audio, so this route uses a separate model.
-const LISTEN_MODEL = process.env.MUSIC_LISTEN_MODEL || "google/gemini-3.8-flash";
+// The model that hears audio is shared with Soundprint: LISTEN_MODEL in music-classified/ai.ts.
 
 /** ~2.9 MB of WAV once decoded — well past a 40s 16 kHz mono clip, under Vercel's 4.5 MB body cap. */
 const MAX_CLIP_CHARS = 3_900_000;

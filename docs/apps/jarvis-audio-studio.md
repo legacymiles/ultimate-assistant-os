@@ -2,7 +2,7 @@
 
 Route: `/apps/jarvis-audio-studio` · Category: Music · Live
 
-Record reviewed: never — seeded from the edit log on 2026-11-13
+Record reviewed: 2026-12-27
 
 > **This file is the truth about this app.** Read it before changing the app and update it in the
 > same commit. Everything above the "From the code" block is written by hand and kept; that block
@@ -15,7 +15,13 @@ Three music studios behind one switcher, because they were always three halves o
 
 ## Features
 
-_Seeded from this app's edit log. Rewrite it into plain features the next time the app is edited, then set Record reviewed._
+- **Soundprint (Classify › ✦ Soundprint)** — drop up to six songs (MP3, WAV, M4A, AAC, FLAC, OGG, Opus, AIFF, WebM; 60 MB each). Each is measured in the browser (tempo, key, sections, drops, silences, the loudest bar), saved privately in Storage under the account, and heard by the listening model (`LISTEN_MODEL`). The waveform shows measured moments in cyan and heard ones in magenta "≈"; a heard time outside the stretch the listener was sent is dropped, never shown. Every chip plays from that moment.
+- **Jarvis as the producer** — a chat over what was measured and heard. Jarvis writes the first read (name, tags, a 2–3 paragraph overview with no artist names, and the full backend prompt in sections A–L), answers questions about any moment, asks the listener to re-hear up to 30 s when the notes don't cover it, and writes every change into the prompt. A reply that says it changed something but sent no change is asked once more for the change; if that still fails, the reply says so. Runs through `askBrain` (plan → cloud `/api/soundprint/think` → free).
+- **Two outputs, never merged** — the overview is for the person; the full prompt (sections A–L, Copy all, per-section Edit, the sections the last turn changed highlighted) is what Create Music receives.
+- **Versions, never overwritten** — Create Soundprint saves v1; every later save is a new version. Restore puts an old version back as the working copy and keeps every version. The working copy is saved as you go, and a refresh reopens the Soundprint you had open.
+- **Library** — search (names, tags, sounds), tag filter, sort, Open, Use in Create Music, Rename (renames every saved version too), Duplicate (the copy's v1 is the original's latest saved version, ready to use), Delete with a confirm, and Combine two or more into a new draft that keeps a snapshot of each parent.
+- **Soundprints in Create Music** — Song Creator has a Soundprint picker (up to 4). The server loads each picked version for the signed-in owner and gives the AI Producer the full saved prompt; the person's own words win where they disagree, and conflicts between picked Soundprints are shown before producing. The production names the Soundprint and version it was built from, and QC checks each one's signature terms made it into the ≤1,000-character style.
+- Find, Classify (Library, My Music) and Create keep everything they did before.
 
 - **Stop the PC panel polling in background tabs** — YourPc polled /api/mp3-download/bridge every 5 seconds with no visibility check, so a forgotten background tab was about 17,000 billed function calls a day that nobody was looking at. It now polls on…
 - **Preview icons for Mashup and Remix, and a tile that earns them** — Made with the preview-icon skill, whose one rule is to depict the verb rather than the screen: a generated interface is garbled mush at tile size and dates the moment the real UI moves. So Mashup is …
@@ -36,6 +42,13 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 ## Must keep working
 
 _The flows a user would notice breaking. Sign-in, data rules, routes and keys are listed from the code below by themselves._
+
+- Classify › Library and My Music work exactly as before; the search box hides only on the Soundprint tab.
+- Soundprint: a song dropped → measured → saved → heard → Jarvis's first read, without a click in between.
+- A file that is not audio, or audio the browser cannot decode, is refused in plain words; nothing is invented about it.
+- Saving never overwrites a version; Restore keeps every version.
+- Use in Create Music opens Song Creator with that Soundprint version picked and the AI Producer on; Produce receives the full saved prompt, not the overview.
+- One owner can never open, list, play or produce from another owner's Soundprint or audio.
 
 ## Requested, not built yet
 
@@ -123,7 +136,7 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `LOCALAPPDATA` — `src/lib/mp3-download/ytdlp.ts`
 - `MP3_DOWNLOAD_DATA_DIR` — `src/lib/mp3-download/server/bridge.ts`
 - `MUSIC_LIBRARY_DIR` — `src/lib/music-creator/library.ts`
-- `MUSIC_LISTEN_MODEL` — `src/app/api/music-classified/listen/route.ts`
+- `MUSIC_LISTEN_MODEL` — `src/lib/music-classified/ai.ts`
 - `MUSIC_MODEL` — `src/app/api/music-creator/persona/route.ts`, `src/app/api/music-creator/produce/route.ts` +3 more
 - `MUSIC_SERVER_URL` — `src/app/api/music-creator/[...path]/route.ts`, `src/lib/music-creator/library.ts`
 - `MUSIC_TOKEN` — `src/app/api/music-creator/[...path]/route.ts`, `src/lib/music-creator/library.ts` +2 more

@@ -12,7 +12,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { takeHandoff } from "@/lib/soundprint/handoff";
 import { Icon } from "../icons";
 import { AREAS, TOOLS, type ToolDef, type ToolProps, toolById } from "@/lib/music-creator/tools";
 import { FinishedSongs, finishedSongs } from "./Library";
@@ -42,7 +43,21 @@ export function MusicCreator({ embedded = false }: { embedded?: boolean } = {}) 
 }
 
 function Shell({ embedded }: { embedded: boolean }) {
-  const { view } = useStudio();
+  const { view, openTool } = useStudio();
+
+  // Arriving from Classify › Soundprint › "Use in Create Music": open Song
+  // Creator with that Soundprint (and saved version) already picked.
+  useEffect(() => {
+    const pick = takeHandoff();
+    // `updated` past `created`: a project that arrives with a Soundprint picked has been
+    // touched, so the studio's untouched-project cleanup must not sweep it away.
+    if (pick)
+      openTool("song-creator", {
+        title: pick.name,
+        data: { soundprints: [pick], useProducer: true },
+        updated: Date.now() + 1000,
+      });
+  }, [openTool]);
   // The persona stage is a full-width room, not a form in the studio's
   // 1180px column. Everything else keeps the column it was designed for.
   const wide = view.kind === "personas" || (view.kind === "tool" && view.toolId === "artist-voice");

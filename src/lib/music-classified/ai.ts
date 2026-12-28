@@ -2,6 +2,14 @@
 
 import { DEFAULT_MODEL, aiKey, aiFetch } from "@/lib/ai/provider";
 
+/**
+ * The model that HEARS audio. Gemini models on OpenRouter accept audio input
+ * (verified 2026-09-13: a synthetic 128 BPM clip came back as 125 BPM
+ * electronic/techno in 6.5s). Claude does not hear audio. Shared by Classify's
+ * own-music listener and Soundprint, so both move together when it changes.
+ */
+export const LISTEN_MODEL = process.env.MUSIC_LISTEN_MODEL || "google/gemini-3.8-flash";
+
 export function aiReady(): boolean {
   return Boolean(aiKey());
 }

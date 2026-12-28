@@ -1,0 +1,113 @@
+{
+ "app": "Jarvis Audio Studio — Soundprint (Classify)",
+ "request": "a new Soundprint tab inside Classify: upload a song, talk to Jarvis like a music producer about what makes it special, and save a reusable Soundprint that Create Music can use — premium, futuristic, dark glass Jarvis language",
+ "personality": {
+  "for": "the owner and people who make songs with AI and want to keep the musical ideas they love",
+  "feeling": [
+   "late-night",
+   "conspiratorial",
+   "electric"
+  ],
+  "metaphor": "the producer's chair at 2am behind the studio glass — the song on the big monitors, the producer leaning over saying 'listen to this bit'",
+  "voice": "a seasoned producer: short, specific, a little excited, points at the exact second"
+ },
+ "lead": {
+  "skill": "interactive-web-studio",
+  "why": "the signature is a living waveform you play with — moments light up, the chat scrubs the song — which is interactive mechanics, its speciality"
+ },
+ "specialists": [
+  "animate",
+  "dataviz"
+ ],
+ "layout": "conversation-first",
+ "directions": [
+  {
+   "name": "As asked",
+   "layout": "conversation-first",
+   "lead": "interactive-web-studio"
+  },
+  {
+   "name": "Polished",
+   "layout": "sticky-split-story",
+   "lead": "cinematic-ui"
+  },
+  {
+   "name": "Bold",
+   "layout": "sound-first",
+   "lead": "awwwards"
+  }
+ ],
+ "references": [
+  {
+   "url": "https://www.awwwards.com/sites/spotify-wrapped-2023",
+   "took": "music data turned into a personal, named identity card with its own colours"
+  },
+  {
+   "url": "https://magicui.design/docs/components/animated-beam",
+   "took": "the analysis pipeline drawn as beams from the song to each finding"
+  },
+  {
+   "url": "https://ui.aceternity.com/components/placeholders-and-vanish-input",
+   "took": "the Jarvis composer cycling real producer asks"
+  },
+  {
+   "url": "https://21st.dev/community/components/s/audio-player",
+   "took": "a waveform scrubber with clickable regions"
+  }
+ ],
+ "assets": [
+  {
+   "skill": "webgl-trail-reveal",
+   "makes": "sweep a Soundprint cover to reveal the song's measured spectrum and energy arc underneath"
+  },
+  {
+   "skill": "dataviz",
+   "makes": "the measured energy arc and section ribbon drawn from each song's real analysis"
+  },
+  {
+   "skill": "animate",
+   "makes": "the moment-chip lights that pulse on the beat while the song plays"
+  }
+ ],
+ "signature": "every moment Jarvis talks about is a lit chip on the waveform — tap it and the song plays exactly there, while the Soundprint card's cover glows in the song's own measured colours",
+ "components": [
+  {
+   "name": "Animated Beam analysis pipeline",
+   "registry": "magicui",
+   "job": "feedback"
+  },
+  {
+   "name": "Placeholders and Vanish Input composer",
+   "registry": "aceternity",
+   "job": "input",
+   "reason": "it cycles real producer asks taken from this song, like make the second chorus bigger"
+  },
+  {
+   "name": "Animated tabs for Overview / Full prompt / Versions",
+   "registry": "motion-primitives",
+   "job": "tabs"
+  },
+  {
+   "name": "Soundprint picker dropdown with search (cmdk)",
+   "registry": "cmdk",
+   "job": "dropdown"
+  },
+  {
+   "name": "Border Beam on the active Soundprint card",
+   "registry": "magicui",
+   "job": "card",
+   "reason": "the beam traces the Soundprint currently driving Create Music, so you always see which identity is live"
+  }
+ ],
+ "axes": {
+  "ground": "midnight studio glass — deep indigo-black with an aurora spill from the monitors and a faint acoustic-foam grain",
+  "palette": "monitor cyan and producer magenta on indigo ink, each Soundprint adds its own two measured hues",
+  "type": "wide grotesk display (Space Grotesk) for names, Inter for reading, JetBrains Mono for every time and BPM",
+  "layout": "the conversation fills the middle, the song rides a glass deck above it, the Soundprint docks at the side",
+  "hero": "the waveform of the dropped song draws itself bar by bar as it is measured",
+  "signature": "lit moment chips on the waveform that the chat points at and plays",
+  "imagery": "generated covers from each song's measured brightness and energy, no stock",
+  "motion": "elastic and on the beat — chips pulse with the measured tempo, panels glide with a soft overshoot"
+ },
+ "dir": "docs/superpowers/specs/soundprint/design"
+}

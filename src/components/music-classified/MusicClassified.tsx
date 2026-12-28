@@ -20,10 +20,18 @@ import { titleFromFile } from "@/lib/music-classified/wav";
 import type { Identity } from "@/lib/music-classified/identify";
 import type { ClassifyResult, LensId, Library, Song } from "@/lib/music-classified/types";
 import { useRemotePull } from "@/lib/sync/useSync";
+import dynamic from "next/dynamic";
+
+// Soundprint is its own studio (upload → analysis → chat → saved prompt); it only
+// loads when its tab is opened, so Library and My Music stay as light as before.
+const SoundprintStudio = dynamic(() => import("../soundprint/SoundprintStudio").then((m) => m.SoundprintStudio), {
+  ssr: false,
+  loading: () => <p className="mcl-empty">Opening Soundprint…</p>,
+});
 
 const EMPTY: Library = { songs: [], tree: {}, blueprints: [], defaultLenses: [] };
 
-type Tab = "library" | "mine";
+type Tab = "library" | "mine" | "soundprint";
 const TAB_KEY = "music-classified:tab";
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|flac|ogg|oga|opus|aiff?|webm)$/i;
 
@@ -63,7 +71,8 @@ export function MusicClassified({ embedded = false }: { embedded?: boolean } = {
     setLib(l);
     setLenses(l.defaultLenses);
     try {
-      if (window.localStorage.getItem(TAB_KEY) === "mine") setTab("mine");
+      const saved = window.localStorage.getItem(TAB_KEY);
+      if (saved === "mine" || saved === "soundprint") setTab(saved);
     } catch {
       /* storage blocked — start on the library */
     }
@@ -448,6 +457,7 @@ export function MusicClassified({ embedded = false }: { embedded?: boolean } = {
               [
                 ["library", "Library"],
                 ["mine", "My Music"],
+                ["soundprint", "✦ Soundprint"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -462,7 +472,7 @@ export function MusicClassified({ embedded = false }: { embedded?: boolean } = {
             ))}
           </div>
 
-          <div className="mcl-search">
+          <div className="mcl-search" style={tab === "soundprint" ? { display: "none" } : undefined}>
             <Icon.Search width={15} height={15} className="mcl-search__icon" />
             <input
               value={query}
@@ -538,6 +548,11 @@ export function MusicClassified({ embedded = false }: { embedded?: boolean } = {
           </div>
         </div>
       </header>
+
+      {tab === "soundprint" ? (
+        <SoundprintStudio />
+      ) : (
+        <>
 
       {/* The tab's main action, always on screen. */}
       {tab === "library" ? (
@@ -816,6 +831,8 @@ export function MusicClassified({ embedded = false }: { embedded?: boolean } = {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

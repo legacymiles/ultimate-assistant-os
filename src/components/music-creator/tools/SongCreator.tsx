@@ -18,6 +18,8 @@
 // ---------------------------------------------------------------------------
 
 import { useRef, useState } from "react";
+import { SoundprintPicker } from "../../soundprint/SoundprintPicker";
+import type { SoundprintPick } from "@/lib/soundprint/handoff";
 import { Icon } from "../../icons";
 import { DEFAULT_SEED } from "@/lib/music-creator/store";
 import { toolById } from "@/lib/music-creator/tools";
@@ -87,6 +89,9 @@ export function SongCreator({ project, update, setData, patch }: ToolProps) {
   const useTaste = data.useTaste !== false;
   const lyricsMode: LyricsMode = (data.lyricsMode as LyricsMode | undefined) ?? (input.lyrics.trim() ? "keep" : "write");
   const production = (data.production as Production | undefined) ?? null;
+  // Saved Soundprints picked for this song (id + version only; the server loads the prompt).
+  const soundprints = (data.soundprints as SoundprintPick[] | undefined) ?? [];
+  const printsKey = (list: { id: string; version: number }[] | undefined) => (list ?? []).map((p) => `${p.id}@${p.version}`).join(",");
 
   const [stages, setStages] = useState<string[]>([]);
   const [producing, setProducing] = useState(false);
@@ -98,11 +103,14 @@ export function SongCreator({ project, update, setData, patch }: ToolProps) {
   const setProduction = (p: Partial<Production>) => production && setData({ production: { ...production, ...p } });
 
   const stale =
-    !!production && (production.original.style !== input.style || production.original.lyrics !== input.lyrics);
+    !!production &&
+    (production.original.style !== input.style ||
+      production.original.lyrics !== input.lyrics ||
+      printsKey(production.soundprints) !== printsKey(useProducer ? soundprints : []));
   const final: Input = useProducer && production ? { style: production.style, lyrics: production.lyrics } : input;
 
   const blocked = tool ? missingFor(tool, server).length > 0 : false;
-  const hasIdea = !!input.style.trim() || !!input.lyrics.trim();
+  const hasIdea = !!input.style.trim() || !!input.lyrics.trim() || (useProducer && soundprints.length > 0);
   const readyToRender = useProducer ? !!production || hasIdea : !!input.style.trim() && !!input.lyrics.trim();
   const canRender = readyToRender && !running && !producing && !blocked;
 
@@ -117,7 +125,13 @@ export function SongCreator({ project, update, setData, patch }: ToolProps) {
       const res = await fetch("/api/music-creator/produce", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...input, lyricsMode, useTaste, title: project.title }),
+        body: JSON.stringify({
+          ...input,
+          lyricsMode,
+          useTaste,
+          title: project.title,
+          soundprints: soundprints.map(({ id, version }) => ({ id, version })),
+        }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -200,6 +214,14 @@ export function SongCreator({ project, update, setData, patch }: ToolProps) {
             placeholder="Make me a dark party song with a crazy hook, like something people would play at a club. I want singing behind the rapper and I want the production to have surprises."
           />
         </label>
+
+        <SoundprintPicker
+          picked={soundprints}
+          onChange={(next) => setData({ soundprints: next })}
+          idea={input.style}
+          producerOn={useProducer}
+          onProducerOn={() => setData({ useProducer: true })}
+        />
 
         <label className="mc-field">
           <span className="mc-field-l">
@@ -415,6 +437,18 @@ function ProducerDesk({
         </span>
         <CopyButton text={everything} label="Copy all" />
       </div>
+      {p.soundprints?.length ? (
+        <p className="mc-note">
+          Built from{" "}
+          {p.soundprints.map((s, i) => (
+            <span key={s.id}>
+              {i ? ", " : ""}
+              <b>{s.name}</b> v{s.version} ({s.chars.toLocaleString()} chars of saved prompt)
+            </span>
+          ))}
+          . Whether each one&apos;s signature made it into the style is checked below under Style.
+        </p>
+      ) : null}
 
       {stale && <p className="mc-note is-warn">You changed the style or lyrics since this was produced. Re-produce to include it.</p>}
       {p.warnings.map((w) => (
