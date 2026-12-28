@@ -100,9 +100,11 @@ export function WriterNote({ engine, warning, error }: { engine: "ai" | "local" 
 
 // ----- server availability -------------------------------------------------
 
-export function missingFor(tool: ToolDef, server: ServerState | null): Requirement[] {
+export function missingFor(tool: ToolDef, server: ServerState | null, pcUp = false): Requirement[] {
   return tool.requires.filter((req) => {
     if (req === "ai") return false; // the writing route degrades on its own
+    // The music studio on the owner's PC (tools/music-local) sings songs too.
+    if (req === "yue2" && pcUp) return false;
     // A sleeping RunPod pod is woken by the render itself (studio.watch).
     if (!server?.reachable) return !gpuWakeable(server);
     return !server.health?.engines?.[req]?.available;
@@ -128,8 +130,19 @@ const ENGINE_NAMES: Record<string, string> = {
  * model is not installed" need different things from the user.
  */
 export function ServerNotice({ tool }: { tool: ToolDef }) {
-  const { server, checkingServer, refreshServer } = useStudio();
-  const missing = missingFor(tool, server);
+  const { server, checkingServer, refreshServer, pcUp } = useStudio();
+  const missing = missingFor(tool, server, pcUp);
+  if (pcUp && !missing.length) {
+    return (
+      <div className="mc-notice">
+        <div className="mc-notice-h">
+          <Icon.Server width={14} height={14} />
+          <strong>Your PC is making the songs — free</strong>
+        </div>
+        <p>Takes are recorded on your own card (ACE-Step 1.5 on WanGP) and play straight from your PC. After a take, tell the Producer below what to change.</p>
+      </div>
+    );
+  }
   if (checkingServer) return null;
   if (gpuWakeable(server)) return <GpuAsleep />;
   if (!missing.length) return <GpuAwake />;
@@ -148,7 +161,7 @@ export function ServerNotice({ tool }: { tool: ToolDef }) {
       </div>
       <p>
         {noServer
-          ? server?.reason ?? "The music server has not been reached."
+          ? `${server?.reason ?? "The music server has not been reached."} The music studio on your PC isn't answering either — start it with node tools/music-local/server.mjs.`
           : `The server answered, but ${names} is not available on it.`}
       </p>
       <p className="mc-notice-fix">

@@ -62,6 +62,9 @@ async function checkHealth(): Promise<ServerState> {
     if (!res.ok) {
       return { reachable: false, reason: String(body?.error ?? `Server returned ${res.status}`), checkedAt: Date.now() };
     }
+    if ((body as { code?: string })?.code === "no-server") {
+      return { reachable: false, reason: String((body as { error?: string }).error ?? "No music GPU server is set up."), checkedAt: Date.now() };
+    }
     // RunPod's proxy serves an HTML "waiting for service" page while the pod
     // boots; only the music server's own JSON counts as up.
     if ((body as ServerHealth)?.ok !== true) {
@@ -194,13 +197,23 @@ export async function saveToLibrary(renderId: string, fileId: string): Promise<s
 }
 
 /** The URL a take plays from: its library copy when it has one, else the GPU server. */
+/** A take made by the music studio on the owner's PC (tools/music-local). */
+function localTake(render: Render): string | null {
+  const a = render.meta?.localAudio;
+  return typeof a === "string" ? `http://127.0.0.1:3393${a}` : null;
+}
+
 export function playUrl(render: Render): string | null {
+  const local = localTake(render);
+  if (local) return local;
   if (render.saved) return `${BASE}/library/${encodeURIComponent(render.saved)}`;
   return render.fileId ? fileUrl(render.fileId) : null;
 }
 
 /** Like playUrl, but asking the browser to save the file. */
 export function downloadUrl(render: Render): string | null {
+  const local = localTake(render);
+  if (local) return local;
   if (render.saved) return `${BASE}/library/${encodeURIComponent(render.saved)}?download=1`;
   return render.fileId ? fileUrl(render.fileId) : null;
 }

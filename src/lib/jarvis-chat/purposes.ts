@@ -33,7 +33,8 @@ export type PurposeId =
   | "build-lab"
   | "content"
   | "forms"
-  | "assets";
+  | "assets"
+  | "music";
 
 export interface Purpose {
   id: PurposeId;
@@ -96,6 +97,17 @@ export const PURPOSES: Purpose[] = [
       "video_channel_setup",
       "video_deck",
     ],
+  },
+  {
+    id: "music",
+    title: "Producer",
+    tagline: "Heard it? Say what to change. I'll cut the next take.",
+    placeholder: "Make the 808s hit harder, add a choir in the chorus…",
+    mode: "do",
+    specialty:
+      "making records in Jarvis Audio Studio — remixing a song into another genre with the same or a new voice, mashing two records up beat- and key-matched, sampling a few bars into a new beat, writing songs, and above all turning \"change this\" after a take into the next take's recipe: genre, sound direction, voice, tempo, levels and how close it stays to the original",
+    lane: ["change the take", "another genre", "same or new voice", "mashups", "sampling"],
+    tools: [...COMMON],
   },
   {
     id: "motion",

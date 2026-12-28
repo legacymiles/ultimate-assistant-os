@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="Bold — Kinetic Record Poster">
+<title>C · Kinetic Record Poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--sun:#ffd23f;--hot:#ff3d7f;--ink:#111;--cream:#fff7e0;--sky:#3ec7ff}
+*{box-sizing:border-box;margin:0}
+body{font-family:"DM Sans",sans-serif;background:var(--sun);color:var(--ink);overflow-x:hidden;min-height:100vh}
+.marq{white-space:nowrap;font-family:Anton;font-size:clamp(80px,16vw,230px);line-height:.86;text-transform:uppercase;animation:m 18s linear infinite}
+.marq span{color:transparent;-webkit-text-stroke:3px var(--ink)}.marq b{color:var(--hot);font-weight:400}
+.marq.two{animation-direction:reverse;animation-duration:24s}
+@keyframes m{to{transform:translateX(-50%)}}
+.stage{position:relative;padding:0 clamp(16px,4vw,60px) 40px;margin-top:-30px}
+.recs{display:flex;justify-content:center;gap:0;position:relative;height:clamp(260px,36vw,440px)}
+.rec{width:clamp(240px,34vw,420px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(#111 0 2px,#262626 2px 5px);display:grid;place-items:center;animation:s 3s linear infinite;box-shadow:0 30px 50px -20px #0007}
+.rec:nth-child(2){margin-left:-12%;animation-duration:2.2s}
+.rec i{width:38%;aspect-ratio:1;border-radius:50%;background:var(--hot);display:grid;place-items:center;font:28px Anton;color:var(--cream)}
+.rec:nth-child(2) i{background:var(--sky);color:var(--ink)}
+@keyframes s{to{transform:rotate(360deg)}}
+.panel{margin:20px auto 0;max-width:1100px;background:var(--cream);border:3px solid var(--ink);border-radius:8px;padding:22px;display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:16px;align-items:end;box-shadow:10px 10px 0 var(--ink)}
+.f label{display:block;font:700 12px "DM Sans";letter-spacing:.14em;margin-bottom:6px}
+.f .v{border:3px solid var(--ink);padding:14px;font:700 18px "DM Sans";background:#fff}
+.press{font:40px Anton;border:3px solid var(--ink);background:var(--hot);color:var(--cream);padding:10px 28px;box-shadow:6px 6px 0 var(--ink)}
+.chat{margin:22px auto 0;max-width:1100px;display:flex;gap:0;border:3px solid var(--ink);background:#fff}
+.chat div{flex:1;padding:18px;font:700 20px "DM Sans"}.chat b{background:var(--ink);color:var(--sun);font:30px Anton;padding:12px 26px}
+.nav{display:flex;gap:10px;padding:18px clamp(16px,4vw,60px)}.nav b{font:22px Anton;padding:6px 16px;border:3px solid var(--ink)}.nav b.on{background:var(--ink);color:var(--sun)}
+@media (max-width:860px){.panel{grid-template-columns:1fr}.rec:nth-child(2){margin-left:-30%}}
+</style></head><body>
+<div class="nav"><b>SONG</b><b class="on">REMIX</b><b>MASHUP</b><b>SAMPLE</b></div>
+<div class="marq"><span>GOLDEN HOUR </span><b>× DRILL </b><span>GOLDEN HOUR </span><b>× DRILL </b></div>
+<div class="marq two"><b>SAME VOICE </b><span>142 BPM </span><b>SAME VOICE </b><span>142 BPM </span></div>
+<div class="stage"><div class="recs"><div class="rec"><i>A</i></div><div class="rec"><i>NEW</i></div></div>
+<div class="panel"><div class="f"><label>SOURCE</label><div class="v">▶ youtube.com/watch?v=… or drop a file</div></div>
+<div class="f"><label>GENRE</label><div class="v">NY Drill ▾</div></div>
+<div class="f"><label>VOICE</label><div class="v">Same voice ⇄</div></div>
+<button class="press">PRESS IT</button></div>
+<div class="chat"><div>“make the 808s hit harder and add a choir in the chorus”</div><b>CHANGE IT</b></div></div>
+</body></html>

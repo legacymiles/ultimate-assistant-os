@@ -1,5 +1,6 @@
 "use client";
 
+import { SongProducer } from "../../music-local/SongProducer";
 // ---------------------------------------------------------------------------
 // Song Creator — the user types a STYLE and LYRICS, nothing else.
 //
@@ -79,7 +80,7 @@ interface Input {
 }
 
 export function SongCreator({ project, update, setData, patch }: ToolProps) {
-  const { render, running, server } = useStudio();
+  const { render, running, server, pcUp } = useStudio();
   const tool = toolById("song-creator");
   const data = project.data ?? {};
   const request = project.request;
@@ -109,7 +110,7 @@ export function SongCreator({ project, update, setData, patch }: ToolProps) {
       printsKey(production.soundprints) !== printsKey(useProducer ? soundprints : []));
   const final: Input = useProducer && production ? { style: production.style, lyrics: production.lyrics } : input;
 
-  const blocked = tool ? missingFor(tool, server).length > 0 : false;
+  const blocked = tool ? missingFor(tool, server, pcUp).length > 0 : false;
   const hasIdea = !!input.style.trim() || !!input.lyrics.trim() || (useProducer && soundprints.length > 0);
   const readyToRender = useProducer ? !!production || hasIdea : !!input.style.trim() && !!input.lyrics.trim();
   const canRender = readyToRender && !running && !producing && !blocked;
@@ -397,6 +398,9 @@ export function SongCreator({ project, update, setData, patch }: ToolProps) {
         </div>
         <Takes renders={project.renders} empty="Nothing rendered yet. Every take is kept here with its seed." />
       </section>
+
+      {/* Heard it? Say what to change — the next take is made from that. */}
+      <SongProducer project={project} label="Producer" />
     </div>
   );
 }

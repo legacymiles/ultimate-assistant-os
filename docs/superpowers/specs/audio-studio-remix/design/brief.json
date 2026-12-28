@@ -1,0 +1,46 @@
+{
+  "app": "Jarvis Audio Studio — Mashup, Remix & Sample",
+  "request": "the mashup needs to work and look cooler, it looks scary and boring; mashup youtube videos or audio files; upgrade remix with a genre dropdown, same voice or new voice, sampling, and a chat to change the song after it is made — a super cool grammy winning music maker",
+  "personality": {
+    "for": "people who want to make a real record out of songs they love, without knowing a DAW",
+    "feeling": ["sunlit", "tactile", "triumphant"],
+    "metaphor": "a sunlit tracking room at golden hour: two turntables, a big-knob mixer and a gold record waiting on the wall",
+    "voice": "a warm producer in the booth - short, encouraging, says what each knob does in plain words"
+  },
+  "lead": { "skill": "interactive-web-studio", "why": "the page is an instrument you play - decks, a crossfader and knobs with physics are its speciality" },
+  "specialists": ["animate", "promo-poster", "dataviz"],
+  "layout": "sound-first",
+  "directions": [
+    { "name": "As asked", "layout": "sound-first", "lead": "interactive-web-studio" },
+    { "name": "Polished", "layout": "instrument-catalogue", "lead": "interactive-web-studio" },
+    { "name": "Bold", "layout": "kinetic-poster", "lead": "awwwards" }
+  ],
+  "references": [
+    { "url": "https://www.awwwards.com/sites/teenage-engineering", "took": "hardware-as-interface: real knobs, LEDs and a spec grid instead of web cards" },
+    { "url": "https://magicui.design/docs/components/animated-beam", "took": "beams of light carrying each part from a source deck into the mixer while it renders" },
+    { "url": "https://www.reactbits.dev/components/elastic-slider", "took": "the source-strength and crossfader feel - stretch past the end and it springs back" }
+  ],
+  "assets": [
+    { "skill": "promo-poster", "makes": "key art for every genre in the genre picker, so drill, country and amapiano each have a face" }
+  ],
+  "signature": "drop two songs and they spin up as records on two decks; drag the crossfader and you hear and see which record wins, then press the gold PRESS IT button and the take is cut into a gold record",
+  "components": [
+    { "name": "Animated Beam from deck to mixer", "registry": "magicui", "job": "feedback" },
+    { "name": "Searchable genre combobox with mood colours", "registry": "originui", "job": "dropdown" },
+    { "name": "Elastic crossfader slider", "registry": "react-bits", "job": "input" },
+    { "name": "Number Ticker for BPM and key", "registry": "magicui", "job": "text" },
+    { "name": "Render progress in a Status Island", "registry": "kokonut", "job": "feedback" },
+    { "name": "Drag-and-drop file upload", "registry": "aceternity", "job": "media" }
+  ],
+  "axes": {
+    "ground": "sunlit cream and maple tracking room with warm window light",
+    "palette": "VU-meter amber + record-label tangerine + tape teal on cream, Grammy gold for a finished take",
+    "type": "chunky rounded display (Bricolage Grotesque) for song names + mono for BPM, key and time",
+    "layout": "two turntable decks around a big-knob mixer",
+    "hero": "two records spin up on the decks when the songs land",
+    "signature": "crossfader that is the blend, and a gold PRESS IT button that cuts the record",
+    "imagery": "real cover art and YouTube thumbnails on the vinyl labels, promo-poster genre art",
+    "motion": "tactile hardware: platters with inertia, knobs with detents, LEDs that pulse on the beat"
+  },
+  "dir": "docs/superpowers/specs/audio-studio-remix/design"
+}

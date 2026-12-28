@@ -1,5 +1,6 @@
 "use client";
 
+import { SongProducer } from "../../music-local/SongProducer";
 // ---------------------------------------------------------------------------
 // Artist Persona Studio — the song session.
 //
@@ -725,6 +726,8 @@ export function PersonaSession({
               </ul>
             )}
           </section>
+          {/* After a song: tell the Producer what to change, get the next take. */}
+          <SongProducer project={project} label={`Producer · ${persona.artist}`} />
         </main>
       </div>
     </div>

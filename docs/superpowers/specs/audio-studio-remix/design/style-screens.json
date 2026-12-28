@@ -1,0 +1,5 @@
+{ "project": "Audio Studio — style board (pick one)", "screens": [
+  { "id": "style-a", "file": "screens/style-a-golden-room.html", "title": "A · As asked — Golden Hour Tracking Room (two decks + mixer)" },
+  { "id": "style-b", "file": "screens/style-b-instrument.html", "title": "B · Polished — Instrument Catalogue (hardware unit, knobs, LCD)" },
+  { "id": "style-c", "file": "screens/style-c-poster.html", "title": "C · Bold — Kinetic Record Poster (giant moving type)" }
+] }

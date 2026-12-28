@@ -36,6 +36,7 @@ import {
   saveProjects,
   saveVoices,
 } from "@/lib/music-creator/store";
+import { makeTake, pcState } from "@/lib/music-local/client";
 import type { ArtistPersona } from "@/lib/music-creator/persona";
 import type { Job, Project, Render, RenderKind, ServerState, SongRequest, VoiceProfile } from "@/lib/music-creator/types";
 
@@ -85,6 +86,8 @@ interface StudioValue {
   deleteVoice: (id: string) => void;
   renameVoice: (id: string, name: string) => void;
   running: Running | null;
+  /** True while the music studio on this PC (tools/music-local) answers. */
+  pcUp: boolean;
   /** Render a song with YuE2 and file the take on the project. */
   render: (projectId: string, request: SongRequest, label?: string) => Promise<Render | null>;
   /** Perform text in a saved voice with AuK. Speech only — it cannot sing. */
@@ -146,6 +149,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [server, setServer] = useState<ServerState | null>(null);
   const [checkingServer, setChecking] = useState(true);
   const [running, setRunning] = useState<Running | null>(null);
+  const [pcUp, setPcUp] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const check = () => void pcState().then((s) => live && setPcUp(s.up));
+    check();
+    const t = setInterval(check, 10_000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, []);
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const savingRef = useRef(new Set<string>());
   const abort = useRef<AbortController | null>(null);
@@ -471,8 +485,56 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [fileRender],
   );
 
+  /**
+   * A song made by the music studio on the owner's own PC (tools/music-local,
+   * ACE-Step 1.5 on WanGP, free). Tried first: the cloud music pod this studio
+   * was built on was deleted, so with the PC studio up every Song Creator,
+   * Hook Creator and Persona take is made here instead.
+   */
+  const renderLocal = useCallback(
+    async (projectId: string, request: SongRequest, label: string): Promise<Render | null> => {
+      abort.current?.abort();
+      const controller = new AbortController();
+      abort.current = controller;
+      setRunning({ projectId, label, stage: "sending it to your PC", progress: 0 });
+      const lines = request.lyrics.split("\n").filter((l) => l.trim() && !/^\s*\[/.test(l)).length;
+      try {
+        const take = await makeTake(
+          {
+            mode: "song",
+            caption: request.style.slice(0, 900),
+            lyrics: request.lyrics.trim() || "[Instrumental]",
+            seconds: Math.max(20, Math.min(150, lines ? lines * 4 + 8 : 60)),
+            seed: request.seed,
+          },
+          (s) => setRunning({ projectId, label, stage: s.stage, progress: 0 }),
+          controller.signal,
+        );
+        return fileRender(projectId, {
+          id: rid(),
+          kind: "song",
+          label,
+          fileId: null,
+          jobId: null,
+          created: Date.now(),
+          meta: { localAudio: take.audio, engine: "ACE-Step 1.5 on your PC", take },
+        });
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return null;
+        return fileRender(projectId, { id: rid(), kind: "song", label, fileId: null, jobId: null, created: Date.now(), error: (err as Error).message });
+      } finally {
+        if (abort.current === controller) {
+          abort.current = null;
+          setRunning(null);
+        }
+      }
+    },
+    [fileRender],
+  );
+
   const render = useCallback(
-    (projectId: string, request: SongRequest, label = "Take") => {
+    async (projectId: string, request: SongRequest, label = "Take") => {
+      if ((await pcState()).up) return renderLocal(projectId, request, label);
       const body: Record<string, unknown> = {
         id: `mc${projectId.replace(/[^A-Za-z0-9]/g, "").slice(0, 40) || "song"}`,
         style: request.style,
@@ -484,7 +546,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       if (typeof request.cfg_scale === "number") body.cfg_scale = request.cfg_scale;
       return watch(projectId, "song", "jobs/song", body, label);
     },
-    [watch],
+    [watch, renderLocal],
   );
 
   const speak = useCallback(
@@ -568,6 +630,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       deleteVoice,
       renameVoice,
       running,
+      pcUp,
       render,
       speak,
       runAndFile,
@@ -598,6 +661,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       deleteVoice,
       renameVoice,
       running,
+      pcUp,
       render,
       speak,
       runAndFile,

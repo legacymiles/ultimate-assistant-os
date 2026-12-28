@@ -29,8 +29,12 @@ import "./music-creator.css";
 const LOADERS: Record<string, React.ComponentType<ToolProps>> = {
   "song-creator": dynamic(() => import("./tools/SongCreator").then((m) => m.SongCreator), { ssr: false }),
   "hook-creator": dynamic(() => import("./tools/HookCreator").then((m) => m.HookCreator), { ssr: false }),
-  mashup: dynamic(() => import("./tools/Mashup").then((m) => m.Mashup), { ssr: false }),
-  "remix-stems": dynamic(() => import("./tools/RemixStems").then((m) => m.RemixStems), { ssr: false }),
+  // Mashup, Remix and Sample are made on the owner's own PC (tools/music-local),
+  // since the cloud music pod they used was deleted. The old catalogue-search
+  // tools stay in ./tools for their parts, but these are what open.
+  mashup: dynamic(() => import("../music-local/MashupPc").then((m) => m.MashupPc), { ssr: false }),
+  "remix-stems": dynamic(() => import("../music-local/RemixPc").then((m) => m.RemixPc), { ssr: false }),
+  sample: dynamic(() => import("../music-local/SamplePc").then((m) => m.SamplePc), { ssr: false }),
   "artist-voice": dynamic(() => import("./tools/ArtistVoice").then((m) => m.ArtistVoice), { ssr: false }),
 };
 
@@ -75,11 +79,23 @@ function Shell({ embedded }: { embedded: boolean }) {
   );
 }
 
+/**
+ * Tools that run in the Golden Room on the owner's PC. Each draws its own
+ * headline, subhead and PC pill, so the studio shell shows neither the blurb
+ * nor a second status pill above it (a blind review counted three stacked
+ * bars and the same sentence twice).
+ */
+const ROOM_TOOLS = new Set(["mashup", "remix-stems", "sample"]);
+
 function Header({ embedded }: { embedded: boolean }) {
-  const { view, go, server, checkingServer, refreshServer, projects, voices, personas } = useStudio();
+  const { view, go, server, checkingServer, refreshServer, projects, voices, personas, pcUp } = useStudio();
   const tool = view.kind === "tool" ? toolById(view.toolId) : null;
 
-  const status = checkingServer
+  // The music studio on the owner's PC (tools/music-local) makes songs for
+  // free; when it answers, that is the engine, whatever the cloud pod says.
+  const status = pcUp
+    ? { cls: "is-on", text: "your PC · free" }
+    : checkingServer
     ? { cls: "is-wait", text: "checking GPU" }
     : server?.reachable
       ? { cls: "is-on", text: server.health?.gpu?.name ? server.health.gpu.name.replace(/NVIDIA GeForce /, "") : "GPU ready" }
@@ -87,7 +103,7 @@ function Header({ embedded }: { embedded: boolean }) {
         ? server.pod.status === "EXITED"
           ? { cls: "is-idle", text: "GPU asleep · wakes on render" }
           : { cls: "is-wait", text: "GPU starting" }
-        : { cls: "is-off", text: "no GPU server" };
+        : { cls: "is-off", text: "PC studio off" };
 
   return (
     <header className="mc-head">
@@ -130,16 +146,18 @@ function Header({ embedded }: { embedded: boolean }) {
         </button>
       </nav>
 
-      <button type="button" className={`mc-status ${status.cls}`} onClick={refreshServer} title={server?.reason ?? "Check the GPU server again"}>
-        <span className="mc-dot" />
-        {status.text}
-      </button>
+      {!(tool && ROOM_TOOLS.has(tool.id)) && (
+        <button type="button" className={`mc-status ${status.cls}`} onClick={refreshServer} title={server?.reason ?? "Check the GPU server again"}>
+          <span className="mc-dot" />
+          {status.text}
+        </button>
+      )}
     </header>
   );
 }
 
 function Home() {
-  const { openTool, server, projects, openProject } = useStudio();
+  const { openTool, server, projects, openProject, pcUp } = useStudio();
   // Only projects that actually produced a song.
   const recent = useMemo(
     () => projects.filter((p) => finishedSongs([p]).length > 0).sort((a, b) => b.updated - a.updated).slice(0, 4),
@@ -171,7 +189,7 @@ function Home() {
             </div>
             <div className="mc-grid">
               {tools.map((tool) => (
-                <Tile key={tool.id} tool={tool} onOpen={() => openTool(tool.id)} offline={missingFor(tool, server).length > 0} />
+                <Tile key={tool.id} tool={tool} onOpen={() => openTool(tool.id)} offline={missingFor(tool, server, pcUp).length > 0} />
               ))}
             </div>
           </section>
@@ -301,7 +319,7 @@ function ToolFrame() {
             </button>
           )}
         </div>
-        <p className="mc-tool-blurb">{tool.blurb}</p>
+        {!ROOM_TOOLS.has(tool.id) && <p className="mc-tool-blurb">{tool.blurb}</p>}
       </div>
       <RunBar />
       {done && !latestFailed && (

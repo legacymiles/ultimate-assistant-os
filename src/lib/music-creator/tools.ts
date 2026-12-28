@@ -93,54 +93,47 @@ export const TOOLS: ToolDef[] = [
   {
     id: "mashup",
     title: "Mashup",
-    tagline: "Hear both records in parts, then decide what each one gives",
+    tagline: "Two songs — YouTube links or files — one voice over the other's beat",
     blurb:
-      "Say which two records you want in one line; the catalogue finds them. Hear one part at a time " +
-      "first — each song's vocal, drums, bass and instruments as separate files, one click each — then " +
-      "choose what comes from which, and which record wins. Generated builds a new recording from both " +
-      "(SheetSage2 + YuE2); Layered lays one record's real vocal over the other's real backing, reusing " +
-      "the stems you already compared. Prompt for a change and the next version joins the same session, " +
-      "every one of them still playable and downloadable.",
+      "Two songs on two decks. One sings, the other plays — matched in tempo and key, made on your PC for free. Tell the Producer what to change and the next take joins the session.",
     area: "transform",
     icon: "Layers",
     hue: [190, 286],
     // Two slabs, each banded into its parts, interlocking into one.
     previewIcon: { src: "/hub/icons/mashup.mp4", poster: "/hub/icons/mashup.webp" },
-    // YuE2 only, even though the tool can also use SheetSage2 and AuK.
-    //
-    // `requires` gates the WHOLE tool, and this tool has two routes that need
-    // different engines: generated needs YuE2 to render (and SheetSage2 only
-    // to transcribe, which a pasted score makes optional), layered needs AuK.
-    // Listing all three meant a server without SheetSage2 disabled rendering,
-    // which SheetSage2 has nothing to do with. The per-step engines are
-    // checked next to the buttons that need them instead, where the message
-    // can say what to do about it.
-    requires: ["yue2"],
+    // Nothing on the cloud GPU: the music studio on the owner's PC makes it
+    // (tools/music-local). The tool checks that itself and says so in place.
+    requires: [],
     ready: true,
-    offlineNote:
-      "Finding the songs, the blend plan and the style line all work with no GPU. Transcription, " +
-      "separation and rendering need the server.",
+    offlineNote: "Needs the music studio on your PC (free). With the PC off, the job can be filed in In Queue.",
   },
   {
     id: "remix-stems",
     title: "Remix",
-    tagline: "Search a song, say what it should become",
+    tagline: "One song, any genre — same voice or a new one",
     blurb:
-      "Search the catalogue for a record, then say what to turn it into — a NY drill remix, a slow " +
-      "country ballad. Its melody is transcribed and performed in the style you asked for, with that " +
-      "style's real tempo and arrangement behind it rather than its name alone. Heard it? Ask for one " +
-      "more change and the next version joins the same session. The record's own parts are here too, " +
-      "separated: play the vocal or the kit on its own, or take the score apart by hand.",
+      "Pick any of 38 genres and remix a song in it — the same singer over a new band, or a new voice. Tell the Producer what to change and it cuts the next take. Free, on your PC.",
     area: "transform",
     icon: "Target",
     hue: [160, 199],
     // A record on edge, its grooves re-cut behind a passing band of light.
     previewIcon: { src: "/hub/icons/remix.mp4", poster: "/hub/icons/remix.webp" },
-    requires: ["yue2"],
+    requires: [],
     ready: true,
-    offlineNote:
-      "Searching, the style presets, the plan, the score editor and the lyric sheet all work with no " +
-      "GPU. Transcription, separation and rendering need the server.",
+    offlineNote: "Needs the music studio on your PC (free). With the PC off, the job can be filed in In Queue.",
+  },
+  {
+    id: "sample",
+    title: "Sample",
+    tagline: "Upload a song, chop a piece, flip it into a new beat",
+    blurb:
+      "Drag across a song's waveform to chop the part you want, and a new beat is built around it. Tell the Producer how to flip it. Free, on your PC.",
+    area: "transform",
+    icon: "Film",
+    hue: [32, 352],
+    requires: [],
+    ready: true,
+    offlineNote: "Needs the music studio on your PC (free). With the PC off, the job can be filed in In Queue.",
   },
   {
     id: "artist-voice",

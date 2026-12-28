@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="Polished — Instrument Catalogue">
+<title>B · Instrument Catalogue</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--body:#e9e6df;--panel:#f6f4ef;--line:#1d1d1b;--orange:#ff5a1f;--blue:#2f6bff;--lcd:#c9e7a0;--lcdink:#223311}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Space Grotesk",sans-serif;background:var(--body);color:var(--line);padding:32px clamp(14px,4vw,60px)}
+.top{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;border-bottom:2px solid var(--line);padding-bottom:14px}
+.top h1{font-size:clamp(30px,5vw,64px);letter-spacing:-.03em;line-height:.95}
+.model{font-family:"IBM Plex Mono";font-size:13px;text-align:right}
+.modes{display:flex;gap:0;margin-top:18px;border:2px solid var(--line);width:max-content;max-width:100%;overflow:auto}
+.modes b{padding:12px 22px;font-size:16px;border-right:2px solid var(--line)}.modes b:last-child{border:0}.modes b.on{background:var(--orange);color:#fff}
+.unit{margin-top:22px;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:26px;display:grid;grid-template-columns:repeat(12,1fr);gap:18px;box-shadow:0 30px 60px -30px #0004}
+.cell{border:1.5px solid #0002;border-radius:14px;padding:14px;background:#fffdfa}
+.lab{font-family:"IBM Plex Mono";font-size:11px;letter-spacing:.14em;opacity:.6;margin-bottom:10px}
+.lcd{grid-column:span 6;background:var(--lcd);color:var(--lcdink);border:3px solid #1d1d1b;border-radius:12px;padding:16px;font-family:"IBM Plex Mono"}
+.lcd .big{font-size:30px;font-weight:500}
+.wave{display:flex;gap:2px;height:60px;align-items:center;margin-top:10px}.wave i{flex:1;background:var(--lcdink);border-radius:2px}
+.src{grid-column:span 6;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.slot{border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.slot .n{font-size:20px;font-weight:700}.slot small{font-family:"IBM Plex Mono";font-size:12px;opacity:.7}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 10px var(--orange);margin-right:6px}
+.knobs{grid-column:span 7;display:flex;gap:22px;justify-content:space-around;flex-wrap:wrap}
+.knob{text-align:center;font-family:"IBM Plex Mono";font-size:12px}
+.k{width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8d4cb);border:2px solid var(--line);position:relative;margin:0 auto 8px;box-shadow:0 6px 0 #0002}
+.k::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:24px;background:var(--orange);border-radius:2px;transform-origin:50% 35px}
+.k.r1::after{transform:translateX(-50%) rotate(60deg)}.k.r2::after{transform:translateX(-50%) rotate(-30deg)}.k.r3::after{transform:translateX(-50%) rotate(110deg)}
+.genre{grid-column:span 5}
+.list{border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.list div{padding:10px 14px;border-bottom:1.5px solid #0002;display:flex;justify-content:space-between;font-size:16px}.list div.on{background:var(--blue);color:#fff}
+.voice{grid-column:span 6;display:flex;gap:10px}
+.sw{flex:1;border:2px solid var(--line);border-radius:12px;padding:14px;font-weight:700}.sw.on{background:var(--line);color:#fff}
+.go{grid-column:span 6;border:0;border-radius:14px;background:var(--orange);color:#fff;font:700 26px "Space Grotesk";letter-spacing:.02em;box-shadow:0 8px 0 #b43a0e}
+.chat{margin-top:22px;border:2px solid var(--line);border-radius:18px;background:#fff;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chat .q{flex:1;min-width:240px;font-size:18px}.chat .q::before{content:"> ";color:var(--orange);font-family:"IBM Plex Mono"}
+.ver{font-family:"IBM Plex Mono";font-size:13px;display:flex;gap:6px}.ver span{border:1.5px solid var(--line);padding:6px 10px;border-radius:8px}.ver span.on{background:var(--lcd)}
+@media (max-width:860px){.unit>*{grid-column:span 12!important}.src{grid-template-columns:1fr}}
+</style></head><body>
+<div class="top"><h1>Remix Unit<br>RX-1</h1><div class="model">JARVIS AUDIO STUDIO<br>ACE-STEP 1.5 · ON YOUR PC · FREE</div></div>
+<div class="modes"><b>SONG</b><b class="on">REMIX</b><b>MASHUP</b><b>SAMPLE</b></div>
+<div class="unit">
+ <div class="lcd"><div class="lab" style="opacity:.8">NOW LOADED</div><div class="big">GOLDEN HOUR → DRILL</div><div>94 → 142 BPM · A♭ MAJ → F MIN · 1:00</div>
+  <div class="wave"><i style="height:30%"></i><i style="height:60%"></i><i style="height:90%"></i><i style="height:40%"></i><i style="height:75%"></i><i style="height:55%"></i><i style="height:95%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:45%"></i><i style="height:65%"></i><i style="height:30%"></i><i style="height:80%"></i><i style="height:52%"></i></div></div>
+ <div class="src"><div class="slot"><div class="lab">IN · A</div><div class="n"><span class="led"></span>YouTube link</div><small>youtube.com/watch?v=…</small></div>
+  <div class="slot"><div class="lab">IN · B (optional)</div><div class="n">Drop audio</div><small>.mp3 .wav .m4a</small></div></div>
+ <div class="knobs"><div class="knob"><div class="k r1"></div>KEEP ORIGINAL 62%</div><div class="knob"><div class="k r2"></div>LENGTH 1:00</div><div class="knob"><div class="k r3"></div>ENERGY 8</div></div>
+ <div class="genre cell"><div class="lab">GENRE</div><div class="list"><div>Afrobeats<span>104</span></div><div class="on">NY Drill<span>142</span></div><div>Country ballad<span>72</span></div><div>Amapiano<span>112</span></div></div></div>
+ <div class="voice"><div class="sw on">● SAME VOICE</div><div class="sw">○ NEW VOICE</div></div>
+ <button class="go">● PRESS IT</button>
+</div>
+<div class="chat"><div class="q">make the 808s hit harder and add a choir in the chorus</div><div class="ver"><span>v1</span><span class="on">v2</span><span>v3…</span></div></div>
+</body></html>

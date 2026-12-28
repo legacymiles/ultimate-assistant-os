@@ -1,5 +1,6 @@
 "use client";
 
+import { SongProducer } from "../../music-local/SongProducer";
 // ---------------------------------------------------------------------------
 // Hook Creator — chase one earworm.
 //
@@ -103,7 +104,7 @@ function briefOf(project: Project): Brief {
 }
 
 export function HookCreator({ project, update, setData }: ToolProps) {
-  const { render, running, server } = useStudio();
+  const { render, running, server, pcUp } = useStudio();
   const writer = useWriter();
   const tool = toolById("hook-creator");
 
@@ -126,7 +127,7 @@ export function HookCreator({ project, update, setData }: ToolProps) {
     live.current = project;
   }, [project]);
 
-  const blocked = tool ? missingFor(tool, server).length > 0 : false;
+  const blocked = tool ? missingFor(tool, server, pcUp).length > 0 : false;
   const baseSeed = project.request.seed || DEFAULT_SEED;
 
   const setBrief = (patch: Partial<Brief>) => setData({ brief: { ...brief, ...patch } });
@@ -394,6 +395,8 @@ export function HookCreator({ project, update, setData }: ToolProps) {
         </div>
         <Takes renders={project.renders} empty="No takes yet. Render a card above." />
       </section>
+
+      <SongProducer project={project} label="Producer · hook" />
     </div>
   );
 }

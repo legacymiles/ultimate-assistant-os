@@ -1,0 +1,14 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-27T20:47:19.084Z",
+   "how": "SendUserFile in chat: style-board.html + the three direction pages, 2026-12-27",
+   "screens": 3
+  },
+  {
+   "at": "2026-12-27T21:56:44.136Z",
+   "how": "SendUserFile: page-board.html + 6 style-A screens (remix, mashup, sample, take-chat, song-creator-chat, states), 2026-12-27",
+   "screens": 6
+  }
+ ]
+}

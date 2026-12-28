@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mockup-label" content="As asked — Golden Hour Tracking Room">
+<title>A · Golden Hour Tracking Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fbf3e4;--maple:#e9c99a;--wood:#b9824a;--ink:#2a1d12;--amber:#ffb22e;--tang:#ff6a2b;--teal:#13a39a;--gold:#d9a419}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Bricolage Grotesque",sans-serif;color:var(--ink);min-height:100vh;
+ background:radial-gradient(120% 70% at 85% -10%,#fff6d6 0,transparent 55%),
+ repeating-linear-gradient(90deg,#f1dcb8 0 2px,transparent 2px 120px),linear-gradient(#fbf3e4,#f3e2c4);padding:28px clamp(16px,4vw,56px) 40px}
+.window{position:fixed;right:-80px;top:-60px;width:520px;height:420px;background:conic-gradient(from 200deg at 0 0,#fff4c9 0 18deg,transparent 18deg 30deg,#fff4c9 30deg 44deg,transparent 44deg);opacity:.55;filter:blur(18px);pointer-events:none}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.tabs{display:flex;background:#fff9ee;border:2px solid var(--ink);border-radius:999px;padding:5px;gap:4px;box-shadow:4px 4px 0 var(--ink)}
+.tabs b{padding:10px 20px;border-radius:999px;font-size:17px}.tabs b.on{background:var(--ink);color:var(--cream)}
+h1{font-size:clamp(38px,6vw,84px);font-weight:800;letter-spacing:-.04em;line-height:.9;margin:26px 0 6px}
+h1 em{font-style:normal;color:var(--tang)}
+.sub{font-size:19px;opacity:.75;max-width:640px}
+.desk{margin-top:28px;display:grid;grid-template-columns:1fr minmax(260px,330px) 1fr;gap:22px;align-items:stretch}
+.deck{background:linear-gradient(160deg,#f6e3c4,#e7c493);border:2px solid var(--ink);border-radius:30px;padding:22px;box-shadow:8px 8px 0 var(--ink);position:relative}
+.deck h3{font-size:14px;font-family:"JetBrains Mono";letter-spacing:.12em;opacity:.7}
+.platter{margin:16px auto;width:min(100%,250px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(#1b1410 0 2px,#2b211a 2px 4px);display:grid;place-items:center;animation:spin 3.2s linear infinite;box-shadow:0 18px 30px -12px #0006}
+.label{width:42%;aspect-ratio:1;border-radius:50%;background:center/cover;border:4px solid var(--amber)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.song{font-size:24px;font-weight:800;line-height:1.05}.by{opacity:.65}
+.meta{display:flex;gap:8px;margin-top:10px;font-family:"JetBrains Mono";font-size:13px}
+.meta span{background:#fff8ea;border:1.5px solid var(--ink);border-radius:999px;padding:4px 10px}
+.drop{margin-top:14px;border:2px dashed var(--wood);border-radius:18px;padding:12px;font-size:15px;text-align:center;background:#fff8ec}
+.mixer{background:var(--ink);color:var(--cream);border-radius:30px;padding:22px;display:flex;flex-direction:column;gap:16px;box-shadow:8px 8px 0 var(--wood)}
+.vu{display:flex;gap:5px;height:70px;align-items:flex-end}.vu i{flex:1;border-radius:4px;background:linear-gradient(var(--tang),var(--amber) 40%,var(--teal));animation:vu 0.9s ease-in-out infinite alternate}
+.vu i:nth-child(2n){animation-delay:.2s}.vu i:nth-child(3n){animation-delay:.45s}
+@keyframes vu{from{height:25%}to{height:100%}}
+.fader{position:relative;height:56px;border-radius:16px;background:#3d2c1f}
+.fader .cap{position:absolute;left:58%;top:6px;width:44px;height:44px;border-radius:12px;background:linear-gradient(var(--amber),var(--tang));box-shadow:0 6px 0 #0007}
+.fl{display:flex;justify-content:space-between;font-family:"JetBrains Mono";font-size:12px;opacity:.8}
+.sel{background:#fff8ea;color:var(--ink);border-radius:16px;padding:14px 16px;font-size:18px;font-weight:700;display:flex;justify-content:space-between}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#3d2c1f;border-radius:14px;padding:4px}
+.seg b{text-align:center;padding:10px;border-radius:10px;font-size:15px}.seg b.on{background:var(--teal)}
+.press{margin-top:4px;padding:20px;border-radius:999px;border:0;font:800 24px "Bricolage Grotesque";color:var(--ink);background:radial-gradient(circle at 30% 30%,#ffe27a,var(--gold));box-shadow:0 0 0 4px var(--cream),0 0 40px #ffcf4a99}
+.take{margin-top:26px;display:flex;gap:18px;align-items:center;background:#fff9ee;border:2px solid var(--ink);border-radius:26px;padding:18px 22px;box-shadow:6px 6px 0 var(--ink);flex-wrap:wrap}
+.gold{width:74px;height:74px;border-radius:50%;background:repeating-radial-gradient(#e7b52b 0 2px,#c8901a 2px 4px);border:3px solid var(--ink)}
+.chat{flex:1;min-width:260px;display:flex;gap:10px}.chat input{flex:1;font:600 18px "Bricolage Grotesque";border:2px solid var(--ink);border-radius:999px;padding:14px 20px;background:var(--cream)}
+.chat button{border:0;border-radius:999px;padding:0 24px;font:800 18px "Bricolage Grotesque";background:var(--tang);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chips span{border:1.5px solid var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;background:#fff}
+@media (max-width:860px){.desk{grid-template-columns:1fr}.platter{width:190px}}
+</style></head><body><div class="window"></div>
+<header><div class="tabs"><b>Find</b><b>Classify</b><b class="on">Create</b></div>
+<div class="tabs"><b>Song</b><b class="on">Remix</b><b>Mashup</b><b>Sample</b></div></header>
+<h1>Turn any song into <em>your record.</em></h1>
+<p class="sub">Paste a YouTube link or drop an audio file. Pick a genre, keep the voice or swap it — then tell Jarvis what to change.</p>
+<section class="desk">
+ <div class="deck"><h3>DECK A · SOURCE</h3>
+  <div class="platter"><div class="label" style="background-image:linear-gradient(135deg,#ff6a2b,#ffb22e)"></div></div>
+  <div class="song">Golden Hour</div><div class="by">JVKE · youtube.com/watch?v=…</div>
+  <div class="meta"><span>94 BPM</span><span>A♭ major</span><span>3:29</span></div>
+  <div class="drop">↥ Drop an audio file or paste a YouTube link</div></div>
+ <div class="mixer"><div class="vu"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div><div class="fl"><span>KEEP THE ORIGINAL</span><span>ALL NEW</span></div><div class="fader"><div class="cap"></div></div></div>
+  <div class="sel"><span>🎛 NY Drill</span><span>▾</span></div>
+  <div class="seg"><b class="on">Same voice</b><b>New voice</b></div>
+  <button class="press">PRESS IT ●</button></div>
+ <div class="deck"><h3>DECK B · THE NEW RECORD</h3>
+  <div class="platter" style="animation-duration:2.4s"><div class="label" style="background-image:linear-gradient(135deg,#13a39a,#1b1410)"></div></div>
+  <div class="song">Golden Hour <span style="color:var(--tang)">(Drill Remix)</span></div><div class="by">v2 · same voice · 142 BPM</div>
+  <div class="meta"><span>142 BPM</span><span>F minor</span><span>1:00</span></div>
+  <div class="drop" style="border-style:solid">▶ Play · ⇄ A/B with v1 · ↓ Download</div></div>
+</section>
+<section class="take"><div class="gold"></div>
+ <div class="chat"><input value="make the 808s hit harder and add a choir in the chorus"><button>Change it</button></div>
+ <div style="width:100%" class="chips"><span>Slower</span><span>More bass</span><span>Female voice</span><span>Shorter intro</span><span>Try Afrobeats</span></div></section>
+</body></html>

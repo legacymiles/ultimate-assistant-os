@@ -1,0 +1,8 @@
+{ "project": "Audio Studio — page board (style A, Golden Hour Tracking Room)", "screens": [
+  { "id": "remix", "file": "screens/remix.html", "title": "Remix — YouTube/file in, genre dropdown, same or new voice" },
+  { "id": "mashup", "file": "screens/mashup.html", "title": "Mashup — two decks, tempo+key match, crossfader, DJ or re-produce" },
+  { "id": "sample", "file": "screens/sample.html", "title": "Sample — drag bars on the waveform, flip it, new beat around it" },
+  { "id": "take-chat", "file": "screens/take-chat.html", "title": "Finished take — gold record, versions A/B, Producer chat 'change it'" },
+  { "id": "song-creator-chat", "file": "screens/song-creator-chat.html", "title": "Producer chat in every music app (Song Creator shown)" },
+  { "id": "states", "file": "screens/states.html", "title": "Pressing / PC off / bad link — every state has a button" }
+] }

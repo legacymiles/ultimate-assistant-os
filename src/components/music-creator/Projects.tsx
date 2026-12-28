@@ -44,8 +44,13 @@ export function Projects() {
       <ul className="mc-list">
         {sorted.map((p) => {
           const tool = toolById(p.toolId);
-          const takes = p.renders.filter((r) => !r.error).length;
-          const failed = p.renders.length - takes;
+          // Takes made on the PC (Remix, Mashup, Sample) live in the tool's own data bag.
+          const pcTakes = Object.values(p.data ?? {}).reduce<number>(
+            (n, v) => n + (v && typeof v === "object" && Array.isArray((v as { takes?: unknown }).takes) ? (v as { takes: unknown[] }).takes.length : 0),
+            0,
+          );
+          const takes = p.renders.filter((r) => !r.error).length + pcTakes;
+          const failed = p.renders.length - (takes - pcTakes);
           return (
             <li key={p.id} className="mc-item">
               <div className="mc-item-m">

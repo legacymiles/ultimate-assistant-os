@@ -59,8 +59,12 @@ async function forward(req: Request, path: string[]) {
           "tools/music-creator (a 24 GB NVIDIA GPU), or set MUSIC_POD_ID + RUNPOD_API_KEY for a RunPod pod the " +
           "site can wake on demand. Writing, planning and the Voice Library work without it.",
         code: "no-server",
+        ok: false,
       },
-      { status: 503 },
+      // The health poll asks every few seconds; "nothing set up" is the
+      // normal state since songs are made on the owner's PC (tools/music-local),
+      // so it is an answer, not a 503 in every visitor's console.
+      { status: leaf === "health" ? 200 : 503 },
     );
   }
 
