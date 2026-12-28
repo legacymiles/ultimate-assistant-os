@@ -111,6 +111,15 @@ export interface JarvisChatPaneProps {
    * photo or a described machine is never parked in In Queue.
    */
   onJob?: (turn: { text: string; files: File[] }) => Promise<string | null>;
+  /**
+   * The page's quick reader, run before ANY brain - the borrowed agent
+   * included. For the asks a page can answer exactly without a model: Forms
+   * reads "my birthday is ..." and "rename X to Y" here and puts the card up
+   * itself (owner, 2026-12-27: "i cant even add my birthday to my chat"). A
+   * string is the answer and ends the turn; null sends the turn on exactly as
+   * before. Never for a turn with pictures - those always go to the agent.
+   */
+  read?: (text: string) => string | null;
   className?: string;
 }
 
@@ -125,6 +134,7 @@ export function JarvisChatPane({
   shell = true,
   onSent,
   onJob,
+  read,
   className = "",
 }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
@@ -200,6 +210,14 @@ export function JarvisChatPane({
     setFiled("");
     onSent?.({ text: t, files: [...files] });
 
+    if (read && !files.length) {
+      const said = read(t);
+      if (said) {
+        setAlone((list) => [...list, { you: t, at: Date.now(), text: said }]);
+        return;
+      }
+    }
+
     if (borrowed) {
       sentRef.current.push({ text: t, at: Date.now() });
       setSentN((n) => n + 1);
@@ -266,7 +284,7 @@ export function JarvisChatPane({
     } catch (e) {
       setFiled(e instanceof Error ? e.message : "In Queue didn't take it.");
     }
-  }, [borrowed, brainWhenAlone, files, model, onJob, onSent, purpose, queueFolder, text]);
+  }, [borrowed, brainWhenAlone, files, model, onJob, onSent, purpose, queueFolder, read, text]);
 
   // Follow the conversation down as it grows, the way every chat does. Not
   // smooth: a pane that animates on every token fights the reader's own

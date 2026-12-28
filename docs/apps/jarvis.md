@@ -2,7 +2,9 @@
 
 Route: `/apps/jarvis` · Category: AI · Live
 
-Record reviewed: 2026-12-26 — **INTELLECT-4 (free) leads every plain text call now, and three
+Record reviewed: 2026-12-27 — **Forms chat reads the basic asks itself, and "my" and the
+owner's own first name are the same profile.** See the Features entry of the same date.
+Before that, 2026-12-26 — **INTELLECT-4 (free) leads every plain text call now, and three
 things that assumed it would not.** The rung itself (`free-text`) landed earlier the same day.
 What it changed underneath: a capped turn on a model the ROUTER chose never got the
 `reasoning: {enabled: false}` guard — only a hand-picked model or a pinned reader did — and the
@@ -117,6 +119,33 @@ app is edited.
 Your memory, folders, photos, lists, calendar and Record in one place. Every request, typed or spoken, becomes a block: exactly what you said, a numbered ledger of every step it took, and what each step actually returned, rendered as the thing it is — a table, a page, a screenshot, a command's real output. Nothing is flattened into "Done" and nothing scrolls away; a block from an hour ago is still there and still re-runnable. Voice is always on rather than a button you press: it waits for its name, hears the sentence after it, and can be talked over mid-answer — with an echo test so it never replies to itself. The part no web assistant has: a local agent on the PC, so it drives a real Chromium that keeps your logins, runs shell commands, reads and writes files, lists and focuses windows, and sees the screen. It reads freely and stops for a yes on the one class of step that cannot be undone. With the agent off it still thinks, remembers and answers, and says plainly which capability is missing.
 
 ## Features
+
+- **Forms chat: a birthday gets a card, a rename gets a card, and "my" = his own name (Dec 27
+  2026)**. Measured on the owner's real log: on Dec 24 he typed his birthday in the Forms chat
+  and got no card, no error and no question, while the lines either side of it each got cards.
+  Two causes: `profile_propose` said "only what the Life Record has no field for" and
+  `record_set` said "not on the Forms lane", so a date of birth had no tool; and the account's
+  cloud brain was answering 400 that week. Fixed at both ends:
+  - **A reader before any brain**: `JarvisChatPane` takes `read`, run before even the borrowed
+    agent (inside Jarvis every turn used to go straight to it). Forms passes `formsQuick`
+    (`src/lib/new-jarvis/forms/quick.ts`): a rename first (`rename.ts`, over Profiles'
+    `readRename`), then a plain statement of one detail (`said.ts` `readStatement`:
+    birthday/DOB/born, phone, email, names, website, EIN, any "X number"). Each becomes the same
+    Keep it / Not that card, and the chat says back the label, the value, the profile, and how a
+    numeric date was read (month first; it says so when it could be read either way).
+    Questions, addresses (the model splits those into parts), long sentences and secrets are
+    left to the model.
+  - **One "whose profile" resolver**: `who.ts` `whoIs`. "me/my/I", "My Profile" and the name rows
+    on a person (Full name, Legal first name) all find the same card, so his first name is his
+    profile; his son is found by the name on his rows; "my shop" is the card he calls shop, not
+    the printer; a surname alone never matches. A name nobody has yet is a PERSON unless the
+    words say business (the old default made his own name a business). The model's
+    `profile_propose` handler in `NewJarvis.tsx` uses the same resolver.
+  - **A rename is a real card**: `intake.ts` `op: "rename"` + `was`, kept by `rename_node`,
+    stored and reloaded with its op (it used to come back as a plain row).
+  - **The words**: `profile_propose` now says every detail on the Forms lane goes through it, a
+    date of birth included; the lane says his first name means his profile, numeric dates are
+    month first, and a detail never goes without a card or a sentence.
 
 - **INTELLECT-4 (free) leads every plain text call, and the three things that assumed it would
   not (Dec 26 2026)** — the owner: *"add this to my universal chat jarvis router as a free llm …
@@ -1707,6 +1736,9 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
 
 ## Must keep working
 
+- **A plain "my birthday is ..." in the Forms chat always ends in a card or a sentence**, never
+  silence. "My" and the owner's own first name find the same profile; the Forms reader runs
+  before the agent and never writes without Keep it.
 - **One approval queue.** The Desk column and the popup read the same `pendingApprovals` and
   answer through the same callbacks. Never a second card path, and never both on screen at once.
 
@@ -2516,7 +2548,9 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/forms/intake.test.ts`
 - `src/lib/new-jarvis/forms/keys.test.ts`
 - `src/lib/new-jarvis/forms/match.test.ts`
+- `src/lib/new-jarvis/forms/quick.test.ts`
 - `src/lib/new-jarvis/forms/remove.test.ts`
+- `src/lib/new-jarvis/forms/rename.test.ts`
 - `src/lib/new-jarvis/forms/resolve.test.ts`
 - `src/lib/new-jarvis/forms/scope.test.ts`
 - `src/lib/new-jarvis/forms/wire.test.ts`

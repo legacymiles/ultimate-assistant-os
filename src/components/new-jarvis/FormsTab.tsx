@@ -37,6 +37,7 @@ import { RecordCaptures } from "../jarvis/RecordCaptures";
 import { IntakeQueue } from "./forms/IntakeQueue";
 import { PagePicker, hostOf } from "./forms/PagePicker";
 import { ProfilePicker } from "./forms/ProfilePicker";
+import { formsQuick } from "@/lib/new-jarvis/forms/quick";
 import { getRecord, saveRecord, RECORD_KEY } from "@/lib/jarvis/record/store";
 import { INTAKE_KEY, useIntake } from "@/lib/new-jarvis/forms/useIntake";
 import { scopeLine } from "@/lib/new-jarvis/forms/scope";
@@ -307,7 +308,7 @@ export function FormsTab({
           {/* No box of our own: the pane draws the one border now, so the
               chat is a single panel instead of a card inside a card. */}
           <div>
-            <JarvisChatPane purpose="forms" queueFolder="app:jarvis" accent={ACCENT} brainWhenAlone />
+            <JarvisChatPane purpose="forms" queueFolder="app:jarvis" accent={ACCENT} brainWhenAlone read={formsQuick} />
             <p className="mt-2.5 text-[15px] leading-snug text-ink-muted">
               Say a detail (&quot;my EIN is 88-1234567&quot;) and it appears under <strong className="text-ink-muted">Waiting
               for you</strong>. Say which page (&quot;fill the one on the DMV tab&quot;) and it reads that one.

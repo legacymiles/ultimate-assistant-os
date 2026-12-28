@@ -340,12 +340,16 @@ export const AGENT_TOOLS: AgentTool[] = [
     route: "hub/profile_propose",
     description:
       "Offer details the owner has TOLD you for one of their profiles — their own, or one of their businesses. "
-      + "Use this for anything a form would ask that the Life Record has no field for: a company's legal and trading "
+      // A date of birth sat between the two tools: this one said "only what the
+      // Record has no field for", record_set said "not on the Forms lane", and
+      // the owner's birthday got no card at all (2026-12-24).
+      + "On the Forms lane EVERY detail goes through this tool - a date of birth, an address, a phone, a name - "
+      + "even when the Life Record has a field for it. Elsewhere, use this for anything a form would ask that the Life Record has no field for: a company's legal and trading "
       + "name, its EIN or company number, its registered and mailing address, its own phone and email, a licence "
       + "number, an account reference with a supplier, a vehicle's VIN. Each detail becomes a card in the popup over "
       + "whatever they are looking at, with Keep it / Not that, so NOTHING is saved until the owner says yes — tell "
       + "them the card is up in front of them, never that it is saved, and never send them to a tab to find it. "
-      + "Name the profile the way they do ('Northside Prints', 'me'); an unknown name "
+      + "Name the profile the way they do ('Northside Prints', 'me', or their own first name - that is 'me' too); an unknown name "
       + "creates that profile when they keep the first detail. Never a value they did not give you, and never a "
       + "password, card number or Social Security number — those go through record_capture, which never shows you "
       + "the value. A detail kept here is a normal row on the profile, so forms can use it; the owner hides it in "

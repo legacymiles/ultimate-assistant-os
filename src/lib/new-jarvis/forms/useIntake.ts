@@ -70,8 +70,10 @@ export function keepOnBoard(fact: IntakeFact): { ok: boolean; created: boolean; 
       said:
         r.skipped[0] ??
         (fact.op === "remove"
-          ? `That ${fact.k} is not on ${fact.profileName} any more — nothing to take off.`
-          : `Profiles would not take ${fact.k}.`),
+          ? `That ${fact.k} is not on ${fact.profileName} any more \u2014 nothing to take off.`
+          : fact.op === "rename"
+            ? `${fact.profileName} is not on the board any more, so there is nothing to rename.`
+            : `Profiles would not take ${fact.k}.`),
     };
   }
   const focus = r.focus ?? "root";
@@ -83,7 +85,12 @@ export function keepOnBoard(fact: IntakeFact): { ok: boolean; created: boolean; 
   const entry: LogEntry = {
     id: newId("log"),
     at: Date.now(),
-    text: fact.op === "remove" ? `Took ${fact.k} off, from the Forms chat` : `Kept ${fact.k} from the Forms chat`,
+    text:
+      fact.op === "rename"
+        ? `Renamed ${fact.was || fact.profileName} to ${fact.v}, from the Forms chat`
+        : fact.op === "remove"
+          ? `Took ${fact.k} off, from the Forms chat`
+          : `Kept ${fact.k} from the Forms chat`,
     where: r.data.nodes[focus] ? whereLabel(r.data, focus) : "",
     hue: r.data.nodes[focus] ? hueOf(r.data, focus) : 208,
     undo: r.undo,
@@ -184,9 +191,11 @@ export function useIntake(): UseIntake {
   const drop = useCallback((fact: IntakeFact) => {
     setStore((current) => write(settle(current, fact.id, "dropped")));
     setSaid(
-      fact.op === "remove"
-        ? `Left alone. Your ${fact.k} stays on ${fact.profileName}.`
-        : `Dropped. Jarvis won't offer that ${fact.k} again.`,
+      fact.op === "rename"
+        ? `Left alone. That profile is still called ${fact.was || fact.profileName}.`
+        : fact.op === "remove"
+          ? `Left alone. Your ${fact.k} stays on ${fact.profileName}.`
+          : `Dropped. Jarvis won't offer that ${fact.k} again.`,
     );
   }, []);
 

@@ -933,23 +933,23 @@ export function NewJarvis() {
         // that plainly in the note, because a model that believes it saved
         // something stops asking for the rest.
         const { boardNow, proposeToProfiles } = await import("@/lib/new-jarvis/forms/useIntake");
-        const { scopeBoard, scopeChoices } = await import("@/lib/new-jarvis/forms/scope");
-        const { normalise } = await import("@/lib/new-jarvis/forms/synonyms");
-
         const named = String(args.profile ?? "").trim();
         if (!named) throw new Error("Say whose profile it is — theirs, or which business.");
         const rows = Array.isArray(args.facts) ? (args.facts as { label?: unknown; value?: unknown }[]) : [];
         if (!rows.length) throw new Error("No details were given.");
 
         const data = boardNow();
-        const board = scopeBoard(data);
-        // "me" and "my" mean the owner's own profile, whatever they called it.
-        const asksForOwner = /^(me|my|myself|mine|i|personal|my profile)$/i.test(named);
-        const match = asksForOwner
-          ? board.personal
-          : scopeChoices(board).find((c) => normalise(c.name) === normalise(named))
-            ?? scopeChoices(board).find((c) => normalise(c.name).includes(normalise(named)));
-        const kind = match?.kind ?? (args.kind === "business" ? "business" : asksForOwner ? "person" : "business");
+        // One resolver for every door: "me", "my", the owner's own name
+        // ("Joshua" and "my" are the same profile), a son by the name on his
+        // rows, "my shop" -> the shop. A name nobody has yet is a PERSON unless
+        // the words say business - the old default made his name a company.
+        const { whoIs } = await import("@/lib/new-jarvis/forms/who");
+        const who = whoIs(data, named);
+        if (who.choices?.length) {
+          throw new Error(`"${named}" could be ${who.choices.join(" or ")} — ask the owner which one, then send it again with that name.`);
+        }
+        const match = who.card;
+        const kind = match?.kind ?? (args.kind === "business" ? "business" : args.kind === "person" ? "person" : who.kind);
 
         // A correction names the profile the card was aimed at before, so the
         // card already on screen is re-aimed rather than duplicated.

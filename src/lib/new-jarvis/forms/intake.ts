@@ -55,7 +55,17 @@ export interface IntakeFact {
    * yes, because a deletion needs that confirmation more than an entry does, not
    * less. Absent means "add": every card written before removals existed.
    */
-  op?: "add" | "remove";
+  op?: "add" | "remove" | "rename";
+
+  /**
+   * For a rename: the profile's name BEFORE the change.
+   *
+   * Kept on the card so it can say "My Son \u2192 Leonard" rather than only the
+   * new name, and so the card still reads correctly after the rename has
+   * happened \u2014 re-deriving it from the board afterwards says
+   * "Leonard \u2192 Leonard" (measured in Profiles, 2026-12-27).
+   */
+  was?: string;
   /**
    * For a removal: the Profiles item id the yes acts on.
    *
@@ -123,15 +133,19 @@ export function readIntake(raw: unknown): IntakeStore {
   for (const f of r.facts) {
     const k = String(f?.k ?? "").trim();
     const v = String(f?.v ?? "").trim();
-    const op = f?.op === "remove" ? "remove" : "add";
+    const op = f?.op === "remove" ? "remove" : f?.op === "rename" ? "rename" : "add";
     const itemId = String(f?.itemId ?? "").trim();
     // A removal needs no value (a secret row carries none) but it is nothing
-    // without the row it acts on. An entry is nothing without its value.
+    // without the row it acts on. An entry is nothing without its value. A
+    // rename is nothing without the profile it renames - read back as a plain
+    // "add", it would write a ROW called "Profile name" after a reload.
     if (!k) continue;
     if (op === "remove" ? !itemId : !v) continue;
+    if (op === "rename" && !f?.profileId) continue;
     facts.push({
       id: String(f.id ?? `f-${facts.length}`),
       ...(op === "remove" ? { op: "remove" as const, itemId } : {}),
+      ...(op === "rename" ? { op: "rename" as const, ...(f?.was ? { was: String(f.was) } : {}) } : {}),
       ...(f.profileId ? { profileId: String(f.profileId) } : {}),
       profileName: String(f.profileName ?? "You").trim() || "You",
       kind: f.kind === "business" ? "business" : "person",
@@ -156,9 +170,16 @@ export function readIntake(raw: unknown): IntakeStore {
  * must not be read as answering the other.
  */
 function sameTarget(a: Pick<IntakeFact, "profileId" | "profileName" | "k" | "op" | "itemId">, b: Pick<IntakeFact, "profileId" | "profileName" | "k" | "op" | "itemId">): boolean {
+  // The three kinds never collapse into each other: renaming a profile and
+  // writing a row on it are different asks even when both mention a name.
+  if ((a.op ?? "add") !== (b.op ?? "add")) return false;
   const aRemove = a.op === "remove";
-  if (aRemove !== (b.op === "remove")) return false;
   if (aRemove) return Boolean(a.itemId) && a.itemId === b.itemId;
+  if (a.op === "rename") {
+    // One rename per profile. A second one with a different new name is a
+    // correction of the first, which addFacts replaces rather than stacks.
+    return a.profileId && b.profileId ? a.profileId === b.profileId : normalise(a.profileName) === normalise(b.profileName);
+  }
   const target = a.profileId && b.profileId ? a.profileId === b.profileId : normalise(a.profileName) === normalise(b.profileName);
   return target && normalise(a.k) === normalise(b.k);
 }
@@ -168,10 +189,18 @@ export function isRemoval(fact: Pick<IntakeFact, "op">): boolean {
   return fact.op === "remove";
 }
 
+/** True when this card asks to rename the PROFILE, not to write a row on it. */
+export function isRename(fact: Pick<IntakeFact, "op">): boolean {
+  return fact.op === "rename";
+}
+
 /** True when the board already holds this exact row, so there is nothing to ask. */
-export function alreadyOnBoard(data: ProfilesData | null | undefined, fact: Pick<IntakeFact, "profileId" | "k" | "v">): boolean {
+export function alreadyOnBoard(data: ProfilesData | null | undefined, fact: Pick<IntakeFact, "profileId" | "k" | "v" | "op">): boolean {
   const node = fact.profileId ? data?.nodes?.[fact.profileId] : undefined;
   if (!node) return false;
+  // Renaming a profile to the name it already carries changes nothing, so it
+  // is not worth a card.
+  if (fact.op === "rename") return normalise(node.name) === normalise(fact.v);
   const k = normalise(fact.k);
   const v = normalise(fact.v);
   for (const s of node.sections) {
@@ -210,14 +239,24 @@ export function addFacts(
     const k = raw.k?.trim();
     const v = raw.v?.trim();
     const removal = raw.op === "remove";
+    const renaming = raw.op === "rename";
     const itemId = raw.itemId?.trim();
-    if (!k || (removal ? !itemId : !v)) {
-      skipped.push(removal ? "A removal with no row to act on." : "A detail with no label or no value.");
+    if (renaming ? !raw.profileId || !v : !k || (removal ? !itemId : !v)) {
+      skipped.push(
+        renaming
+          ? "A rename with no profile to act on, or no new name."
+          : removal
+            ? "A removal with no row to act on."
+            : "A detail with no label or no value.",
+      );
       continue;
     }
     const fact: IntakeFact = {
       id: `fact-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
       ...(removal ? { op: "remove" as const, itemId: itemId as string } : {}),
+      // Without this a rename card was stored as an ordinary detail and wrote
+      // a row labelled "Profile name" - the very bug the rename exists to fix.
+      ...(renaming ? { op: "rename" as const, ...(raw.was?.trim() ? { was: raw.was.trim() } : {}) } : {}),
       ...(raw.profileId ? { profileId: raw.profileId } : {}),
       profileName: raw.profileName?.trim() || "You",
       kind: raw.kind === "business" ? "business" : "person",
@@ -320,6 +359,16 @@ export function changesFor(fact: IntakeFact, data: ProfilesData | null | undefin
     return fact.itemId ? [{ op: "remove_item", item: fact.itemId }] : [];
   }
 
+  // A rename acts on the CARD, never on a row inside it. Without this the
+  // Forms chat could only write rows, so "change the name of my son's profile
+  // to Leonard" became a row labelled "name" and the card kept its own name -
+  // the owner's report on 2026-12-27: "it did not do it. idk what it did with
+  // the info." A rename with no profile to act on writes nothing at all,
+  // rather than inventing a second profile under the new name.
+  if (fact.op === "rename") {
+    return node ? [{ op: "rename_node", node: node.id, name: fact.v }] : [];
+  }
+
   if (!node) {
     const ref = `new:${fact.id}`;
     return [
@@ -349,6 +398,9 @@ export function changesFor(fact: IntakeFact, data: ProfilesData | null | undefin
 
 /** The sentence the page shows when a fact is kept. */
 export function keptLine(fact: IntakeFact, created: boolean): string {
+  if (fact.op === "rename") {
+    return `Renamed to ${fact.v}. Everything inside it stayed where it was. You can put the old name back in Profiles under \u201cChanged today\u201d.`;
+  }
   if (fact.op === "remove") {
     return `Taken off ${fact.profileName} › ${fact.section}. Forms no longer fill from it. You can put it back in Profiles under "Changed today".`;
   }

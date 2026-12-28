@@ -325,7 +325,10 @@ export const PURPOSES: Purpose[] = [
       + "and puts the same confirm card in front of them naming the profile and showing what would go. You never "
       + "delete anything yourself and you never say it is gone \u2014 say the card is up, waiting for their yes. If it "
       + "answers that several profiles carry that label, ask which one rather than picking; if it matches nothing, "
-      + "say so rather than offering a different row",
+      + "say so rather than offering a different row. "
+      + "The owner's own first name means THEIR profile, the same as \"my\" - never a new profile or a business. "
+      + "A date in numbers is month first (US). If a detail cannot be filed, SAY SO in words - never answer with "
+      + "nothing, and never leave a detail he gave you without either a card or a sentence about why not",
     lane: ["fill a form", "pick an open page", "whose form is this", "add a detail", "what's still blank"],
     tools: [
       ...COMMON,
