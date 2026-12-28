@@ -13,8 +13,20 @@ import type { Category, Origin, Styleprint } from "./types";
 export const SHELVES = ["featured", "trending", "popular", "recent", "staff", "creators"] as const;
 export type ShelfId = (typeof SHELVES)[number];
 
-export const SORTS = ["trending", "newest", "popular", "favorites", "name"] as const;
+export const SORTS = ["trending", "newest", "oldest", "popular", "favorites", "name"] as const;
 export type SortId = (typeof SORTS)[number];
+
+/**
+ * Whose styles the shelf is showing. The owner's ask of 27 Dec 2026: "add a
+ * filter to the explore page users can search by date added, mine, favorites,
+ * name by alphabetical order, popularity etc."
+ *
+ * "mine" and "favorites" are a FILTER, not a sort: "most favorited" already
+ * sorted by how many other people saved a style, which is a different question
+ * from "show me the ones I saved".
+ */
+export const SHOWS = ["all", "mine", "favorites"] as const;
+export type ShowId = (typeof SHOWS)[number];
 
 export const SHELF_LABEL: Record<ShelfId, string> = {
   featured: "Featured",
@@ -47,6 +59,32 @@ export interface Filter {
   category?: Category | "";
   origin?: Origin | "";
   sort?: SortId;
+  show?: ShowId;
+  /**
+   * The viewer's own account id, for show: "mine". Null when signed out, which
+   * makes "mine" empty rather than everyone's — never the other way round.
+   */
+  viewerId?: string | null;
+  /** The ids this viewer has favourited, for show: "favorites". */
+  favorites?: readonly string[];
+}
+
+/**
+ * Is this style one the viewer owns? Explore only ever holds published styles,
+ * so "mine" here means my PUBLIC ones; a private style of mine lives in Mine.
+ */
+function isMine(s: Styleprint, viewerId: string | null | undefined): boolean {
+  return Boolean(viewerId) && s.ownerId === viewerId;
+}
+
+/** How many styles each Show option would leave, so the control can say so. */
+export function showCounts(styles: Styleprint[], viewerId: string | null | undefined, favorites: readonly string[] = []): Record<ShowId, number> {
+  const saved = new Set(favorites);
+  return {
+    all: styles.length,
+    mine: styles.filter((s) => isMine(s, viewerId)).length,
+    favorites: styles.filter((s) => saved.has(s.id)).length,
+  };
 }
 
 function matches(s: Styleprint, q: string): boolean {
@@ -64,6 +102,8 @@ export function sortStyles(styles: Styleprint[], sort: SortId = "trending", now 
   switch (sort) {
     case "newest":
       return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    case "oldest":
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     case "popular":
       return out.sort((a, b) => b.uses - a.uses || b.createdAt.localeCompare(a.createdAt));
     case "favorites":
@@ -77,8 +117,14 @@ export function sortStyles(styles: Styleprint[], sort: SortId = "trending", now 
 
 export function filterStyles(styles: Styleprint[], f: Filter = {}, now = Date.now()): Styleprint[] {
   const q = (f.q ?? "").trim();
+  const show = f.show ?? "all";
+  const saved = new Set(f.favorites ?? []);
   const kept = styles.filter(
-    (s) => (!f.category || s.category === f.category) && (!f.origin || s.origin === f.origin) && matches(s, q),
+    (s) =>
+      (!f.category || s.category === f.category) &&
+      (!f.origin || s.origin === f.origin) &&
+      (show === "all" || (show === "mine" ? isMine(s, f.viewerId) : saved.has(s.id))) &&
+      matches(s, q),
   );
   return sortStyles(kept, f.sort ?? "trending", now);
 }

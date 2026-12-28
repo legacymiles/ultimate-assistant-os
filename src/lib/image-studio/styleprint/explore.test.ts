@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
-import { categoryCounts, creators, filterStyles, heat, shelves, sortStyles } from "./explore";
+import { categoryCounts, creators, filterStyles, heat, shelves, showCounts, sortStyles } from "./explore";
 import { seedById, seedStyleprints, isSeedId } from "./seed";
 import { filledFacets, specIsUsable } from "./spec";
 import { FACET_IDS } from "./types";
@@ -209,5 +209,52 @@ describe("the starter set", () => {
     const ids = shelves(seeds, NOW).map((s) => s.id);
     expect(ids).toContain("featured");
     expect(ids).toContain("staff");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Show: mine / favorites / everything, and the two date orders.
+// The owner, 27 Dec 2026: "add a filter to the explore page users can search by
+// date added, mine, favorites, name by aphabetical order, popularity etc."
+// ---------------------------------------------------------------------------
+describe("the Show filter", () => {
+  const mine = style({ id: "a", ownerId: "me", name: "Anvil", createdAt: "2026-01-01T00:00:00.000Z", uses: 5 });
+  const theirs = style({ id: "b", ownerId: "you", name: "Zebra", createdAt: "2026-06-01T00:00:00.000Z", uses: 50 });
+  const seeded = style({ id: "c", ownerId: null, name: "Middle", createdAt: "2026-03-01T00:00:00.000Z", uses: 1 });
+  const all = [mine, theirs, seeded];
+
+  it("shows everything by default", () => {
+    expect(filterStyles(all).map((s) => s.id).sort()).toEqual(["a", "b", "c"]);
+  });
+
+  it("'mine' keeps only the viewer's own", () => {
+    expect(filterStyles(all, { show: "mine", viewerId: "me" }).map((s) => s.id)).toEqual(["a"]);
+  });
+
+  it("'mine' is empty when signed out, never everyone's", () => {
+    expect(filterStyles(all, { show: "mine", viewerId: null })).toEqual([]);
+    // A seeded style has ownerId null too: null must not match null here.
+    expect(filterStyles(all, { show: "mine" })).toEqual([]);
+  });
+
+  it("'favorites' keeps only the ids the viewer saved", () => {
+    expect(filterStyles(all, { show: "favorites", favorites: ["b", "c"] }).map((s) => s.id).sort()).toEqual(["b", "c"]);
+    expect(filterStyles(all, { show: "favorites", favorites: [] })).toEqual([]);
+  });
+
+  it("stacks with the search box and the category pills", () => {
+    expect(filterStyles(all, { show: "favorites", favorites: ["a", "b"], q: "zebra" }).map((s) => s.id)).toEqual(["b"]);
+  });
+
+  it("counts what each option would leave", () => {
+    expect(showCounts(all, "me", ["b"])).toEqual({ all: 3, mine: 1, favorites: 1 });
+    expect(showCounts(all, null, [])).toEqual({ all: 3, mine: 0, favorites: 0 });
+  });
+
+  it("sorts by date added, both ways, and by name", () => {
+    expect(filterStyles(all, { sort: "newest" }).map((s) => s.id)).toEqual(["b", "c", "a"]);
+    expect(filterStyles(all, { sort: "oldest" }).map((s) => s.id)).toEqual(["a", "c", "b"]);
+    expect(filterStyles(all, { sort: "name" }).map((s) => s.name)).toEqual(["Anvil", "Middle", "Zebra"]);
+    expect(filterStyles(all, { sort: "popular" }).map((s) => s.id)).toEqual(["b", "a", "c"]);
   });
 });

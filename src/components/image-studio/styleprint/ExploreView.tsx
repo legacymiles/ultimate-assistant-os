@@ -3,11 +3,11 @@
 // Explore — the discovery wall. Shelves first, then the whole library with the
 // filters and the sort. A search typed in the top bar narrows it live.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CardSpotlight } from "@/components/aceternity/card-spotlight";
 import { Marquee } from "@/components/magicui/marquee";
 import { CATEGORIES, type Category } from "@/lib/image-studio/styleprint/types";
-import { filterStyles, SORTS, type SortId } from "@/lib/image-studio/styleprint/explore";
+import { filterStyles, showCounts, type ShowId, type SortId } from "@/lib/image-studio/styleprint/explore";
 import type { StyleprintApi } from "@/lib/image-studio/styleprint/useStyleprint";
 import type { Screen } from "./StyleprintApp";
 import { Count, Empty, FeatureRail, LoraTruth, ProviderNotice, StyleCard } from "./parts";
@@ -20,20 +20,43 @@ import type { Styleprint } from "@/lib/image-studio/styleprint/types";
 
 const SORT_LABEL: Record<SortId, string> = {
   trending: "Trending now",
-  newest: "Recently added",
+  newest: "Date added, newest first",
+  oldest: "Date added, oldest first",
   popular: "Most used",
   favorites: "Most favorited",
   name: "A to Z",
 };
 
+/** The sort chips, in the order the bar shows them. */
+const SORT_CHIPS: { id: SortId; label: string }[] = [
+  { id: "trending", label: "Trending" },
+  // The date chip stands for BOTH directions: pressing it while it is already
+  // chosen flips newest ↔ oldest, so "date added" is one control, not two.
+  { id: "newest", label: "Date added" },
+  { id: "popular", label: "Most used" },
+  { id: "favorites", label: "Most favorited" },
+  { id: "name", label: "A–Z" },
+];
+
+const SHOW_LABEL: Record<ShowId, string> = { all: "Everything", mine: "Mine", favorites: "Favorites" };
+
 export function ExploreView({ api, query, go, published }: { api: StyleprintApi; query: string; go: (s: Screen) => void; published?: string }) {
   const [category, setCategory] = useState<Category | "">("");
   const [sort, setSort] = useState<SortId>("trending");
+  const [show, setShow] = useState<ShowId>("all");
   const data = api.explore;
   const favorites = useMemo(() => new Set(data?.favorites ?? []), [data]);
 
-  const list = useMemo(() => (data ? filterStyles(data.styles, { q: query, category, sort }) : []), [data, query, category, sort]);
-  const searching = Boolean(query.trim()) || Boolean(category);
+  const viewerId = api.me?.id ?? null;
+  const favoriteIds = useMemo(() => data?.favorites ?? [], [data]);
+  const list = useMemo(
+    () => (data ? filterStyles(data.styles, { q: query, category, sort, show, viewerId, favorites: favoriteIds }) : []),
+    [data, query, category, sort, show, viewerId, favoriteIds],
+  );
+  const counts = useMemo(() => showCounts(data?.styles ?? [], viewerId, favoriteIds), [data, viewerId, favoriteIds]);
+  // Shelves are the browsing view; the moment anything is narrowed — a word, a
+  // category, or Mine/Favorites — the page answers with one honest grid.
+  const searching = Boolean(query.trim()) || Boolean(category) || show !== "all";
 
   // The one style the page leads with: the first featured one that actually
   // has a picture to reveal. A style with no example cannot carry the stage —
@@ -136,6 +159,20 @@ export function ExploreView({ api, query, go, published }: { api: StyleprintApi;
       )}
       {strip.length > 2 ? <LiveStrip shots={strip} go={go} /> : null}
 
+      <ExploreBar
+        show={show}
+        setShow={setShow}
+        counts={counts}
+        category={category}
+        setCategory={setCategory}
+        categoryCounts={data?.categories ?? {}}
+        sort={sort}
+        setSort={setSort}
+        showing={list.length}
+        total={data?.styles.length ?? 0}
+        ready={Boolean(data)}
+      />
+
       {!data ? (
         <div className="grid">
           {[0, 1, 2, 3, 4, 5].map((n) => (
@@ -151,7 +188,6 @@ export function ExploreView({ api, query, go, published }: { api: StyleprintApi;
               {list.length} {list.length === 1 ? "style" : "styles"}
               {query ? ` matching “${query}”` : ""}
             </h2>
-            <ExploreFilters category={category} setCategory={setCategory} sort={sort} setSort={setSort} counts={data.categories} />
           </div>
           {list.length ? (
             <div className="grid">
@@ -161,10 +197,18 @@ export function ExploreView({ api, query, go, published }: { api: StyleprintApi;
             </div>
           ) : (
             <Empty
-              title="Nothing matches that yet"
-              line="Try a looser word — a look, a light, a camera. Or make the style you were looking for: upload a picture and Styleprint reads it into a spec you can use."
-              action="Create a Styleprint"
-              onAction={() => go({ at: "create" })}
+              title={show === "favorites" ? "No favorites yet" : show === "mine" ? "Nothing of yours is on Explore yet" : "Nothing matches that yet"}
+              line={
+                show === "favorites"
+                  ? "Press Favorite on any style and it lands here, and in Mine › Favorites."
+                  : show === "mine"
+                    ? viewerId
+                      ? "Styles you publish show up here. Anything you kept private is in Mine — you can publish it from its own page."
+                      : "Sign in and the styles you publish show up here."
+                    : "Try a looser word — a look, a light, a camera. Or make the style you were looking for: upload a picture and Styleprint reads it into a spec you can use."
+              }
+              action={show === "all" ? "Create a Styleprint" : "Show everything"}
+              onAction={() => (show === "all" ? go({ at: "create" }) : setShow("all"))}
               primary={false}
             />
           )}
@@ -221,7 +265,7 @@ export function ExploreView({ api, query, go, published }: { api: StyleprintApi;
           <section className="section">
             <div className="section-head">
               <h2 className="h3">Everything</h2>
-              <ExploreFilters category={category} setCategory={setCategory} sort={sort} setSort={setSort} counts={data.categories} />
+              <p className="muted">All {data.styles.length} styles, {SORT_LABEL[sort].toLowerCase()}.</p>
             </div>
             <CardSpotlight className="grid" data-component="@aceternity/card-spotlight">
               {list.map((s) => (
@@ -237,42 +281,119 @@ export function ExploreView({ api, query, go, published }: { api: StyleprintApi;
   );
 }
 
-function ExploreFilters({
+/**
+ * The Explore filter bar — the owner's pick of 27 Dec 2026 ("polished") out of
+ * three coded directions.
+ *
+ * One glass bar that sticks under the top bar as you scroll a 115-style page:
+ * WHO the styles belong to (Everything / Mine / Favorites), HOW they are
+ * ordered, WHICH kind, and a line saying what the filter actually did. It
+ * replaces a native select tucked in a corner — the owner could not find the
+ * sorts at all, which is the Obvious Features Law failing, not a preference.
+ */
+function ExploreBar({
+  show,
+  setShow,
+  counts,
   category,
   setCategory,
+  categoryCounts,
   sort,
   setSort,
-  counts,
+  showing,
+  total,
+  ready,
 }: {
+  show: ShowId;
+  setShow: (s: ShowId) => void;
+  counts: Record<ShowId, number>;
   category: Category | "";
   setCategory: (c: Category | "") => void;
+  categoryCounts: Record<string, number>;
   sort: SortId;
   setSort: (s: SortId) => void;
-  counts: Record<string, number>;
+  showing: number;
+  total: number;
+  /** False while the library is still being read: "0 of 0" would be a lie. */
+  ready: boolean;
 }) {
+  const bar = useRef<HTMLDivElement | null>(null);
+
+  // The top bar wraps on a phone, so its height is not a number we can write
+  // into the stylesheet: measure it, or the filter bar sticks underneath it.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const top = document.querySelector(".topbar");
+    if (!top) return;
+    const put = () => el.style.setProperty("--sp-stick", `${Math.round(top.getBoundingClientRect().height) + 8}px`);
+    put();
+    const ro = new ResizeObserver(put);
+    ro.observe(top);
+    return () => ro.disconnect();
+  }, []);
+
+  const dateActive = sort === "newest" || sort === "oldest";
+
   return (
-    <div className="filters">
-      <div className="pills" role="group" aria-label="Filter by category">
+    <div className="ex-bar" ref={bar} data-component="explore-filter-bar">
+      <div className="ex-bar-top">
+        <div className="seg" role="group" aria-label="Show">
+          {(["all", "mine", "favorites"] as ShowId[]).map((id) => (
+            <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>
+              {id === "favorites" ? <Icon name="fav" size={15} /> : null}
+              <span>{SHOW_LABEL[id]}</span>
+              <i>{counts[id]}</i>
+            </button>
+          ))}
+        </div>
+        <div className="ex-sorts" role="group" aria-label="Sort styles">
+          {SORT_CHIPS.map((c) => {
+            const on = c.id === "newest" ? dateActive : sort === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className="pill"
+                aria-pressed={on}
+                onClick={() => setSort(c.id === "newest" && dateActive ? (sort === "newest" ? "oldest" : "newest") : c.id)}
+                title={c.id === "newest" && dateActive ? "Press again to flip the order" : undefined}
+              >
+                {c.label}
+                {c.id === "newest" && dateActive ? <i aria-hidden>{sort === "newest" ? "↓" : "↑"}</i> : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="ex-cats pill-scroll" role="group" aria-label="Filter by category">
         <button type="button" className="pill" aria-pressed={category === ""} onClick={() => setCategory("")}>
-          All
+          All kinds
         </button>
         {CATEGORIES.map((c) => (
           <button key={c} type="button" className="pill" aria-pressed={category === c} onClick={() => setCategory(c)}>
             {c}
-            {counts[c] ? <i>{counts[c]}</i> : null}
+            {categoryCounts[c] ? <i>{categoryCounts[c]}</i> : null}
           </button>
         ))}
       </div>
-      <label className="pill">
-        <span className="sr-only">Sort by</span>
-        <select className="select" value={sort} onChange={(e) => setSort(e.target.value as SortId)} aria-label="Sort styles">
-          {SORTS.map((s) => (
-            <option key={s} value={s}>
-              {SORT_LABEL[s]}
-            </option>
-          ))}
-        </select>
-      </label>
+
+      <p className="ex-count" role="status">
+        {ready ? (
+          <>
+            Showing{" "}
+            <b>
+              {showing} of {total}
+            </b>{" "}
+            · {SORT_LABEL[sort].toLowerCase()}
+            {show === "all" ? "" : ` · ${SHOW_LABEL[show].toLowerCase()} only`}
+            {category ? ` · ${category}` : ""}
+          </>
+        ) : (
+          "Reading the library…"
+        )}
+      </p>
     </div>
   );
 }
