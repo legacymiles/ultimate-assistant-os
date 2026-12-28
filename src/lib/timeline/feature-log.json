@@ -1,5 +1,32 @@
 [
  {
+  "id": "f3ad1aff:jarvis-audio-studio",
+  "date": "2026-12-28",
+  "slug": "jarvis-audio-studio",
+  "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
+  "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f3ad1aff:soundprint",
+  "date": "2026-12-28",
+  "slug": "soundprint",
+  "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
+  "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f3ad1aff:projects-timeline",
+  "date": "2026-12-28",
+  "slug": "projects-timeline",
+  "title": "Soundprint — turn a song you love into a reusable producer's prompt for Create Music",
+  "detail": "A new Soundprint tab inside Classify (Library and My Music untouched). Drop up to six songs: each is measured in the browser (tempo, key, sections, drops, the loudest bar), saved privately under the account, and heard by the listening model. The waveform shows measured moments in cyan and heard ones",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "57b6f421:profiles",
   "date": "2026-12-27",
   "slug": "profiles",
