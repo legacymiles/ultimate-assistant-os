@@ -48,11 +48,30 @@ Recast any clip. Drop the driving video, a photo of each new character and the n
 - **It says what the run will actually do.** A chair can hold a name without the face having been
   cut out of the clip yet, and the job would then change the world and leave the people as they
   are. Rather than let Make it quietly do the wrong thing, the footer says so in those words and
-  offers "Mark them on the frame", which opens the full app where the marking happens.
+  offers "Mark them on the frame", which turns marking on right there — the frame is in the sheet
+  too, so nobody leaves the screen to finish a cast.
 - **Say the change instead of dragging it.** The sheet carries the ONE Jarvis harness
   (`JarvisChatPane`, lane `swap`) — so "Brandy is the one on the left" and "put them on a rooftop"
   are sentences, and the model dropdown is there with it. The app's own page carries the same chat
   as a dock. Never a second chat loop: `npm run check:chats`.
+- **One screen, two shells** (2026-12-29, the owner: *"i just wanted the pop up from the chat and
+  the app to look the same … if u want to redesign just make sure both are the same"*). The app's
+  own page and the sheet over a chat are the SAME component under the same stylesheet —
+  `Casting.tsx` and `casting.css`. `CastingSheet.tsx` is a 21-line pass-through and `VideoSwap.tsx`
+  holds no state at all. The three dark numbered panels the app used to wear (Driving video / Cast
+  / New world), its pipeline dock and `video-swap.css` are gone from it, so there is no second
+  design to keep in step. A `page` flag only ever ADDS what a full screen has room for: marking,
+  the five render stages written out, earlier swaps, and the render view.
+- **Marking, in both shells.** Tap "Mark people on the frame" and the frame takes the width, shows
+  ALL of itself and takes a tap per person; a numbered pin stands where each one does, and turns
+  green when that pair is complete. The plate wears the clip's own aspect ratio, so there is no
+  letterbox and a pin's "30% across" means 30% across the picture — the same number the PC is sent.
+- **A real way in.** The frame takes a dropped clip or a tap to choose one. It used to say "drop one
+  in the chat below", which hid the job's first step behind an attach button.
+- **A photo names itself.** A picture dropped onto an empty chair takes its name from the file name
+  ("brandy-reeves.png" → "Brandy Reeves"), unless the chair is already named or the file is just a
+  camera's own IMG_4821. A chair that has a face but no name says "name them and they're cast" —
+  it used to say "waiting for a face", which was the wrong half.
 - **The app itself** — pick the card in Jarvis › Studio, drop a clip + new faces + a background, tap
   each person on the frame where their faces are clearest, and Make it files the job with the clip
   to In Queue `flow:custom-video-swap`. Viggle swaps the characters, MiniMax H3 turns the
@@ -81,10 +100,20 @@ _The flows a user would notice breaking. Sign-in, data rules, routes and keys ar
 - A pronoun belongs to the person already named: "use Brandy … make a video of HER as the lady
   dancing" is one pair, not two, and "use Brandy" is Brandy, not "use Brandy".
 
+- **One component, not two screens.** `Casting.tsx` is the whole screen and both shells render it.
+  Splitting it again, or giving `VideoSwap.tsx` its own `useVideoSwap()`, brings back the bug that
+  made Make it look dead: the hook that filed the job was not the hook drawing the page.
+- **Opening the app does not wipe the draft.** The app page's seed is blank; `seedIsEmpty()` stops
+  it loading over what is saved. Without it, marking people and refreshing loses them.
+- **The frame is never cropped.** `.cs-plate` keeps `object-fit: contain`, `position: relative` and
+  the clip's own aspect ratio. Crop it and every pin and every tap is out by whatever was cut off,
+  and anyone standing at the edge of the shot cannot be marked at all.
+- **The draft is not read during the first render.** `useVideoSwap` starts blank and loads from
+  this device a tick later; reading storage in the initializer made the server and the browser
+  disagree and React threw the whole page away.
+
 ## Requested, not built yet
 
-- **Mark a face without leaving the sheet.** Today the crop is cut in the full app, so a sentence
-  that casts somebody still has to send the owner to another screen to finish them.
 - The design gates (`npm run design:check`, jury) have not been run against this screen: the
   bridge's Playwright will not install on this machine (koffi wants CMake).
 

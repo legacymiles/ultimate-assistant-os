@@ -68,12 +68,30 @@ async function toPicture(src: string): Promise<string> {
 }
 
 export function useVideoSwap() {
-  const [saved, setSaved] = useState<Saved>(() => {
+  // The FIRST render is always the blank draft, on the server and in the
+  // browser alike, and what was saved is read a tick later.
+  //
+  // Reading localStorage in the initializer instead made the two disagree
+  // whenever a swap was in flight: the server rendered the line-up and the
+  // browser rendered the render screen, so React threw the whole tree away and
+  // built it again ("Hydration failed because the server rendered HTML didn't
+  // match"). It was there before the two screens were merged and only showed
+  // up once the mismatch reached the top of the page.
+  const [saved, setSaved] = useState<Saved>(() => ({ draft: blankDraft(), still: "", meta: null, view: "compose" }));
+  const hydrated = useRef(false);
+  useEffect(() => {
+    // First effect of the first hook, so it lands before anything else on this
+    // page can seed a draft of its own.
+    hydrated.current = true;
     const s = loadLocal<Saved | null>(KEY, null);
-    return s?.draft
-      ? { ...s, draft: { ...blankDraft(), ...s.draft, scene: { ...blankDraft().scene, ...s.draft.scene } } }
-      : { draft: blankDraft(), still: "", meta: null, view: "compose" };
-  });
+    if (!s?.draft) return;
+    setSaved((cur) =>
+      // Something already started one (the Studio composer's seed): keep it.
+      cur.still || cur.meta || cur.draft.people.length
+        ? cur
+        : { ...s, draft: { ...blankDraft(), ...s.draft, scene: { ...blankDraft().scene, ...s.draft.scene } } },
+    );
+  }, []);
   const [clip, setClipState] = useState<{ file: File; url: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +105,8 @@ export function useVideoSwap() {
       first.current = false;
       return;
     }
+    // Never write the blank first render over what is on disk.
+    if (!hydrated.current) return;
     saveLocal(KEY, saved);
   }, [saved]);
 

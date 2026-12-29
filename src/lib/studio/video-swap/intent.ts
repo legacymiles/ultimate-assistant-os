@@ -17,7 +17,7 @@
 // The sentence is never the last word. It fills the popup in; the owner edits it.
 // ---------------------------------------------------------------------------
 
-import { MAX_PEOPLE, blankDraft, blankPerson, readPrompt, type SwapDraft, type SwapPerson } from "./plan";
+import { MAX_PEOPLE, blankDraft, blankPerson, isMarked, leftToRight, readPrompt, type SwapDraft, type SwapPerson } from "./plan";
 
 /** The most faces the casting popup shows. The owner asked for four. */
 export const MAX_CAST = 4;
@@ -367,4 +367,113 @@ export const isCast = (s: CastSlot): boolean => Boolean(s.asName && (s.image || 
 export function canMake(cast: CastSlot[], draft: SwapDraft): boolean {
   if (cast.some(isCast)) return true;
   return draft.scene.mode === "replace" && Boolean(draft.scene.image || draft.scene.prompt);
+}
+
+/**
+ * The line-up: everyone in the clip, left to right as they stand in the frame,
+ * each carrying whatever casting is known about them.
+ *
+ * It lives here rather than in the sheet because the popup and the app's own
+ * screen both draw this row, and a second copy of the ordering rule is a second
+ * row that can disagree with the first. Left-to-right is the order because it is
+ * how the owner refers to people — "the one on the left" — not the order they
+ * happened to be marked in.
+ */
+export function lineUp(people: SwapPerson[], cast: CastSlot[]): CastSlot[] {
+  return leftToRight(people).map((p, i) => {
+    const slot = cast.find((c) => c.id === p.id);
+    if (!slot) return { ...p, name: roleName("", i), asName: "", personaId: "", nameWasMadeUp: true };
+    return { ...slot, ...p, name: slot.name, asName: slot.asName, personaId: slot.personaId, nameWasMadeUp: slot.nameWasMadeUp };
+  });
+}
+
+/**
+ * Who is named but was never cut out of the clip — the names to say out loud
+ * before Make it.
+ *
+ * A swap needs BOTH halves: a mark on the frame saying WHICH person in the clip
+ * they are, and a picture of who goes in. A name alone renders nothing, so the
+ * brief comes out "Swap: none — keep the people as they are" while the chairs
+ * read "cast". Measured live on 2026-12-29: Make it filed a background-only job
+ * with two people sitting in the line-up. That is the owner saying something and
+ * nothing changing, which is the failure this list exists to say out loud.
+ */
+export function namedButNotCut(slots: CastSlot[]): string[] {
+  return slots
+    .filter((s) => (s.asName.trim() || s.personaId) && (!s.image || s.x < 0 || s.y < 0))
+    .map((s) => s.asName.trim() || s.name);
+}
+
+/** What a chair is still waiting for. */
+export type CastState = "cast" | "needs-name" | "needs-face" | "empty";
+
+/**
+ * Which half of a pair is missing.
+ *
+ * The line-up used to say "waiting for a face" whenever a chair was not cast,
+ * which is the wrong sentence half the time: drop a photo in and it still said
+ * "waiting for a face" while what it actually wanted was the name. The one
+ * thing left to do was the one thing the screen did not say.
+ */
+export function castState(s: CastSlot): CastState {
+  const face = Boolean(s.image || s.personaId);
+  const named = Boolean(s.asName.trim());
+  if (face && named) return "cast";
+  if (face) return "needs-name";
+  if (named) return "needs-face";
+  return "empty";
+}
+
+/** What that chair should say about itself, in the owner's words. */
+export function castSays(s: CastSlot): string {
+  switch (castState(s)) {
+    case "cast":
+      return s.personaId ? "cast · your persona" : "cast";
+    case "needs-name":
+      return "name them and they're cast";
+    case "needs-face":
+      return "waiting for a face";
+    default:
+      return "nobody yet";
+  }
+}
+
+/**
+ * A name for a photo that arrived without one, from its file name — so dropping
+ * a picture in is one step, not two. "brandy-smile.png" becomes "Brandy Smile".
+ * Anything that reads like a camera's own name (IMG_4821, DSC00012, a long run
+ * of digits) is no name at all, so it gives none and the chair asks.
+ */
+export function nameFromFile(fileName: string): string {
+  const stem = fileName.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
+  const words = stem.split(/\s+/).filter((w) => w && !/^[\d.]+$/.test(w));
+  // A camera's own name is not a name. The digits may be glued to the prefix
+  // (DSC00012) or a word of their own (IMG_4821), so this runs on the first
+  // word left after the pure-number ones are dropped.
+  if (!words.length || /^(img|dsc|dscn|pxl|photo|image|screenshot|scr|vid|mov)\d*$/i.test(words[0])) return "";
+  return words
+    .slice(0, 3)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ")
+    .slice(0, 40);
+}
+
+/**
+ * Does this opening actually carry a job, or is it just "the app was opened"?
+ *
+ * The app's own page has no sentence behind it, so its seed is a blank draft.
+ * Loading that over the hook's saved state wiped the owner's work on every
+ * reload — people marked, page refreshed, line-up empty.
+ */
+export function seedIsEmpty(seed: Seeded): boolean {
+  // A blank seed is not people-less: seedFromSentence always stands one empty
+  // chair up. So "empty" means nobody is marked and nobody is cast.
+  return (
+    !seed.said.trim() &&
+    !seed.draft.request.trim() &&
+    !seed.draft.scene.prompt.trim() &&
+    !seed.draft.scene.image &&
+    !seed.draft.people.some((p) => isMarked(p) || p.image) &&
+    !seed.cast.some((c) => c.asName.trim() || c.personaId || c.image)
+  );
 }

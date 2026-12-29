@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · The cutting bench — Custom Video Swap</title>
+<meta name="mockup-label" content="A · The cutting bench">
+<meta name="mockup-reading" content="the reel along the top, the line-up standing under it, the pipeline docked at the foot">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Martian+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ───────────────────────────────────────────────────────────────
+   A · THE CUTTING BENCH — control-room layout.
+   The clip is laid along the bench. The people cut out of it stand
+   in a row directly beneath, each with who they become underneath.
+   The grease-pencil mark on the frame IS the casting: a pencil line
+   runs from the circled face down into that person's chair.
+   Palette, type and the --cast/--wait rules come from tokens.css.
+   Nothing here invents a colour.
+   ─────────────────────────────────────────────────────────────── */
+
+html, body { max-width: 100%; overflow-x: hidden; }
+/* A is the whole cutting room in flat north light: the PAGE is the bench.
+   Nothing is dimmed — the only dark things here are the slate strip and
+   the Make it button. */
+html { background: var(--cyc); }
+body {
+  background: var(--bench);
+  background-attachment: fixed;
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* the bench, bigger: the line-up faces are the point and must read at a glance */
+:root { --col: 180px; }
+svg.defs { position: absolute; width: 0; height: 0; }
+input, select, button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.room {
+  min-height: 100vh;
+  background: var(--key);
+  background-attachment: fixed;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 80px;   /* the clapper tray is pinned over this */
+}
+.wrap {
+  width: 100%;
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 0 clamp(14px, 2.6vw, 34px);
+}
+
+/* ── 1 · THE SLATE ────────────────────────────────────────────── */
+.slate {
+  background: var(--room);
+  color: var(--cyc);
+  border-bottom: 1px solid #000;
+  position: sticky; top: 0; z-index: 40;
+}
+.slate .wrap {
+  display: flex; align-items: center; gap: 18px;
+  min-height: 58px; padding-top: 9px; padding-bottom: 9px;
+  flex-wrap: wrap;
+}
+.brand {
+  font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+  color: #cfc8b9; white-space: nowrap;
+  display: flex; align-items: center; gap: 9px;
+}
+.brand b { font-weight: 600; color: var(--cyc-lit); letter-spacing: .2em; }
+.brand i {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--wait);
+  box-shadow: 0 0 0 3px rgba(181,86,58,.2); font-style: normal;
+}
+.slate .divider { width: 1px; height: 22px; background: #35323a; }
+.clipid { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.clipid .name {
+  font-size: 14.5px; font-weight: 500; color: var(--cyc-lit);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw;
+}
+.clipid .spec { font-size: 11.5px; color: #938d81; white-space: nowrap; }
+.slate .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.sel {
+  appearance: none;
+  background: #221f26 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='6'%3E%3Cpath d='M0 0h9L4.5 6z' fill='%23938d81'/%3E%3C/svg%3E") no-repeat right 11px center;
+  border: 1px solid #38343d; border-radius: 9px;
+  color: #ddd6c8; font-size: 12.5px; padding: 8px 30px 8px 12px;
+}
+.menu-trigger {
+  background: transparent; border: 1px solid #38343d; border-radius: 9px;
+  color: #cfc8b9; font-size: 12.5px; padding: 8px 12px;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.menu-trigger .bars { display: grid; gap: 2.5px; }
+.menu-trigger .bars span { display: block; width: 13px; height: 1.5px; background: #938d81; }
+
+/* ── the bench surface ────────────────────────────────────────── */
+.bench {
+  flex: 1;
+  display: flex; flex-direction: column;
+  padding: clamp(14px, 1.8vw, 24px) 0 0;
+}
+.bench > .stage { flex: 1 1 auto; }
+.stage { position: relative; }
+
+.band { margin-bottom: clamp(14px, 1.6vw, 20px); }
+.band > .wrap > .head {
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.band .head h2 {
+  margin: 0; font-size: 13px; font-weight: 600;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--ink-2);
+}
+.band .head .say { font-size: 13px; color: var(--ink-3); }
+
+/* ── 2 · THE REEL ─────────────────────────────────────────────── */
+.rail {
+  overflow-x: auto; overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-2) transparent;
+}
+.rail::-webkit-scrollbar { height: 7px; }
+.rail::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 4px; }
+.rail::-webkit-scrollbar-track { background: transparent; }
+
+.reel {
+  display: flex; align-items: flex-end; gap: 10px;
+  padding: 40px 2px 12px;
+  width: max-content; min-width: 100%;
+}
+.frame {
+  flex: 0 0 auto;
+  width: 152px; aspect-ratio: 16 / 9;
+  border-radius: 6px; overflow: hidden; position: relative;
+  background: var(--cyc-lit);
+  border: 1px solid var(--rule);
+  box-shadow: 0 10px 22px -16px rgba(40,32,20,.7);
+}
+.frame svg { display: block; width: 100%; height: 100%; }
+.frame .t {
+  position: absolute; left: 5px; bottom: 4px;
+  font-size: 9px; color: var(--ink-3); background: rgba(251,248,242,.78);
+  padding: 1px 5px; border-radius: 3px;
+}
+.frame.is-on {
+  --fw: 258px;   /* the ON frame's rendered width, so the loupe can do its maths */
+  --lc: 42px;    /* half the loupe's glass */
+  width: var(--fw);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink), 0 22px 44px -22px rgba(40,32,20,.8);
+  overflow: visible;
+}
+.frame.is-on .inner { position: absolute; inset: 0; border-radius: 5px; overflow: hidden; }
+.frame.is-on .on {
+  position: absolute; top: -9px; left: -1px; z-index: 3;
+  background: var(--ink); color: var(--cyc-lit);
+  font-size: 9px; font-weight: 600; letter-spacing: .18em;
+  padding: 2px 7px; border-radius: 3px;
+}
+/* the grease-pencil circle round one of the two figures */
+.grease { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+/* the loupe hovering at that spot */
+.loupe {
+  position: absolute; z-index: 6;
+  left: 26%; top: -30%;
+  width: calc(var(--lc) * 2 + 6px); height: calc(var(--lc) * 2 + 6px);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--cyc-lit);
+  border: 3px solid #2b2823;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.5) inset,
+    0 0 0 6px rgba(27,25,21,.07),
+    0 18px 30px -14px rgba(40,32,20,.8);
+}
+/* the glass is parked over the circled head: scale about the head, then
+   slide the head to the middle of the lens. */
+.loupe .mag {
+  position: absolute; top: 0; left: 0;
+  width: var(--fw); height: calc(var(--fw) * .5625);
+  transform-origin: calc(var(--fw) * .325) calc(var(--fw) * .135);
+  transform:
+    translate(calc(var(--lc) - var(--fw) * .325), calc(var(--lc) - var(--fw) * .135))
+    scale(2.5);
+}
+.loupe .mag svg { width: 100%; height: 100%; }
+.loupe .glass {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(60% 46% at 26% 16%, rgba(255,255,255,.55), transparent 62%),
+    radial-gradient(90% 90% at 76% 86%, rgba(40,32,20,.16), transparent 58%);
+}
+.loupe .stem {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 26px; height: 7px; background: #2b2823; border-radius: 4px;
+  transform: rotate(38deg); transform-origin: left center;
+}
+
+/* ── 3 · THE LINE-UP ──────────────────────────────────────────── */
+.lineup {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 2px 2px 18px;
+  width: max-content; min-width: 100%;
+}
+.col {
+  flex: 0 0 auto; width: var(--col);
+  display: flex; flex-direction: column; align-items: stretch;
+  position: relative;
+}
+.pill {
+  align-self: flex-start;
+  font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
+  padding: 2.5px 7px; border-radius: 999px; margin-bottom: 7px;
+  border: 1px solid transparent;
+}
+.pill.cast { color: var(--cast); border-color: rgba(47,107,70,.4); background: rgba(47,107,70,.09); }
+.pill.wait { color: var(--wait); border-color: rgba(181,86,58,.4); background: rgba(181,86,58,.08); }
+.pill.seat { color: var(--ink-3); border-color: var(--rule); }
+
+.face, .slot {
+  width: 100%; aspect-ratio: 4 / 4.1;
+  border-radius: var(--r-face); overflow: hidden; position: relative;
+  background: var(--cyc-lit);
+}
+.face {
+  border: 1px solid var(--rule);
+  box-shadow: var(--lift);
+}
+.face svg { display: block; width: 100%; height: 100%; }
+.face .tag {
+  position: absolute; left: 7px; top: 7px;
+  font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ink-3); background: rgba(251,248,242,.82);
+  padding: 1.5px 6px; border-radius: 3px;
+}
+.col.is-done .face { box-shadow: 0 0 0 2px var(--cast), 0 14px 26px -16px rgba(40,32,20,.7); }
+
+/* the empty recess — the only other place --wait is allowed near */
+.slot {
+  border: 1px dashed var(--rule-2);
+  background:
+    radial-gradient(85% 70% at 50% 12%, rgba(40,32,20,.12), transparent 62%),
+    var(--well);
+  box-shadow: inset 0 6px 16px -6px rgba(40,32,20,.42), inset 0 -1px 0 rgba(255,255,255,.5);
+  display: grid; place-items: center; text-align: center;
+}
+.slot .plus {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--rule-2); color: var(--ink-3);
+  display: grid; place-items: center; font-size: 17px; line-height: 1;
+  background: rgba(251,248,242,.5);
+}
+.slot em { display: block; font-style: normal; font-size: 11px; color: var(--ink-3); margin-top: 7px; }
+
+/* the vertical arc joining the two halves of a pair */
+.arc { height: 46px; position: relative; }
+.arc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.arc .word {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%,-50%);
+  background: var(--cyc); padding: 0 6px;
+  font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+}
+.col.is-done .arc .word { color: var(--cast); }
+.col.is-empty .arc .word { color: var(--ink-3); }
+
+.nm {
+  width: 100%; margin-top: 9px;
+  background: rgba(251,248,242,.85);
+  border: 1px solid var(--rule);
+  border-radius: 8px; padding: 7px 9px;
+  font-size: 13px; color: var(--ink);
+}
+.nm::placeholder { color: var(--ink-3); }
+.nm:focus { outline: none; border-color: var(--ink-2); background: var(--cyc-lit); }
+.col.is-done .nm { border-color: rgba(47,107,70,.42); }
+.note {
+  font-size: 11px; margin-top: 6px; min-height: 15px;
+}
+.note.wait { color: var(--wait); }
+.note.cast { color: var(--cast); }
+.note.quiet { color: var(--ink-3); }
+
+/* the dashed chair at the end of the row */
+.addchair {
+  flex: 0 0 auto; width: var(--col);
+  align-self: stretch; min-height: 260px;
+  border: 1px dashed var(--rule-2); border-radius: var(--r-face);
+  background: rgba(227,220,207,.38);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; text-align: center; padding: 16px 12px; color: var(--ink-3);
+}
+.addchair .plus {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px dashed var(--rule-2); display: grid; place-items: center;
+  font-size: 18px; line-height: 1; background: rgba(251,248,242,.6);
+}
+.addchair b { font-weight: 500; font-size: 12.5px; color: var(--ink-2); }
+.addchair .mono { font-size: 10.5px; }
+.addchair .pill { align-self: center; margin-bottom: 2px; }
+
+/* ── the pencil line: circled face → its chair ────────────────── */
+.pencil {
+  /* an <svg> is a replaced element: without an explicit height it takes
+     its height from the viewBox aspect and inflates the page. */
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2;
+  pointer-events: none; overflow: hidden;
+}
+.pencil-stub { display: none; }
+
+/* ── 4 · THE WORLD STRIP ──────────────────────────────────────── */
+.world {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, rgba(251,248,242,.6), rgba(222,215,202,.4));
+}
+.world .wrap {
+  display: flex; align-items: stretch; gap: 16px;
+  padding-top: 13px; padding-bottom: 13px;
+  flex-wrap: wrap;
+}
+.plate {
+  flex: 0 0 auto; width: 186px; aspect-ratio: 16/9;
+  border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--rule); box-shadow: var(--lift);
+  position: relative; background: var(--cyc-lit);
+}
+.plate svg { display: block; width: 100%; height: 100%; }
+.plate .tag {
+  position: absolute; left: 7px; top: 7px;
+  font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ink-3); background: rgba(251,248,242,.82);
+  padding: 1.5px 6px; border-radius: 3px;
+}
+.words { flex: 1 1 320px; min-width: 240px; display: flex; flex-direction: column; gap: 7px; }
+.words .lbl { display: block; }
+.words .box {
+  flex: 1; min-height: 76px;
+  background: rgba(251,248,242,.9); border: 1px solid var(--rule);
+  border-radius: 10px; padding: 10px 12px;
+  font-size: 13.5px; color: var(--ink); resize: none;
+}
+.words .box:focus { outline: none; border-color: var(--ink-2); }
+.keepers { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.sw {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--ink-2); white-space: nowrap;
+}
+.sw .track {
+  width: 42px; height: 24px; border-radius: 999px; position: relative;
+  background: var(--well); border: 1px solid var(--rule-2);
+  box-shadow: inset 0 2px 5px -2px rgba(40,32,20,.4);
+  flex: 0 0 auto;
+}
+.sw .track::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--cyc-lit); box-shadow: 0 2px 4px rgba(40,32,20,.35);
+  transition: left .2s var(--ease);
+}
+.sw.on .track { background: rgba(47,107,70,.16); border-color: rgba(47,107,70,.5); }
+.sw.on .track::after { left: 21px; }
+
+/* ── 5 · THE DOCK ─────────────────────────────────────────────── */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: linear-gradient(180deg, rgba(251,248,242,.94), var(--cyc-fall));
+  border-top: 1px solid var(--rule-2);
+  box-shadow: 0 -18px 40px -30px rgba(40,32,20,.8);
+  backdrop-filter: blur(6px);
+}
+.dock .grab { display: none; }
+.dock .wrap {
+  display: flex; align-items: center; gap: 18px;
+  padding-top: 11px; padding-bottom: 11px; flex-wrap: nowrap;
+}
+.stages { display: flex; align-items: stretch; gap: 0; flex: 1 1 420px; min-width: 0; }
+.stg {
+  flex: 1 1 0; min-width: 0;
+  padding: 7px 10px 7px 16px; position: relative;
+  border-top: 2px solid var(--rule);
+  color: var(--ink-3);
+}
+.stg:first-child { padding-left: 2px; }
+.stg .n { font-size: 9.5px; letter-spacing: .16em; }
+.stg .w {
+  font-size: 12.5px; font-weight: 500; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; display: block;
+}
+.stg::before {
+  content: ""; position: absolute; top: -6px; left: 2px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--cyc); border: 2px solid var(--rule-2);
+}
+.stg:first-child::before { left: 0; }
+.stg.done { color: var(--ink-2); border-top-color: var(--rule-2); }
+.stg.done::before { background: var(--rule-2); border-color: var(--rule-2); }
+.stg.live { color: var(--ink); border-top-color: var(--ink); }
+.stg.live::before { background: var(--ink); border-color: var(--ink); box-shadow: 0 0 0 4px rgba(27,25,21,.12); }
+.stg.live .w { font-weight: 600; }
+.mins {
+  flex: 0 0 auto; font-size: 13px; color: var(--ink-2);
+  padding-left: 16px; border-left: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.mins small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); font-family: "Instrument Sans", sans-serif; }
+.acts { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.make {
+  background: var(--ink); color: var(--cyc-lit);
+  border: 1px solid var(--ink); border-radius: 11px;
+  padding: 13px 30px; font-size: 15px; font-weight: 600;
+  box-shadow: 0 14px 26px -16px rgba(27,25,21,.9);
+  white-space: nowrap;
+}
+.make:hover { background: #26231e; }
+.notnow {
+  background: transparent; border: 0; color: var(--ink-3);
+  font-size: 13.5px; padding: 10px 4px; text-decoration: underline;
+  text-underline-offset: 3px; white-space: nowrap;
+}
+
+/* ── 390 ──────────────────────────────────────────────────────── */
+@media (max-width: 759px) {
+  body { font-size: 14.5px; }
+  .slate .wrap { min-height: 52px; gap: 10px; row-gap: 6px; }
+  .brand { font-size: 10px; }
+  .brand .wordmark { display: none; }
+  .slate .divider { display: none; }
+  .clipid { flex: 1 1 100%; order: 3; gap: 8px; }
+  .clipid .name { max-width: 58vw; font-size: 13px; }
+  .clipid .spec { font-size: 10.5px; }
+  .slate .right { margin-left: auto; gap: 7px; }
+  .sel { font-size: 11.5px; padding: 6px 26px 6px 9px; }
+  .menu-trigger { padding: 6px 9px; font-size: 11.5px; }
+  .menu-trigger span.t { display: none; }
+
+  .bench { padding-top: 12px; }
+  .band { margin-bottom: 16px; }
+  .band .head h2 { font-size: 11.5px; }
+  .band .head .say { font-size: 12px; }
+
+  .reel { padding-top: 30px; }
+  .frame { width: 104px; }
+  .frame.is-on { --fw: 178px; --lc: 29px; }
+  .face, .slot { aspect-ratio: 4 / 4.5; }
+  .loupe { border-width: 2px; }
+
+  .lineup { gap: 11px; }
+  .col { width: 136px; }
+  .addchair { width: 134px; min-height: 230px; }
+  .arc { height: 40px; }
+
+  .pencil { display: none; }
+  .pencil-stub {
+    display: block; position: absolute; z-index: 4;
+    left: auto; right: 2px; top: 0; width: 80px; height: 36px; overflow: visible;
+  }
+
+  .world .wrap { gap: 12px; }
+  .plate { width: 128px; }
+  .words { flex-basis: 100%; min-width: 0; }
+  .keepers { flex-basis: 100%; }
+
+  .room { padding-bottom: 92px; }
+  /* the dock becomes a peek-height drawer at the bottom edge */
+  .dock {
+    border-radius: 16px 16px 0 0;
+    border: 1px solid var(--rule-2); border-bottom: 0;
+    box-shadow: 0 -22px 50px -26px rgba(40,32,20,.85);
+  }
+  .dock .grab {
+    display: block; width: 44px; height: 4px; border-radius: 999px;
+    background: var(--rule-2); margin: 7px auto 2px;
+  }
+  .dock .wrap { padding-top: 6px; padding-bottom: 12px; gap: 12px; flex-wrap: nowrap; }
+  .stages { display: none; }
+  .mins { padding-left: 0; border-left: 0; font-size: 12.5px; }
+  .acts { gap: 8px; }
+  .make { padding: 12px 20px; font-size: 14.5px; border-radius: 10px; }
+  .notnow { font-size: 12.5px; padding: 8px 2px; }
+}
+@media (max-width: 400px) {
+  .notnow { display: none; }
+}
+</style>
+</head>
+
+<body data-screen="swap-app-setup-a">
+
+<!-- shared paint: one soft key from the upper left, warm bone ground -->
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="cycA" x1="0" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#fbf8f2"/><stop offset=".5" stop-color="#f1ece3"/><stop offset="1" stop-color="#ded7ca"/>
+    </linearGradient>
+    <radialGradient id="cycB" cx=".18" cy=".08" r="1.1">
+      <stop offset="0" stop-color="#fdfbf6"/><stop offset=".48" stop-color="#f1ece3"/><stop offset="1" stop-color="#d7cfc0"/>
+    </radialGradient>
+    <linearGradient id="skin1" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#e8c6a2"/><stop offset=".55" stop-color="#cfa177"/><stop offset="1" stop-color="#9c7352"/>
+    </linearGradient>
+    <linearGradient id="skin2" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#c89a72"/><stop offset=".55" stop-color="#9d6c48"/><stop offset="1" stop-color="#6b4730"/>
+    </linearGradient>
+    <linearGradient id="skin3" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#f0d6ba"/><stop offset=".55" stop-color="#dcb591"/><stop offset="1" stop-color="#ab8362"/>
+    </linearGradient>
+    <linearGradient id="skin4" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#a97550"/><stop offset=".55" stop-color="#7d5134"/><stop offset="1" stop-color="#4f3221"/>
+    </linearGradient>
+    <linearGradient id="hair1" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#4b3c2c"/><stop offset="1" stop-color="#241b14"/>
+    </linearGradient>
+    <linearGradient id="hair2" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#9a7a4c"/><stop offset="1" stop-color="#5c4527"/>
+    </linearGradient>
+    <linearGradient id="hair3" x1=".15" y1="0" x2=".85" y2="1">
+      <stop offset="0" stop-color="#2e2a26"/><stop offset="1" stop-color="#15120f"/>
+    </linearGradient>
+    <linearGradient id="cloth1" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#8d8778"/><stop offset="1" stop-color="#4b463e"/>
+    </linearGradient>
+    <linearGradient id="cloth2" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#b9ac93"/><stop offset="1" stop-color="#6f654f"/>
+    </linearGradient>
+    <linearGradient id="cloth3" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#6e7d85"/><stop offset="1" stop-color="#363f46"/>
+    </linearGradient>
+    <linearGradient id="cloth4" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#3b3833"/><stop offset="1" stop-color="#1d1b18"/>
+    </linearGradient>
+    <radialGradient id="keyspot" cx=".22" cy=".1" r=".85">
+      <stop offset="0" stop-color="#fff3dc" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#fff3dc" stop-opacity="0"/>
+    </radialGradient>
+    <!-- the wobble that makes a stroke read as a hand holding a grease pencil -->
+    <filter id="handdrawn" x="-25%" y="-25%" width="150%" height="150%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="handdrawn2" x="-25%" y="-25%" width="150%" height="150%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="19" result="n2"/>
+      <feDisplacementMap in="SourceGraphic" in2="n2" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="room">
+
+  <!-- 1 ─── THE SLATE ─────────────────────────────────────────── -->
+  <header class="slate">
+    <div class="wrap">
+      <div class="brand"><i></i><b>CUSTOM</b><span class="wordmark">VIDEO SWAP</span></div>
+      <div class="divider"></div>
+      <div class="clipid">
+        <span class="name">kitchen-argument-take4.mp4</span>
+        <span class="spec mono">0:03.9 · 640×360</span>
+      </div>
+      <div class="right">
+        <select class="sel" aria-label="Quality">
+          <option>Good — 720p</option>
+          <option selected>Better — 1080p</option>
+          <option>Best — 1080p, slow</option>
+        </select>
+        <button class="menu-trigger" aria-label="Earlier swaps">
+          <span class="bars"><span></span><span></span><span></span></span>
+          <span class="t">Earlier swaps</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="bench">
+    <div class="stage">
+
+      <!-- the pencil line: from the circled face on the reel, down into chair 1 -->
+      <svg class="pencil" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <g filter="url(#handdrawn2)">
+          <path d="M22.5 22 C 21.2 25.6, 18.4 28.4, 16 31 C 14.2 33, 13 34.4, 12.3 36"
+                fill="none" stroke="#b5563a" stroke-opacity=".42"
+                stroke-width="1.6" stroke-linecap="round"
+                stroke-dasharray="7 5.5" vector-effect="non-scaling-stroke"/>
+          <path d="M12.3 36 C 12.1 36.8, 12 37.4, 11.9 38.2"
+                fill="none" stroke="#b5563a" stroke-opacity=".55"
+                stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        </g>
+        <circle cx="11.9" cy="38.9" r="1.1" fill="#b5563a" fill-opacity=".6" vector-effect="non-scaling-stroke"/>
+      </svg>
+
+      <!-- 2 ─── THE REEL ───────────────────────────────────────── -->
+      <section class="band" aria-label="The clip, frame by frame">
+        <div class="wrap">
+          <div class="head">
+            <h2>The reel</h2>
+            <span class="say">Circle a face on a frame and that person walks down into the row.</span>
+          </div>
+        </div>
+        <div class="wrap">
+          <div class="rail">
+            <div class="reel">
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/>
+                  <rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="62" cy="79" rx="15" ry="3.6" fill="#2a2016" opacity=".16"/>
+                  <ellipse cx="104" cy="79" rx="14" ry="3.4" fill="#2a2016" opacity=".14"/>
+                  <g transform="translate(62,0)">
+                    <path d="M-6.5 78 L-5.5 52 L5.5 52 L6.5 78 Z" fill="url(#cloth4)"/>
+                    <path d="M-9 53 C-10 38 -7.5 31 0 31 C7.5 31 10 38 9 53 Z" fill="url(#cloth1)"/>
+                    <circle cx="0" cy="24" r="6.6" fill="url(#skin1)"/>
+                    <path d="M-6.6 22 C-6.6 15 -3.6 12 0 12 C4 12 7 15.5 6.6 22 C5 18 2.6 16.6 0 17 C-3 17.4 -5.4 19 -6.6 22 Z" fill="url(#hair1)"/>
+                  </g>
+                  <g transform="translate(104,0)">
+                    <path d="M-6 78 L-5 54 L5 54 L6 78 Z" fill="url(#cloth3)"/>
+                    <path d="M-8.4 55 C-9.4 41 -7 34 0 34 C7 34 9.4 41 8.4 55 Z" fill="url(#cloth2)"/>
+                    <circle cx="0" cy="27.4" r="6.2" fill="url(#skin3)"/>
+                    <path d="M-6.2 25 C-6.6 17 -3 14.4 0 14.4 C3.4 14.4 6.6 17.4 6.2 26 C7.6 30 7 33 6 34.6 C5.4 28 4 24 0 24.4 C-4 24.8 -5.4 27 -6.2 25 Z" fill="url(#hair2)"/>
+                  </g>
+                </svg>
+                <span class="t mono">00</span>
+              </div>
+
+              <!-- THE MARKED FRAME -->
+              <div class="frame is-on">
+                <span class="on">ON</span>
+                <div class="inner">
+                  <svg viewBox="0 0 160 90" aria-hidden="true">
+                    <rect width="160" height="90" fill="url(#cycB)"/>
+                    <rect width="160" height="90" fill="url(#keyspot)"/>
+                    <ellipse cx="52" cy="79" rx="16" ry="3.8" fill="#2a2016" opacity=".18"/>
+                    <ellipse cx="108" cy="79" rx="14" ry="3.4" fill="#2a2016" opacity=".14"/>
+                    <!-- the circled one, left -->
+                    <g transform="translate(52,0)">
+                      <path d="M-7 78 L-6 51 L6 51 L7 78 Z" fill="url(#cloth4)"/>
+                      <path d="M-9.6 52 C-10.6 36 -8 29 0 29 C8 29 10.6 36 9.6 52 Z" fill="url(#cloth1)"/>
+                      <circle cx="0" cy="21.6" r="7" fill="url(#skin1)"/>
+                      <path d="M-7 19.6 C-7 12 -3.8 8.6 0 8.6 C4.2 8.6 7.4 12.4 7 19.6 C5.2 15.4 2.8 14 0 14.4 C-3.2 14.8 -5.6 16.6 -7 19.6 Z" fill="url(#hair1)"/>
+                      <path d="M-3.4 22.4 h2.6 M0.8 22.4 h2.6" stroke="#3a352c" stroke-width="1.1" stroke-linecap="round" opacity=".5"/>
+                      <path d="M-1.4 25.8 q1.4 1.6 2.8 0" stroke="#3a352c" stroke-width="1" stroke-linecap="round" fill="none" opacity=".4"/>
+                    </g>
+                    <!-- the other one, right -->
+                    <g transform="translate(108,0)">
+                      <path d="M-6 78 L-5 54 L5 54 L6 78 Z" fill="url(#cloth3)"/>
+                      <path d="M-8.4 55 C-9.4 41 -7 34 0 34 C7 34 9.4 41 8.4 55 Z" fill="url(#cloth2)"/>
+                      <circle cx="0" cy="27.4" r="6.2" fill="url(#skin3)"/>
+                      <path d="M-6.2 25 C-6.6 17 -3 14.4 0 14.4 C3.4 14.4 6.6 17.4 6.2 26 C7.6 30 7 33 6 34.6 C5.4 28 4 24 0 24.4 C-4 24.8 -5.4 27 -6.2 25 Z" fill="url(#hair2)"/>
+                    </g>
+                  </svg>
+                </div>
+                <!-- the grease-pencil circle, drawn by hand round the left figure -->
+                <svg class="grease" viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
+                  <g filter="url(#handdrawn)" fill="none" stroke="#b5563a" stroke-linecap="round">
+                    <ellipse cx="52" cy="44" rx="20" ry="35" stroke-width="2.1" stroke-opacity=".9"
+                             transform="rotate(-6 52 44)" vector-effect="non-scaling-stroke"/>
+                    <path d="M33 26 C 30 42, 33 58, 44 72" stroke-width="1.5" stroke-opacity=".5"
+                          vector-effect="non-scaling-stroke"/>
+                  </g>
+                </svg>
+                <!-- the loupe hovering at that spot -->
+                <div class="loupe" aria-hidden="true">
+                  <div class="mag">
+                    <svg viewBox="0 0 160 90">
+                      <rect width="160" height="90" fill="url(#cycB)"/>
+                      <rect width="160" height="90" fill="url(#keyspot)"/>
+                      <g transform="translate(52,0)">
+                        <path d="M-9.6 52 C-10.6 36 -8 29 0 29 C8 29 10.6 36 9.6 52 Z" fill="url(#cloth1)"/>
+                        <circle cx="0" cy="21.6" r="7" fill="url(#skin1)"/>
+                        <path d="M-7 19.6 C-7 12 -3.8 8.6 0 8.6 C4.2 8.6 7.4 12.4 7 19.6 C5.2 15.4 2.8 14 0 14.4 C-3.2 14.8 -5.6 16.6 -7 19.6 Z" fill="url(#hair1)"/>
+                        <path d="M-3.4 22.4 h2.6 M0.8 22.4 h2.6" stroke="#3a352c" stroke-width="1" stroke-linecap="round" opacity=".55"/>
+                        <circle cx="-2.1" cy="22.4" r=".75" fill="#2b2823"/>
+                        <circle cx="2.1" cy="22.4" r=".75" fill="#2b2823"/>
+                        <path d="M0 23.2 v1.6" stroke="#8a6a4c" stroke-width=".7" stroke-linecap="round" opacity=".6"/>
+                        <path d="M-1.6 26 q1.6 1.5 3.2 0" stroke="#3a352c" stroke-width=".9" stroke-linecap="round" fill="none" opacity=".45"/>
+                      </g>
+                    </svg>
+                  </div>
+                  <div class="glass"></div>
+                  <div class="stem"></div>
+                </div>
+              </div>
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/><rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="48" cy="79" rx="15" ry="3.6" fill="#2a2016" opacity=".16"/>
+                  <ellipse cx="112" cy="79" rx="14" ry="3.4" fill="#2a2016" opacity=".14"/>
+                  <g transform="translate(48,0)">
+                    <path d="M-6.5 78 L-5.5 52 L5.5 52 L6.5 78 Z" fill="url(#cloth4)"/>
+                    <path d="M-9 53 C-10 38 -7.5 31 0 31 C7.5 31 10 38 9 53 Z" fill="url(#cloth1)"/>
+                    <circle cx="0" cy="24" r="6.6" fill="url(#skin1)"/>
+                    <path d="M-6.6 22 C-6.6 15 -3.6 12 0 12 C4 12 7 15.5 6.6 22 C5 18 2.6 16.6 0 17 C-3 17.4 -5.4 19 -6.6 22 Z" fill="url(#hair1)"/>
+                  </g>
+                  <g transform="translate(112,0)">
+                    <path d="M-6 78 L-5 54 L5 54 L6 78 Z" fill="url(#cloth3)"/>
+                    <path d="M-8.4 55 C-9.4 41 -7 34 0 34 C7 34 9.4 41 8.4 55 Z" fill="url(#cloth2)"/>
+                    <circle cx="0" cy="27.4" r="6.2" fill="url(#skin3)"/>
+                    <path d="M-6.2 25 C-6.6 17 -3 14.4 0 14.4 C3.4 14.4 6.6 17.4 6.2 26 C7.6 30 7 33 6 34.6 C5.4 28 4 24 0 24.4 C-4 24.8 -5.4 27 -6.2 25 Z" fill="url(#hair2)"/>
+                  </g>
+                </svg>
+                <span class="t mono">02</span>
+              </div>
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/><rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="44" cy="79" rx="15" ry="3.6" fill="#2a2016" opacity=".16"/>
+                  <ellipse cx="100" cy="79" rx="16" ry="3.8" fill="#2a2016" opacity=".16"/>
+                  <g transform="translate(44,0)">
+                    <path d="M-6.5 78 L-5.5 52 L5.5 52 L6.5 78 Z" fill="url(#cloth4)"/>
+                    <path d="M-9 53 C-10 38 -7.5 31 0 31 C7.5 31 10 38 9 53 Z" fill="url(#cloth1)"/>
+                    <circle cx="-1" cy="24" r="6.6" fill="url(#skin1)"/>
+                    <path d="M-7.6 22 C-7.6 15 -4.6 12 -1 12 C3 12 6 15.5 5.6 22 C4 18 1.6 16.6 -1 17 C-4 17.4 -6.4 19 -7.6 22 Z" fill="url(#hair1)"/>
+                  </g>
+                  <g transform="translate(100,0)">
+                    <path d="M-6.4 78 L-5.4 52 L5.4 52 L6.4 78 Z" fill="url(#cloth3)"/>
+                    <path d="M-9 53 C-10 39 -7.4 32 0 32 C7.4 32 10 39 9 53 Z" fill="url(#cloth2)"/>
+                    <circle cx="1" cy="25" r="6.4" fill="url(#skin3)"/>
+                    <path d="M-5.4 23 C-5.8 15 -2 12.4 1 12.4 C4.4 12.4 7.6 15.4 7.2 24 C8.6 28 8 31 7 32.6 C6.4 26 5 22 1 22.4 C-3 22.8 -4.6 25 -5.4 23 Z" fill="url(#hair2)"/>
+                  </g>
+                </svg>
+                <span class="t mono">03</span>
+              </div>
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/><rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="40" cy="79" rx="15" ry="3.6" fill="#2a2016" opacity=".15"/>
+                  <ellipse cx="92" cy="79" rx="16" ry="3.8" fill="#2a2016" opacity=".17"/>
+                  <ellipse cx="134" cy="80" rx="12" ry="3" fill="#2a2016" opacity=".11"/>
+                  <g transform="translate(40,0)">
+                    <path d="M-6.5 78 L-5.5 52 L5.5 52 L6.5 78 Z" fill="url(#cloth4)"/>
+                    <path d="M-9 53 C-10 38 -7.5 31 0 31 C7.5 31 10 38 9 53 Z" fill="url(#cloth1)"/>
+                    <circle cx="-1.6" cy="24" r="6.6" fill="url(#skin1)"/>
+                    <path d="M-8.2 22 C-8.2 15 -5.2 12 -1.6 12 C2.4 12 5.4 15.5 5 22 C3.4 18 1 16.6 -1.6 17 C-4.6 17.4 -7 19 -8.2 22 Z" fill="url(#hair1)"/>
+                  </g>
+                  <g transform="translate(92,0)">
+                    <path d="M-6.4 78 L-5.4 52 L5.4 52 L6.4 78 Z" fill="url(#cloth3)"/>
+                    <path d="M-9 53 C-10 39 -7.4 32 0 32 C7.4 32 10 39 9 53 Z" fill="url(#cloth2)"/>
+                    <circle cx="1.6" cy="24.6" r="6.4" fill="url(#skin3)"/>
+                    <path d="M-4.8 22.6 C-5.2 14.6 -1.4 12 1.6 12 C5 12 8.2 15 7.8 23.6 C9.2 27.6 8.6 30.6 7.6 32.2 C7 25.6 5.6 21.6 1.6 22 C-2.4 22.4 -4 24.6 -4.8 22.6 Z" fill="url(#hair2)"/>
+                  </g>
+                  <g transform="translate(134,0) scale(.82)">
+                    <path d="M-6 78 L-5 56 L5 56 L6 78 Z" fill="url(#cloth2)"/>
+                    <path d="M-8 57 C-9 44 -6.6 38 0 38 C6.6 38 9 44 8 57 Z" fill="url(#cloth3)"/>
+                    <circle cx="0" cy="31.4" r="5.8" fill="url(#skin2)"/>
+                    <path d="M-5.8 29.6 C-6 22.6 -3 20 0 20 C3.2 20 6 23 5.8 29.6 C4.4 26 2.4 24.6 0 25 C-2.8 25.4 -4.8 27 -5.8 29.6 Z" fill="url(#hair3)"/>
+                  </g>
+                </svg>
+                <span class="t mono">04</span>
+              </div>
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/><rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="54" cy="79" rx="15" ry="3.6" fill="#2a2016" opacity=".15"/>
+                  <ellipse cx="86" cy="79" rx="16" ry="3.8" fill="#2a2016" opacity=".17"/>
+                  <ellipse cx="126" cy="80" rx="12" ry="3" fill="#2a2016" opacity=".12"/>
+                  <g transform="translate(54,0)">
+                    <path d="M-6.5 78 L-5.5 52 L5.5 52 L6.5 78 Z" fill="url(#cloth4)"/>
+                    <path d="M-9 53 C-10 38 -7.5 31 0 31 C7.5 31 10 38 9 53 Z" fill="url(#cloth1)"/>
+                    <circle cx="0" cy="23.4" r="6.6" fill="url(#skin1)"/>
+                    <path d="M-6.6 21.4 C-6.6 14.4 -3.6 11.4 0 11.4 C4 11.4 7 14.9 6.6 21.4 C5 17.4 2.6 16 0 16.4 C-3 16.8 -5.4 18.4 -6.6 21.4 Z" fill="url(#hair1)"/>
+                  </g>
+                  <g transform="translate(86,0)">
+                    <path d="M-6.4 78 L-5.4 52 L5.4 52 L6.4 78 Z" fill="url(#cloth3)"/>
+                    <path d="M-9 53 C-10 39 -7.4 32 0 32 C7.4 32 10 39 9 53 Z" fill="url(#cloth2)"/>
+                    <circle cx="0" cy="25" r="6.4" fill="url(#skin3)"/>
+                    <path d="M-6.4 23 C-6.8 15 -3 12.4 0 12.4 C3.4 12.4 6.6 15.4 6.2 24 C7.6 28 7 31 6 32.6 C5.4 26 4 22 0 22.4 C-4 22.8 -5.6 25 -6.4 23 Z" fill="url(#hair2)"/>
+                  </g>
+                  <g transform="translate(126,0) scale(.86)">
+                    <path d="M-6 78 L-5 56 L5 56 L6 78 Z" fill="url(#cloth2)"/>
+                    <path d="M-8 57 C-9 44 -6.6 38 0 38 C6.6 38 9 44 8 57 Z" fill="url(#cloth3)"/>
+                    <circle cx="0" cy="31.4" r="5.8" fill="url(#skin2)"/>
+                    <path d="M-5.8 29.6 C-6 22.6 -3 20 0 20 C3.2 20 6 23 5.8 29.6 C4.4 26 2.4 24.6 0 25 C-2.8 25.4 -4.8 27 -5.8 29.6 Z" fill="url(#hair3)"/>
+                  </g>
+                </svg>
+                <span class="t mono">05</span>
+              </div>
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/><rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="66" cy="79" rx="16" ry="3.8" fill="#2a2016" opacity=".17"/>
+                  <ellipse cx="112" cy="80" rx="12" ry="3" fill="#2a2016" opacity=".12"/>
+                  <g transform="translate(66,0)">
+                    <path d="M-7 78 L-6 50 L6 50 L7 78 Z" fill="url(#cloth4)"/>
+                    <path d="M-9.6 51 C-10.6 35 -8 28 0 28 C8 28 10.6 35 9.6 51 Z" fill="url(#cloth1)"/>
+                    <circle cx="0" cy="20.6" r="7" fill="url(#skin1)"/>
+                    <path d="M-7 18.6 C-7 11 -3.8 7.6 0 7.6 C4.2 7.6 7.4 11.4 7 18.6 C5.2 14.4 2.8 13 0 13.4 C-3.2 13.8 -5.6 15.6 -7 18.6 Z" fill="url(#hair1)"/>
+                  </g>
+                  <g transform="translate(112,0) scale(.9)">
+                    <path d="M-6 78 L-5 55 L5 55 L6 78 Z" fill="url(#cloth2)"/>
+                    <path d="M-8 56 C-9 43 -6.6 37 0 37 C6.6 37 9 43 8 56 Z" fill="url(#cloth3)"/>
+                    <circle cx="0" cy="30.4" r="5.8" fill="url(#skin2)"/>
+                    <path d="M-5.8 28.6 C-6 21.6 -3 19 0 19 C3.2 19 6 22 5.8 28.6 C4.4 25 2.4 23.6 0 24 C-2.8 24.4 -4.8 26 -5.8 28.6 Z" fill="url(#hair3)"/>
+                  </g>
+                </svg>
+                <span class="t mono">06</span>
+              </div>
+
+              <div class="frame">
+                <svg viewBox="0 0 160 90" aria-hidden="true">
+                  <rect width="160" height="90" fill="url(#cycB)"/><rect width="160" height="90" fill="url(#keyspot)"/>
+                  <ellipse cx="78" cy="79" rx="17" ry="4" fill="#2a2016" opacity=".18"/>
+                  <g transform="translate(78,0) scale(1.08)">
+                    <path d="M-7 73 L-6 48 L6 48 L7 73 Z" fill="url(#cloth4)"/>
+                    <path d="M-9.6 49 C-10.6 33 -8 26 0 26 C8 26 10.6 33 9.6 49 Z" fill="url(#cloth1)"/>
+                    <circle cx="0" cy="18.6" r="7.2" fill="url(#skin1)"/>
+                    <path d="M-7.2 16.6 C-7.2 9 -3.8 5.6 0 5.6 C4.2 5.6 7.6 9.4 7.2 16.6 C5.4 12.4 2.8 11 0 11.4 C-3.2 11.8 -5.8 13.6 -7.2 16.6 Z" fill="url(#hair1)"/>
+                    <path d="M-3.4 19.4 h2.6 M0.8 19.4 h2.6" stroke="#3a352c" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+                  </g>
+                </svg>
+                <span class="t mono">07</span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 ─── THE LINE-UP ────────────────────────────────────── -->
+      <section class="band" aria-label="The line-up">
+        <div class="wrap">
+          <div class="head">
+            <h2>The line-up</h2>
+            <span class="say">Who is in the clip, and who they become — same size, same light.</span>
+          </div>
+        </div>
+        <div class="wrap">
+          <div class="rail">
+            <div class="lineup">
+
+              <!-- chair 1 · the circled one, complete -->
+              <div class="col is-done">
+                <!-- on a phone the long pencil line becomes this short arriving stroke -->
+                <svg class="pencil-stub" viewBox="0 0 80 36" aria-hidden="true">
+                  <g filter="url(#handdrawn2)">
+                    <path d="M77 2 C 66 5, 50 9, 36 20 C 28 26, 22 30, 18 33"
+                          fill="none" stroke="#b5563a" stroke-opacity=".5"
+                          stroke-width="1.6" stroke-linecap="round"
+                          stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+                  </g>
+                  <circle cx="17" cy="33.6" r="1.4" fill="#b5563a" fill-opacity=".65"/>
+                </svg>
+                <span class="pill cast">cast</span>
+                <div class="face">
+                  <span class="tag">from the clip</span>
+                  <svg viewBox="0 0 100 125" aria-hidden="true">
+                    <rect width="100" height="125" fill="url(#cycA)"/>
+                    <rect width="100" height="125" fill="url(#keyspot)"/>
+                    <path d="M18 125 C18 96 30 84 50 84 C70 84 82 96 82 125 Z" fill="url(#cloth1)"/>
+                    <path d="M40 88 L44 78 L56 78 L60 88 C56 92 44 92 40 88 Z" fill="url(#skin1)"/>
+                    <ellipse cx="50" cy="52" rx="20" ry="24" fill="url(#skin1)"/>
+                    <path d="M29 50 C28 28 38 20 50 20 C63 20 72 29 71 50 C67 40 60 35 50 36 C39 37 32 41 29 50 Z" fill="url(#hair1)"/>
+                    <path d="M39 50 h8 M53 50 h8" stroke="#3a352c" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+                    <circle cx="43" cy="54.5" r="2.1" fill="#2b2823"/>
+                    <circle cx="57" cy="54.5" r="2.1" fill="#2b2823"/>
+                    <path d="M50 56 v6 q0 2 2.4 2.4" stroke="#8a6a4c" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".65"/>
+                    <path d="M44 69 q6 4.5 12 0" stroke="#3a352c" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".45"/>
+                    <path d="M30 40 C34 30 42 25 50 25" stroke="#fff3dc" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".28"/>
+                  </svg>
+                </div>
+                <div class="arc" aria-hidden="true">
+                  <svg viewBox="0 0 100 46" preserveAspectRatio="none">
+                    <path d="M50 0 C22 13, 22 33, 50 46" fill="none" stroke="#2f6b46"
+                          stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                    <path d="M44 38 L50 46 L56 38" fill="none" stroke="#2f6b46" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                  </svg>
+                  <span class="word mono">becomes</span>
+                </div>
+                <div class="face">
+                  <span class="tag">becomes</span>
+                  <svg viewBox="0 0 100 125" aria-hidden="true">
+                    <rect width="100" height="125" fill="url(#cycA)"/>
+                    <rect width="100" height="125" fill="url(#keyspot)"/>
+                    <path d="M16 125 C16 95 29 83 50 83 C71 83 84 95 84 125 Z" fill="url(#cloth3)"/>
+                    <path d="M40 87 L44 77 L56 77 L60 87 C56 91 44 91 40 87 Z" fill="url(#skin2)"/>
+                    <ellipse cx="50" cy="51" rx="19.5" ry="24" fill="url(#skin2)"/>
+                    <path d="M28 52 C27 26 39 18 51 18 C64 18 73 28 72 50 C76 60 75 68 72 74 C70 56 66 44 51 45 C36 46 31 56 28 52 Z" fill="url(#hair3)"/>
+                    <path d="M39 49 h8 M53 49 h8" stroke="#2a251e" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+                    <circle cx="43" cy="53.5" r="2.1" fill="#221d17"/>
+                    <circle cx="57" cy="53.5" r="2.1" fill="#221d17"/>
+                    <path d="M50 55 v6 q0 2 2.4 2.4" stroke="#5e3f2a" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".6"/>
+                    <path d="M44 68 q6 5 12 0" stroke="#2a251e" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".45"/>
+                    <path d="M30 38 C34 28 42 23 50 23" stroke="#fff3dc" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".26"/>
+                  </svg>
+                </div>
+                <input class="nm" value="Marcus" aria-label="Who chair 1 becomes">
+                <p class="note cast">Both halves cut out. Ready.</p>
+              </div>
+
+              <!-- chair 2 · complete -->
+              <div class="col is-done">
+                <span class="pill cast">cast</span>
+                <div class="face">
+                  <span class="tag">from the clip</span>
+                  <svg viewBox="0 0 100 125" aria-hidden="true">
+                    <rect width="100" height="125" fill="url(#cycA)"/>
+                    <rect width="100" height="125" fill="url(#keyspot)"/>
+                    <path d="M17 125 C17 95 30 83 50 83 C70 83 83 95 83 125 Z" fill="url(#cloth2)"/>
+                    <path d="M40 87 L44 77 L56 77 L60 87 C56 91 44 91 40 87 Z" fill="url(#skin3)"/>
+                    <ellipse cx="50" cy="51" rx="19" ry="23.5" fill="url(#skin3)"/>
+                    <path d="M29 48 C26 24 38 16 50 16 C63 16 72 25 71 48 C75 58 74 70 70 80 C68 58 64 42 50 43 C36 44 32 60 30 80 C26 70 25 58 29 48 Z" fill="url(#hair2)"/>
+                    <path d="M39 49 h8 M53 49 h8" stroke="#3a352c" stroke-width="1.9" stroke-linecap="round" opacity=".5"/>
+                    <circle cx="43" cy="53.5" r="2" fill="#2b2823"/>
+                    <circle cx="57" cy="53.5" r="2" fill="#2b2823"/>
+                    <path d="M50 55 v5.6 q0 2 2.2 2.4" stroke="#a07a56" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".6"/>
+                    <path d="M44.5 68 q5.5 4 11 0" stroke="#3a352c" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".42"/>
+                    <path d="M31 38 C35 28 42 23 50 23" stroke="#fff3dc" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".3"/>
+                  </svg>
+                </div>
+                <div class="arc" aria-hidden="true">
+                  <svg viewBox="0 0 100 46" preserveAspectRatio="none">
+                    <path d="M50 0 C22 13, 22 33, 50 46" fill="none" stroke="#2f6b46"
+                          stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                    <path d="M44 38 L50 46 L56 38" fill="none" stroke="#2f6b46" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+                  </svg>
+                  <span class="word mono">becomes</span>
+                </div>
+                <div class="face">
+                  <span class="tag">becomes</span>
+                  <svg viewBox="0 0 100 125" aria-hidden="true">
+                    <rect width="100" height="125" fill="url(#cycA)"/>
+                    <rect width="100" height="125" fill="url(#keyspot)"/>
+                    <path d="M18 125 C18 96 30 84 50 84 C70 84 82 96 82 125 Z" fill="url(#cloth4)"/>
+                    <path d="M40 88 L44 78 L56 78 L60 88 C56 92 44 92 40 88 Z" fill="url(#skin4)"/>
+                    <ellipse cx="50" cy="52" rx="19.5" ry="23.5" fill="url(#skin4)"/>
+                    <path d="M30 46 C30 24 39 17 50 17 C62 17 71 25 70 46 C66 38 59 33 50 34 C40 35 33 38 30 46 Z" fill="url(#hair3)"/>
+                    <ellipse cx="50" cy="26" rx="13" ry="9" fill="url(#hair3)"/>
+                    <path d="M39 50 h8 M53 50 h8" stroke="#1f1a15" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+                    <circle cx="43" cy="54.5" r="2.1" fill="#171310"/>
+                    <circle cx="57" cy="54.5" r="2.1" fill="#171310"/>
+                    <path d="M50 56 v6 q0 2 2.4 2.4" stroke="#452c1d" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".6"/>
+                    <path d="M44 69 q6 4.5 12 0" stroke="#1f1a15" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".45"/>
+                    <path d="M31 40 C35 30 42 25 50 25" stroke="#fff3dc" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".24"/>
+                  </svg>
+                </div>
+                <input class="nm" value="Dana" aria-label="Who chair 2 becomes">
+                <p class="note cast">Both halves cut out. Ready.</p>
+              </div>
+
+              <!-- chair 3 · the lower half still empty -->
+              <div class="col is-empty">
+                <span class="pill wait">needs a face</span>
+                <div class="face">
+                  <span class="tag">from the clip</span>
+                  <svg viewBox="0 0 100 125" aria-hidden="true">
+                    <rect width="100" height="125" fill="url(#cycA)"/>
+                    <rect width="100" height="125" fill="url(#keyspot)"/>
+                    <path d="M19 125 C19 98 31 86 50 86 C69 86 81 98 81 125 Z" fill="url(#cloth3)"/>
+                    <path d="M41 90 L44.5 80 L55.5 80 L59 90 C55.5 94 44.5 94 41 90 Z" fill="url(#skin2)"/>
+                    <ellipse cx="50" cy="54" rx="18.5" ry="23" fill="url(#skin2)"/>
+                    <path d="M31 50 C31 30 39 22 50 22 C61 22 70 30 70 50 C66 42 59 37 50 38 C41 39 34 42 31 50 Z" fill="url(#hair3)"/>
+                    <path d="M40 52 h7.5 M52.5 52 h7.5" stroke="#241f18" stroke-width="1.9" stroke-linecap="round" opacity=".55"/>
+                    <circle cx="43.5" cy="56.5" r="2" fill="#1b1712"/>
+                    <circle cx="56.5" cy="56.5" r="2" fill="#1b1712"/>
+                    <path d="M50 58 v5.6 q0 2 2.2 2.4" stroke="#4e331f" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".6"/>
+                    <path d="M44.5 71 q5.5 4 11 0" stroke="#241f18" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".42"/>
+                    <path d="M32 43 C36 33 43 28 50 28" stroke="#fff3dc" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".26"/>
+                  </svg>
+                </div>
+                <div class="arc" aria-hidden="true">
+                  <svg viewBox="0 0 100 46" preserveAspectRatio="none">
+                    <path d="M50 0 C22 13, 22 33, 50 46" fill="none" stroke="#a89f8c"
+                          stroke-width="2" stroke-linecap="round" stroke-dasharray="5 6"
+                          vector-effect="non-scaling-stroke"/>
+                  </svg>
+                  <span class="word mono">becomes</span>
+                </div>
+                <div class="slot">
+                  <div>
+                    <div class="plus">+</div>
+                    <em>Drop a face photo</em>
+                  </div>
+                </div>
+                <input class="nm" placeholder="Name them…" aria-label="Who chair 3 becomes">
+                <p class="note wait">This role is still empty.</p>
+              </div>
+
+              <!-- the dashed chair at the end -->
+              <div class="addchair">
+                <span class="pill seat">chair 4</span>
+                <div class="plus">+</div>
+                <b>Someone else in the shot</b>
+                <span class="mono">4 is the maximum</span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4 ─── THE WORLD STRIP ──────────────────────────────────── -->
+    <section class="world" aria-label="The world they stand in">
+      <div class="wrap">
+        <div class="plate">
+          <span class="tag">background</span>
+          <svg viewBox="0 0 160 90" aria-hidden="true">
+            <defs>
+              <linearGradient id="skyP" x1="0" y1="0" x2=".3" y2="1">
+                <stop offset="0" stop-color="#efe6d4"/><stop offset=".62" stop-color="#ddd0b8"/><stop offset="1" stop-color="#bfae92"/>
+              </linearGradient>
+            </defs>
+            <rect width="160" height="90" fill="url(#skyP)"/>
+            <rect y="56" width="160" height="34" fill="#9b8c72"/>
+            <rect y="56" width="160" height="34" fill="url(#keyspot)"/>
+            <path d="M0 56 h42 v-26 h18 v26 h22 v-34 h22 v34 h26 v-18 h30 v18 H0 Z" fill="#786a55" opacity=".85"/>
+            <path d="M12 56 v-14 h10 v14 Z M96 56 v-20 h9 v20 Z" fill="#5f5343" opacity=".7"/>
+            <rect y="84" width="160" height="6" fill="#6d6050" opacity=".55"/>
+            <rect width="160" height="90" fill="url(#keyspot)"/>
+          </svg>
+        </div>
+        <div class="words">
+          <span class="lbl">And in words</span>
+          <textarea class="box" rows="3" aria-label="The world, in words">Keep them on the same warm kitchen light. Shift the room to a late-evening rooftop, city haze behind them, nothing else moves.</textarea>
+        </div>
+        <div class="keepers">
+          <label class="sw on">
+            <span class="track"></span>
+            <span>Keep the original background</span>
+          </label>
+          <span class="lbl">The plate above is only used if this is off</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 5 ─── THE DOCK ────────────────────────────────────────────── -->
+  <footer class="dock">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="stages" role="list" aria-label="Render stages">
+        <div class="stg done" role="listitem"><div class="n mono">01</div><span class="w">find people</span></div>
+        <div class="stg live" role="listitem"><div class="n mono">02</div><span class="w">swap</span></div>
+        <div class="stg" role="listitem"><div class="n mono">03</div><span class="w">plate</span></div>
+        <div class="stg" role="listitem"><div class="n mono">04</div><span class="w">composite</span></div>
+        <div class="stg" role="listitem"><div class="n mono">05</div><span class="w">finish</span></div>
+      </div>
+      <div class="mins">
+        <small>on your PC</small>
+        <span class="mono">≈ 9 min</span>
+      </div>
+      <div class="acts">
+        <button class="notnow">Not now</button>
+        <button class="make">Make it</button>
+      </div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

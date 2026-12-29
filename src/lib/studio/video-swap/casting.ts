@@ -34,7 +34,12 @@ export interface CastingAsk {
   /** The words that decided it, for the sheet's "recognised from what you said". */
   because: string;
   /** "named" = they called the workflow. "intent" = we worked it out. */
-  how: "named" | "intent";
+  /**
+   * How the line-up was opened. "named" and "intent" come from a sentence in a
+   * chat; "app" is the owner simply opening Custom Video Swap, where there is
+   * no sentence to have recognised anything from.
+   */
+  how: "named" | "intent" | "app";
   /** 0-1, from intent.ts. */
   confidence: number;
 }

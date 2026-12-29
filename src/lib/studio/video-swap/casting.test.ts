@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { OPEN_AT, castingAsk, heardLine, list, namedElsewhere, sayOpening } from "./casting";
-import { seedFromSentence } from "./intent";
+import { MADE_UP_ROLES, lineUp, namedButNotCut, seedFromSentence, toPerson, type CastSlot } from "./intent";
 
 const PERSONAS = [
   { id: "p1", name: "Brandy", username: "brandy.moves", avatar: "data:image/png;base64,AAA" },
@@ -142,3 +142,48 @@ describe("heardLine — why this person is under this number", () => {
 });
 
 const seed = (text: string) => seedFromSentence({ text });
+
+describe("the line-up, shared by the popup and the app", () => {
+  const at = (id: string, x: number, extra: Partial<CastSlot> = {}): CastSlot => ({
+    id,
+    x,
+    y: 0.5,
+    crop: "",
+    image: "",
+    note: "",
+    name: "",
+    asName: "",
+    personaId: "",
+    nameWasMadeUp: true,
+    ...extra,
+  });
+
+  it("stands people left to right as they are in the frame, not as they were marked", () => {
+    const people = [at("b", 0.8), at("a", 0.2)].map(toPerson);
+    expect(lineUp(people, []).map((s) => s.id)).toEqual(["a", "b"]);
+  });
+
+  it("makes up a role name for anybody with no casting yet", () => {
+    const row = lineUp([at("a", 0.3)].map(toPerson), []);
+    expect(row[0].name).toBe(MADE_UP_ROLES[0]);
+    expect(row[0].nameWasMadeUp).toBe(true);
+  });
+
+  it("keeps the casting already on a slot while taking the mark from the clip", () => {
+    const slot = at("a", 0.3, { name: "Lady dancing", asName: "Brandy", personaId: "p1", nameWasMadeUp: false });
+    const row = lineUp([at("a", 0.9, { image: "data:cut" })].map(toPerson), [slot]);
+    expect(row[0].asName).toBe("Brandy");
+    expect(row[0].x).toBe(0.9);
+    expect(row[0].image).toBe("data:cut");
+  });
+
+  it("names whoever is cast but never cut out of the clip", () => {
+    const named = at("a", 0.3, { name: "Lady dancing", asName: "Brandy", personaId: "p1", x: -1 });
+    const whole = at("b", 0.6, { name: "Second", asName: "Kiara", personaId: "p2", image: "data:cut" });
+    expect(namedButNotCut([named, whole])).toEqual(["Brandy"]);
+  });
+
+  it("says nothing about a chair nobody has been cast into", () => {
+    expect(namedButNotCut([at("a", 0.3, { name: "Lead dancer" })])).toEqual([]);
+  });
+});

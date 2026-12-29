@@ -1,0 +1,9 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-29T17:04:42.757Z",
+   "how": "SendUserFile of board.html + all three screens in chat, and an artifact at https://claude.ai/artifact/Jbr664KKXCL1iQz7iZCrR1 (index.html + the three screens + tokens.css), after checking each at 1440x900 and 375 in a real browser",
+   "screens": 3
+  }
+ ]
+}
