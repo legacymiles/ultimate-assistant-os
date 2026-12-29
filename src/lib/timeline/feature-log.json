@@ -1,5 +1,59 @@
 [
  {
+  "id": "f80cc493:website-studio",
+  "date": "2026-12-29",
+  "slug": "website-studio",
+  "title": "A finished build waits for Ship it, with a preview to look at first",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "f80cc493:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "A finished build waits for Ship it, with a preview to look at first",
+  "detail": "",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf6849:client-review",
+  "date": "2026-12-29",
+  "slug": "client-review",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf6849:website-studio",
+  "date": "2026-12-29",
+  "slug": "website-studio",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf6849:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "36cf6849:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Full builds and Undo are put live by the PC helper, so neither stops at the last step",
+  "detail": "Both asked the builder to commit and merge, which its sandbox cannot do. A full build now stops on READY, is checked, and waits for Ship it, in Website Studio and Client Review. Undo is plain git on the PC, no model: take the changes out, typecheck, publish.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "d70d28d5:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
