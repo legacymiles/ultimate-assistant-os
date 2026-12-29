@@ -4291,6 +4291,7 @@
    "Every clip they add gets a scene before any clip is seen twice, and a clip that sings keeps to the hooks. Two real clips count as the same picture only when they are the same clip, however alike the words about them are.",
    "The story card lists each picture they gave and what it really does in the film (`pictureUses`); it never says a photo will replace a filmed face.",
    "The finished film opens parked on its best moment, never on a black frame, and \"Save my video\" is in view on both pages without scrolling.",
+   "The PC helper finds ffmpeg by itself (`tools/studio-bridge/ffmpeg.mjs`, imported first): it runs as a Windows service, which cannot see a program installed only for the owner's login.",
    "The zoom cut never passes through a blank frame (not ffmpeg's `zoomin`; see `TRANSITIONS` in `tools/studio-bridge/edit.mjs`).",
    "With only a few clips, every clip gets a scene (`useWhatWasFilmed`) and the film comes back to earlier pictures (`goBack` in `treatment/scenes.ts`) instead of repeating one.",
    "A style's headline effect comes round about every fifteen seconds at most, never on every other shot (`AT_MOST` in `vfx/plan.ts`).",
