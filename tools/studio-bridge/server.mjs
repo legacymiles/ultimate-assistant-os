@@ -82,6 +82,7 @@
 //   POST /lucy/stop           kill it and hand the VRAM back
 // ---------------------------------------------------------------------------
 
+import "./ffmpeg.mjs"; // first: the files below read where ffmpeg is as they load
 import http from "node:http";
 import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";

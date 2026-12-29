@@ -1,10 +1,10 @@
 [
  {
-  "id": "7ff262a5:jarvis",
+  "id": "6f602708:projects-timeline",
   "date": "2026-12-29",
-  "slug": "jarvis",
-  "title": "A build that passed its checks offers Put it live, even after an old error",
-  "detail": "And a free-model limit is said in one plain sentence instead of a page of codes.",
+  "slug": "projects-timeline",
+  "title": "The PC helper finds ffmpeg by itself, so the live site can cut your videos again",
+  "detail": "",
   "group": "supporting",
   "source": "git"
  },
