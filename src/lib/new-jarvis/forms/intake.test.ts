@@ -65,12 +65,24 @@ describe("what the chat was told", () => {
     expect(again.skipped[0]).toContain("already waiting");
   });
 
-  it("treats a no as an answer and never offers it again", () => {
+  it("asks again when the owner says it again after a no", () => {
+    // Owner, 2026-12-28: he typed his birthday a second time and was told to
+    // "say it again in different words". Jarvis re-asking by itself would be
+    // nagging; HIM raising it again is a new instruction.
     const one = addFacts(emptyIntake(), [fact()]);
     const said = settle(one.store, one.added[0].id, "dropped");
     const again = addFacts(said, [fact()]);
-    expect(again.added).toEqual([]);
-    expect(again.skipped[0]).toContain("already said no");
+    expect(again.added).toHaveLength(1);
+    expect(again.skipped).toEqual([]);
+    expect(pendingFacts(again.store)).toHaveLength(1);
+  });
+
+  it("the revived card replaces the refusal instead of stacking beside it", () => {
+    const one = addFacts(emptyIntake(), [fact()]);
+    const said = settle(one.store, one.added[0].id, "dropped");
+    const again = addFacts(said, [fact()]);
+    expect(again.store.facts).toHaveLength(1);
+    expect(again.store.facts[0].state).toBe("pending");
   });
 
   it("a different value for the same label is a correction, not a repeat", () => {

@@ -316,3 +316,374 @@
   outline: 2px solid var(--njap-key);
   outline-offset: 2px;
 }
+
+/* ---------------------------------------------------------------------------
+   In the thread (owner, 2026-12-28: "just change how the chat looks, i should
+   text and i should get respones back").
+
+   The same card, dealt into the conversation under the reply that proposed it,
+   instead of fixed over the middle of the page. It was that fixed position
+   that forced the Forms chat to say "answer it on the card at the bottom of
+   your screen" — a detail he had just dictated, waiting somewhere he was not
+   looking. Here it sits where he is reading, in a 22rem column, and it scrolls
+   with the messages like everything else he said.
+   --------------------------------------------------------------------------- */
+.njap--inline {
+  position: static;
+  z-index: auto;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: 100%;
+  margin: 0.15rem 0 0.1rem;
+}
+
+/* The deck behind the card is a page-sized flourish; in a chat column it just
+   eats the words. One question at a time, with the count on the card. */
+.njap--inline .njap__peek {
+  display: none;
+}
+
+.njap--inline .njap__card {
+  width: 100%;
+  padding: 0.85rem 0.9rem 0.8rem;
+}
+
+/* Thumb-height buttons that still fit two to a line in a side panel. */
+.njap--inline .njap__acts {
+  gap: 0.45rem;
+}
+.njap--inline .njap__acts > button {
+  flex: 1 1 8rem;
+  /* 46, not 44: with border-box rounding these measured 43px on a 375px
+     phone, and a tap target that is one pixel short is still short. */
+  min-height: 46px;
+  box-sizing: border-box;
+}
+
+.njap--inline .njap__open {
+  min-height: 46px;
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------------------
+   "Dealt" — the in-chat card the owner picked on 2026-12-28.
+
+   The card lands IN the conversation, and it is the one lit object there: the
+   messages around it sit a step back so the eye goes straight to the thing
+   that needs an answer. Everything below applies to .njap--inline only; the
+   popup over the page is untouched.
+   --------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/instrument-serif-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.njap--inline .njap__card {
+  /* Lit from inside: a cyan edge and a low glow, against the thread's flat ink. */
+  background: linear-gradient(170deg, rgba(14, 30, 48, 0.96), rgba(9, 17, 29, 0.98));
+  border: 1px solid rgba(71, 232, 255, 0.34);
+  box-shadow:
+    0 0 0 1px rgba(71, 232, 255, 0.07),
+    0 18px 40px -22px rgba(0, 0, 0, 0.85),
+    0 0 44px -18px rgba(71, 232, 255, 0.4);
+}
+
+.njap--inline .njap__eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+
+/* Cyan = understood. It says the chat read you, before you read a word of it. */
+.njap--inline .njap__dealt {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #47e8ff;
+}
+
+/* Amber = still yours to answer. The one thing on the card that moves. */
+.njap--inline .njap__waits {
+  font-size: 0.66rem;
+  color: #ffd79a;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid rgba(255, 215, 154, 0.34);
+  border-radius: 999px;
+  animation: njap-wait 2.6s ease-in-out infinite;
+}
+
+@keyframes njap-wait {
+  0%, 100% { border-color: rgba(255, 215, 154, 0.3); }
+  50% { border-color: rgba(255, 215, 154, 0.72); }
+}
+
+/* The value being saved is the biggest thing in the column. You check a date
+   by reading it, not by hunting for it in a sentence. */
+.njap--inline .njap__what {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.35rem, 4.4vw, 1.75rem);
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  margin: 0.15rem 0 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.njap--inline .njap__yes {
+  background: linear-gradient(100deg, #47e8ff, #35d6a4);
+  color: #06131d;
+  font-weight: 700;
+  border: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .njap--inline .njap__waits { animation: none; border-color: rgba(255, 215, 154, 0.6); }
+}
+
+/* ---------------------------------------------------------------------------
+   Receipts — an answered card folds into one line that STAYS in the thread.
+   --------------------------------------------------------------------------- */
+
+.njrc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0.2rem;
+}
+
+.njrc__count {
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(53, 214, 164, 0.85);
+  margin: 0;
+}
+
+.njrc__row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  width: 100%;
+  /* A thumb-sized target: the row itself is the button on a kept receipt. */
+  min-height: 44px;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(53, 214, 164, 0.22);
+  background: rgba(53, 214, 164, 0.07);
+  color: inherit;
+}
+
+button.njrc__row { cursor: pointer; align-items: center; }
+button.njrc__row:hover { background: rgba(53, 214, 164, 0.14); border-color: rgba(53, 214, 164, 0.42); }
+button.njrc__row:focus-visible { outline: 2px solid #47e8ff; outline-offset: 2px; }
+
+/* A refusal is a receipt too, and must never be mistaken for a save. */
+.njrc__row[data-state="dropped"] {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.njrc__tick {
+  color: #35d6a4;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.njrc__row[data-state="dropped"] .njrc__tick { color: rgba(255, 255, 255, 0.45); }
+
+.njrc__line { flex: 1 1 auto; font-variant-numeric: tabular-nums; }
+
+/* The profile is a real button: the receipt opens what it landed on. */
+.njrc__where { color: #47e8ff; }
+.njrc__row[data-state="dropped"] .njrc__where { color: rgba(255, 255, 255, 0.5); }
+
+.njrc__when {
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* The third answer: talk back. Keep it and Not that are a yes/no; this is the
+   line that says you can just tell it what is wrong (owner, 2026-12-28). */
+.njap--inline .njap__say {
+  margin: 0.55rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.njap--inline .njap__saylink {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: #47e8ff;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.njap--inline .njap__saylink:hover { color: #9af2ff; }
+.njap--inline .njap__saylink:focus-visible { outline: 2px solid #47e8ff; outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+   The slip — the owner's approved "Polished" direction (his own board,
+   docs/project/design/profiles-chat, direction B), picked 2026-12-29 with two
+   changes he named: the model router goes in the header (the pane already
+   draws it) and the drag-to-stamp track does not get built. One full-width
+   Keep it, and the chat box underneath is how anything is changed.
+
+   Paper, because the thing being signed is a record. It sits in the column
+   beside the conversation, so what Jarvis understood never scrolls away from
+   the sentence correcting it.
+--------------------------------------------------------------------------- */
+.njap--slip .njap__card {
+  gap: 0.55rem;
+  border-radius: 14px;
+  border: 1px solid #d9cfb4;
+  background: linear-gradient(180deg, #fbf7ec, #f4eedd);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.75);
+  color: #2b2622;
+}
+
+/* The slip's own head: the label left, the seal right. */
+.njap--slip .njap__eyebrow {
+  border-bottom: 1px dashed #d9cfb4;
+  padding-bottom: 0.5rem;
+}
+.njap--slip .njap__dealt {
+  color: #6f6552;
+  letter-spacing: 0.16em;
+}
+.njap--slip .njap__waits {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: #8a6d1f;
+  border: 1px solid #c9a227;
+  background: #f6edcd;
+  animation: none;
+}
+
+.njap--slip .njap__title,
+.njap--slip .njap__what {
+  color: #1d1a17;
+}
+.njap--slip .njap__what {
+  font-size: clamp(1.15rem, 3.4vw, 1.4rem);
+}
+.njap--slip .njap__why,
+.njap--slip .njap__ctx {
+  color: #6f6552;
+}
+.njap--slip .njap__mark {
+  background: #e8dfc6;
+  border-color: #d9cfb4;
+  color: #4a4336;
+}
+.njap--slip .njap__count {
+  color: #6f6552;
+  border-color: #d9cfb4;
+}
+
+/* Keep it alone on its line; everything else is quieter and below it. */
+.njap--slip .njap__acts {
+  order: 5;
+  margin-top: 0.2rem;
+}
+.njap--slip .njap__yes {
+  flex: 1 1 100%;
+  min-height: 50px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #04202a;
+  background: linear-gradient(100deg, #49e8ff, #43e9a8);
+  box-shadow: 0 10px 26px -14px #49e8ff;
+}
+.njap--slip .njap__no {
+  flex: 1 1 8rem;
+  min-height: 44px;
+  color: #4a4336;
+  background: #efe8d6;
+  border-color: #d9cfb4;
+}
+.njap--slip .njap__no:hover {
+  background: #e8dfc6;
+}
+/* "See everything on X first" drops under the buttons as a quiet second way
+   out, the way the board had it. */
+.njap--slip .njap__open {
+  order: 7;
+  min-height: 44px;
+  color: #4a4336;
+  background: #efe8d6;
+  border-color: #d9cfb4;
+}
+.njap--slip .njap__open:hover {
+  background: #e8dfc6;
+}
+.njap--slip .njap__say {
+  order: 6;
+  margin-top: 0.15rem;
+  color: #6f6552;
+}
+.njap--slip .njap__say b,
+.njap--slip .njap__saylink {
+  color: #1d1a17;
+}
+.njap--slip .njap__saylink {
+  text-decoration-color: #b08a1f;
+}
+
+/* The column's own heading, above the slip. */
+.njsl__live {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted, #93a0b4);
+}
+.njsl__live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--njap-key, #47e8ff);
+  box-shadow: 0 0 10px var(--njap-key, #47e8ff);
+}
+.njsl__heard {
+  margin: 0 0 0.75rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-line, #253040);
+  background: color-mix(in oklab, var(--color-elevated, #1b2430) 55%, transparent);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--color-ink-muted, #93a0b4);
+}
+.njsl__heard b {
+  color: var(--color-ink, #e8edf5);
+}
+.njsl__empty {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--color-ink-muted, #93a0b4);
+}

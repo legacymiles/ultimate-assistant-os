@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · Dealt — card-stack deck</title>
+<meta name="mockup-label" content="Dealt">
+<meta name="mockup-reading" content="The whole Forms page in ink-blue night glass; a change is dealt face up into the thread as the only lit card on the page, and accepting folds it into a one-line green receipt that stays in the conversation as the record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink-0:#05080f; --ink-1:#070d1a; --ink-2:#0a1326; --ink-3:#0d1a32;
+  --glass:rgba(146,186,232,.07);
+  --glass-2:rgba(146,186,232,.12);
+  --line:rgba(140,180,230,.16);
+  --line-2:rgba(140,180,230,.28);
+  --text:#edf3fb; --text-2:#a7bdd7; --text-3:#7a90ad;
+  --cyan:#4ad9ff; --cyan-deep:#1aa9dc;
+  --amber:#ffb24a; --amber-dim:rgba(255,178,74,.16);
+  --green:#36c98c; --green-deep:#1f7f59;
+  --sans:'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif:'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --s:.72; --ps:1;
+}
+*{box-sizing:border-box;}
+html,body{max-width:100%;overflow-x:hidden;}
+body{
+  margin:0; padding:26px 18px 48px;
+  font-family:var(--sans);
+  background:
+    radial-gradient(900px 500px at 18% -8%, #f4f3f0 0%, rgba(244,243,240,0) 70%),
+    linear-gradient(180deg,#eae9e6 0%, #dddce0 100%);
+  color:#14161a;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer;}
+
+/* ================= board chrome ================= */
+.strip{
+  max-width:1060px;margin:0 auto 22px;display:flex;align-items:center;gap:12px;
+  padding:13px 16px;border:1px solid rgba(20,22,26,.14);border-radius:12px;
+  background:rgba(255,255,255,.64);
+}
+.strip .d{width:9px;height:9px;border-radius:50%;background:#0d1a32;flex:none;}
+.strip h1{margin:0;font-size:14px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;}
+.board{max-width:1060px;margin:0 auto;display:flex;flex-direction:column;gap:38px;align-items:center;}
+.slot{display:flex;flex-direction:column;gap:10px;max-width:100%;}
+.wlabel{
+  font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+  color:#4a5160;font-variant-numeric:tabular-nums;
+}
+.shot{overflow:hidden;border-radius:18px;box-shadow:0 34px 64px -34px rgba(5,10,24,.72);}
+.shot.desk{width:calc(1440px * var(--s));height:calc(1510px * var(--s));}
+.shot.ph{width:calc(390px * var(--ps));height:calc(900px * var(--ps));}
+.frame{transform-origin:top left;}
+.frame.desk{width:1440px;height:1510px;transform:scale(var(--s));}
+.frame.ph{width:390px;height:900px;transform:scale(var(--ps));}
+@media (max-width:1100px){ :root{--s:.60;} }
+@media (max-width:900px){  :root{--s:.48;} }
+@media (max-width:720px){  :root{--s:.38;} }
+@media (max-width:470px){  :root{--s:.26; --ps:.84;} }
+
+/* ================= the page ================= */
+.pg{
+  width:100%;height:100%;display:flex;color:var(--text);position:relative;isolation:isolate;
+  background:
+    radial-gradient(760px 560px at 78% 34%, rgba(74,217,255,.09) 0%, rgba(74,217,255,0) 64%),
+    radial-gradient(900px 600px at 6% 100%, rgba(31,127,89,.07) 0%, rgba(31,127,89,0) 60%),
+    linear-gradient(180deg, var(--ink-2) 0%, var(--ink-1) 52%, var(--ink-0) 100%);
+}
+.pg::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    repeating-linear-gradient(90deg, rgba(140,180,230,.035) 0 1px, rgba(0,0,0,0) 1px 112px);
+}
+.pg > *{position:relative;z-index:1;}
+
+/* ---- left rail ---- */
+.rail{
+  flex:none;width:84px;border-right:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(146,186,232,.06), rgba(146,186,232,.01));
+  display:flex;flex-direction:column;align-items:center;padding:14px 6px 16px;gap:4px;
+}
+.rail .apps{
+  display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:44px;
+  border:1px solid var(--line);border-radius:10px;background:var(--glass);
+  font-size:11px;font-weight:600;color:var(--text-2);letter-spacing:.02em;margin-bottom:8px;
+}
+.nav{
+  width:100%;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  border:1px solid transparent;border-radius:12px;background:none;position:relative;
+  color:var(--text-3);padding:8px 2px;
+}
+.nav svg{width:19px;height:19px;display:block;}
+.nav span{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;}
+.nav.on{
+  color:var(--cyan);border-color:rgba(74,217,255,.34);
+  background:linear-gradient(180deg, rgba(74,217,255,.16), rgba(74,217,255,.05));
+  box-shadow:0 0 22px -6px rgba(74,217,255,.5), inset 0 1px 0 rgba(176,232,255,.2);
+}
+.nav.on::before{
+  content:"";position:absolute;left:-7px;top:16px;bottom:16px;width:3px;border-radius:99px;
+  background:var(--cyan);box-shadow:0 0 12px rgba(74,217,255,.9);
+}
+
+/* ---- content shell ---- */
+.shell{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;}
+.topbar{
+  flex:none;height:56px;display:flex;align-items:center;gap:16px;
+  padding:0 28px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(146,186,232,.06), rgba(146,186,232,0));
+}
+.mark{font-size:15px;font-weight:700;letter-spacing:.3em;}
+.standing{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--text-2);}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 0 rgba(74,217,255,.55);animation:pulse 2.6s ease-out infinite;}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,217,255,.5);}70%{box-shadow:0 0 0 9px rgba(74,217,255,0);}100%{box-shadow:0 0 0 0 rgba(74,217,255,0);}}
+.topbar .right{margin-left:auto;font-size:12px;color:var(--text-3);letter-spacing:.02em;}
+
+.body{flex:1 1 auto;min-height:0;display:flex;gap:24px;padding:26px 28px 0;}
+.main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;}
+.aside{flex:none;width:420px;align-self:stretch;position:sticky;top:0;}
+
+/* ---- hero ---- */
+h2.title{
+  font-family:var(--serif);font-weight:400;font-size:46px;line-height:1.06;margin:0 0 10px;
+  letter-spacing:-.01em;
+}
+.lede{margin:0;font-size:13.5px;line-height:1.6;color:var(--text-2);max-width:720px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px;}
+.chip-nav{
+  height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:99px;
+  border:1px solid var(--line);background:var(--glass);color:var(--text-2);
+  font-size:12.5px;font-weight:500;
+}
+.chip-nav.on{
+  color:#04121a;background:linear-gradient(180deg,#8ae8ff,#4ad9ff);border-color:transparent;font-weight:600;
+  box-shadow:0 0 26px -8px rgba(74,217,255,.8);
+}
+
+/* ---- sections ---- */
+.sec{margin-bottom:16px;}
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.sec-head h3{
+  margin:0;font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--text);
+}
+.count{
+  display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;
+  border-radius:99px;border:1px solid rgba(255,178,74,.46);background:var(--amber-dim);
+  color:var(--amber);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.hair{flex:1 1 auto;height:1px;background:linear-gradient(90deg, var(--line), rgba(140,180,230,0));}
+.sec p.note{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--text-3);max-width:760px;}
+
+/* waiting row */
+.wait-row{
+  display:flex;align-items:center;gap:14px;min-height:62px;padding:10px 16px;
+  border:1px solid rgba(255,178,74,.26);border-radius:14px;
+  background:linear-gradient(90deg, rgba(255,178,74,.09), rgba(255,178,74,.02) 60%, rgba(146,186,232,.03));
+}
+.wait-row .bead{width:9px;height:9px;border-radius:50%;flex:none;background:var(--amber);box-shadow:0 0 12px rgba(255,178,74,.8);animation:bead 3.2s ease-in-out infinite;}
+@keyframes bead{0%,100%{opacity:.55;}50%{opacity:1;}}
+.wait-row .lab{font-size:13px;color:var(--text-2);}
+.wait-row .val{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.wait-row .arrow{color:var(--text-3);font-size:13px;}
+.wait-row .dst{font-size:13px;color:var(--cyan);font-weight:500;}
+.wait-row .path{font-size:12px;color:var(--text-3);}
+.tag-wait{
+  margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;
+  border:1px solid rgba(255,178,74,.46);background:var(--amber-dim);color:var(--amber);
+  font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+}
+
+/* steps */
+.step{
+  border:1px solid var(--line);border-radius:16px;background:var(--glass);
+  padding:14px 16px;margin-bottom:10px;
+}
+.step-head{display:flex;align-items:center;gap:11px;margin-bottom:12px;}
+.num{
+  flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  border:1px solid var(--line-2);background:var(--glass-2);
+  font-size:13px;font-weight:700;color:var(--cyan);font-variant-numeric:tabular-nums;
+}
+.step-head .t{font-size:15px;font-weight:600;letter-spacing:-.01em;}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.btn{
+  height:44px;padding:0 16px;border-radius:11px;border:1px solid var(--line-2);
+  background:var(--glass-2);color:var(--text);font-size:13px;font-weight:600;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn.ghost{background:none;color:var(--text-2);font-weight:500;}
+.inp{
+  flex:1 1 220px;min-width:180px;height:44px;border-radius:11px;border:1px solid var(--line);
+  background:rgba(5,8,15,.5);display:flex;align-items:center;padding:0 14px;
+  font-size:13px;color:var(--text-3);
+}
+.sub{margin:10px 0 0;font-size:12px;color:var(--text-3);}
+
+/* profile cards */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:11px;}
+.pcard{
+  border:1px solid var(--line);border-radius:14px;padding:11px 13px 12px;
+  background:linear-gradient(180deg, rgba(146,186,232,.055), rgba(146,186,232,.015));
+  display:flex;flex-direction:column;gap:6px;
+}
+.pcard .ph{display:flex;align-items:baseline;gap:8px;}
+.pcard .nm{font-size:14.5px;font-weight:600;letter-spacing:-.01em;}
+.pcard .kd{font-size:11px;color:var(--text-3);line-height:1.4;}
+.pcard .ct{
+  font-size:11px;font-weight:600;color:var(--cyan);letter-spacing:.04em;font-variant-numeric:tabular-nums;
+}
+.dl{display:flex;flex-direction:column;gap:4px;margin:0;}
+.dl div{display:flex;gap:8px;align-items:baseline;font-size:11.5px;}
+.dl .k{color:var(--text-3);flex:none;min-width:74px;}
+.dl .v{color:var(--text);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.open{
+  background:none;border:0;padding:0 0 2px;text-align:left;font-size:11.5px;color:var(--text-2);
+  align-self:flex-start;font-variant-numeric:tabular-nums;
+  min-height:44px;display:inline-flex;align-items:center;margin:-13px 0;
+}
+.open span{border-bottom:1px dashed var(--line-2);padding-bottom:2px;}
+.use{
+  margin-top:auto;height:44px;border-radius:10px;border:1px solid var(--line-2);
+  background:var(--glass-2);font-size:12px;font-weight:600;color:var(--text);
+}
+
+.primary{
+  height:52px;padding:0 24px;border-radius:13px;border:0;
+  background:linear-gradient(90deg,#4ad9ff,#36c98c);color:#04121a;
+  font-size:15px;font-weight:700;letter-spacing:-.01em;
+  box-shadow:0 0 34px -10px rgba(74,217,255,.8);
+  opacity:.55;
+}
+
+/* dock */
+.dock{
+  flex:none;height:58px;margin-top:14px;display:flex;align-items:center;gap:14px;
+  padding:0 28px;border-top:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(146,186,232,0), rgba(146,186,232,.06));
+}
+.dock .pill, .pdock .pill{
+  height:44px;padding:0 15px;border-radius:99px;border:1px solid var(--line-2);background:var(--glass-2);
+  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text);
+}
+.dock .st, .pdock .st{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums;}
+.dot-g{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(54,201,140,.8);}
+.dot-a{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px rgba(255,178,74,.8);}
+.dock .quiet, .pdock .quiet{font-size:12px;color:var(--text-3);}
+.dock .end{margin-left:auto;}
+
+/* ================= the chat ================= */
+.chat{
+  display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;
+  background:
+    radial-gradient(420px 360px at 50% 62%, rgba(74,217,255,.10) 0%, rgba(74,217,255,0) 66%),
+    linear-gradient(180deg, rgba(13,26,50,.92) 0%, rgba(7,13,26,.96) 60%, rgba(5,8,15,.98) 100%);
+  box-shadow:0 26px 54px -28px rgba(5,10,24,.85), inset 0 1px 0 rgba(176,208,240,.09);
+  overflow:hidden;
+}
+.chat.desk{height:100%;}
+.chat.desk .thread{justify-content:flex-end;}
+.chead{
+  flex:none;display:flex;align-items:center;gap:11px;padding:12px 15px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(146,186,232,.07), rgba(146,186,232,0));
+}
+.avatar{
+  flex:none;width:28px;height:28px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, #8cf0ff 0%, #4ad9ff 38%, #1177b8 100%);
+  box-shadow:0 0 0 3px rgba(74,217,255,.14), 0 0 16px rgba(74,217,255,.45);
+}
+.chead .who{min-width:0;}
+.chead .nm{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.2;}
+.chip-m{
+  display:inline-flex;align-items:center;gap:6px;margin-top:3px;padding:2px 8px;border-radius:99px;
+  border:1px solid var(--line-2);background:var(--glass);font-size:10.5px;color:var(--text-2);
+  letter-spacing:.03em;
+}
+.kept{
+  margin-left:auto;text-align:right;flex:none;
+  font-size:11px;color:var(--green);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.04em;
+}
+.thread{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:11px;padding:14px 15px 10px;}
+
+/* receipt */
+.rcpt{
+  display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:10px;
+  border:1px solid rgba(54,201,140,.26);
+  background:linear-gradient(90deg, rgba(54,201,140,.10), rgba(54,201,140,.025));
+  font-size:12px;color:var(--text-2);min-height:44px;
+}
+.rcpt .ck{
+  flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(54,201,140,.2);border:1px solid rgba(54,201,140,.5);color:var(--green);
+}
+.rcpt .ck svg{width:10px;height:10px;}
+.rcpt b{color:var(--text);font-weight:600;}
+.rcpt .to{color:var(--green);font-weight:600;}
+.rcpt .when{color:var(--text-3);font-variant-numeric:tabular-nums;}
+.rcpt .undo{
+  margin-left:auto;background:none;border:0;padding:0 2px;font-size:11px;color:var(--text-3);
+  min-height:44px;display:inline-flex;align-items:center;margin-block:-8px;
+}
+.rcpt .undo span{border-bottom:1px dashed rgba(140,180,230,.3);padding-bottom:2px;}
+
+/* messages */
+.msg{max-width:88%;font-size:13px;line-height:1.55;padding:10px 13px;border-radius:14px;}
+.msg.me{
+  align-self:flex-end;background:linear-gradient(180deg, rgba(74,217,255,.17), rgba(74,217,255,.08));
+  border:1px solid rgba(74,217,255,.3);border-bottom-right-radius:5px;color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.msg.jv{
+  align-self:flex-start;background:var(--glass);border:1px solid var(--line);
+  border-bottom-left-radius:5px;color:var(--text-2);
+}
+.msg.jv b{color:var(--text);font-weight:600;}
+
+/* THE DEALT CARD */
+.dealt{
+  position:relative;border-radius:16px;padding:14px 15px 15px;
+  border:1px solid rgba(74,217,255,.52);
+  background:
+    radial-gradient(260px 180px at 50% 0%, rgba(74,217,255,.20) 0%, rgba(74,217,255,0) 70%),
+    linear-gradient(180deg, #112a44 0%, #0b1c32 58%, #091525 100%);
+  box-shadow:0 0 0 1px rgba(74,217,255,.10), 0 18px 46px -16px rgba(74,217,255,.42), inset 0 1px 0 rgba(176,232,255,.22);
+  animation:idle 5.2s ease-in-out infinite;
+}
+@keyframes idle{
+  0%,100%{box-shadow:0 0 0 1px rgba(74,217,255,.10), 0 18px 46px -18px rgba(74,217,255,.34), inset 0 1px 0 rgba(176,232,255,.22);}
+  50%    {box-shadow:0 0 0 1px rgba(74,217,255,.20), 0 20px 56px -14px rgba(74,217,255,.58), inset 0 1px 0 rgba(176,232,255,.3);}
+}
+@media (prefers-reduced-motion:reduce){ .dealt,.pulse,.bead{animation:none;} }
+.dealt .top{display:flex;align-items:center;gap:9px;margin-bottom:11px;}
+.eyebrow{
+  font-size:10.5px;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--cyan);
+}
+.dest{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:7px 11px;
+  border:1px solid var(--line-2);border-radius:11px;background:rgba(5,8,15,.46);text-align:left;
+}
+.plate{
+  flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  background:linear-gradient(180deg, rgba(74,217,255,.3), rgba(74,217,255,.12));
+  border:1px solid rgba(74,217,255,.4);color:#d8f6ff;font-size:13px;font-weight:700;
+}
+.dest .dn{font-size:13.5px;font-weight:600;}
+.dest .dp{font-size:11.5px;color:var(--text-3);}
+.dest .chev{margin-left:auto;color:var(--text-3);display:flex;}
+.dest .chev svg{width:15px;height:15px;}
+.flabel{
+  margin:13px 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--text-3);
+}
+.fvalue{
+  font-family:var(--serif);font-weight:400;font-size:38px;line-height:1.08;letter-spacing:-.01em;
+  color:#f4faff;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 36px rgba(74,217,255,.35);
+}
+.prov{margin:9px 0 13px;font-size:11.5px;line-height:1.5;color:var(--text-3);}
+.acts{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.keep{
+  height:46px;padding:0 20px;border-radius:12px;border:0;
+  background:linear-gradient(90deg,#4ad9ff 0%, #36c98c 100%);color:#04121a;
+  font-size:14px;font-weight:700;letter-spacing:-.01em;
+  box-shadow:0 10px 26px -12px rgba(74,217,255,.9);
+}
+.nope{
+  height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line-2);
+  background:rgba(5,8,15,.3);color:var(--text-2);font-size:13.5px;font-weight:600;
+}
+.wrong{
+  margin-left:auto;height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0 2px;
+  font-size:11.5px;color:var(--text-3);
+}
+.wrong span{border-bottom:1px dashed rgba(140,180,230,.32);padding-bottom:2px;}
+
+/* compact re-deal */
+.dealt.small{padding:12px 13px 13px;}
+.dealt.small .fvalue{font-size:27px;}
+.dealt.small .flabel{margin-top:10px;}
+.dealt.small .acts{margin-top:2px;}
+.dealt.small .keep,.dealt.small .nope{height:44px;font-size:13px;padding:0 16px;}
+.struck{color:var(--text-3);text-decoration:line-through;font-size:11.5px;}
+
+/* composer */
+.composer{
+  flex:none;border-top:1px solid var(--line);padding:11px 13px 12px;
+  background:linear-gradient(180deg, rgba(146,186,232,.02), rgba(146,186,232,.07));
+}
+.cbox{
+  min-height:46px;display:flex;align-items:center;padding:0 13px;border-radius:12px;
+  border:1px solid var(--line-2);background:rgba(5,8,15,.52);
+  font-size:12.5px;color:var(--text-3);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.crow{display:flex;align-items:center;gap:8px;margin-top:9px;}
+.cbtn{
+  height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--line-2);background:var(--glass-2);
+  font-size:12.5px;font-weight:600;color:var(--text-2);display:inline-flex;align-items:center;gap:7px;
+}
+.cbtn svg{width:15px;height:15px;}
+.cbtn.send{
+  margin-left:auto;border:0;background:linear-gradient(90deg,#4ad9ff,#2fb7e8);color:#04121a;padding:0 20px;
+  box-shadow:0 10px 24px -14px rgba(74,217,255,.95);
+}
+.enter{margin:8px 2px 0;font-size:11px;color:var(--text-3);}
+
+/* ================= phone ================= */
+.pg.ph{flex-direction:column;overflow:hidden;}
+.pg.ph .topbar{height:50px;padding:0 14px;gap:10px;}
+.pg.ph .mark{font-size:13px;letter-spacing:.26em;}
+.pg.ph .standing{font-size:9.5px;letter-spacing:.12em;}
+.pg.ph .topbar .right{font-size:10.5px;}
+.prail{
+  flex:none;display:flex;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(146,186,232,.05), rgba(146,186,232,0));
+}
+.prail button{
+  flex:1 1 0;min-width:0;height:44px;border-radius:10px;border:1px solid transparent;background:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--text-3);
+}
+.prail button svg{width:15px;height:15px;}
+.prail button span{font-size:8px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;}
+.prail button.on{
+  color:var(--cyan);border-color:rgba(74,217,255,.34);
+  background:linear-gradient(180deg, rgba(74,217,255,.16), rgba(74,217,255,.04));
+}
+.pbody{flex:1 1 auto;min-height:0;padding:14px 14px 0;overflow:hidden;}
+.pg.ph h2.title{font-size:38px;margin-bottom:8px;}
+.pg.ph .lede{font-size:12px;line-height:1.55;}
+.pg.ph .chips{margin:13px 0 16px;gap:6px;}
+.pg.ph .chip-nav{height:44px;padding:0 13px;font-size:11.5px;}
+.pg.ph .wait-row{flex-wrap:wrap;gap:8px 10px;padding:11px 13px;}
+.pg.ph .wait-row .tag-wait{margin-left:0;}
+.pg.ph .step{padding:13px 14px;}
+
+.sheet{
+  position:absolute;left:0;right:0;bottom:52px;height:556px;z-index:5;
+  border-top:1px solid rgba(74,217,255,.2);border-radius:20px 20px 0 0;
+  background:
+    radial-gradient(420px 320px at 50% 46%, rgba(74,217,255,.11) 0%, rgba(74,217,255,0) 66%),
+    linear-gradient(180deg, rgba(13,26,50,.985) 0%, rgba(7,13,26,.99) 56%, rgba(5,8,15,1) 100%);
+  box-shadow:0 -24px 60px -18px rgba(3,7,16,.9), inset 0 1px 0 rgba(176,232,255,.14);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.grab{flex:none;padding:8px 0 4px;display:flex;justify-content:center;}
+.grab span{display:block;width:44px;height:5px;border-radius:99px;background:rgba(166,188,214,.4);}
+.sheet .chead{padding:8px 13px 9px;}
+.sheet .avatar{width:24px;height:24px;}
+.sheet .chead .nm{font-size:13.5px;}
+.sheet .thread{gap:9px;padding:11px 13px 8px;}
+.sheet .fvalue{font-size:29px;}
+.sheet .dealt{padding:12px 13px 13px;}
+.sheet .prov{margin:8px 0 11px;}
+.sheet .msg{font-size:12.5px;padding:9px 12px;}
+.sheet .composer{padding:9px 12px 11px;}
+.pdock{
+  position:absolute;left:0;right:0;bottom:0;height:52px;z-index:6;
+  display:flex;align-items:center;gap:7px;padding:0 10px;
+  border-top:1px solid var(--line);background:linear-gradient(180deg, rgba(10,19,38,.95), rgba(5,8,15,.98));
+}
+.pdock .pill{height:44px;padding:0 11px;font-size:11px;}
+.pdock .st{font-size:9.5px;gap:5px;}
+.pdock .quiet{font-size:9.5px;}
+</style>
+</head>
+<body>
+
+<header class="strip"><span class="d"></span><h1>A · Dealt — card-stack deck</h1></header>
+
+<div class="board">
+
+<!-- ============================================================= DESKTOP -->
+<section class="slot">
+  <div class="wlabel">Desktop · 1440</div>
+  <div class="shot desk"><div class="frame desk">
+    <div class="pg">
+
+      <!-- rail -->
+      <nav class="rail">
+        <button class="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Apps</button>
+        <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg><span>Jarvis</span></button>
+        <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Dashboard</span></button>
+        <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 12.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 3v-4.4A7.5 7.5 0 0 1 4.5 12 7.5 7.5 0 0 1 12 4.5h.5A7.5 7.5 0 0 1 20 12.5Z"/></svg><span>Chat</span></button>
+        <button class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M10.5 9.2 15 12l-4.5 2.8Z"/></svg><span>Studio</span></button>
+        <button class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 3.5h8.5L19 8v12.5H6Z" stroke-linejoin="round"/><path d="M14 3.6V8.5h4.8"/><path d="M9 12.5h6M9 16h4"/></svg><span>Forms</span></button>
+        <button class="nav"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg><span>More</span></button>
+      </nav>
+
+      <div class="shell">
+        <div class="topbar">
+          <div class="mark">JARVIS</div>
+          <div class="standing"><span class="pulse"></span>Standing by</div>
+          <div class="right">your assistant</div>
+        </div>
+
+        <div class="body">
+          <!-- ---------------- main ---------------- -->
+          <main class="main">
+            <h2 class="title">Forms</h2>
+            <p class="lede">Applications, sign-ups and benefits portals, filled in from what you have on file — yours or your business's. Tell the chat a detail and it waits here for your yes. Nothing is ever submitted for you.</p>
+
+            <div class="chips">
+              <button class="chip-nav on">Chat</button>
+              <button class="chip-nav">Waiting for you</button>
+              <button class="chip-nav">Fill a form</button>
+              <button class="chip-nav">Your profiles</button>
+              <button class="chip-nav">From your browser</button>
+            </div>
+
+            <!-- waiting -->
+            <section class="sec">
+              <div class="sec-head"><h3>Waiting for you</h3><span class="count">1</span><span class="hair"></span></div>
+              <p class="note">Details the chat was told, and anything it was asked to take off. You answer each one on its card in the chat — this is just the list of them.</p>
+              <div class="wait-row">
+                <span class="bead"></span>
+                <span class="lab">Date of birth —</span>
+                <span class="val">March 14, 1990</span>
+                <span class="arrow">→</span>
+                <span class="dst">My Profile</span>
+                <span class="path">· Details</span>
+                <span class="tag-wait">waiting on you</span>
+              </div>
+            </section>
+
+            <!-- fill a form -->
+            <section class="sec">
+              <div class="sec-head"><h3>Fill a form</h3><span class="hair"></span></div>
+              <p class="note">Jarvis reads every box on the page you choose, says what it is putting in each one and where that came from, fills them, then reads them back to check they took.</p>
+
+              <div class="step">
+                <div class="step-head"><span class="num">1</span><span class="t">Which page has the form on it?</span></div>
+                <div class="row">
+                  <button class="btn">Show my open pages</button>
+                  <div class="inp">The form's web address</div>
+                  <button class="btn ghost">Hold it for me</button>
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-head"><span class="num">2</span><span class="t">Whose form is this?</span></div>
+                <p class="note" style="margin:0">Answering from everything on file — your own details and every profile.</p>
+                <div class="cards">
+
+                  <article class="pcard">
+                    <div class="ph"><span class="nm">My Profile</span></div>
+                    <div class="kd">You · Car, documents, health</div>
+                    <div class="ct">12 saved details</div>
+                    <div class="dl">
+                      <div><span class="k">Phone</span><span class="v">(555) 014-2290</span></div>
+                      <div><span class="k">Home address</span><span class="v">418 Alder St, Apt 3</span></div>
+                      <div><span class="k">Driver's licence</span><span class="v">Expires Aug 2028</span></div>
+                    </div>
+                    <button class="open"><span>Open it — all 12 details</span></button>
+                    <button class="use">Use this one for the form</button>
+                  </article>
+
+                  <article class="pcard">
+                    <div class="ph"><span class="nm">Car</span></div>
+                    <div class="kd">Vehicle · 2019 Civic · silver</div>
+                    <div class="ct">5 saved details</div>
+                    <div class="dl">
+                      <div><span class="k">Plate</span><span class="v">8KTR 214</span></div>
+                      <div><span class="k">Provider</span><span class="v">Clearway Auto</span></div>
+                      <div><span class="k">Renews</span><span class="v">Mar 2, 2027</span></div>
+                    </div>
+                    <button class="open"><span>Open it — all 5 details</span></button>
+                    <button class="use">Use this one for the form</button>
+                  </article>
+
+                  <article class="pcard">
+                    <div class="ph"><span class="nm">School</span></div>
+                    <div class="kd">School · Lincoln Elementary · Grade 4</div>
+                    <div class="ct">7 saved details</div>
+                    <div class="dl">
+                      <div><span class="k">Grade</span><span class="v">4 · Room 12</span></div>
+                      <div><span class="k">Pickup</span><span class="v">3:05 pm, east gate</span></div>
+                      <div><span class="k">Phone</span><span class="v">(555) 010-3300</span></div>
+                    </div>
+                    <button class="open"><span>Open it — all 7 details</span></button>
+                    <button class="use">Use this one for the form</button>
+                  </article>
+
+                  <article class="pcard">
+                    <div class="ph"><span class="nm">Harbor Prints</span></div>
+                    <div class="kd">Business · T-shirt printing · since 2024</div>
+                    <div class="ct">34 saved details</div>
+                    <div class="dl">
+                      <div><span class="k">Orders</span><span class="v">orders@example.com</span></div>
+                      <div><span class="k">Suppliers</span><span class="v">supply@example.com</span></div>
+                      <div><span class="k">Payouts</span><span class="v">billing@example.com</span></div>
+                    </div>
+                    <button class="open"><span>Open it — all 34 details</span></button>
+                    <button class="use">Use this one for the form</button>
+                  </article>
+
+                  <article class="pcard">
+                    <div class="ph"><span class="nm">My Son</span></div>
+                    <div class="kd">Person · 9 · 4th grade</div>
+                    <div class="ct">29 saved details</div>
+                    <div class="dl">
+                      <div><span class="k">Full name</span><span class="v">Leo Marquez</span></div>
+                      <div><span class="k">Birthday</span><span class="v">Jun 2, 2017</span></div>
+                      <div><span class="k">Shoe size</span><span class="v">2Y</span></div>
+                    </div>
+                    <button class="open"><span>Open it — all 29 details</span></button>
+                    <button class="use">Use this one for the form</button>
+                  </article>
+
+                  <article class="pcard">
+                    <div class="ph"><span class="nm">Resale shop</span></div>
+                    <div class="kd">Business · eBay · sneakers and vintage</div>
+                    <div class="ct">4 saved details</div>
+                    <div class="dl">
+                      <div><span class="k">Store</span><span class="v">harbor_finds</span></div>
+                      <div><span class="k">Payouts</span><span class="v">Ridgeline Credit Union</span></div>
+                      <div><span class="k">Label printer</span><span class="v">Rollo, 4×6</span></div>
+                    </div>
+                    <button class="open"><span>Open it — all 4 details</span></button>
+                    <button class="use">Use this one for the form</button>
+                  </article>
+
+                </div>
+              </div>
+
+              <div class="step">
+                <div class="step-head"><span class="num">3</span><span class="t">Read it and fill it in</span></div>
+                <button class="primary">Read the form and fill it</button>
+                <p class="sub">Pick a page in step 1 and this turns on.</p>
+              </div>
+            </section>
+
+            <!-- browser -->
+            <section class="sec">
+              <div class="sec-head"><h3>From your browser</h3><span class="hair"></span></div>
+              <p class="note">The browser extension reads what you type into a job or benefits application and offers it here. Nothing leaves your record until you press save.</p>
+              <button class="btn">Set up in one click</button>
+            </section>
+          </main>
+
+          <!-- ---------------- chat ---------------- -->
+          <aside class="aside">
+            <div class="chat desk">
+              <div class="chead">
+                <span class="avatar"></span>
+                <div class="who">
+                  <div class="nm">Forms chat</div>
+                  <span class="chip-m">Opus 5 · my subscription</span>
+                </div>
+                <div class="kept">3 kept today</div>
+              </div>
+
+              <div class="thread">
+                <div class="rcpt">
+                  <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg></span>
+                  <span><b>Full name</b> — SAM RIVERA → <span class="to">My Profile</span></span>
+                  <span class="when">· kept 19:29</span>
+                  <button class="undo"><span>undo</span></button>
+                </div>
+                <div class="rcpt">
+                  <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg></span>
+                  <span><b>Email</b> — sam@example.com → <span class="to">My Profile</span></span>
+                  <span class="when">· kept 19:33</span>
+                  <button class="undo"><span>undo</span></button>
+                </div>
+
+                <div class="msg me">my birthday is 03-14-1990</div>
+
+                <div class="msg jv">Got it — <b>Date of birth: March 14, 1990</b>, for your profile (My Profile). I read "03-14-1990" as March 14, 1990. Nothing is saved until you take it.</div>
+
+                <!-- THE DEALT CARD -->
+                <div class="dealt">
+                  <div class="top"><span class="eyebrow">Dealt</span><span class="tag-wait">waiting on you</span></div>
+                  <button class="dest">
+                    <span class="plate">S</span>
+                    <span class="dn">My Profile</span>
+                    <span class="dp">· Details</span>
+                    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+                  </button>
+                  <div class="flabel">Date of birth</div>
+                  <div class="fvalue">March 14, 1990</div>
+                  <p class="prov">You told Jarvis in the Forms chat ("03-14-1990").</p>
+                  <div class="acts">
+                    <button class="keep">Keep it</button>
+                    <button class="nope">Not that</button>
+                    <button class="wrong"><span>Wrong profile?</span></button>
+                  </div>
+                </div>
+
+                <div class="msg me">no that ones for Harbor Prints</div>
+                <div class="msg jv">Moved it. Date of birth now goes to <b>Harbor Prints</b> — say the word and I'll put it through.</div>
+
+                <div class="dealt small">
+                  <div class="top"><span class="eyebrow">Dealt</span><span class="tag-wait">waiting on you</span></div>
+                  <button class="dest">
+                    <span class="plate">H</span>
+                    <span class="dn">Harbor Prints</span>
+                    <span class="dp">· Details</span>
+                    <span class="struck">My Profile</span>
+                    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+                  </button>
+                  <div class="flabel">Date of birth</div>
+                  <div class="fvalue">March 14, 1990</div>
+                  <div class="acts" style="margin-top:11px">
+                    <button class="keep">Keep it</button>
+                    <button class="nope">Not that</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="composer">
+                <div class="cbox">"My EIN is 88-1234567" · "Fill the form on the DMV tab"…</div>
+                <div class="crow">
+                  <button class="cbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.6"/><circle cx="9" cy="10.5" r="1.7"/><path d="m5 16.5 4.2-3.6 3.3 2.6 2.6-2 4.4 3.6"/></svg>Picture</button>
+                  <button class="cbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9.2" y="3" width="5.6" height="10.5" rx="2.8"/><path d="M6 11.6a6 6 0 0 0 12 0"/><path d="M12 17.6V21"/></svg>Talk</button>
+                  <button class="cbtn send">Send</button>
+                </div>
+                <p class="enter">Enter to send</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- dock -->
+        <div class="dock">
+          <button class="pill">Talk</button>
+          <button class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:14px;height:14px"><rect x="9.2" y="3" width="5.6" height="10.5" rx="2.8"/><path d="M6 11.6a6 6 0 0 0 12 0"/><path d="M12 17.6V21"/></svg>Voice</button>
+          <span class="st"><span class="dot-g"></span>4 of 4 ready on this PC</span>
+          <span class="quiet">voice off · Hadley</span>
+          <span class="st end"><span class="dot-a"></span>0 in the queue</span>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============================================================= PHONE -->
+<section class="slot">
+  <div class="wlabel">Phone · 390</div>
+  <div class="shot ph"><div class="frame ph">
+    <div class="pg ph">
+
+      <div class="topbar">
+        <div class="mark">JARVIS</div>
+        <div class="standing"><span class="pulse"></span>Standing by</div>
+        <div class="right">your assistant</div>
+      </div>
+
+      <div class="prail">
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg><span>Apps</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg><span>Jarvis</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg><span>Dash</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 12.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 3v-4.4A7.5 7.5 0 0 1 4.5 12 7.5 7.5 0 0 1 12 4.5h.5A7.5 7.5 0 0 1 20 12.5Z"/></svg><span>Chat</span></button>
+        <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M10.5 9.2 15 12l-4.5 2.8Z"/></svg><span>Studio</span></button>
+        <button class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 3.5h8.5L19 8v12.5H6Z" stroke-linejoin="round"/><path d="M14 3.6V8.5h4.8"/><path d="M9 12.5h6M9 16h4"/></svg><span>Forms</span></button>
+        <button><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg><span>More</span></button>
+      </div>
+
+      <div class="pbody">
+        <h2 class="title">Forms</h2>
+        <p class="lede">Applications, sign-ups and benefits portals, filled in from what you have on file — yours or your business's. Tell the chat a detail and it waits here for your yes. Nothing is ever submitted for you.</p>
+
+        <div class="chips">
+          <button class="chip-nav on">Chat</button>
+          <button class="chip-nav">Waiting for you</button>
+          <button class="chip-nav">Fill a form</button>
+        </div>
+
+        <section class="sec">
+          <div class="sec-head"><h3>Waiting for you</h3><span class="count">1</span><span class="hair"></span></div>
+          <div class="wait-row">
+            <span class="bead"></span>
+            <span class="lab">Date of birth —</span>
+            <span class="val">March 14, 1990</span>
+            <span class="arrow">→</span>
+            <span class="dst">My Profile</span>
+            <span class="path">· Details</span>
+            <span class="tag-wait">waiting on you</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- bottom sheet -->
+      <div class="sheet">
+        <div class="grab"><span></span></div>
+        <div class="chead">
+          <span class="avatar"></span>
+          <div class="who">
+            <div class="nm">Forms chat</div>
+            <span class="chip-m">Opus 5 · my subscription</span>
+          </div>
+          <div class="kept">3 kept today</div>
+        </div>
+
+        <div class="thread">
+          <div class="rcpt">
+            <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg></span>
+            <span><b>Email</b> — sam@example.com → <span class="to">My Profile</span></span>
+            <button class="undo"><span>undo</span></button>
+          </div>
+
+          <div class="msg me">my birthday is 03-14-1990</div>
+
+          <div class="dealt">
+            <div class="top"><span class="eyebrow">Dealt</span><span class="tag-wait">waiting on you</span></div>
+            <button class="dest">
+              <span class="plate">S</span>
+              <span class="dn">My Profile</span>
+              <span class="dp">· Details</span>
+              <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+            </button>
+            <div class="flabel">Date of birth</div>
+            <div class="fvalue">March 14, 1990</div>
+            <p class="prov">You told Jarvis in the Forms chat ("03-14-1990").</p>
+            <div class="acts">
+              <button class="keep">Keep it</button>
+              <button class="nope">Not that</button>
+              <button class="wrong"><span>Wrong profile?</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="cbox">"My EIN is 88-1234567" · "Fill the form on the DMV tab"…</div>
+          <div class="crow">
+            <button class="cbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.6"/><circle cx="9" cy="10.5" r="1.7"/><path d="m5 16.5 4.2-3.6 3.3 2.6 2.6-2 4.4 3.6"/></svg>Picture</button>
+            <button class="cbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9.2" y="3" width="5.6" height="10.5" rx="2.8"/><path d="M6 11.6a6 6 0 0 0 12 0"/><path d="M12 17.6V21"/></svg>Talk</button>
+            <button class="cbtn send">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pdock">
+        <button class="pill">Talk</button>
+        <button class="pill" style="padding:0 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:13px;height:13px"><rect x="9.2" y="3" width="5.6" height="10.5" rx="2.8"/><path d="M6 11.6a6 6 0 0 0 12 0"/><path d="M12 17.6V21"/></svg>Voice</button>
+        <span class="st"><span class="dot-g"></span>4 of 4 ready</span>
+        <span class="quiet">voice off · Hadley</span>
+        <span class="st" style="margin-left:auto"><span class="dot-a"></span>0 in queue</span>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+</div>
+</body>
+</html>

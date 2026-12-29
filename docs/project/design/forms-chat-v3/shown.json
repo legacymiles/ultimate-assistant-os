@@ -1,0 +1,9 @@
+{
+ "deliveries": [
+  {
+   "at": "2026-12-29T17:41:23.651Z",
+   "how": "Owner pointed at his own approved board (docs/project/design/profiles-chat/board-one.html) and picked B Polished with two changes: add the LLM router dropdown, drop the drag-to-confirm slider. Rebuilt that screen with both and sent the render to his screen with SendUserFile (docs/screenshots/forms-chat-v3/polished-built.jpg).",
+   "screens": 1
+  }
+ ]
+}

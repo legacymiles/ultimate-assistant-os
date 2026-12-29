@@ -215,9 +215,9 @@ export function alreadyOnBoard(data: ProfilesData | null | undefined, fact: Pick
  * Add what the chat was told, skipping anything already asked or already filed.
  *
  * A repeat of a PENDING fact is dropped silently — the owner is looking at that
- * card right now and a second identical one is noise. A repeat of a fact they
- * already said no to is dropped too: "not that" is an answer, and asking again
- * is how a confirm step stops being read.
+ * card right now and a second identical one is noise. A fact they already said
+ * no to is different: saying it again is them changing their mind, so the card
+ * comes back as a fresh question rather than being refused.
  *
  * A fact with the same label but a DIFFERENT value is not a repeat, it is a
  * correction, so it replaces the pending one and comes back as added.
@@ -293,20 +293,26 @@ export function addFacts(
 
     const at = facts.findIndex((f) => f.state !== "kept" && sameTarget(f, fact));
     if (at >= 0) {
+      // SAYING IT AGAIN AFTER A NO IS A NEW INSTRUCTION, NOT A REPEAT.
+      //
+      // This used to answer "You already said no to that" and leave the detail
+      // unsaved (owner, 2026-12-28, measured in the Forms chat: he typed his
+      // birthday a second time and got told to "say it again in different
+      // words"). Jarvis re-asking by itself would be nagging; the owner
+      // raising it again is him changing his mind, and making him find
+      // different words for a date is exactly the repeating-himself he keeps
+      // objecting to. So the settled card comes back as a fresh question.
+      if (facts[at].state === "dropped") {
+        facts[at] = { ...fact, id: facts[at].id };
+        added.push(facts[at]);
+        continue;
+      }
       if (removal) {
-        skipped.push(
-          facts[at].state === "dropped"
-            ? `You already said to keep that ${fact.k}.`
-            : `Taking off that ${fact.k} is already waiting for your yes.`,
-        );
+        skipped.push(`Taking off that ${fact.k} is already waiting for your yes.`);
         continue;
       }
       if (normalise(facts[at].v) === normalise(fact.v)) {
-        skipped.push(
-          facts[at].state === "dropped"
-            ? `You already said no to that ${fact.k}.`
-            : `That ${fact.k} is already waiting for your yes.`,
-        );
+        skipped.push(`That ${fact.k} is already waiting for your yes.`);
         continue;
       }
       facts[at] = fact; // a correction

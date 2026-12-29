@@ -37,6 +37,9 @@ export function ApprovalPopup({
   onMemory,
   onProfile,
   onOpenProfile,
+  inline = false,
+  onSay,
+  slip = false,
 }: {
   approvals: Approval[];
   /** A harness gate: yes, "always" for this kind, or no. Returns what to say back. */
@@ -47,6 +50,38 @@ export function ApprovalPopup({
   onProfile?: (factId: string, yes: boolean) => string | Promise<string>;
   /** Show the whole profile this card is about, so a yes is not blind. */
   onOpenProfile?: (profileId: string, name: string) => void;
+  /**
+   * Draw the card in the conversation instead of over the page (owner,
+   * 2026-12-28: *"just change how the chat looks, i should text and i should
+   * get respones back"*). A centred modal left the Forms chat saying "answer
+   * it on the card at the bottom of your screen" — the going and looking he
+   * had already told us to stop. Inline, it is dealt into the thread right
+   * under the reply that proposed it: same card, same words, same buttons, in
+   * the place he is reading. It also keeps its hands off the keyboard here,
+   * because Y and N belong to the message box he is typing in.
+   */
+  inline?: boolean;
+  /**
+   * "Change it" — puts the cursor in the chat's own box.
+   *
+   * Owner, 2026-12-28: *"i dont see the chat at the bottom of the keep it?
+   * how will users respond and say what they want to change i keep saying
+   * that"*. Keep it and Not that are only two of the three answers; the third
+   * is telling it what is wrong, and that has to be offered ON the card, not
+   * left for him to work out.
+   */
+  onSay?: () => void;
+  /**
+   * The approved "Polished" slip, in the column beside the conversation.
+   *
+   * The owner picked direction B off his own board on 2026-12-29 with two
+   * changes in his words: *"make sure the dropdown llm router is on there
+   * also"* and *"no slider to confirm . . just the keep it button or send a
+   * message in the chat to say what to change"*. So the drag-to-stamp track
+   * of the mockup is not built: one full-width Keep it, and the chat box is
+   * the way to change anything.
+   */
+  slip?: boolean;
 }) {
   const top = approvals[0];
   const waiting = approvals.length;
@@ -88,11 +123,14 @@ export function ApprovalPopup({
   // The refusal takes the focus, not the approval: on a card that can delete
   // something, the key you hit by reflex must be the one that changes nothing.
   useEffect(() => {
+    // In the thread the cursor belongs to the message box: taking it away
+    // mid-sentence is the opposite of "i should text".
+    if (inline) return;
     no.current?.focus();
-  }, [top?.id]);
+  }, [top?.id, inline]);
 
   useEffect(() => {
-    if (!top) return;
+    if (!top || inline) return;
     const onKey = (e: KeyboardEvent) => {
       const el = document.activeElement;
       const typing = el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
@@ -112,18 +150,20 @@ export function ApprovalPopup({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [top, answer]);
+  }, [top, answer, inline]);
 
   if (typeof document === "undefined") return null;
+
+  /** Over the page, or in the thread where it was proposed. */
+  const place = (node: React.ReactElement) => (inline ? node : createPortal(node, document.body));
 
   // Nothing left to ask, but the last answer still worth saying.
   if (!top) {
     return flash
-      ? createPortal(
-          <div className="njap" data-tone="ask" role="status">
+      ? place(
+          <div className={inline ? `njap njap--inline${slip ? " njap--slip" : ""}` : "njap"} data-tone="ask" role="status">
             <p className="njap__flash njap__flash--alone">{flash}</p>
           </div>,
-          document.body,
         )
       : null;
   }
@@ -141,8 +181,14 @@ export function ApprovalPopup({
           ? AlertTriangle
           : Shield;
 
-  return createPortal(
-    <div className="njap" role="dialog" aria-modal="false" aria-label="Needs your yes" data-tone={tone}>
+  return place(
+    <div
+      className={inline ? `njap njap--inline${slip ? " njap--slip" : ""}` : "njap"}
+      role={inline ? "group" : "dialog"}
+      aria-modal={inline ? undefined : "false"}
+      aria-label="Needs your yes"
+      data-tone={tone}
+    >
       {/* Deepest first, so the deck reads top-to-bottom and the card lands on top of it. */}
       {behind
         .map((a, i) => ({ a, depth: i + 1 }))
@@ -154,6 +200,16 @@ export function ApprovalPopup({
         ))}
       <div className="njap__card" data-component="@magicui/border-beam">
         {flash && <p className="njap__flash">{flash}</p>}
+        {/* The eyebrow belongs to the in-chat card only (owner's "Dealt"
+            direction, 2026-12-28). Over the page the popup is already
+            unmissable; in a scrolling thread it is what makes one message
+            read as a thing to answer rather than another thing Jarvis said. */}
+        {inline && (
+          <p className="njap__eyebrow">
+            <span className="njap__dealt">{slip ? "Amendment" : "Dealt"}</span>
+            <span className="njap__waits">{slip ? "unsigned" : "waiting on you"}</span>
+          </p>
+        )}
         <header className="njap__head">
           <span className="njap__mark" aria-hidden>
             <Mark size={20} />
@@ -201,10 +257,18 @@ export function ApprovalPopup({
           </button>
         </div>
 
-        <p className="njap__keys">Y = yes · N = no</p>
+        {inline && onSay && (
+          <p className="njap__say">
+            Not right?{" "}
+            <button type="button" className="njap__saylink" onClick={onSay}>
+              Tell it what to change
+            </button>{" "}
+            — say &quot;that&apos;s for my shop&quot; or &quot;it&apos;s June 1st&quot; in the box below.
+          </p>
+        )}
+        {!inline && <p className="njap__keys">Y = yes · N = no</p>}
         <BorderBeam size={160} duration={5} borderWidth={2} colorFrom="#ffd79a" colorTo="#47e8ff" />
       </div>
     </div>,
-    document.body,
   );
 }

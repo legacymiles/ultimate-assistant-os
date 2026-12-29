@@ -1,0 +1,8 @@
+{
+  "project": "Forms chat — new design, accept in the chat",
+  "screens": [
+    { "id": "a-dealt",  "file": "screens/a-dealt.html",  "title": "A · Dealt — the card folds into a receipt you keep" },
+    { "id": "b-on-air", "file": "screens/b-on-air.html", "title": "B · On air — a lower third you take or leave" },
+    { "id": "c-ledger", "file": "screens/c-ledger.html", "title": "C · Ledger — PENDING becomes COMMITTED in the log" }
+  ]
+}

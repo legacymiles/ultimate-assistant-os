@@ -2700,8 +2700,11 @@ ${reflex.best.excerpt ?? ""}`.trim()
           page — never a button to go and find. */}
       <ApprovalPopup
         // One queue, one place to answer it. With the Desk's column on screen
-        // the popup would be the same card twice.
-        approvals={desk ? [] : approvals}
+        // the popup would be the same card twice — and so would the Forms
+        // chat, which now deals its own cards into the conversation that
+        // proposed them (owner, 2026-12-28: *"just change how the chat
+        // looks"*). A gate or a memory still comes here from anywhere.
+        approvals={desk ? [] : tab === "forms" ? approvals.filter((a) => a.kind !== "profile") : approvals}
         onGate={answerGateFromPopup}
         onMemory={answerMemory}
         onProfile={answerProfileCard}

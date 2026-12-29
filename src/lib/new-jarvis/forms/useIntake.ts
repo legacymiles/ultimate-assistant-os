@@ -127,6 +127,16 @@ export function boardNow(): ProfilesData {
   return readBoard();
 }
 
+/**
+ * The cards waiting right now, for a reader that has to answer about them.
+ *
+ * "No, that one's for the shop" is only meaningful against a card already on
+ * screen, so the offline reader needs to see them without mounting the hook.
+ */
+export function pendingNow(): IntakeFact[] {
+  return pendingFacts(read());
+}
+
 function read(): IntakeStore {
   return readIntake(loadLocal<unknown>(INTAKE_KEY, null));
 }

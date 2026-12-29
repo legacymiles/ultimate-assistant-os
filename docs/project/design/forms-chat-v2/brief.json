@@ -1,0 +1,48 @@
+{
+  "app": "Jarvis — Forms chat (new design)",
+  "request": "show me mockups for a new design still just change the chat make sure i can accept changes in the chat. u know the same stuff i been repeating to myself",
+  "personality": {
+    "for": "the owner, who has said the same thing four times and wants to stop having to check whether it landed",
+    "feeling": ["decisive", "lit", "kept"],
+    "metaphor": "a dealer's table at speed: the change is dealt face up, you take it or you don't, and what you took stays on the table where you can see it",
+    "voice": "says the value back, names where it goes, and never claims anything is saved before it is"
+  },
+  "lead": {
+    "skill": "interactive-web-studio",
+    "why": "the whole ask is one physical mechanic done perfectly - a change you accept with a gesture inside the conversation - and this lead builds around an invented mechanic instead of decorating a panel"
+  },
+  "specialists": ["animate"],
+  "layout": "card-stack-deck",
+  "directions": [
+    { "name": "Dealt", "layout": "card-stack-deck", "lead": "interactive-web-studio" },
+    { "name": "On air", "layout": "broadcast-ticker", "lead": "cinematic-ui" },
+    { "name": "Ledger", "layout": "terminal-console", "lead": "brutalist-skill" }
+  ],
+  "references": [
+    { "url": "https://www.awwwards.com/websites/interaction-design/", "took": "the accept gesture carrying weight - the thing you agree to physically changes state in front of you rather than disappearing" },
+    { "url": "https://21st.dev/?tab=components&q=command", "took": "the which-profile control as a searchable command list, so re-aiming a change is typing two letters, not hunting a menu" },
+    { "url": "https://motion-primitives.com/docs/animated-group", "took": "the fold from full card to one-line receipt as a single staged motion rather than a fade" }
+  ],
+  "assets": [
+    { "skill": "promo-poster", "makes": "the plate mark on each profile's card header, so My Profile, a business and his son are told apart at a glance in a 420px column" }
+  ],
+  "signature": "accepting folds the card down into a one-line receipt that STAYS in the thread - so the conversation itself becomes the record of everything he agreed to, and 'idk what it did with the info' has an answer he can scroll to",
+  "components": [
+    { "name": "Which profile? command list", "registry": "cmdk", "job": "command" },
+    { "name": "Re-aim this change - animated dropdown of real profiles", "registry": "motion-primitives", "job": "dropdown" },
+    { "name": "Receipt toast for a change undone", "registry": "sonner", "job": "feedback" },
+    { "name": "Kept-today count on the thread header", "registry": "number-flow", "job": "text" },
+    { "name": "Animated list of receipts as they fold in", "registry": "magicui", "job": "feedback" }
+  ],
+  "axes": {
+    "ground": "ink-blue night glass lit from inside by the card itself - the card is the only light source and the thread behind it dims while something waits on you",
+    "palette": "signal cyan for what was understood, warm amber for what is still waiting, and a settled green that appears nowhere except on a receipt for something kept",
+    "type": "Instrument Serif at display size for the value being saved, Inter Tight for everything Jarvis says, tabular figures on every date and number",
+    "layout": "card-stack-deck: the conversation is a deck - a change is dealt as a full-width card and folds to a one-line receipt once it is taken",
+    "hero": "the card is dealt face up and the value types itself in as it is read back",
+    "signature": "the fold - accepting creases the card shut into a green receipt that stays in the thread",
+    "imagery": "each profile's own plate mark on the card header, and the real old value struck through beside the new one",
+    "motion": "dealt and folded - cards land with one short overshoot, receipts crease in a single motion, nothing fades out"
+  },
+  "dir": "docs/project/design/forms-chat-v2"
+}

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>B · Polished — split-diptych · Forms chat</title>
+<meta name="mockup-label" content="B · Polished — split-diptych" />
+<meta name="mockup-reading" content="Cinematic split-diptych: the conversation on the left, the profile's live record on the right, with the new row ghosted in amber exactly where it will land." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bone:#EEF1EB;
+    --bone-2:#CBD8D6;
+    --mute:#8CA2A2;
+    --mute-2:#6E8485;
+    --amber:#E0A355;
+    --amber-soft:rgba(224,163,85,.14);
+    --rose:#C98A93;
+    --line:rgba(206,228,224,.13);
+    --line-2:rgba(206,228,224,.22);
+    --glass:rgba(214,236,232,.045);
+    --radius:14px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;overflow-x:hidden;}
+  body{
+    background:
+      radial-gradient(120% 90% at 50% -20%, #1A2124 0%, #121718 45%, #0C1011 100%),
+      #0C1011;
+    color:var(--bone);
+    font-family:"Inter Tight", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:34px 28px 64px;
+    min-height:100vh;
+  }
+
+  /* ---------- header strip ---------- */
+  .strip{
+    max-width:1340px;
+    margin:0 auto 30px;
+    display:flex;
+    align-items:baseline;
+    gap:16px;
+    padding:0 0 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .strip h1{
+    margin:0;
+    font-family:"Instrument Serif", Georgia, serif;
+    font-weight:400;
+    font-size:30px;
+    letter-spacing:.2px;
+    color:var(--bone);
+  }
+  .strip h1 em{font-style:italic; color:var(--amber);}
+  .strip .kicker{
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--mute-2);
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    max-width:1340px;
+    margin:0 auto;
+    display:flex;
+    flex-wrap:wrap;
+    gap:34px;
+    align-items:flex-start;
+  }
+  .frame{display:flex; flex-direction:column; gap:12px;}
+  .frame__label{
+    font-size:11px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--mute-2);
+    padding-left:2px;
+  }
+
+  /* ---------- the panel (a colour-graded frame) ---------- */
+  .panel{
+    position:relative;
+    border:1px solid var(--line-2);
+    border-radius:var(--radius);
+    background:
+      radial-gradient(130% 70% at 50% -12%, rgba(126,186,186,.16) 0%, rgba(126,186,186,0) 58%),
+      linear-gradient(180deg, #223539 0%, #1A2C2F 34%, #121F22 72%, #0E1A1C 100%);
+    box-shadow:
+      0 36px 90px rgba(0,0,0,.55),
+      0 1px 0 rgba(255,255,255,.05) inset;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  /* letterbox bars */
+  .panel::before,
+  .panel::after{
+    content:"";
+    position:absolute; left:0; right:0; height:14px;
+    pointer-events:none; z-index:6;
+  }
+  .panel::before{top:0; background:linear-gradient(180deg, rgba(5,10,11,.55), rgba(5,10,11,0));}
+  .panel::after{bottom:0; background:linear-gradient(0deg, rgba(5,10,11,.6), rgba(5,10,11,0));}
+
+  .panel--desktop{width:860px; height:800px;}
+  .panel--phone{width:390px; height:920px;}
+
+  /* ---------- panel header ---------- */
+  .phead{
+    position:relative; z-index:7;
+    display:flex; align-items:center; gap:11px;
+    padding:15px 18px 13px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0));
+  }
+  .avatar{
+    width:22px; height:22px; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #BFE3DC 0%, #5F938E 55%, #2C4F4C 100%);
+    box-shadow:0 0 0 1px rgba(214,236,232,.22), 0 0 14px rgba(140,210,200,.22);
+    flex:none;
+  }
+  .phead__title{
+    font-size:15px; font-weight:600; letter-spacing:.1px; color:var(--bone);
+  }
+  .chip{
+    margin-left:auto;
+    display:inline-flex; align-items:center; gap:7px;
+    font-size:11.5px; color:var(--bone-2);
+    padding:5px 10px;
+    border:1px solid var(--line-2);
+    border-radius:999px;
+    background:var(--glass);
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .chip i{
+    width:5px; height:5px; border-radius:50%; background:#8FD6C4; flex:none;
+    box-shadow:0 0 8px rgba(143,214,196,.7);
+  }
+
+  /* ---------- diptych ---------- */
+  .diptych{
+    position:relative;
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .divider{
+    width:1px; flex:none;
+    background:linear-gradient(180deg,
+      rgba(206,228,224,.05) 0%,
+      rgba(206,228,224,.14) 18%,
+      rgba(224,163,85,.8) 30%,
+      rgba(224,163,85,.8) 36%,
+      rgba(206,228,224,.14) 52%,
+      rgba(206,228,224,.05) 100%);
+  }
+
+  /* ---------- left half: conversation ---------- */
+  .convo{
+    position:relative;
+    width:420px; flex:none;
+    display:flex; flex-direction:column;
+    min-height:0;
+    padding:0;
+  }
+  .panel--phone .convo{width:auto; flex:1;}
+
+  .thread{
+    flex:1;
+    min-height:0;
+    overflow:hidden;
+    padding:8px 15px 8px;
+    display:flex; flex-direction:column; gap:8px;
+    justify-content:flex-end;
+  }
+
+  .row{display:flex;}
+  .row--me{justify-content:flex-end;}
+
+  .bubble{
+    max-width:94%;
+    font-size:13px;
+    line-height:1.5;
+    padding:8px 12px;
+    border-radius:13px;
+    border:1px solid var(--line);
+  }
+  .bubble--me{
+    background:linear-gradient(180deg, rgba(167,212,206,.16), rgba(167,212,206,.07));
+    border-color:rgba(190,226,220,.26);
+    color:var(--bone);
+    border-bottom-right-radius:5px;
+  }
+  .bubble--ai{
+    background:rgba(255,255,255,.028);
+    color:var(--bone-2);
+    border-bottom-left-radius:5px;
+  }
+  .bubble--ai b{color:var(--bone); font-weight:600;}
+
+  /* ---------- the confirm card, INLINE in the thread ---------- */
+  .card{
+    position:relative;
+    margin:2px 0 1px 0;
+    max-width:95%;
+    border:1px solid rgba(224,163,85,.36);
+    border-radius:13px;
+    padding:11px 13px 11px;
+    background:
+      radial-gradient(120% 70% at 10% -10%, rgba(224,163,85,.10) 0%, rgba(224,163,85,0) 60%),
+      linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+    box-shadow:0 14px 34px rgba(0,0,0,.34), 0 1px 0 rgba(255,255,255,.06) inset;
+  }
+  .eyebrow{
+    font-size:10px; letter-spacing:.26em; text-transform:uppercase;
+    color:var(--amber); font-weight:600;
+    margin-bottom:7px;
+  }
+  .target{
+    display:flex; align-items:center; gap:10px; width:100%;
+    text-align:left;
+    border:1px solid var(--line-2);
+    background:rgba(255,255,255,.04);
+    border-radius:10px;
+    padding:8px 10px;
+    color:var(--bone);
+    font-family:inherit;
+    cursor:pointer;
+  }
+  .target:hover{background:rgba(255,255,255,.07);}
+  .mark{
+    width:24px; height:24px; border-radius:7px; flex:none;
+    display:grid; place-items:center;
+    background:linear-gradient(160deg, rgba(190,226,220,.3), rgba(190,226,220,.08));
+    border:1px solid rgba(206,228,224,.26);
+  }
+  .target__name{font-size:13.5px; font-weight:600; letter-spacing:.1px;}
+  .target__path{
+    font-size:11.5px; color:var(--mute);
+    border-left:1px solid var(--line-2);
+    padding-left:9px; margin-left:3px;
+  }
+  .target__chev{margin-left:auto; display:grid; place-items:center; opacity:.72;}
+  .struck{
+    font-size:11.5px; color:var(--mute-2);
+    text-decoration:line-through;
+    text-decoration-color:rgba(201,138,147,.85);
+    margin-left:3px;
+  }
+
+  .fieldline{
+    margin:10px 2px 1px;
+    font-size:10px; letter-spacing:.24em; text-transform:uppercase;
+    color:var(--mute);
+  }
+  .value{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-weight:400;
+    font-size:29px;
+    line-height:1.1;
+    letter-spacing:.2px;
+    color:var(--bone);
+    font-variant-numeric:tabular-nums;
+    margin:2px 0 7px;
+  }
+  .prov{
+    font-size:11.5px; line-height:1.45; color:var(--mute);
+    padding-top:8px;
+    border-top:1px solid var(--line);
+  }
+  .actions{
+    display:flex; align-items:center; gap:9px; margin-top:9px; flex-wrap:wrap;
+  }
+  .btn{
+    font-family:inherit; font-size:12.5px; font-weight:600;
+    border-radius:9px; padding:8px 15px; cursor:pointer;
+    border:1px solid transparent;
+    letter-spacing:.1px;
+  }
+  .btn--solid{
+    background:linear-gradient(180deg, #EDB36A, #D4913F);
+    color:#1A1206;
+    box-shadow:0 8px 20px rgba(224,163,85,.24);
+  }
+  .btn--ghost{
+    background:transparent;
+    border-color:var(--line-2);
+    color:var(--bone-2);
+  }
+  .btn--ghost:hover{border-color:rgba(206,228,224,.42); color:var(--bone);}
+  .btn--link{
+    background:none; border:none; padding:6px 2px;
+    color:var(--mute); font-size:11.5px; text-decoration:underline;
+    text-underline-offset:3px; cursor:pointer; font-family:inherit;
+    margin-left:auto;
+  }
+  .btn--link:hover{color:var(--bone-2);}
+
+  /* compact variant of the card */
+  .card--compact{padding:10px 12px 10px;}
+  .card--compact .value{font-size:21px; margin:1px 0 4px;}
+  .card--compact .eyebrow{margin-bottom:6px;}
+  .card--compact .fieldline{margin:8px 2px 0;}
+  .card--compact .actions{margin-top:8px;}
+  .card--compact .btn{padding:7px 13px; font-size:12px;}
+
+  /* ---------- composer ---------- */
+  .composer{
+    flex:none;
+    border-top:1px solid var(--line);
+    padding:10px 15px 11px;
+    background:linear-gradient(0deg, rgba(5,12,13,.38), rgba(5,12,13,0));
+  }
+  .inputbox{
+    border:1px solid var(--line-2);
+    background:rgba(255,255,255,.04);
+    border-radius:11px;
+    padding:10px 12px;
+    font-size:12.5px;
+    color:var(--mute);
+    line-height:1.4;
+    min-height:38px;
+  }
+  .ctrls{display:flex; align-items:center; gap:8px; margin-top:8px;}
+  .pill{
+    display:inline-flex; align-items:center; gap:7px;
+    font-family:inherit; font-size:12.5px; font-weight:500;
+    color:var(--bone-2);
+    border:1px solid var(--line-2);
+    background:rgba(255,255,255,.03);
+    border-radius:999px; padding:6px 12px; cursor:pointer;
+  }
+  .pill:hover{color:var(--bone); border-color:rgba(206,228,224,.4);}
+  .pill--send{
+    margin-left:auto;
+    background:linear-gradient(180deg, rgba(190,226,220,.95), rgba(140,195,188,.9));
+    border-color:rgba(214,236,232,.5);
+    color:#0D1B1A; font-weight:700;
+  }
+  .hint{
+    margin-top:7px; font-size:10px; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--mute-2);
+  }
+
+  /* ---------- right half: the record ---------- */
+  .record{
+    flex:1;
+    min-width:0;
+    display:flex; flex-direction:column;
+    background:linear-gradient(180deg, rgba(0,0,0,.14), rgba(0,0,0,.26));
+  }
+  .rhead{
+    flex:none;
+    padding:15px 18px 12px;
+    border-bottom:1px solid var(--line);
+    display:flex; align-items:baseline; gap:10px;
+  }
+  .rhead__name{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:21px; letter-spacing:.2px; color:var(--bone);
+  }
+  .rhead__count{
+    margin-left:auto; font-size:11.5px; color:var(--mute);
+    font-variant-numeric:tabular-nums;
+  }
+  .rsection{
+    font-size:10px; letter-spacing:.26em; text-transform:uppercase;
+    color:var(--mute-2); padding:14px 18px 7px;
+  }
+  .rows{flex:1; min-height:0; padding:0 10px;}
+  .rrow{
+    display:flex; align-items:baseline; gap:12px;
+    padding:11px 8px;
+    border-bottom:1px solid rgba(206,228,224,.07);
+  }
+  .rrow__label{
+    font-size:12px; color:var(--mute);
+    width:132px; flex:none; letter-spacing:.1px;
+  }
+  .rrow__value{
+    font-size:13.5px; color:var(--bone);
+    letter-spacing:.1px; font-variant-numeric:tabular-nums;
+    overflow-wrap:anywhere;
+  }
+
+  /* the ghost row — the signature */
+  .rrow--ghost{
+    position:relative;
+    border:1px dashed rgba(224,163,85,.55);
+    border-radius:10px;
+    background:var(--amber-soft);
+    padding:11px 10px;
+    margin:4px 0;
+    animation:breathe 6.5s ease-in-out infinite;
+  }
+  .rrow--ghost .rrow__label{color:rgba(224,163,85,.9); width:104px;}
+  .rrow--ghost .rrow__value{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:19px; color:#F0C68B; white-space:nowrap;
+  }
+  /* the hairline back to the card in the conversation */
+  .rrow--ghost::before{
+    content:"";
+    position:absolute; left:-52px; top:50%;
+    width:52px; height:1px;
+    background:linear-gradient(90deg, rgba(224,163,85,.25), rgba(224,163,85,.9));
+  }
+  .rrow--ghost::after{
+    content:"";
+    position:absolute; left:-55px; top:50%;
+    width:7px; height:7px; margin-top:-3px; border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 10px rgba(224,163,85,.75);
+  }
+  .tag{
+    margin-left:auto; flex:none;
+    font-size:9px; letter-spacing:.14em; text-transform:uppercase;
+    color:#1C1406; font-weight:700;
+    background:linear-gradient(180deg, #EDB36A, #D4913F);
+    border-radius:999px; padding:4px 8px;
+    white-space:nowrap;
+  }
+  @keyframes breathe{
+    0%,100%{opacity:.72; box-shadow:0 0 0 rgba(224,163,85,0);}
+    50%{opacity:1; box-shadow:0 0 26px rgba(224,163,85,.14);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .rrow--ghost{animation:none; opacity:.92;}
+  }
+
+  /* the record sliding to the second profile */
+  .rnext{
+    flex:none;
+    margin:0 10px 12px;
+    border:1px solid var(--line-2);
+    border-top:1px solid rgba(224,163,85,.3);
+    border-radius:12px 12px 10px 10px;
+    background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+    padding:11px 12px 10px;
+    box-shadow:0 -14px 30px rgba(0,0,0,.3);
+  }
+  .rnext__head{
+    display:flex; align-items:center; gap:9px; margin-bottom:8px;
+  }
+  .rnext__name{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:16px; color:var(--bone);
+  }
+  .rnext__path{font-size:11px; color:var(--mute); border-left:1px solid var(--line-2); padding-left:9px;}
+  .rnext__count{margin-left:auto; font-size:11px; color:var(--mute-2); font-variant-numeric:tabular-nums;}
+  .rnext .rrow{padding:8px 2px; border-bottom:none;}
+  .rnext .rrow__label{width:118px; font-size:11.5px;}
+  .rnext .rrow--ghost{padding:9px 10px;}
+  .rnext .rrow--ghost::before,
+  .rnext .rrow--ghost::after{display:none;}
+  .rnext .rrow--ghost .rrow__value{font-size:16px;}
+
+  /* ---------- phone: the record becomes a strip under the card ---------- */
+  .strip-record{
+    margin:1px 0;
+    max-width:95%;
+    border:1px solid var(--line-2);
+    border-left:2px solid rgba(224,163,85,.6);
+    border-radius:11px;
+    background:linear-gradient(180deg, rgba(0,0,0,.2), rgba(0,0,0,.08));
+    padding:9px 11px 8px;
+  }
+  .strip-record__head{
+    display:flex; align-items:center; gap:9px; margin-bottom:4px;
+  }
+  .strip-record__name{
+    font-family:"Instrument Serif", Georgia, serif;
+    font-size:15px; color:var(--bone);
+  }
+  .strip-record__path{font-size:10.5px; color:var(--mute); border-left:1px solid var(--line-2); padding-left:8px;}
+  .strip-record__count{margin-left:auto; font-size:10.5px; color:var(--mute-2); font-variant-numeric:tabular-nums;}
+  .strip-record .rrow{padding:6px 2px; border-bottom:1px solid rgba(206,228,224,.06);}
+  .strip-record .rrow:last-child{border-bottom:none;}
+  .strip-record .rrow__label{width:104px; font-size:11px;}
+  .strip-record .rrow__value{font-size:12.5px;}
+  .strip-record .rrow--ghost{padding:7px 9px; margin:3px 0 2px;}
+  .strip-record .rrow--ghost::before,
+  .strip-record .rrow--ghost::after{display:none;}
+  .strip-record .rrow--ghost .rrow__value{font-size:15px;}
+  .strip-record .tag{font-size:9px; padding:3px 8px;}
+
+  .fadetop{
+    position:absolute; left:0; right:0; top:0; height:20px; z-index:5;
+    pointer-events:none;
+    background:linear-gradient(180deg, rgba(14,26,28,.95), rgba(14,26,28,0));
+  }
+
+  /* phone type trims */
+  .panel--phone .phead{padding:10px 14px 9px;}
+  .panel--phone .convo{min-width:0;}
+  .panel--phone .bubble{font-size:12.5px; max-width:97%; padding:8px 11px;}
+  .panel--phone .rrow__label{width:96px;}
+  .panel--phone .tag{font-size:8.5px; padding:3px 7px; letter-spacing:.1em;}
+  .panel--phone .card--compact .fieldline{display:none;}
+  .panel--phone .card--compact .value{font-size:17px; margin:6px 0 3px;}
+  .panel--phone .card{max-width:100%; padding:8px 11px;}
+  .panel--phone .card .actions{margin-top:7px;}
+  .panel--phone .target{padding:7px 9px;}
+  .panel--phone .strip-record{padding:7px 10px 6px;}
+  .panel--phone .inputbox{min-height:34px; padding:9px 11px;}
+  .panel--phone .pill{padding:5px 11px;}
+  .panel--phone .hint{margin-top:5px;}
+  .panel--phone .strip-record{max-width:100%;}
+  .panel--phone .value{font-size:21px;}
+  .panel--phone .card--compact .value{font-size:19px;}
+  .panel--phone .prov{font-size:11px;}
+  .panel--phone .thread{padding:6px 12px 6px; gap:6px;}
+  .panel--phone .composer{padding:9px 12px 10px;}
+</style>
+</head>
+<body>
+
+  <div class="strip">
+    <h1>B · <em>Polished</em> — split-diptych</h1>
+    <span class="kicker">Forms chat · cinematic-ui</span>
+  </div>
+
+  <div class="stage">
+
+    <!-- ============ DESKTOP ============ -->
+    <section class="frame">
+      <div class="frame__label">Desktop · conversation + record</div>
+      <div class="panel panel--desktop">
+
+        <header class="phead">
+          <span class="avatar" aria-hidden="true"></span>
+          <span class="phead__title">Forms chat</span>
+          <span class="chip"><i aria-hidden="true"></i>Opus 5 · my subscription</span>
+        </header>
+
+        <div class="diptych">
+
+          <!-- left: the conversation -->
+          <div class="convo">
+            <div class="fadetop" aria-hidden="true"></div>
+            <div class="thread">
+
+              <div class="row row--me">
+                <div class="bubble bubble--me">my birthday is 03-14-1990</div>
+              </div>
+
+              <div class="row">
+                <div class="bubble bubble--ai">Got it — <b>Date of birth: March 14, 1990</b>, for your profile (My Profile). I read &ldquo;03-14-1990&rdquo; as March 14, 1990. Nothing is saved until you say yes.</div>
+              </div>
+
+              <div class="card card--linked">
+                <div class="eyebrow">Add to</div>
+                <button class="target" type="button">
+                  <span class="mark" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.4" r="2.9" stroke="#DCEDE9" stroke-width="1.3"/><path d="M2.6 14c.5-3 2.7-4.6 5.4-4.6S12.9 11 13.4 14" stroke="#DCEDE9" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="target__name">My Profile</span>
+                  <span class="target__path">Details</span>
+                  <span class="target__chev" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3.5 10.5 8 6 12.5" stroke="#CBD8D6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </button>
+
+                <div class="fieldline">Date of birth</div>
+                <div class="value">March 14, 1990</div>
+                <div class="prov">You told Jarvis in the Forms chat (&ldquo;03-14-1990&rdquo;).</div>
+
+                <div class="actions">
+                  <button class="btn btn--solid" type="button">Keep it</button>
+                  <button class="btn btn--ghost" type="button">Not that</button>
+                  <button class="btn btn--link" type="button">Wrong profile?</button>
+                </div>
+              </div>
+
+              <div class="row row--me">
+                <div class="bubble bubble--me">no that ones for Harbor Prints</div>
+              </div>
+
+              <div class="row">
+                <div class="bubble bubble--ai">Moved it. Date of birth now goes to <b>Harbor Prints</b> — say the word and I&rsquo;ll put it through.</div>
+              </div>
+
+              <div class="card card--compact">
+                <div class="eyebrow">Add to</div>
+                <button class="target" type="button">
+                  <span class="mark" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2.6" y="4.2" width="10.8" height="9.2" rx="1.4" stroke="#DCEDE9" stroke-width="1.3"/><path d="M5.8 4.2V2.9h4.4v1.3M5.6 7.6h4.8M5.6 10.2h3.2" stroke="#DCEDE9" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="target__name">Harbor Prints</span>
+                  <span class="target__path">Details</span>
+                  <span class="struck">My Profile</span>
+                  <span class="target__chev" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3.5 10.5 8 6 12.5" stroke="#CBD8D6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </button>
+
+                <div class="fieldline">Date of birth</div>
+                <div class="value">March 14, 1990</div>
+
+                <div class="actions">
+                  <button class="btn btn--solid" type="button">Keep it</button>
+                  <button class="btn btn--ghost" type="button">Not that</button>
+                  <button class="btn btn--link" type="button">Wrong profile?</button>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="composer">
+              <div class="inputbox">&ldquo;My EIN is 88-1234567&rdquo; · &ldquo;Fill the form on the DMV tab&rdquo;…</div>
+              <div class="ctrls">
+                <button class="pill" type="button">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.8" y="3.4" width="12.4" height="9.2" rx="1.6" stroke="currentColor" stroke-width="1.3"/><circle cx="5.8" cy="6.8" r="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 11.4 6 8.6l3 2.2 2.2-1.8 2.4 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Picture
+                </button>
+                <button class="pill" type="button">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.9" y="1.6" width="4.2" height="7.6" rx="2.1" stroke="currentColor" stroke-width="1.3"/><path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  Talk
+                </button>
+                <button class="pill pill--send" type="button">
+                  Send
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.4 8h10M8.4 3.6 12.8 8l-4.4 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <div class="hint">Enter to send</div>
+            </div>
+          </div>
+
+          <div class="divider" aria-hidden="true"></div>
+
+          <!-- right: the live record -->
+          <div class="record">
+            <div class="rhead">
+              <span class="rhead__name">My Profile</span>
+              <span class="rhead__count">6 saved details</span>
+            </div>
+            <div class="rsection">Details</div>
+            <div class="rows">
+              <div class="rrow"><span class="rrow__label">Legal first name</span><span class="rrow__value">sam</span></div>
+              <div class="rrow"><span class="rrow__label">Legal last name</span><span class="rrow__value">rivera</span></div>
+              <div class="rrow"><span class="rrow__label">Full name</span><span class="rrow__value">SAM RIVERA</span></div>
+
+              <div class="rrow rrow--ghost">
+                <span class="rrow__label">Date of birth</span>
+                <span class="rrow__value">March 14, 1990</span>
+                <span class="tag">about to be added</span>
+              </div>
+
+              <div class="rrow"><span class="rrow__label">City</span><span class="rrow__value">middletown</span></div>
+              <div class="rrow"><span class="rrow__label">State</span><span class="rrow__value">oh</span></div>
+              <div class="rrow"><span class="rrow__label">Postal code</span><span class="rrow__value">45042</span></div>
+            </div>
+
+            <div class="rnext">
+              <div class="rnext__head">
+                <span class="rnext__name">Harbor Prints</span>
+                <span class="rnext__path">Details</span>
+                <span class="rnext__count">11 saved details</span>
+              </div>
+              <div class="rrow"><span class="rrow__label">Business name</span><span class="rrow__value">Harbor Prints LLC</span></div>
+              <div class="rrow rrow--ghost">
+                <span class="rrow__label">Date of birth</span>
+                <span class="rrow__value">March 14, 1990</span>
+                <span class="tag">about to be added</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PHONE ============ -->
+    <section class="frame">
+      <div class="frame__label">Phone · 390px</div>
+      <div class="panel panel--phone">
+
+        <header class="phead">
+          <span class="avatar" aria-hidden="true"></span>
+          <span class="phead__title">Forms chat</span>
+          <span class="chip"><i aria-hidden="true"></i>Opus 5 · my subscription</span>
+        </header>
+
+        <div class="diptych">
+          <div class="convo">
+            <div class="fadetop" aria-hidden="true"></div>
+            <div class="thread">
+
+              <div class="row row--me">
+                <div class="bubble bubble--me">my birthday is 03-14-1990</div>
+              </div>
+
+              <div class="row">
+                <div class="bubble bubble--ai">Got it — <b>Date of birth: March 14, 1990</b>, for your profile (My Profile). I read &ldquo;03-14-1990&rdquo; as March 14, 1990. Nothing is saved until you say yes.</div>
+              </div>
+
+              <div class="card">
+                <div class="eyebrow">Add to</div>
+                <button class="target" type="button">
+                  <span class="mark" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.4" r="2.9" stroke="#DCEDE9" stroke-width="1.3"/><path d="M2.6 14c.5-3 2.7-4.6 5.4-4.6S12.9 11 13.4 14" stroke="#DCEDE9" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="target__name">My Profile</span>
+                  <span class="target__path">Details</span>
+                  <span class="target__chev" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3.5 10.5 8 6 12.5" stroke="#CBD8D6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                </button>
+                <div class="fieldline">Date of birth</div>
+                <div class="value">March 14, 1990</div>
+                <div class="prov">You told Jarvis in the Forms chat (&ldquo;03-14-1990&rdquo;).</div>
+                <div class="actions">
+                  <button class="btn btn--solid" type="button">Keep it</button>
+                  <button class="btn btn--ghost" type="button">Not that</button>
+                  <button class="btn btn--link" type="button">Wrong profile?</button>
+                </div>
+              </div>
+
+              <div class="strip-record">
+                <div class="strip-record__head">
+                  <span class="strip-record__name">My Profile</span>
+                  <span class="strip-record__path">Details</span>
+                  <span class="strip-record__count">6 saved details</span>
+                </div>
+                <div class="rrow"><span class="rrow__label">Full name</span><span class="rrow__value">SAM RIVERA</span></div>
+                <div class="rrow rrow--ghost">
+                  <span class="rrow__label">Date of birth</span>
+                  <span class="rrow__value">March 14, 1990</span>
+                  <span class="tag">about to be added</span>
+                </div>
+              </div>
+
+              <div class="row row--me">
+                <div class="bubble bubble--me">no that ones for Harbor Prints</div>
+              </div>
+
+              <div class="row">
+                <div class="bubble bubble--ai">Moved it. Date of birth now goes to <b>Harbor Prints</b> — say the word and I&rsquo;ll put it through.</div>
+              </div>
+
+              <div class="card card--compact">
+                <div class="eyebrow">Add to</div>
+                <button class="target" type="button">
+                  <span class="mark" aria-hidden="true">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2.6" y="4.2" width="10.8" height="9.2" rx="1.4" stroke="#DCEDE9" stroke-width="1.3"/><path d="M5.8 4.2V2.9h4.4v1.3M5.6 7.6h4.8M5.6 10.2h3.2" stroke="#DCEDE9" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  </span>
+                  <span class="target__name">Harbor Prints</span>
+                  <span class="target__path">Details</span>
+                  <span class="struck">My Profile</span>
+                </button>
+                <div class="fieldline">Date of birth</div>
+                <div class="value">March 14, 1990</div>
+                <div class="actions">
+                  <button class="btn btn--solid" type="button">Keep it</button>
+                  <button class="btn btn--ghost" type="button">Not that</button>
+                  <button class="btn btn--link" type="button">Wrong profile?</button>
+                </div>
+              </div>
+
+              <div class="strip-record">
+                <div class="strip-record__head">
+                  <span class="strip-record__name">Harbor Prints</span>
+                  <span class="strip-record__path">Details</span>
+                  <span class="strip-record__count">11 saved details</span>
+                </div>
+                <div class="rrow rrow--ghost">
+                  <span class="rrow__label">Date of birth</span>
+                  <span class="rrow__value">March 14, 1990</span>
+                  <span class="tag">about to be added</span>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="composer">
+              <div class="inputbox">&ldquo;My EIN is 88-1234567&rdquo; · &ldquo;Fill the form on the DMV tab&rdquo;…</div>
+              <div class="ctrls">
+                <button class="pill" type="button">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.8" y="3.4" width="12.4" height="9.2" rx="1.6" stroke="currentColor" stroke-width="1.3"/><circle cx="5.8" cy="6.8" r="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M2.4 11.4 6 8.6l3 2.2 2.2-1.8 2.4 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Picture
+                </button>
+                <button class="pill" type="button">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.9" y="1.6" width="4.2" height="7.6" rx="2.1" stroke="currentColor" stroke-width="1.3"/><path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  Talk
+                </button>
+                <button class="pill pill--send" type="button">
+                  Send
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.4 8h10M8.4 3.6 12.8 8l-4.4 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+              <div class="hint">Enter to send</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+</body>
+</html>

@@ -56,8 +56,9 @@ export function IntakeQueue({
   return (
     <div className="flex flex-col gap-2">
       <p className="rounded-xl border border-accent/40 bg-accent/[0.07] px-3 py-2 text-[15px] leading-snug text-ink">
-        {facts.length === 1 ? "This one is" : `These ${facts.length} are`} being asked in the card at the bottom of your
-        screen — answer {facts.length === 1 ? "it" : "them"} there. Nothing here is saved yet.
+        {facts.length === 1 ? "This one is" : `These ${facts.length} are`} being asked on{" "}
+        {facts.length === 1 ? "a card" : "cards"} in the chat — answer {facts.length === 1 ? "it" : "them"} there.
+        Nothing here is saved yet.
       </p>
       <AnimatedList className="items-stretch gap-2" data-component="magicui/animated-list">
         {facts.map((f) => (

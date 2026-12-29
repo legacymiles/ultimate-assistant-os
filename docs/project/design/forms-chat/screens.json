@@ -1,0 +1,8 @@
+{
+  "project": "Jarvis Forms chat — the card lands in the conversation",
+  "screens": [
+    { "id": "a-as-asked", "file": "screens/a-as-asked.html", "title": "A · As asked — the card is dealt into the thread" },
+    { "id": "b-polished", "file": "screens/b-polished.html", "title": "B · Polished — watch the row land on the record" },
+    { "id": "c-bold",     "file": "screens/c-bold.html",     "title": "C · Bold — the detail is a tag you post" }
+  ]
+}

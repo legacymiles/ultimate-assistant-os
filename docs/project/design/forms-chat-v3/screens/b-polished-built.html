@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forms chat — Polished, with the model picker and Keep it</title>
+<meta name="mockup-label" content="Polished — built"><meta name="mockup-reading" content="The approved Polished layout, with the two changes asked for: the model router sits in the header, and the drag-to-save slider is gone. One Keep it button saves; everything else is said in the chat box underneath.">
+<link rel="stylesheet" href="tokens.css">
+<style>
+.pop{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(940px,calc(100% - 20px));height:min(86dvh,780px);display:flex;flex-direction:column;
+  border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(22,25,33,.95),rgba(10,12,18,.98));backdrop-filter:blur(26px);
+  box-shadow:0 60px 150px -30px #000,0 0 140px -40px hsl(var(--hue) 80% 50% / .45);overflow:hidden}
+.pop-top{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);flex:none}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 12px var(--lamp);flex:none}
+.pop-top b{font-size:14.5px;font-weight:600}.pop-top .label{margin-left:auto;font-size:10px}
+.x{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-hall-2);flex:none}
+.di{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,360px)}
+.left{min-height:0;overflow:auto;padding:16px 15px}
+.right{min-height:0;overflow:auto;padding:16px 15px;border-left:1px solid var(--line);background:radial-gradient(85% 60% at 70% 0%,hsl(var(--hue) 70% 50% / .08),transparent)}
+.live{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lamp);box-shadow:0 0 10px var(--lamp)}
+.slip{padding:14px 15px}
+.sliphead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seal{margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:#8a6d1f;border:1px solid #c9a227;border-radius:5px;padding:3px 6px;background:#f6edcd}
+.slipacts{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.slipacts .ghost{font-size:13px;padding:8px 12px}
+.heard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:12px;background:rgba(255,255,255,.035)}
+.heard p{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-hall-2)}
+.heard p b{color:var(--ink-hall)}
+@media (max-width:760px){
+ /* One column, ONE scroller: two stacked scroll areas left a dead gap at
+    middle widths, which is exactly the "nowhere to type" feeling. */
+ .di{display:flex;flex-direction:column;overflow:auto;min-height:0}
+ .left,.right{overflow:visible;min-height:0;flex:none}
+ .right{border-left:0;border-top:1px solid var(--line)}
+ .slip{rotate:none}}
+
+/* The model router, in the header where the chat's own picker lives. */
+.router{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-hall-2);
+  border:1px solid var(--line);border-radius:999px;padding:6px 11px;background:var(--glass)}
+.router:hover{color:var(--ink-hall);border-color:var(--lamp)}
+.rdot{width:6px;height:6px;border-radius:50%;background:var(--lamp);box-shadow:0 0 9px var(--lamp)}
+.caretd{font-size:9px;opacity:.7}
+.pop-top .x{margin-left:9px}
+
+/* One button saves. No drag, no slider, no second confirm. */
+.keepit{width:100%;height:50px;border-radius:12px;border:0;cursor:pointer;
+  font-size:16px;font-weight:700;letter-spacing:.01em;color:#04202a;
+  background:linear-gradient(100deg,#49e8ff,#43e9a8);box-shadow:0 10px 26px -12px #49e8ff}
+.keepit:hover{filter:brightness(1.06)}
+.keepit:active{transform:translateY(1px)}
+.sayit{margin:9px 0 0;font-size:12.5px;line-height:1.5;color:var(--carbon-2,#6b7280)}
+.sayit b{color:var(--ink-hall,#e7ecf5)}
+.slip .sayit{color:#6f6552}.slip .sayit b{color:#2b2622}
+</style></head><body>
+<div class="hall">
+  <div class="behind"><h1>My Son</h1><div class="row"></div><div class="tile"></div></div>
+  <div class="scrim"></div><div class="lamp"></div>
+
+  <section class="pop" role="dialog" aria-label="Jarvis">
+    <header class="pop-top"><i class="dot"></i><b>Forms chat</b><button class="router" aria-haspopup="listbox"><i class="rdot"></i>Claude · my subscription<span class="caretd">▾</span></button><button class="x" aria-label="Close">✕</button></header>
+
+    <div class="di">
+      <div class="left"><div class="thread">
+        <div class="turn you"><span class="who">You</span><p class="bub" style="margin:0">my birthday is June 2 1995</p></div>
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0">Read as <b>June 2, 1995</b> and headed for <b>My Profile › Details</b> — the slip is on the right. Nothing is written until you tap Keep it.</p></div>
+        <div class="turn you"><span class="who">You</span><p class="bub" style="margin:0">no thats for Harbor Prints</p></div>
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0">Moved it. The slip now says <b>Harbor Prints</b>, and the detail is untouched.</p></div>
+        <div class="turn you"><span class="who">You</span><p class="bub" style="margin:0">right. what else is missing on that one?</p></div>
+        <div class="turn jar"><i class="av"></i><p class="bub" style="margin:0"><b>No phone number and no EIN.</b> Say either one and it joins the slip.</p></div>
+      </div></div>
+
+      <aside class="right">
+        <div class="live"><i></i><span class="label">What I'll write</span></div>
+
+        <div class="heard"><span class="label">How I read you</span>
+          <p>→ a <b>Date of birth</b>, read as June 2, 1995<br>→ you moved it to <b>Harbor Prints</b><br>→ nothing else on that profile is touched</p></div>
+
+        <div class="slip">
+          <div class="sliphead"><span class="label slip-label">Amendment</span><span class="seal">unsigned</span></div>
+          <p class="readback" style="margin:0;font-size:15px"><b>ADD</b> · Date of birth<br><span class="after">June 2, 1995</span></p>
+          <div class="rule"></div>
+          <span class="label slip-label">Saving to</span>
+          <div class="target" style="margin:7px 0 11px"><i class="mark">NP</i>
+            <div><div class="name">Harbor Prints</div><div class="path">Details</div></div></div>
+          <div class="field" style="border:0"><span class="k">Moved from</span><span>My Profile — <b>because you said so</b></span></div>
+          <div class="rule"></div>
+          <button class="keepit">Keep it</button>
+          <p class="sayit">Not right? <b>Say what to change</b> in the box below — “that’s for my shop”, “it’s June 1st”.</p>
+          <div class="slipacts"><button class="ghost">Not that</button><button class="ghost">See the profile first</button></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="hintrow"><button class="chip">Add the phone number</button><button class="chip">Add the EIN</button><button class="chip">Not that</button></div>
+    <div class="composer">
+      <button class="icon" aria-label="Attach a photo">⊕</button>
+      <div class="field typed">its 555 0147 for the shop<span class="caret" style="background:var(--ink-hall);width:2px"></span></div>
+      <button class="icon" aria-label="Talk to Jarvis">🎙</button>
+      <button class="icon go" aria-label="Send">↑</button>
+    </div>
+  </section>
+</div></body></html>

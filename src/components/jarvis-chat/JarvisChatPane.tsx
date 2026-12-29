@@ -120,6 +120,33 @@ export interface JarvisChatPaneProps {
    * before. Never for a turn with pictures - those always go to the agent.
    */
   read?: (text: string) => string | null;
+  /**
+   * Drawn at the end of the conversation, above the composer — for whatever
+   * this chat is waiting on the person to answer (owner, 2026-12-28: *"just
+   * change how the chat looks"*). A card put here is read in the same glance
+   * as the reply that proposed it, instead of over the middle of the page.
+   */
+  below?: React.ReactNode;
+  /**
+   * Handed the composer, so what is drawn in `below` can put the cursor in it.
+   *
+   * Owner, 2026-12-28, looking at the card in the chat: *"i dont see the chat
+   * at the bottom of the keep it? how will users respond and say what they
+   * want to change i keep saying that"*. A card with only Keep it and Not that
+   * is a two-answer question; talking back is the third answer, and it needs
+   * something that puts him in the box rather than leaving him to find it.
+   */
+  composerRef?: React.MutableRefObject<HTMLTextAreaElement | null>;
+  /**
+   * Keep the message box on screen while the chat is.
+   *
+   * Owner, 2026-12-29: *"add the chat bar so i can respond back it should be a
+   * back and forth converstion"*. In a long page the thread grows and the box
+   * walks off the bottom, so the answer to a card has nowhere to be typed.
+   * Sticky keeps the bar where he is looking WITHOUT capping the pane's height
+   * or changing the page he already approved.
+   */
+  stickyComposer?: boolean;
   className?: string;
 }
 
@@ -135,6 +162,9 @@ export function JarvisChatPane({
   onSent,
   onJob,
   read,
+  below,
+  composerRef,
+  stickyComposer = false,
   className = "",
 }: JarvisChatPaneProps) {
   const purpose = purposeById(id);
@@ -163,7 +193,9 @@ export function JarvisChatPane({
   const sentRef = useRef<{ text: string; at: number }[]>([]);
   const [sentN, setSentN] = useState(0);
   // The box itself, so pressing one of the lane chips leaves the cursor in it.
-  const boxRef = useRef<HTMLTextAreaElement | null>(null);
+  const ownBox = useRef<HTMLTextAreaElement | null>(null);
+  // The caller's ref when it passed one, so `below` can focus the same box.
+  const boxRef = composerRef ?? ownBox;
 
   useEffect(() => subscribe(setChat), []);
 
@@ -501,6 +533,10 @@ export function JarvisChatPane({
             : "Jarvis isn't open on this page, so there's no agent to borrow. What you send goes to In Queue and Claude Code picks it up."}
         </p>
       )}
+      {/* Whatever this chat is waiting on, as the last thing in the
+          conversation — read in the same glance as the reply that proposed
+          it, and scrolling with it. */}
+      {below}
         <div ref={endRef} />
       </div>
 
@@ -527,7 +563,15 @@ export function JarvisChatPane({
         </ul>
       )}
 
-      <div className={shell ? "border-t border-line bg-panel-2 p-2.5" : ""}>
+      <div
+        className={[
+          shell ? "border-t border-line bg-panel-2 p-2.5" : "",
+          // bottom-28 clears the fixed dock; z keeps it over the thread.
+          stickyComposer ? "sticky bottom-28 z-20 rounded-2xl bg-panel-2/95 backdrop-blur lg:bottom-4" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
       {/* The one composer (chat-shell/ChatComposer). Every pane that mounts
           this component — and every studio that mounts a pane — gets the same
           growing box, the same thumbnails and the same Enter as Chat itself.

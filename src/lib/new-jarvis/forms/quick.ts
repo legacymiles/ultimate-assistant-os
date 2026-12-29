@@ -17,7 +17,8 @@
 // ---------------------------------------------------------------------------
 
 import { reportCaught } from "@/lib/site-errors/client";
-import { boardNow, proposeToProfiles } from "./useIntake";
+import { boardNow, pendingNow, proposeToProfiles } from "./useIntake";
+import { readRedirect } from "./redirect";
 import { readFormsRename } from "./rename";
 import { readStatement } from "./said";
 import type { NewFact } from "./intake";
@@ -39,7 +40,6 @@ function offer(fact: NewFact, data: ProfilesData, said: string): string {
       : `${fact.profileName} already has ${fact.k}: ${fact.v}. Nothing to change.`;
   }
   if (/waiting for your yes/i.test(why)) return `That card is already up, waiting for Keep it: ${fact.k} — ${fact.v}.`;
-  if (/said no/i.test(why)) return `You said no to that one before, so I left it. Say it again in different words if you've changed your mind.`;
   return why || said;
 }
 
@@ -58,6 +58,14 @@ export function formsQuick(text: string, board?: ProfilesData): string | null {
       if (rename.fact) return offer(rename.fact, data, rename.said);
       return rename.chips?.length ? `${rename.said} ${orList(rename.chips)}?` : rename.said;
     }
+
+    // A correction comes before a statement: "no, that's for the shop" is an
+    // instruction about the card already on screen, and the card itself now
+    // invites it in those words (owner, 2026-12-29). Without this it reached
+    // only the model, so the invitation went unanswered whenever the brain
+    // was slow or down — the dead end this chat is not allowed to have.
+    const moved = readRedirect(data, pendingNow(), t);
+    if (moved) return offer(moved.fact, data, moved.said);
 
     const stated = readStatement(data, t);
     if (stated) {

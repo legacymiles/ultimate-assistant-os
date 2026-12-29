@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A · As asked — conversation-first · Forms chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --plaster:#E8EDE6;
+    --plaster-deep:#DCE3D8;
+    --plaster-warm:#F2F5EF;
+    --ink:#171A16;
+    --ink-soft:#3C443A;
+    --ink-quiet:#6B7467;
+    --euc:#4A6B52;
+    --euc-deep:#2F4536;
+    --brass:#B08D3F;
+    --brass-lit:#D7B467;
+    --brass-dark:#7E6225;
+    --post-red:#C0392B;
+    --line:rgba(23,26,22,.14);
+    --line-soft:rgba(23,26,22,.08);
+    --serif:"Fraunces",Georgia,serif;
+    --sans:"Inter",-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(900px 500px at 20% -10%, #F6F8F3 0%, rgba(246,248,243,0) 60%),
+      linear-gradient(180deg,#DFE5DB 0%,#D3DACE 100%);
+    font-family:var(--sans);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---------- header strip ---------- */
+  .strip{
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#EFF2EC 0%,#E6EBE2 100%);
+    padding:22px 32px 20px;
+    display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  }
+  .strip .mark{
+    font-family:var(--serif);font-size:13px;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--brass-dark);
+  }
+  .strip h1{
+    margin:0;font-family:var(--serif);font-weight:600;
+    font-size:26px;letter-spacing:-.01em;color:var(--ink);
+  }
+  .strip .sub{
+    font-size:12.5px;color:var(--ink-quiet);letter-spacing:.02em;
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    padding:40px 32px 64px;
+    display:flex;gap:48px;align-items:flex-start;
+    flex-wrap:wrap;
+  }
+  .frame{display:flex;flex-direction:column;gap:12px;}
+  .frame > .width-label{
+    font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--ink-quiet);font-weight:600;
+  }
+
+  /* ---------- the panel ---------- */
+  .panel{
+    background:var(--plaster);
+    border:1px solid rgba(23,26,22,.18);
+    border-radius:4px;
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 22px 48px -24px rgba(23,26,22,.55);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    position:relative;
+  }
+  .panel.desktop{width:420px;height:760px;}
+  .panel.phone{width:390px;height:780px;border-radius:4px 4px 0 0;}
+
+  /* plaster tooth */
+  .panel::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      repeating-linear-gradient(94deg, rgba(23,26,22,.016) 0 2px, rgba(255,255,255,.02) 2px 4px);
+    opacity:.9;
+  }
+
+  /* ---------- phone grab handle ---------- */
+  .handle-row{
+    padding:9px 0 3px;display:flex;justify-content:center;
+    background:linear-gradient(180deg,#F1F4EE,#E9EEE6);
+    border-bottom:1px solid transparent;position:relative;z-index:2;
+  }
+  .handle{
+    width:44px;height:5px;border-radius:99px;
+    background:linear-gradient(180deg,#B9C2B5,#97A293);
+  }
+
+  /* ---------- panel header ---------- */
+  .p-head{
+    position:relative;z-index:2;
+    display:flex;align-items:center;gap:10px;
+    padding:13px 16px 12px;
+    background:linear-gradient(180deg,#F1F4EE 0%,#E6EBE2 100%);
+    border-bottom:1px solid var(--line);
+  }
+  .avatar{
+    width:26px;height:26px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 32% 30%, #DFC489 0%, var(--brass) 48%, var(--brass-dark) 100%);
+    box-shadow:0 0 0 1px rgba(126,98,37,.5), 0 1px 2px rgba(23,26,22,.3);
+    position:relative;
+  }
+  .avatar::after{
+    content:"";position:absolute;inset:6px 7px auto 6px;height:5px;border-radius:99px;
+    background:rgba(255,255,255,.42);
+  }
+  .p-title{
+    font-family:var(--serif);font-weight:600;font-size:16.5px;
+    letter-spacing:-.005em;color:var(--ink);
+  }
+  .chip{
+    margin-left:auto;flex:none;
+    font-size:10.5px;letter-spacing:.04em;color:var(--ink-quiet);
+    border:1px solid var(--line);border-radius:99px;
+    padding:4px 9px;background:rgba(255,255,255,.5);
+    white-space:nowrap;font-weight:500;
+  }
+
+  /* ---------- pigeonhole wall ---------- */
+  .wall{
+    position:relative;z-index:2;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:7px;
+    padding:10px 12px 11px;
+    background:
+      linear-gradient(180deg, rgba(176,141,63,.09), rgba(176,141,63,.04)),
+      var(--plaster-deep);
+    border-bottom:1px solid var(--line);
+  }
+  .hole{
+    position:relative;
+    border-radius:2px;
+    padding:7px 8px 8px;
+    background:linear-gradient(170deg,#C8A458 0%,#A9863A 44%,#8A6C2B 100%);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.35) inset,
+      0 -1px 0 rgba(0,0,0,.22) inset,
+      0 1px 2px rgba(23,26,22,.3);
+    overflow:hidden;
+    min-width:0;
+  }
+  .hole::after{ /* brass brushing */
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(180deg, rgba(255,255,255,.1) 0 1px, rgba(0,0,0,.05) 1px 2px);
+    opacity:.5;pointer-events:none;
+  }
+  .hole .hname{
+    position:relative;z-index:1;
+    font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+    color:#2A2109;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .hole .hcount{
+    position:relative;z-index:1;
+    margin-top:4px;display:flex;align-items:baseline;gap:4px;
+  }
+  .hole .num{
+    font-family:var(--serif);font-weight:600;font-size:17px;line-height:1;color:#241C07;
+  }
+  .hole .slot{
+    position:relative;z-index:1;
+    margin-top:6px;height:7px;border-radius:1px;
+    background:linear-gradient(180deg,#2B2410,#4A3D1B);
+    box-shadow:0 -1px 0 rgba(255,255,255,.2);
+  }
+  .hole.open{
+    background:linear-gradient(170deg,#E7CE8B 0%,#CFAD5D 42%,#A98638 100%);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.6) inset,
+      0 -1px 0 rgba(0,0,0,.2) inset,
+      0 0 0 1.5px rgba(74,107,82,.55),
+      0 3px 10px -3px rgba(176,141,63,.9);
+  }
+  .hole.open .slot{
+    background:linear-gradient(180deg,#F7F9F4,#D8DFD3);
+    box-shadow:0 1px 0 rgba(0,0,0,.18) inset;
+  }
+  .hole.open .num{animation:tick 3.6s ease-in-out infinite;}
+  @keyframes tick{
+    0%,70%,100%{transform:translateY(0);opacity:1;}
+    82%{transform:translateY(-2px);opacity:.72;}
+  }
+  .hole .nextup{
+    font-size:9px;font-weight:600;color:#3A2E0E;letter-spacing:.04em;
+  }
+
+  /* ---------- thread ---------- */
+  .thread{
+    position:relative;z-index:2;
+    flex:1 1 auto;overflow:hidden;
+    padding:16px 14px 10px;
+    display:flex;flex-direction:column;gap:13px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 90px),
+      var(--plaster);
+  }
+  .thread::after{ /* bottom fade so it reads as a scrollable conversation */
+    content:"";position:absolute;left:0;right:0;bottom:0;height:34px;
+    background:linear-gradient(180deg, rgba(232,237,230,0), rgba(232,237,230,.96));
+    pointer-events:none;
+  }
+
+  .row{display:flex;}
+  .row.me{justify-content:flex-end;}
+  .row.them{justify-content:flex-start;}
+
+  .bubble-me{
+    max-width:80%;
+    background:linear-gradient(180deg,#38513E,#2C4133);
+    color:#EEF2EA;
+    font-family:var(--serif);
+    font-weight:500;font-size:15px;line-height:1.35;
+    padding:10px 13px 11px;
+    border-radius:13px 13px 4px 13px;
+    box-shadow:0 1px 0 rgba(255,255,255,.14) inset, 0 6px 14px -8px rgba(23,26,22,.7);
+  }
+  .bubble-them{
+    max-width:88%;
+    background:rgba(255,255,255,.72);
+    border:1px solid var(--line-soft);
+    border-radius:13px 13px 13px 4px;
+    padding:11px 13px 12px;
+    font-size:13.3px;line-height:1.5;color:var(--ink-soft);
+    box-shadow:0 1px 2px rgba(23,26,22,.05);
+  }
+  .bubble-them b{color:var(--ink);font-weight:600;}
+  .bubble-them .q{color:var(--ink);font-weight:500;}
+
+  /* ---------- THE CARD, inline in the thread ---------- */
+  .card-wrap{
+    display:flex;justify-content:flex-start;
+    padding-left:8px;
+  }
+  .card{
+    position:relative;
+    width:100%;
+    background:linear-gradient(180deg,#FBFCF8 0%,#F3F6EF 100%);
+    border:1px solid rgba(176,141,63,.55);
+    border-left:3px solid var(--brass);
+    border-radius:3px;
+    padding:13px 14px 14px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.9) inset,
+      0 10px 20px -12px rgba(23,26,22,.6),
+      0 2px 0 -1px rgba(176,141,63,.35);
+    animation:lift 5s ease-in-out infinite;
+  }
+  @keyframes lift{
+    0%,100%{transform:translateY(0) rotate(-.12deg);}
+    50%{transform:translateY(-2px) rotate(.12deg);}
+  }
+  /* the little thread it hangs from, toward the pigeonhole */
+  .card::before{
+    content:"";position:absolute;top:-11px;right:16px;width:1px;height:11px;
+    background:linear-gradient(180deg, rgba(176,141,63,0), rgba(176,141,63,.8));
+  }
+  .card::after{
+    content:"";position:absolute;top:-14px;right:13px;width:7px;height:7px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, #E4CB8C, var(--brass) 60%, var(--brass-dark));
+    box-shadow:0 1px 2px rgba(23,26,22,.35);
+  }
+
+  .eyebrow{
+    font-size:9.5px;font-weight:700;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--brass-dark);
+  }
+
+  .target{
+    margin-top:9px;width:100%;
+    display:flex;align-items:center;gap:10px;text-align:left;
+    background:rgba(255,255,255,.75);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:8px 9px;
+    cursor:pointer;font:inherit;color:inherit;
+  }
+  .plate{
+    width:30px;height:30px;flex:none;border-radius:2px;
+    background:linear-gradient(165deg,#DCC083 0%,#B38F41 48%,#8A6C2B 100%);
+    box-shadow:0 1px 0 rgba(255,255,255,.55) inset, 0 1px 2px rgba(23,26,22,.3);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-weight:700;font-size:15px;color:#241C07;
+  }
+  .target .tnames{min-width:0;flex:1 1 auto;}
+  .target .tname{
+    font-family:var(--serif);font-weight:600;font-size:14.5px;color:var(--ink);
+    line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .target .tpath{
+    font-size:11px;color:var(--ink-quiet);letter-spacing:.03em;margin-top:2px;
+  }
+  .chev{
+    flex:none;width:14px;height:14px;color:var(--ink-quiet);
+  }
+
+  .field{
+    margin-top:12px;padding-top:11px;border-top:1px solid var(--line-soft);
+  }
+  .field .fname{
+    font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-quiet);
+  }
+  .field .fvalue{
+    font-family:var(--serif);font-weight:600;
+    font-size:27px;line-height:1.1;letter-spacing:-.015em;
+    color:var(--ink);margin-top:5px;
+  }
+
+  .prov{
+    margin-top:10px;font-size:11px;line-height:1.45;color:var(--ink-quiet);
+  }
+
+  .actions{
+    margin-top:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .btn{
+    font:inherit;cursor:pointer;border-radius:3px;
+    font-size:13px;font-weight:600;letter-spacing:.01em;
+    padding:9px 16px;border:1px solid transparent;
+  }
+  .btn-keep{
+    background:linear-gradient(180deg,#CBA659 0%,#AC8737 100%);
+    color:#241C07;
+    border-color:#8A6C2B;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 2px 0 #7E6225, 0 4px 10px -4px rgba(126,98,37,.8);
+  }
+  .btn-no{
+    background:rgba(255,255,255,.6);
+    color:var(--ink-soft);
+    border-color:rgba(23,26,22,.28);
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset;
+  }
+  .linkbtn{
+    font:inherit;cursor:pointer;background:none;border:0;padding:4px 2px;
+    font-size:11.5px;font-weight:600;color:var(--euc);
+    text-decoration:underline;text-underline-offset:3px;
+    text-decoration-color:rgba(74,107,82,.45);
+    margin-left:auto;
+  }
+
+  /* ---------- compact / corrected card ---------- */
+  .card.compact{animation:none;}
+  .card.compact .field .fvalue{font-size:21px;}
+  .card.compact .plate{
+    background:linear-gradient(165deg,#DCC083 0%,#B38F41 48%,#8A6C2B 100%);
+  }
+  .moved{
+    margin-top:8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+    font-size:11px;color:var(--ink-quiet);
+  }
+  .moved .was{
+    text-decoration:line-through;
+    text-decoration-color:var(--post-red);
+    text-decoration-thickness:1.5px;
+    color:var(--ink-quiet);
+  }
+  .moved .arrow{color:var(--brass-dark);font-weight:700;}
+  .needs{
+    display:inline-flex;align-items:center;gap:5px;
+    font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--post-red);
+  }
+  .needs .dot{
+    width:6px;height:6px;border-radius:50%;background:var(--post-red);flex:none;
+  }
+
+  /* ---------- composer ---------- */
+  .composer{
+    position:relative;z-index:3;
+    border-top:1px solid var(--line);
+    background:linear-gradient(180deg,#EDF1E9 0%,#E2E8DE 100%);
+    padding:11px 13px 10px;
+    flex:none;
+  }
+  .box{
+    display:block;width:100%;
+    background:#FBFCF8;
+    border:1px solid rgba(23,26,22,.2);
+    border-radius:3px;
+    padding:11px 12px;
+    font-family:var(--serif);
+    font-size:13.5px;color:var(--ink-quiet);
+    line-height:1.4;
+    box-shadow:0 1px 2px rgba(23,26,22,.06) inset;
+    min-height:44px;
+  }
+  .ctrls{
+    margin-top:9px;display:flex;align-items:center;gap:8px;
+  }
+  .ctrl{
+    font:inherit;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12.5px;font-weight:600;color:var(--ink-soft);
+    background:rgba(255,255,255,.66);
+    border:1px solid rgba(23,26,22,.2);
+    border-radius:3px;padding:8px 12px;
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset;
+  }
+  .ctrl svg{width:13px;height:13px;}
+  .ctrl.send{
+    margin-left:auto;
+    background:linear-gradient(180deg,#44633D,#334C30);
+    color:#F0F4EC;border-color:#27391F;
+    box-shadow:0 1px 0 rgba(255,255,255,.18) inset, 0 2px 0 #22331C;
+  }
+  .hint{
+    margin-top:7px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-quiet);
+  }
+
+  @media (max-width:900px){
+    .stage{gap:36px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="strip">
+  <span class="mark">Direction A</span>
+  <h1>A · As asked — conversation-first</h1>
+  <span class="sub">Forms chat · Jarvis</span>
+</div>
+
+<div class="stage">
+
+  <!-- ============ DESKTOP SIDE PANEL ============ -->
+  <div class="frame">
+    <div class="width-label">Side panel · 420px</div>
+    <div class="panel desktop">
+
+      <div class="p-head">
+        <span class="avatar" aria-hidden="true"></span>
+        <span class="p-title">Forms chat</span>
+        <span class="chip">Opus 5 · my subscription</span>
+      </div>
+
+      <div class="wall" aria-label="Profiles">
+        <div class="hole">
+          <div class="hname">My Profile</div>
+          <div class="hcount"><span class="num">5</span></div>
+          <div class="slot"></div>
+        </div>
+        <div class="hole open">
+          <div class="hname">Harbor Prints</div>
+          <div class="hcount"><span class="num">2</span><span class="nextup">+1 waiting</span></div>
+          <div class="slot"></div>
+        </div>
+        <div class="hole">
+          <div class="hname">My Son</div>
+          <div class="hcount"><span class="num">2</span></div>
+          <div class="slot"></div>
+        </div>
+      </div>
+
+      <div class="thread">
+
+        <div class="row me">
+          <div class="bubble-me">my birthday is 03-14-1990</div>
+        </div>
+
+        <div class="row them">
+          <div class="bubble-them">
+            Got it — <b>Date of birth: March 14, 1990</b>, for your profile (<b>My Profile</b>).
+            I read <span class="q">“03-14-1990”</span> as March 14, 1990. Nothing is saved until you say yes.
+          </div>
+        </div>
+
+        <div class="card-wrap">
+          <div class="card">
+            <div class="eyebrow">Add to</div>
+
+            <button type="button" class="target">
+              <span class="plate" aria-hidden="true">J</span>
+              <span class="tnames">
+                <span class="tname">My Profile</span>
+                <span class="tpath">Details</span>
+              </span>
+              <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+            <div class="field">
+              <div class="fname">Date of birth</div>
+              <div class="fvalue">March 14, 1990</div>
+            </div>
+
+            <div class="prov">You told Jarvis in the Forms chat (“03-14-1990”).</div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-keep">Keep it</button>
+              <button type="button" class="btn btn-no">Not that</button>
+              <button type="button" class="linkbtn">Wrong profile?</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row me">
+          <div class="bubble-me">no that ones for Harbor Prints</div>
+        </div>
+
+        <div class="row them">
+          <div class="bubble-them">
+            Moved it. Date of birth now goes to <b>Harbor Prints</b> — say the word and I’ll put it through.
+          </div>
+        </div>
+
+        <div class="card-wrap">
+          <div class="card compact">
+            <div class="eyebrow">Add to</div>
+
+            <button type="button" class="target">
+              <span class="plate" aria-hidden="true">N</span>
+              <span class="tnames">
+                <span class="tname">Harbor Prints</span>
+                <span class="tpath">Details</span>
+              </span>
+              <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+            <div class="moved">
+              <span class="was">My Profile</span>
+              <span class="arrow">→</span>
+              <span class="needs"><span class="dot"></span>Needs your yes</span>
+            </div>
+
+            <div class="field">
+              <div class="fname">Date of birth</div>
+              <div class="fvalue">March 14, 1990</div>
+            </div>
+
+            <div class="prov">You told Jarvis in the Forms chat (“03-14-1990”).</div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-keep">Keep it</button>
+              <button type="button" class="btn btn-no">Not that</button>
+              <button type="button" class="linkbtn">Wrong profile?</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="composer">
+        <span class="box">“My EIN is 88-1234567” · “Fill the form on the DMV tab”…</span>
+        <div class="ctrls">
+          <button type="button" class="ctrl">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1.3" y="2.8" width="13.4" height="10.4" rx="1.6" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="5.6" cy="6.4" r="1.3" fill="currentColor"/>
+              <path d="M2 11.4 6 8l3 2.4 2.4-1.8 2.6 2.1" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            Picture
+          </button>
+          <button type="button" class="ctrl">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="5.6" y="1.4" width="4.8" height="8" rx="2.4" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M3.2 7.4a4.8 4.8 0 0 0 9.6 0M8 12.2v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            Talk
+          </button>
+          <button type="button" class="ctrl send">Send</button>
+        </div>
+        <div class="hint">Enter to send</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============ PHONE ============ -->
+  <div class="frame">
+    <div class="width-label">Phone · 390px</div>
+    <div class="panel phone">
+
+      <div class="handle-row"><span class="handle" aria-hidden="true"></span></div>
+
+      <div class="p-head">
+        <span class="avatar" aria-hidden="true"></span>
+        <span class="p-title">Forms chat</span>
+        <span class="chip">Opus 5 · my subscription</span>
+      </div>
+
+      <div class="wall" aria-label="Profiles">
+        <div class="hole">
+          <div class="hname">My Profile</div>
+          <div class="hcount"><span class="num">5</span></div>
+          <div class="slot"></div>
+        </div>
+        <div class="hole open">
+          <div class="hname">Harbor Prints</div>
+          <div class="hcount"><span class="num">2</span><span class="nextup">+1</span></div>
+          <div class="slot"></div>
+        </div>
+        <div class="hole">
+          <div class="hname">My Son</div>
+          <div class="hcount"><span class="num">2</span></div>
+          <div class="slot"></div>
+        </div>
+      </div>
+
+      <div class="thread">
+
+        <div class="row me">
+          <div class="bubble-me">my birthday is 03-14-1990</div>
+        </div>
+
+        <div class="row them">
+          <div class="bubble-them">
+            Got it — <b>Date of birth: March 14, 1990</b>, for your profile (<b>My Profile</b>).
+            I read <span class="q">“03-14-1990”</span> as March 14, 1990. Nothing is saved until you say yes.
+          </div>
+        </div>
+
+        <div class="card-wrap">
+          <div class="card">
+            <div class="eyebrow">Add to</div>
+
+            <button type="button" class="target">
+              <span class="plate" aria-hidden="true">J</span>
+              <span class="tnames">
+                <span class="tname">My Profile</span>
+                <span class="tpath">Details</span>
+              </span>
+              <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+            <div class="field">
+              <div class="fname">Date of birth</div>
+              <div class="fvalue">March 14, 1990</div>
+            </div>
+
+            <div class="prov">You told Jarvis in the Forms chat (“03-14-1990”).</div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-keep">Keep it</button>
+              <button type="button" class="btn btn-no">Not that</button>
+              <button type="button" class="linkbtn">Wrong profile?</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row me">
+          <div class="bubble-me">no that ones for Harbor Prints</div>
+        </div>
+
+        <div class="row them">
+          <div class="bubble-them">
+            Moved it. Date of birth now goes to <b>Harbor Prints</b> — say the word and I’ll put it through.
+          </div>
+        </div>
+
+        <div class="card-wrap">
+          <div class="card compact">
+            <div class="eyebrow">Add to</div>
+
+            <button type="button" class="target">
+              <span class="plate" aria-hidden="true">N</span>
+              <span class="tnames">
+                <span class="tname">Harbor Prints</span>
+                <span class="tpath">Details</span>
+              </span>
+              <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+
+            <div class="moved">
+              <span class="was">My Profile</span>
+              <span class="arrow">→</span>
+              <span class="needs"><span class="dot"></span>Needs your yes</span>
+            </div>
+
+            <div class="field">
+              <div class="fname">Date of birth</div>
+              <div class="fvalue">March 14, 1990</div>
+            </div>
+
+            <div class="prov">You told Jarvis in the Forms chat (“03-14-1990”).</div>
+
+            <div class="actions">
+              <button type="button" class="btn btn-keep">Keep it</button>
+              <button type="button" class="btn btn-no">Not that</button>
+              <button type="button" class="linkbtn">Wrong profile?</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="composer">
+        <span class="box">“My EIN is 88-1234567” · “Fill the form on the DMV tab”…</span>
+        <div class="ctrls">
+          <button type="button" class="ctrl">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="1.3" y="2.8" width="13.4" height="10.4" rx="1.6" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="5.6" cy="6.4" r="1.3" fill="currentColor"/>
+              <path d="M2 11.4 6 8l3 2.4 2.4-1.8 2.6 2.1" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            Picture
+          </button>
+          <button type="button" class="ctrl">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="5.6" y="1.4" width="4.8" height="8" rx="2.4" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M3.2 7.4a4.8 4.8 0 0 0 9.6 0M8 12.2v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            Talk
+          </button>
+          <button type="button" class="ctrl send">Send</button>
+        </div>
+        <div class="hint">Enter to send</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

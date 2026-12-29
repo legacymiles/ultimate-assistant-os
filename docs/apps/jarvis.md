@@ -10,6 +10,8 @@ rules, opens the three mockups over the conversation and builds the pick; the pr
 every face in the chats are gone.
 Before that, 2026-12-27 — **Forms chat reads the basic asks itself, and "my" and the
 owner's own first name are the same profile.** See the Features entry of the same date.
+Before that, 2026-12-29 — **The Forms chat answers you in the side column, and a
+card can be corrected in words.** See the Features entry of the same date.
 Before that, 2026-12-26 — **INTELLECT-4 (free) leads every plain text call now, and three
 things that assumed it would not.** The rung itself (`free-text`) landed earlier the same day.
 What it changed underneath: a capped turn on a model the ROUTER chose never got the
@@ -202,6 +204,86 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 - **A lapsed Claude sign-in says so (Dec 28 2026)** — with "my subscription" picked, the chat used to
   skip to the cloud and ask for the pick that was already made. It now gives the PC's reason and a
   **Sign Claude in** button that opens the sign-in card.
+- **Forms chat: the approved Polished slip, in the side column (Dec 29 2026)**. He pointed at
+  his own board, `docs/project/design/profiles-chat/board-one.html`, and picked direction B with
+  two changes in his words: *"make sure the dropdown llm router is on there also"* and *"no slider
+  to confirm . . just the keep it button or send a message in the chat to say what to change"*.
+  Then, after a first pass built it as a popup over the page, he was plain about where it goes:
+  *"again just change the chat on the side users should still see profiles etc the rest of the
+  page should be the same just add this chat dude lol"*. **So the page is untouched** — Waiting
+  for you, Fill a form and the profile cards all stand where they stood — and only the chat in
+  the existing side column changed. Under the thread it reads "What I'll write", then the slip:
+  the same `ApprovalPopup` with `slip`, paper-coloured, an "Amendment / unsigned" head, the detail
+  set in serif, where it is going and why, one full-width **Keep it**, then Not that and See the
+  profile first. **The drag-to-stamp track of the mockup was deliberately not built** — he said no
+  slider. The model router he asked for was already on the pane's header line and stays there.
+  The popup, its launcher card and the Escape handler were all reverted; `JarvisChatPane` keeps
+  only the invisible fixes that came out of it — a sticky message box and page padding clear of
+  the bottom dock, measured on a 375px phone.
+- **Forms chat: the third answer — talk back to the card (Dec 29 2026)**. He looked at the built
+  card and said *"i dont see the chat at the bottom of the keep it? how will users respond and
+  say what they want to change i keep saying that"*. Two things were wrong, and both were real.
+  **The message box was off the bottom of the screen.** The pane had no height of its own, so
+  the thread grew with every turn and pushed the composer down; measured on a 375px phone, 11px
+  of the box was left on screen, and the Forms page's own bottom padding was shorter than the
+  fixed dock, so the page could not even scroll far enough to clear it. The pane now has a
+  bounded height and scrolls INSIDE itself, the page clears the dock, and a card arriving brings
+  the whole chat into view — so the question and every way of answering it are in one glance.
+  **The card only offered two of the three answers.** Keep it and Not that are yes and no;
+  telling it what is wrong is the third, and it was never on the card. It now reads
+  *"Not right? Tell it what to change"*, and that link puts the cursor in the chat's own box
+  (`composerRef` on `JarvisChatPane`, so a card drawn in `below` can reach the same textarea).
+  **And the correction works without a model.** `src/lib/new-jarvis/forms/redirect.ts` (pure, 23
+  tests) reads "no that's for the shop", "put it on Harbor Prints", "move it to my son",
+  "the shop instead" and re-aims the waiting card through the existing `insteadOf` path, so it
+  MOVES rather than standing a second card beside it. It refuses a name that is on no profile
+  rather than inventing one, and refuses a bare "no", which is Not that. Before this the
+  invitation on the card reached only the model: measured in the chat, "no thats for Harbor
+  Prints" sat on "thinking…" and the card never moved.
+
+- **Forms chat: the "Dealt" look, receipts that stay, and saying it twice works (Dec 28 2026)**.
+  He picked direction A off the board — *"do a . . . and do it so the jarvis chat repsonses are
+  those big grid cards that says keep it are in the chat. it should be a chat connected to ai
+  jarvis that responds back to me"*. Three things landed:
+  **The card is lit.** In the thread it wears a cyan `Dealt` eyebrow and an amber
+  `waiting on you` pill, and the value being saved is set in Instrument Serif at display size —
+  the biggest thing in the column, because you check a date by reading it, not by hunting for it
+  inside a sentence. Cyan means understood, amber means still yours to answer, and a settled
+  green appears nowhere but a receipt. All of it is scoped to `.njap--inline`: the popup over the
+  page is untouched.
+  **An answered card folds into a receipt and STAYS.** `src/lib/new-jarvis/forms/receipts.ts`
+  (pure, 22 tests) turns the settled facts the intake store already keeps into one line each —
+  `Date of birth — March 14, 1990 · My Profile · kept 19:41` — newest last, above the live card,
+  with a `N kept today` count over them. A refusal keeps its line too, reading `not saved`, so a
+  no is never mistaken for a yes. The whole row is the button on a kept one and opens that
+  profile; a refused one wrote nothing, so it stays plain text rather than a button that lies.
+  This is the answer to *"i already added my birthday before and its gone"*: a card that simply
+  vanishes when you press Keep it leaves you exactly as unsure as a card that never appeared.
+  **Saying it again after a no now re-asks.** Measured in the chat the same day: he typed his
+  birthday a second time and was told *"You said no to that one before... Say it again in
+  different words if you've changed your mind"*, and nothing was saved. Jarvis re-asking by
+  itself would be nagging; HIM raising it again is him changing his mind, and making him find
+  different words for a date is the repeating-himself he keeps objecting to. `addFacts` now
+  revives the settled card as a fresh question instead of refusing it.
+
+- **Forms chat: the card is dealt into the conversation (Dec 28 2026)**. The owner, looking at
+  the Forms page: *"just change how the chat looks, i should text and i should get respones
+  back"*. The answers were already coming back — what was wrong was where the question went. A
+  detail he dictated in the side-panel chat raised the approval card as a popup fixed over the
+  middle of the page, so the chat had to say "answer it on the card at the bottom of your
+  screen", and the waiting list under it said the same. That is the going and looking he had
+  already banned.
+  Now the same card — one accept-or-deny, his rule, `ApprovalPopup` — takes an `inline` prop:
+  no portal, no fixed position, drawn in the flow where it is mounted. `JarvisChatPane` takes a
+  `below` slot that renders at the end of the thread, and the Forms tab fills it, so the card
+  lands directly under the reply that proposed it, names the profile, and carries Keep it / Not
+  that and "See everything on <profile> first" without leaving the column. Answering it says
+  "Saved to ..." or "Dropped, and not saved." in the same place. Inline it keeps its hands off
+  the keyboard: Y/N and the focus steal belong to the popup, not to a card sitting beside a
+  message box he is typing in. The page-centred popup still answers harness gates and memories
+  from anywhere, and on the Forms tab it simply stops carrying profile cards, so the same card
+  is never on screen twice. Three directions were drawn and shown first
+  (`docs/project/design/forms-chat/`).
 - **Forms chat: a birthday gets a card, a rename gets a card, and "my" = his own name (Dec 27
   2026)**. Measured on the owner's real log: on Dec 24 he typed his birthday in the Forms chat
   and got no card, no error and no question, while the lines either side of it each got cards.
@@ -1751,11 +1833,23 @@ _Seeded from this app's edit log. Rewrite it into plain features the next time t
   builder; a free model being busy moves to the next one and never to a paid one.
 - **Keys never reach a model** — the builder refuses key files and blanks key values.
 - **No face or profile panel in any Jarvis chat**, and exactly one voice button.
+- **The Forms chat's message box is on screen with the card.** The card, its buttons and the box
+  are visible together on a phone; the box is never behind the bottom dock.
+- **A card can be corrected in words.** "No, that's for <profile>" moves the waiting card and
+  does not leave a second one behind, with no model needed.
+- **Saying the same detail twice gets a card the second time.** A previously refused detail is
+  re-offered when the owner says it again; it is never answered with "you already said no".
+- **An answered card leaves a line behind in the chat.** Kept reads green with the profile it
+  landed on and the time; refused reads "not saved". Neither disappears silently.
 - **A plain "my birthday is ..." in the Forms chat always ends in a card or a sentence**, never
   silence. "My" and the owner's own first name find the same profile; the Forms reader runs
   before the agent and never writes without Keep it.
-- **One approval queue.** The Desk column and the popup read the same `pendingApprovals` and
-  answer through the same callbacks. Never a second card path, and never both on screen at once.
+- **One approval queue.** The Desk column, the popup and the Forms chat's in-thread card all
+  read the same `pendingApprovals` and answer through the same callbacks. Never a second card
+  path, and never two of them on screen at once — the Forms tab filters profile cards out of the
+  page-centred popup because its chat is already showing them.
+- **A detail said in the Forms chat raises its card in that chat**, under the reply that
+  proposed it — never a popup over the page and never a line telling him to go and find it.
 
 - **A removal is found by what the owner said** — label or value, and "my/me/mine" means their
   own profile. A chat that answers "tell me how it is labelled" has failed.
@@ -2532,6 +2626,8 @@ _Rewritten by `npm run apps:records` from the source — do not edit by hand. `n
 - `src/lib/new-jarvis/forms/keys.test.ts`
 - `src/lib/new-jarvis/forms/match.test.ts`
 - `src/lib/new-jarvis/forms/quick.test.ts`
+- `src/lib/new-jarvis/forms/receipts.test.ts`
+- `src/lib/new-jarvis/forms/redirect.test.ts`
 - `src/lib/new-jarvis/forms/remove.test.ts`
 - `src/lib/new-jarvis/forms/rename.test.ts`
 - `src/lib/new-jarvis/forms/renameRead.test.ts`

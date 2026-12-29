@@ -28,18 +28,21 @@
 // the page is nameable and reachable in one press.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../icons";
 import { JarvisChatPane } from "../jarvis-chat/JarvisChatPane";
 import { BorderBeam } from "../magicui/border-beam";
 import { useRemotePull } from "@/lib/sync/useSync";
 import { RecordCaptures } from "../jarvis/RecordCaptures";
+import { ApprovalPopup } from "./ApprovalPopup";
 import { IntakeQueue } from "./forms/IntakeQueue";
 import { PagePicker, hostOf } from "./forms/PagePicker";
 import { ProfilePicker } from "./forms/ProfilePicker";
 import { formsQuick } from "@/lib/new-jarvis/forms/quick";
+import { pendingApprovals } from "@/lib/new-jarvis/approvals";
 import { getRecord, saveRecord, RECORD_KEY } from "@/lib/jarvis/record/store";
 import { INTAKE_KEY, useIntake } from "@/lib/new-jarvis/forms/useIntake";
+import { keptToday, receiptsOf } from "@/lib/new-jarvis/forms/receipts";
 import { scopeLine } from "@/lib/new-jarvis/forms/scope";
 import type { UseFormAssistant } from "@/lib/new-jarvis/forms/useFormAssistant";
 import type { LifeRecord } from "@/lib/jarvis/record/types";
@@ -95,6 +98,70 @@ export function FormsTab({
   const [page, setPage] = useState("");
   const intake = useIntake();
 
+  // What this chat is waiting on, as the one card Jarvis uses everywhere —
+  // drawn in the conversation here rather than over the page.
+  const chatCards = useMemo(() => pendingApprovals([], [], intake.pending), [intake.pending]);
+
+  // What he already answered, folded into one line each and left in the
+  // thread. His own words, 2026-12-26: "i already added my birthday before and
+  // its gone". A card that simply disappears when you press Keep it leaves you
+  // exactly as unsure as a card that never appeared.
+  const receipts = useMemo(() => receiptsOf(intake.store), [intake.store]);
+  const keptCount = useMemo(() => keptToday(intake.store), [intake.store]);
+
+  /** Keep it / Not that, answered without leaving the chat. */
+  const answerCard = useCallback(
+    (factId: string, yes: boolean): string => {
+      const fact = intake.pending.find((f) => f.id === factId);
+      if (!fact) return "That one is already answered.";
+      if (yes) {
+        intake.keep(fact);
+        return fact.op === "remove"
+          ? `Taken off ${fact.profileName}. You can put it back in Profiles under "Changed today".`
+          : `Saved to ${fact.profileName} › ${fact.section}.`;
+      }
+      intake.drop(fact);
+      return fact.op === "remove" ? `Left alone — it stays on ${fact.profileName}.` : "Dropped, and not saved.";
+    },
+    [intake],
+  );
+
+  // This chat never raises a harness gate or a memory: those belong to the
+  // Chat tab's agent, and its own popup still answers them there.
+  const noGate = useCallback(() => "", []);
+  const noMemory = useCallback(() => "", []);
+  const openProfile = useCallback(() => onOpenProfiles?.(), [onOpenProfiles]);
+
+  // The chat's own message box, so the card can hand him the cursor instead
+  // of leaving him to find it (owner, 2026-12-28: "how will users respond and
+  // say what they want to change i keep saying that").
+  const chatBox = useRef<HTMLTextAreaElement | null>(null);
+  const chatPane = useRef<HTMLElement | null>(null);
+  const sayInstead = useCallback(() => {
+    const box = chatBox.current;
+    if (!box) return;
+    box.scrollIntoView({ block: "nearest" });
+    box.focus();
+  }, []);
+
+  // When a card arrives, show the whole chat — card and message box together.
+  // On a phone the Forms page is long and the chat is a section down it, so a
+  // card could land entirely below the fold, or with the box just under it
+  // (measured: 11px of the box left on screen, 2026-12-28). Scrolling the
+  // pane's end into view puts the question and the way to answer it, in
+  // either of the three ways, in one glance.
+  const cardCount = chatCards.length;
+  const hadCard = useRef(0);
+  useEffect(() => {
+    const grew = cardCount > hadCard.current;
+    hadCard.current = cardCount;
+    if (!grew) return;
+    // A card arriving brings the chat into view, so it is never answered by
+    // somebody who had to go looking for it.
+    chatPane.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [cardCount]);
+
+
   useRemotePull(RECORD_KEY, () => setRecord(getRecord()));
   // A detail kept on the phone should stop waiting here too.
   useRemotePull(INTAKE_KEY, () => undefined);
@@ -136,7 +203,10 @@ export function FormsTab({
   }, [a, onOpenAssistant, page, onOpenAssistant]);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 pb-28 sm:p-6 sm:pb-28">
+    // pb on a phone is the dock's height plus the message bar: without it the
+    // page cannot scroll its last thing clear of the dock, and the chat bar
+    // ends up underneath it. Empty space at the end, no change to the look.
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 pb-44 sm:p-6 sm:pb-44 lg:pb-28">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Forms</h1>
         <p className="mt-1 max-w-[70ch] text-base leading-relaxed text-ink-muted">
@@ -176,8 +246,8 @@ export function FormsTab({
                 </span>
               )}
               <p className="w-full text-[15px] leading-snug text-ink-muted sm:w-auto sm:flex-1">
-                Details the chat was told, and anything it was asked to take off. You answer each one on the card at the
-                bottom of your screen — this is just the list of them.
+                Details the chat was told, and anything it was asked to take off. You answer each one on its card in the
+                chat — this is just the list of them.
               </p>
             </header>
             <div className="border-t border-line-soft px-4 py-3">
@@ -304,15 +374,98 @@ export function FormsTab({
         </div>
 
         {/* --- 1. the one chat ------------------------------------------- */}
-        <section id="forms-chat" className="scroll-mt-4 lg:sticky lg:top-4 lg:self-start">
-          {/* No box of our own: the pane draws the one border now, so the
-              chat is a single panel instead of a card inside a card. */}
+        {/* It stays in this column and the rest of the page is untouched —
+            his words, 2026-12-29: *"just change the chat on the side, users
+            should still see profiles etc, the rest of the page should be the
+            same"*. The look is his approved Polished board; in a column this
+            narrow the slip reads UNDER the talk instead of beside it. */}
+        <section
+          ref={chatPane}
+          id="forms-chat"
+          // scroll-mb clears the fixed bottom dock: without it, scrolling
+          // the chat into view parks the message box behind the dock.
+          className="scroll-mt-4 scroll-mb-32 lg:scroll-mb-0 lg:sticky lg:top-4 lg:self-start"
+        >
           <div>
-            <JarvisChatPane purpose="forms" queueFolder="app:jarvis" accent={ACCENT} brainWhenAlone read={formsQuick} />
-            <p className="mt-2.5 text-[15px] leading-snug text-ink-muted">
-              Say a detail (&quot;my EIN is 88-1234567&quot;) and it appears under <strong className="text-ink-muted">Waiting
-              for you</strong>. Say which page (&quot;fill the one on the DMV tab&quot;) and it reads that one.
-            </p>
+            <JarvisChatPane
+              purpose="forms"
+              queueFolder="app:jarvis"
+              accent={ACCENT}
+              brainWhenAlone
+              read={formsQuick}
+              composerRef={chatBox}
+              stickyComposer
+              // The owner's approved Polished board: the slip stands in its own
+              // column on the right, beside the sentence that proposed it,
+              // instead of under the thread. The receipts stay with it, so what
+              // was written and what is about to be read in one place.
+              below={
+                <>
+                  <p className="njsl__live">
+                    <i aria-hidden />
+                    What I&apos;ll write
+                  </p>
+                  {chatCards.length === 0 && (
+                    <p className="njsl__empty">
+                      Nothing waiting. Say a detail in the box — &quot;my EIN is 88-1234567&quot; — and the
+                      slip builds here, naming the profile it goes on.
+                    </p>
+                  )}
+                  <ApprovalPopup
+                    inline
+                    slip
+                    approvals={chatCards}
+                    onGate={noGate}
+                    onMemory={noMemory}
+                    onProfile={answerCard}
+                    onOpenProfile={openProfile}
+                    onSay={sayInstead}
+                  />
+                  {receipts.length > 0 && (
+                    <div className="njrc">
+                      {keptCount > 0 && (
+                        <p className="njrc__count">
+                          {keptCount} kept today
+                        </p>
+                      )}
+                      {receipts.map((r) => {
+                        const body = (
+                          <>
+                            <span className="njrc__tick" aria-hidden>
+                              {r.state === "kept" ? "✓" : "—"}
+                            </span>
+                            <span className="njrc__line">{r.line}</span>
+                            <span className="njrc__where">{r.profileName}</span>
+                            <span className="njrc__when">{r.when}</span>
+                          </>
+                        );
+                        // The WHOLE row opens the profile, not the small name
+                        // in the middle of it: on a phone that name measured
+                        // 24px tall, well under a thumb. A refusal wrote
+                        // nothing, so there is nothing to go and look at and
+                        // it stays plain text rather than a button that lies.
+                        return r.state === "kept" ? (
+                          <button
+                            key={r.id}
+                            type="button"
+                            className="njrc__row"
+                            data-state={r.state}
+                            onClick={() => onOpenProfiles?.()}
+                            title={`Open ${r.profileName}`}
+                          >
+                            {body}
+                          </button>
+                        ) : (
+                          <p key={r.id} className="njrc__row" data-state={r.state}>
+                            {body}
+                          </p>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              }
+            />
           </div>
         </section>
       </div>

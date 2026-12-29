@@ -1,0 +1,48 @@
+{
+  "app": "Jarvis — Forms chat",
+  "request": "the chat in the forms app should be one powerful jarvis harness, a chat i can talk to, it should show the profile it is being saved to and the information being saved to it, users can accept or talk to the chat and say what they want different, and it must work when i add simple things like a birthday",
+  "personality": {
+    "for": "the owner, telling his assistant one personal detail at a time and needing to see where it went",
+    "feeling": ["accountable", "unhurried", "landed"],
+    "metaphor": "a sorting office counter: you say a detail, it is written on a label and you watch it go into the right pigeonhole",
+    "voice": "a clerk who repeats it back before stamping - says the value, the profile and that nothing is saved yet"
+  },
+  "lead": {
+    "skill": "taste-skill",
+    "why": "this is a trust surface, not a spectacle: crisp product surfaces and one dealt moment per screen is exactly the register, and its finish gate fails the vague copy that made the old panel unreadable"
+  },
+  "specialists": ["animate"],
+  "layout": "conversation-first",
+  "directions": [
+    { "name": "As asked", "layout": "conversation-first", "lead": "taste-skill" },
+    { "name": "Polished", "layout": "split-diptych", "lead": "cinematic-ui" },
+    { "name": "Bold", "layout": "tabletop-objects", "lead": "hallmark" }
+  ],
+  "references": [
+    { "url": "https://www.awwwards.com/websites/typography/", "took": "a read-back line set large enough to be the hero of its own card, so what was understood is the biggest thing on screen" },
+    { "url": "https://21st.dev/?tab=components&q=dropdown", "took": "the profile re-aim control: a labelled trigger that opens a list of real profiles, rather than a hidden guess" },
+    { "url": "https://magicui.design/docs/components/animated-list", "took": "each kept detail flying into the Waiting list, so nothing appears to vanish" }
+  ],
+  "assets": [
+    { "skill": "promo-poster", "makes": "a pigeonhole plate per profile - the mark on each profile's slot, so My Profile and a business are told apart at a glance" }
+  ],
+  "signature": "the detail you said is written on a label and flies into the named profile's pigeonhole, and that pigeonhole's count ticks up - a birthday can never seem to vanish again",
+  "components": [
+    { "name": "Which profile? command palette", "registry": "cmdk", "job": "command" },
+    { "name": "Re-aim this detail - animated dropdown of real profiles", "registry": "motion-primitives", "job": "dropdown" },
+    { "name": "Dropped, and not saved - toast", "registry": "sonner", "job": "feedback" },
+    { "name": "Waiting for you count", "registry": "number-flow", "job": "text" },
+    { "name": "Animated list for the waiting pigeonhole", "registry": "magicui", "job": "feedback" }
+  ],
+  "axes": {
+    "ground": "sorting-office daylight on pale eucalyptus plaster, with a wall of brass-fronted pigeonholes behind the conversation",
+    "palette": "eucalyptus green and aged brass over ink, with postal red reserved only for a detail that still needs you",
+    "type": "Fraunces soft serif for the read-back line and every value, Inter for the clerk's own words - the two never swap jobs",
+    "layout": "conversation-first: your sentence, the label written under it, the pigeonhole wall alongside",
+    "hero": "the label writes itself as it hears you, then lifts toward the named pigeonhole and waits there for your yes",
+    "signature": "a pigeonhole per profile whose count ticks the moment you keep a detail",
+    "imagery": "each profile's own mark on its brass plate, the real before value struck through beside the new one",
+    "motion": "posted weight - the label lifts, travels and settles into its slot with a soft thud, nothing fades"
+  },
+  "dir": "docs/project/design/forms-chat"
+}

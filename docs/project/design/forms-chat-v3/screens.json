@@ -1,0 +1,6 @@
+{
+  "project": "Forms chat — the approved Polished look, built",
+  "screens": [
+    { "id": "b-polished-built", "file": "screens/b-polished-built.html", "title": "Forms chat · Polished — model picker in the header, Keep it instead of the slider" }
+  ]
+}
