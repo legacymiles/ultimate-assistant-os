@@ -179,10 +179,20 @@ if (changeAt !== -1) {
 const results = PROJECTS.map(recordFor);
 const json = JSON.stringify(results.map((r) => r.record), null, 1) + "\n";
 const jsonBefore = existsSync(JSON_OUT) ? read(JSON_OUT) : null;
+// One or two plain sentences on what the app IS. Without them Jarvis knew where
+// Baby No Scroll lives and told the owner it was a video player (28 Dec 2026).
+const ABOUT = 420;
+function aboutOf(text) {
+  const t = String(text ?? "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim();
+  if (t.length <= ABOUT) return t;
+  const cut = t.slice(0, ABOUT);
+  const stop = cut.lastIndexOf(". ");
+  return stop > 160 ? cut.slice(0, stop + 1) : cut.slice(0, cut.lastIndexOf(" ")) + "…";
+}
 const map =
   "[\n" +
   results
-    .map(({ record: r }) => JSON.stringify({ slug: r.slug, title: r.title, route: r.route, folders: r.code.folders }))
+    .map(({ record: r }) => JSON.stringify({ slug: r.slug, title: r.title, about: aboutOf(r.whatItDoes), route: r.route, folders: r.code.folders }))
     .join(",\n") +
   "\n]\n";
 const mapBefore = existsSync(MAP_OUT) ? read(MAP_OUT) : null;

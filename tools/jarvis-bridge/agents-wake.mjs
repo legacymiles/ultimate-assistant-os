@@ -636,6 +636,9 @@ function gitPush(repo, branch) {
   });
 }
 
+/** How long the PC helper may take to START a thread. */
+export const START_MS = 10 * 60_000;
+
 /**
  * Run one agent as a harness thread in the bridge, then commit what it did.
  *
@@ -691,7 +694,10 @@ export async function runInHarness(id, brief, settings, deps = {}) {
             }
           : null,
       },
-      120_000,
+      // A start is a whole new copy of the repo plus the builder waking up. On
+      // the owner's laptop, busy, that passed two minutes and every run was
+      // handed back unstarted (28 Dec 2026).
+      START_MS,
     ));
   } catch (e) {
     return { ok: false, why: String(e?.message || e) };

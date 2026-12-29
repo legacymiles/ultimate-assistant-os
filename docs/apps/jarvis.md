@@ -124,6 +124,11 @@ Your memory, folders, photos, lists, calendar and Record in one place. Every req
 
 ## Features
 
+- **Jarvis knows what each app is, and a follow-up keeps the app (Dec 28 2026)**: the first live
+  answer called Baby No Scroll "a baby-safe video player". `app-map.json` now carries `about`, a
+  sentence or two from each record, and `appsMeant` finds the app in earlier messages when the
+  newest one names none. The brain menu opens in the chat's own light look with the router first,
+  and the 24/7 runner allows 10 minutes for a build to start instead of 2.
 - **Jarvis builds on the DeepSeek harness and the owner's router (Dec 28 2026)** — owner: "it needs
   to have its own brain and make builds that dont depend on claude code", then "this is supposeed to
   be the master universal jarvis chat" of deepseek-ai/deepseek-harness, "powered by the router".

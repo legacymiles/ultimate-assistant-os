@@ -144,6 +144,27 @@ select optgroup {
     inset 0 0 0 1px rgb(71 232 255 / 0.08);
 }
 
+/* Opened from the Jarvis chat: its light paper and its full-size type. Not
+   nested in the chat, so the chat's tokens have to be said again here. */
+.popover-layer[data-skin="chat"] .popover-panel {
+  --color-ink: #0e3033;
+  --color-ink-muted: #41605f;
+  --color-ink-faint: #4c696b;
+  --color-canvas: #eef6f8;
+  --color-panel: #fbfeff;
+  --color-panel-2: #eef6f8;
+  --color-elevated: #e6eff2;
+  --color-line: rgb(14 48 51 / 0.16);
+  --color-line-soft: rgb(14 48 51 / 0.1);
+  --color-brand: #0b7a55;
+  --color-brand-2: #0b7a55;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px -24px rgb(14 48 51 / 0.55);
+}
+.popover-layer[data-skin="chat"] .popover-panel :is(button, input) { min-height: 44px; border-radius: 12px; }
+.popover-layer[data-skin="chat"] .popover-panel :is(span, input, button) { font-size: 15px; }
+.popover-layer[data-skin="chat"] .popover-panel :is(p, .text-ink-muted, .font-mono) { font-size: 13.5px; }
+
 @keyframes popoverIn {
   from {
     opacity: 0;

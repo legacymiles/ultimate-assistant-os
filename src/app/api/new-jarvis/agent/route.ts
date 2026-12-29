@@ -8,7 +8,7 @@ import { decide } from "@/lib/ai/decide";
 import { JEV } from "@/lib/ai/decisions";
 import { planFromTriage, previousReply, shouldTriage, triageRequest, TRIAGE_TIMEOUT_MS, firstStepText } from "@/lib/new-jarvis/triage";
 import { purposeById, purposeNote } from "@/lib/jarvis-chat/purposes";
-import { appsNamed, mapText, placeText } from "@/lib/new-jarvis/brain/map";
+import { appsMeant, mapText, placeText } from "@/lib/new-jarvis/brain/map";
 import { BUILD_RULES } from "@/lib/new-jarvis/brain/rules";
 import { autoRead, fastCandidate, fastRequest, pickStep, FAST_TIMEOUT_MS, goalOf, type FastStep } from "@/lib/new-jarvis/browserFast";
 import { resolveTyping } from "@/lib/new-jarvis/fastTyping";
@@ -291,13 +291,15 @@ export async function POST(req: Request) {
   // every app lives. Left out only when the front door trimmed the tools, since
   // a turn that cannot act on it should not pay for it.
   const knowApps = !trimForQuick && !triage.hubOnly;
-  const namedApps = knowApps ? appsNamed(goalOf(messages)) : [];
+  const namedApps = knowApps
+    ? appsMeant(messages.flatMap((m, i) => (m.role === "user" ? [goalOf(messages.slice(0, i + 1))] : [])))
+    : [];
 
   const offline = ["browser", "shell", "files", "system"].filter((c) => caps[c] !== true);
   const system = [
     BASE.replace(/\{owner\}/g, owner).replace("{today}", today),
     MODE_NOTES[mode],
-    knowApps ? `${BUILD_RULES}\n\nAPP MAP — every app ${owner} has, as "name = slug" (repo legacymiles/ultimate-assistant-os)\n${mapText()}` : "",
+    knowApps ? `${BUILD_RULES}\n\nBefore you say what an app does, use its "what it is" line below or read its record with playbook. Never guess from its name.\n\nAPP MAP — every app ${owner} has, as "name = slug" (repo legacymiles/ultimate-assistant-os)\n${mapText()}` : "",
     namedApps.length ? `THE APP THEY MEAN\n${namedApps.map(placeText).join("\n")}` : "",
     // The page's own lane. Carried into prepare too, so the owner's Claude on
     // the PC opens with the same purpose the cloud brain would.

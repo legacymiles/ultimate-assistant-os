@@ -758,7 +758,7 @@ function Composer({
           )}
             <SlashSkills text={value} onPick={(skill) => onChange(withSkill(value, skill))} />
             {more && (
-              <div className="njc-more" role="group" aria-label="More options">
+              <div className="njc-more" role="group" aria-label="More options" data-skin="chat">
                 <div className="njc-more__row">
                   {onBrowser && (
                     <button type="button" onClick={onBrowser} disabled={!paired} className="njc-btn" title={paired ? "Open a browser Jarvis can see and drive" : "Connect this PC first"}>

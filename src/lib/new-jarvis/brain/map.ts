@@ -19,6 +19,8 @@ import MAP from "./app-map.json";
 export interface AppPlace {
   slug: string;
   title: string;
+  /** What it is, in a sentence or two, from its record. */
+  about: string;
   /** The page's address. */
   route: string;
   /** Code folders, relative to the repo root. */
@@ -97,6 +99,19 @@ export function appsNamed(message: string, apps: AppPlace[] = APP_MAP, limit = 3
   return about.slice(0, limit);
 }
 
+/**
+ * The apps a CONVERSATION is about, from the owner's messages, oldest first:
+ * the ones just named, else the last ones named before. "What does it do?"
+ * names nothing and still means the app from the message above it.
+ */
+export function appsMeant(said: string[], apps: AppPlace[] = APP_MAP): AppPlace[] {
+  for (const text of said.slice(-8).reverse()) {
+    const hit = appsNamed(text, apps);
+    if (hit.length) return hit;
+  }
+  return [];
+}
+
 export const recordPath = (slug: string) => `docs/apps/${slug}.md`;
 export const pagePath = (slug: string) => `src/app/apps/${slug}/page.tsx`;
 
@@ -104,6 +119,7 @@ export const pagePath = (slug: string) => `src/app/apps/${slug}/page.tsx`;
 export function placeText(a: AppPlace): string {
   return [
     `${a.title} — slug \`${a.slug}\`, opens at ${a.route || `/apps/${a.slug}`}`,
+    `  what it is: ${a.about || "read its record before saying"}`,
     `  page: ${pagePath(a.slug)}`,
     `  code: ${a.folders.join(", ") || "find it from the page's imports"}`,
     `  record (read first, update with the change): ${recordPath(a.slug)}`,

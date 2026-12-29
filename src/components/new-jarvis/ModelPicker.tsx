@@ -153,6 +153,8 @@ export function ModelPicker({
               same models in the same order, so the row above and the row below
               are one model on two bills. */}
           <div className="max-h-[22rem] overflow-y-auto">
+            {/* The router first: it is what the chat runs on unless they choose. */}
+            <ul className="mb-1 border-b border-line-soft pb-1">{option(AUTO_MODEL)}</ul>
             {groupedChatModels(cloudOnly).map((g) => (
               <div key={g.route} className="mb-1 border-b border-line-soft pb-1 last:mb-0 last:border-0 last:pb-0">
                 <div className="flex items-baseline gap-1.5 px-2 pb-0.5 pt-0.5">
@@ -181,7 +183,7 @@ export function ModelPicker({
                     what it holds right now is added to the curated two. Before
                     the probe answers this is just `g.items`, which is why the
                     menu is never empty while it waits. */}
-                <ul>{(g.route === "local" ? localModelsToShow(local?.models ?? []) : g.items).map(option)}</ul>
+                <ul>{(g.route === "local" ? localModelsToShow(local?.models ?? []) : g.items).filter((m) => m.id !== AUTO_MODEL.id).map(option)}</ul>
               </div>
             ))}
           </div>

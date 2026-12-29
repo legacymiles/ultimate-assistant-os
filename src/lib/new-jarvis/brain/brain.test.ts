@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
 import { PROJECTS } from "@/lib/catalog";
-import { APP_MAP, appsNamed, mapText, pagePath, placeText, resolveApp } from "./map";
+import { APP_MAP, appsMeant, appsNamed, mapText, pagePath, placeText, resolveApp } from "./map";
 import { buildBrief } from "./rules";
 import { findSections, runPlaybook } from "./playbook";
 
@@ -33,6 +33,21 @@ describe("the app map", () => {
     expect(resolveApp("roofing quotes", APP_MAP)).toBeNull();
     expect(appsNamed("Jarvis, edit my baby no scroll app").map((a) => a.slug)).toEqual(["baby-no-scroll"]);
     expect(appsNamed("what's on my calendar this week?")).toEqual([]);
+  });
+});
+
+describe("knowing what an app is, not only where", () => {
+  // Live on 2026-12-28 he answered "a baby-safe video player".
+  it("says what every app is", () => {
+    for (const a of APP_MAP) expect(a.about.length, a.slug).toBeGreaterThan(40);
+    expect(placeText(resolveApp("baby no scroll", APP_MAP)!)).toMatch(/what it is: .*Kids Arcade/);
+  });
+
+  it("keeps the app from the message before", () => {
+    const said = ["where is my baby no scroll app?", "and what does it do, in two sentences?"];
+    expect(appsMeant(said).map((a) => a.slug)).toEqual(["baby-no-scroll"]);
+    expect(appsMeant([...said, "now open cook connect"]).map((a) => a.slug)).toEqual(["cook-connect"]);
+    expect(appsMeant(["what's on my calendar?"])).toEqual([]);
   });
 });
 
