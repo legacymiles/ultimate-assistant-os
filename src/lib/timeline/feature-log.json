@@ -1,5 +1,41 @@
 [
  {
+  "id": "a9292ae2:client-review",
+  "date": "2026-12-29",
+  "slug": "client-review",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae2:website-studio",
+  "date": "2026-12-29",
+  "slug": "website-studio",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae2:app-builder",
+  "date": "2026-12-29",
+  "slug": "app-builder",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
+  "id": "a9292ae2:projects-timeline",
+  "date": "2026-12-29",
+  "slug": "projects-timeline",
+  "title": "Ship it works on every builder, because the PC helper now puts the change live",
+  "detail": "The builder's sandbox cannot write .git, so asking it to commit and merge failed on every press. The button now calls the helper's publish step, shows each stage, and says why with a way on when it stops.",
+  "group": "supporting",
+  "source": "git"
+ },
+ {
   "id": "01725e77:jarvis",
   "date": "2026-12-29",
   "slug": "jarvis",
