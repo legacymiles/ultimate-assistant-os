@@ -106,6 +106,26 @@ export interface StyleOverview {
   description: string;
   /** 4-7 short identifiers — "Dramatic violet-white backlighting". */
   traits: string[];
+  /**
+   * The established artistic terms that NAME this look - "Trypophobia",
+   * "Chromatic Aberration", "Bioluminescence", "Double Exposure". A real term
+   * carries more than a paragraph describing the same effect, which is why
+   * they are stored apart from the prose and sent with every render.
+   *
+   * Optional: a style read before 28 Dec 2026 has none, and still works.
+   */
+  keywords?: string[];
+  /**
+   * THE STYLEPRINT ITSELF - the reusable creative prompt, in complete
+   * sentences, that another artist (or an image model) can point at any
+   * subject at all. The owner's rule of 28 Dec 2026: the deliverable is a
+   * prompt, not a technical report about the reference. The fourteen facets
+   * stay underneath it as the analysis that produced it.
+   *
+   * Optional for the same reason as `keywords`: an older style falls back to
+   * the facets, which is what it always used.
+   */
+  prompt?: string;
 }
 
 export type Visibility = "private" | "public";

@@ -147,6 +147,14 @@ export const MAX_TRAIT = 60;
 export const MAX_TRAITS = 7;
 /** The owner asked for 75-110 words. Past this it is a report, not a style. */
 export const OVERVIEW_MAX_WORDS = 130;
+export const MAX_KEYWORD = 44;
+export const MAX_KEYWORDS = 8;
+/**
+ * The recipe is the deliverable, so it has room to breathe - but only as much
+ * as a model will actually weight. The owner's own example is 95 words; a
+ * style built from several techniques may need more, and nothing needs 300.
+ */
+export const PROMPT_MAX_WORDS = 170;
 
 /** Cut a paragraph to `max` words, ending on a whole sentence where it can. */
 export function capWords(text: string, max: number): string {
@@ -177,11 +185,20 @@ export function cleanOverview(input: unknown): { overview: StyleOverview; remove
   const traits = phrases(raw.traits, MAX_TRAITS)
     .map((t) => scrub(clip(t.replace(/\.$/, ""), MAX_TRAIT)))
     .filter((t) => t.length > 2);
-  if (!description && !traits.length) return null;
-  return {
-    overview: { subtitle: text(raw.subtitle, MAX_SUBTITLE).replace(/["']/g, ""), description, traits },
-    removed,
-  };
+  // "styleprint" is what the model is asked for, because that is what the
+  // thing is called; "recipe" is accepted too, since the Director has used
+  // that word and an older answer should not be thrown away over a key name.
+  const prompt = capWords(scrub(text(raw.styleprint ?? raw.prompt ?? raw.recipe, 2400)), PROMPT_MAX_WORDS);
+  const keywords = phrases(raw.keywords, MAX_KEYWORDS)
+    .map((k) => clip(k.replace(/\.$/, "").trim(), MAX_KEYWORD))
+    .filter((k) => k.length > 2);
+  if (!description && !traits.length && !prompt) return null;
+  const overview: StyleOverview = { subtitle: text(raw.subtitle, MAX_SUBTITLE).replace(/["']/g, ""), description, traits };
+  // Set only when there is something: an older style keeps exactly the shape
+  // it was saved with, so nothing is rewritten just by being read.
+  if (keywords.length) overview.keywords = keywords;
+  if (prompt) overview.prompt = prompt;
+  return { overview, removed };
 }
 
 /** Did the overview move between two versions? */
@@ -190,7 +207,13 @@ export function overviewChanged(before: StyleSpec, after: StyleSpec): boolean {
   const b = after.overview;
   if (!a && !b) return false;
   if (!a || !b) return true;
-  return a.subtitle !== b.subtitle || a.description !== b.description || a.traits.join("|") !== b.traits.join("|");
+  return (
+    a.subtitle !== b.subtitle ||
+    a.description !== b.description ||
+    a.traits.join("|") !== b.traits.join("|") ||
+    (a.keywords ?? []).join("|") !== (b.keywords ?? []).join("|") ||
+    (a.prompt ?? "") !== (b.prompt ?? "")
+  );
 }
 
 /**
@@ -219,7 +242,33 @@ export function filledFacets(spec: StyleSpec): FacetId[] {
  * like — which the person would reasonably call broken.
  */
 export function specIsUsable(spec: StyleSpec): boolean {
-  return filledFacets(spec).length >= 4;
+  if (filledFacets(spec).length >= 4) return true;
+  // The owner's rule of 28 Dec 2026: "some may need only one or two defining
+  // techniques". A style whose concept is written out properly is read, not
+  // guessed at, even with two facets - so the recipe clears the same floor.
+  return promptWords(spec) >= 25 && filledFacets(spec).length >= 1;
+}
+
+/** How many words the style's own prompt runs to. 0 when it has none. */
+export function promptWords(spec: StyleSpec): number {
+  return (spec.overview?.prompt ?? "").split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * The style as it should be SAID to an image model, and where it came from.
+ *
+ * The recipe when the style has one - that is the whole point of it - and the
+ * facets when it does not, which is every style read before 28 Dec 2026.
+ */
+export function styleText(spec: StyleSpec): { text: string; from: "prompt" | "facets" } {
+  const own = (spec.overview?.prompt ?? "").trim();
+  if (own) return { text: own, from: "prompt" };
+  return { text: "", from: "facets" };
+}
+
+/** The artistic terms this style is named by, ready to send. "" when none. */
+export function keywordLine(spec: StyleSpec): string {
+  return (spec.overview?.keywords ?? []).filter((k) => k.trim()).join(", ");
 }
 
 export interface FacetDiff {

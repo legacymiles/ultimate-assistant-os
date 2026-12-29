@@ -4,7 +4,7 @@
 // must never break a style saved before it existed.
 import { describe, expect, it } from "vitest";
 import { FACET_IDS, type StyleSpec } from "./types";
-import { applyEdit, capWords, cardLine, cleanOverview, cleanSpec, emptySpec, overviewChanged, searchText, traits } from "./spec";
+import { applyEdit, capWords, cardLine, cleanOverview, cleanSpec, emptySpec, overviewChanged, PROMPT_MAX_WORDS, searchText, specIsUsable, traits } from "./spec";
 import { MODELS } from "./models";
 import { render } from "./render";
 
@@ -131,5 +131,99 @@ describe("capWords", () => {
   it("leaves a short paragraph alone and ends a long one on a sentence", () => {
     expect(capWords("one two three", 10)).toBe("one two three");
     expect(capWords("One two three. Four five six seven eight.", 5)).toBe("One two three.");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The styleprint itself (28 Dec 2026). The owner: "how it wrote the prompts is
+// terrible" — the deliverable was a fourteen-heading specification sheet, and
+// it must be a reusable, keyword-rich creative prompt in complete sentences.
+// ---------------------------------------------------------------------------
+const TRYPO_PROMPT =
+  "Create a surreal, hyperrealistic image inspired by Trypophobia, featuring intricate clusters of irregular organic holes, deep cavities and interconnected perforations. These formations should appear naturally throughout the scene, following the contours, shapes and material properties of whatever is being depicted. Combine varying cavity sizes, intricate organic edges, dimensional shadows and tactile surface details to create an unsettling yet fascinating visual experience.";
+
+describe("the styleprint is a prompt, not a report", () => {
+  it("keeps the keywords and the prompt off a model's answer", () => {
+    const out = cleanOverview({ ...ELECTRIC, keywords: ["Trypophobia", "Surrealism", "Hyperrealism"], styleprint: TRYPO_PROMPT })!;
+    expect(out.overview.keywords).toEqual(["Trypophobia", "Surrealism", "Hyperrealism"]);
+    expect(out.overview.prompt).toMatch(/^Create a surreal, hyperrealistic image inspired by Trypophobia/);
+  });
+
+  it("accepts the Director's word for it too", () => {
+    expect(cleanOverview({ ...ELECTRIC, recipe: TRYPO_PROMPT })!.overview.prompt).toContain("Trypophobia");
+  });
+
+  it("leaves an older style exactly the shape it was saved with", () => {
+    const out = cleanOverview(ELECTRIC)!;
+    expect(out.overview.keywords).toBeUndefined();
+    expect(out.overview.prompt).toBeUndefined();
+  });
+
+  it("caps a runaway prompt instead of storing an essay", () => {
+    const long = `${TRYPO_PROMPT} ${"and more perforations ".repeat(80)}`;
+    const words = cleanOverview({ ...ELECTRIC, styleprint: long })!.overview.prompt!.split(/\s+/).length;
+    expect(words).toBeLessThanOrEqual(PROMPT_MAX_WORDS);
+  });
+
+  it("is a change the Director has to keep in step", () => {
+    const before = emptySpec();
+    before.overview = { ...ELECTRIC };
+    const after = emptySpec();
+    after.overview = { ...ELECTRIC, prompt: TRYPO_PROMPT };
+    expect(overviewChanged(before, after)).toBe(true);
+    expect(overviewChanged(before, before)).toBe(false);
+  });
+
+  it("lets a two-facet style with a real prompt count as read", () => {
+    const thin = emptySpec();
+    thin.facets.technique = "organic perforation across every surface";
+    thin.overview = { ...ELECTRIC, prompt: TRYPO_PROMPT };
+    expect(specIsUsable(thin)).toBe(true);
+    const nothing = emptySpec();
+    nothing.overview = { ...ELECTRIC, prompt: TRYPO_PROMPT };
+    // A prompt with no facet at all was never read off anything.
+    expect(specIsUsable(nothing)).toBe(false);
+  });
+});
+
+describe("what reaches the image model", () => {
+  const withPrompt = (): StyleSpec => {
+    const spec = filled();
+    spec.overview = { ...ELECTRIC, keywords: ["Trypophobia", "Hyperrealism"], prompt: TRYPO_PROMPT };
+    return spec;
+  };
+
+  for (const model of MODELS) {
+    it(`sends the prompt and the keywords, not a heading list (${model.id})`, () => {
+      const out = render({ prompt: "ocean waves at dawn", spec: withPrompt(), model });
+      expect(out.prompt).toContain("ocean waves at dawn");
+      expect(out.prompt).toContain("Trypophobia");
+      expect(out.prompt).toContain("following the contours");
+      // The report this replaced: "Lighting: …. Camera: …. Lens: …."
+      expect(out.prompt).not.toMatch(/Lighting: the lighting of the look/);
+      expect(out.prompt).not.toMatch(/Lens: the lens of the look/);
+    });
+
+    it(`still renders a style saved before the prompt existed (${model.id})`, () => {
+      const old = filled();
+      old.overview = { ...ELECTRIC };
+      const out = render({ prompt: "a skateboard", spec: old, model });
+      expect(out.prompt).toContain("a skateboard");
+      expect(out.prompt.length).toBeGreaterThan(80);
+      // The facets are all it has, so it must still be using them.
+      expect(out.prompt).toMatch(/the (lighting|colour|color|camera|technique) of the look/);
+    });
+  }
+
+  it("carries the same style to a completely different subject", () => {
+    const spec = withPrompt();
+    const model = MODELS[0];
+    const waves = render({ prompt: "ocean waves at dawn", spec, model }).prompt;
+    const building = render({ prompt: "a brutalist apartment block", spec, model }).prompt;
+    // Same style text, different subject: that is what reusable means.
+    expect(waves).toContain("Trypophobia");
+    expect(building).toContain("Trypophobia");
+    expect(waves).not.toContain("brutalist apartment block");
+    expect(building).not.toContain("ocean waves");
   });
 });

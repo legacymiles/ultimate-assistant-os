@@ -243,6 +243,15 @@ HOW TO WRITE:
 - Avoid: robotic captions; heavy technical jargon; describing objects in the picture; generic filler like "beautiful cinematic lighting"; repeating the same adjective; poetry that reads like a riddle; claiming light, colour or technique that is not there.
 - TOO LITERAL (the failure this replaces): "A high-contrast night action look where a single hard violet-white backlight rims a saturated teal environment and a low, wide lens freezes the subject mid-motion against near-black sky." Accurate, but it narrates one photograph.
 
+NAME THE CONCEPT, AND USE ITS REAL NAME. Before you describe anything, work out what the defining artistic idea, effect or technique IS, and whether the art world already has a word for it. A real term carries more than a paragraph describing the same thing: Trypophobia, Surrealism, Hyperrealism, Bioluminescence, Chromatic Aberration, Double Exposure, Liquid Metal, Anamorphic Flare, Tilt-Shift, Infrared, Solarisation, Cyanotype, Bokeh, Chiaroscuro, Vaporwave, Brutalism, Art Nouveau, Long Exposure, Light Painting, Macro, Kirlian, Holography, Risograph, Halftone, Datamosh, Glitch, Cel Shading, Claymation, Impasto, Sfumato — and the hundreds more you know. Name the ones that are genuinely true of this picture, never a term that merely sounds impressive.
+
+THEN WRITE THE STYLEPRINT ITSELF. This is the deliverable, and it is a PROMPT, not a report about the reference. Complete, flowing sentences that another artist could point at any subject at all. It names the concept and its keywords, then says how the effect should look and behave: where it appears, how it follows the form of whatever is being depicted, what it does to edges, depth, surface and light. It must work on ocean waves, a skateboard, clouds, architecture or a portrait equally - so it describes the EFFECT and its rules, never the reference's own subject, background or composition.
+Example of the right shape, for a picture whose concept was Trypophobia:
+"Create a surreal, hyperrealistic image inspired by Trypophobia, featuring intricate clusters of irregular organic holes, deep cavities and interconnected perforations. These formations should appear naturally throughout the scene, following the contours, shapes and material properties of whatever is being depicted. Combine varying cavity sizes, intricate organic edges, dimensional shadows and tactile surface details to create an unsettling yet fascinating visual experience. The perforations should feel physically integrated into the environment rather than appearing as repetitive graphic overlays, producing a visually striking fusion of surrealism, organic geometry and photorealistic detail."
+Note what that is NOT: it is not a list of headings, it carries no camera body, no f-stop, no colour temperature and no lighting diagram, because none of those is what makes the look. Write the same way. Include lighting, camera, lens, composition, colour or grain ONLY where one of them genuinely IS part of the style - then say it in a sentence, not as a specification. Let the length follow the style: two sentences for a style with one defining technique, a full paragraph for a style built from several. Never pad to a shape.
+
+ONLY FILL A FACET THAT IS REALLY PART OF THE STYLE. The fourteen facets are your analysis, not the answer. Leave one "" rather than inventing a camera setting, a colour cast or a lighting note to fill the slot - invented facets are what turn a style into a technical report, and they are sent to the image model as if they were true.
+
 THE QUALITY BAR — three benchmarks. They show the voice and the shape, and nothing more.
 NEVER reuse a benchmark's name, sentences or traits — not even when the picture looks like one of them. A picture that resembles a benchmark gets its OWN name and its own words; copying the benchmark is the one answer that is always wrong.
 
@@ -258,6 +267,8 @@ WHAT TO RETURN — JSON only, no commentary:
   "subtitle": "2-3 words that sharpen it, Title Case",
   "description": "75-110 words. The visual identity: what the colour, light, atmosphere and photographic feel add up to, and why it is striking. Natural and inspiring, practical enough to generate from. Never a list of specifications, never the objects in the picture.",
   "traits": ["4-7 short signature characteristics, 2-6 words each — the identifiers that make the style recognisable, not another description"],
+  "keywords": ["1-8 established artistic terms this look really is — Trypophobia, Chromatic Aberration, Bioluminescence, Long Exposure. Only true ones; one honest term beats five impressive ones"],
+  "styleprint": "THE DELIVERABLE: the reusable creative prompt, in complete flowing sentences, naming the concept and its keywords and saying how the effect should look and behave on ANY subject. Usually 60-140 words, shorter for a single-technique style. No headings, no specification list, nothing about the reference's own subject or setting.",
   "category": "one of ${CATEGORIES.join(", ")}",
   "facets": {
 ${FACET_BRIEF}
@@ -266,7 +277,7 @@ ${FACET_BRIEF}
   "negative": ["3-8 short phrases naming what would break the look"]
 }
 
-The "facets" are the recipe an image model follows, so they are concrete: one or two plain sentences each, written about the LOOK and transferable to any subject. Leave a facet "" only when the picture genuinely shows nothing about it.`;
+The "facets" are your own analysis underneath the styleprint — one or two plain sentences each, written about the LOOK and transferable to any subject. Leave a facet "" whenever it is not genuinely part of what makes this look itself. A style with four true facets and a sharp styleprint is worth far more than fourteen filled with plausible filler.`;
 
 
 export async function analyse(images: string[], hint = "", brain = ""): Promise<AnalysisResult> {
@@ -340,6 +351,8 @@ export async function analyse(images: string[], hint = "", brain = ""): Promise<
       subtitle: typeof parsed?.subtitle === "string" ? parsed.subtitle : salvageString(text, "subtitle"),
       description: typeof parsed?.description === "string" ? parsed.description : salvageString(text, "description"),
       traits: parsed?.traits,
+      keywords: parsed?.keywords,
+      styleprint: typeof parsed?.styleprint === "string" ? parsed.styleprint : salvageString(text, "styleprint"),
     };
     const { spec, scrubbed } = cleanSpec({ facets, positive: parsed?.positive, negative: parsed?.negative, overview });
     if (!specIsUsable(spec)) throw new Error("spec too thin");
@@ -380,12 +393,14 @@ export interface DirectResult {
 
 const DIRECT_SYSTEM = `You are StylePrint's creative director, in conversation. Someone is shaping a visual style with you in their own words — "I love the lighting, but make the colours more vibrant", "more like a luxury editorial", "keep it, but less surreal", "give me more of that frozen action". Work out what they want to KEEP, what to CHANGE and what to INTRODUCE, and move the style exactly that far.
 
-The style has two layers and you keep them in step:
+The style has three layers and you keep them in step:
+- the STYLEPRINT itself: the reusable creative prompt in flowing sentences, with the "keywords" that name its artistic concept. This is the deliverable;
 - the OVERVIEW a person reads: "subtitle", a 75-110 word "description" of the visual identity, and 4-7 short "traits";
-- the fourteen FACETS an image model follows.
-When the look changes, rewrite the overview so it describes the style as it now is — and change only the facets the request touches. "More vibrant" is colour and maybe contrast; it is not composition.
+- the fourteen FACETS underneath, your analysis of how the look is built.
+When the look changes, rewrite the styleprint and the overview so they describe the style as it now is — and change only the facets the request touches. "More vibrant" is colour and maybe contrast; it is not composition.
+The styleprint is never a list of headings and never a specification sheet. It names the concept, then says how the effect should look and behave on ANY subject.
 
-If the style has no overview yet (it was just started from words, or it is an older style), WRITE one now from the facets and their request. If it is nearly empty, build the whole style from what they described — fill every facet you reasonably can — so a look can be talked into being with no picture at all.
+If the style has no overview or no styleprint yet (it was just started from words, or it is an older style), WRITE them now from the facets and their request — that is how an older style gains the prompt it was missing. If it is nearly empty, build the whole style from what they described — fill every facet you reasonably can — so a look can be talked into being with no picture at all.
 
 THEIR REFERENCE PICTURE IS ATTACHED when they have one. They may be talking ABOUT it — "the light is harder than that", "you missed the grain", "what do you see?". Read the answer off the picture. When they only ask what you see, answer from the picture, change nothing, and send no "facets" or "overview".
 
@@ -399,7 +414,7 @@ ${FACET_BRIEF}
 Answer with JSON only:
 {"reply":"one to three sentences, in a creative director's voice, saying what you kept, what you changed and why",
  "name":"ONLY if they asked to rename it, or the style has no name yet and you are writing its first overview — otherwise leave this out",
- "overview":{"subtitle":"…","description":"…","traits":["…"]},
+ "overview":{"subtitle":"…","description":"…","traits":["…"],"keywords":["the artistic terms this look really is"],"styleprint":"the reusable creative prompt, complete sentences, usable on any subject"},
  "facets":{"<only the facets you changed>":"the new text"},
  "positive":[…],"negative":[…]}
 

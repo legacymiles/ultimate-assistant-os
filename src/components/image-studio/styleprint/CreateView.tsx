@@ -542,6 +542,31 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                       {draft.spec.overview.subtitle ? <p className="kicker">{draft.spec.overview.subtitle}</p> : null}
                       <h3 className="sig-name">{draft.name || "Unnamed look"}</h3>
                       <p className="sig-text">{draft.spec.overview.description}</p>
+                      {draft.spec.overview.keywords?.length ? (
+                        <ul className="sig-keywords" aria-label="What this style is, in artistic terms">
+                          {draft.spec.overview.keywords.map((k) => (
+                            <li key={k}>{k}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {/* The deliverable (28 Dec 2026): the Styleprint is a
+                          reusable creative prompt, so it is the thing on
+                          screen. The fourteen characteristics stay underneath,
+                          behind the toggle, as the analysis that produced it. */}
+                      {draft.spec.overview.prompt ? (
+                        <div className="sig-prompt">
+                          <p className="kicker">The prompt — point it at anything</p>
+                          <p className="sig-prompt-text">{draft.spec.overview.prompt}</p>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => void navigator.clipboard?.writeText(draft.spec.overview?.prompt ?? "")}
+                          >
+                            <Icon name="copy" size={16} />
+                            <span>Copy the prompt</span>
+                          </button>
+                        </div>
+                      ) : null}
                       {draft.spec.overview.traits.length ? (
                         <ul className="sig-traits" aria-label="Signature characteristics">
                           {draft.spec.overview.traits.map((t) => (
@@ -557,7 +582,7 @@ export function CreateView({ api, go, draftId }: { api: StyleprintApi; go: (s: S
                     is no overview to read yet, or when editing by hand. */}
                 <button type="button" className="btn btn-sm sig-recipe-toggle" onClick={() => setRecipe((r) => !r)} aria-expanded={recipeOpen}>
                   <Icon name={recipeOpen ? "eye" : "wand"} size={16} />
-                  <span>{recipeOpen ? "Hide the recipe" : `The recipe — ${filled} of 14 characteristics the image model follows`}</span>
+                  <span>{recipeOpen ? "Hide the recipe" : `How it was read — ${filled} of 14 characteristics underneath the prompt`}</span>
                 </button>
                 {recipeOpen ? (
                   <SpecTable

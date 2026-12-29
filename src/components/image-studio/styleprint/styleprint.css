@@ -833,6 +833,24 @@ small, .small { font-size: 15px; }
    Obvious Features Law failing rather than a matter of taste. --sp-stick is
    measured from the top bar at runtime, because the top bar wraps on a phone
    and its height is not a number a stylesheet can know. */
+/* ----- the Styleprint itself ------------------------------------------------
+   The owner, 28 Dec 2026: "how it wrote the prompts is terrible". The thing a
+   person came for is the reusable prompt, so it is set apart and quotable;
+   the fourteen characteristics stay behind their toggle as the analysis. */
+.sig-keywords { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
+.sig-keywords li {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px;
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em;
+  background: var(--accent-dim); border: 1px solid oklch(0.80 0.15 75 / 0.4); color: var(--ink);
+}
+.sig-prompt {
+  margin: 16px 0 0; padding: 16px 18px; border-radius: var(--r-ctrl);
+  background: rgba(0, 0, 0, 0.26); border: 1px solid var(--edge-2);
+  border-left: 3px solid var(--accent); display: grid; gap: 12px; justify-items: start;
+}
+.sig-prompt .kicker { margin: 0; }
+.sig-prompt-text { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); }
+
 .ex-bar {
   position: sticky; top: var(--sp-stick, 92px); z-index: 30;
   /* minmax(0, 1fr), not the default auto: a grid item's automatic minimum

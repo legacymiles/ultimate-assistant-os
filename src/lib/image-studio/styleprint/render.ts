@@ -19,7 +19,7 @@
 // ---------------------------------------------------------------------------
 
 import type { ImageModel } from "./models";
-import { ANTI_COPY } from "./spec";
+import { ANTI_COPY, keywordLine, styleText } from "./spec";
 import { FACETS, type FacetId, type StyleSpec } from "./types";
 
 /** Facets in the order a photographer would describe a look out loud. */
@@ -95,6 +95,20 @@ function styleProse(spec: StyleSpec, maxWords = 150): string {
   return parts.join(", ");
 }
 
+/**
+ * The style as it is SAID to a model.
+ *
+ * The styleprint when the style has one — the owner's rule of 28 Dec 2026:
+ * the deliverable is a reusable creative prompt, so that prompt is also what
+ * gets sent. The facet list is the fallback for a style read before then,
+ * which is the only thing those styles ever had.
+ */
+function styleBody(spec: StyleSpec): { text: string; from: "prompt" | "facets" } {
+  const own = styleText(spec);
+  if (own.from === "prompt") return own;
+  return { text: styleProse(spec), from: "facets" };
+}
+
 export function render(req: RenderRequest): Rendered {
   const subject = req.prompt.replace(/\s+/g, " ").trim();
   const negatives = [...ANTI_COPY, ...req.spec.negative.filter((n) => !ANTI_COPY.includes(n)), ...(req.negative ? [req.negative] : [])];
@@ -102,12 +116,20 @@ export function render(req: RenderRequest): Rendered {
     ? "A reference image is attached: keep the subject's identity and the composition it shows, and apply the visual style described above to it."
     : "";
 
+  const body = styleBody(req.spec);
+  const keywords = keywordLine(req.spec);
+
   if (req.model.dialect === "layered") {
     const blocks = [
       { label: "Subject", text: subject },
-      // What makes the look recognisable, before the recipe that produces it.
-      { label: "Signature", text: (req.spec.overview?.traits ?? []).join(", ") },
-      { label: "Visual style", text: spoken(req.spec).map((f) => `${f.label}: ${f.text}.`).join(" ") },
+      // The terms lead: one real term ("Trypophobia", "Chromatic Aberration")
+      // moves a model further than the sentence that describes the same thing.
+      { label: "Keywords", text: keywords },
+      { label: "Visual style", text: body.text },
+      // A style read before the styleprint existed has only its facets, so it
+      // still gets them — and a style that has a styleprint does not, because
+      // a heading list beside the prose is the report this replaced.
+      { label: "Signature", text: body.from === "prompt" ? "" : (req.spec.overview?.traits ?? []).join(", ") },
       { label: "Also", text: req.spec.positive.join(", ") },
       { label: "Never", text: negatives.join(", ") },
     ].filter((b) => b.text.trim());
@@ -131,7 +153,7 @@ export function render(req: RenderRequest): Rendered {
   }
 
   // prose — one paragraph, subject first.
-  const style = styleProse(req.spec);
+  const style = [keywords, body.text].filter(Boolean).join(". ");
   const prompt = [subject, style, refLine].filter(Boolean).join(". ").replace(/\.\s*\./g, ".").trim();
   const blocks = [
     { label: "Subject", text: subject },
